@@ -112,9 +112,11 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
                   : t("console.assistant.settings.bedrock")}
               </Label>
               <Description>
-                {p.configured
-                  ? t("console.assistant.settings.ready")
-                  : t("console.assistant.settings.notConfigured", { secret: p.secretName })}
+                {!p.configured
+                  ? t("console.assistant.settings.notConfigured", { secret: p.secretName })
+                  : p.modelStatus === "not_callable"
+                    ? t("console.assistant.settings.modelUnavailable", { model: p.model })
+                    : t("console.assistant.settings.ready")}
               </Description>
             </Radio.Content>
           </Radio>
@@ -137,6 +139,11 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
         <p className="type-small inline-flex items-start gap-1.5 text-warning" role="note">
           <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
           {t("console.assistant.settings.notConfigured", { secret: chosen.secretName })}
+        </p>
+      ) : chosen?.modelStatus === "not_callable" ? (
+        <p className="type-small inline-flex items-start gap-1.5 text-warning" role="note">
+          <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {t("console.assistant.settings.modelUnavailable", { model: chosen.model })}
         </p>
       ) : settings.enabled ? (
         <p className="type-small inline-flex items-center gap-1.5" role="status">

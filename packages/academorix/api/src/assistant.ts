@@ -141,7 +141,15 @@ export interface AiSettings {
   /** Staff with settings.tenant.view only (null / [] for everyone else). */
   provider: string | null;
   monthlyCap: number | null;
-  providers: readonly { id: string; configured: boolean; secretName: string }[];
+  providers: readonly {
+    id: string;
+    configured: boolean;
+    secretName: string;
+    /** The model id calls use (operator flag, else the default). */
+    model: string;
+    /** From the last real call or the operator's check; "not_callable" = the account can't use it. */
+    modelStatus: "callable" | "not_callable" | "unknown";
+  }[];
   usage: {
     since: Iso;
     calls: number;
@@ -164,6 +172,10 @@ export interface UpdateAiSettingsInput {
 /** Stable server refusals the apps key their copy on. */
 export const AI_OFF_MESSAGE = "Academorix AI is turned off for this academy";
 export const AI_CAP_MESSAGE = "This academy has used this month's AI allowance";
+/** The provider refused the model (access denied / unknown model): never the provider's text. */
+export const AI_MODEL_UNAVAILABLE_MESSAGE = "AI model not available";
+/** The platform kill switch (`ai.engine`) is off. */
+export const AI_PLATFORM_OFF_MESSAGE = "Academorix AI is not available right now";
 
 /** Why the engine didn't answer — one id per message the apps show (and the fix they offer). */
 export type AiFailure =
@@ -173,10 +185,17 @@ export type AiFailure =
   | "rate"
   | "denied"
   | "notFound"
+  /** The model can't be called right now, or the platform switch is off: "try again later". */
+  | "unavailable"
   | "generic";
 
 export function aiFailure(code: string, message: string): AiFailure {
   if (code === "failed_precondition" && message === AI_OFF_MESSAGE) return "off";
+  if (
+    code === "failed_precondition" &&
+    (message === AI_MODEL_UNAVAILABLE_MESSAGE || message === AI_PLATFORM_OFF_MESSAGE)
+  )
+    return "unavailable";
   if (code === "failed_precondition" && /not configured/.test(message)) return "notConfigured";
   if (code === "resource_exhausted") return message === AI_CAP_MESSAGE ? "cap" : "rate";
   if (code === "invalid_argument" && /safeguarding or medical/.test(message)) return "denied";

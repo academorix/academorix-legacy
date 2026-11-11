@@ -302,6 +302,25 @@ export const capabilityFlag = api(
     }),
 );
 
+/**
+ * The effective value of a string capability flag for the caller (e.g. the AI model id). Same
+ * layering as `capabilityFlag`; a key that is not a string capability is invalid_argument.
+ */
+export const capabilityText = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/capability-text" },
+  async (req: { key: string }): Promise<{ value: string }> =>
+    guard(async () => {
+      const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
+      if (def?.kind !== "capability" || def.type !== "string")
+        throw APIError.invalidArgument(`${req.key} is not a text capability flag`);
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw APIError.unauthenticated("sign in");
+      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      const v = values[req.key as keyof typeof values];
+      return { value: typeof v === "string" ? v : "" };
+    }),
+);
+
 /** The platform status (banner / maintenance) and flag environment, for the ops console (#62). */
 export const opsConfigState = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/ops-state" },

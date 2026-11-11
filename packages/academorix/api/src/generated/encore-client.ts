@@ -24349,6 +24349,16 @@ export namespace ai {
             id: string
             configured: boolean
             secretName: string
+            /**
+             * The model id calls use (operator flag, else the default).
+             */
+            model: string
+
+            /**
+             * From the last real call or the operator's check: "not_callable" when the account can't
+             * use the model (Settings → AI then says so instead of "Ready"). "unknown" before any call.
+             */
+            modelStatus: ModelStatus
         }[]
         usage: {
             since: string
@@ -24364,6 +24374,20 @@ export namespace ai {
             }[]
         } | null
     }
+
+    export interface ModelCheckWire {
+        results: {
+            provider: string
+            model: string
+            status: "callable" | "not_callable" | "not_configured" | "failed"
+            httpStatus: number
+        }[]
+    }
+
+    /**
+     * What Settings → AI shows for a provider whose secret is set.
+     */
+    export type ModelStatus = "callable" | "not_callable" | "unknown"
 
     export interface UpdateAiSettingsRequest {
         idempotencyKey: string
@@ -24386,6 +24410,7 @@ export namespace ai {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.aiSettings = this.aiSettings.bind(this)
+            this.checkModels = this.checkModels.bind(this)
             this.updateAiSettings = this.updateAiSettings.bind(this)
         }
 
@@ -24393,6 +24418,19 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ai/settings`)
             return await resp.json() as AiSettingsWire
+        }
+
+        /**
+         * Platform Operators only: make one tiny real call per provider whose secret is set, with the
+         * model id calls use now, and record whether it is callable (Settings → AI reads the result).
+         * The log carries provider / model / status only — never a key or the provider's text. No
+         * academy data is sent (the prompt is a fixed word). Never run in tests: the test environment
+         * refuses it.
+         */
+        public async checkModels(): Promise<ModelCheckWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/check-models`)
+            return await resp.json() as ModelCheckWire
         }
 
         public async updateAiSettings(params: UpdateAiSettingsRequest): Promise<AiSettingsWire> {

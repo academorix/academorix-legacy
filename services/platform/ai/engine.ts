@@ -58,12 +58,12 @@ const usageOf = (u: { inputTokens?: number; outputTokens?: number } | undefined)
   outputTokens: u?.outputTokens ?? 0,
 });
 
-function model(p: AiProvider, apiKey: string): LanguageModel {
+function model(p: AiProvider, apiKey: string, modelId: string): LanguageModel {
   // Both speak the Anthropic Messages API; Bedrock serves the same shape on `bedrock-runtime`
   // (`/anthropic/v1`) with the EU geo profile model id (config.ts: not Mantle, not in-Region).
   return p === "bedrock"
-    ? createAnthropic({ apiKey, baseURL: BEDROCK_BASE_URL })(MODEL_ID.bedrock)
-    : createAnthropic({ apiKey })(MODEL_ID.anthropic);
+    ? createAnthropic({ apiKey, baseURL: BEDROCK_BASE_URL })(modelId)
+    : createAnthropic({ apiKey })(modelId);
 }
 
 /**
@@ -132,7 +132,11 @@ export function overrideEngine(impl: TextEngine | null) {
   engineOverride = impl;
 }
 
-export function engineFor(p: AiProvider): TextEngine {
+/**
+ * The engine for a provider and model id. The model id comes from the `ai.<provider>.model`
+ * flag (operator-set, read per call in api.ts); MODEL_ID is the default when none is given.
+ */
+export function engineFor(p: AiProvider, modelId: string = MODEL_ID[p]): TextEngine {
   if (engineOverride) return engineOverride;
   if (isTestEnv()) return fakeEngine();
   const apiKey = providerKey(p);
@@ -140,10 +144,10 @@ export function engineFor(p: AiProvider): TextEngine {
     throw APIError.failedPrecondition(
       `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
     );
-  const m = model(p, apiKey);
+  const m = model(p, apiKey, modelId);
   return {
     provider: p,
-    model: MODEL_ID[p],
+    model: modelId,
     generate: async (r) => {
       const tools: ToolSet | undefined = r.tools?.length
         ? Object.fromEntries(

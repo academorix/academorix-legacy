@@ -395,6 +395,36 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The model id Academorix AI calls on Amazon Bedrock (the Anthropic Messages API on
+   * `bedrock-runtime`), read per call so a Platform Operator can switch it without a deploy when
+   * an account cannot call the default. Global only. Must be a model that endpoint serves.
+   */
+  "ai.bedrock.model": {
+    label: "Academorix AI: Bedrock model id",
+    kind: "capability",
+    type: "string",
+    default: {
+      development: "eu.anthropic.claude-sonnet-5-5",
+      staging: "eu.anthropic.claude-sonnet-5-5",
+      production: "eu.anthropic.claude-sonnet-5-5",
+    },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /** The model id on the Anthropic API (used only while `ai.provider.anthropic` is on). */
+  "ai.anthropic.model": {
+    label: "Academorix AI: Anthropic API model id",
+    kind: "capability",
+    type: "string",
+    default: {
+      development: "claude-sonnet-5-5",
+      staging: "claude-sonnet-5-5",
+      production: "claude-sonnet-5-5",
+    },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The Anthropic API as an AI provider (DPIA C12, residency). Off everywhere: Academorix AI runs
    * on Amazon Bedrock's EU profile only; the Settings → AI choice is hidden, saving it is
    * refused, and an academy already set to it runs on Bedrock. A Platform Operator turns it on

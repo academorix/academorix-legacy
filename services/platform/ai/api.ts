@@ -5,6 +5,9 @@ import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 import { config, tenancy } from "~encore/clients";
 import { effectiveProvider, selectableProviders } from "./provider-policy";
+import { AI_MODEL_UNAVAILABLE, classifyProviderFailure, type ModelStatus } from "./provider-status";
+import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
+import { getAuthData } from "~encore/auth";
 
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
@@ -12,11 +15,13 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
-import { callCounter, idempotencyStore } from "./cache";
+import { callCounter, idempotencyStore, modelStatusStore } from "./cache";
 import {
   AI_PROVIDERS,
   DEFAULT_PROVIDER,
+  MODEL_ID,
   PROVIDER_SECRET,
+  isTestEnv,
   providerConfigured,
   type AiProvider,
 } from "./config";
@@ -57,6 +62,31 @@ async function platformAiOn(): Promise<boolean> {
 /** DPIA C12: whether the Anthropic API may be used or chosen (platform flag, off by default). */
 async function anthropicAllowed(): Promise<boolean> {
   return (await config.capabilityFlag({ key: "ai.provider.anthropic" })).on;
+}
+
+/**
+ * The model id a provider is called with: the operator's `ai.<provider>.model` flag, read per
+ * call (switchable without a deploy), else the code default (config.ts MODEL_ID).
+ */
+async function modelIdFor(p: AiProvider): Promise<string> {
+  const key = p === "bedrock" ? "ai.bedrock.model" : "ai.anthropic.model";
+  return (await config.capabilityText({ key })).value.trim() || MODEL_ID[p];
+}
+
+/** Remember a provider + model's last outcome (best effort; never fails a call). */
+async function rememberModel(provider: string, model: string, ok: boolean, httpStatus: number) {
+  if (provider === "test") return;
+  await modelStatusStore
+    .set(
+      { provider, model },
+      { status: ok ? "callable" : "not_callable", httpStatus, checkedAt: new Date().toISOString() },
+    )
+    .catch(() => undefined);
+}
+
+async function modelStatusOf(provider: string, model: string): Promise<ModelStatus> {
+  const s = await modelStatusStore.get({ provider, model }).catch(() => undefined);
+  return s?.status ?? "unknown";
 }
 
 export const ANTHROPIC_OFF =
@@ -163,6 +193,8 @@ export interface GenerateResult {
 interface Prepared {
   a: AuthData & { tenantID: string };
   provider: AiProvider;
+  /** The model id for this call (operator flag, else the default). */
+  model: string;
   system: string;
   prompt: string;
   maxOutputTokens: number;
@@ -225,6 +257,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
   if (!settings?.enabled) throw APIError.failedPrecondition(AI_OFF);
   // An academy still set to Anthropic runs on Bedrock while that provider is not allowed (C12).
   const provider = effectiveProvider(settings.provider, await anthropicAllowed());
+  const model = await modelIdFor(provider);
   if (!providerConfigured(provider))
     throw APIError.failedPrecondition(
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
@@ -240,6 +273,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
   return {
     a,
     provider,
+    model,
     system: s.text,
     prompt: p.text,
     maxOutputTokens,
@@ -317,13 +351,23 @@ const logFailure = (
   capability: string,
 ) => {
   const f = providerFailure(e);
+  const kind = classifyProviderFailure(f);
   warn("ai provider call failed", {
     provider: engine.provider,
     model: engine.model,
     capability,
+    kind,
     ...f,
   });
-  return `${PROVIDER_FAILED} (${f.status ? `${f.status}: ` : ""}${f.message})`;
+  // The account can't use this model (AccessDenied, unknown model): one stable code and message,
+  // never the provider's text, so the apps show a localised "AI isn't available right now".
+  if (kind === "model_unavailable") {
+    void rememberModel(engine.provider, engine.model, false, f.status);
+    return APIError.failedPrecondition(AI_MODEL_UNAVAILABLE);
+  }
+  return APIError.unavailable(
+    `${PROVIDER_FAILED} (${f.status ? `${f.status}: ` : ""}${f.message})`,
+  );
 };
 
 export const generate = api(
@@ -331,15 +375,16 @@ export const generate = api(
   async (req: GenerateRequest): Promise<GenerateResult> =>
     guard(async () => {
       const x = await prepare(req);
-      const engine = engineFor(x.provider);
+      const engine = engineFor(x.provider, x.model);
       let res: Awaited<ReturnType<typeof engine.generate>>;
       try {
         res = await engine.generate(x);
       } catch (e) {
-        const reason = logFailure(e, engine, req.capability);
+        const err = logFailure(e, engine, req.capability);
         await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
-        throw APIError.unavailable(reason);
+        throw err;
       }
+      void rememberModel(engine.provider, engine.model, true, 200);
       const id = await meter(x, req, engine, res.usage, "ok");
       return {
         id,
@@ -401,16 +446,17 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
       try {
         if (req.tools?.length) throw APIError.invalidArgument("tools are for ai.generate only");
         const x = await guard(() => prepare(req));
-        const engine = engineFor(x.provider);
+        const engine = engineFor(x.provider, x.model);
         const out = engine.stream(x);
         try {
           for await (const d of out.deltas) await s.send({ t: "delta", text: d });
         } catch (e) {
-          const reason = logFailure(e, engine, req.capability);
+          const err = logFailure(e, engine, req.capability);
           await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
-          await trySend(() => s.send({ t: "error", code: "unavailable", message: reason }));
+          await trySend(() => s.send({ t: "error", code: err.code, message: err.message }));
           break;
         }
+        void rememberModel(engine.provider, engine.model, true, 200);
         const id = await meter(x, req, engine, await out.usage, "ok");
         await s.send({
           t: "done",
@@ -438,7 +484,18 @@ export interface AiSettingsWire {
   /** The rest is for staff with settings.tenant.view; null / [] for everyone else. */
   provider: string | null;
   monthlyCap: number | null;
-  providers: { id: string; configured: boolean; secretName: string }[];
+  providers: {
+    id: string;
+    configured: boolean;
+    secretName: string;
+    /** The model id calls use (operator flag, else the default). */
+    model: string;
+    /**
+     * From the last real call or the operator's check: "not_callable" when the account can't
+     * use the model (Settings → AI then says so instead of "Ready"). "unknown" before any call.
+     */
+    modelStatus: ModelStatus;
+  }[];
   usage: {
     since: string;
     calls: number;
@@ -465,6 +522,21 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
   const canView = can(a, "settings.tenant.view", root);
   const since = monthStart();
   const allowAnthropic = canView ? await anthropicAllowed() : false;
+  // Read outside the transaction (no service call while it is open).
+  const providers = canView
+    ? await Promise.all(
+        selectableProviders(AI_PROVIDERS, allowAnthropic).map(async (id) => {
+          const model = await modelIdFor(id);
+          return {
+            id,
+            configured: providerConfigured(id),
+            secretName: PROVIDER_SECRET[id],
+            model,
+            modelStatus: await modelStatusOf(id, model),
+          };
+        }),
+      )
+    : [];
   return withTenant(await getOrm(), a, async (em) => {
     const row = await em.findOne(AiSettingsRow, {});
     const base = { enabled: !!row?.enabled, canManage: can(a, "settings.tenant.edit", root) };
@@ -475,11 +547,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
       // What calls actually use (C12): Bedrock while Anthropic is not allowed.
       provider: effectiveProvider(row?.provider ?? DEFAULT_PROVIDER, allowAnthropic),
       monthlyCap: row?.monthlyCap ?? null,
-      providers: selectableProviders(AI_PROVIDERS, allowAnthropic).map((id) => ({
-        id,
-        configured: providerConfigured(id),
-        secretName: PROVIDER_SECRET[id],
-      })),
+      providers,
       usage: {
         since: since.toISOString(),
         calls: rows.length,
@@ -592,5 +660,69 @@ export const updateAiSettings = api(
           return settingsWire(a);
         },
       );
+    }),
+);
+
+// --- operator: check the configured models ----------------------------------------------------
+
+export interface ModelCheckWire {
+  results: {
+    provider: string;
+    model: string;
+    status: "callable" | "not_callable" | "not_configured" | "failed";
+    httpStatus: number;
+  }[];
+}
+
+/**
+ * Platform Operators only: make one tiny real call per provider whose secret is set, with the
+ * model id calls use now, and record whether it is callable (Settings → AI reads the result).
+ * The log carries provider / model / status only — never a key or the provider's text. No
+ * academy data is sent (the prompt is a fixed word). Never run in tests: the test environment
+ * refuses it.
+ */
+export const checkModels = api(
+  { expose: true, auth: true, method: "POST", path: "/ai/operator/check-models" },
+  async (): Promise<ModelCheckWire> =>
+    guard(async () => {
+      const a = getAuthData() as AuthData | null;
+      if (!a?.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
+      if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+      if (isTestEnv()) throw APIError.failedPrecondition("the model check never runs in tests");
+      const results: ModelCheckWire["results"] = [];
+      for (const provider of AI_PROVIDERS) {
+        const model = await modelIdFor(provider);
+        if (!providerConfigured(provider)) {
+          results.push({ provider, model, status: "not_configured", httpStatus: 0 });
+          continue;
+        }
+        try {
+          await engineFor(provider, model).generate({
+            system: "Reply with one word.",
+            prompt: "ping",
+            maxOutputTokens: 16,
+          });
+          await rememberModel(provider, model, true, 200);
+          results.push({ provider, model, status: "callable", httpStatus: 200 });
+        } catch (e) {
+          const f = providerFailure(e);
+          const callable = classifyProviderFailure(f) !== "model_unavailable";
+          if (!callable) await rememberModel(provider, model, false, f.status);
+          results.push({
+            provider,
+            model,
+            status: callable ? "failed" : "not_callable",
+            httpStatus: f.status,
+          });
+        }
+        const last = results.at(-1)!;
+        warn("ai model check", {
+          provider,
+          model,
+          status: last.status,
+          httpStatus: last.httpStatus,
+        });
+      }
+      return { results };
     }),
 );

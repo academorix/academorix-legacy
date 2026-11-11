@@ -14,6 +14,8 @@ import {
   creditSource,
 } from "./api";
 import { FAKE_PREFIX } from "./engine";
+import { fakeAi } from "./fake-ai";
+import { AI_MODEL_UNAVAILABLE } from "./provider-status";
 import { AiUsageMonthlyRow, AiUsageRow } from "./entities";
 import { ERASED_USER, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
@@ -323,5 +325,40 @@ describe("turning AI on needs the notice accepted (owner decision, DPIA)", () =>
       { authData: N.owner },
     );
     expect(saved).toMatchObject({ enabled: true, monthlyCap: 50 });
+  });
+});
+
+describe("the provider refuses the model (403 / 404)", () => {
+  it("answers one stable failed_precondition, never the provider's text; other failures stay unavailable", async () => {
+    const P = await academy("aimod");
+    await set(P.owner);
+    const llm = fakeAi();
+    try {
+      for (const status of [403, 404]) {
+        llm.failNext(status);
+        const err = await gen(P.coach).catch((e: unknown) => e);
+        expect(err).toMatchObject({ code: "failed_precondition", message: AI_MODEL_UNAVAILABLE });
+        expect(String((err as Error).message)).not.toContain("fake provider error");
+      }
+      llm.failNext(503);
+      await expect(gen(P.coach)).rejects.toMatchObject({ code: "unavailable" });
+      // The failed calls are metered as errors, none as answered.
+      expect((await ai.aiSettings({ authData: P.owner })).usage?.calls).toBe(0);
+      // Settings show the model each provider is called with.
+      const s = await ai.aiSettings({ authData: P.owner });
+      expect(s.providers[0]).toMatchObject({
+        id: "bedrock",
+        model: "eu.anthropic.claude-sonnet-5-5",
+      });
+    } finally {
+      llm.restore();
+    }
+  });
+
+  it("the operator model check never runs in tests and is operator-only", async () => {
+    const P = await academy("aichk");
+    await expect(ai.checkModels({ authData: P.owner })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
   });
 });

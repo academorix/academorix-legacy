@@ -509,7 +509,13 @@ export function AssistantPanel() {
               </PromptInput.ToolbarEnd>
             </PromptInput.Toolbar>
           </PromptInput.Shell>
-          <PromptInput.Footer>{t("console.assistant.footer")}</PromptInput.Footer>
+          <PromptInput.Footer>
+            {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
+            <span className="block font-medium text-foreground">
+              {t("console.assistant.freeTextGuard")}
+            </span>
+            {t("console.assistant.footer")}
+          </PromptInput.Footer>
         </PromptInput>
       </Sheet.Footer>
     </OverlaySheet>

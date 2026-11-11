@@ -194,6 +194,8 @@ export function AssistantSheet({
                     <Icon as={Send} mirror size={18} />
                   </Button>
                 </View>
+                {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
+                <Text className="font-body text-xs text-muted">{t("mobile.ai.freeTextGuard")}</Text>
               </>
             )}
 

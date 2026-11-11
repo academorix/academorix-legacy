@@ -2640,13 +2640,17 @@ export namespace frontdesk {
 
         /**
          * Today's sessions (or `date`'s) with arrivals, visitors on site and approvals waiting.
+         * `branchScopeId` (the member's `frontDesk.defaultBranch`) narrows the sessions to that
+         * branch's subtree.
          */
         public async receptionBoard(params: {
     date?: string
+    branchScopeId?: string
 }): Promise<front_desk.ReceptionBoardWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                date: params.date,
+                branchScopeId: params.branchScopeId,
+                date:          params.date,
             })
 
             // Now make the actual call to the API
@@ -36669,6 +36673,11 @@ export namespace front_desk {
 
     export interface ReceptionBoardWire {
         date: string
+        /**
+         * The branch (scp_…) the sessions are narrowed to; null = everything the caller may see.
+         */
+        branchId: string | null
+
         sessions: ReceptionSessionWire[]
         totals: ArrivalCountsWire
         visitorsOnSite: number

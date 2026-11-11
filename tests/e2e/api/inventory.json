@@ -80399,6 +80399,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "branchScopeId",
+     "wireName": "branchScopeId",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -80406,6 +80415,10 @@
     "properties": {
      "date": {
       "type": "string"
+     },
+     "branchId": {
+      "type": "string",
+      "nullable": true
      },
      "sessions": {
       "type": "array",
@@ -80606,6 +80619,7 @@
     },
     "required": [
      "date",
+     "branchId",
      "sessions",
      "totals",
      "visitorsOnSite",
@@ -80615,7 +80629,7 @@
     ],
     "name": "ReceptionBoardWire"
    },
-   "source": "services/academy/front-desk/reception.ts:141"
+   "source": "services/academy/front-desk/reception.ts:146"
   },
   {
    "service": "frontdesk",
@@ -80832,7 +80846,7 @@
     ],
     "name": "ReceptionSessionWire"
    },
-   "source": "services/academy/front-desk/reception.ts:226"
+   "source": "services/academy/front-desk/reception.ts:257"
   },
   {
    "service": "frontdesk",
@@ -81634,7 +81648,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/academy/front-desk/reception.ts:303"
+   "source": "services/academy/front-desk/reception.ts:334"
   },
   {
    "service": "frontdesk",
@@ -85240,7 +85254,7 @@
      "matches"
     ]
    },
-   "source": "services/academy/front-desk/reception.ts:322"
+   "source": "services/academy/front-desk/reception.ts:353"
   },
   {
    "service": "frontdesk",

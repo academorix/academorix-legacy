@@ -56,7 +56,7 @@ import { useLiveModulesVersion } from "@/lib/remote-config";
 import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
 import { SupportChatRuntime } from "@/lib/support-chat-runtime";
-import { SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
+import { SharedDeskIdleSignOut, SharedDeskShiftEnd, useSharedDesk } from "@/lib/shared-desk";
 import { staffLockRequired } from "@/lib/staff";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
@@ -886,6 +886,8 @@ function RootStack() {
       <PrivacyCover signedIn={signedIn} coverAll={desk.active && desk.privacyCover} />
       {/* Shared desk: the academy's end-of-shift sign-out. */}
       {signedIn ? <SharedDeskShiftEnd /> : null}
+      {/* Shared desk: signs out after the academy's idle time (also forgets it on sign-out). */}
+      <SharedDeskIdleSignOut />
     </BiometricLock>
   );
 }

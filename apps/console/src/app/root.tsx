@@ -28,6 +28,7 @@ import { useAuthAcademy } from "@/lib/auth-branding";
 import { LocaleSync, useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
+import { useConsoleActivityBeacon } from "@/lib/desk-idle";
 import { reportError } from "@/lib/error-reporting";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
@@ -143,6 +144,8 @@ export function ConsoleGate() {
   const { status, me, ended } = useConsoleSession();
   // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
   useLiveModulesVersion();
+  // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
+  useConsoleActivityBeacon();
 
   useEffect(() => {
     if (status !== "signed_out") return;

@@ -10,6 +10,7 @@ processed by Cloudflare Stream (ADR 0034) and stays off until the `CloudflareStr
 | --- | --- |
 | Purpose | A members-only space for one academy: posts, 24-hour stories, comments, reactions, shares and live match streams |
 | Data in | Text, photos and (once a provider is chosen) video posted by staff, and by guardians / athletes where the academy allows it; comments; reactions; reports; who follows which team; who blocked whom |
+| Copied from people | Each athlete's first and last name, date of birth, team / branch node, photo consent and own login (`athlete_facts`), to decide who may be tagged and who sees what. Copied only for an academy with the community switched on; an academy that never had it on holds no copy. If it is switched off later, existing rows keep following consent changes (so a held post stays held) and no new athlete is added |
 | Subjects | Athletes (mostly minors), guardians, staff |
 | Special risk | Images and video of children; comments from adults on content showing children; live video |
 | Recipients | Members of the same academy inside the post's audience (team, branch or academy); the child's guardians; moderators; the DSL rota (oversight). **Cloudflare, Inc. as processor of video** (Cloudflare Stream, ADR 0034): clips, live streams and replays, all private (signed playback only) |

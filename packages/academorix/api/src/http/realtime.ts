@@ -8,6 +8,7 @@ import {
 
 import { createAssistantChat, type AssistantChat } from "./assistant-chat";
 import { createChangeFeed, type ChangeFeed } from "./live-changes";
+import { createCommunityFeed, type CommunityFeed } from "./community-stream";
 import { createMessagingFeed, type MessagingFeed } from "./messaging-stream";
 
 /*
@@ -47,6 +48,8 @@ export interface Realtime {
   changes(): ChangeFeed;
   /** The messaging stream `/messaging/stream` (`messaging-stream.ts`). */
   messaging(): MessagingFeed;
+  /** The community stream `/community/stream` (`community-stream.ts`). */
+  community(): CommunityFeed;
   /** The Assistant chat `/assistant/chat` (one socket per question, `assistant-chat.ts`). */
   assistantChat(): AssistantChat;
   /** Close everything (sign-out, tenant switch). */
@@ -123,11 +126,13 @@ export function createRealtime(opts: RealtimeOptions): Realtime {
   let presence: PresenceSession | null = null;
   let feed: ChangeFeed | null = null;
   let messaging: MessagingFeed | null = null;
+  let community: CommunityFeed | null = null;
   const docs = new Set<LiveDocSession>();
   return {
     presence: () => (presence ??= new PresenceSession(open, "/presence")),
     changes: () => (feed ??= createChangeFeed(open)),
     messaging: () => (messaging ??= createMessagingFeed(open)),
+    community: () => (community ??= createCommunityFeed(open)),
     assistantChat: () => createAssistantChat(open),
     async liveDoc(boardId: string) {
       const { LiveDocSession } = await import("@academorix/collaboration/doc-session");
@@ -147,6 +152,8 @@ export function createRealtime(opts: RealtimeOptions): Realtime {
       feed = null;
       messaging?.close();
       messaging = null;
+      community?.close();
+      community = null;
       for (const d of docs) d.close();
     },
   };

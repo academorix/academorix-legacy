@@ -15,7 +15,6 @@ import {
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
@@ -30,7 +29,10 @@ import {
   RulesRow,
   type Comment,
 } from "./entities";
+import { announce } from "./fanout";
+import type { CommunityEvent } from "./hub";
 import { moderatorIds, sendNotices, type Notice } from "./notify";
+import { onItemEvent } from "./signals";
 import { countWrite } from "./rate";
 import { memberTarget, parentOf } from "./targets";
 import {
@@ -41,6 +43,7 @@ import {
   type CommentWire,
   type ReactionWire,
 } from "./views";
+import { gatedCaller } from "./gate";
 
 /*
  * Comments with one level of replies, emoji reactions, follows, blocks and the rules
@@ -55,7 +58,7 @@ export const communityComments = api(
   { expose: true, auth: true, method: "GET", path: "/community/comments/:targetType/:targetId" },
   async (req: { targetType: string; targetId: string }): Promise<{ comments: CommentWire[] }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       if (req.targetType !== "post" && req.targetType !== "live")
         throw APIError.invalidArgument("Unknown kind of item");
       return run(a, async (em, c) => {
@@ -86,12 +89,13 @@ export const addComment = api(
     parentCommentId?: string;
   }): Promise<CommentWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       if (req.targetType !== "post" && req.targetType !== "live")
         throw APIError.invalidArgument("Unknown kind of item");
       const bad = validateCommunityComment(req.body);
       if (bad) throw APIError.invalidArgument(bad);
       const notices: Notice[] = [];
+      const events: CommunityEvent[] = [];
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "addComment", key: req.idempotencyKey },
@@ -167,6 +171,8 @@ export const addComment = api(
               idempotencyKey: req.idempotencyKey,
             });
             await em.flush();
+            // A comment waiting for a moderator is not announced; its author's own client refetches.
+            if (m.state === "published") events.push(onItemEvent("comment", t, a.userID));
             if (m.state === "published") {
               const to = parent ? (parent.authorUserId as string) : t.post ? t.authorUserId : null;
               // Never to someone who blocked the commenter, and never to oneself.
@@ -198,6 +204,7 @@ export const addComment = api(
         },
       );
       await sendNotices(notices);
+      await announce(a.tenantID, events);
       return out;
     }),
 );
@@ -228,8 +235,9 @@ export const deleteComment = api(
     commentId: string;
   }): Promise<{ removed: true }> =>
     guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
+      const a = await gatedCaller();
+      const events: CommunityEvent[] = [];
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "deleteComment", key: req.idempotencyKey },
         async () =>
@@ -248,9 +256,12 @@ export const deleteComment = api(
               idempotencyKey: req.idempotencyKey,
             });
             await em.flush();
+            if (m.state === "removed") events.push(onItemEvent("comment", t, a.userID));
             return { removed: true as const };
           }),
       );
+      await announce(a.tenantID, events);
+      return out;
     }),
 );
 
@@ -269,12 +280,13 @@ export const setReaction = api(
     emoji: string | null;
   }): Promise<{ reactions: ReactionWire[] }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       if (req.emoji !== null) {
         const bad = validateCommunityReaction(req.emoji);
         if (bad) throw APIError.invalidArgument(bad);
       }
-      return idempotent(
+      const events: CommunityEvent[] = [];
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "setReaction", key: req.idempotencyKey },
         async () => {
@@ -301,6 +313,7 @@ export const setReaction = api(
                 at: new Date(),
               });
             await em.flush();
+            events.push(onItemEvent("reaction", t, a.userID));
             const rows = await em.find(ReactionRow, { targetType: t.type, targetId: t.uuid });
             return {
               reactions: summarizeCommunityReactions(
@@ -311,6 +324,8 @@ export const setReaction = api(
           });
         },
       );
+      await announce(a.tenantID, events);
+      return out;
     }),
 );
 
@@ -335,7 +350,7 @@ export const communityFollows = api(
   { expose: true, auth: true, method: "GET", path: "/community/follows" },
   async (): Promise<{ scopePaths: string[] }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return run(a, (em, c) => followList(em, c));
     }),
 );
@@ -349,7 +364,7 @@ export const setFollow = api(
     on: boolean;
   }): Promise<{ scopePaths: string[] }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "setFollow", key: req.idempotencyKey },
@@ -397,7 +412,7 @@ export const communityBlocks = api(
   { expose: true, auth: true, method: "GET", path: "/community/blocks" },
   async (): Promise<{ blocked: { userId: string; at: string }[] }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return run(a, (em, c) => blockList(em, c));
     }),
 );
@@ -414,7 +429,7 @@ export const setBlock = api(
     on: boolean;
   }): Promise<{ blocked: { userId: string; at: string }[] }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       fromPublicId("user", req.userId);
       if (req.userId === a.userID) throw APIError.invalidArgument("You can't block yourself");
       return idempotent(
@@ -458,7 +473,7 @@ export const acceptRules = api(
     version: number;
   }): Promise<{ rulesAccepted: true; version: number }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       if (req.version !== COMMUNITY_RULES_VERSION)
         throw APIError.failedPrecondition("The community rules changed. Read them again.");
       return idempotent(

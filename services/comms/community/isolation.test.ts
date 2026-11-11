@@ -5,6 +5,7 @@ import { code } from "../../care/safety/test-world";
 import { idem } from "../../lib/testing";
 import { CommentRow, PostRow, TENANT_TABLES } from "./entities";
 import { getOrm } from "./orm";
+import { setup, viewerOf } from "./realtime-testing";
 import { communityWorld, feedIds, post, type CommunityWorld } from "./test-world";
 
 /*
@@ -110,6 +111,28 @@ describe("community isolation", () => {
 
   it("an athlete of another academy can't be tagged", async () => {
     expect(await code(post(B.owner, B.rootPath, { taggedAthleteIds: [A.adam] }))).toBe("not_found");
+  });
+
+  it("stream: B's connection is never told about A's post, comment or reaction", async () => {
+    const { hub, inbox, connect } = setup();
+    // B's owner holds the widest reach there is, and still hears nothing of A's academy.
+    await connect(
+      "b-owner",
+      B.tenantId,
+      B.owner.userID,
+      viewerOf(B.owner.userID, { staffPaths: [B.rootPath] }),
+    );
+    for (const kind of ["post", "comment", "reaction"] as const)
+      await hub.publish(A.tenantId, {
+        kind,
+        targetType: "post",
+        targetId: postA,
+        audiencePath: A.rootPath,
+        authorUserId: A.owner.userID,
+        taggedAthleteIds: [],
+        at: new Date().toISOString(),
+      });
+    expect(inbox.get("b-owner")).toEqual([]);
   });
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {

@@ -263,6 +263,8 @@ export interface Audience {
   kind: CommunityAudienceKind;
   scopePath: string;
   label: string;
+  /** The team's sport, when the audience is a team that has one. */
+  sportKey: string | null;
 }
 
 /** The audience node, from tenancy (the caller's own academy only; a foreign path is not_found). */
@@ -272,6 +274,7 @@ export async function resolveAudience(scopePath: string): Promise<Audience> {
     kind: n.root ? "academy" : n.type === "team" ? "team" : "branch",
     scopePath: n.path,
     label: n.name,
+    sportKey: n.type === "team" ? (n.sportKey ?? null) : null,
   };
 }
 

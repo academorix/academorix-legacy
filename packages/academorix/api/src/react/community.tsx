@@ -6,27 +6,71 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 
 import type { AcademorixClient } from "../client";
+import type { CommunityEvent } from "../http/community-stream";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useRealtime } from "./collaboration";
 import { optimisticUpdate } from "./optimistic";
 
 /*
  * Academy community (spec 055) hooks. Reads sit under "community"; a write refreshes them, the
  * notification inbox and the audit log. Screens never decide who may see, post, comment or
  * moderate: every `can*` flag is the server's answer. Media URLs are signed for five minutes, so
- * lists go stale after four and refetch on focus. A live session's comments poll every 3 seconds
- * while it is live (a realtime stream is a follow-up, decisions.md CD-15).
+ * lists go stale after four and refetch on focus. Live comments, reactions, live sessions and the
+ * feed follow `/community/stream` (a frame says "refetch", with ids only); while that socket is
+ * down, or there is no realtime connection (fixture builds), they poll instead: a live session's
+ * comments every 3 seconds while it is live (decisions.md CD-15).
  */
 
 const MEDIA_STALE_MS = 4 * 60_000;
 const LIVE_POLL_MS = 3_000;
+const LIVE_SESSION_POLL_MS = 15_000;
+const LIVE_LIST_POLL_MS = 30_000;
+
+/**
+ * Follow the community stream while mounted: `onEvent` per frame, and once more (with null) on
+ * every (re)connect, since frames sent while the socket was down were missed. Returns whether
+ * the socket is open; callers poll while it isn't.
+ */
+export function useCommunityStream(onEvent: (e: CommunityEvent | null) => void): boolean {
+  const realtime = useRealtime();
+  const [live, setLive] = useState(false);
+  const handler = useRef(onEvent);
+  useEffect(() => {
+    handler.current = onEvent;
+  });
+  useEffect(() => {
+    if (!realtime) return;
+    let off: () => void = () => undefined;
+    try {
+      off = realtime.community().subscribe({
+        event: (e) => handler.current(e),
+        live: (open) => {
+          setLive(open);
+          if (open) handler.current(null);
+        },
+      });
+    } catch {
+      // no stream on this build: the hooks poll
+    }
+    return () => {
+      off();
+      setLive(false);
+    };
+  }, [realtime]);
+  return live;
+}
 
 export const communityKeys = {
   home: () => ["community", "home"] as const,
   feed: (filter: "all" | "following" = "all", scopePath = "") =>
     ["community", "feed", filter, scopePath] as const,
+  feedRoot: () => ["community", "feed"] as const,
+  /** Every cached list or item under one root (`feed`, `post`, `stories`, …). */
+  root: (r: string) => ["community", r] as const,
   post: (id: string) => ["community", "post", id] as const,
   stories: () => ["community", "stories"] as const,
   taggable: (scopePath: string) => ["community", "taggable", scopePath] as const,
@@ -92,6 +136,12 @@ export const useCommunityFeed = (
 ) => {
   const api = useApi();
   const { filter = "all", scopePath, enabled = true } = opts;
+  const qc = useQueryClient();
+  // A post or story published, edited, held or removed somewhere the caller can see.
+  useCommunityStream((e) => {
+    if (enabled && (!e || e.kind === "post"))
+      void qc.invalidateQueries({ queryKey: communityKeys.feedRoot() });
+  });
   return useInfiniteQuery({
     queryKey: communityKeys.feed(filter, scopePath ?? ""),
     queryFn: ({ pageParam }) =>
@@ -109,6 +159,11 @@ export const useCommunityFeed = (
 
 export const useCommunityPost = (id: Id<"communityPost"> | null | undefined) => {
   const api = useApi();
+  const qc = useQueryClient();
+  useCommunityStream((e) => {
+    if (id && (!e || (e.targetType === "post" && e.targetId === id)))
+      void qc.invalidateQueries({ queryKey: communityKeys.post(id) });
+  });
   return useQuery({
     queryKey: communityKeys.post(id ?? ""),
     queryFn: () => api.communityPost(id!),
@@ -120,6 +175,11 @@ export const useCommunityPost = (id: Id<"communityPost"> | null | undefined) => 
 /** The story rail: groups with unseen stories first. */
 export const useCommunityStories = (enabled = true) => {
   const api = useApi();
+  const qc = useQueryClient();
+  useCommunityStream((e) => {
+    if (enabled && (!e || e.kind === "post"))
+      void qc.invalidateQueries({ queryKey: communityKeys.stories() });
+  });
   return useQuery({
     queryKey: communityKeys.stories(),
     queryFn: () => api.communityStories(),
@@ -138,18 +198,32 @@ export const useCommunityTaggable = (scopePath: string | null | undefined) => {
   });
 };
 
-/** Comments with replies; `live: true` polls while a live session is on. */
+/**
+ * Comments with replies. A `comment` or `reaction` frame for this item refetches them; with
+ * `live: true` they poll every 3 seconds while the stream is down (a live session's chat must
+ * not stall), and never while it is up.
+ */
 export const useCommunityComments = (
   target: { targetType: "post" | "live"; targetId: string } | null | undefined,
   opts: { live?: boolean } = {},
 ) => {
   const api = useApi();
+  const qc = useQueryClient();
+  const key = communityKeys.comments(target?.targetType ?? "", target?.targetId ?? "");
+  const streaming = useCommunityStream((e) => {
+    if (
+      target &&
+      (!e ||
+        (e.kind !== "post" && e.targetType === target.targetType && e.targetId === target.targetId))
+    )
+      void qc.invalidateQueries({ queryKey: key });
+  });
   return useQuery({
-    queryKey: communityKeys.comments(target?.targetType ?? "", target?.targetId ?? ""),
+    queryKey: key,
     queryFn: () => api.communityComments(target!),
     enabled: !!target,
     placeholderData: keepPreviousData,
-    refetchInterval: opts.live ? LIVE_POLL_MS : false,
+    refetchInterval: opts.live && !streaming ? LIVE_POLL_MS : false,
   });
 };
 
@@ -215,10 +289,15 @@ export const useCommunityOversightPost = (id: Id<"communityPost"> | null | undef
 
 export const useLiveSessions = (enabled = true) => {
   const api = useApi();
+  const qc = useQueryClient();
+  const streaming = useCommunityStream((e) => {
+    if (enabled && (!e || e.kind === "live" || (e.kind === "reaction" && e.targetType === "live")))
+      void qc.invalidateQueries({ queryKey: communityKeys.live() });
+  });
   return useQuery({
     queryKey: communityKeys.live(),
     queryFn: () => api.liveSessions(),
-    refetchInterval: 30_000,
+    refetchInterval: streaming ? false : LIVE_LIST_POLL_MS,
     enabled,
   });
 };
@@ -226,11 +305,19 @@ export const useLiveSessions = (enabled = true) => {
 /** One session with this member's playback token; refreshed while it is live. */
 export const useLiveSession = (id: Id<"communityLive"> | null | undefined) => {
   const api = useApi();
+  const qc = useQueryClient();
+  // The session changing (started, ended, removed) or its reactions moving refetches it.
+  const streaming = useCommunityStream((e) => {
+    if (id && (!e || (e.targetType === "live" && e.targetId === id && e.kind !== "comment")))
+      void qc.invalidateQueries({ queryKey: communityKeys.liveSession(id) });
+  });
   return useQuery({
     queryKey: communityKeys.liveSession(id ?? ""),
     queryFn: () => api.liveSession(id!),
     enabled: !!id,
-    refetchInterval: (q) => (q.state.data?.state === "live" ? 15_000 : false),
+    // The playback token is refreshed while live even with a stream: it expires.
+    refetchInterval: (q) =>
+      q.state.data?.state === "live" ? (streaming ? 10 * 60_000 : LIVE_SESSION_POLL_MS) : false,
   });
 };
 
@@ -317,7 +404,7 @@ export const useSetReaction = () => {
       (input: WithoutKey<Arg<"setReaction">>) => {
         const roots = ["feed", "post", "stories", "comments", "live"];
         for (const r of roots)
-          qc.setQueriesData({ queryKey: ["community", r] }, (old: unknown) =>
+          qc.setQueriesData({ queryKey: communityKeys.root(r) }, (old: unknown) =>
             old === undefined ? old : patchReactions(old, input.targetId, input.emoji ?? null),
           );
       },

@@ -8,7 +8,6 @@ import {
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
@@ -23,11 +22,15 @@ import {
   type Em,
 } from "./context";
 import { AthleteFactRow, LiveRow, ReactionRow, type Live } from "./entities";
+import { announce } from "./fanout";
+import type { CommunityEvent } from "./hub";
 import { followersOf, sendNotices, type Notice } from "./notify";
 import { countWrite } from "./rate";
+import { liveEvent } from "./signals";
 import { memberLive, visibleLive } from "./targets";
 import { audienceOf, type AudienceWire, type ReactionWire } from "./views";
 import { VIDEO_OFF, videoProvider } from "./video/registry";
+import { gatedCaller } from "./gate";
 
 /*
  * Live sessions (spec 055 Req 7) behind the video-provider interface (ADR 0034; fake provider
@@ -107,7 +110,7 @@ export const liveSessions = api(
   { expose: true, auth: true, method: "GET", path: "/community/live" },
   async (): Promise<{ sessions: LiveWire[]; video: boolean }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return run(a, async (em, c) => {
         const rows = await em.find(
           LiveRow,
@@ -128,7 +131,7 @@ export const liveSession = api(
   { expose: true, auth: true, method: "GET", path: "/community/live/:liveId" },
   async ({ liveId }: { liveId: string }): Promise<LiveDetailWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return run(a, async (em, c) => {
         const l = await memberLive(em, c, liveId);
         const [view] = await liveViews(em, c, [l]);
@@ -169,7 +172,7 @@ export const livePreflight = api(
   { expose: true, auth: true, method: "POST", path: "/community/live/preflight" },
   async (req: { scopePath: string }): Promise<{ athletesWithoutConsent: number; video: boolean }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const audience = await resolveAudience(req.scopePath);
       return run(a, async (em, c) => {
         if (
@@ -199,12 +202,13 @@ export const startLiveSession = api(
     cameraExcludesConfirmed?: boolean;
   }): Promise<LiveStartWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const title = req.title.trim();
       if (!title || title.length > 120)
         throw APIError.invalidArgument("Give the stream a title of up to 120 characters");
       if (req.eventId) fromPublicId("event", req.eventId);
       const notices: Notice[] = [];
+      const events: CommunityEvent[] = [];
       // Not idempotency-cached: the answer carries the stream key, which is never stored. A
       // retry with the same key finds the session already live and answers without the key.
       const audience = await resolveAudience(req.scopePath);
@@ -245,6 +249,7 @@ export const startLiveSession = api(
           audienceKind: audience.kind,
           scopePath: audience.scopePath,
           audienceLabel: audience.label,
+          sportKey: audience.sportKey,
           eventId: req.eventId ?? null,
           provider: provider.key,
           streamRef: stream.streamRef,
@@ -273,6 +278,7 @@ export const startLiveSession = api(
           idempotencyKey: req.idempotencyKey,
         });
         await em.flush();
+        events.push(liveEvent(l, a.userID));
         notices.push({
           kind: "live_started",
           recipientUserIds: await followersOf(em, audience.scopePath, a.userID),
@@ -283,6 +289,7 @@ export const startLiveSession = api(
         return { ...view!, ingest: { url: stream.ingestUrl, streamKey: stream.streamKey } };
       });
       await sendNotices(notices);
+      await announce(a.tenantID, events);
       return out;
     }),
 );
@@ -292,8 +299,9 @@ export const endLiveSession = api(
   { expose: true, auth: true, method: "POST", path: "/community/live/:liveId/end" },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; liveId: string }): Promise<LiveWire> =>
     guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
+      const a = await gatedCaller();
+      const events: CommunityEvent[] = [];
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "endLiveSession", key: req.idempotencyKey },
         async () =>
@@ -336,10 +344,13 @@ export const endLiveSession = api(
                 idempotencyKey: req.idempotencyKey,
               });
               await em.flush();
+              events.push(liveEvent(l, a.userID));
             }
             const [view] = await liveViews(em, c, [l]);
             return view!;
           }),
       );
+      await announce(a.tenantID, events);
+      return out;
     }),
 );

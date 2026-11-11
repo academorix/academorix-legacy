@@ -17,7 +17,12 @@
 - Video is Cloudflare Stream (ADR 0034), configured by the one secret `CloudflareStream` (read only
   through `readAppSecret`; unset or `off` = video off). Everything is created with signed URLs
   required. The fake runs in test and development only; tests never reach Cloudflare.
-- Every exposed endpoint goes through `run()` (the flag gate and `community.view`).
+- Every exposed handler starts with `await gatedCaller()` (the flag gate) and then goes through
+  `run()` (the gate again, cached, and `community.view`). Nothing — input checks, rate counters,
+  cross-service calls, the video provider — runs before the gate; `gate.test.ts` enforces it and
+  lists every endpoint, so a new endpoint must be added there.
+- The stream (`stream.ts`) sends ids only, never text, a name or an emoji; who hears a frame is
+  decided per connection with `communityVisible`, the same rule as the lists.
 
 ## PII
 

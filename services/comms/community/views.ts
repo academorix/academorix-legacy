@@ -38,6 +38,8 @@ export interface AudienceWire {
   kind: string;
   scopePath: string;
   label: string;
+  /** The team's sport (for its pictogram), when the audience is a team with one. */
+  sportKey: string | null;
 }
 
 export interface MediaWire {
@@ -145,7 +147,13 @@ export const audienceOf = (p: {
   audienceKind: string;
   scopePath: string;
   audienceLabel: string;
-}): AudienceWire => ({ kind: p.audienceKind, scopePath: p.scopePath, label: p.audienceLabel });
+  sportKey?: string | null;
+}): AudienceWire => ({
+  kind: p.audienceKind,
+  scopePath: p.scopePath,
+  label: p.audienceLabel,
+  sportKey: p.sportKey ?? null,
+});
 
 const authorOf = (r: { authorUserId: string; authorName: string; authorKind: string }) => ({
   userId: r.authorUserId as string,

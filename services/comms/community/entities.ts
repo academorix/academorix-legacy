@@ -34,6 +34,8 @@ export const PostRow = defineEntity({
     audienceKind: p.text(),
     scopePath: p.text(),
     audienceLabel: p.text(),
+    /** The team's sport when the audience is a team (read from tenancy once, at creation). */
+    sportKey: p.text().nullable(),
     taggedAthleteIds: p.array().columnType("text[]").defaultRaw("'{}'"),
     noAthletesConfirmed: p.boolean(),
     involvesMinor: p.boolean(),
@@ -193,6 +195,8 @@ export const LiveRow = defineEntity({
     audienceKind: p.text(),
     scopePath: p.text(),
     audienceLabel: p.text(),
+    /** The team's sport when the audience is a team (read from tenancy once, at creation). */
+    sportKey: p.text().nullable(),
     eventId: p.text().nullable(),
     provider: p.text(),
     streamRef: p.text().nullable(),

@@ -5,7 +5,10 @@ academy), 24-hour stories, comments with one level of replies, emoji reactions, 
 block / moderation, safeguarding oversight and live sessions behind a video-provider interface.
 
 Off unless the `community` module flag is on for the academy (`gate.ts`); the flag is off in
-production until the conditions in `docs/specs/055-academy-community/decisions.md` (CD-9) are met.
+production and staging until the conditions in `docs/specs/055-academy-community/decisions.md`
+(CD-9) are met. Every exposed handler starts with `gatedCaller()`, so nothing runs while it is off
+(`gate.test.ts` calls every endpoint with the flag off). The subscriptions copy no athlete facts
+for an academy that never had it on.
 
 | File | What it holds |
 | --- | --- |
@@ -15,6 +18,8 @@ production until the conditions in `docs/specs/055-academy-community/decisions.m
 | `api-social.ts` | comments and replies, reactions, follows, blocks, rules acceptance |
 | `api-moderation.ts` | report, moderation queue, decisions, DSL oversight (logged) |
 | `api-live.ts` | live sessions: preflight, start, watch, end |
+| `gate.ts` | the module flag, per tenant and user (cached 30 s); `gatedCaller()` |
+| `stream.ts`, `hub.ts`, `fanout.ts`, `events.ts`, `signals.ts` | `GET /community/stream`: ids-only frames (`hello`, `post`, `comment`, `reaction`, `live`, `ping`). A connection takes a viewer snapshot when it opens and hears a frame only when `communityVisible` holds on the item's audience path, author and tagged athletes; a held item is announced to its author only; a viewer who blocked the actor hears nothing. A connection lasts 30 minutes (grants re-read on reconnect). Topic `community-fanout`; relay entries (audience, author, tags) live 60 s in the cache and never reach a client |
 | `lifecycle.ts` | consent withdrawal, leavers, purges (stories, removed media, retention, replays), account erasure |
 | `erasure.ts` | tenant erasure |
 | `video/` | `VideoProvider`, the Cloudflare Stream adapter, the fake provider, the registry (ADR 0034) |

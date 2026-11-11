@@ -185,8 +185,17 @@ Owner steps to switch video on in an environment:
 4. Before any of that: `CloudflareStream` must exist (empty or `off`) in every environment, or
    the deploy that carries this code fails.
 
-Live comments and reactions reuse `comments` / `reactions` with `target_type = 'live'`; clients
-poll every 3 s while the session is live (CD-15).
+Live comments and reactions reuse `comments` / `reactions` with `target_type = 'live'`. Clients
+follow `GET /community/stream` (CD-15): ids-only frames (`post`, `comment`, `reaction`, `live`) that
+say "refetch"; a client polls (3 s for a live session's comments) only while the socket is down.
+
+The stream copies messaging's relay (`community-fanout` topic, tenant = room, 25 s ping, 30 minute
+lifetime). Who hears a frame is decided in the hub, per connection: each connection keeps the
+viewer snapshot (staff grants, family teams, children, blocks) taken when it opened, and a notice
+is delivered only when `communityVisible` holds for that viewer on the item's audience path, author
+and tagged athletes, the rule the lists use. A held item is announced to its author only; a viewer
+who blocked the actor is not told. A member who can't see an item never hears that it changed.
+The snapshot is re-read on every reconnect, so a revoked grant stops frames within 30 minutes.
 
 ## 10. Retention and erasure
 
@@ -217,7 +226,7 @@ Both read the `community` module flag; with it off no entry point renders.
 
 ## 12. Turning it on
 
-The flag stays off in production until all four are true (`decisions.md` CD-9): store answers
+The flag stays off in production and staging until all four are true (`decisions.md` CD-9): store answers
 updated, a moderation process and contact named, the DPIA signed off, a video provider chosen (or
 live and clips left off).
 

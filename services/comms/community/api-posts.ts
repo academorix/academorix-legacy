@@ -19,7 +19,6 @@ import { decodeCursor, encodeCursor, fromPublicId, newPublicId } from "@academor
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files } from "~encore/clients";
 
-import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
@@ -42,7 +41,10 @@ import {
   type MediaJson,
   type Post,
 } from "./entities";
+import { announce } from "./fanout";
+import type { CommunityEvent } from "./hub";
 import { followersOf, moderatorIds, sendNotices, type Notice } from "./notify";
+import { postEvent } from "./signals";
 import { countWrite } from "./rate";
 import {
   MEDIA_PURPOSE,
@@ -53,6 +55,7 @@ import {
   type PostWire,
 } from "./views";
 import { VIDEO_OFF, videoProvider } from "./video/registry";
+import { gatedCaller } from "./gate";
 
 /*
  * Posts, status posts, shares, stories, the feed and the story rail. Tenant, user and reach come
@@ -89,7 +92,7 @@ export const communityHome = api(
   { expose: true, auth: true, method: "GET", path: "/community/home" },
   async (): Promise<CommunityHomeWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return run(a, async (_em, c) => {
         const video = videoProvider() !== null;
         const moderatesSomewhere = c.viewer.staffPaths.some((g) => canModerate(a, g));
@@ -165,7 +168,7 @@ export const communityFeed = api(
     scopePath?: Query<string>;
   }): Promise<FeedWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const limit = Math.max(1, Math.min(COMMUNITY_LIMITS.feedPage, Math.trunc(q.limit ?? 20)));
       let cursor = decodeCursor(q.cursor);
       return run(a, async (em, c) => {
@@ -244,7 +247,7 @@ export const communityPost = api(
   { expose: true, auth: true, method: "GET", path: "/community/posts/:postId" },
   async ({ postId }: { postId: string }): Promise<PostWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return run(a, async (em, c) => {
         const p = await memberPost(em, c, postId);
         const [view] = await postViews(em, c, [p]);
@@ -268,7 +271,7 @@ export const communityStories = api(
   { expose: true, auth: true, method: "GET", path: "/community/stories" },
   async (): Promise<{ groups: StoryGroupWire[] }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return run(a, async (em, c) => {
         const rows = await em.find(
           PostRow,
@@ -316,7 +319,7 @@ export const communityTaggable = api(
   { expose: true, auth: true, method: "GET", path: "/community/taggable" },
   async (q: { scopePath: Query<string> }): Promise<{ athletes: TaggableWire[] }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return run(a, async (em, c) => {
         if (!c.postPaths.some((p) => isWithin(q.scopePath, p) || p === q.scopePath))
           throw APIError.permissionDenied("You can't post to this group");
@@ -411,11 +414,12 @@ export const createPost = api(
     commentsOff?: boolean;
   }): Promise<PostWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const kind: CommunityPostKind = req.kind === "story" ? "story" : "post";
       if (req.kind !== undefined && req.kind !== "post" && req.kind !== "story")
         throw APIError.invalidArgument("Unknown kind of post");
       const notices: Notice[] = [];
+      const events: CommunityEvent[] = [];
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "createPost", key: req.idempotencyKey },
@@ -514,6 +518,7 @@ export const createPost = api(
               audienceKind: audience.kind,
               scopePath: audience.scopePath,
               audienceLabel: audience.label,
+              sportKey: audience.sportKey,
               taggedAthleteIds: tagged,
               noAthletesConfirmed: original
                 ? original.noAthletesConfirmed
@@ -553,6 +558,8 @@ export const createPost = api(
               ],
               idempotencyKey: req.idempotencyKey,
             });
+            // A held post is announced to its author alone; the audience hears when it goes out.
+            events.push(postEvent(p, a.userID, p.state === "published" ? undefined : [a.userID]));
             if (p.state === "published")
               notices.push({
                 kind: kind === "story" ? "story_published" : "post_published",
@@ -580,6 +587,7 @@ export const createPost = api(
         },
       );
       await sendNotices(notices);
+      await announce(a.tenantID, events);
       return out;
     }),
 );
@@ -609,13 +617,15 @@ export const updatePost = api(
     commentsOff?: boolean;
   }): Promise<PostWire> =>
     guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
+      const a = await gatedCaller();
+      const events: CommunityEvent[] = [];
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updatePost", key: req.idempotencyKey },
         async () =>
           run(a, async (em, c) => {
             const p = await ownPost(em, c, req.postId);
+            const wasPublished = p.state === "published";
             if (p.kind === "story" && p.expiresAt && p.expiresAt <= new Date())
               throw APIError.notFound("post not found");
             const body = req.body !== undefined ? req.body.trim() : p.body;
@@ -693,10 +703,20 @@ export const updatePost = api(
               idempotencyKey: req.idempotencyKey,
             });
             await em.flush();
+            // Out to the audience when it is (or just stopped being) visible; else its author only.
+            events.push(
+              postEvent(
+                p,
+                a.userID,
+                wasPublished || p.state === "published" ? undefined : [a.userID],
+              ),
+            );
             const [view] = await postViews(em, c, [p]);
             return view!;
           }),
       );
+      await announce(a.tenantID, events);
+      return out;
     }),
 );
 
@@ -734,8 +754,9 @@ export const deletePost = api(
     postId: string;
   }): Promise<{ removed: true }> =>
     guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
+      const a = await gatedCaller();
+      const events: CommunityEvent[] = [];
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "deletePost", key: req.idempotencyKey },
         async () =>
@@ -750,9 +771,12 @@ export const deletePost = api(
               idempotencyKey: req.idempotencyKey,
             });
             await em.flush();
+            events.push(postEvent(p, a.userID));
             return { removed: true as const };
           }),
       );
+      await announce(a.tenantID, events);
+      return out;
     }),
 );
 
@@ -761,7 +785,7 @@ export const viewStory = api(
   { expose: true, auth: true, method: "PUT", path: "/community/stories/:postId/view" },
   async ({ postId }: { postId: string }): Promise<{ seen: true }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return run(a, async (em, c) => {
         const p = await memberPost(em, c, postId);
         if (p.kind !== "story") throw APIError.notFound("post not found");
@@ -791,7 +815,7 @@ export const requestClipUpload = api(
     idempotencyKey: Header<"Idempotency-Key">;
   }): Promise<{ assetRef: string; uploadUrl: string; expiresAt: string; maxSeconds: number }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const provider = videoProvider();
       await countWrite("post", a.tenantID, a.userID);
       return run(a, async (_em, c) => {

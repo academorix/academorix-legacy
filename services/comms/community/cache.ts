@@ -1,8 +1,14 @@
-import { IntKeyspace, StructKeyspace, expireInHours } from "encore.dev/storage/cache";
+import {
+  IntKeyspace,
+  StructKeyspace,
+  expireInHours,
+  expireInSeconds,
+} from "encore.dev/storage/cache";
 
 import { cluster } from "../../lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
 import type { RateLimitKey } from "../../lib/rate-limit";
+import type { RelayEntry, RelayKey, RelayLogKey } from "../../lib/realtime/relay";
 
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
   keyPattern: "community/idem/:tenant/:op/:key",
@@ -16,4 +22,19 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 export const writeCounters = new IntKeyspace<RateLimitKey>(cluster, {
   keyPattern: "community/rate/:bucket/:key/:window",
   defaultExpiry: expireInHours(2),
+});
+
+/**
+ * Notice sequence per tenant (realtime fan-out relay). `room` = the tenant id. Long-lived because
+ * a tenant stream stays open for hours; a lost key is recovered by `RoomRelay.rewind` on connect.
+ */
+export const relaySeq = new IntKeyspace<RelayKey>(cluster, {
+  keyPattern: "community/seq/:room",
+  defaultExpiry: expireInHours(24 * 7),
+});
+
+/** Fan-out log: one entry per community notice, read by every instance tailing the tenant. */
+export const relayLog = new StructKeyspace<RelayLogKey, RelayEntry>(cluster, {
+  keyPattern: "community/log/:room/:seq",
+  defaultExpiry: expireInSeconds(60),
 });

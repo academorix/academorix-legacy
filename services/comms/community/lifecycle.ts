@@ -12,6 +12,7 @@ import { grantChanged, type GrantChangedV1 } from "../../platform/iam/events";
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
 import { recordSystemAudit } from "./audit-publish";
 import { AthleteFactRow, PostRow, type Post } from "./entities";
+import { communityOnForAcademy } from "./gate";
 import { sendNotices } from "./notify";
 import { getOrm } from "./orm";
 import { MEDIA_PURPOSE } from "./views";
@@ -39,23 +40,37 @@ export async function dropMedia(tenantId: string, p: Pick<Post, "id" | "media">)
 // --- people.athlete-updated: the facts, and consent withdrawal ----------------------------------------
 
 /**
- * Keep the athlete's facts (photo consent, date of birth, node, own login). When photo consent
+ * Keep the athlete's facts (photo consent, date of birth, node, own login) — only for an academy
+ * with the community on, or one that used it before (then existing facts only). When photo consent
  * is no longer on file — a guardian withdrew it, or the last consenting guardian was unlinked —
  * every published post and story that tags the athlete is held at once and its poster is told
  * to edit or remove it (spec 055 Req 3.2).
  */
 export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<{ held: number }> {
   if (msg.version !== 1) return { held: 0 };
+  const on = await communityOnForAcademy(msg.tenantId);
+  // Off and never used: no copy of any child's facts (PR 874 review, finding 10). Off but used
+  // before: existing facts still follow consent so held posts stay held when it comes back on.
+  if (!on && !(await isKnownTenant(msg.tenantId))) return { held: 0 };
   const posters: { postId: string; userId: string }[] = [];
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
-    await em.execute(
-      "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
-      [fromPublicId("tenant", msg.tenantId)],
-    );
+    const tenant = fromPublicId("tenant", msg.tenantId);
+    if (on)
+      await em.execute(
+        "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
+        [tenant],
+      );
     const at = new Date(msg.occurredAt);
     const cur = await em.findOne(AthleteFactRow, { athleteId: msg.athleteId as never });
     // An older message redelivered after a newer one changes nothing.
     if (cur && cur.updatedAt > at) return;
+    if (!on && !cur) {
+      // A new athlete while off: not copied; the first request after it is back on syncs them.
+      await em.execute("UPDATE known_tenants SET facts_synced_at = NULL WHERE tenant_id = ?", [
+        tenant,
+      ]);
+      return;
+    }
     const facts = {
       scopePath: msg.scopePath,
       firstName: msg.firstName,
@@ -122,6 +137,13 @@ export const _athleteFacts = new Subscription(athleteUpdated, "community-athlete
  */
 export async function onGrantChanged(msg: GrantChangedV1): Promise<{ held: number }> {
   if (msg.version !== 1 || msg.kind !== "revoked") return { held: 0 };
+  // Only a member with published posts here is worth asking about (PR 874 review, finding 10):
+  // every other revocation, in every academy, costs one local query and no cross-service call.
+  if (!(await isKnownTenant(msg.tenantId))) return { held: 0 };
+  const posted = await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
+    em.count(PostRow, { authorUserId: msg.userId as never, state: "published" }),
+  );
+  if (posted === 0) return { held: 0 };
   const as = system(msg.tenantId);
   let stillMember = true;
   let keep = false;
@@ -340,6 +362,19 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
       dedupeKey: `community.purged:${tenantId}:${now.toISOString().slice(0, 13)}`,
     });
   return out;
+}
+
+/** Has this academy ever used the community (a request, or facts copied while it was on)? */
+async function isKnownTenant(tenantId: string): Promise<boolean> {
+  const orm = await getOrm();
+  // guard-queries: global known_tenants, one academy's row
+  const rows = await orm.em
+    .fork()
+    .getConnection()
+    .execute<{ n: number }[]>("SELECT count(*)::int AS n FROM known_tenants WHERE tenant_id = ?", [
+      fromPublicId("tenant", tenantId),
+    ]);
+  return (rows[0]?.n ?? 0) > 0;
 }
 
 async function knownTenants(): Promise<string[]> {

@@ -1,12 +1,21 @@
 import { APIError } from "encore.dev/api";
+import { getAuthData } from "~encore/auth";
 import { config } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { tenantCaller } from "../../lib/authz";
+import { authAs } from "../../lib/synthetic-auth";
 
 /*
  * The release gate (spec 055 CD-9): every exposed endpoint refuses while the `community` module
- * is off for the caller's academy, whatever a client shows. The answer is read with the
- * request's own AuthData (catalogue default for the environment, then the operator's
- * overrides) and kept per tenant for 30 seconds; when config can't be reached the module is
- * treated as off.
+ * is off for the caller, whatever a client shows. The answer is read with the request's own
+ * AuthData (catalogue default for the environment, then the operator's global, tenant and user
+ * overrides) and kept for 30 seconds per tenant AND user: the answer is per user, so one
+ * member's answer never opens the API to the rest of the academy (PR 874 review, finding 9).
+ * When config can't be reached the module is treated as off.
+ *
+ * Work nobody asked for (subscriptions) uses `communityOnForAcademy`: the academy's own answer,
+ * with no member's override.
  */
 
 const TTL_MS = 30_000;
@@ -14,22 +23,55 @@ const cache = new Map<string, { on: boolean; at: number }>();
 
 export const MODULE_OFF = "The community isn't switched on for this academy";
 
-export async function communityOn(tenantId: string): Promise<boolean> {
-  const hit = cache.get(tenantId);
+/** The cache key: one answer per tenant and user. Exported for the gate test. */
+export const gateKey = (tenantId: string, userId: string) => `${tenantId}\u0000${userId}`;
+
+async function ask(key: string, authData?: AuthData): Promise<boolean> {
+  const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.on;
   let on = false;
   try {
-    on = (await config.moduleFlag({ key: "community" })).on;
+    on = (await config.moduleFlag({ key: "community" }, authData ? { authData } : undefined)).on;
   } catch {
     on = false;
   }
-  cache.set(tenantId, { on, at: Date.now() });
+  cache.set(key, { on, at: Date.now() });
   if (cache.size > 5000) cache.delete(cache.keys().next().value!);
   return on;
 }
 
+/** Is the community on for the signed-in caller in `tenantId`? */
+export async function communityOn(tenantId: string): Promise<boolean> {
+  const a = getAuthData() as AuthData | null;
+  if (!a || a.tenantID !== tenantId) return false;
+  return ask(gateKey(tenantId, a.userID));
+}
+
 export async function requireCommunity(tenantId: string): Promise<void> {
   if (!(await communityOn(tenantId))) throw APIError.failedPrecondition(MODULE_OFF);
+}
+
+/**
+ * The caller of an exposed endpoint, after the gate. Every exposed handler starts with this, so
+ * nothing (input checks, rate counters, cross-service calls, the video provider) runs while the
+ * module is off (PR 874 review, finding 11). `run()` checks the gate again (cached).
+ */
+export async function gatedCaller(): Promise<ReturnType<typeof tenantCaller>> {
+  const a = tenantCaller();
+  await requireCommunity(a.tenantID);
+  return a;
+}
+
+/**
+ * The academy's own answer (no member's override), for subscriptions and jobs. Keyed apart
+ * from every member's answer.
+ */
+export async function communityOnForAcademy(tenantId: string): Promise<boolean> {
+  return ask(
+    gateKey(tenantId, "academy"),
+    // A fresh synthetic user: it holds no override, so the answer is the academy's own.
+    authAs({ tenantID: tenantId, name: "Community" }),
+  );
 }
 
 /** Tests: drop the cached answers (an operator override changes them). */

@@ -42,6 +42,8 @@ export interface CommunityAudience {
   scopePath: string;
   /** The node's name when the item was posted. */
   label: string;
+  /** The team's sport (for its pictogram), when the audience is a team with one. */
+  sportKey?: string | null;
 }
 
 export interface CommunityMedia {

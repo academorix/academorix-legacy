@@ -12,7 +12,6 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { safety } from "~encore/clients";
 
-import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { removeComment } from "./api-social";
@@ -31,7 +30,10 @@ import {
   type Post,
   type Report,
 } from "./entities";
+import { announce } from "./fanout";
+import type { CommunityEvent } from "./hub";
 import { moderatorIds, sendNotices, type Notice } from "./notify";
+import { liveEvent, onItemEvent, postEvent } from "./signals";
 import { countWrite } from "./rate";
 import { memberTarget } from "./targets";
 import {
@@ -45,6 +47,7 @@ import {
   type PostWire,
 } from "./views";
 import { videoProvider } from "./video/registry";
+import { gatedCaller } from "./gate";
 
 /*
  * Report, the moderation queue, moderator decisions and the DSL's oversight. A report hides the
@@ -98,12 +101,13 @@ export const reportContent = api(
     note?: string;
   }): Promise<{ reported: true; held: boolean; message: string }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const note = (req.note ?? "").trim();
       const bad = validateCommunityReport({ reason: req.reason, note });
       if (bad) throw APIError.invalidArgument(bad);
       const reason = req.reason as CommunityReportReason;
       const notices: Notice[] = [];
+      const events: CommunityEvent[] = [];
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "reportContent", key: req.idempotencyKey },
@@ -181,6 +185,10 @@ export const reportContent = api(
               idempotencyKey: req.idempotencyKey,
             });
             await em.flush();
+            if (held)
+              events.push(
+                t.comment ? onItemEvent("comment", t, a.userID) : postEvent(t.post!, a.userID),
+              );
             if (outcome.hold)
               notices.push({
                 kind: "moderation_needed",
@@ -200,6 +208,7 @@ export const reportContent = api(
         },
       );
       await sendNotices(notices);
+      await announce(a.tenantID, events);
       return out;
     }),
 );
@@ -368,7 +377,7 @@ export const moderationQueue = api(
   { expose: true, auth: true, method: "GET", path: "/community/moderation" },
   async (): Promise<{ items: ModerationItemWire[]; contact: string }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return run(a, async (em, c) => {
         if (!c.canOversee && !c.viewer.staffPaths.some((g) => canModerate(a, g)))
           throw APIError.permissionDenied("missing permission community.moderate");
@@ -408,9 +417,10 @@ export const decideModeration = api(
     reason?: string;
   }): Promise<{ state: string }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const reason = (req.reason ?? "").trim();
       const notices: Notice[] = [];
+      const events: CommunityEvent[] = [];
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "decideModeration", key: req.idempotencyKey },
@@ -421,6 +431,7 @@ export const decideModeration = api(
             let live: Live | null = null;
             let scopePath: string;
             let uuid: string;
+            let parentOfComment: Post | Live | null = null;
             if (req.targetType === "post") {
               uuid = fromPublicId("communityPost", req.targetId);
               post = await em.findOne(PostRow, { id: req.targetId as never });
@@ -435,6 +446,7 @@ export const decideModeration = api(
                 : null;
               scopePath = on?.scopePath ?? "";
               if (!on) comment = null;
+              parentOfComment = on;
             } else if (req.targetType === "live") {
               uuid = fromPublicId("communityLive", req.targetId);
               live = await em.findOne(LiveRow, { id: req.targetId as never });
@@ -546,10 +558,28 @@ export const decideModeration = api(
               idempotencyKey: req.idempotencyKey,
             });
             await em.flush();
+            // Out to everyone who could see the item: a decision changes what their screens show.
+            if (post) events.push(postEvent(post, a.userID));
+            if (live) events.push(liveEvent(live, a.userID));
+            if (comment && parentOfComment) {
+              const on = parentOfComment;
+              const isLive = "startedBy" in on;
+              events.push({
+                kind: "comment",
+                targetType: isLive ? "live" : "post",
+                targetId: on.id,
+                audiencePath: on.scopePath,
+                authorUserId: (isLive ? on.startedBy : (on as Post).authorUserId) as string,
+                taggedAthleteIds: isLive ? [] : [...(on as Post).taggedAthleteIds],
+                byUserId: a.userID,
+                at: new Date().toISOString(),
+              });
+            }
             return { state: after };
           }),
       );
       await sendNotices(notices);
+      await announce(a.tenantID, events);
       return out;
     }),
 );
@@ -574,7 +604,7 @@ export const communityOversight = api(
     state?: Query<string>;
   }): Promise<{ items: PostWire[]; nextCursor: string | null }> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       const cursor = decodeCursor(q.cursor);
       return run(a, async (em, c) => {
         if (!c.canOversee) throw APIError.permissionDenied("missing permission community.oversee");
@@ -618,7 +648,7 @@ export const communityOversightPost = api(
   { expose: true, auth: true, method: "GET", path: "/community/oversight/:postId" },
   async ({ postId }: { postId: string }): Promise<OversightPostWire> =>
     guard(async () => {
-      const a = tenantCaller();
+      const a = await gatedCaller();
       return run(a, async (em, c) => {
         if (!c.canOversee) throw APIError.permissionDenied("missing permission community.oversee");
         const uuid = fromPublicId("communityPost", postId);

@@ -14465,6 +14465,10 @@ export namespace community {
         kind: string
         scopePath: string
         label: string
+        /**
+         * The team's sport (for its pictogram), when the audience is a team with one.
+         */
+        sportKey: string | null
     }
 
     export interface AuthorWire {
@@ -14489,6 +14493,17 @@ export namespace community {
         canReport: boolean
         canDelete: boolean
         canModerate: boolean
+    }
+
+    export interface CommunityFrame {
+        /**
+         * `hello` on connect, one of the notice kinds per event, `ping` as a keep-alive.
+         */
+        t: "hello" | CommunityNoticeKind | "ping"
+
+        targetType?: "post" | "live"
+        targetId?: string
+        at?: string
     }
 
     export interface CommunityHomeWire {
@@ -14540,6 +14555,8 @@ export namespace community {
             clipSeconds: number
         }
     }
+
+    export type CommunityNoticeKind = "comment" | "reaction" | "live" | "post"
 
     export interface FeedWire {
         items: PostWire[]
@@ -14839,6 +14856,7 @@ export namespace community {
             this.setFollow = this.setFollow.bind(this)
             this.setReaction = this.setReaction.bind(this)
             this.startLiveSession = this.startLiveSession.bind(this)
+            this.stream = this.stream.bind(this)
             this.updatePost = this.updatePost.bind(this)
             this.viewStory = this.viewStory.bind(this)
         }
@@ -15455,6 +15473,19 @@ export namespace community {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/community/live`, JSON.stringify(body), {headers})
             return await resp.json() as LiveStartWire
+        }
+
+        /**
+         * The community stream: `hello`, then a `comment`, `reaction`, `live` or `post` frame (ids only:
+         * the kind, the post or live session it concerns, the time) for each committed change in the
+         * caller's tenant to an item the caller may see, and `ping` every 25 s. Who hears what is
+         * decided per connection by `hub.ts` with the same visibility rule as the lists. Auth is the
+         * session (cookie on the console's same-site WebSocket, bearer on mobile); the tenant and user
+         * are AuthData's — the client sends nothing. A caller who may not use the community (module off,
+         * no permission, no family link) is refused here as everywhere else.
+         */
+        public async stream(): Promise<StreamIn<CommunityFrame>> {
+            return await this.baseClient.createStreamIn(`/community/stream`)
         }
 
         /**

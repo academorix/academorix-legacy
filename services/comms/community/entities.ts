@@ -230,6 +230,11 @@ export const AthleteFactRow = defineEntity({
     selfUserId: publicIdRef("user").nullable(),
     status: p.text(),
     updatedAt: ts(),
+    /** The Consent Centre's latest explicit answers (safety.consent-changed); null = none. */
+    ccPhoto: p.boolean().nullable().fieldName("cc_photo"),
+    ccPhotoAt: ts().nullable().fieldName("cc_photo_at"),
+    ccVideo: p.boolean().nullable().fieldName("cc_video"),
+    ccVideoAt: ts().nullable().fieldName("cc_video_at"),
   },
 });
 

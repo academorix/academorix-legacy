@@ -49,6 +49,7 @@ import {
   AthleteRow,
   AthleteTeamRow,
   AuthorisationRow,
+  ConsentRow,
   CredentialRow,
   DirectoryRow,
   DslRow,
@@ -517,6 +518,41 @@ export const careContext = api(
 );
 
 /** The caller's relationships (guardian of, self athlete, staff record, coached teams). */
+/**
+ * The Consent Centre's latest explicit photo and video decisions for every athlete in the
+ * caller's academy (community's backfill; `consent-changed` keeps it current). Ids, kinds,
+ * answers and times only.
+ */
+export const mediaConsents = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/safety/media-consents" },
+  async (): Promise<{
+    decisions: { athleteId: string; kind: string; granted: boolean; at: string }[];
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(ConsentRow, { kind: { $in: ["photo", "video"] } });
+        const latest = new Map<
+          string,
+          { athleteId: string; kind: string; granted: boolean; at: string }
+        >();
+        for (const r of rows) {
+          const k = `${r.athleteId as string}:${r.kind}`;
+          const at = r.at.toISOString();
+          const cur = latest.get(k);
+          if (!cur || at >= cur.at)
+            latest.set(k, {
+              athleteId: r.athleteId as string,
+              kind: r.kind,
+              granted: r.granted,
+              at,
+            });
+        }
+        return { decisions: [...latest.values()] };
+      });
+    }),
+);
+
 export const relations = api(
   { expose: false, auth: true, method: "GET", path: "/internal/safety/relations" },
   async (): Promise<{

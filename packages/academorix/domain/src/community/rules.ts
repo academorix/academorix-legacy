@@ -333,6 +333,8 @@ export function communityCheckTags(input: {
   taggedAthleteIds: readonly string[];
   noAthletesConfirmed: boolean;
   consent: Readonly<Record<string, boolean>>;
+  /** Which consent `consent` holds: video when a clip is in the media (default photo). */
+  consentKind?: "photo" | "video";
 }): CommunityTagCheck {
   const tagged = [...new Set(input.taggedAthleteIds)];
   if (tagged.length > COMMUNITY_LIMITS.taggedAthletes)
@@ -354,16 +356,39 @@ export function communityCheckTags(input: {
       withoutConsent: 0,
     };
   const withoutConsent = tagged.filter((id) => input.consent[id] !== true).length;
+  const what = input.consentKind === "video" ? "video" : "photo";
   if (withoutConsent > 0)
     return {
       ok: false,
       reason:
         withoutConsent === 1
-          ? "1 tagged athlete has no photo consent. Remove them from the photo or the post."
-          : `${withoutConsent} tagged athletes have no photo consent. Remove them from the photo or the post.`,
+          ? `1 tagged athlete has no ${what} consent. Remove them from the ${what} or the post.`
+          : `${withoutConsent} tagged athletes have no ${what} consent. Remove them from the ${what} or the post.`,
       withoutConsent,
     };
   return { ok: true, reason: null, withoutConsent: 0 };
+}
+
+/**
+ * One athlete's effective media consent (PR 874 review, finding 1). Two records exist: people's
+ * `photoConsent` (every linked guardian said yes, so one guardian refusing wins) and the Consent
+ * Centre's latest explicit Photo and Video answers. The strictest wins: an explicit "no" in either
+ * place is no. Video (clips, live, replays) needs photo consent and a Video answer that is not
+ * "no". An athlete with no facts, or archived, has none.
+ */
+export function communityMediaConsent(
+  f:
+    | {
+        photoConsent: boolean;
+        status: string;
+        ccPhoto?: boolean | null;
+        ccVideo?: boolean | null;
+      }
+    | undefined,
+): { photo: boolean; video: boolean } {
+  if (!f || f.status === "archived") return { photo: false, video: false };
+  const photo = f.photoConsent === true && f.ccPhoto !== false;
+  return { photo, video: photo && f.ccVideo !== false };
 }
 
 /** Read-time check: every tagged athlete still has photo consent. */

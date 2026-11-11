@@ -12,7 +12,7 @@ import { fromPublicId, toPublicId } from "@academorix/db";
 import { warn } from "encore.dev/log";
 import { files } from "~encore/clients";
 
-import { canModerate, staffAllowed, tagFacts, type Ctx, type Em } from "./context";
+import { canModerate, staffAllowed, tagFacts, type Ctx, type Em, consentFor } from "./context";
 import {
   CommentRow,
   PostRow,
@@ -282,7 +282,10 @@ export async function postViews(
     // spot (the `people.athlete-updated` handler is the main path; this is the backstop).
     const kept: Post[] = [];
     for (const p of posts) {
-      if (p.state !== "published" || communityConsentHolds(p.taggedAthleteIds, tags.consent)) {
+      if (
+        p.state !== "published" ||
+        communityConsentHolds(p.taggedAthleteIds, consentFor(tags, p.media))
+      ) {
         kept.push(p);
         continue;
       }
@@ -315,7 +318,7 @@ export async function postViews(
   const usable = (o: Post | undefined) =>
     !!o &&
     (review || (visiblePost(c, o, now) && o.state === "published")) &&
-    communityConsentHolds(o.taggedAthleteIds, tags.consent);
+    communityConsentHolds(o.taggedAthleteIds, consentFor(tags, o.media));
   const signed = await signMedia(c, [...posts, ...originals.filter((o) => usable(o))]);
 
   return posts.map((p) => {

@@ -18,7 +18,7 @@ import { removeComment } from "./api-social";
 import { removePost } from "./api-posts";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { canModerate, run, tagFacts, type Ctx, type Em } from "./context";
+import { canModerate, run, tagFacts, type Ctx, type Em, consentFor } from "./context";
 import {
   CommentRow,
   LiveRow,
@@ -470,7 +470,7 @@ export const decideModeration = api(
             if ((action === "approve" || action === "restore") && post) {
               // Photo consent may have changed while it waited: a moderator never overrides it.
               const tags = await tagFacts(em, post.taggedAthleteIds);
-              if (!communityConsentHolds(post.taggedAthleteIds, tags.consent))
+              if (!communityConsentHolds(post.taggedAthleteIds, consentFor(tags, post.media)))
                 throw APIError.failedPrecondition(
                   "A tagged athlete has no photo consent. The author must remove them from the post first.",
                 );

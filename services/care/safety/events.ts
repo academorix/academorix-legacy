@@ -37,3 +37,25 @@ export interface SafetyAlertV1 {
 export const safetyAlert = new Topic<SafetyAlertV1>("safety-alert", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `safety.consent-changed` v1 — a guardian (or an adult athlete) changed a Consent Centre
+ * decision. Ids, the kind and the new answer only. Published after the decision is committed;
+ * at-least-once, so a consumer keeps the latest by `occurredAt`.
+ *
+ *   kind     photo | video | medical_sharing | data_sharing | marketing
+ *   granted  the new answer (the Consent Centre is opt-in: no decision = not granted)
+ */
+export interface ConsentChangedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  athleteId: string;
+  kind: string;
+  granted: boolean;
+  occurredAt: string;
+}
+
+export const consentChanged = new Topic<ConsentChangedV1>("consent-changed", {
+  deliveryGuarantee: "at-least-once",
+});

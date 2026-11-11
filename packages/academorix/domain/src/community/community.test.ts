@@ -36,6 +36,7 @@ import {
   validateModeration,
   type CommunityActor,
   type CommunityViewer,
+  communityMediaConsent,
 } from "./index";
 
 const S = DEFAULT_COMMUNITY_SETTINGS;
@@ -622,5 +623,39 @@ describe("notification wording", () => {
       expect(n.body.length).toBeLessThanOrEqual(90);
       expect(`${n.title}${n.body}`).not.toMatch(/[{}$]/);
     }
+  });
+});
+
+describe("communityMediaConsent: one source of truth, the strictest wins (PR 874 finding 1)", () => {
+  const base = { photoConsent: true, status: "active" };
+  it("people's consent with no Consent Centre answer is consent for photo and video", () => {
+    expect(communityMediaConsent(base)).toEqual({ photo: true, video: true });
+  });
+  it("an explicit Consent Centre no wins over people's yes", () => {
+    expect(communityMediaConsent({ ...base, ccPhoto: false })).toEqual({
+      photo: false,
+      video: false,
+    });
+    expect(communityMediaConsent({ ...base, ccVideo: false })).toEqual({
+      photo: true,
+      video: false,
+    });
+  });
+  it("a Consent Centre yes never overrides a guardian's refusal in people", () => {
+    expect(
+      communityMediaConsent({
+        photoConsent: false,
+        status: "active",
+        ccPhoto: true,
+        ccVideo: true,
+      }),
+    ).toEqual({ photo: false, video: false });
+  });
+  it("no facts or an archived athlete is no consent", () => {
+    expect(communityMediaConsent(undefined)).toEqual({ photo: false, video: false });
+    expect(communityMediaConsent({ ...base, status: "archived" })).toEqual({
+      photo: false,
+      video: false,
+    });
   });
 });

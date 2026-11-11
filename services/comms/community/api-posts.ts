@@ -14,6 +14,7 @@ import {
   type CommunityMediaDraft,
   type CommunityPostKind,
   type CommunityState,
+  communityMediaConsent,
 } from "@academorix/domain";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -32,6 +33,8 @@ import {
   tagFacts,
   type Ctx,
   type Em,
+  consentFor,
+  consentKindOf,
 } from "./context";
 import {
   AthleteFactRow,
@@ -343,7 +346,7 @@ export const communityTaggable = api(
             .map((f) => ({
               athleteId: f.athleteId as string,
               name: `${f.firstName} ${f.lastName}`.trim(),
-              photoConsent: f.photoConsent,
+              photoConsent: communityMediaConsent(f).photo,
             })),
         };
       });
@@ -490,7 +493,8 @@ export const createPost = api(
               noAthletesConfirmed: original
                 ? original.noAthletesConfirmed
                 : req.noAthletesConfirmed === true,
-              consent: tags.consent,
+              consent: consentFor(tags, [...media, ...(original?.media ?? [])]),
+              consentKind: consentKindOf([...media, ...(original?.media ?? [])]),
             });
             if (!gate.ok)
               throw APIError.failedPrecondition(gate.reason ?? "Photo consent is missing");
@@ -665,7 +669,8 @@ export const updatePost = api(
               hasMedia: p.media.length > 0 || !!p.sharedPostId,
               taggedAthleteIds: tagged,
               noAthletesConfirmed: confirmed && tagged.length === 0,
-              consent: tags.consent,
+              consent: consentFor(tags, p.media),
+              consentKind: consentKindOf(p.media),
             });
             if (!gate.ok && !(p.sharedPostId && tagged.length === 0))
               throw APIError.failedPrecondition(gate.reason ?? "Photo consent is missing");

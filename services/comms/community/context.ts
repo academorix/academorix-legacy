@@ -2,6 +2,7 @@ import {
   ADULT_AGE,
   ageOn,
   COMMUNITY_RULES_VERSION,
+  communityMediaConsent,
   isWithin,
   type CommunityActor,
   type CommunityAudienceKind,
@@ -227,11 +228,25 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<void> {
     [tenant],
   );
   if (row?.synced) return;
-  const { athletes } = await people.athleteFacts();
+  const [{ athletes }, { decisions }] = await Promise.all([
+    people.athleteFacts(),
+    safety.mediaConsents(),
+  ]);
+  const cc = new Map(decisions.map((d) => [`${d.athleteId}:${d.kind}`, d]));
   const have = new Map((await em.find(AthleteFactRow, {})).map((f) => [f.athleteId as string, f]));
   for (const x of athletes) {
     const at = new Date(x.updatedAt);
     const cur = have.get(x.athleteId);
+    // The Consent Centre's answers (safety.consent-changed keeps them current afterwards).
+    const photo = cc.get(`${x.athleteId}:photo`);
+    const video = cc.get(`${x.athleteId}:video`);
+    const centre = {
+      ccPhoto: photo ? photo.granted : null,
+      ccPhotoAt: photo ? new Date(photo.at) : null,
+      ccVideo: video ? video.granted : null,
+      ccVideoAt: video ? new Date(video.at) : null,
+    };
+    if (cur) applyCentre(cur, centre);
     if (cur && cur.updatedAt >= at) continue;
     const facts = {
       scopePath: x.scopePath,
@@ -249,12 +264,33 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<void> {
         athleteId: x.athleteId as never,
         tenantId: a.tenantID as never,
         ...facts,
+        ...centre,
       });
   }
   await em.flush();
   await em.execute("UPDATE known_tenants SET facts_synced_at = now() WHERE tenant_id = ?", [
     tenant,
   ]);
+}
+
+/** Take the Consent Centre's answer per kind when it is newer than the one kept. */
+function applyCentre(
+  row: AthleteFact,
+  c: {
+    ccPhoto: boolean | null;
+    ccPhotoAt: Date | null;
+    ccVideo: boolean | null;
+    ccVideoAt: Date | null;
+  },
+): void {
+  if (c.ccPhotoAt && (!row.ccPhotoAt || c.ccPhotoAt > row.ccPhotoAt)) {
+    row.ccPhoto = c.ccPhoto;
+    row.ccPhotoAt = c.ccPhotoAt;
+  }
+  if (c.ccVideoAt && (!row.ccVideoAt || c.ccVideoAt > row.ccVideoAt)) {
+    row.ccVideo = c.ccVideo;
+    row.ccVideoAt = c.ccVideoAt;
+  }
 }
 
 // --- audiences ---------------------------------------------------------------------------------------
@@ -289,6 +325,8 @@ export function audienceWithinReach(c: Ctx, scopePath: string): boolean {
 export interface TagFacts {
   /** athlete id → photo consent (an athlete without a fact row has none). */
   consent: Record<string, boolean>;
+  /** athlete id → video consent (clips, live, replays): photo consent and no Consent Centre "no". */
+  video: Record<string, boolean>;
   /** Any tagged athlete is under 18 (an unknown athlete counts as one). */
   anyMinor: boolean;
   facts: Map<string, AthleteFact>;
@@ -303,14 +341,25 @@ export async function tagFacts(em: Em, athleteIds: readonly string[]): Promise<T
   const by = new Map(rows.map((r) => [r.athleteId as string, r]));
   const now = new Date();
   const consent: Record<string, boolean> = {};
+  const video: Record<string, boolean> = {};
   let anyMinor = false;
   for (const id of ids) {
     const f = by.get(id);
-    consent[id] = !!f && f.status !== "archived" && f.photoConsent === true;
+    const m = communityMediaConsent(f);
+    consent[id] = m.photo;
+    video[id] = m.video;
     if (!f || ageOn(f.dateOfBirth as never, now) < ADULT_AGE) anyMinor = true;
   }
-  return { consent, anyMinor, facts: by };
+  return { consent, video, anyMinor, facts: by };
 }
+
+/** The consent map that applies to this media: video consent when a clip is in it. */
+export const consentFor = (tags: TagFacts, media: readonly { kind: string }[]) =>
+  media.some((m) => m.kind === "video") ? tags.video : tags.consent;
+
+/** Which consent applies to this media. */
+export const consentKindOf = (media: readonly { kind: string }[]): "photo" | "video" =>
+  media.some((m) => m.kind === "video") ? "video" : "photo";
 
 export const uuidOf = (kind: "communityPost" | "communityComment" | "communityLive", id: string) =>
   fromPublicId(kind, id);

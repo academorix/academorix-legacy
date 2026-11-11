@@ -9,6 +9,7 @@ import { files, iam, settings, tenancy } from "~encore/clients";
 import { athleteUpdated, type AthleteUpdatedV1 } from "../../academy/people/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { grantChanged, type GrantChangedV1 } from "../../platform/iam/events";
+import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
 import { recordSystemAudit } from "./audit-publish";
 import { AthleteFactRow, PostRow, type Post } from "./entities";
@@ -101,31 +102,100 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<{ held: n
     }
     await em.flush();
   });
-  if (posters.length) {
-    await recordSystemAudit(msg.tenantId, "Community photo consent", {
-      action: "community_post.held",
-      scopePath: msg.scopePath,
-      target: { type: "athlete", id: msg.athleteId, label: null, athleteId: msg.athleteId },
-      changes: [{ field: "posts", after: posters.length, class: "internal" }],
-      reason: "Photo consent is no longer on file",
-      dedupeKey: `community.consent:${msg.dedupeKey}`,
-    });
-    await sendNotices(
-      posters.map((p) => ({
-        kind: "consent_withdrawn" as const,
-        recipientUserIds: [p.userId],
-        dedupe: `${p.postId}:${msg.dedupeKey}`,
-        data: { postId: p.postId },
-      })),
-      system(msg.tenantId),
-    );
-  }
+  if (posters.length)
+    await consentHeld(msg.tenantId, msg.scopePath, msg.athleteId, posters, msg.dedupeKey);
   return { held: posters.length };
+}
+
+/** Posts held for withdrawn consent: one audit record (counts) and a notice to each poster. */
+async function consentHeld(
+  tenantId: string,
+  scopePath: string,
+  athleteId: string,
+  posters: { postId: string; userId: string }[],
+  dedupeKey: string,
+): Promise<void> {
+  await recordSystemAudit(tenantId, "Community photo consent", {
+    action: "community_post.held",
+    scopePath,
+    target: { type: "athlete", id: athleteId, label: null, athleteId },
+    changes: [{ field: "posts", after: posters.length, class: "internal" }],
+    reason: "Photo consent is no longer on file",
+    dedupeKey: `community.consent:${dedupeKey}`,
+  });
+  await sendNotices(
+    posters.map((p) => ({
+      kind: "consent_withdrawn" as const,
+      recipientUserIds: [p.userId],
+      dedupe: `${p.postId}:${dedupeKey}`,
+      data: { postId: p.postId },
+    })),
+    system(tenantId),
+  );
 }
 
 export const _athleteFacts = new Subscription(athleteUpdated, "community-athlete-facts", {
   handler: async (m) => {
     await onAthleteUpdated(m);
+  },
+});
+
+// --- safety.consent-changed: the Consent Centre --------------------------------------------------------
+
+/**
+ * A Consent Centre answer changed (PR 874 review, finding 1). The latest explicit Photo and
+ * Video answers are kept on the athlete's facts; the strictest of people's consent and these
+ * wins (`communityMediaConsent`). A Photo "no" holds every published post and story tagging the
+ * athlete; a Video "no" holds those with a clip. Each poster is told to edit or remove it.
+ */
+export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ held: number }> {
+  if (msg.version !== 1 || (msg.kind !== "photo" && msg.kind !== "video")) return { held: 0 };
+  const on = await communityOnForAcademy(msg.tenantId);
+  if (!on && !(await isKnownTenant(msg.tenantId))) return { held: 0 };
+  const at = new Date(msg.occurredAt);
+  const posters: { postId: string; userId: string }[] = [];
+  let scopePath = "";
+  await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
+    const cur = await em.findOne(AthleteFactRow, { athleteId: msg.athleteId as never });
+    if (!cur) {
+      // Facts not copied yet: the next request's backfill reads the Consent Centre too.
+      await em.execute("UPDATE known_tenants SET facts_synced_at = NULL WHERE tenant_id = ?", [
+        fromPublicId("tenant", msg.tenantId),
+      ]);
+      return;
+    }
+    scopePath = cur.scopePath;
+    if (msg.kind === "photo") {
+      if (cur.ccPhotoAt && cur.ccPhotoAt > at) return;
+      cur.ccPhoto = msg.granted;
+      cur.ccPhotoAt = at;
+    } else {
+      if (cur.ccVideoAt && cur.ccVideoAt > at) return;
+      cur.ccVideo = msg.granted;
+      cur.ccVideoAt = at;
+    }
+    if (!msg.granted) {
+      const tagged = await em.find(PostRow, {
+        state: "published",
+        taggedAthleteIds: { $overlap: [msg.athleteId] },
+      });
+      for (const p of tagged) {
+        if (msg.kind === "video" && !p.media.some((m) => m.kind === "video")) continue;
+        p.state = "held";
+        p.holdReason = "consent_withdrawn";
+        posters.push({ postId: p.id, userId: p.authorUserId as string });
+      }
+    }
+    await em.flush();
+  });
+  if (posters.length)
+    await consentHeld(msg.tenantId, scopePath, msg.athleteId, posters, msg.dedupeKey);
+  return { held: posters.length };
+}
+
+export const _consentCentre = new Subscription(consentChanged, "community-consent-centre", {
+  handler: async (m) => {
+    await onConsentChanged(m);
   },
 });
 

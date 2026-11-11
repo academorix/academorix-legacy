@@ -4,6 +4,7 @@ import {
   communityReplayUntil,
   isWithin,
   summarizeCommunityReactions,
+  communityMediaConsent,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -158,10 +159,11 @@ export const liveSession = api(
     }),
 );
 
-/** Athletes of the audience node without photo consent (count only). */
+/** Athletes of the audience node without video consent (count only): live is video. */
 async function withoutConsent(em: Em, scopePath: string): Promise<number> {
-  const rows = await em.find(AthleteFactRow, { status: "active", photoConsent: false });
-  return rows.filter((f) => isWithin(f.scopePath, scopePath)).length;
+  const rows = await em.find(AthleteFactRow, { status: "active" });
+  return rows.filter((f) => isWithin(f.scopePath, scopePath) && !communityMediaConsent(f).video)
+    .length;
 }
 
 /**

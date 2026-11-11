@@ -35,5 +35,5 @@
 | Reports (reporter, reason, note, safety concern reference) | `reports` | **special** (safeguarding) | moderators see reasons and notes, never the reporter; the reporter can't read the outcome |
 | Moderation trail (actor, action, reason) | `moderation_actions` | internal | moderators and the DSL |
 | Blocks, follows, story views, rules acceptance | `blocks`, `follows`, `story_views`, `rules_acceptances` | internal | the member's own; a story's view count to its poster only |
-| Athlete facts (name, date of birth, node, photo consent, own login) | `athlete_facts` | pii | from `people.athlete-updated`; names shown to staff tagging and to the child's own family only |
+| Athlete facts (name, date of birth, node, photo consent, own login, Consent Centre photo / video answers) | `athlete_facts` | pii | from `people.athlete-updated` and `safety.consent-changed` (backfill `safety.mediaConsents`); the strictest answer wins (`communityMediaConsent`); names shown to staff tagging and to the child's own family only |
 | Live session (title, starter, camera confirmation: who + when + count) | `live_sessions` | pii | no stream key is ever stored |

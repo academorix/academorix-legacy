@@ -20,6 +20,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { consentChanged } from "./events";
 import {
   ageOf,
   athleteOr404,
@@ -498,7 +499,8 @@ export const setConsent = api(
   }): Promise<ConsentCenterWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return write(a, "setConsent", req.idempotencyKey, async (em) => {
+      let changed: { athleteId: string; at: Date } | null = null;
+      const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         const x = await requireGuardian(em, a, req.athleteId);
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw APIError.invalidArgument("Unknown consent");
@@ -519,6 +521,7 @@ export const setConsent = api(
             note: req.note?.trim() || null,
           });
           await em.flush();
+          changed = { athleteId: x.id, at: new Date() };
           await recordAudit(a, a.tenantID, {
             action: "consent.changed",
             scopePath: x.scopePath,
@@ -531,6 +534,19 @@ export const setConsent = api(
         }
         return consentView(em, x.id, fullName(x));
       });
+      // After the commit: the community (and any other consumer) follows the Consent Centre.
+      const c = changed as { athleteId: string; at: Date } | null;
+      if (c)
+        await consentChanged.publish({
+          version: 1,
+          dedupeKey: `consent:${c.athleteId}:${req.kind}:${req.idempotencyKey}`,
+          tenantId: a.tenantID,
+          athleteId: c.athleteId,
+          kind: req.kind,
+          granted: req.granted,
+          occurredAt: c.at.toISOString(),
+        });
+      return out;
     }),
 );
 

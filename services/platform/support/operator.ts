@@ -21,10 +21,11 @@ import { getOrm } from "./orm";
 import { effectiveStatus, requireOperatorFlag } from "./policy";
 import { anyGrantPrivileged, fromAcademy, fromAccount, withPrivileged } from "./store";
 import { logOperatorAction } from "./trail";
-import { paymentsSummary, revenueSummary } from "./ops-metrics";
+import { growthSeries, paymentsSummary, revenueSummary } from "./ops-metrics";
 import type {
   EnteredSessionWire,
   OperatorGrantWire,
+  OperatorGrowthWire,
   OperatorPaymentsSummaryWire,
   OperatorPaymentsWire,
   OperatorRevenueSummaryWire,
@@ -163,6 +164,29 @@ export const operatorSubscriptions = api(
         count: customers.length,
       });
       return { subscriptions: customers, summary: revenueSummary(customers, new Date()) };
+    }),
+);
+
+/*
+ * The dashboard's growth series: customer academies created and academies now billed, per month
+ * over the last 12 (UTC). Counts only; same gate as the academy list; demo academies excluded.
+ */
+export const operatorGrowth = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/growth" },
+  async (): Promise<OperatorGrowthWire> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      const [{ tenants }, { subscriptions }] = await Promise.all([
+        tenancy.operatorDirectory({ limit: 500 }),
+        tenancy.opsSubscriptions({ limit: 500 }),
+      ]);
+      const demo = new Set(tenants.filter((t) => t.isDemo).map((t) => t.id));
+      return growthSeries(
+        tenants.filter((t) => !t.isDemo),
+        subscriptions.filter((s) => !demo.has(s.tenantId) && !s.isDemo),
+        new Date(),
+      );
     }),
 );
 

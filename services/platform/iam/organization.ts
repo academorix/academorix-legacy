@@ -169,3 +169,37 @@ export const rootOwners = api(
       return { userIds: [...new Set(ids)] };
     }),
 );
+
+/** Roles the ops console lists next to an academy's owners. */
+export const OPS_STAFF_ROLES = ["admin", "finance"] as const;
+
+/**
+ * The users holding an active `admin` or `finance` grant anywhere in the caller's academy, one
+ * entry per user and role (ids and role words only). The ops console shows them next to the
+ * owners; names come from identity, masked addresses are made by the caller.
+ */
+export const opsStaffRoles = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/iam/ops-staff-roles" },
+  async (): Promise<{ members: { userId: string; role: string }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const now = new Date();
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.find(
+          GrantRow,
+          { role: { $in: [...OPS_STAFF_ROLES] }, revokedAt: null },
+          { filters: { scope: false } },
+        ),
+      );
+      const seen = new Set<string>();
+      const members: { userId: string; role: string }[] = [];
+      for (const g of rows) {
+        if ((g.startsAt && g.startsAt > now) || (g.expiresAt && g.expiresAt <= now)) continue;
+        const key = `${g.subjectUserId as string}:${g.role}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        members.push({ userId: g.subjectUserId as string, role: g.role as string });
+      }
+      return { members };
+    }),
+);

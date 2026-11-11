@@ -60,6 +60,20 @@ test("the list filter keeps one status, or everything", () => {
   assert.deepEqual(visibleInvites(invites, "revoked"), []);
 });
 
+test("the expiring filter keeps open invites that lapse within a week", () => {
+  const now = Date.parse("2026-11-11T00:00:00Z");
+  const invites = [
+    { id: "soon", status: "open", expiresAt: "2026-11-15T00:00:00Z" },
+    { id: "later", status: "open", expiresAt: "2026-12-30T00:00:00Z" },
+    { id: "lapsed", status: "open", expiresAt: "2026-11-01T00:00:00Z" },
+    { id: "used", status: "redeemed", expiresAt: "2026-11-15T00:00:00Z" },
+  ];
+  assert.deepEqual(
+    visibleInvites(invites, "expiring", now).map((i) => i.id),
+    ["soon"],
+  );
+});
+
 test("only an open invite can be revoked", () => {
   assert.equal(canRevoke({ status: "open" }), true);
   for (const status of ["redeemed", "revoked", "expired"])

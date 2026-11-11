@@ -138,6 +138,8 @@ export interface OperatorSubscriptionWire {
   reviewNote?: string | null;
   /** The billing currency once quoted; null before the first checkout. */
   currency?: string | null;
+  /** When the billing record was opened (checkout started); null before checkout. */
+  billingStartedAt?: string | null;
 }
 
 /** Customer academies only (demo academies excluded). Money in minor units of `currency`. */
@@ -155,6 +157,26 @@ export interface OperatorRevenueSummaryWire {
   cancelling: number;
   /** Subscriptions that ended (Stripe `canceled` / `incomplete_expired`). */
   churned: number;
+}
+
+/** One month of the growth series (UTC month, `YYYY-MM`). Counts only: no academy, no person. */
+export interface OperatorGrowthMonthWire {
+  month: string;
+  /** Customer academies created in the month. */
+  signups: number;
+  /** Customer academies created up to the end of the month (running total). */
+  academies: number;
+  /** Academies now billed whose billing record was opened in the month. */
+  billingStarted: number;
+  /** Running total of `billingStarted` (academies now billed, by when billing began). */
+  billedTotal: number;
+}
+
+export interface OperatorGrowthWire {
+  /** Oldest first, ending with the current month. */
+  months: OperatorGrowthMonthWire[];
+  /** Customer academies created before the first month shown. */
+  earlierSignups: number;
 }
 
 /** One academy's Academorix Pay state for the ops console's Payments module (ADR-0015). No person. */
@@ -311,6 +333,11 @@ export interface OperatorOwnerWire {
   emailVerified: boolean;
 }
 
+/** An academy's admin or finance member on the ops console's detail page: masked address only. */
+export interface OperatorStaffWire extends OperatorOwnerWire {
+  role: "admin" | "finance";
+}
+
 /** One entry of an academy's operator trail: a note, or an operator action with its reason. */
 export interface OperatorLogEntryWire {
   id: string;
@@ -327,6 +354,8 @@ export interface OperatorTenantDetailWire {
   subscription: OperatorSubscriptionWire | null;
   payments: OperatorPaymentsWire | null;
   owners: OperatorOwnerWire[];
+  /** Admin and finance members (a person holding both appears twice). */
+  staff: OperatorStaffWire[];
   /** Feature flags overridden for this academy. */
   flags: { key: string; value: boolean | number | string | null; updatedAt: string }[];
   /** Support access the academy has granted and that is still open. */

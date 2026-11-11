@@ -19,7 +19,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
-import { matchesAcademy } from "@/lib/filter";
+import { DetailDrawer } from "@/components/detail-drawer";
+import { matchesAcademy, matchesPlan, type PlanFilter } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import {
   BILLINGS,
@@ -34,6 +35,7 @@ import {
 import {
   Choice,
   Empty,
+  Facts,
   LoadError,
   Loading,
   PageHeader,
@@ -56,6 +58,8 @@ export function TenantsScreen() {
   const [lifecycle, setLifecycle] = useState<Lifecycle | "all">("all");
   const [billing, setBilling] = useState<Billing | "all">("all");
   const [target, setTarget] = useState<OperatorTenant | null>(null);
+  const [plan, setPlan] = useState<PlanFilter>("all");
+  const [peek, setPeek] = useState<OperatorTenant | null>(null);
   const byTenant = useMemo(
     () => subscriptionsByTenant(subs.data?.subscriptions ?? []),
     [subs.data],
@@ -65,9 +69,10 @@ export function TenantsScreen() {
       (q.data ?? []).filter(
         (a) =>
           matchesAcademy(search, a) &&
+          matchesPlan(a.plan, plan) &&
           matchesStates(a, byTenant.get(a.id) ?? null, { lifecycle, billing }),
       ),
-    [q.data, search, lifecycle, billing, byTenant],
+    [q.data, search, lifecycle, billing, plan, byTenant],
   );
   const ratio = (used: number | null, limit: number | null) =>
     `${used === null ? "—" : format.number(used)}${limit === null ? "" : ` / ${format.number(limit)}`}`;
@@ -126,22 +131,33 @@ export function TenantsScreen() {
       header: t("ops.tenants.col.actions"),
       align: "end",
       // Only active ⇄ suspended (tenancy refuses the rest): no button for closing / setup.
-      cell: (a) =>
-        a.status === "active" || a.status === "suspended" ? (
+      cell: (a) => (
+        <div className="flex justify-end gap-1">
           <Button
-            aria-label={t(
-              a.status === "active" ? "ops.tenants.suspendOf" : "ops.tenants.reinstateOf",
-              {
-                name: a.name,
-              },
-            )}
+            aria-label={t("ops.tenants.peekOf", { name: a.name })}
             size="sm"
-            variant={a.status === "active" ? "danger-soft" : "secondary"}
-            onPress={() => setTarget(a)}
+            variant="secondary"
+            onPress={() => setPeek(a)}
           >
-            {t(a.status === "active" ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+            {t("ops.drawer.details")}
           </Button>
-        ) : null,
+          {a.status === "active" || a.status === "suspended" ? (
+            <Button
+              aria-label={t(
+                a.status === "active" ? "ops.tenants.suspendOf" : "ops.tenants.reinstateOf",
+                {
+                  name: a.name,
+                },
+              )}
+              size="sm"
+              variant={a.status === "active" ? "danger-soft" : "secondary"}
+              onPress={() => setTarget(a)}
+            >
+              {t(a.status === "active" ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+            </Button>
+          ) : null}
+        </div>
+      ),
     },
   ];
 
@@ -172,6 +188,16 @@ export function TenantsScreen() {
           value={billing}
           onChange={setBilling}
         />
+        <Choice<PlanFilter>
+          label={t("ops.tenants.col.plan")}
+          options={[
+            { id: "all", label: t("ops.billing.all") },
+            ...Object.values(ACADEMY_PLANS).map((p) => ({ id: p.id as PlanFilter, label: p.name })),
+            { id: "none", label: t("ops.dash.noPlan") },
+          ]}
+          value={plan}
+          onChange={setPlan}
+        />
       </Toolbar>
       {subs.isError ? (
         <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
@@ -193,6 +219,56 @@ export function TenantsScreen() {
           variant="secondary"
         />
       )}
+      <DetailDrawer
+        eyebrow={peek ? t(`ops.lifecycle.${lifecycleOf(peek)}`) : undefined}
+        footer={
+          peek ? (
+            <Link className="button button--primary button--sm" to={`/tenants/${peek.id}`}>
+              {t("ops.tenants.openPage")}
+            </Link>
+          ) : null
+        }
+        isOpen={!!peek}
+        title={peek?.name ?? ""}
+        onClose={() => setPeek(null)}
+      >
+        {peek ? (
+          <Facts
+            single
+            items={[
+              {
+                label: t("ops.tenants.col.slug"),
+                value: <span dir="ltr">{peek.slug}</span>,
+              },
+              {
+                label: t("ops.tenants.col.plan"),
+                value: isAcademyPlanId(peek.plan) ? ACADEMY_PLANS[peek.plan].name : "—",
+              },
+              {
+                label: t("ops.subs.col.trialEnds"),
+                value:
+                  peek.planStatus === "trialing" && peek.trialEndsAt
+                    ? format.date(peek.trialEndsAt)
+                    : "—",
+              },
+              {
+                label: t("ops.tenants.col.branches"),
+                value: ratio(peek.usage.branches, peek.limits.branches),
+              },
+              {
+                label: t("ops.tenants.col.athletesLimit"),
+                value: ratio(peek.usage.athletes, peek.limits.athletes),
+              },
+              {
+                label: t("ops.tenants.col.staffLogins"),
+                value: ratio(peek.usage.staffLogins, peek.limits.staffLogins),
+              },
+              { label: t("ops.tenants.col.country"), value: peek.country ?? "—" },
+              { label: t("ops.tenants.col.created"), value: format.date(peek.createdAt) },
+            ]}
+          />
+        ) : null}
+      </DetailDrawer>
       <SuspendDialog academy={target} onClose={() => setTarget(null)} />
     </div>
   );

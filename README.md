@@ -41,6 +41,8 @@ pnpm --filter @academorix/backend test           # encore test (all services; ze
 pnpm --filter @academorix/backend typecheck      # encore gen wrappers + tsc
 pnpm --filter @academorix/backend gen:client     # typed client → packages/academorix/api/src/generated/ (commit it)
 pnpm --filter @academorix/backend gen:client:check   # CI: fails when the committed client is stale
+pnpm gen:hooks                                   # hooks, query keys, fixtures from services/endpoints.json (commit them)
+pnpm gen:hooks:check                             # fails when they are stale (part of the api package's lint)
 ```
 
 ## Frontends against the local backend

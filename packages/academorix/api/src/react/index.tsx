@@ -17,6 +17,7 @@ import type {
 } from "../client";
 import type { AdminHouseholdQuery } from "../households";
 import { newIdempotencyKey } from "../idempotency";
+import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";
 
 export { ApiProvider, useApi } from "./api-context";
@@ -31,13 +32,14 @@ export const queryKeys = {
   coachToday: ["coachToday"] as const,
   myTeams: ["myTeams"] as const,
   team: (id: string) => ["team", id] as const,
-  athlete: (id: string) => ["athlete", id] as const,
+  /** Generated (row 14.1): the athletes keys come from `generated/query-keys.ts`. */
+  athlete: (id: string) => endpointKeys.athletes.athlete(id),
   attendance: (eventId: string) => ["attendance", eventId] as const,
   family: ["family"] as const,
   invoices: (status?: InvoiceStatus) => ["invoices", status ?? "all"] as const,
   invoice: (id: string) => ["invoice", id] as const,
   adminOverview: ["admin", "overview"] as const,
-  adminAthletes: (q?: AdminAthleteQuery) => ["admin", "athletes", q ?? {}] as const,
+  adminAthletes: (q?: AdminAthleteQuery) => endpointKeys.athletes.adminAthletes(q),
   adminTeams: ["admin", "teams"] as const,
   adminInvoices: (status?: InvoiceStatus, payerUserId?: Id<"user">) =>
     ["admin", "invoices", status ?? "all", payerUserId ?? "all"] as const,
@@ -51,12 +53,12 @@ export const queryKeys = {
     ["admin", "rollover", q] as const,
   adminSports: ["admin", "sports"] as const,
   // M2 — every athlete read sits under "admin" or "athlete" so athlete writes refresh them all.
-  adminAthletePage: (q?: AdminAthleteQuery) => ["admin", "athletePage", q ?? {}] as const,
+  adminAthletePage: (q?: AdminAthleteQuery) => endpointKeys.athletes.adminAthletePage(q),
+  adminAthlete: (id: string) => endpointKeys.athletes.adminAthlete(id),
   adminAthletePages: (q?: AdminAthleteQuery) => ["admin", "athletePages", q ?? {}] as const,
-  adminAthlete: (id: string) => ["admin", "athlete", id] as const,
   /** Under "admin": every athlete / guardian write that invalidates "admin" refreshes it. */
   adminHouseholds: (q?: AdminHouseholdQuery) => ["admin", "households", q ?? {}] as const,
-  athleteTimeline: (id: string) => ["athlete", id, "timeline"] as const,
+  athleteTimeline: (id: string) => endpointKeys.athletes.athleteTimeline(id),
   adminTransfers: (q?: { status?: string; athleteId?: string }) =>
     ["admin", "transfers", q ?? {}] as const,
   adminEligibilityPreview: (q: EligibilityPreviewQuery) =>
@@ -146,10 +148,6 @@ export const useMyTeams = () => {
 export const useTeam = (id: Id<"team">) => {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.team(id), queryFn: () => api.team(id) });
-};
-export const useAthlete = (id: Id<"athlete">) => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.athlete(id), queryFn: () => api.athlete(id) });
 };
 export const useAttendance = (eventId: Id<"event">) => {
   const api = useApi();
@@ -253,10 +251,6 @@ export const useAdminOverview = () => {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.adminOverview, queryFn: () => api.adminOverview() });
 };
-export const useAdminAthletes = (q?: AdminAthleteQuery) => {
-  const api = useApi();
-  return useQuery({ queryKey: queryKeys.adminAthletes(q), queryFn: () => api.adminAthletes(q) });
-};
 export const useAdminTeams = () => {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.adminTeams, queryFn: () => api.adminTeams() });
@@ -334,15 +328,9 @@ export const useApplyOnboardingStructure = () =>
   useWrite("applyOnboardingStructure", () => ["admin", "myTeams", "team"]);
 
 // --- athletes (M2) ---------------------------------------------------------------------
-/** Cursor-paginated console list; keeps the previous page on screen while the next loads. */
-export const useAdminAthletePage = (q?: AdminAthleteQuery) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.adminAthletePage(q),
-    queryFn: () => api.adminAthletePage(q),
-    placeholderData: keepPreviousData,
-  });
-};
+// The athletes hooks are generated from the endpoint registry (row 14.1) and re-exported under
+// the names they always had; guardians, documents, enrollments and transfers follow (row 14.4).
+export * from "./athletes";
 /** Endless-scroll form of the athlete list: `fetchNextPage` follows the server's `nextCursor`. */
 export const useAdminAthleteInfinite = (q?: Omit<AdminAthleteQuery, "cursor">) => {
   const api = useApi();
@@ -360,21 +348,6 @@ export const useAdminHouseholds = (q?: AdminHouseholdQuery) => {
     queryKey: queryKeys.adminHouseholds(q),
     queryFn: () => api.adminHouseholds(q),
     placeholderData: keepPreviousData,
-  });
-};
-export const useAdminAthlete = (id: Id<"athlete"> | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.adminAthlete(id ?? ""),
-    queryFn: () => api.adminAthlete(id!),
-    enabled: id !== null,
-  });
-};
-export const useAthleteTimeline = (id: Id<"athlete">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: queryKeys.athleteTimeline(id),
-    queryFn: () => api.athleteTimeline(id),
   });
 };
 export const useAdminTransfers = (q?: Parameters<AcademorixClient["adminTransfers"]>[0]) => {
@@ -425,27 +398,12 @@ const PLACEMENT_ROOTS = () => [
   "coachToday",
   "events",
 ];
-export const useCreateAthlete = () =>
-  useWrite("createAthlete", () => [...PLACEMENT_ROOTS(), "invoices"]);
-/** Quick-add: name + DOB + one guardian email; the family invite goes out (spec 052). */
-export const useQuickAddAthlete = () =>
-  useWrite("quickAddAthlete", () => [...PLACEMENT_ROOTS(), "invites"]);
-export const useUpdateAthlete = () => useWrite("updateAthlete", PLACEMENT_ROOTS);
 /**
  * An athlete's character avatar (guardians and the athlete themself). Refreshes every read that
  * draws the athlete: rosters, family views, profiles, console lists, message threads.
  */
 export const useSaveAthleteAvatar = () =>
   useWrite("saveAthleteAvatar", () => [...PLACEMENT_ROOTS(), "messages"]);
-export const useSetAthleteStatus = () => useWrite("setAthleteStatus", PLACEMENT_ROOTS);
-export const useBulkUpdateAthletes = () => useWrite("bulkUpdateAthletes", PLACEMENT_ROOTS);
-/**
- * Athlete CSV import: dry run + commit. A commit is a background job (row 20.14) — "notifications"
- * refreshes so the bell's "Running" group shows it at once (or its done notification, for a
- * small file that finished inside the request).
- */
-export const useImportAthletes = () =>
-  useWrite("importAthletes", () => [...PLACEMENT_ROOTS(), "notifications"]);
 /** Guardian CSV import (row 12.28): dry run + commit; a commit links guardians to athletes. */
 export const useImportGuardians = () =>
   useWrite("importGuardians", () => [...ATHLETE_ROOTS(), "notifications"]);

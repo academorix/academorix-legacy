@@ -4,6 +4,15 @@ Status: proposed. Backlog section 14. Not for launch week. **Revised 2026-10-14:
 endpoint registry emitted by encore-compose from `defineEndpoint()` (`docs/plans/define-app.md`), not a
 hand-written `resources.ts`; generation is a stage of `figentra encore compose` with its single `--check`.
 
+**Step 1 landed (row 14.1):** `tools/scripts/hooks-generator.mjs` (`pnpm gen:hooks`, `--check` in the api
+package's `lint`) writes `generated/hooks/athletes.ts`, `generated/fixtures/athletes.ts` and
+`generated/query-keys.ts`; `react/athletes.tsx` re-exports them under the old names. Until compose emits the
+registry (14.22), `services/endpoints.json` is a committed athletes-only file that compose will overwrite.
+Two things are transitional and live in `packages/academorix/api/hooks.config.json`: a read keeps its old
+query-key root (`key`, e.g. `["admin", "athletePage"]`) because hand-written hooks of other domains still
+invalidate that root, and a write lists the hand-written roots it still refreshes (`legacyInvalidates`).
+Both go as domains move (14.4); the Refine provider is 14.5.
+
 ## Problem
 
 One API is described four times, by hand, and the copies drift:

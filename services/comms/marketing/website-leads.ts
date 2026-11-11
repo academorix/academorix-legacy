@@ -20,6 +20,11 @@ import { getOrm } from "./orm";
  *
  * `website_leads` is global by design (a website visitor has no tenant): no RLS, written only by
  * the public endpoint below, read only by the retry job. Logs never carry what the visitor typed.
+ *
+ * NL2: on the first receipt of a `ref` the visitor also gets one acknowledgement (what happens
+ * next, our reference, nothing they typed) in the landing page's language. The landing sends it
+ * itself when its own email went out, and hands the lead here only when it did not, so a visitor
+ * is acknowledged once. Best effort: no retry, and a failure never fails the lead.
  */
 
 /** The team inbox (same default as the landing's `LEADS_TO`). */
@@ -28,6 +33,8 @@ const MAX_ATTEMPTS = 12;
 const RETENTION_DAYS = 30;
 
 type LeadKind = "demo" | "waitlist" | "dpa" | "beta";
+/** The landing's languages (`apps/web/lib/i18n/locale.ts`). */
+type LeadLocale = "en" | "ar" | "ru";
 
 const SUBJECT: Record<LeadKind, string> = {
   demo: "Demo request",
@@ -53,6 +60,8 @@ export interface WebsiteLeadRequest {
   ref: string & MinLen<8> & MaxLen<64>;
   email: string & IsEmail & MaxLen<254>;
   fields: WebsiteLeadField[] & MaxLen<20>;
+  /** The language of the landing page the form was sent from (the acknowledgement's); default en. */
+  locale?: LeadLocale;
   /** Honeypot: humans never fill it. A filled one is accepted and dropped. */
   website?: string;
 }
@@ -131,6 +140,48 @@ export async function attempt(row: LeadRow): Promise<boolean> {
 }
 
 /**
+ * NL2: the visitor's acknowledgement for a kept lead — the form kind, our short reference and the
+ * language, never a field the visitor typed. Pure, so the content rule is testable.
+ */
+export function acknowledgement(row: Pick<LeadRow, "id" | "kind" | "ref">, locale?: LeadLocale) {
+  return {
+    props: { kind: row.kind, reference: row.ref.slice(0, 8), locale: locale ?? "en" } as const,
+    idempotencyKey: createHash("sha256").update(`website-lead-ack:${row.id}`).digest("hex"),
+  };
+}
+
+/** Send the acknowledgement once. Never throws; logs the outcome as a code only. */
+export async function acknowledgeVisitor(
+  row: Pick<LeadRow, "id" | "kind" | "ref" | "reply_to">,
+  locale?: LeadLocale,
+): Promise<string> {
+  const ack = acknowledgement(row, locale);
+  let status = "failed";
+  try {
+    const email = await renderEmail("lead-acknowledged", ack.props);
+    status = (
+      await notifications.sendTransactionalEmail({
+        to: row.reply_to,
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
+        replyTo: TEAM_INBOX,
+        idempotencyKey: ack.idempotencyKey,
+      })
+    ).status;
+  } catch (e) {
+    warn("website lead acknowledgement threw", { error: e instanceof Error ? e.name : "error" });
+  }
+  if (status !== "sent")
+    warn("website lead acknowledgement not sent", {
+      kind: row.kind,
+      ref: row.ref.slice(0, 8),
+      status,
+    });
+  return status;
+}
+
+/**
  * `POST /public/marketing/website-leads` — PUBLIC (no sign-in by design): the landing's fallback
  * when its own email delivery fails. Validated at the boundary, rate-limited per IP and overall,
  * honeypot-guarded, idempotent on `ref`.
@@ -159,9 +210,11 @@ export const submitWebsiteLead = api(
       [req.kind, req.ref, req.email.trim(), JSON.stringify(req.fields)],
     );
     const row = rows[0];
-    // Already received (a retried POST): the first call owns delivery.
+    // Already received (a retried POST): the first call owns delivery and the acknowledgement.
     if (!row) return { ok: true, delivered: false };
-    return { ok: true, delivered: await attempt(row) };
+    const delivered = await attempt(row);
+    await acknowledgeVisitor(row, req.locale);
+    return { ok: true, delivered };
   },
 );
 

@@ -127,10 +127,12 @@ export const saveMyAvatar = api(
         idempotencyStore,
         { tenant: null, op: `saveMyAvatar:${a.userID}`, key: req.idempotencyKey },
         async () => {
+          // Bound as text and parsed by Postgres: a string bound straight to a jsonb parameter is
+          // stored as a JSON string, which the column's shape check (an object) refuses.
           const json = avatar ? JSON.stringify(avatar) : null;
           await db.exec`
             UPDATE "user"
-               SET "avatar" = ${json}::jsonb, "avatarChoice" = NULL, "updatedAt" = now()
+               SET "avatar" = ${json}::text::jsonb, "avatarChoice" = NULL, "updatedAt" = now()
              WHERE id = ${fromPublicId("user", a.userID)}`;
           return { avatar };
         },

@@ -161,18 +161,37 @@ URL, so a remote page, were one ever loaded, could call no command.
      (`../src/routes/desktop-authorize.tsx`). On Continue the server mints a one-time code (60 s, once,
      hashes only: `services/platform/identity/desktop-sign-in.ts`) and the page opens
      `academorix://auth/callback?code=…&state=…`, the only address a code is ever sent to; "Open
-     Academorix" is the fallback.
+     Academorix" is the fallback. The server mints only for a browser sign-in (read from the session
+     rows, not from how the request came: an app's own session, a phone's, a console session handed
+     over from a phone and an operator's are refused), from a console page, signed in within the
+     smaller of 24 hours and the academy's session lifetime, with a recent second factor as well
+     where the account has one.
   3. The shell passes the callback to the window only when it carries the `state` it opened the
      browser with (once, within ten minutes; other parameters are ignored and never passed on). The
      page checks the state again and exchanges code + verifier + state for the app's own session
      token, which goes to the keychain (`session-token`).
   The session is the app's own: it is listed with the member's other devices as "Academorix desktop
   app", ended by Sign out in the app (the server deletes it, then the keychain entry goes), by "sign
-  out everywhere" and by a password reset; signing out of the browser leaves the app signed in, like a
-  phone. The page sends the token as `Authorization: Bearer` on API calls and, through the shell's
-  WebSocket plugin (`../src/lib/desktop-socket.ts`), on the live streams; never in a URL.
-  Not solved: the production and staging apps both register `academorix://`, so with both installed
-  the system decides which one gets the callback; the other drops it (not its `state`).
+  out everywhere", a password reset and account deletion; signing out of the browser leaves the app
+  signed in, like a phone. It is as old as the browser sign-in it came from, so an academy's session
+  lifetime ends it on time, and it ends with the custom domain it was signed in from. The member
+  always gets the new-sign-in email.
+  - **Sign-out that can't reach the server.** The token is the only way to end its session from this
+    computer, so it is forgotten only once the server has answered. Sign-out tries three times; after
+    that the app is signed out, the token stays in the keychain marked "to be ended" (a value-free
+    flag in the webview's storage), and the next launch or the next sign-in ends it first
+    (`../src/lib/desktop-session-end.ts`).
+  - **The token on the wire.** The page sends it as `Authorization: Bearer` on API calls (its CSP
+    allows the API only). The live streams are opened by the shell (`src/live.rs`: `live_connect`,
+    `live_send`, `live_close`, main window only), to the API origin the CSP names and nowhere else,
+    with the header added in Rust; the page passes an address, never a token. There is no
+    general-purpose WebSocket bridge. Never in a URL.
+  - **Two channels, two schemes.** The production app registers and accepts `academorix://`, the
+    staging app `academorix-staging://` (`tauri.staging.conf.json`, `links::app_scheme`); the web
+    console builds links for its own environment (`../src/lib/app-promo.ts` `appScheme`). Installed
+    side by side, neither takes the other's links.
+  - **Passkeys.** Settings → Sign-in & security in the app does not offer "Add a passkey" (it fails in
+    the window); a line points to the browser.
 - **The marker.** The webview's user agent ends in `AcademorixDesktop/<version>` (`shell::user_agent`;
   the app's name and version, nothing about the device). The server labels such a sign-in "Academorix
   desktop app" (`services/platform/identity/sign-in-alert.ts`), and the web console reads the member's
@@ -305,7 +324,11 @@ desktop-only "Printers on this computer" rows in Preferences (`../src/components
 
 The main window is created in `setup` (`"create": false` in `tauri.conf.json`) so its navigations
 pass the guard. `capabilities/default.json` grants window `main` `core:event:allow-listen` /
-`allow-unlisten`, the WebSocket plugin, and the shell's own app commands by name; every other plugin is
+`allow-unlisten` and the shell's own app commands by name (the live streams' three among them: `live.rs`,
+to the API only); `capabilities/kiosk.json` and `schedule.json` grant the check-in station and the
+schedule window their own short lists (of the sign-in commands the station may read and clear the token,
+the schedule window only read it; neither may store one, open the browser sign-in or open a live stream);
+`scripts/desktop-capabilities.test.mjs` fails on a command that is not listed and granted; every other plugin is
 driven from Rust and is not granted to any webview. `build.rs` lists the app commands: once one is
 listed, Tauri refuses any app command a capability does not grant, so **every** command in
 `generate_handler!` must be in `build.rs` and in the capability of the window that calls it. A new window gets

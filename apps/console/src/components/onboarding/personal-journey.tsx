@@ -31,17 +31,19 @@ import { Button, Chip, Input, Label, Radio, RadioGroup, Switch, TextField } from
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import { useActiveScope } from "@academorix/tenancy";
 
 import { AppLinks } from "@/components/dashboard/apps/get-apps";
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
 import { useConsoleSession } from "@/lib/console-session";
-import { useDigitsPreference, useI18n } from "@/lib/i18n";
+import { useDigitsPreference, useI18n, useT } from "@/lib/i18n";
 import { useTheme, type Theme } from "@/lib/theme";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Celebration } from "./celebration";
 import { SECURITY_ROUTES, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
+import { tourSteps } from "./welcome-tour-model";
 import { StepShell } from "./wizard-frame";
 
 /*
@@ -80,6 +82,11 @@ export function PersonalJourneyPage() {
       name: t("console.onb.step.security"),
       render: (c) => <SecurityStep ctx={c} />,
     },
+    {
+      id: "tour",
+      name: t("console.onb.step.tour"),
+      render: (c) => <TourStep ctx={c} />,
+    },
   ];
   return (
     <JourneyRunner
@@ -95,6 +102,38 @@ const str = (a: Answers | null, k: string): string | null =>
   a && typeof a[k] === "string" ? (a[k] as string) : null;
 const bool = (a: Answers | null, k: string): boolean | null =>
   a && typeof a[k] === "boolean" ? (a[k] as boolean) : null;
+
+// --- tour -------------------------------------------------------------------------------------
+
+/**
+ * The welcome tour as the journey's last step: the three header controls, read here and pointed
+ * at by the floating tour (`WelcomeTour`) for a member whose run has no finished tour step.
+ * Continue records `shown: true`; Skip is the runner's own skip.
+ */
+function TourStep({ ctx }: { ctx: StepContext }) {
+  const t = useT();
+  const { options } = useActiveScope();
+  const steps = tourSteps({ hasScopeSwitcher: options.length >= 2 });
+  return (
+    <StepShell
+      illustration="onboarding"
+      subtitle={t("console.onb.tour.subtitle")}
+      title={t("console.onb.tour.title")}
+      onContinue={() => ctx.complete({ shown: true, steps: steps.length })}
+    >
+      <ul aria-label={t("console.onb.tour.items")} className="flex flex-col gap-3">
+        {steps.map((step) => (
+          <li key={step} className="rounded-2xl bg-surface-secondary p-4">
+            <p className="type-title font-medium">
+              {t.dynamic(`console.welcome.${step}.title`, "")}
+            </p>
+            <p className="text-muted">{t.dynamic(`console.welcome.${step}.body`, "")}</p>
+          </li>
+        ))}
+      </ul>
+    </StepShell>
+  );
+}
 
 // --- language ---------------------------------------------------------------------------------
 
@@ -117,7 +156,7 @@ function LanguageStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      illustration="onboarding"
+      illustration="language"
       subtitle={t("console.onb.language.subtitle")}
       title={t("console.onb.language.title")}
       onContinue={async () => {
@@ -208,7 +247,7 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      illustration="onboarding"
+      illustration="appearance"
       subtitle={t("console.onb.appearance.subtitle")}
       title={t("console.onb.appearance.title")}
       onContinue={async () => {
@@ -217,7 +256,7 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("console.onb.appearance.mode")}</legend>
+        <legend className="type-small font-medium">{t("console.onb.appearance.mode")}</legend>
         <ChoiceCards<"light" | "dark">
           ariaLabel={t("console.onb.appearance.mode")}
           className="grid-cols-2"
@@ -244,7 +283,7 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("console.onb.appearance.preset")}</legend>
+        <legend className="type-small font-medium">{t("console.onb.appearance.preset")}</legend>
         <p className="type-small text-muted">{t("console.onb.appearance.presetHint")}</p>
         <RadioGroup
           aria-label={t("console.onb.appearance.preset")}
@@ -337,7 +376,7 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       canContinue={!quiet.enabled || (timeOk(quiet.start) && timeOk(quiet.end))}
-      illustration="empty-schedule"
+      illustration="notifications"
       subtitle={t("console.onb.notifications.subtitle")}
       title={t("console.onb.notifications.title")}
       onContinue={async () => {
@@ -364,7 +403,7 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <div className="overflow-x-auto rounded-lg border border-separator">
-        <table className="w-full min-w-[420px] text-sm">
+        <table className="w-full min-w-[420px] type-small">
           <caption className="sr-only">{t("console.onb.notifications.title")}</caption>
           <thead>
             <tr className="border-b border-separator text-muted">
@@ -526,7 +565,7 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      illustration="attendance"
+      illustration="preferences"
       subtitle={t("console.onb.preferences.subtitle")}
       title={t("console.onb.preferences.title")}
       onContinue={async () => {
@@ -540,7 +579,7 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("console.onb.preferences.digits")}</legend>
+        <legend className="type-small font-medium">{t("console.onb.preferences.digits")}</legend>
         <RadioGroup
           aria-label={t("console.onb.preferences.digits")}
           className="grid gap-2 sm:grid-cols-2"
@@ -607,7 +646,7 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
   return (
     <StepShell
       continueLabel={enrolled ? t("console.onb.continue") : t("console.onb.security.later")}
-      illustration="onboarding"
+      illustration="security"
       skippable={false}
       subtitle={
         required
@@ -715,7 +754,7 @@ function PersonalCelebration({ j }: { j: UseJourney }) {
         </li>
       </ul>
       <section aria-labelledby="onb-apps" className="mt-6 space-y-3 border-t border-separator pt-4">
-        <h2 className="text-sm font-semibold" id="onb-apps">
+        <h2 className="type-small font-semibold" id="onb-apps">
           {t("console.apps.title")}
         </h2>
         <AppLinks area="onboarding" />

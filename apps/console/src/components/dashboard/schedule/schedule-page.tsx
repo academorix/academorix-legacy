@@ -1,5 +1,5 @@
 import type { Id } from "@academorix/domain";
-import { Calendar, MapPin, Plus } from "@gravity-ui/icons";
+import { ArrowUpFromLine, Calendar, MapPin, Plus } from "@gravity-ui/icons";
 import { useAgenda, type AgendaView, type UseAgendaReturn } from "@heroui-pro/react/agenda";
 import { Button } from "@heroui/react";
 import { useEvent } from "@academorix/api/react";
@@ -21,6 +21,7 @@ import { useI18n } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { WORKSPACE_HINT } from "@/lib/workspace-hint";
 
+import { useAllowed } from "../athletes/use-allowed";
 import { useMediaQuery } from "../crud/use-media-query";
 import { ALL, FilterSelect } from "../filters";
 import { TeamFilterSelect } from "../pickers";
@@ -81,6 +82,8 @@ const viewOptions = (
 export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const { t, formatLocale } = useI18n();
   const navigate = useNavigate();
+  // Presentation only: the history import is for owners and admins, and the server decides.
+  const canImportHistory = useAllowed("tenant-settings", "edit");
   const narrow = !useMediaQuery("(min-width: 900px)");
   // `?view=resources|map|…` deep-links a view (Facilities & resources → the resource view).
   const [params] = useSearchParams();
@@ -393,6 +396,21 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
           >
             <Calendar aria-hidden className="size-4" />
           </Button>
+          {canImportHistory
+            ? (["sessions", "attendance"] as const).map((kind) => (
+                <Button
+                  key={kind}
+                  isIconOnly={narrow}
+                  aria-label={t(`console.schedule.history.${kind}.title`)}
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => void navigate(`/schedule/calendar/import-${kind}`)}
+                >
+                  <ArrowUpFromLine aria-hidden className="size-4" />
+                  {narrow ? null : t(`console.schedule.history.${kind}.action`)}
+                </Button>
+              ))
+            : null}
           {data?.canManage ? (
             <Button size="sm" onPress={() => void navigate("new")}>
               <Plus aria-hidden className="size-4" />{" "}

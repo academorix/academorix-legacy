@@ -24,7 +24,16 @@ interface Idempotent {
   idempotencyKey: string;
 }
 
-export type StaffInviteRole = "coach" | "head_coach" | "front_desk";
+export type StaffInviteRole =
+  | "coach"
+  | "head_coach"
+  | "front_desk"
+  | "admin"
+  | "branch_manager"
+  | "finance"
+  | "medical"
+  /** An academy-defined role (ADR 0032): `custom:<rol_…>`. */
+  | `custom:${string}`;
 export type StaffInviteStatus = "pending" | "accepted" | "revoked" | "expired";
 
 export interface StaffInviteView {
@@ -100,6 +109,8 @@ export interface TeamImportResult {
   }[];
   /** Teams created (empty on a dry run). */
   created: readonly string[];
+  /** Rows not created, each with a reason safe to show. */
+  failed: readonly { line: number; reason: string }[];
 }
 
 /** The staff CSV report (row 12.28): one invite per valid row; same shape as the team import. */
@@ -126,8 +137,10 @@ export interface StaffApi {
       /** Optional: the invitee sets their own; the server falls back to the address. */
       name?: string;
       role: StaffInviteRole;
-      /** Coaches' teams; none = academy-wide. Ignored for front desk. */
+      /** Coaches' teams; none = academy-wide. Ignored for every other role (held academy-wide). */
       teamIds?: readonly Id<"team">[];
+      /** Branch manager: the branch (a node inside the caller's grants) the role is held on; required. */
+      scopeId?: Id<"scope">;
     },
   ): Promise<StaffInviteView>;
   /** Owner / admin: set (`fileId`) or remove (`null`) a staff member's profile photo. */

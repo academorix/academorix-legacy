@@ -11,6 +11,7 @@ import { formatMoney } from "@academorix/domain";
 import { Button, Chip, Spinner } from "@heroui/react";
 import { useState } from "react";
 
+import { ConfirmPressButton } from "@/components/platform/confirm-press-button";
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
@@ -136,7 +137,7 @@ export function OcrReview({
         ))}
       </dl>
       {unsure.length ? (
-        <p className="type-small text-warning">
+        <p className="type-small text-warning-text">
           {t("console.ocr.check", {
             fields: unsure.map((f) => t.dynamic(`console.ocr.field.${f.key}`, f.key)).join(", "),
           })}
@@ -146,19 +147,20 @@ export function OcrReview({
         <Button size="sm" onPress={apply}>
           {t("console.ocr.apply")}
         </Button>
-        <Button
+        {/* A scan can be redone: press twice, no dialog (ui.md, "Confirming"). */}
+        <ConfirmPressButton
+          armedLabel={t("console.confirmPress.discard")}
           isPending={discard.isPending}
+          label={t("console.ocr.discard")}
           size="sm"
           variant="ghost"
-          onPress={() =>
+          onConfirm={() =>
             discard.mutate(
               { id: j.id },
               { onSuccess: () => setJobId(null), onError: (e) => notify.apiError(e) },
             )
           }
-        >
-          {t("console.ocr.discard")}
-        </Button>
+        />
       </div>
     </section>
   );

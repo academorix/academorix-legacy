@@ -1,11 +1,11 @@
 import { normalizeEmail, PLATFORM_PASSWORD_MINIMUM } from "@academorix/identity";
 import { appMeta } from "encore.dev";
-import { api, APIError } from "encore.dev/api";
+import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { guard } from "../../lib/errors";
 import { clientIp, hit, type RateLimitRule } from "../../lib/rate-limit";
-import { getAuth, resetPageURL } from "./better-auth";
+import { getAuth, resetPageURLFor } from "./better-auth";
 import { signupAttempts } from "./cache";
 import { rememberLocale } from "./mailer";
 import { passwordMessage } from "./password-policy";
@@ -21,8 +21,8 @@ import { passwordMessage } from "./password-policy";
  *                                    (Better Auth `resetPassword`); every other session of the
  *                                    account is signed out.
  *
- * The link always opens the console's `/reset-password` page (`envConfig().consoleUrl`), never
- * a caller-supplied address. Rate limits (cache, hashed keys): 10 / hour per IP and 3 / hour per
+ * The link opens the sign-in host's `/reset-password` page, or the ops host's when the request's
+ * `Origin` is exactly the configured ops origin (`opsOrigin()`); never a caller-supplied address. Rate limits (cache, hashed keys): 10 / hour per IP and 3 / hour per
  * address for requests; 20 / hour per IP for resets. Better Auth's own limiter stays on outside
  * local. Both endpoints carry a credential (token / password) and are `sensitive`.
  */
@@ -45,6 +45,8 @@ interface ForgotPasswordRequest {
   email: string;
   /** The language the request was made in (en | ar) — the email is written in it. */
   locale?: string;
+  /** The browser's origin (the ops Worker forwards it): only the configured ops origin counts. */
+  origin?: Header<"Origin">;
 }
 
 export interface ForgotPasswordResponse {
@@ -68,7 +70,9 @@ export const forgotPassword = api(
       try {
         // Better Auth answers `{ status: true }` for an unknown address too and only emails a
         // user that exists; delivery failures are swallowed by the mailer.
-        await getAuth().api.requestPasswordReset({ body: { email, redirectTo: resetPageURL() } });
+        await getAuth().api.requestPasswordReset({
+          body: { email, redirectTo: resetPageURLFor(req.origin) },
+        });
       } catch (e) {
         // Never surface a difference between addresses; log the code only.
         const x = e as { body?: { code?: string }; message?: string };

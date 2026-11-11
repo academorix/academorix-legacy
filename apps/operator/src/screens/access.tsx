@@ -1,16 +1,20 @@
+import { useMySecurity } from "@academorix/api/react";
 import { CircleInfo, ShieldKeyhole } from "@gravity-ui/icons";
-import { Button, Card } from "@heroui/react";
+import { Button, Card, Spinner } from "@heroui/react";
 
 import { AuthFrame } from "@/components/auth-frame";
+import { ConfirmFactor } from "@/components/confirm-factor";
 import { TwoStepSetup } from "@/components/two-step-setup";
+import { gatePlan } from "@/lib/confirm";
 import { useT } from "@/lib/i18n";
 
 /*
  * Signed in, but not allowed in: the server said "not on the operator roster", or the sign-in did
- * not use a passkey or two-step verification. The first says what to do next; the second lets the
- * operator set up a second factor right here (an operator usually belongs to no academy, so the
- * console's security page is out of reach). The server refuses every operator route regardless.
- * No navigation is shown here.
+ * not use a passkey or two-step verification. The first says what to do next. The second asks the
+ * server which factors the account already has: with one, the operator confirms it in place (no
+ * sign-out); only an account with none sets one up here (an operator usually belongs to no
+ * academy, so the console's security page is out of reach). The server refuses every operator
+ * route regardless. No navigation is shown here.
  */
 export function AccessScreen({
   access,
@@ -21,6 +25,9 @@ export function AccessScreen({
 }) {
   const t = useT();
   const factor = access === "factor_required";
+  const security = useMySecurity(factor);
+  const plan = security.data ? gatePlan(security.data) : null;
+  const confirming = plan?.kind === "confirm";
   return (
     <AuthFrame wide>
       <Card className="space-y-4 p-6">
@@ -34,21 +41,46 @@ export function AccessScreen({
             <h1 className="font-display text-2xl font-extrabold uppercase">
               {t(factor ? "ops.gate.factorRequired" : "ops.gate.notOperator")}
             </h1>
-            <p className="text-sm text-muted">
-              {t(factor ? "ops.gate.factorBody" : "ops.access.notOperatorBody")}
-            </p>
+            {confirming ? null : (
+              <p className="text-sm text-muted">
+                {t(factor ? "ops.gate.factorBody" : "ops.access.notOperatorBody")}
+              </p>
+            )}
           </div>
         </div>
         {factor ? (
-          <>
-            <TwoStepSetup onSignOut={onSignOut} />
-            <div className="space-y-2 border-t border-separator pt-4">
-              <p className="text-sm text-muted">{t("ops.enrol.haveOne")}</p>
-              <Button size="sm" variant="secondary" onPress={onSignOut}>
-                {t("ops.access.signOutAgain")}
+          security.isError ? (
+            <div className="space-y-2" role="alert">
+              <p className="text-sm text-danger">{t("ops.confirm.loadError")}</p>
+              <Button size="sm" variant="secondary" onPress={() => void security.refetch()}>
+                {t("ops.confirm.retry")}
               </Button>
             </div>
-          </>
+          ) : !plan ? (
+            <p className="flex items-center gap-2 text-sm text-muted" role="status">
+              <Spinner size="sm" />
+              {t("ops.confirm.loading")}
+            </p>
+          ) : plan.kind === "confirm" ? (
+            <>
+              <ConfirmFactor passkey={plan.passkey} totp={plan.totp} />
+              <div className="border-t border-separator pt-4">
+                <Button size="sm" variant="ghost" onPress={onSignOut}>
+                  {t("ops.signOut")}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <TwoStepSetup onSignOut={onSignOut} />
+              <div className="space-y-2 border-t border-separator pt-4">
+                <p className="text-sm text-muted">{t("ops.enrol.haveOne")}</p>
+                <Button size="sm" variant="secondary" onPress={onSignOut}>
+                  {t("ops.access.signOutAgain")}
+                </Button>
+              </div>
+            </>
+          )
         ) : (
           <>
             <ul className="list-disc space-y-1 ps-9 text-sm">

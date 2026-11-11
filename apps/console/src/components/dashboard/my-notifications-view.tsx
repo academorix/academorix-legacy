@@ -9,21 +9,32 @@ import {
   type NotificationChannel,
 } from "@academorix/domain";
 import { Lock } from "@gravity-ui/icons";
-import { Switch } from "@heroui/react";
+import { Button, Switch } from "@heroui/react";
+import { useEffect } from "react";
 
-import { notify } from "@/components/platform";
+import { AudienceNote } from "@/components/platform/audience-note";
+import { OPEN_ACCOUNT_EVENT } from "@/components/platform/events";
+import { notify } from "@/components/platform/notify";
+import { useCanOpen } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { PageShell } from "./layout";
-import { ErrorNote, Panel, RowsSkeleton } from "./ui";
+import { ErrorNote, RowsSkeleton } from "./ui";
 
 /*
- * Me › My notifications (/me/notifications, #52 A): the signed-in person's own category ×
- * channel matrix, open to every console role. Mandatory cells are locked on (with the server's
- * reason); every toggle saves at once. Labels are the server's, like the mobile screen.
+ * My notifications (#52 A, UX backlog B4): the signed-in person's own category x channel matrix,
+ * open to every console role, shown as a view of the account drawer. Mandatory cells are locked on
+ * (with the server's reason); every toggle saves at once. Labels are the server's, like the mobile
+ * screen. The academy's defaults live in Settings; these are personal (E13).
  */
-export function MyNotificationsView() {
+export function MyNotificationsPanel({
+  onOpenDefaults,
+}: {
+  /** Leaves the drawer for the academy's defaults (Settings › Notifications). */
+  onOpenDefaults?: (to: string) => void;
+} = {}) {
   const t = useT();
+  const canOpen = useCanOpen();
   const prefs = useNotificationPreferences();
   const save = useUpdateNotificationPreferences();
   const title = t("console.me.notifications.title");
@@ -51,7 +62,7 @@ export function MyNotificationsView() {
     const channels = v.channels.filter((c) => c.available);
     body = (
       <div className="overflow-x-auto rounded-lg border border-separator">
-        <table className="w-full min-w-[420px] text-sm">
+        <table className="w-full min-w-[420px] type-small">
           <caption className="sr-only">{title}</caption>
           <thead>
             <tr className="border-b border-separator text-muted">
@@ -111,14 +122,52 @@ export function MyNotificationsView() {
   }
 
   return (
+    <div className="flex flex-col gap-3" data-testid="my-notifications-view">
+      <AudienceNote
+        audience="personal"
+        link={
+          canOpen("/settings/notifications")
+            ? {
+                label: t("console.audience.notifications.openDefaults"),
+                ...(onOpenDefaults
+                  ? { onPress: () => onOpenDefaults("/settings/notifications") }
+                  : { to: "/settings/notifications" }),
+              }
+            : undefined
+        }
+      >
+        {t("console.audience.notifications.personal")}
+      </AudienceNote>
+      <p className="type-small text-muted">{t("console.me.notifications.helper")}</p>
+      {body}
+    </div>
+  );
+}
+
+/**
+ * /me/notifications stays a deep link: it opens the account drawer on this view (the page behind
+ * keeps the title and a button, so a closed drawer is never a dead end).
+ */
+export function MyNotificationsView() {
+  const t = useT();
+  const open = () =>
+    window.dispatchEvent(
+      new CustomEvent(OPEN_ACCOUNT_EVENT, { detail: { view: "notifications" } }),
+    );
+  // After the shell's own effects have attached their listener (children's effects run first).
+  useEffect(() => {
+    const id = setTimeout(open, 0);
+    return () => clearTimeout(id);
+  }, []);
+  return (
     <PageShell
       description={t("console.me.notifications.description")}
-      title={title}
+      title={t("console.me.notifications.title")}
       variant="document"
     >
-      <Panel description={t("console.me.notifications.helper")} title={title}>
-        {body}
-      </Panel>
+      <Button variant="secondary" onPress={open}>
+        {t("console.me.hub.open")}
+      </Button>
     </PageShell>
   );
 }

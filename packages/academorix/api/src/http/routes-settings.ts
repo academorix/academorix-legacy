@@ -83,6 +83,12 @@ export const SETTINGS_ROUTES: Routes = {
     impl: (c) => (i) =>
       wire(c.enc.identity.revokeApiKey(i.keyId, { idempotencyKey: i.idempotencyKey })),
   },
+  rotateApiKey: {
+    service: "identity",
+    endpoint: "PUT /identity/api-keys/:keyId/rotate",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.rotateApiKey(i.keyId, { idempotencyKey: i.idempotencyKey })),
+  },
   customDomains: {
     service: "tenancy",
     endpoint: "GET /tenancy/domains",
@@ -111,6 +117,11 @@ export const SETTINGS_ROUTES: Routes = {
     endpoint: "DELETE /tenancy/domains/:domainId",
     impl: (c) => (i) =>
       wire(c.enc.tenancy.removeCustomDomain(i.domainId, { idempotencyKey: i.idempotencyKey })),
+  },
+  domainConnectOffer: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/domains/:domainId/connect",
+    impl: (c) => (i) => wire(c.enc.tenancy.domainConnectOffer(i.domainId)),
   },
   changeWorkspaceSlug: {
     service: "tenancy",

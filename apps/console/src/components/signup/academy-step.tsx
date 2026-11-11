@@ -37,6 +37,7 @@ import { EnumCombobox } from "@/components/dashboard/pickers";
 import { useI18n } from "@/lib/i18n";
 import { isNetworkFailure } from "@/lib/network-error";
 import { workspaceHost } from "@/lib/workspace-host";
+import { Notice } from "@/components/platform";
 
 /*
  * Sign-up step 3 — the academy: name, sports (chips), country (UAE / KSA / the rest of the
@@ -265,12 +266,9 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
         </div>
 
         {serverError ? (
-          <p
-            className="type-small rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-            role="alert"
-          >
+          <Notice kind="danger" role="alert">
             {serverError}
-          </p>
+          </Notice>
         ) : null}
 
         <Button fullWidth isPending={create.isPending} type="submit">
@@ -343,7 +341,7 @@ function SportChips({
   const errorId = useId();
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium" id={labelId}>
+      <p className="type-small font-medium" id={labelId}>
         {t("console.signup.academy.sports")}
         <span aria-hidden className="ms-0.5 text-danger">
           *
@@ -362,7 +360,7 @@ function SportChips({
               key={key}
               aria-pressed={on}
               className={clsx(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 type-small transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
                 on
                   ? "border-accent bg-accent-soft font-semibold text-foreground"
                   : "border-separator text-muted hover:text-foreground",
@@ -402,7 +400,7 @@ function LanguageChoice({
   const name = useId();
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium" id={labelId}>
+      <p className="type-small font-medium" id={labelId}>
         {t("console.signup.academy.language")}
         <span aria-hidden className="ms-0.5 text-danger">
           *
@@ -425,7 +423,7 @@ function LanguageChoice({
               onChange={() => onChange(l)}
             />
             <span
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-separator px-3.5 text-sm text-muted transition-colors peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-focus hover:text-foreground"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-separator px-3.5 type-small text-muted transition-colors peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-focus hover:text-foreground"
               lang={l}
             >
               {value === l ? <Check aria-hidden className="size-3.5" /> : null}

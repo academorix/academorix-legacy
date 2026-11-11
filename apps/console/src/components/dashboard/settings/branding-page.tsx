@@ -54,6 +54,7 @@ import { EnumCombobox } from "../pickers";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { BrandingPreview } from "./branding-preview";
 import { FrameworkCards } from "./framework/framework-page";
+import { BrandingAreaNav } from "./branding-area-nav";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 
 /*
@@ -111,6 +112,7 @@ export function BrandingSettingsPage() {
       description={t("theming.branding.description")}
       title={t("theming.branding.title")}
     >
+      <BrandingAreaNav />
       {view.isPending ? (
         <FormSkeleton label={t("console.settings.loading")} rows={6} />
       ) : view.isError ? (
@@ -375,7 +377,7 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
       <SettingsCard title={t("theming.branding.shape.title")}>
         <div className="space-y-5">
           <div className="space-y-2">
-            <p className="text-sm font-medium">{t("theming.branding.radius")}</p>
+            <p className="type-small font-medium">{t("theming.branding.radius")}</p>
             <ViewSegment<RadiusStep>
               ariaLabel={t("theming.branding.radius")}
               options={RADIUS_STEP_IDS.map((r) => ({
@@ -403,7 +405,7 @@ function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: 
       <SettingsCard title={t("theming.branding.mode.title")}>
         <div className="space-y-4">
           <div className="space-y-2">
-            <p className="text-sm font-medium">{t("theming.branding.defaultMode")}</p>
+            <p className="type-small font-medium">{t("theming.branding.defaultMode")}</p>
             <ViewSegment<ModePreference>
               ariaLabel={t("theming.branding.defaultMode")}
               options={(["light", "dark", "system"] as const).map((m) => ({
@@ -502,7 +504,7 @@ function BrandingHealthCard({
     >
       <ul className="space-y-2" data-testid="branding-health">
         {checks.map((c) => (
-          <li key={c.id} className="flex items-start gap-2 text-sm">
+          <li key={c.id} className="flex items-start gap-2 type-small">
             {c.ok ? (
               <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
             ) : (

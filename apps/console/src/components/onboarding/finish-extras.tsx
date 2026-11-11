@@ -6,6 +6,7 @@ import { Link } from "react-router";
 
 import { AppLinks } from "@/components/dashboard/apps/get-apps";
 import { useI18n } from "@/lib/i18n";
+import { Notice } from "@/components/platform";
 
 /** The sample records the finish page lists, in this order (other kinds stay out of the summary). */
 const SAMPLE_KINDS = ["athletes", "teams", "sessions", "branches", "seasons"] as const;
@@ -16,11 +17,7 @@ export function SampleSummary({ sample }: { sample: SampleDataState | undefined 
   if (sample?.status !== "loaded") return null;
   const rows = SAMPLE_KINDS.filter((k) => (sample.counts[k] ?? 0) > 0);
   return (
-    <section aria-labelledby="onb-sample" className="space-y-2 rounded-lg bg-warning-soft p-3">
-      <h2 className="flex items-center gap-1.5 text-sm font-semibold" id="onb-sample">
-        <Flask aria-hidden className="size-4" />
-        {t("console.onb.finish.sample.title")}
-      </h2>
+    <Notice icon={Flask} kind="warning" title={t("console.onb.finish.sample.title")}>
       {rows.length ? (
         <ul className="type-small grid grid-cols-2 gap-x-3 gap-y-1">
           {rows.map((k) => (
@@ -31,7 +28,7 @@ export function SampleSummary({ sample }: { sample: SampleDataState | undefined 
         </ul>
       ) : null}
       <p className="type-small text-muted">{t("console.onb.finish.sample.remove")}</p>
-    </section>
+    </Notice>
   );
 }
 
@@ -95,7 +92,7 @@ export function AppQrCodes(): ReactNode {
   const { t } = useI18n();
   return (
     <li className="space-y-3 rounded-md border border-separator px-3 py-3">
-      <span className="block text-sm font-medium">{t("console.apps.title")}</span>
+      <span className="block type-small font-medium">{t("console.apps.title")}</span>
       <AppLinks area="onboarding" />
     </li>
   );

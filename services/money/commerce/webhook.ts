@@ -327,6 +327,24 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
             changes: [{ field: "amountMinor", after: d.amountMinor, class: "public" }],
             dedupeKey: `dispute.opened:${obj.id}`,
           });
+          // Finance staff are told (with the reply deadline), after this transaction commits.
+          await tx.emit({
+            topic: "commerce-notice",
+            message: {
+              version: 1,
+              dedupeKey: `dispute.opened:${obj.id}`,
+              tenantId: tenant,
+              kind: "dispute_opened",
+              payerUserId: null,
+              athleteId: null,
+              refId: d.id,
+              scopePath: inv.scopePath,
+              amountMinor: d.amountMinor,
+              currency: d.currency,
+              dueBy: due.toISOString(),
+              occurredAt: tx.now.toISOString(),
+            },
+          });
           return "applied";
         }
         case "setup_intent.succeeded": {

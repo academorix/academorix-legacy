@@ -158,7 +158,7 @@ export function StepShell({
     <View className="flex-1">
       <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-6 pt-4">
         <View className="items-center">
-          <Illustration name={illustration} width={200} />
+          <Illustration name={illustration} width={168} />
         </View>
         <View className="gap-2">
           <View ref={titleRef} accessible accessibilityRole="header">

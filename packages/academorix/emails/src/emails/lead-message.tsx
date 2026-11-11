@@ -1,6 +1,7 @@
 import { Layout, type Academy } from "../components/layout";
 import { InlineLink, Paragraph, Paragraphs, Small } from "../components/parts";
 import { bilingual, type EmailLocale } from "../i18n";
+import { personName } from "../names";
 
 /**
  * CRM → a lead (a prospective family): a message written by academy staff. The lead has no
@@ -75,7 +76,9 @@ export default function LeadMessageEmail(p: LeadMessageEmailProps) {
     >
       <Paragraph>{t.greeting(first)}</Paragraph>
       <Paragraphs text={p.body} />
-      <Paragraph muted>{t.signOff(p.senderName || p.academy.name, p.academy.name)}</Paragraph>
+      <Paragraph muted>
+        {t.signOff(personName(p.senderName) ?? p.academy.name, p.academy.name)}
+      </Paragraph>
       {unsubscribeUrl ? (
         <Small>
           <InlineLink href={unsubscribeUrl}>{t.unsubscribe}</InlineLink> {t.tail}

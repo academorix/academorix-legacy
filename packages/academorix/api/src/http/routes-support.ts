@@ -56,6 +56,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/subscriptions",
     impl: (c) => () => wire(c.enc.support.operatorSubscriptions()),
   },
+  operatorGrowth: {
+    service: "support",
+    endpoint: "GET /support/operator/growth",
+    impl: (c) => () => wire(c.enc.support.operatorGrowth()),
+  },
   operatorPayments: {
     service: "support",
     endpoint: "GET /support/operator/payments",
@@ -287,6 +292,17 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     impl: (c) => (i) =>
       wire(
         c.enc.support.removeOperatorRoster(i.userId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  resetOperatorFactor: {
+    service: "support",
+    endpoint: "PUT /support/operator/roster/:userId/reset-factor",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.resetOperatorFactor(i.userId, {
           idempotencyKey: i.idempotencyKey,
           reason: i.reason,
         }),

@@ -63,6 +63,8 @@ export interface CardSpec {
    */
   capability?: CapabilityKey;
   capabilityNote?: string;
+  /** A button in the card's header that goes to where the thing is done (hidden when not allowed). */
+  action?: { label: string; to: string };
 }
 
 export interface PageSpec {
@@ -567,6 +569,11 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         {
           id: "venues",
           title: t("console.settings.specs.locations.venuesTitle"),
+          helper: t("console.settings.specs.locations.venuesHelper"),
+          action: {
+            label: t("console.settings.specs.locations.add"),
+            to: "/academy/organizations/branches/new",
+          },
           rows: ({ structure, scope }) =>
             (structure?.organizations ?? [])
               .flatMap((o) => o.branches)
@@ -589,6 +596,18 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
                     : "—",
                 to: `/academy/organizations/branches/${b.branch.scopeId}`,
               })),
+        },
+        {
+          id: "facilities",
+          title: t("console.settings.specs.locations.facilitiesTitle"),
+          rows: () => [
+            {
+              id: "facilities",
+              label: t("console.settings.specs.locations.facilitiesRow"),
+              description: t("console.settings.specs.locations.facilitiesDescription"),
+              to: "/academy/facilities",
+            },
+          ],
         },
       ],
     },
@@ -643,30 +662,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           helper: t("console.settings.specs.website.siteHelper"),
           flush: true,
           render: () => <WebsiteEditorBody />,
-        },
-      ],
-    },
-    policies: {
-      id: "policies",
-      title: t("console.settings.specs.policies.title"),
-      description: t("console.settings.specs.policies.description"),
-      cards: [
-        {
-          id: "docs",
-          title: t("console.settings.specs.policies.title"),
-          fields: () => [
-            { name: "terms", label: t("console.settings.specs.policies.terms"), kind: "textarea" },
-            {
-              name: "refund",
-              label: t("console.settings.specs.policies.refund"),
-              kind: "textarea",
-            },
-            {
-              name: "privacy",
-              label: t("console.settings.specs.policies.privacy"),
-              kind: "textarea",
-            },
-          ],
         },
       ],
     },

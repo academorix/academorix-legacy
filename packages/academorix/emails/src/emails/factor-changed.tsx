@@ -1,6 +1,7 @@
 import { Layout } from "../components/layout";
 import { Cta, Facts, InlineLink, Note, Paragraph, Title } from "../components/parts";
 import { bilingual, type EmailLocale } from "../i18n";
+import { personName } from "../names";
 
 /**
  * Security alert: a second factor or passkey was added or removed. For backup_codes,
@@ -207,7 +208,7 @@ export default function FactorChangedEmail(p: FactorChangedEmailProps) {
       eyebrow={{ label: t.eyebrow, tone: "warning" }}
     >
       <Title>{t.title(p.change, p.factor)}</Title>
-      <Paragraph>{t.greeting(p.firstName)}</Paragraph>
+      <Paragraph>{t.greeting(personName(p.firstName))}</Paragraph>
       <Paragraph>{t.body(p.change, p.factor)}</Paragraph>
       <Facts
         locale={p.locale}

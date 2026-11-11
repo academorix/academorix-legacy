@@ -7,6 +7,7 @@ import {
 
 import type {
   OperatorFeeTotalWire,
+  OperatorGrowthWire,
   OperatorPaymentsSummaryWire,
   OperatorPaymentsWire,
   OperatorRevenueSummaryWire,
@@ -103,5 +104,62 @@ export function paymentsSummary(
     academies: rows.length,
     ...out,
     fees30d: [...fees.values()].sort((a, b) => a.currency.localeCompare(b.currency)),
+  };
+}
+
+/** The month (`YYYY-MM`, UTC) an ISO time falls in; null for a missing or unreadable one. */
+function monthOf(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const at = Date.parse(iso);
+  return Number.isNaN(at) ? null : new Date(at).toISOString().slice(0, 7);
+}
+
+/**
+ * Sign-ups and billed academies per month over the last `months` months (UTC), ending with the
+ * current one. Sign-ups are tenants by `createdAt`; "billed" is academies billed NOW, placed in
+ * the month their billing record was opened, so it is not a history of past customers (churned
+ * ones drop out). Counts only; no academy or person is named.
+ */
+export function growthSeries(
+  tenants: readonly { createdAt: string }[],
+  subs: readonly Pick<OperatorSubscriptionWire, "billingStatus" | "billingStartedAt">[],
+  now: Date,
+  months = 12,
+): OperatorGrowthWire {
+  const keys: string[] = [];
+  for (let i = months - 1; i >= 0; i--) {
+    keys.push(
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)).toISOString().slice(0, 7),
+    );
+  }
+  const first = keys[0]!;
+  const signups = new Map<string, number>();
+  const started = new Map<string, number>();
+  let earlierSignups = 0;
+  let earlierBilled = 0;
+  for (const t of tenants) {
+    const m = monthOf(t.createdAt);
+    if (!m) continue;
+    if (m < first) earlierSignups++;
+    else signups.set(m, (signups.get(m) ?? 0) + 1);
+  }
+  for (const s of subs) {
+    if (!BILLED.has(s.billingStatus ?? "")) continue;
+    const m = monthOf(s.billingStartedAt);
+    if (!m) continue;
+    if (m < first) earlierBilled++;
+    else started.set(m, (started.get(m) ?? 0) + 1);
+  }
+  let academies = earlierSignups;
+  let billedTotal = earlierBilled;
+  return {
+    earlierSignups,
+    months: keys.map((month) => {
+      const su = signups.get(month) ?? 0;
+      const bs = started.get(month) ?? 0;
+      academies += su;
+      billedTotal += bs;
+      return { month, signups: su, academies, billingStarted: bs, billedTotal };
+    }),
   };
 }

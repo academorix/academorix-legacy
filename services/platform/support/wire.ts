@@ -76,6 +76,11 @@ export interface SupportSessionWire {
    */
   operatorFactor: boolean;
   capabilities: string[];
+  /**
+   * The operator's own name and sign-in email (they see only themselves); null outside the
+   * Operator Console's session (not an operator, or acting for a member).
+   */
+  self: { name: string; email: string | null } | null;
   /** Present inside an Impersonation Session: drives the Impersonation Banner. */
   actingFor: ActingForWire | null;
 }
@@ -90,6 +95,13 @@ export interface OperatorTenantWire {
   trialEndsAt: string | null;
   country: string | null;
   createdAt: string;
+  /**
+   * Whether the academy is live (out of setup mode); null when tenancy could not say. A
+   * sandbox and an academy Academorix provisioned are live from the start.
+   */
+  live: boolean | null;
+  /** When the academy went live; null in setup, for a sandbox, or when tenancy could not say. */
+  liveAt: string | null;
   /** Usage counts only — never a name (criterion 5.5). Null = not reported yet. */
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
   /** The plan's limits (null = unlimited, or no plan record). */
@@ -126,6 +138,8 @@ export interface OperatorSubscriptionWire {
   reviewNote?: string | null;
   /** The billing currency once quoted; null before the first checkout. */
   currency?: string | null;
+  /** When the billing record was opened (checkout started); null before checkout. */
+  billingStartedAt?: string | null;
 }
 
 /** Customer academies only (demo academies excluded). Money in minor units of `currency`. */
@@ -143,6 +157,26 @@ export interface OperatorRevenueSummaryWire {
   cancelling: number;
   /** Subscriptions that ended (Stripe `canceled` / `incomplete_expired`). */
   churned: number;
+}
+
+/** One month of the growth series (UTC month, `YYYY-MM`). Counts only: no academy, no person. */
+export interface OperatorGrowthMonthWire {
+  month: string;
+  /** Customer academies created in the month. */
+  signups: number;
+  /** Customer academies created up to the end of the month (running total). */
+  academies: number;
+  /** Academies now billed whose billing record was opened in the month. */
+  billingStarted: number;
+  /** Running total of `billingStarted` (academies now billed, by when billing began). */
+  billedTotal: number;
+}
+
+export interface OperatorGrowthWire {
+  /** Oldest first, ending with the current month. */
+  months: OperatorGrowthMonthWire[];
+  /** Customer academies created before the first month shown. */
+  earlierSignups: number;
 }
 
 /** One academy's Academorix Pay state for the ops console's Payments module (ADR-0015). No person. */
@@ -299,6 +333,11 @@ export interface OperatorOwnerWire {
   emailVerified: boolean;
 }
 
+/** An academy's admin or finance member on the ops console's detail page: masked address only. */
+export interface OperatorStaffWire extends OperatorOwnerWire {
+  role: "admin" | "finance";
+}
+
 /** One entry of an academy's operator trail: a note, or an operator action with its reason. */
 export interface OperatorLogEntryWire {
   id: string;
@@ -315,11 +354,19 @@ export interface OperatorTenantDetailWire {
   subscription: OperatorSubscriptionWire | null;
   payments: OperatorPaymentsWire | null;
   owners: OperatorOwnerWire[];
+  /** Admin and finance members (a person holding both appears twice). */
+  staff: OperatorStaffWire[];
   /** Feature flags overridden for this academy. */
   flags: { key: string; value: boolean | number | string | null; updatedAt: string }[];
   /** Support access the academy has granted and that is still open. */
   grants: OperatorGrantWire[];
   log: OperatorLogEntryWire[];
+  /**
+   * The operator who marked the academy live from the ops console (the newest `academy.went_live`
+   * trail entry); null when the academy is not live, went live from its own Go live, or was
+   * provisioned live.
+   */
+  liveMarkedBy: { operatorName: string; at: string } | null;
 }
 
 /** An academy that signed up and has not become a paying customer (the ops console's Leads). */

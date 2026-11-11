@@ -67,6 +67,8 @@ export interface AttendanceSheetWire {
   canTake: boolean;
   /** The caller's submit confirms (head coach / manager), and they may lock a submitted one. */
   canConfirm: boolean;
+  /** The caller may correct one mark on a submitted / confirmed register (`attendance.correct`). */
+  canCorrect: boolean;
 }
 
 type Session = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
@@ -77,7 +79,12 @@ function access(a: AuthData, s: Session) {
   const view = take || allowedOn(a, "attendance.view", obj);
   const confirm =
     take && (hasRoleOn(a, "head_coach", s.scopePath) || can(a, "events.manage", s.scopePath));
-  return { take, view, confirm: confirm || (can(a, "events.manage", s.scopePath) && view) };
+  return {
+    take,
+    view,
+    confirm: confirm || (can(a, "events.manage", s.scopePath) && view),
+    correct: allowedOn(a, "attendance.correct", obj),
+  };
 }
 
 async function session(eventId: string): Promise<Session> {
@@ -158,6 +165,7 @@ async function sheet(
     locked: reg?.state === "confirmed",
     canTake: acc.take && reg?.state !== "confirmed",
     canConfirm: acc.confirm,
+    canCorrect: acc.correct,
   };
 }
 

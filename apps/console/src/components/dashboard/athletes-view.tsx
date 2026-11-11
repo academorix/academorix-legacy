@@ -160,6 +160,9 @@ function Photo({ row, size = "size-8" }: { row: AdminAthleteRow; size?: string }
     <RoleAvatar
       className={size}
       name={fullName(row.athlete)}
+      avatar={row.athlete.avatar}
+      dateOfBirth={row.athlete.dateOfBirth}
+      joinedOn={row.athlete.joinedOn}
       role="athlete"
       seed={row.athlete.id}
       sportKey={row.sports[0]}
@@ -230,7 +233,7 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
     value: (r) => r.teams.map((x) => x.name).join("; "),
     cell: (r) =>
       r.teams.length ? (
-        <span className="text-sm">{r.teams.map((x) => x.name).join(", ")}</span>
+        <span className="type-small">{r.teams.map((x) => x.name).join(", ")}</span>
       ) : (
         <span className="text-muted">{t("console.athletes.eligibility.notPlaced")}</span>
       ),
@@ -260,7 +263,7 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
       const g = primaryGuardian(r);
       if (!g) return <span className="text-muted">{t("console.athletes.list.none")}</span>;
       return (
-        <span className="min-w-0 text-sm">
+        <span className="min-w-0 type-small">
           <span className="block truncate">{g.name}</span>
           {r.guardians.length > 1 ? (
             <span className="type-small text-muted">
@@ -288,7 +291,7 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
     header: t("console.athletes.list.lastAttended"),
     value: (r) => r.lastAttendedOn ?? "",
     cell: (r) => (
-      <span className="text-sm">
+      <span className="type-small">
         {r.lastAttendedOn ? formatDate(r.lastAttendedOn) : <span className="text-muted">—</span>}
         {r.attendanceRate !== null ? (
           <span className="type-small block text-muted">
@@ -668,7 +671,7 @@ export function AthletesView() {
         <EmptyState.Header>
           {nothing ? (
             <EmptyState.Media>
-              <SpotIllustration className="max-w-[220px]" name="onboarding" />
+              <SpotIllustration className="max-w-[168px]" name="onboarding" />
             </EmptyState.Media>
           ) : null}
           <EmptyState.Title>
@@ -767,7 +770,7 @@ export function AthletesView() {
               <Checkbox.Control>
                 <Checkbox.Indicator />
               </Checkbox.Control>
-              <span className="text-sm">{t("console.athletes.list.selectPage")}</span>
+              <span className="type-small">{t("console.athletes.list.selectPage")}</span>
             </Checkbox.Content>
           </Checkbox>
         </div>

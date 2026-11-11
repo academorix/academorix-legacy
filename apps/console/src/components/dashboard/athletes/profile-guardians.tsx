@@ -24,6 +24,7 @@ import {
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
 import { TabHeader } from "./profile-kit";
 import { CONSENT_LABEL, guardianFormFlow, useExistingGuardians } from "./register-flow";
+import { Notice } from "@/components/platform";
 
 /*
  * Profile tabs: Guardians (relationship badges, payer, pick-up, custody; a row opens the
@@ -117,9 +118,9 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                     · {g.communication.channels.map(channelLabel).join(", ")}
                   </span>
                   {g.custodyNote ? (
-                    <span className="type-small block rounded-md bg-warning-soft px-2 py-1 text-warning-soft-foreground">
+                    <Notice kind="warning">
                       {t("console.athletes.guardian.custody", { note: g.custodyNote })}
-                    </span>
+                    </Notice>
                   ) : null}
                 </span>
                 <ChevronRight
@@ -166,12 +167,12 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
 function Granted({ on }: { on: boolean }) {
   const t = useT();
   return on ? (
-    <span className="inline-flex items-center gap-1 text-sm font-medium text-success">
+    <span className="inline-flex items-center gap-1 type-small font-medium text-success">
       <CircleCheck aria-hidden className="size-4" />
       {t("console.athletes.consents.given")}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 text-sm font-medium text-muted">
+    <span className="inline-flex items-center gap-1 type-small font-medium text-muted">
       <CircleXmark aria-hidden className="size-4" />
       {t("console.athletes.consents.notGiven")}
     </span>
@@ -290,7 +291,7 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
               <ul className="mt-2 space-y-2">
                 {CONSENT_KINDS.map((k) => (
                   <li key={k} className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm">
+                    <span className="type-small">
                       {t(CONSENT_LABEL[k])}
                       <span className="type-small block text-muted">
                         {g.consentLog[k].at

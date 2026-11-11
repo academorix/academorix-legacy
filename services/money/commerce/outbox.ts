@@ -4,15 +4,17 @@ import { CronJob } from "encore.dev/cron";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { announce, recordChange } from "../../lib/realtime/changes";
+import { announce, memberChange, recordChange } from "../../lib/realtime/changes";
 import { auditRecorded, type AuditRecordedV1 } from "../../platform/audit/events";
 import { recordChanged } from "../../platform/live/events";
 import {
+  commerceNotice,
   invoiceChanged,
   membershipSuspended,
   refundChanged,
   sessionUnitsExpiring,
   walletCredited,
+  type CommerceNoticeV1,
   type InvoiceChangedV1,
   type MembershipSuspendedV1,
   type RefundChangedV1,
@@ -33,7 +35,8 @@ export type OutboxMessage =
   | { topic: "refund-changed"; message: RefundChangedV1 }
   | { topic: "wallet-credited"; message: WalletCreditedV1 }
   | { topic: "session-units-expiring"; message: SessionUnitsExpiringV1 }
-  | { topic: "membership-suspended"; message: MembershipSuspendedV1 };
+  | { topic: "membership-suspended"; message: MembershipSuspendedV1 }
+  | { topic: "commerce-notice"; message: CommerceNoticeV1 };
 
 export async function stage(em: EntityManager, tenantId: string, m: OutboxMessage): Promise<void> {
   await em.execute(
@@ -61,6 +64,19 @@ async function publish(m: OutboxMessage): Promise<void> {
           recordChange(m.message.tenantId, m.message.scopePath, "invoice", m.message.invoiceId, op),
         ),
       );
+      // The payer's own pay screens and receipts refresh too (member-targeted: only they hear it).
+      if (m.message.payerUserId)
+        await announce(
+          recordChanged.publish(
+            memberChange(
+              m.message.tenantId,
+              m.message.payerUserId,
+              "payer_invoice",
+              m.message.invoiceId,
+              op,
+            ),
+          ),
+        );
       return;
     case "refund-changed":
       await refundChanged.publish(m.message);
@@ -73,6 +89,9 @@ async function publish(m: OutboxMessage): Promise<void> {
       return;
     case "membership-suspended":
       await membershipSuspended.publish(m.message);
+      return;
+    case "commerce-notice":
+      await commerceNotice.publish(m.message);
       return;
   }
 }

@@ -9,6 +9,10 @@ const ctx: TeamImportContext = {
   ],
   sports: [{ key: "football", name: "Football" }],
   existing: [{ branchScopeId: "scp_a", name: "U12 Red" }],
+  seasons: [
+    { id: "ssn_1", name: "2026/27", status: "active" },
+    { id: "ssn_0", name: "2025/26", status: "closed" },
+  ],
 };
 
 describe("validateTeamImport", () => {
@@ -22,6 +26,7 @@ describe("validateTeamImport", () => {
       ageGroup: "U10",
       level: "development",
       capacity: 18,
+      seasonId: null,
     });
   });
 
@@ -50,6 +55,20 @@ describe("validateTeamImport", () => {
       ctx,
     );
     expect(r.rows.map((x) => !!x.row)).toEqual([false, true, false]);
+  });
+
+  it("reads an optional season column by name and refuses unknown or closed seasons", () => {
+    const r = validateTeamImport(
+      "name,branch,sport,age_group,season\nA,Marina,football,U9,2026/27\nB,Marina,football,U9,2030\nC,Marina,football,U9,2025/26\nD,Marina,football,U9,",
+      ctx,
+    );
+    expect(r.rows.map((x) => x.row?.seasonId ?? null)).toEqual(["ssn_1", null, null, null]);
+    expect(r.rows.map((x) => x.errors.map((e) => e.field))).toEqual([
+      [],
+      ["season"],
+      ["season"],
+      [],
+    ]);
   });
 });
 

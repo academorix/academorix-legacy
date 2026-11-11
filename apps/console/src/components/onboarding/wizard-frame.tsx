@@ -1,5 +1,5 @@
-import { ArrowLeft, Check, CircleInfo, CloudSlash } from "@gravity-ui/icons";
-import { Button, Card, Tooltip } from "@heroui/react";
+import { ArrowLeft, Check, CloudSlash } from "@gravity-ui/icons";
+import { Button, Card } from "@heroui/react";
 import { clsx } from "clsx";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -15,6 +15,7 @@ import {
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 import { Wordmark } from "@/components/dashboard/wordmark";
 import { useI18n } from "@/lib/i18n";
+import { Notice } from "@/components/platform";
 
 /*
  * The onboarding frame (spec 045 Req 8): the sign-up look (brand programme field, wordmark, one
@@ -98,13 +99,9 @@ export function WizardFrame({
           </div>
           {nav ? <WizardProgress nav={nav} /> : null}
           {nav?.offline ? (
-            <p
-              className="type-small flex items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-              role="status"
-            >
-              <CloudSlash aria-hidden className="size-4 shrink-0" />
+            <Notice kind="warning" icon={CloudSlash} role="status">
               {t("console.onb.offline")}
-            </p>
+            </Notice>
           ) : null}
           <AnimatePresence initial={false} mode="wait">
             <motion.div
@@ -169,23 +166,6 @@ function WizardProgress({ nav }: { nav: WizardNav }) {
   );
 }
 
-/** An info button with a tooltip, for the questions that need a word of explanation. */
-export function InfoTip({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Tooltip delay={150}>
-      <Tooltip.Trigger
-        aria-label={label}
-        className="inline-grid size-5 place-items-center rounded-full align-middle text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-focus"
-      >
-        <CircleInfo aria-hidden className="size-3.5" />
-      </Tooltip.Trigger>
-      <Tooltip.Content className="max-w-xs" placement="top">
-        {children}
-      </Tooltip.Content>
-    </Tooltip>
-  );
-}
-
 /** A "why we ask" block for the context panel. */
 export function ContextNote({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -198,7 +178,7 @@ export function ContextNote({ title, children }: { title: string; children: Reac
 
 /**
  * One step: a focusable title (focus lands here on each transition), the body and the actions
- * on the left; the context panel (illustration on an accent tint, then `context`) on the right.
+ * on the left; the context panel (illustration on its panel token, then `context`) on the right.
  * `onContinue` does the owner writes and completes the step; while it runs the button shows a
  * spinner. An error it throws is shown under the body (the step stays current). `formless`
  * drops the step's own `<form>` for a body that holds forms of its own (inline security
@@ -267,12 +247,9 @@ export function StepShell({
       </div>
       {children ? <div className="space-y-5 px-5 pb-6 sm:px-6">{children}</div> : null}
       {error ? (
-        <p
-          className="type-small mx-5 mb-4 rounded-md bg-danger-soft px-3 py-2 text-danger sm:mx-6"
-          role="alert"
-        >
+        <Notice kind="danger" role="alert" className="mx-5 mb-4 sm:mx-6">
           {error}
-        </p>
+        </Notice>
       ) : null}
       <div className="sticky bottom-0 z-10 mt-auto flex flex-wrap items-center gap-2 border-t border-separator bg-surface-secondary px-5 py-4 sm:px-6">
         {nav.back ? (
@@ -327,7 +304,7 @@ export function StepShell({
         aria-label={t("console.onb.context")}
         className="space-y-4 border-t border-separator bg-accent-soft/30 p-5 sm:p-6 lg:border-t-0 lg:border-s"
       >
-        <div className="hidden rounded-lg bg-accent-soft p-3 lg:block">
+        <div className="hidden rounded-lg bg-(--illustration-panel) p-3 lg:block">
           <SpotIllustration name={illustration} />
         </div>
         {context}

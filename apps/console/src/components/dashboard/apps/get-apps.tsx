@@ -121,7 +121,7 @@ export function AppLinks({ area }: { area: Area }): ReactNode {
           </h3>
           <p className="type-small text-muted">{t("console.apps.desktopHint")}</p>
           <a
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-semibold text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus sm:min-h-0"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm type-small font-semibold text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus sm:min-h-0"
             data-testid="get-app-desktop"
             href={desktopDownloadUrl()}
             rel={EXTERNAL}

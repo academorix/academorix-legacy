@@ -92,3 +92,12 @@ test academy through the real endpoints with synthetic AuthData. Zero secrets.
 `PATCH /people/rosters/entries/:enrollmentId` · `PUT /people/rosters/entries/:enrollmentId/end` ·
 `GET /people/teams/:teamId/roster`. Eligibility is medical's clearance STATUS word only; staff
 names from tenancy's team snapshots; add / end go through `enrollAthlete` / `endEnrollment`.
+
+## Held family invites (backlog J6)
+
+`importAthletes` and `importGuardians` take `holdInvites: true`: the guardian's link is created
+`pending_claim` and the family invite is created with status `held` (migration
+`13_family_invite_held`): no email, no usable token. `POST /people/invites/send-held`
+(`guardians.manage` on each child; up to 100 per call, optional `athleteIds`) mints a fresh
+link for each, sends the same email as a resend and audits `family_invite.sent`. A held invite
+can also be resent or revoked one by one.

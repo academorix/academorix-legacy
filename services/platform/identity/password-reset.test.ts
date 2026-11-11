@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { identity } from "~encore/clients";
+import { toPublicId } from "@academorix/db";
+import { identity, support } from "~encore/clients";
 
-import { testSlug } from "../../lib/testing";
-import { getAuth } from "./better-auth";
+import { idem, testSlug } from "../../lib/testing";
+import { supportWorld } from "../support/test-world";
+import { getAuth, opsOrigin, resetPageURLFor } from "./better-auth";
 import { db } from "./db";
 import { devOutboxEntry, renderAuthEmail, type AuthEmail } from "./mailer";
 import { RESET_LIMITS } from "./password-reset";
@@ -118,6 +120,36 @@ describe("POST /identity/password/forgot → /identity/password/reset", () => {
     await expect(identity.resetPassword({ token, newPassword: NEW })).rejects.toMatchObject({
       code: "invalid_argument",
     });
+  });
+
+  it("opens the reset page on the ops host only for the configured ops origin", async () => {
+    const ops = await verifiedAccount("reset-ops");
+    // On the roster (added by an operator holding `roster`): the ops host's page is allowed.
+    const world = await supportWorld("rstops");
+    await support.setOperatorRoster(
+      {
+        userId: toPublicId("user", ops.userId),
+        idempotencyKey: idem(),
+        capabilities: ["support"],
+        reason: "Second support operator for the launch",
+      },
+      { authData: world.operator },
+    );
+    await identity.forgotPassword({ email: ops.address, origin: opsOrigin() });
+    const link = new URL(devOutboxEntry(ops.address)!.url);
+    expect(link.origin).toBe(opsOrigin());
+    expect(link.pathname).toBe("/reset-password");
+    expect(link.searchParams.get("token")!.length).toBeGreaterThan(10);
+
+    // Any other origin, even a trusted one, falls back to the sign-in host's page.
+    const other = await verifiedAccount("reset-other");
+    await identity.forgotPassword({ email: other.address, origin: "https://evil.example" });
+    expect(new URL(devOutboxEntry(other.address)!.url).origin).toBe("http://localhost:3200");
+    // An account that is not on the operator roster never gets an ops link, even when asked.
+    const member = await verifiedAccount("reset-member");
+    await identity.forgotPassword({ email: member.address, origin: opsOrigin() });
+    expect(new URL(devOutboxEntry(member.address)!.url).origin).toBe("http://localhost:3200");
+    expect(resetPageURLFor("https://staging.ops.academorix.com")).toBe(resetPageURLFor(null));
   });
 
   it("answers the same for an unknown address and sends nothing", async () => {

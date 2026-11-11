@@ -17,19 +17,10 @@ import {
 import { VERIFICATION_PURPOSES } from "@academorix/domain";
 import { ShieldKeyhole } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import {
-  Button,
-  Chip,
-  Description,
-  FieldError,
-  Label,
-  ListBox,
-  Select,
-  TextArea,
-  TextField,
-} from "@heroui/react";
-import { useState, type Key } from "react";
+import { Button, Chip, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
+import { useState } from "react";
 
+import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
 import { decisionProblem, hiddenFromSubject, NOTES_MAX } from "@/lib/review";
 import { Empty, LoadError, Loading, PageHeader } from "@/ui";
@@ -116,7 +107,7 @@ export function VerificationScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.verify.title")}>
+      <PageHeader description={t("ops.desc.verify")} title={t("ops.verify.title")}>
         <div className="flex flex-wrap items-end gap-3">
           <div aria-label={t("ops.verify.filter")} className="flex gap-1" role="group">
             {([false, true] as const).map((v) => (
@@ -134,31 +125,19 @@ export function VerificationScreen() {
               </Button>
             ))}
           </div>
-          <Select
+          <Picker
             className="w-56"
-            selectionMode="single"
+            label={t("ops.verify.col.purpose")}
+            options={[ALL, ...VERIFICATION_PURPOSES].map((p) => ({
+              id: p,
+              label: purposeLabel(t, p),
+            }))}
             value={purpose}
-            onChange={(k: Key | Key[] | null) => {
-              setPurpose(typeof k === "string" ? k : ALL);
+            onChange={(id) => {
+              setPurpose(id ?? ALL);
               setCursors([]);
             }}
-          >
-            <Label>{t("ops.verify.col.purpose")}</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {[ALL, ...VERIFICATION_PURPOSES].map((p) => (
-                  <ListBox.Item key={p} id={p} textValue={purposeLabel(t, p)}>
-                    {purposeLabel(t, p)}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+          />
         </div>
       </PageHeader>
       <p className="text-xs text-muted">{t("ops.verify.note")}</p>
@@ -410,63 +389,36 @@ function DecisionForm({ c, onDecided }: { c: ReviewCase; onDecided: () => void }
       }}
     >
       <h3 className="text-sm font-semibold">{t("ops.verify.decide")}</h3>
-      <Select
+      <Picker
+        errorMessage={t("ops.verify.actionRequired")}
         isInvalid={tried && problem === "action"}
         isRequired
-        selectionMode="single"
+        label={t("ops.verify.actionLabel")}
+        options={REVIEW_ACTIONS.map((a) => ({ id: a, label: t(`ops.verify.action.${a}`) }))}
         value={action}
-        onChange={(k: Key | Key[] | null) => {
-          setAction(typeof k === "string" ? (k as ReviewAction) : null);
+        onChange={(id) => {
+          setAction(id ? (id as ReviewAction) : null);
           setReasonCode(null);
         }}
-      >
-        <Label>{t("ops.verify.actionLabel")}</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        <FieldError>{t("ops.verify.actionRequired")}</FieldError>
-        <Select.Popover>
-          <ListBox>
-            {REVIEW_ACTIONS.map((a) => (
-              <ListBox.Item key={a} id={a} textValue={t(`ops.verify.action.${a}`)}>
-                {t(`ops.verify.action.${a}`)}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-          </ListBox>
-        </Select.Popover>
-      </Select>
-      <Select
+      />
+      <Picker
+        description={
+          reasonCode && action !== "approve" && hiddenFromSubject(reasonCode)
+            ? t("ops.verify.reasonHidden")
+            : undefined
+        }
+        errorMessage={t("ops.verify.reasonRequired")}
         isDisabled={!action}
         isInvalid={tried && problem === "reason"}
         isRequired
-        selectionMode="single"
+        label={t("ops.verify.reasonLabel")}
+        options={(action ? REVIEW_REASONS[action] : []).map((r) => ({
+          id: r,
+          label: reviewReasonLabel(t, r),
+        }))}
         value={reasonCode}
-        onChange={(k: Key | Key[] | null) =>
-          setReasonCode(typeof k === "string" ? (k as ReviewReason) : null)
-        }
-      >
-        <Label>{t("ops.verify.reasonLabel")}</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        {reasonCode && action !== "approve" && hiddenFromSubject(reasonCode) ? (
-          <Description>{t("ops.verify.reasonHidden")}</Description>
-        ) : null}
-        <FieldError>{t("ops.verify.reasonRequired")}</FieldError>
-        <Select.Popover>
-          <ListBox>
-            {(action ? REVIEW_REASONS[action] : []).map((r) => (
-              <ListBox.Item key={r} id={r} textValue={reviewReasonLabel(t, r)}>
-                {reviewReasonLabel(t, r)}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-          </ListBox>
-        </Select.Popover>
-      </Select>
+        onChange={(id) => setReasonCode(id ? (id as ReviewReason) : null)}
+      />
       <TextField
         className="w-full"
         isInvalid={tried && problem === "notes"}

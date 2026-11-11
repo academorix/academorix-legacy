@@ -1,4 +1,4 @@
-import { ResourceKpis } from "@/components/platform";
+import { ResourceKpis, Notice } from "@/components/platform";
 import {
   newIdempotencyKey,
   ocrValue,
@@ -229,7 +229,7 @@ const expenseColumns = (t: Translate): readonly ResourceColumn<ExpenseView>[] =>
     value: (e) => e.receipt?.name ?? "",
     cell: (e) =>
       e.receipt ? (
-        <span className="inline-flex items-center gap-1 text-sm" title={e.receipt.name}>
+        <span className="inline-flex items-center gap-1 type-small" title={e.receipt.name}>
           <Paperclip aria-hidden className="size-3.5" />
           <span className="sr-only">{t("console.finance.expenses.receiptAttachedSr")} </span>
           <span className="max-w-32 truncate">{e.receipt.name}</span>
@@ -903,12 +903,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
       >
         <div className="space-y-6">
           {e.status === "submitted" && e.can.blocker ? (
-            <p
-              className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-              role="note"
-            >
-              {e.can.blocker}
-            </p>
+            <Notice kind="warning">{e.can.blocker}</Notice>
           ) : null}
           <DrawerFacts
             items={[

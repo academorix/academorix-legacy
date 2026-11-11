@@ -123,6 +123,9 @@ const EventLink = named(
   () => import("@/components/dashboard/schedule/event-link"),
   "EventLinkRoute",
 );
+const historyImportPage = () => import("@/components/dashboard/schedule/history-import");
+const ImportSessionHistory = named(historyImportPage, "ImportSessionHistoryRoute");
+const ImportAttendanceHistory = named(historyImportPage, "ImportAttendanceHistoryRoute");
 const Matches = named(() => import("@/components/dashboard/schedule/matches-view"), "MatchesView");
 const NewSession = named(
   () => import("@/components/dashboard/schedule/new-session-flow"),
@@ -244,6 +247,7 @@ const SpecSettings = named(settings, "SpecSettingsPage");
 const FrameworkSettings = named(settings, "FrameworkSettingsPage");
 const MemberDefaults = named(settings, "MemberDefaultsPage");
 const SalesBilling = named(settings, "SalesBillingPage");
+const PoliciesSettings = named(settings, "PoliciesPage");
 const SpecRow = named(settings, "SpecRowDrawer");
 const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
 const footbar = () => import("@/components/dashboard/footbar");
@@ -324,6 +328,7 @@ const notifications = () => import("@/components/dashboard/notifications");
 const SendAnnouncement = named(notifications, "SendAnnouncementRoute");
 const DeliveryLog = named(notifications, "DeliveryLogView");
 const NotificationSettings = named(notifications, "NotificationSettingsPage");
+const EmailBranding = named(notifications, "EmailBrandingSettingsPage");
 const NotificationTemplates = named(notifications, "NotificationTemplatesView");
 const safety = () => import("@/routes/safety");
 const Safeguarding = named(safety, "SafeguardingView");
@@ -609,6 +614,8 @@ export const routes: RouteObject[] = [
               { path: "pay", element: <PaySettings /> },
               { path: "ai", element: <AiSettings /> },
               { path: "branding", element: <BrandingSettings /> },
+              // One Branding area (backlog E14): console and app, email, website.
+              { path: "branding/email", element: <EmailBranding /> },
               { path: "structure", element: <StructureSettings /> },
               { path: "forms", element: <FormsSettings /> },
               { path: "forms/:key", element: <FormEditor /> },
@@ -639,6 +646,7 @@ export const routes: RouteObject[] = [
               { path: "audit", element: <AuditSettings /> },
               // Settings framework pages (spec 049): rendered from the generated Form Metadata.
               { path: "sales-billing", element: <SalesBilling /> },
+              { path: "policies", element: <PoliciesSettings /> },
               { path: "security", element: <FrameworkSettings page="security" /> },
               { path: "appearance", element: <FrameworkSettings page="appearance" /> },
               { path: "referrals", element: <FrameworkSettings page="referrals" /> },
@@ -866,7 +874,11 @@ export const routes: RouteObject[] = [
           {
             path: "schedule/calendar",
             element: page("nav.group.schedule", <Schedule />),
-            children: [{ path: "new", element: <NewSession /> }],
+            children: [
+              { path: "new", element: <NewSession /> },
+              { path: "import-sessions", element: <ImportSessionHistory /> },
+              { path: "import-attendance", element: <ImportAttendanceHistory /> },
+            ],
           },
           {
             path: "finance/invoices",

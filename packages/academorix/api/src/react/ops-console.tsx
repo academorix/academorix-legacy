@@ -98,6 +98,11 @@ export const useRemoveOperatorRoster = () =>
     api.removeOperatorRoster(i),
   );
 
+export const useResetOperatorFactor = () =>
+  useEndpointMutation(opsRosterWrite, (api, i: Parameters<typeof api.resetOperatorFactor>[0]) =>
+    api.resetOperatorFactor(i),
+  );
+
 export const useOperatorTrail = () => useEndpointQuery(opsTrail, {}, (api) => api.operatorTrail());
 
 /** Technical ops (ACA-505): background jobs, dead letters, crons. */

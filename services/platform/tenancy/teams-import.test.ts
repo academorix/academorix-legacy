@@ -84,4 +84,77 @@ describe("importTeams", () => {
       tenancy.importTeams({ idempotencyKey: idem(), csv: CSV, dryRun: true }, { authData: coach }),
     ).rejects.toMatchObject({ code: "permission_denied" });
   });
+
+  it("reads a season column by name (J7) and setTeamsSeason moves teams in bulk", async () => {
+    const season = await tenancy.createSeason(
+      {
+        idempotencyKey: idem(),
+        name: "2026/27",
+        startsOn: "2026-09-01",
+        endsOn: "2027-06-30",
+        ageCutoff: "2026-12-31",
+      },
+      { authData: owner },
+    );
+    // A second upcoming season makes the default ambiguous, so a row that names no season stays
+    // without one (with a single current season it would join that season, PR 871).
+    await tenancy.createSeason(
+      {
+        idempotencyKey: idem(),
+        name: "2027/28",
+        startsOn: "2027-09-01",
+        endsOn: "2028-06-30",
+        ageCutoff: "2027-12-31",
+      },
+      { authData: owner },
+    );
+    const withSeason =
+      "name,branch,sport,age_group,season\nU11 Hawks,,football,U11,2026/27\nU12 Kites,,football,U12,2031/32\nU13 Eagles,,football,U13,";
+    const dry = await tenancy.importTeams(
+      { idempotencyKey: idem(), csv: withSeason, dryRun: true },
+      { authData: owner },
+    );
+    expect(dry.rows.map((r) => r.errors.map((e) => e.field))).toEqual([[], ["season"], []]);
+    const done = await tenancy.importTeams(
+      { idempotencyKey: idem(), csv: withSeason, dryRun: false },
+      { authData: owner },
+    );
+    expect(done.created).toHaveLength(2);
+    const bySeason = async () =>
+      new Map(
+        (await tenancy.adminTeams({ authData: owner })).teams.map((x) => [
+          x.team.name,
+          x.team.seasonId,
+        ]),
+      );
+    expect((await bySeason()).get("U11 Hawks")).toBe(season.id);
+    expect((await bySeason()).get("U13 Eagles")).toBe("");
+
+    const key = idem();
+    const eagles = done.created[1]!;
+    const moved = await tenancy.setTeamsSeason(
+      { idempotencyKey: key, teamIds: done.created, seasonId: season.id },
+      { authData: owner },
+    );
+    expect(moved).toEqual({ updated: [eagles], unchanged: [done.created[0]!] });
+    expect(
+      await tenancy.setTeamsSeason(
+        { idempotencyKey: key, teamIds: done.created, seasonId: season.id },
+        { authData: owner },
+      ),
+    ).toEqual(moved);
+    expect((await bySeason()).get("U13 Eagles")).toBe(season.id);
+    await expect(
+      tenancy.setTeamsSeason(
+        { idempotencyKey: idem(), teamIds: done.created, seasonId: null },
+        { authData: coach },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      tenancy.setTeamsSeason(
+        { idempotencyKey: idem(), teamIds: [], seasonId: null },
+        { authData: owner },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
 });

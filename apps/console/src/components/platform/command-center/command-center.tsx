@@ -5,20 +5,31 @@ import { parseDisplayId } from "@academorix/domain";
 import { useActiveScope, useScopeLabel } from "@academorix/tenancy";
 import {
   Calendar,
+  Compass,
   Cube,
   FileText,
+  Gear,
   Hashtag,
   MapPin,
   Person,
   PersonPlus,
   Persons,
   Magnifier,
+  Plus,
+  Receipt,
+  Sparkles,
+  ClockArrowRotateLeft,
+  CircleQuestion,
+  Star,
+  Layers,
+  Sliders,
 } from "@gravity-ui/icons";
 import { Kbd } from "@heroui/react";
 import { Command as CommandUi } from "@heroui-pro/react/command";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
+import { useAssistant } from "@/components/dashboard/assistant";
 import { useDebounced } from "@/components/dashboard/filters";
 import { formatDateTime } from "@/components/dashboard/format";
 import { useStaffLabels } from "@/components/dashboard/staff/staff-labels";
@@ -29,14 +40,15 @@ import { useT } from "@/lib/i18n";
 import { notify } from "../notify";
 import { recordHref } from "../records/record-links";
 
+import {
+  assistantPrompt,
+  commandCategory,
+  groupByCategory,
+  type PaletteCategory,
+} from "./grouping";
 import { parseQuery, type EntityKind, KIND_PREFIX } from "./query";
 import { readFrequent, readRecents, rememberFrequent, topFrequent } from "./recents";
-import {
-  usePageCommandGroups,
-  type Command,
-  type CommandGroup,
-  type CommandShortcut,
-} from "./registry";
+import { usePageCommandGroups, type Command, type CommandShortcut } from "./registry";
 import { ShortcutKbd } from "./shortcut-kbd";
 import { useBuiltInCommands, type BuiltInHandlers } from "./use-commands";
 
@@ -57,8 +69,6 @@ export interface CommandCenterProps extends BuiltInHandlers {
 const ALWAYS = "\u0001";
 const contains = (text: string, input: string) =>
   text.startsWith(ALWAYS) || text.toLowerCase().includes(input.trim().toLowerCase());
-
-const GROUP_ORDER: readonly CommandGroup[] = ["create", "navigate", "settings", "action", "help"];
 
 function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
   return <ShortcutKbd className="ms-auto" shortcut={shortcut} />;
@@ -115,6 +125,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const { options: scopeOptions, setScope } = useActiveScope();
   const pageGroups = usePageCommandGroups();
   const { commands, navHeadings } = useBuiltInCommands(handlers);
+  const assistant = useAssistant();
   const userId = me?.user.id ?? null;
   const [input, setInput] = useState("");
   // A display id typed or pasted (ATH-000123) opens that record (spec 056 §16).
@@ -280,39 +291,120 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   const row = (section: string, c: Command, extra = "") => {
     const key = `${section}:${c.id}`;
     lookup.set(key, c);
+    // Search hits always match (the server already filtered them); a page also matches its area.
+    const area = navHeadings.get(c.id);
+    const prefix = c.id.startsWith("entity.")
+      ? `${ALWAYS}${extra}`
+      : `${extra}${area ? `${area} ` : ""}`;
+    const hint = c.hint ?? area;
     return (
       <CommandUi.Item
         key={key}
         id={key}
-        textValue={`${extra}${c.title} ${[...(c.keywords ?? []), c.description ?? ""].join(" ")}`}
+        textValue={`${prefix}${c.title} ${[...(c.keywords ?? []), c.description ?? ""].join(" ")}`}
       >
         {c.icon}
         <span className="flex-1 truncate">{c.title}</span>
-        {c.hint ? <span className="type-small truncate text-muted">{c.hint}</span> : null}
+        {hint ? <span className="type-small truncate text-muted">{hint}</span> : null}
         {c.shortcut ? <Shortcut shortcut={c.shortcut} /> : null}
       </CommandUi.Item>
     );
   };
-  const group = (heading: string, section: string, list: readonly Command[], extra = "") =>
+  const group = (heading: ReactNode, section: string, list: readonly Command[], extra = "") =>
     list.length ? (
       <CommandUi.Group key={section} heading={heading}>
         {list.map((c) => row(section, c, extra))}
       </CommandUi.Group>
     ) : null;
 
-  const groupHeading: Record<CommandGroup, string> = {
-    page: "",
-    create: t("console.palette.create"),
-    navigate: "",
-    settings: t("console.palette.settings"),
-    action: t("console.palette.commands"),
-    help: t("console.palette.help"),
+  const catIcon = "size-4 shrink-0";
+  const category: Record<PaletteCategory, { title: string; icon: ReactNode }> = {
+    record: {
+      title: t("console.palette.records"),
+      icon: <Hashtag aria-hidden className={catIcon} />,
+    },
+    "page-commands": { title: "", icon: <Layers aria-hidden className={catIcon} /> },
+    recent: {
+      title: t("console.palette.recent"),
+      icon: <ClockArrowRotateLeft aria-hidden className={catIcon} />,
+    },
+    frequent: {
+      title: t("console.palette.frequent"),
+      icon: <Star aria-hidden className={catIcon} />,
+    },
+    people: {
+      title: t("console.palette.cat.people"),
+      icon: <Persons aria-hidden className={catIcon} />,
+    },
+    teams: {
+      title: t("console.palette.entity.team"),
+      icon: <Cube aria-hidden className={catIcon} />,
+    },
+    documents: {
+      title: t("console.palette.entity.document"),
+      icon: <FileText aria-hidden className={catIcon} />,
+    },
+    records: {
+      title: t("console.palette.records"),
+      icon: <Receipt aria-hidden className={catIcon} />,
+    },
+    branches: {
+      title: scopeLabel("branch", { plural: true }),
+      icon: <MapPin aria-hidden className={catIcon} />,
+    },
+    create: { title: t("console.palette.create"), icon: <Plus aria-hidden className={catIcon} /> },
+    pages: {
+      title: t("console.palette.cat.pages"),
+      icon: <Compass aria-hidden className={catIcon} />,
+    },
+    settings: {
+      title: t("console.palette.settings"),
+      icon: <Gear aria-hidden className={catIcon} />,
+    },
+    actions: {
+      title: t("console.palette.commands"),
+      icon: <Sliders aria-hidden className={catIcon} />,
+    },
+    help: {
+      title: t("console.palette.help"),
+      icon: <CircleQuestion aria-hidden className={catIcon} />,
+    },
+    assistant: {
+      title: t("console.palette.cat.assistant"),
+      icon: <Sparkles aria-hidden className={`${catIcon} text-(--mark)`} />,
+    },
   };
+  const catHeading = (c: PaletteCategory, title = category[c].title) => (
+    <span className="flex items-center gap-2 text-muted">
+      {category[c].icon}
+      {title}
+    </span>
+  );
+
+  // Rows the live search found (narrowed by the kind chip) plus every built-in command, folded
+  // into categories. Typed text turns the assistant command into the "Ask …" row below.
+  const typed = assistantPrompt(input);
+  const pool: Command[] = [
+    ...hits.filter((h) => !parsed.kind || h.id.startsWith(`entity.${parsed.kind}.`)),
+    ...commands.filter((c) => !(typed && c.id === "action.assistant")),
+  ];
+  const sections = groupByCategory(pool, commandCategory);
+  const assistantRow: Command | null = typed
+    ? {
+        id: "entity.assistant.ask",
+        title: t("console.palette.askAbout", { text: typed }),
+        description: t("console.palette.askAboutHint"),
+        group: "action",
+        icon: <Sparkles aria-hidden className="size-4 shrink-0 text-(--mark)" />,
+        shortcut: undefined,
+        run: () => assistant.open({ prompt: typed, send: true }),
+      }
+    : null;
 
   return (
     <CommandUi>
       <CommandUi.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
-        <CommandUi.Container className="max-sm:p-0">
+        <CommandUi.Container className="max-sm:p-0" size="lg">
           <CommandUi.Dialog
             aria-label={t("console.palette.dialog")}
             filter={contains}
@@ -339,7 +431,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
                   onClick={() => {
                     setInput(parsed.term);
                   }}
-                  className="rounded-full px-3 py-1 text-sm transition-colors aria-pressed:bg-accent aria-pressed:text-accent-content hover:bg-surface-hover"
+                  className="rounded-full px-3 py-1 type-small transition-colors aria-pressed:bg-accent aria-pressed:text-accent-foreground hover:bg-surface-hover"
                 >
                   {t("console.palette.kind.all")}
                 </button>
@@ -351,7 +443,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
                     onClick={() => {
                       setInput(`${KIND_PREFIX[kind]} ${parsed.term}`);
                     }}
-                    className="rounded-full px-3 py-1 text-sm transition-colors aria-pressed:bg-accent aria-pressed:text-accent-content hover:bg-surface-hover"
+                    className="rounded-full px-3 py-1 type-small transition-colors aria-pressed:bg-accent aria-pressed:text-accent-foreground hover:bg-surface-hover"
                   >
                     {heading}
                   </button>
@@ -368,53 +460,30 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
               }
               onAction={(key) => run(String(key), lookup)}
             >
-              {group(t("console.palette.records"), "record", recordCommands, input)}
+              {group(catHeading("record"), "record", recordCommands, input)}
               {pageGroups.map((g, i) => group(g.heading, `page${i}`, g.commands))}
               {!input ? (
                 <>
-                  {recents.length ? (
-                    <CommandUi.Group heading={t("console.palette.recent")}>
-                      {recents.map((c) => row("recent", c, `${t("console.palette.recent")} `))}
-                    </CommandUi.Group>
-                  ) : null}
-                  {frequent.length ? (
-                    <CommandUi.Group heading={t("console.palette.frequent")}>
-                      {frequent.map((c) => row("frequent", c, `${t("console.palette.frequent")} `))}
-                    </CommandUi.Group>
-                  ) : null}
+                  {group(
+                    catHeading("recent"),
+                    "recent",
+                    recents,
+                    `${t("console.palette.recent")} `,
+                  )}
+                  {group(
+                    catHeading("frequent"),
+                    "frequent",
+                    frequent,
+                    `${t("console.palette.frequent")} `,
+                  )}
                 </>
               ) : null}
-              {(parsed.kind
-                ? entityHeadings.filter(([k]) => k === parsed.kind)
-                : entityHeadings
-              ).map(([kind, heading]) =>
-                group(
-                  heading,
-                  `entity-${kind}`,
-                  hits.filter((h) => h.id.startsWith(`entity.${kind}.`)),
-                  ALWAYS,
-                ),
+              {sections.map((sec) =>
+                group(catHeading(sec.category), `cat-${sec.category}`, sec.items, ""),
               )}
-              {group(
-                groupHeading.create,
-                "create",
-                commands.filter((c) => c.group === "create"),
-              )}
-              {[...new Set(navHeadings.values())].map((heading) =>
-                group(
-                  heading,
-                  `nav-${heading}`,
-                  commands.filter((c) => navHeadings.get(c.id) === heading),
-                  `${heading} `,
-                ),
-              )}
-              {GROUP_ORDER.filter((g) => g !== "create" && g !== "navigate").map((g) =>
-                group(
-                  groupHeading[g],
-                  g,
-                  commands.filter((c) => c.group === g),
-                ),
-              )}
+              {assistantRow
+                ? group(catHeading("assistant"), "assistant", [assistantRow], ALWAYS)
+                : null}
             </CommandUi.List>
             <CommandUi.Footer className="flex items-center gap-4 max-sm:pb-[env(safe-area-inset-bottom)]">
               <span aria-live="polite" className="type-small me-auto text-muted" role="status">

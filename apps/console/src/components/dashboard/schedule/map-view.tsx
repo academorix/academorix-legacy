@@ -132,7 +132,7 @@ export function MapView({
                     style={{ background: colorOf(s.sportKey) }}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{s.teamName}</span>
+                    <span className="block truncate type-small font-medium">{s.teamName}</span>
                     <span className="type-small block truncate text-muted">
                       <span className="type-data">
                         {formatDay(s.start, tz)} {formatClockRange(s.start, s.end, tz)}

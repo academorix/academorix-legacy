@@ -26,8 +26,7 @@ export function PricesScreen() {
   const markets = Object.entries(PRICE_BOOK_MARKETS);
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.prices.title")} />
-      <p className="text-xs text-muted">{t("ops.prices.note")}</p>
+      <PageHeader description={t("ops.prices.note")} title={t("ops.prices.title")} />
       <Section title={t("ops.prices.current", { version: current.version })}>
         <Facts
           items={[

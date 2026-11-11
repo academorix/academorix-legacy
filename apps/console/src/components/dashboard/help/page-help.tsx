@@ -1,5 +1,5 @@
-import { ChevronDown, CircleInfo, Sparkles } from "@gravity-ui/icons";
-import { Accordion, Button, Drawer, Tabs, Tooltip } from "@heroui/react";
+import { ChevronDown, Sparkles } from "@gravity-ui/icons";
+import { Accordion, Button, Drawer, Tabs } from "@heroui/react";
 import { clsx } from "clsx";
 import {
   createContext,
@@ -16,6 +16,7 @@ import { Link, useLocation } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 
+import { InlineHelp } from "../../platform/inline-help";
 import { useOptionalAssistant } from "../assistant";
 import { useOverlayPlacement } from "../drawer/sizes";
 import {
@@ -80,23 +81,15 @@ export function PageHelpButton({ page, className }: { page: PageHelpId; classNam
   const shared = useOpenPageHelp();
   const local = useHelpDrawerState();
   const title = t.dynamic(pageTitleKey(page), page);
-  const label = t("help.page.open", { page: title });
   return (
     <>
-      <Tooltip delay={400}>
-        <Button
-          isIconOnly
-          aria-label={label}
-          className={clsx("size-7 min-w-7 shrink-0 text-muted", className)}
-          data-testid="page-help-button"
-          size="sm"
-          variant="ghost"
-          onPress={() => (shared ?? local.open)({ page })}
-        >
-          <CircleInfo aria-hidden className="size-4" />
-        </Button>
-        <Tooltip.Content>{label}</Tooltip.Content>
-      </Tooltip>
+      <InlineHelp
+        className={className}
+        label={title}
+        learnMore={{ onPress: () => (shared ?? local.open)({ page }) }}
+        testId="page-help-button"
+        whatItIs={t.dynamic(overviewKey(page, 1), "") || undefined}
+      />
       {!shared && local.target ? (
         <PageHelpDrawer isOpen={local.isOpen} target={local.target} onOpenChange={local.setOpen} />
       ) : null}
@@ -232,7 +225,7 @@ function PageHelpDrawer({
 
                 <Tabs.Panel className="space-y-3 pt-4" id="overview">
                   {Array.from({ length: spec.overview }, (_, i) => (
-                    <p key={i} className="text-sm leading-relaxed">
+                    <p key={i} className="type-small leading-relaxed">
                       {t.dynamic(overviewKey(target.page, i + 1), "")}
                     </p>
                   ))}
@@ -251,11 +244,11 @@ function PageHelpDrawer({
                       >
                         <span
                           aria-hidden
-                          className="type-data flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-xs font-semibold"
+                          className="type-data flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-secondary type-caption font-semibold"
                         >
                           {i + 1}
                         </span>
-                        <span className="text-sm leading-relaxed">
+                        <span className="type-small leading-relaxed">
                           {t.dynamic(howToKey(target.page, step), "")}
                         </span>
                       </li>
@@ -282,7 +275,7 @@ function PageHelpDrawer({
                           </Accordion.Trigger>
                         </Accordion.Heading>
                         <Accordion.Panel>
-                          <Accordion.Body className="text-sm leading-relaxed text-muted">
+                          <Accordion.Body className="type-small leading-relaxed text-muted">
                             {t.dynamic(faqKey(target.page, id, "a"), "")}
                           </Accordion.Body>
                         </Accordion.Panel>
@@ -300,7 +293,7 @@ function PageHelpDrawer({
                           to={RELATED_ROUTES[id]}
                           onClick={close}
                         >
-                          <span className="block text-sm font-medium text-link">
+                          <span className="block type-small font-medium text-link">
                             {t.dynamic(relatedKey(id, "label"), id)}
                           </span>
                           <span className="type-small block text-muted">

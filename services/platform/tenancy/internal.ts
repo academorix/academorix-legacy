@@ -87,6 +87,8 @@ export interface TenantSummary {
   sandbox: boolean;
   /** Setup mode: not live yet, so external notifications reach staff only (readiness.ts). */
   setupMode: boolean;
+  /** When the academy went live (left setup mode); null while in setup and for a sandbox. */
+  liveAt: string | null;
 }
 
 /** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
@@ -110,6 +112,7 @@ export const tenantSummaries = api(
             theme: themeWire(t.theme),
             sandbox: t.sandboxOf != null,
             setupMode: t.sandboxOf == null && t.liveAt == null,
+            liveAt: t.liveAt?.toISOString() ?? null,
           })),
         };
       });

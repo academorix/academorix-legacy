@@ -90,7 +90,7 @@ export function StoryDialog({
                       key={s.title}
                       className={clsx(
                         "h-1 flex-1 rounded-full",
-                        i <= index ? "bg-accent" : "bg-separator",
+                        i <= index ? "bg-mark" : "bg-separator",
                       )}
                     />
                   ))}
@@ -117,7 +117,7 @@ export function StoryDialog({
                 <div
                   aria-hidden
                   inert
-                  className="grid aspect-video place-items-center rounded-2xl bg-surface-secondary text-accent"
+                  className="grid aspect-video place-items-center rounded-2xl bg-surface-secondary text-mark"
                 >
                   <Suspense
                     fallback={
@@ -130,7 +130,7 @@ export function StoryDialog({
                   </Suspense>
                 </div>
                 <div className="space-y-2">
-                  <h2 className="type-title text-xl">{t(slide.title)}</h2>
+                  <h2 className="type-title type-h3">{t(slide.title)}</h2>
                   <p className="text-muted">{t(slide.body)}</p>
                 </div>
               </div>

@@ -1,4 +1,5 @@
 import type { Iso } from "./ids";
+import { kindChannels } from "./notification-policy";
 
 /**
  * Notification center — the domain rules.
@@ -187,6 +188,20 @@ export interface NotificationPayloads {
       venue?: string;
       opponent?: string;
     };
+    /**
+     * A private session moved along: requested, proposed, accepted, cancelled or marked no-show.
+     * `audience` says whose copy it is (the guardian's or the coach's). No child name, no price.
+     */
+    private_session_update: {
+      bookingId: string;
+      change: "requested" | "proposed" | "accepted" | "cancelled" | "no_show";
+      startsAt: Iso;
+      audience: "guardian" | "coach";
+    };
+    /** A seat on a bookable session was taken for the athlete. */
+    booking_confirmed: { bookingId: string; eventId: string; startsAt: Iso; title: string };
+    /** A seat on a bookable session was given back. */
+    booking_cancelled: { bookingId: string; eventId: string; startsAt: Iso; title: string };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };
@@ -221,6 +236,13 @@ export interface NotificationPayloads {
     award_issued: { awardId: string; athleteId: string; level: string };
     /** Wearables: the Footbar link stopped working — the guardian who connected it reconnects. */
     wearable_reconnect: { connectionId: string; athleteId: string; provider: string };
+    /**
+     * Return-to-play: a step was recorded or the athlete was cleared. A status word only: never a
+     * diagnosis, a restriction or a note.
+     */
+    return_to_play_update: { athleteId: string; status: "step" | "cleared" };
+    /** An injury or clearance status word changed (`injured` / `available`): the word only. */
+    injury_status: { athleteId: string; status: "injured" | "available" };
   };
   payments: {
     invoice_issued: { invoiceId: string; amountMinor: number; currency: string; dueOn: string };
@@ -266,6 +288,12 @@ export interface NotificationPayloads {
     return_updated: { returnId: string; orderId: string; status: string };
     case_updated: { caseId: string; status: string };
     dispute_opened: { disputeId: string; amountMinor: number; currency: string; dueBy: Iso };
+    /** Staff voided the invoice: nothing is owed on it any more. */
+    invoice_voided: { invoiceId: string };
+    /** Staff cancelled the payment plan: the remaining instalments are no longer collected. */
+    plan_cancelled: { planId: string };
+    /** Staff paused the membership (freeze or injury pause) for a window of days. */
+    membership_paused: { membershipId: string; from: string; until: string };
     /**
      * A membership was suspended for an unpaid invoice (dunning) and the sessions it had
      * reserved were cancelled. Mandatory, to the payer. No child name: the app shows whose.
@@ -282,6 +310,12 @@ export interface NotificationPayloads {
     place_offer: { offerId: string; teamName: string; status: string; expiresAt: Iso };
     /** Enrollment (from people.registration-decided): a registration was accepted, waitlisted or declined. */
     registration_decided: { registrationId: string; decision: string; teamName?: string };
+    /** A transfer to another team was requested or decided; the team name only. */
+    transfer_update: {
+      transferId: string;
+      change: "requested" | "approved" | "declined";
+      teamName?: string;
+    };
   };
   /** Documents & forms (agent-care) — its own category so muting announcements never mutes these. */
   documents: {
@@ -315,6 +349,8 @@ export interface NotificationPayloads {
       documentLabel?: string;
       dueOn?: string;
     };
+    /** A document was uploaded or signed; the status word only, no label, no file name. */
+    document_update: { documentId: string; athleteId: string; change: "signed" | "uploaded" };
   };
   messages: {
     message: { threadId: string; fromName: string };
@@ -331,6 +367,14 @@ export interface NotificationPayloads {
     clearance_due: { athleteId: string; clearanceId: string };
     /** Follows the safeguarding rules: mandatory and urgent. */
     incident_reported_staff: { incidentId: string };
+    /** The requester hears the outcome of their request (approved or declined). */
+    approval_decided: { approvalId: string; outcome: "approved" | "declined" };
+    expense_decided: { expenseId: string; outcome: "approved" | "rejected" };
+    expense_paid: { expenseId: string };
+    /** A coach proposed changes to a player card: the reviewing coach opens it. */
+    card_suggestion_proposed: { suggestionId: string; athleteId: string };
+    /** A message was reported: the person who oversees messages opens it (no text here). */
+    message_reported: { reportId: string };
   };
   safeguarding: {
     pickup_notice: {
@@ -374,6 +418,26 @@ export interface NotificationPayloads {
     file_quarantined: { fileId: string; purpose: string; verdict: "infected" | "unscannable" };
     /** An Academorix operator replied to the member's support request (row 2.50); no body. */
     support_ticket_replied: { ticketId: string };
+    /** The 15-day trial ended without a plan: the academy is read-only until one is chosen. */
+    trial_ended: { endedAt: Iso };
+    /** The first Academorix subscription payment failed (the card is retried). */
+    subscription_payment_failed: { failedAt: Iso };
+    /** An Academorix operator changed the academy's account (trial, plan, credit, go-live). */
+    operator_action: {
+      action: "trial_extended" | "plan_changed" | "credit_applied" | "went_live";
+      plan?: string;
+      trialEndsAt?: Iso;
+      amountMinor?: number;
+      currency?: string;
+    };
+    /** The academy's closure started (30 days' grace) or was cancelled. */
+    closure_update: { change: "started" | "cancelled"; eraseAfter?: Iso };
+    /** A role was given, changed or taken away. The role key only. */
+    role_changed: { change: "granted" | "changed" | "revoked"; role: string };
+    /** A staff invite was accepted (to the person who invited). */
+    invite_accepted: { role: string };
+    /** Someone was added to or removed from the organization. */
+    organization_member_changed: { change: "added" | "removed"; role?: string };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -462,6 +526,14 @@ export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; bod
   },
   clearance_due: { title: "Clearance due", body: "An athlete's clearance needs recording." },
   incident_reported_staff: { title: "Incident reported", body: "Open the app to read the report." },
+  approval_decided: { title: "Request decided", body: "Open the app to see the decision." },
+  expense_decided: { title: "Expense decided", body: "Open the app to see the decision." },
+  expense_paid: { title: "Expense paid", body: "Your expense claim was paid." },
+  card_suggestion_proposed: {
+    title: "Card suggestion",
+    body: "A player card has a suggestion to review.",
+  },
+  message_reported: { title: "Message reported", body: "A message was reported for review." },
 };
 
 /** One staff push per recipient (recipients resolved server-side from grants in the record's scope). */
@@ -729,6 +801,7 @@ export function shouldDeliver(
   const urgent = isUrgent(intent);
   const quiet = inQuietHours(prefs.quietHours, prefs.timezone, now);
   const child = intent.athleteId ? prefs.children[intent.athleteId] : undefined;
+  const cap = kindChannels(intent);
 
   const decisions = NOTIFICATION_CHANNELS.map((channel): ChannelDecision => {
     if (intent.channels && !intent.channels.includes(channel))
@@ -737,6 +810,11 @@ export function shouldDeliver(
       return { channel, action: "skip", reason: "sandbox" };
     if (!(ctx.channelAvailable?.[channel] ?? CHANNEL_INFO[channel].available))
       return { channel, action: "skip", reason: "channel_unavailable" };
+    // The per-kind cap covers only the kinds added with it (notification-policy.ts): a kind that
+    // existed before has none, so its matrix cells, SMS / WhatsApp and the mandatory forcing
+    // below are untouched.
+    if (!intent.channels && cap && !cap.includes(channel))
+      return { channel, action: "skip", reason: "not_requested" };
     if (intent.category === "marketing" && !ctx.marketingConsent?.[channel])
       return { channel, action: "skip", reason: "no_consent" };
     if (channel === "push" && ctx.pushPermitted === false)

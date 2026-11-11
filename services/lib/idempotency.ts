@@ -1,5 +1,6 @@
-import { APIError } from "encore.dev/api";
 import type { StructKeyspace } from "encore.dev/storage/cache";
+
+import { coded } from "./errors";
 
 /*
  * Idempotency for writes. Every write carries an `Idempotency-Key` header; the first
@@ -72,9 +73,13 @@ export async function idempotent<T>(
   scope: { tenant: string | null; op: string; key: string | undefined },
   run: () => Promise<T>,
 ): Promise<T> {
-  if (!scope.key) throw APIError.invalidArgument("Idempotency-Key header is required");
+  if (!scope.key)
+    throw coded.invalidArgument("idempotency_key_required", "Idempotency-Key header is required");
   if (!KEY.test(scope.key))
-    throw APIError.invalidArgument("Idempotency-Key must be 8–128 characters [A-Za-z0-9_.:-]");
+    throw coded.invalidArgument(
+      "idempotency_key_invalid",
+      "Idempotency-Key must be 8–128 characters [A-Za-z0-9_.:-]",
+    );
   const k: IdempotencyKey = { tenant: scope.tenant ?? "-", op: scope.op, key: scope.key };
   let hit: IdempotencyRecord | undefined;
   try {

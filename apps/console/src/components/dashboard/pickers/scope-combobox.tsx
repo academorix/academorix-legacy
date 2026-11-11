@@ -1,9 +1,10 @@
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 import { ancestors, type ScopeNode } from "@academorix/domain";
 import { useActiveScope, useScopeLabel, useScopeLevels } from "@academorix/tenancy";
 import { MapPin } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
+import { scopeSwitcherRows } from "./scope-rows";
 import { SelectField } from "./select-field";
 import type { PickerFieldProps, PickerOption } from "./types";
 
@@ -109,26 +110,15 @@ export function HeaderScopeCombobox({
   label = "Scope",
   className,
   hideLabel = true,
-  compact = false,
 }: {
   label?: string;
   className?: string;
   hideLabel?: boolean;
-  /** Tablet header: an icon + a short label. */
-  compact?: boolean;
 }) {
   const { scope, setScope, options } = useActiveScope();
-  const rows = useMemo<PickerOption[]>(
-    () =>
-      options.map((o) => ({
-        id: o.id ?? "all",
-        label: o.label,
-        group: o.levelLabel ?? undefined,
-        description: o.context ?? undefined,
-        textValue: `${o.label} ${o.levelLabel ?? ""} ${o.context ?? ""}`,
-      })),
-    [options],
-  );
+  const { locale } = useI18n();
+  // Levels top-down (organisation, region, branch), each A-Z, with the parent trail.
+  const rows = useMemo<PickerOption[]>(() => scopeSwitcherRows(options, locale), [options, locale]);
   if (options.length < 2) return null;
   return (
     <SelectField
@@ -138,9 +128,7 @@ export function HeaderScopeCombobox({
       hideLabel={hideLabel}
       label={label}
       options={rows}
-      startAdornment={
-        compact ? <MapPin aria-hidden className="ms-2 size-3.5 shrink-0 text-muted" /> : undefined
-      }
+      startAdornment={<MapPin aria-hidden className="ms-2 size-4 shrink-0 text-muted" />}
       value={scope?.id ?? "all"}
       variant="secondary"
       onChange={(id) => setScope(!id || id === "all" ? null : id)}

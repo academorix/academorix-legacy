@@ -119,6 +119,40 @@ export interface MembershipSuspendedV1 {
   occurredAt: string;
 }
 
+/**
+ * `commerce.commerce-notice` v1 (notification gaps audit, 2026-11-11) — something staff did or the
+ * card network opened that the payer, or the academy's finance staff, should hear about: a chargeback
+ * opened (`dispute_opened`, finance staff, with its reply deadline), staff cancelled a payment plan
+ * (`plan_cancelled`) or paused a membership (`membership_paused`) for the payer. Ids, dates and an
+ * amount only; the payer is the record's own payer, resolved here, never from a request.
+ */
+export interface CommerceNoticeV1 {
+  version: 1;
+  /** One notice per occurrence (`dispute.opened:<provider ref>`, `plan.cancelled:<id>`, …). */
+  dedupeKey: string;
+  tenantId: string;
+  kind: "dispute_opened" | "plan_cancelled" | "membership_paused";
+  /** The payer to tell; null for a dispute (finance staff are resolved by notifications). */
+  payerUserId: string | null;
+  athleteId: string | null;
+  /** The dispute / payment plan / membership id. */
+  refId: string;
+  /** The record's scope path (finance staff are those whose grant covers it). */
+  scopePath: string;
+  amountMinor?: number;
+  currency?: string;
+  /** Dispute: when the academy must reply by. */
+  dueBy?: string;
+  /** Membership pause window (ISO dates). */
+  from?: string;
+  until?: string;
+  occurredAt: string;
+}
+
+export const commerceNotice = new Topic<CommerceNoticeV1>("commerce-notice", {
+  deliveryGuarantee: "at-least-once",
+});
+
 export const membershipSuspended = new Topic<MembershipSuspendedV1>("membership-suspended", {
   deliveryGuarantee: "at-least-once",
 });

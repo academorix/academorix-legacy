@@ -106,6 +106,8 @@ export interface SupportSession {
    */
   operatorFactor: boolean;
   capabilities: readonly string[];
+  /** The operator's own name and sign-in email; null when not an operator or inside a session. */
+  self: { name: string; email: string | null } | null;
   actingFor: SupportActingFor | null;
 }
 
@@ -120,6 +122,10 @@ export interface OperatorTenant {
   /** ISO 3166-1 alpha-2; null when Academorix provisioned the academy. */
   country: string | null;
   createdAt: Iso;
+  /** Whether the academy is live (out of setup mode); null when it could not be read. */
+  live: boolean | null;
+  /** When the academy went live; null in setup, or when it could not be read. */
+  liveAt: Iso | null;
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
   /** The plan's limits; null = unlimited (or no plan record). */
   limits: { branches: number | null; athletes: number | null; staffLogins: number | null };
@@ -145,15 +151,23 @@ export interface OperatorLogEntry {
 
 export type OperatorFlagValue = boolean | number | string | null;
 
+export interface OperatorStaff extends OperatorOwner {
+  role: "admin" | "finance";
+}
+
 /** The ops console's academy page (feedback #62): counts, plan, billing, owners, trail. */
 export interface OperatorTenantDetail {
   tenant: OperatorTenant;
   subscription: OperatorSubscription | null;
   payments: OperatorPayments | null;
   owners: readonly OperatorOwner[];
+  /** Admin and finance members (a person holding both appears twice). */
+  staff: readonly OperatorStaff[];
   flags: readonly { key: string; value: OperatorFlagValue; updatedAt: Iso }[];
   grants: readonly OperatorGrant[];
   log: readonly OperatorLogEntry[];
+  /** The operator who marked the academy live from ops; null when it went live another way. */
+  liveMarkedBy: { operatorName: string; at: Iso } | null;
 }
 
 export type OperatorLeadStage = "setup" | "exploring" | "activated" | "lapsed";
@@ -243,6 +257,23 @@ export interface OperatorSubscription {
   reviewNote?: string | null;
   /** The billing currency once quoted; null before the first checkout. */
   currency?: string | null;
+  /** When the billing record was opened (checkout started); null before checkout. */
+  billingStartedAt?: Iso | null;
+}
+
+/** One UTC month of the growth series: counts only, no academy or person. */
+export interface OperatorGrowthMonth {
+  /** `YYYY-MM`. */
+  month: string;
+  signups: number;
+  academies: number;
+  billingStarted: number;
+  billedTotal: number;
+}
+
+export interface OperatorGrowth {
+  months: readonly OperatorGrowthMonth[];
+  earlierSignups: number;
 }
 
 /** Revenue tiles over customer academies; money in minor units of `currency` (base plan price only). */
@@ -546,6 +577,8 @@ export interface SupportApi {
     subscriptions: readonly OperatorSubscription[];
     summary: OperatorRevenueSummary;
   }>;
+  /** `GET /support/operator/growth` - sign-ups and billed academies per month (counts). */
+  operatorGrowth(): Promise<OperatorGrowth>;
   operatorPayments(): Promise<{
     payments: readonly OperatorPayments[];
     summary: OperatorPaymentsSummary;
@@ -632,6 +665,16 @@ export interface SupportApi {
     userId: string;
     reason: string;
   }): Promise<{ removed: boolean }>;
+  /**
+   * Roster `roster`: clears another roster member's two-step and passkeys (never your own, never
+   * a non-operator: `not_found`), ends their sessions and emails them. A reason (10–500) lands in
+   * the operator trail.
+   */
+  resetOperatorFactor(input: {
+    idempotencyKey: string;
+    userId: string;
+    reason: string;
+  }): Promise<{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }>;
   /** Roster `roster` only: operator actions (academy + platform) and roster changes, newest first. */
   operatorTrail(): Promise<readonly OperatorTrailEntry[]>;
   /**

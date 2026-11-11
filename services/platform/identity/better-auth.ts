@@ -28,6 +28,7 @@ import {
 import { uaePassOAuth } from "./uae-pass";
 import { recordUaePassProfile } from "./uae-pass-verification";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
+import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
@@ -117,6 +118,31 @@ export function resetPageURL(): string {
   return url;
 }
 
+/**
+ * The ops console's origin (ADR 0014: `ops.` host, own operator session), per environment. The
+ * only origin besides the sign-in host a reset link may open on; everything else gets the
+ * sign-in host's page.
+ */
+export function opsOrigin(): string {
+  const name = envConfig().name;
+  if (name === "production") return "https://ops.academorix.com";
+  if (name === "staging") return "https://staging.ops.academorix.com";
+  return "http://localhost:3300";
+}
+
+/**
+ * The reset page for a request that came from `origin` (the browser's `Origin` header): the ops
+ * host's own `/reset-password` when it is exactly the configured ops origin, else the sign-in
+ * host's page. An unknown origin never reaches an email.
+ */
+export function resetPageURLFor(origin: string | null | undefined): string {
+  if (origin && origin === opsOrigin()) {
+    const url = new URL("/reset-password", origin).toString();
+    if (isTrustedCallbackURL(url)) return url;
+  }
+  return resetPageURL();
+}
+
 /** The iOS / Android app id (apps/mobile app.json); native Apple ID tokens carry it as `aud`. */
 export const APP_BUNDLE_ID = "app.academorix.mobile";
 
@@ -191,8 +217,21 @@ function create() {
       // origin — never a caller-supplied address. The link is a credential: never logged.
       resetPasswordTokenExpiresIn: RESET_PASSWORD_TTL_SECONDS,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, token }) => {
-        const url = new URL(resetPageURL());
+      sendResetPassword: async ({ user, token, url: betterAuthUrl }) => {
+        // The requested page (`callbackURL`) counts only when it is the ops host's own origin;
+        // anything else falls back to the sign-in host's page.
+        let requestedOrigin: string | null = null;
+        try {
+          const cb = new URL(betterAuthUrl).searchParams.get("callbackURL");
+          requestedOrigin = cb ? new URL(cb).origin : null;
+        } catch {
+          requestedOrigin = null;
+        }
+        // The ops host's page is for operators: an account that isn't on the roster gets the
+        // sign-in host's page even when the request asked for ops.
+        const onOps =
+          requestedOrigin !== null && (await isOperatorCached(toPublicId("user", user.id)));
+        const url = new URL(resetPageURLFor(onOps ? requestedOrigin : null));
         url.searchParams.set("token", token);
         await sendAuthEmail({ to: user.email, kind: "reset_password", url: url.toString() });
       },

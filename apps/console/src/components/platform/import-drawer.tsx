@@ -6,7 +6,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Button, Description, Label, TextArea, TextField } from "@heroui/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { downloadCsv } from "@/components/dashboard/crud/csv";
 import {
@@ -29,6 +29,7 @@ import {
   type ImportMapping,
 } from "./import-csv";
 import { errorSentence, notify } from "./notify";
+import { Notice } from "./notice";
 
 /*
  * ImportDrawer (spec 056 §11): the one import flow. A drawer stepper — Upload → Map →
@@ -59,6 +60,16 @@ export interface ImportCheck {
   rows: readonly ImportRowReport[];
 }
 
+/** What a commit reports: the rows created, and the rows the server could not create (with why). */
+export interface ImportCommitResult {
+  created: number;
+  skipped: number;
+  /** Rows not created, each with a reason safe to show; running the import again retries them. */
+  failed?: readonly { line: number; reason: string }[];
+  /** Created, but a follow-up (invite, notice) did not all go out. */
+  incomplete?: readonly { line: number; reason: string }[];
+}
+
 export interface ImportDrawerProps {
   title: string;
   description?: string;
@@ -68,7 +79,7 @@ export interface ImportDrawerProps {
   /** A server dry run of the mapped file: nothing is created. */
   check(csv: string): Promise<ImportCheck>;
   /** Creates the valid rows; `idempotencyKey` is stable for one import. */
-  commit(csv: string, idempotencyKey: string): Promise<{ created: number; skipped: number }>;
+  commit(csv: string, idempotencyKey: string): Promise<ImportCommitResult>;
   /** Plural-aware sentences: "12 athletes will be created". */
   copy: {
     willCreate(count: number): string;
@@ -77,6 +88,12 @@ export interface ImportDrawerProps {
     skipped(count: number): string;
     confirmNote: string;
   };
+  /** The server writes nothing while any row has errors: Next waits for a clean file. */
+  allOrNothing?: boolean;
+  /** An option of this import (a switch), shown under the summary on the Confirm step. */
+  confirmExtra?: ReactNode;
+  /** A follow-up action, shown on the Complete step. */
+  completeExtra?: ReactNode;
 }
 
 const STEPS = ["upload", "map", "validate", "confirm", "complete"] as const;
@@ -100,7 +117,7 @@ function Body(props: ImportDrawerProps) {
   const [report, setReport] = useState<ImportCheck | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
-  const [done, setDone] = useState<{ created: number; skipped: number } | null>(null);
+  const [done, setDone] = useState<ImportCommitResult | null>(null);
   const [showErrors, setShowErrors] = useState(false);
 
   const parsed = useMemo(() => parseCsv(csv).map((r) => r.cells), [csv]);
@@ -140,7 +157,12 @@ function Body(props: ImportDrawerProps) {
 
   const rowCount = Math.max(parsed.length - 1, 0);
   const tooMany = rowCount > props.maxRows;
-  const canLeaveValidate = Boolean(report) && !report!.fileErrors.length && report!.valid > 0;
+  const canLeaveValidate =
+    Boolean(report) &&
+    !report!.fileErrors.length &&
+    report!.valid > 0 &&
+    // An all-or-nothing import (the server refuses a file with errors) waits for a clean file.
+    (!props.allOrNothing || report!.invalid === 0);
 
   const next = async () => {
     setShowErrors(true);
@@ -234,10 +256,10 @@ function Body(props: ImportDrawerProps) {
       {step === 0 ? (
         <div className="space-y-4">
           {props.description ? <p className="type-small text-muted">{props.description}</p> : null}
-          <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
+          <Notice kind="info">
             {t("console.import.rowsNote", { max: props.maxRows })}{" "}
             <span className="type-data">{fields.map((f) => f.key).join(", ")}</span>
-          </p>
+          </Notice>
           <div className="flex flex-wrap items-center gap-2">
             <input
               ref={fileInput}
@@ -274,7 +296,7 @@ function Body(props: ImportDrawerProps) {
             }}
           >
             <Label>{t("console.import.paste")}</Label>
-            <TextArea className="type-data w-full text-xs" rows={8} />
+            <TextArea className="type-data w-full type-caption" rows={8} />
             <Description>{t("console.import.headerRow")}</Description>
           </TextField>
           {stepError ? (
@@ -351,21 +373,49 @@ function Body(props: ImportDrawerProps) {
             {copy.willCreate(report?.valid ?? 0)}
             {report?.invalid ? `; ${copy.willSkip(report.invalid)}` : ""}.
           </p>
-          <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
-            {copy.confirmNote}
-          </p>
+          <Notice kind="info">{copy.confirmNote}</Notice>
+          {props.confirmExtra}
         </div>
       ) : null}
 
       {step === 4 && done ? (
         <div className="space-y-3" role="status">
-          <p className="flex items-center gap-2 text-base font-semibold text-success">
+          <p className="flex items-center gap-2 type-body font-semibold text-success">
             <CircleCheck aria-hidden className="size-5" />
             {copy.imported(done.created)}
           </p>
           {report?.invalid ? (
             <p className="type-small text-muted">{copy.skipped(done.skipped || report.invalid)}</p>
           ) : null}
+          {done.failed?.length ? (
+            <div className="space-y-1" role="alert">
+              <p className="type-small font-semibold text-danger">
+                {t("console.import.failedRows", { count: done.failed.length })}
+              </p>
+              <ul className="type-small list-disc space-y-0.5 ps-5 text-muted">
+                {done.failed.map((f) => (
+                  <li key={f.line}>
+                    {t("console.import.failedRow", { n: f.line, reason: f.reason })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {done.incomplete?.length ? (
+            <div className="space-y-1" role="status">
+              <p className="type-small font-semibold text-warning">
+                {t("console.import.incompleteRows", { count: done.incomplete.length })}
+              </p>
+              <ul className="type-small list-disc space-y-0.5 ps-5 text-muted">
+                {done.incomplete.map((f) => (
+                  <li key={f.line}>
+                    {t("console.import.failedRow", { n: f.line, reason: f.reason })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {props.completeExtra}
         </div>
       ) : null}
     </ResourceDrawer>
@@ -416,15 +466,15 @@ function ValidateStep({
           ].map(([label, n]) => (
             <div key={label} className="rounded-md bg-surface-secondary p-3">
               <dt className="type-label text-muted">{label}</dt>
-              <dd className="type-data text-lg">{n}</dd>
+              <dd className="type-data type-body-lg">{n}</dd>
             </div>
           ))}
         </dl>
       )}
       {report.ignoredColumns.length ? (
-        <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
+        <Notice kind="info">
           {t("console.import.ignoredColumns", { columns: report.ignoredColumns.join(", ") })}
-        </p>
+        </Notice>
       ) : null}
       {rows.length ? (
         <ul
@@ -476,7 +526,7 @@ function ValidateStep({
                 </ul>
               ) : null}
               {row.warnings.length ? (
-                <ul className="type-small space-y-0.5 text-warning">
+                <ul className="type-small space-y-0.5 text-warning-text">
                   {row.warnings.map((w, i) => (
                     <li key={i} className="flex items-start gap-1">
                       <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />

@@ -31,6 +31,7 @@ import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { ProviderStatusChip, useErrorText, useFormatDateTime } from "../../marketing/shared";
 import { ErrorNote, FormSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";
+import { Notice } from "@/components/platform";
 
 /*
  * /settings/integrations/sms/settings (spec 048 7.1–7.4, plan §55): the academy's SMS provider —
@@ -145,12 +146,9 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
     >
       <div className="space-y-5">
         {view.status === "paused" && view.pausedReason ? (
-          <p
-            className="rounded-md bg-danger-soft px-3 py-2 type-small text-danger-soft-foreground"
-            role="alert"
-          >
+          <Notice kind="danger" role="alert">
             {t("marketing.sms.pausedBecause", { reason: view.pausedReason })}
-          </p>
+          </Notice>
         ) : null}
         {view.verifiedAt ? (
           <p className="type-small text-muted">
@@ -327,7 +325,7 @@ function SmsProviderCard({ view }: { view: SmsProviderView }) {
               </Button>
             </div>
             {verifyResult ? (
-              <p aria-live="polite" className="flex items-center gap-2 text-sm">
+              <p aria-live="polite" className="flex items-center gap-2 type-small">
                 <ProviderStatusChip status={verifyResult.status} />
                 {verifyResult.message}
               </p>

@@ -15,7 +15,8 @@ import {
 import { useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
-import { ActionError, Choice, LoadError, Loading, PageHeader, Section } from "@/ui";
+import { hasOverride } from "@/lib/platform";
+import { ActionError, Choice, LoadError, Loading, PageHeader, RefreshAction, Section } from "@/ui";
 
 /*
  * Feature flags and plan limits (feedback #62). Flags: the catalogue with this environment's
@@ -77,7 +78,11 @@ export function FlagsScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.flags.title")} />
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.desc.flags")}
+        title={t("ops.flags.title")}
+      />
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -202,7 +207,10 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
                       { id: "off" as const, label: t("ops.flags.off") },
                     ]
                   : [{ id: "value" as const, label: t("ops.flags.value") }]),
-                { id: "default" as const, label: t("ops.flags.useDefault") },
+                // Back to the default only undoes an override; with none it would change nothing.
+                ...(hasOverride(flag)
+                  ? [{ id: "default" as const, label: t("ops.flags.useDefault") }]
+                  : []),
               ]}
               value={pick}
               onChange={setPick}

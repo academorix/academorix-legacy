@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "muii53";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1bqr926";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -24,6 +24,9 @@ export type SettingKey =
   | "attendance.defaultStatus"
   | "attendance.lateAfterMinutes"
   | "attendance.offline"
+  | "avatars.seasonal.anniversary"
+  | "avatars.seasonal.enabled"
+  | "avatars.seasonal.themes"
   | "billing.credits.ai.academyCap"
   | "billing.credits.sms.academyCap"
   | "billing.credits.whatsapp.academyCap"
@@ -52,6 +55,7 @@ export type SettingKey =
   | "dashboard.layouts"
   | "documents.pdf.footerText"
   | "documents.policies.refund"
+  | "domains.connect.providers"
   | "emails.finance.attachPdf"
   | "emails.finance.copyTo"
   | "extras.mode"
@@ -171,6 +175,7 @@ export type SettingKey =
   | "platform.release.policy"
   | "platform.status"
   | "platform.status.message"
+  | "policies.starterTemplates"
   | "pricing.residents.discounts"
   | "pricing.residents.enabled"
   | "pricing.residents.proof"
@@ -231,6 +236,9 @@ export interface SettingValues {
   "attendance.defaultStatus": "rsvp" | "present" | "absent";
   "attendance.lateAfterMinutes": number;
   "attendance.offline": boolean;
+  "avatars.seasonal.anniversary": string;
+  "avatars.seasonal.enabled": boolean;
+  "avatars.seasonal.themes": ("new-year" | "national-day" | "season-kickoff" | "anniversary" | "ramadan" | "eid" | "halloween" | "winter-holidays")[];
   "billing.credits.ai.academyCap": number;
   "billing.credits.sms.academyCap": number;
   "billing.credits.whatsapp.academyCap": number;
@@ -259,6 +267,7 @@ export interface SettingValues {
   "dashboard.layouts": unknown;
   "documents.pdf.footerText": unknown;
   "documents.policies.refund": unknown;
+  "domains.connect.providers": unknown;
   "emails.finance.attachPdf": boolean;
   "emails.finance.copyTo": string[];
   "extras.mode": "preauthorized" | "review" | "strict";
@@ -378,6 +387,7 @@ export interface SettingValues {
   "platform.release.policy": unknown;
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
+  "policies.starterTemplates": boolean;
   "pricing.residents.discounts": unknown;
   "pricing.residents.enabled": boolean;
   "pricing.residents.proof": unknown;
@@ -1068,6 +1078,151 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "avatars.seasonal.anniversary": {
+    "key": "avatars.seasonal.anniversary",
+    "module": "people",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.avatars.seasonal.anniversary",
+    "description": "setting.avatars.seasonal.anniversary.description",
+    "keywords": [
+      "avatar",
+      "anniversary",
+      "founding day",
+      "birthday"
+    ],
+    "page": "general",
+    "group": "avatars",
+    "order": 3,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "avatars.seasonal.enabled": {
+    "key": "avatars.seasonal.enabled",
+    "module": "people",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.avatars.seasonal.enabled",
+    "description": "setting.avatars.seasonal.enabled.description",
+    "keywords": [
+      "avatar",
+      "seasonal",
+      "theme",
+      "holiday"
+    ],
+    "page": "general",
+    "group": "avatars",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "avatars.seasonal.themes": {
+    "key": "avatars.seasonal.themes",
+    "module": "people",
+    "type": "string[]",
+    "default": [
+      "new-year",
+      "national-day",
+      "season-kickoff"
+    ],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.avatars.seasonal.themes",
+    "description": "setting.avatars.seasonal.themes.description",
+    "keywords": [
+      "avatar",
+      "seasonal",
+      "theme",
+      "ramadan",
+      "eid",
+      "national day",
+      "new year"
+    ],
+    "page": "general",
+    "group": "avatars",
+    "order": 2,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "new-year",
+        "i18n": "setting.option.avatarSeason.new-year"
+      },
+      {
+        "id": "national-day",
+        "i18n": "setting.option.avatarSeason.national-day"
+      },
+      {
+        "id": "season-kickoff",
+        "i18n": "setting.option.avatarSeason.season-kickoff"
+      },
+      {
+        "id": "anniversary",
+        "i18n": "setting.option.avatarSeason.anniversary"
+      },
+      {
+        "id": "ramadan",
+        "i18n": "setting.option.avatarSeason.ramadan"
+      },
+      {
+        "id": "eid",
+        "i18n": "setting.option.avatarSeason.eid"
+      },
+      {
+        "id": "halloween",
+        "i18n": "setting.option.avatarSeason.halloween"
+      },
+      {
+        "id": "winter-holidays",
+        "i18n": "setting.option.avatarSeason.winter-holidays"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": false
   },
   "billing.credits.ai.academyCap": {
@@ -2106,6 +2261,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "domains.connect.providers": {
+    "key": "domains.connect.providers",
+    "module": "tenancy",
+    "type": "json",
+    "default": [],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.domains.connect.providers",
+    "description": "setting.domains.connect.providers.description",
+    "keywords": [
+      "dns",
+      "domain connect",
+      "provider",
+      "domains"
+    ],
+    "page": "platform",
+    "group": "domains",
+    "order": 1,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "emails.finance.attachPdf": {
     "key": "emails.finance.attachPdf",
@@ -5987,14 +6177,14 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "messages": {
         "in_app": true,
         "push": true,
-        "email": false,
+        "email": true,
         "sms": false,
         "whatsapp": false
       },
       "staff": {
         "in_app": true,
         "push": true,
-        "email": false,
+        "email": true,
         "sms": false,
         "whatsapp": false
       },
@@ -6655,6 +6845,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "status",
     "order": 2,
     "control": "textarea",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "policies.starterTemplates": {
+    "key": "policies.starterTemplates",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.policies.starterTemplates",
+    "description": "setting.policies.starterTemplates.description",
+    "keywords": [
+      "policies",
+      "terms",
+      "refund",
+      "privacy",
+      "starter",
+      "counsel"
+    ],
+    "page": "platform",
+    "group": "policies",
+    "order": 1,
+    "control": "switch",
     "customPage": null,
     "options": [],
     "min": null,
@@ -8520,6 +8747,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "avatars",
+        "keys": [
+          "avatars.seasonal.enabled",
+          "avatars.seasonal.themes",
+          "avatars.seasonal.anniversary"
+        ]
+      },
+      {
         "id": "coaching",
         "keys": [
           "coach.session.defaultMinutes",
@@ -8778,6 +9013,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "domains",
+        "keys": [
+          "domains.connect.providers"
+        ]
+      },
+      {
+        "id": "policies",
+        "keys": [
+          "policies.starterTemplates"
+        ]
+      },
+      {
         "id": "release",
         "keys": [
           "platform.release.policy"
@@ -9006,6 +9253,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.attendance.lateAfterMinutes.description",
   "setting.attendance.offline",
   "setting.attendance.offline.description",
+  "setting.avatars.seasonal.anniversary",
+  "setting.avatars.seasonal.anniversary.description",
+  "setting.avatars.seasonal.enabled",
+  "setting.avatars.seasonal.enabled.description",
+  "setting.avatars.seasonal.themes",
+  "setting.avatars.seasonal.themes.description",
   "setting.billing.credits.academyCap.description",
   "setting.billing.credits.ai.academyCap",
   "setting.billing.credits.sms.academyCap",
@@ -9059,6 +9312,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.documents.pdf.footerText.description",
   "setting.documents.policies.refund",
   "setting.documents.policies.refund.description",
+  "setting.domains.connect.providers",
+  "setting.domains.connect.providers.description",
   "setting.emails.finance.attachPdf",
   "setting.emails.finance.attachPdf.description",
   "setting.emails.finance.copyTo",
@@ -9217,6 +9472,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.attendanceDefault.absent",
   "setting.option.attendanceDefault.present",
   "setting.option.attendanceDefault.rsvp",
+  "setting.option.avatarSeason.anniversary",
+  "setting.option.avatarSeason.eid",
+  "setting.option.avatarSeason.halloween",
+  "setting.option.avatarSeason.national-day",
+  "setting.option.avatarSeason.new-year",
+  "setting.option.avatarSeason.ramadan",
+  "setting.option.avatarSeason.season-kickoff",
+  "setting.option.avatarSeason.winter-holidays",
   "setting.option.bookingFunding.entitlements",
   "setting.option.bookingFunding.off",
   "setting.option.calendar.gregory",
@@ -9336,6 +9599,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",
+  "setting.policies.starterTemplates",
+  "setting.policies.starterTemplates.description",
   "setting.pricing.residents.discounts",
   "setting.pricing.residents.discounts.description",
   "setting.pricing.residents.enabled",

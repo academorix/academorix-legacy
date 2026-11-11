@@ -113,7 +113,7 @@ export function Timeline({
         >
           <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
         </Button>
-        <span aria-live="polite" className="type-data text-xs text-muted tabular-nums">
+        <span aria-live="polite" className="type-data type-data text-muted tabular-nums">
           {t("console.studio.timeline.stepOf", {
             n: active + 1,
             total: content.frames.length + 1,
@@ -132,7 +132,7 @@ export function Timeline({
                 <button
                   aria-current={active === k ? "step" : undefined}
                   className={clsx(
-                    "rounded-md border px-2 py-1 text-xs font-semibold tabular-nums transition-colors",
+                    "rounded-md border px-2 py-1 type-data font-semibold tabular-nums transition-colors",
                     active === k
                       ? "border-accent bg-accent text-accent-foreground"
                       : "border-border hover:bg-surface-secondary",
@@ -172,7 +172,7 @@ export function Timeline({
           value={Math.min(time, total)}
           onChange={(e) => onScrub(Number(e.target.value))}
         />
-        <span className="type-data w-20 text-end text-xs text-muted tabular-nums">
+        <span className="type-data w-20 text-end type-data text-muted tabular-nums">
           {(Math.min(time, total) / 1000).toFixed(1)} / {(total / 1000).toFixed(1)} s
         </span>
       </div>
@@ -184,7 +184,7 @@ export function Timeline({
               start: (times[active - 1]! / 1000).toFixed(1),
             })}
           </p>
-          <label className="flex items-center gap-1 text-xs">
+          <label className="flex items-center gap-1 type-caption">
             <span className="text-muted">{t("console.studio.timeline.label")}</span>
             <input
               className={`w-32 ${compactFieldClass}`}
@@ -193,7 +193,7 @@ export function Timeline({
               onChange={(e) => patchFrame(active, { label: e.target.value || null })}
             />
           </label>
-          <label className="flex items-center gap-1 text-xs">
+          <label className="flex items-center gap-1 type-caption">
             <span className="text-muted">{t("console.studio.timeline.duration")}</span>
             <input
               className={`w-16 tabular-nums ${compactFieldClass}`}

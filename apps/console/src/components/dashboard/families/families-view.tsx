@@ -8,7 +8,7 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Relationship } from "@academorix/domain";
 import { ArrowUpFromLine, Envelope, Link as LinkIcon, Megaphone } from "@gravity-ui/icons";
-import { Button, Chip, Input, Label, TextArea, TextField } from "@heroui/react";
+import { Chip, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useQueries } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -49,6 +49,7 @@ import { useAllowed } from "../athletes/use-allowed";
 import { RoleAvatar } from "../role-avatar";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
+import { Notice } from "@/components/platform";
 
 /*
  * /families — Families & guardians (M2). One households read (`adminHouseholds`, people
@@ -481,7 +482,7 @@ export function HouseholdRoute() {
               action={
                 canLink ? (
                   <Link
-                    className="inline-flex items-center gap-1 text-sm font-medium text-link"
+                    className="inline-flex items-center gap-1 type-small font-medium text-link"
                     to={`/people/guardians/link?household=${h.id}`}
                   >
                     <LinkIcon aria-hidden className="size-3.5" />
@@ -544,9 +545,9 @@ export function HouseholdRoute() {
                           : ""}
                       </span>
                       {link?.custodyNote ? (
-                        <span className="type-small mt-1 block rounded-sm bg-warning-soft px-2 py-1 text-warning-soft-foreground">
+                        <Notice kind="warning" className="mt-1">
                           {link.custodyNote}
-                        </span>
+                        </Notice>
                       ) : null}
                     </span>
                   </li>
@@ -600,7 +601,7 @@ export function HouseholdRoute() {
             <DrawerSection
               action={
                 <Link
-                  className="text-sm font-medium text-link"
+                  className="type-small font-medium text-link"
                   to={
                     payers(h).length
                       ? `/finance/invoices?payer=${payers(h)
@@ -618,7 +619,7 @@ export function HouseholdRoute() {
                 {h.children.map((c) => (
                   <li
                     key={c.athleteId}
-                    className="flex items-center justify-between gap-3 p-3 text-sm"
+                    className="flex items-center justify-between gap-3 p-3 type-small"
                   >
                     <span>{c.firstName}</span>
                     <span
@@ -634,7 +635,7 @@ export function HouseholdRoute() {
                     </span>
                   </li>
                 ))}
-                <li className="flex items-center justify-between gap-3 bg-surface-secondary p-3 text-sm font-semibold">
+                <li className="flex items-center justify-between gap-3 bg-surface-secondary p-3 type-small font-semibold">
                   <span>
                     {t("console.athletes.families.household")}
                     {payers(h).length ? (
@@ -655,7 +656,7 @@ export function HouseholdRoute() {
 
             <DrawerSection title={t("console.athletes.families.messages")}>
               <p className="type-small text-muted">{t("console.athletes.families.messagesHint")}</p>
-              <Link className="text-sm font-medium text-link" to="/communication/messages">
+              <Link className="type-small font-medium text-link" to="/communication/messages">
                 {t("console.athletes.families.openMessages")}
               </Link>
             </DrawerSection>

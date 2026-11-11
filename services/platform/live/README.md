@@ -32,6 +32,33 @@ subscription is already the durable hop. A lost sequence key is recovered on the
 keeps participant state; live is a tenant-wide feed admitted by granted paths, with no state.
 Putting it in presence would break presence's "admission is the owner's read check" rule.
 
+## Member-targeted notices (the inbox, a payer's invoices)
+
+Scope-filtered notices only reach staff (families hold no staff grant path), so a notice about one
+member's own data carries `userId`. `memberChange(tenantId, userId, resource, id, op)`
+(`lib/realtime/changes.ts`) builds it; `visibleTo` delivers it to that user's own connections in that
+tenant and to nobody else, owners included, and ignores `scopePath` (a `member` placeholder). The
+frame is still `resource`, `id`, `op`, `at`: no user, no tenant, no content. The client refetches.
+
+| Resource        | Published by                                                    | Reaches              | Refreshes (query-key prefixes)  |
+| --------------- | --------------------------------------------------------------- | -------------------- | ------------------------------- |
+| `notification`  | `notifications/core.ts` `deliverIntent` (create); `markNotifications` (update) | the recipient only   | `["notifications"]` (inbox, counts / badge, preferences) |
+| `payer_invoice` | `commerce/outbox.ts` on every `invoice-changed`                 | the invoice's payer  | `["commerce"]`, `["family"]`    |
+
+## The client map: record type to query keys (one place)
+
+`LIVE_RESOURCE_KEYS` in `packages/academorix/api/src/react/live.tsx` is the only map from a resource
+key to the TanStack Query key prefixes it refreshes; console and mobile both mount
+`useLiveInvalidation(tenantId)` (`apps/console/src/lib/tenancy.tsx`, `apps/mobile/lib/tenancy.tsx`).
+An unmapped resource is ignored. Every resource a service publishes today (46) is mapped; add the
+publisher and the map line together.
+
+**Bursts.** `createInvalidationBatcher` coalesces: the changed resources are collected into a set,
+mapped to their distinct key prefixes, and flushed once after 400 ms of quiet, never later than 2 s
+after the first change of a burst. An import of 400 rows (400 `athlete` notices) therefore causes one
+`invalidateQueries` per key prefix, and react-query refetches only the queries on screen. A
+reconnect invalidates everything the map knows (`addAll`), so a gap never leaves a table stale.
+
 ## Joining (one line per write path)
 
 After the write commits, next to the audit publish:

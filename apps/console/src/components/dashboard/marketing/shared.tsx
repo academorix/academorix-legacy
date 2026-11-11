@@ -228,25 +228,6 @@ export function isoToZonedWall(iso: string, timeZone: string): string {
   return local.toISOString().slice(0, 16);
 }
 
-/** A small metric tile: label over a number. */
-export function Metric({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string | number;
-  hint?: string;
-}) {
-  return (
-    <div className="min-w-0 rounded-md border border-separator px-3 py-2">
-      <p className="type-small truncate text-muted">{label}</p>
-      <p className="type-data text-lg font-semibold tabular-nums">{value}</p>
-      {hint ? <p className="type-small text-muted">{hint}</p> : null}
-    </div>
-  );
-}
-
 /** A labelled group of checkboxes over string ids. */
 export function CheckList<T extends string>({
   label,

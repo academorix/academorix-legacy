@@ -10,6 +10,7 @@ import { withGlobal, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
+import { publishAccountNotice } from "./account-notices";
 import { billingProvider } from "./billing-provider";
 import { TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
@@ -45,6 +46,8 @@ export interface OpsSubscriptionEntry {
   reviewNote: string | null;
   /** The billing currency once quoted (an operator credit is in it); null before. */
   currency: string | null;
+  /** When the billing record was opened (checkout started); null before checkout. */
+  billingStartedAt: string | null;
 }
 
 // Raw rows (subscriptionRow) can carry a timestamptz as a string; ORM rows carry a Date.
@@ -88,6 +91,7 @@ export const opsSubscriptions = api(
           reviewFlag: extra.sub?.review_flag ?? null,
           reviewNote: extra.sub?.review_note ?? null,
           currency: extra.sub?.currency ?? null,
+          billingStartedAt: iso(extra.sub?.created_at),
         });
       }
       return { subscriptions };
@@ -257,7 +261,7 @@ export const opsExtendTrial = api(
     guard(async () => {
       if (!Number.isInteger(req.days) || req.days < 1 || req.days > MAX_TRIAL_EXTENSION_DAYS)
         throw APIError.invalidArgument(`days must be 1–${MAX_TRIAL_EXTENSION_DAYS}`);
-      return withTenant(await getOrm(), { tenantID: req.id }, async (em) => {
+      const out = await withTenant(await getOrm(), { tenantID: req.id }, async (em) => {
         const sub = await subscriptionRow(em);
         if (sub?.subscription_ref && LIVE_BILLING.has(sub.status ?? ""))
           throw APIError.failedPrecondition("This academy pays by subscription; its trial is over");
@@ -273,6 +277,13 @@ export const opsExtendTrial = api(
         await em.flush();
         return { trialEndsAt: row.trialEndsAt.toISOString(), before: iso(before) };
       });
+      await publishAccountNotice(req.id, {
+        dedupeKey: `operator:trial_extended:${out.trialEndsAt}`,
+        audience: "owners",
+        kind: "trial_extended",
+        trialEndsAt: out.trialEndsAt,
+      });
+      return out;
     }),
 );
 
@@ -281,7 +292,7 @@ export const opsChangePlan = api(
   async (req: { id: string; plan: string }): Promise<{ plan: string; before: string | null }> =>
     guard(async () => {
       if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
-      return withTenant(await getOrm(), { tenantID: req.id }, async (em) => {
+      const out = await withTenant(await getOrm(), { tenantID: req.id }, async (em) => {
         const sub = await subscriptionRow(em);
         if (sub?.subscription_ref && LIVE_BILLING.has(sub.status ?? ""))
           throw APIError.failedPrecondition(
@@ -309,6 +320,14 @@ export const opsChangePlan = api(
         await em.flush();
         return { plan: req.plan, before };
       });
+      if (out.before !== out.plan)
+        await publishAccountNotice(req.id, {
+          dedupeKey: `operator:plan_changed:${out.before ?? "none"}:${out.plan}:${Date.now()}`,
+          audience: "owners",
+          kind: "plan_changed",
+          plan: out.plan,
+        });
+      return out;
     }),
 );
 
@@ -320,8 +339,8 @@ export const opsChangePlan = api(
 export const opsMarkLive = api(
   { expose: false, method: "PUT", path: "/internal/ops/tenancy/:id/live" },
   async (req: { id: string }): Promise<{ liveAt: string; changed: boolean }> =>
-    guard(async () =>
-      withGlobal(await getOrm(), async (em) => {
+    guard(async () => {
+      const out = await withGlobal(await getOrm(), async (em) => {
         const t = await em.findOne(TenantRow, { id: req.id as never });
         if (!t) throw APIError.notFound("academy not found");
         if (t.sandboxOf != null)
@@ -330,8 +349,15 @@ export const opsMarkLive = api(
         t.liveAt = new Date();
         await em.flush();
         return { liveAt: t.liveAt.toISOString(), changed: true };
-      }),
-    ),
+      });
+      if (out.changed)
+        await publishAccountNotice(req.id, {
+          dedupeKey: `operator:went_live:${out.liveAt}`,
+          audience: "owners",
+          kind: "went_live",
+        });
+      return out;
+    }),
 );
 
 export const MAX_CREDIT_MINOR = 10_000_000;
@@ -366,6 +392,13 @@ export const opsApplyCredit = api(
         currency: row.currency,
         description: `Academorix credit: ${req.description}`,
         idempotencyKey: `${req.id}:credit:${req.key}`,
+      });
+      await publishAccountNotice(req.id, {
+        dedupeKey: `operator:credit_applied:${req.key}`,
+        audience: "owners",
+        kind: "credit_applied",
+        amountMinor: req.amountMinor,
+        currency: row.currency,
       });
       return { amountMinor: req.amountMinor, currency: row.currency, ref };
     }),

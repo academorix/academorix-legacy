@@ -126,9 +126,11 @@ import {
 import { Link, useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { LabelAdornment } from "@/components/dashboard/help/field-help";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { BrandLogoSlots, BrandSample, BrandStatusNote } from "@/components/platform";
+import { InlineHelp } from "@/components/platform/inline-help";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 import { useI18n } from "@/lib/i18n";
 import { clearMemberCaches } from "@/lib/remote-config";
@@ -146,7 +148,7 @@ import { useSaveAcademyTheme, useSaveAppearanceChoice, useSaveUserSettings } fro
 import { GuidePanel } from "./guide-panel";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
-import { ContextNote, InfoTip, StepShell } from "./wizard-frame";
+import { ContextNote, StepShell } from "./wizard-frame";
 
 /*
  * /onboarding/academy — the founder's ONE journey on the console (spec 045 Req 4, 7, 11; owner
@@ -239,7 +241,7 @@ function ChipRadios<T extends string>({
       {options.map((o) => (
         <Radio
           key={o.id}
-          className="min-h-9 rounded-full border border-separator px-3.5 py-1.5 text-sm transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
+          className="min-h-9 rounded-full border border-separator px-3.5 py-1.5 type-small transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
           value={o.id}
         >
           <Radio.Content>
@@ -313,12 +315,16 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
         </>
       }
       continueLabel={enrolled ? t("console.onb.continue") : t("console.onb.security.later")}
-      illustration="onboarding"
+      illustration="security"
       skippable={false}
       subtitle={
-        required
-          ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
-          : t("console.onb.security.subtitle")
+        enrolled
+          ? t("console.onb.security.enrolledSubtitle")
+          : required && graceEnds
+            ? t("console.onb.security.requiredHint", { date: graceEnds })
+            : required
+              ? t("console.onb.security.requiredNoDate")
+              : t("console.onb.security.subtitle")
       }
       title={t("console.onb.security.title")}
       onContinue={() => ctx.complete({ later: !enrolled, required })}
@@ -338,9 +344,15 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
           </Chip>
         </div>
       ) : null}
-      <PasskeysCard />
-      <TwoFactorCard />
-      <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+      {/* One method is enough: once either is set up, the other is not offered here. */}
+      {status?.totp === true && (status?.passkeys ?? 0) === 0 ? null : <PasskeysCard once />}
+      {(status?.passkeys ?? 0) > 0 && status?.totp !== true ? null : <TwoFactorCard />}
+      {enrolled ? (
+        <p className="type-caption text-muted">{t("console.onb.security.moreLater")}</p>
+      ) : null}
+      {enrolled ? null : (
+        <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+      )}
     </StepShell>
   );
 }
@@ -365,7 +377,7 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
           </ContextNote>
         </>
       }
-      illustration="payment"
+      illustration="plan"
       subtitle={t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
       title={t("console.onb.plan.title")}
       // The choice is kept on the run; it pre-selects the plan in Checkout when the trial ends.
@@ -457,7 +469,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
           </ContextNote>
         </>
       }
-      illustration="onboarding"
+      illustration="academy"
       subtitle={t("console.onb.profile.subtitle")}
       title={t("console.onb.profile.title")}
       onContinue={async () => {
@@ -513,9 +525,16 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
             ctx.setAnswers(answers({ businessType: id }));
           }}
         />
-        <div className="space-y-1">
+        <LabelAdornment
+          adornment={
+            <InlineHelp
+              label={t("console.onb.profile.country")}
+              whatItChanges={t("console.onb.profile.countryHint")}
+              whatItIs={t("console.onb.profile.countryInfo")}
+            />
+          }
+        >
           <EnumCombobox
-            description={t("console.onb.profile.countryHint")}
             label={t("console.onb.profile.country")}
             options={SIGNUP_COUNTRIES.map((c) => ({
               id: c,
@@ -528,13 +547,10 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
               ctx.setAnswers(answers({ country: id }));
             }}
           />
-          <InfoTip label={t("console.onb.profile.countryInfoLabel")}>
-            {t("console.onb.profile.countryInfo")}
-          </InfoTip>
-        </div>
+        </LabelAdornment>
       </div>
       <div className="space-y-2">
-        <p className="text-sm font-medium">{t("console.onb.profile.athletes")}</p>
+        <p className="type-small font-medium">{t("console.onb.profile.athletes")}</p>
         <ChipRadios
           label={t("console.onb.profile.athletes")}
           options={ATHLETE_BANDS.map((b) => ({
@@ -549,7 +565,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
         />
       </div>
       <div className="space-y-2">
-        <p className="text-sm font-medium">{t("console.onb.profile.staff")}</p>
+        <p className="type-small font-medium">{t("console.onb.profile.staff")}</p>
         <ChipRadios
           label={t("console.onb.profile.staff")}
           options={STAFF_BANDS.map((b) => ({ id: b, label: t(`console.onb.band.staff.${b}`) }))}
@@ -564,7 +580,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
         aria-labelledby="onb-you"
         className="grid gap-4 rounded-lg border border-separator p-4 sm:grid-cols-2"
       >
-        <h2 className="text-sm font-semibold sm:col-span-2" id="onb-you">
+        <h2 className="type-small font-semibold sm:col-span-2" id="onb-you">
           {t("console.onb.profile.you")}
         </h2>
         <EnumCombobox
@@ -582,7 +598,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
           }}
         />
         <div className="space-y-2">
-          <p className="text-sm font-medium">{t("console.onb.step.appearance")}</p>
+          <p className="type-small font-medium">{t("console.onb.step.appearance")}</p>
           <ViewSegment<Theme>
             ariaLabel={t("console.onb.step.appearance")}
             options={(["light", "dark"] as const).map((m) => ({
@@ -630,7 +646,7 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
           {t("console.onb.sports.why")}
         </ContextNote>
       }
-      illustration="attendance"
+      illustration="sports"
       subtitle={t("console.onb.sports.subtitle")}
       title={t("console.onb.sports.title")}
       onContinue={async () => {
@@ -780,7 +796,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           valid={Boolean(palette)}
         />
       }
-      illustration="onboarding"
+      illustration="branding"
       subtitle={t("console.onb.branding.subtitle")}
       title={t("console.onb.branding.title")}
       onContinue={async () => {
@@ -811,11 +827,12 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <section aria-labelledby="onb-colour" className="space-y-3">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium" id="onb-colour">
+        <h2 className="flex items-center gap-1.5 type-small font-medium" id="onb-colour">
           {t("console.onb.branding.colour")}
-          <InfoTip label={t("console.onb.branding.colourInfoLabel")}>
-            {t("console.onb.branding.colourInfo")}
-          </InfoTip>
+          <InlineHelp
+            label={t("console.onb.branding.colour")}
+            whatItIs={t("console.onb.branding.colourInfo")}
+          />
         </h2>
         <div
           aria-label={t("console.onb.branding.swatches")}
@@ -844,7 +861,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           >
             <ColorPicker.Trigger className="gap-3">
               <ColorSwatch size="lg" />
-              <span className="text-start text-sm">{t("console.onb.branding.custom")}</span>
+              <span className="text-start type-small">{t("console.onb.branding.custom")}</span>
             </ColorPicker.Trigger>
             <ColorPicker.Popover className="gap-2">
               <ColorArea
@@ -911,7 +928,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
 
       {palette ? (
         <section aria-labelledby="onb-palette" className="space-y-2">
-          <h2 className="text-sm font-medium" id="onb-palette">
+          <h2 className="type-small font-medium" id="onb-palette">
             {t("console.onb.branding.palette")}
           </h2>
           <ol className="grid grid-cols-11 overflow-hidden rounded-md border border-separator">
@@ -938,12 +955,13 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
               <span className="inline-flex items-center gap-1.5">
                 <CircleCheckFill aria-hidden className="size-4 text-success" />
                 <span>{t("console.onb.branding.readable")}</span>
-                <InfoTip label={t("console.onb.branding.readable")}>
-                  {t("console.onb.branding.readableDetail", {
+                <InlineHelp
+                  label={t("console.onb.branding.readable")}
+                  whatItIs={t("console.onb.branding.readableDetail", {
                     light: palette.light.ratio.toFixed(1),
                     dark: palette.dark.ratio.toFixed(1),
                   })}
-                </InfoTip>
+                />
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5">
@@ -967,7 +985,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           onChange={(id) => edit({ fontId: id || null })}
         />
         <div className="space-y-2">
-          <p className="text-sm font-medium">{t("theming.branding.radius")}</p>
+          <p className="type-small font-medium">{t("theming.branding.radius")}</p>
           <ViewSegment<RadiusStep>
             ariaLabel={t("theming.branding.radius")}
             options={RADIUS_STEP_IDS.map((r) => ({
@@ -1011,7 +1029,9 @@ function BrandPreviewPanel({
   const [open, setOpen] = useState(false);
   return (
     <figure aria-label={t("console.onb.branding.preview")} className="space-y-2">
-      <figcaption className="text-sm font-semibold">{t("console.onb.branding.preview")}</figcaption>
+      <figcaption className="type-small font-semibold">
+        {t("console.onb.branding.preview")}
+      </figcaption>
       <div className="hidden lg:block">
         <BrandSample academyName={academyName} input={input} logoUrl={logoUrl} />
       </div>
@@ -1237,7 +1257,7 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
           </span>
         ) : undefined
       }
-      illustration="empty-schedule"
+      illustration="structure"
       subtitle={t("console.onb.structure.subtitle")}
       title={t("console.onb.structure.title")}
       onContinue={async () => {
@@ -1294,7 +1314,7 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
             </p>
           ) : null}
           <section aria-labelledby="onb-branches" className="space-y-2">
-            <h2 className="text-sm font-medium" id="onb-branches">
+            <h2 className="type-small font-medium" id="onb-branches">
               {t("console.onb.structure.branches")}
             </h2>
             <ul className="space-y-2">
@@ -1385,7 +1405,7 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
           </TextField>
 
           <section aria-labelledby="onb-teams" className="space-y-3">
-            <h2 className="text-sm font-medium" id="onb-teams">
+            <h2 className="type-small font-medium" id="onb-teams">
               {t("console.onb.structure.teams")}
             </h2>
             {enabledSports.length === 0 ? (
@@ -1481,7 +1501,7 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
           ? t("console.onb.staff.send", { n: pending.length })
           : t("console.onb.continue")
       }
-      illustration="attendance"
+      illustration="staff"
       subtitle={t("console.onb.staff.subtitle")}
       title={t("console.onb.staff.title")}
       onContinue={async () => {
@@ -1685,7 +1705,7 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
           </ContextNote>
         </>
       }
-      illustration="payment"
+      illustration="fees"
       subtitle={t("console.onb.fees.subtitle")}
       title={t("console.onb.fees.title")}
       onContinue={async () => {
@@ -1715,7 +1735,7 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <section aria-labelledby="onb-methods" className="space-y-3">
-        <h2 className="text-sm font-medium" id="onb-methods">
+        <h2 className="type-small font-medium" id="onb-methods">
           {t("console.onb.fees.methods")}
         </h2>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -1838,19 +1858,24 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
       ) : null}
 
       <section aria-labelledby="onb-tax" className="space-y-3">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium" id="onb-tax">
+        <h2 className="flex items-center gap-1.5 type-small font-medium" id="onb-tax">
           {t("console.onb.fees.tax")}
-          <InfoTip label={t("console.onb.fees.taxInfoLabel")}>
-            {tax.rateBps > 0
-              ? t("console.onb.fees.taxRate", {
-                  rate: tax.rateBps / 100,
-                  country: t.dynamic(`console.signup.country.${country}`, country),
-                })
-              : t("console.onb.fees.taxNone", {
-                  country: t.dynamic(`console.signup.country.${country}`, country),
-                })}
-            {tax.zatca ? ` ${t("console.onb.fees.zatca")}` : ""}
-          </InfoTip>
+          <InlineHelp
+            label={t("console.onb.fees.tax")}
+            whatItIs={
+              <>
+                {tax.rateBps > 0
+                  ? t("console.onb.fees.taxRate", {
+                      rate: tax.rateBps / 100,
+                      country: t.dynamic(`console.signup.country.${country}`, country),
+                    })
+                  : t("console.onb.fees.taxNone", {
+                      country: t.dynamic(`console.signup.country.${country}`, country),
+                    })}
+                {tax.zatca ? ` ${t("console.onb.fees.zatca")}` : ""}
+              </>
+            }
+          />
         </h2>
         {hasEntity ? (
           <div className="space-y-1">
@@ -1968,7 +1993,7 @@ function SampleStep({ ctx }: { ctx: StepContext }) {
       continueLabel={
         size === "none" ? t("console.onb.sample.startEmpty") : t("console.onb.sample.load")
       }
-      illustration="pennant-win"
+      illustration="sample-data"
       skippable={false}
       subtitle={t("console.onb.sample.subtitle")}
       title={t("console.onb.sample.title")}
@@ -2101,7 +2126,7 @@ function AcademyFinish({ j }: { j: UseJourney }) {
     >
       <div className="grid gap-6 sm:grid-cols-2">
         <section aria-labelledby="onb-ready" className="space-y-2">
-          <h2 className="text-sm font-semibold" id="onb-ready">
+          <h2 className="type-small font-semibold" id="onb-ready">
             {t("console.onb.finish.ready")}
           </h2>
           <ul className="grid grid-cols-2 gap-2">
@@ -2129,7 +2154,7 @@ function AcademyFinish({ j }: { j: UseJourney }) {
           <SampleSummary sample={sample} />
         </section>
         <section aria-labelledby="onb-next" className="space-y-2">
-          <h2 className="text-sm font-semibold" id="onb-next">
+          <h2 className="type-small font-semibold" id="onb-next">
             {t("console.onb.finish.next")}
           </h2>
           <ul className="space-y-2">

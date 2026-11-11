@@ -33,6 +33,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
+import { publishAccountNotice } from "./account-notices";
 import { trialReminder } from "./events";
 import { subscriptionRow, type SubscriptionRow } from "./subscription-row";
 import { billingProvider } from "./billing-provider";
@@ -466,6 +467,7 @@ export const trialSweep = api(
       let reminded = 0;
       let expired = 0;
       for (const tenantId of tenantIds) {
+        let ended = false;
         const due = await withTenant(orm, { tenantID: tenantId }, async (em) => {
           const row = await em.findOne(TenantPlanRow, { status: "trialing" });
           if (!row?.trialEndsAt) return null;
@@ -474,6 +476,7 @@ export const trialSweep = api(
             row.updatedAt = now;
             await em.flush();
             expired += 1;
+            ended = true;
             return null;
           }
           const day = dueReminder(row.trialEndsAt, row.trialReminderDay ?? null, now);
@@ -483,6 +486,14 @@ export const trialSweep = api(
           await em.flush();
           return { day, trialEndsAt: row.trialEndsAt };
         });
+        // The trial just ended (status flipped once, so this runs once per academy): the billing
+        // managers are told. Best effort: never holds the sweep back.
+        if (ended)
+          await publishAccountNotice(tenantId, {
+            dedupeKey: `trial-ended:${tenantId}`,
+            audience: "billing",
+            kind: "trial_ended",
+          });
         if (!due) continue;
         const { holders } = await iam.permissionHolders(
           { permission: "settings.billing.manage" },

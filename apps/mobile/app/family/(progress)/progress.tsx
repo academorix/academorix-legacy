@@ -79,6 +79,7 @@ function ChildProgress({ child, single }: { child: ChildSummary; single: boolean
             lastName={child.athlete.lastName}
             photoUrl={child.athlete.photoUrl}
             seed={child.athlete.id}
+            avatar={child.athlete.avatar}
           />
           <Heading className="flex-1 text-xl">{child.athlete.firstName}</Heading>
           <Pictogram name={theme.pictogram} size={24} color="muted" label={theme.name} />

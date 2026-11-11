@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 132" role="img" aria-label="Default avatar: Sport: Football">
-<clipPath id="mask"><rect width="132" height="132" rx="36"/></clipPath>
-<g clip-path="url(#mask)">
-<rect width="132" height="132" fill="#3A7411"/>
-<g transform="scale(0.55)" fill="none" stroke="#1B3F0B" stroke-width="3.5" opacity="0.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 12h456v216h-456z M240 12v216 M204 120a36 36 0 1 0 72 0a36 36 0 1 0 -72 0z M12 60h72v120h-72z M12 92h24v56h-24z M396 60h72v120h-72z M444 92h24v56h-24z M84 96a36 36 0 0 1 0 48M396 96a36 36 0 0 0 0 48 M238 120h4M58 118v4M422 118v4"/></g>
-<g transform="translate(30 30) scale(3)" fill="none" stroke="#F5F5F4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 8.8l3 2.2-1.1 3.6h-3.8L9 11zM12 8.8V3.8M15 11l4.8-1.5M13.9 14.6l2.9 4M10.1 14.6l-2.9 4M9 11L4.2 9.5"/></g>
-<polygon points="100,122 110,122 116,92 106,92" fill="#B5FF56"/>
-</g>
-</svg>

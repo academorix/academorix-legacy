@@ -52,7 +52,7 @@ export function DraggablePlayer({
       {!disabled ? <Grip aria-hidden className="size-3.5 shrink-0 text-muted" /> : null}
       <RoleAvatar className="size-7" name={player.name} role="athlete" seed={player.athleteId} />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-sm font-semibold">
+        <span className="flex items-center gap-1.5 type-small font-semibold">
           {player.number !== null ? (
             <span className="type-data text-muted tabular-nums">#{player.number}</span>
           ) : null}

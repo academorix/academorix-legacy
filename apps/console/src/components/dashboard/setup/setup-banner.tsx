@@ -8,6 +8,8 @@ import { useNavigate } from "react-router";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
+import { Notice } from "@/components/platform/notice";
+
 import { CoachMark } from "../help/coach-mark";
 
 /*
@@ -24,29 +26,29 @@ export function SetupBanner() {
   const readiness = useReadiness(Boolean(me) && manage);
   if (!readiness.data || readiness.data.live) return null;
   return (
-    <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-accent/30 bg-accent-soft px-4 py-2 text-accent-soft-foreground"
+    <Notice
+      actions={
+        <CoachMark id="goLive">
+          {(done) => (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                done();
+                void navigate("/setup/go-live");
+              }}
+            >
+              {t("console.setup.banner.action")}
+            </Button>
+          )}
+        </CoachMark>
+      }
       data-testid="setup-banner"
-      role="status"
+      icon={Flask}
+      kind="tip"
+      layout="banner"
     >
-      <Flask aria-hidden className="size-4 shrink-0" />
-      <p className="type-small min-w-0 flex-1">
-        {t("console.setup.banner", { name: tenant?.name ?? "" })}
-      </p>
-      <CoachMark id="goLive">
-        {(done) => (
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={() => {
-              done();
-              void navigate("/setup/go-live");
-            }}
-          >
-            {t("console.setup.banner.action")}
-          </Button>
-        )}
-      </CoachMark>
-    </div>
+      {t("console.setup.banner", { name: tenant?.name ?? "" })}
+    </Notice>
   );
 }

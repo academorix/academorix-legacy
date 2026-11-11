@@ -113,7 +113,8 @@ export interface PrivateBookingChangedV1 {
   scopePath: string;
   staffId: string;
   athleteIds: string[];
-  kind: "booked" | "cancelled" | "no_show";
+  /** `requested` / `proposed`: a family asked, staff proposed a time (notifications only). */
+  kind: "requested" | "proposed" | "booked" | "cancelled" | "no_show";
   startsAt: string;
   endsAt: string;
   lateCancel: boolean;
@@ -150,3 +151,31 @@ export interface SessionBookingChangedV1 {
 export const sessionBookingChanged = new Topic<SessionBookingChangedV1>("session-booking-changed", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `scheduling.session-history-imported` v1 (backlog J2) — a history import loaded past sessions.
+ * Only reports follows it, so attendance analytics can count imported sessions. It is NOT
+ * `session-changed`: that topic fans out to family notices, calendar sync and commerce, and an
+ * import is silent. Ids, times, title and venue only (the same fields reports keeps).
+ */
+export interface SessionHistoryImportedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  sessions: {
+    eventId: string;
+    teamId: string;
+    title: string;
+    startsAt: string;
+    endsAt: string;
+    /** scheduled | cancelled */
+    status: string;
+    venue: string;
+  }[];
+  occurredAt: string;
+}
+
+export const sessionHistoryImported = new Topic<SessionHistoryImportedV1>(
+  "session-history-imported",
+  { deliveryGuarantee: "at-least-once" },
+);

@@ -131,9 +131,17 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
       await identity.registerPasskey({ name: t("ops.enrol.passkeyName") });
       setStep("done");
     } catch (err) {
-      const key = `auth.passkey.error.${passkeyErrorName(err)}`;
+      const name = passkeyErrorName(err);
+      const key = `auth.passkey.error.${name}`;
       const code = field(err, "code");
-      setError(code === "network" ? t("auth.error.network") : t.dynamic(key, key));
+      setError(
+        code === "network"
+          ? t("auth.error.network")
+          : // This device already holds one: point to "Use your passkey", not "try again".
+            name === "InvalidStateError"
+            ? t("ops.enrol.passkeyExists")
+            : t.dynamic(key, key),
+      );
     } finally {
       setBusy(false);
     }

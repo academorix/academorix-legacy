@@ -187,6 +187,19 @@ export const useSaveAttendance = () =>
   ]);
 export const useRejectAttendance = () =>
   useWrite("rejectAttendance", () => ["attendance", "event", "coachToday", "registers"]);
+export const useLockAttendance = () =>
+  useWrite("lockAttendance", () => ["attendance", "event", "coachToday", "registers", "events"]);
+/** Correct one mark on a submitted or confirmed register (reason required, audited). */
+export const useCorrectAttendanceMark = () =>
+  useWrite("correctAttendanceMark", () => [
+    "attendance",
+    "event",
+    "coachToday",
+    "team",
+    "athlete",
+    "events",
+    "registers",
+  ]);
 export const useMarkAttendance = () =>
   useWrite("markAttendance", () => [
     "attendance",
@@ -375,12 +388,20 @@ export const useCreateAthlete = () =>
 export const useQuickAddAthlete = () =>
   useWrite("quickAddAthlete", () => [...PLACEMENT_ROOTS(), "invites"]);
 export const useUpdateAthlete = () => useWrite("updateAthlete", PLACEMENT_ROOTS);
+/**
+ * An athlete's character avatar (guardians and the athlete themself). Refreshes every read that
+ * draws the athlete: rosters, family views, profiles, console lists, message threads.
+ */
+export const useSaveAthleteAvatar = () =>
+  useWrite("saveAthleteAvatar", () => [...PLACEMENT_ROOTS(), "messages"]);
 export const useSetAthleteStatus = () => useWrite("setAthleteStatus", PLACEMENT_ROOTS);
 export const useBulkUpdateAthletes = () => useWrite("bulkUpdateAthletes", PLACEMENT_ROOTS);
 export const useImportAthletes = () => useWrite("importAthletes", PLACEMENT_ROOTS);
 /** Guardian CSV import (row 12.28): dry run + commit; a commit links guardians to athletes. */
 export const useImportGuardians = () => useWrite("importGuardians", ATHLETE_ROOTS);
 export const useUpsertGuardianLink = () => useWrite("upsertGuardianLink", ATHLETE_ROOTS);
+export const useSuspendGuardianLink = () => useWrite("suspendGuardianLink", ATHLETE_ROOTS);
+export const useReactivateGuardianLink = () => useWrite("reactivateGuardianLink", ATHLETE_ROOTS);
 export const useRemoveGuardianLink = () => useWrite("removeGuardianLink", ATHLETE_ROOTS);
 // The card portrait falls back to the silhouette when photo consent is withdrawn.
 export const useSetConsents = () =>
@@ -406,6 +427,7 @@ export * from "./optimistic";
 
 // --- tenancy (TenantProvider data, switchers, structure builder) ------------------------
 export * from "./tenancy";
+export * from "./avatars";
 
 // --- guardian safety & compliance ----------------------------------------------------
 export * from "./safety";
@@ -471,6 +493,7 @@ export * from "./marketing";
 
 // --- share links (public, expiring snapshots of a card / award / goal) ------------------
 export * from "./family-invites";
+export * from "./history-import";
 export * from "./shares";
 export * from "./activity";
 export * from "./competition";
@@ -500,6 +523,7 @@ export * from "./academy-admin";
 export * from "./tours-device";
 export * from "./theming";
 export * from "./security";
+export * from "./policies";
 export * from "./onboarding";
 
 // Identity (account deletion)

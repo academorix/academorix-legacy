@@ -1,4 +1,4 @@
-import { ResourceKpis, SummaryTable } from "@/components/platform";
+import { ResourceKpis, SummaryTable, Notice } from "@/components/platform";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 import {
   newIdempotencyKey,
@@ -522,19 +522,18 @@ function PayslipCard({
           </p>
         ) : null}
         {slip.warnings.length ? (
-          <ul
-            className="type-small space-y-1 rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-            role="note"
-          >
-            {slip.warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
+          <Notice kind="warning">
+            <ul className="list-disc space-y-1 ps-5">
+              {slip.warnings.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          </Notice>
         ) : null}
         {slip.adjustments.length && onRemoveAdjustment ? (
           <ul className="space-y-1">
             {slip.adjustments.map((a) => (
-              <li key={a.id} className="flex items-center justify-between gap-2 text-sm">
+              <li key={a.id} className="flex items-center justify-between gap-2 type-small">
                 <span>
                   {t(ADJ_LABEL[a.kind])} · {a.label} · {money(a.amount)}
                 </span>
@@ -935,26 +934,17 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
     >
       <div className="space-y-6">
         {r.status === "draft" && r.can.blocker ? (
-          <p
-            className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted"
-            role="note"
-          >
-            {r.can.blocker}
-          </p>
+          <Notice kind="info">{r.can.blocker}</Notice>
         ) : null}
         {(r.status === "approved" || r.status === "exported") && r.wpsProblems.length ? (
-          <div
-            className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-            role="note"
-          >
-            <p className="font-semibold">{t("console.finance.payroll.run.wpsNotReady")}</p>
+          <Notice kind="warning" title={t("console.finance.payroll.run.wpsNotReady")}>
             <ul className="list-disc ps-5">
               {r.wpsProblems.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
             <p>{t("console.finance.payroll.run.wpsFix")}</p>
-          </div>
+          </Notice>
         ) : null}
         <DrawerFacts
           items={[

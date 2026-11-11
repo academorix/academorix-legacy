@@ -1,13 +1,11 @@
 import { useTrack } from "@academorix/analytics/react";
-import { avatarRoleFor } from "@academorix/domain";
 import { ArrowLeft, ChevronRight } from "@gravity-ui/icons";
 import { SearchField } from "@heroui/react";
 import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { Link, Navigate, Outlet, useLocation } from "react-router";
 
-import { useConsoleSession } from "@/lib/console-session";
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 import { useCanOpen } from "@/lib/access";
 import { useI18n, useLabel, useT } from "@/lib/i18n";
@@ -15,7 +13,6 @@ import { useI18n, useLabel, useT } from "@/lib/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
 import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
-import { RoleAvatar } from "../role-avatar";
 import { InitialsAvatar, FormSkeleton } from "../ui";
 import {
   SETTINGS_GROUPS,
@@ -25,6 +22,7 @@ import {
   type SettingsItem,
 } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
+import { settingsItemIdOf } from "./settings-page-header";
 import { EnumCombobox } from "../pickers";
 import {
   FRAMEWORK_PAGES,
@@ -41,6 +39,9 @@ import { lastRoute } from "./last-route";
  * user. Content is a centred ≤ 1024px column (launch feedback #47). Below 900px the sidebar IS the /settings
  * index page and each item pushes its own page.
  */
+
+/** Router state for a section that lives in another domain: its page shows "Back to settings". */
+const FROM_SETTINGS = { fromSettings: true } as const;
 
 /** Matches translated and English label/description + keywords. */
 const matches = (
@@ -60,24 +61,38 @@ const matches = (
 function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () => void }) {
   const Icon = item.icon;
   const label = useLabel();
+  const { pathname } = useLocation();
+  // A sub-page (Academorix Pay under Payments) keeps its section selected.
+  const href = settingsHref(item);
+  // The registry id of the URL decides when it knows one (Branding and its Email sub-route share
+  // a prefix); the prefix test covers routes outside the registry's reach.
+  const current = settingsItemIdOf(pathname);
+  const active = current
+    ? current === item.id
+    : pathname === href || pathname.startsWith(`${href}/`);
   return (
     <li>
-      <NavLink
-        className={({ isActive }) =>
-          clsx(
-            "flex items-center gap-3 rounded-md px-2.5 py-2 text-sm",
-            "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
-            isActive ? "bg-surface-secondary font-semibold" : "text-foreground/90",
-          )
-        }
-        to={settingsHref(item)}
+      <Link
+        aria-current={active ? "page" : undefined}
+        className={clsx(
+          "flex items-start gap-3 rounded-md px-2.5 py-2 type-small",
+          "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus",
+          active ? "bg-surface-secondary font-semibold" : "text-foreground",
+        )}
+        state={item.href ? FROM_SETTINGS : undefined}
+        to={href}
         onClick={onNavigate}
       >
-        <Icon aria-hidden className="size-4 shrink-0 text-muted" />
-        <span className="min-w-0 flex-1 truncate">
+        <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+        {/* Long names ("Membership plans & discounts") wrap to a second line instead of
+            being cut; the full name is also the tooltip. */}
+        <span
+          className="line-clamp-2 min-w-0 flex-1 leading-snug break-words"
+          title={label("settings.item", item.id, item.label)}
+        >
           {label("settings.item", item.id, item.label)}
         </span>
-      </NavLink>
+      </Link>
     </li>
   );
 }
@@ -90,6 +105,7 @@ function IndexRow({ item }: { item: SettingsItem }) {
     <li className="border-t border-separator first:border-t-0">
       <Link
         className="flex items-center gap-3 px-4 py-3 hover:bg-surface-secondary"
+        state={item.href ? FROM_SETTINGS : undefined}
         to={settingsHref(item)}
       >
         <Icon aria-hidden className="size-5 shrink-0 text-muted" />
@@ -106,7 +122,6 @@ function IndexRow({ item }: { item: SettingsItem }) {
 }
 
 function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
-  const { me } = useConsoleSession();
   const { structure, scopes, scope, setScope } = useSettingsScope();
   const tenantAccess = useCan({ resource: "tenant-settings", action: "list" });
   const [filter, setFilter] = useState("");
@@ -189,7 +204,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
           <div className="mb-2 flex items-center gap-2.5 px-1.5">
             <InitialsAvatar className="size-8 rounded-md" text={initialsOf(scope.name)} />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">{scope.name}</span>
+              <span className="block truncate type-small font-semibold">{scope.name}</span>
               <span className="type-caption block text-muted tabular-nums">
                 {t("scope.count", {
                   count: branchCount,
@@ -234,7 +249,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
             >
               {t.dynamic(`console.settings.group.${g}`, g)}
             </h2>
-            <List className={variant === "sidebar" ? "space-y-0.5" : undefined}>
+            <List className={variant === "sidebar" ? "space-y-1" : undefined}>
               {items.map((i) => (
                 <Row key={i.id} item={i} />
               ))}
@@ -252,7 +267,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
             {hits.map((h) => (
               <li key={h.key}>
                 <Link
-                  className="block rounded-md px-2.5 py-1.5 text-sm hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                  className="block rounded-md px-2.5 py-1.5 type-small hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
                   to={`/settings/${settingsRouteOf(h.page)}#setting-${h.key}`}
                 >
                   <span className="block truncate">{h.label}</span>
@@ -269,29 +284,6 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
       {!shown.length && !hits.length ? (
         <p className="type-small px-2 text-muted">{t("console.settings.noMatch", { filter })}</p>
       ) : null}
-
-      {variant === "index" ? <SettingsUser /> : null}
-    </div>
-  );
-}
-
-/** The signed-in person, under the settings nav (sidebar footer, or the end of the index). */
-function SettingsUser() {
-  const { me } = useConsoleSession();
-  if (!me) return null;
-  return (
-    <div className="flex min-w-0 items-center gap-3 px-1.5">
-      <RoleAvatar
-        name={`${me.user.firstName} ${me.user.lastName}`}
-        role={avatarRoleFor(me.consoleRole ?? "viewer")}
-        seed={me.user.id}
-      />
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold">
-          {me.user.firstName} {me.user.lastName}
-        </span>
-        <span className="type-caption block truncate text-muted">{me.user.email}</span>
-      </span>
     </div>
   );
 }
@@ -332,16 +324,15 @@ export function SettingsLayout() {
         <div className="flex min-h-0 flex-1">
           <aside
             aria-label={t("console.settings.title")}
-            className="sticky top-14 flex max-h-[calc(100dvh-3.5rem)] w-64 shrink-0 flex-col border-e border-separator"
+            className="sticky top-14 flex max-h-[calc(100dvh-3.5rem)] w-72 shrink-0 flex-col overflow-x-hidden border-e border-separator"
           >
-            {/* Only the nav scrolls; the footer (setup card + user) is pinned below it, so a
-                long nav can never run underneath it. */}
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {/* Only the nav scrolls; the footer (the setup card) is pinned below it, so a long
+                nav can never run underneath it. The signed-in person lives in the header. */}
+            <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
               <SettingsNav variant="sidebar" />
             </div>
             <div className="flex shrink-0 flex-col gap-4 border-t border-separator p-3">
               <OnboardingResumeCard always compact />
-              <SettingsUser />
             </div>
           </aside>
           <div className="min-w-0 flex-1">

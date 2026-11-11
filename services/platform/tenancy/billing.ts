@@ -26,6 +26,7 @@ import { verifyStripeSignature } from "@academorix/backend-kit/stripe-signature"
 import { systemAuditMessage } from "../../lib/system-audit";
 import { aiTopUpsView, grantTopUp, topUpAudit, type AiTopUpsWire } from "./ai-top-ups";
 import { recordAudit } from "./audit-publish";
+import { publishAccountNotice } from "./account-notices";
 import { applyCountryGuard } from "./country-guard";
 import {
   billingProvider,
@@ -534,7 +535,10 @@ export async function handleBillingWebhook(
               WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
         event.type === "invoice.payment_failed" ? [now.toISOString(), now.toISOString()] : [],
       );
-      return { outcome: "applied" as const, change: null };
+      // Only the first failure of an unpaid spell tells anyone (retries keep the same clock).
+      const firstFailureAt =
+        event.type === "invoice.payment_failed" && !row.unpaid_since ? now.toISOString() : null;
+      return { outcome: "applied" as const, change: null, firstFailureAt };
     }
     if (obj.object !== "subscription" || !obj.id.startsWith("sub_")) return "ignored" as const;
     if (
@@ -565,6 +569,12 @@ export async function handleBillingWebhook(
     };
   });
   if (typeof res === "string") return { status: 200, outcome: res };
+  if ("firstFailureAt" in res && res.firstFailureAt)
+    await publishAccountNotice(tenantId, {
+      dedupeKey: `payment-failed:${res.firstFailureAt}`,
+      audience: "billing",
+      kind: "payment_failed",
+    });
   const guardProvider = event.type === "customer.subscription.created" ? billingProvider() : null;
   if (guardProvider && obj.customer)
     await applyCountryGuard(guardProvider, {

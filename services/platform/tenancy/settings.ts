@@ -68,6 +68,34 @@ export default defineSettings("tenancy", {
   },
   // Spec 057 §4.7 (V.7). `brandingFor` applies the `academyBranding` plan gate to all of them, so
   // no `planGate` here (the Settings Service's gate ranks plans, not capabilities).
+  // E15: DNS providers (the host in their `_domainconnect` TXT record) that accepted our Domain
+  // Connect template (docs/domain-connect). EMPTY by default: no one-click DNS offer until set.
+  "domains.connect.providers": {
+    type: "json",
+    default: [],
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Array.isArray(v) &&
+      v.every(
+        (h) =>
+          typeof h === "string" &&
+          /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/.test(h),
+      )
+        ? null
+        : "Use a list of lower-case provider hosts, for example domainconnect.api.example.com",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.domains.connect.providers",
+      description: "setting.domains.connect.providers.description",
+    },
+    keywords: ["dns", "domain connect", "provider", "domains"],
+    page: "platform",
+    group: "domains",
+    order: 1,
+    surfaces: ["console"],
+  },
   "branding.email.fromName": {
     type: "string",
     default: "", // "" = the academy name
@@ -218,6 +246,25 @@ export default defineSettings("tenancy", {
     page: "platform",
     group: "billing",
     order: 2,
+    surfaces: ["console"],
+  },
+  // Row E10: the starter policy texts (policies.ts). Off everywhere until Figentra's counsel has
+  // approved the wording; an operator turns it on. Drafting and publishing never depend on it.
+  "policies.starterTemplates": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.policies.starterTemplates",
+      description: "setting.policies.starterTemplates.description",
+    },
+    keywords: ["policies", "terms", "refund", "privacy", "starter", "counsel"],
+    page: "platform",
+    group: "policies",
+    order: 1,
     surfaces: ["console"],
   },
   "branding.fallback": {

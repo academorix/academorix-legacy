@@ -171,6 +171,42 @@ export interface ClientOptions {
  * offline queue can replay writes safely.
  */
 export namespace attendance {
+    export interface AttendanceHistoryResultWire {
+        dryRun: boolean
+        total: number
+        /**
+         * Marks a commit writes (or wrote).
+         */
+        valid: number
+
+        existing: number
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: AttendanceHistoryRowWire[]
+        /**
+         * Registers a commit created or added marks to (public session ids; empty on a dry run).
+         */
+        sessions: string[]
+
+        /**
+         * Marks written (0 on a dry run).
+         */
+        written: number
+    }
+
+    export interface AttendanceHistoryRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        exists: boolean
+    }
+
+    export type AttendanceJsonRowWire = { [key: string]: string | number | null }
+
     export interface AttendanceSheetWire {
         eventId: string
         state: string
@@ -199,6 +235,11 @@ export namespace attendance {
          * The caller's submit confirms (head coach / manager), and they may lock a submitted one.
          */
         canConfirm: boolean
+
+        /**
+         * The caller may correct one mark on a submitted / confirmed register (`attendance.correct`).
+         */
+        canCorrect: boolean
     }
 
     export interface CheckInResultWire {
@@ -244,6 +285,21 @@ export namespace attendance {
         label: string
         scopePath: string
         status: string
+    }
+
+    export interface ImportAttendanceHistoryRequest {
+        idempotencyKey: string
+        /**
+         * CSV text (header row: external_id, athlete, status, note).
+         */
+        csv?: string
+
+        /**
+         * The same fields as JSON rows. Send CSV or rows, not both.
+         */
+        rows?: AttendanceJsonRowWire[]
+
+        dryRun: boolean
     }
 
     export interface MarkInput {
@@ -326,6 +382,7 @@ export namespace attendance {
             this.checkIn = this.checkIn.bind(this)
             this.correctMark = this.correctMark.bind(this)
             this.createGate = this.createGate.bind(this)
+            this.importAttendanceHistory = this.importAttendanceHistory.bind(this)
             this.issueCredential = this.issueCredential.bind(this)
             this.listCredentials = this.listCredentials.bind(this)
             this.listGates = this.listGates.bind(this)
@@ -468,6 +525,24 @@ export namespace attendance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/attendance/gates`, JSON.stringify(body), {headers})
             return await resp.json() as GateWire
+        }
+
+        public async importAttendanceHistory(params: ImportAttendanceHistoryRequest): Promise<AttendanceHistoryResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+                rows:   params.rows,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/attendance/history`, JSON.stringify(body), {headers})
+            return await resp.json() as AttendanceHistoryResultWire
         }
 
         /**
@@ -3014,6 +3089,23 @@ export namespace people {
         }[]
     }
 
+    /**
+     * What a client may send: every key optional; the values are checked against the allow-list.
+     */
+    export interface AthleteAvatarInput {
+        style?: string | null
+        head?: string | null
+        skin?: string | null
+        hair?: string | null
+        expression?: string | null
+        background?: string | null
+        extras?: string[] | null
+    }
+
+    export interface AthleteAvatarResponse {
+        avatar: AvatarWire | null
+    }
+
     export interface AthleteDataExportWire {
         generatedAt: string
         athlete: AthleteWire
@@ -3118,6 +3210,10 @@ export namespace people {
             editConsents: boolean
             editPreferences: boolean
             addDocument: boolean
+            /**
+             * The athlete's guardians and the athlete themself may change their avatar.
+             */
+            editAvatar: boolean
         }
     }
 
@@ -3128,9 +3224,32 @@ export namespace people {
         dateOfBirth: string
         gender: string
         photoUrl: string | null
+        /**
+         * The chosen character avatar; null = the athlete's default. Shown wherever they are.
+         */
+        avatar?: AvatarWire | null
+
+        /**
+         * The day the athlete joined the academy (drives the "new joiner" badge).
+         */
+        joinedOn?: string
+
         status: string
         personId: string | null
         medicalNotes: string | null
+    }
+
+    /**
+     * A character avatar: preset ids only (`AvatarConfigWire` in @academorix/domain).
+     */
+    export interface AvatarWire {
+        style: string | null
+        head: string | null
+        skin: string | null
+        hair: string | null
+        expression: string | null
+        background: string | null
+        extras: string[]
     }
 
     export interface BulkRequest {
@@ -3401,7 +3520,7 @@ export namespace people {
         kind: string
 
         /**
-         * sent | accepted | revoked | expired
+         * held | sent | accepted | revoked | expired
          */
         status: string
 
@@ -3498,6 +3617,14 @@ export namespace people {
          * `athleteId:userId` of each link a commit made (empty on a dry run).
          */
         created: string[]
+
+        /**
+         * Rows not created, each with a reason safe to show (empty on a dry run).
+         */
+        failed: {
+            line: number
+            reason: string
+        }[]
     }
 
     export interface GuardianImportRowWire {
@@ -3575,12 +3702,22 @@ export namespace people {
         idempotencyKey: string
         csv: string
         dryRun: boolean
+        /**
+         * Hold the families' invite emails (J6): links are created pending and no email goes out
+         * until staff run "send invites" (`POST /people/invites/send-held`).
+         */
+        holdInvites?: boolean
     }
 
     export interface ImportRequest {
         idempotencyKey: string
         csv: string
         dryRun: boolean
+        /**
+         * Hold the families' invite emails (J6): the guardians' links are created pending, but no
+         * email goes out until staff run "send invites" (`POST /people/invites/send-held`).
+         */
+        holdInvites?: boolean
     }
 
     export interface ImportResultWire {
@@ -3595,6 +3732,21 @@ export namespace people {
         }
         dryRun: boolean
         created: string[]
+        /**
+         * Rows that were not created, each with a reason safe to show (empty on a dry run).
+         */
+        failed: {
+            line: number
+            reason: string
+        }[]
+
+        /**
+         * Rows whose athlete was created but whose invite or notices did not all go out.
+         */
+        incomplete: {
+            line: number
+            reason: string
+        }[]
     }
 
     export interface ImportRowWire {
@@ -4052,6 +4204,14 @@ export namespace people {
         alert: string | null
     }
 
+    export interface SaveAthleteAvatarRequest {
+        idempotencyKey: string
+        /**
+         * The athlete's choices; null goes back to the avatar picked from their id.
+         */
+        avatar: AthleteAvatarInput | null
+    }
+
     export type SearchHitKind = "athlete" | "guardian" | "team" | "document"
 
     export interface SearchHitWire {
@@ -4076,6 +4236,18 @@ export namespace people {
 
     export interface SearchResponseWire {
         items: SearchHitWire[]
+    }
+
+    export interface SendHeldInvitesResultWire {
+        /**
+         * Held invites sent by this call.
+         */
+        sent: number
+
+        /**
+         * Held invites you may send that are still waiting (a call sends at most 100).
+         */
+        remaining: number
     }
 
     export interface SetConsentsRequest {
@@ -4486,8 +4658,10 @@ export namespace people {
             this.respondOffer = this.respondOffer.bind(this)
             this.revokeFamilyInvite = this.revokeFamilyInvite.bind(this)
             this.runWaitlist = this.runWaitlist.bind(this)
+            this.saveAthleteAvatar = this.saveAthleteAvatar.bind(this)
             this.search = this.search.bind(this)
             this.searchLeads = this.searchLeads.bind(this)
+            this.sendHeldFamilyInvites = this.sendHeldFamilyInvites.bind(this)
             this.sendOffer = this.sendOffer.bind(this)
             this.setAthleteStatus = this.setAthleteStatus.bind(this)
             this.setConsents = this.setConsents.bind(this)
@@ -5176,8 +5350,9 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                csv:    params.csv,
-                dryRun: params.dryRun,
+                csv:         params.csv,
+                dryRun:      params.dryRun,
+                holdInvites: params.holdInvites,
             }
 
             // Now make the actual call to the API
@@ -5193,8 +5368,9 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                csv:    params.csv,
-                dryRun: params.dryRun,
+                csv:         params.csv,
+                dryRun:      params.dryRun,
+                holdInvites: params.holdInvites,
             }
 
             // Now make the actual call to the API
@@ -5745,6 +5921,25 @@ export namespace people {
         }
 
         /**
+         * `PATCH /people/athletes/:id/avatar`
+         */
+        public async saveAthleteAvatar(id: string, params: SaveAthleteAvatarRequest): Promise<AthleteAvatarResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                avatar: params.avatar,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/people/athletes/${encodeURIComponent(id)}/avatar`, JSON.stringify(body), {headers})
+            return await resp.json() as AthleteAvatarResponse
+        }
+
+        /**
          * `GET /people/search?q=` — up to `limit` (1–10, default 5) hits per kind. `athletes.view`.
          */
         public async search(params: SearchRequest): Promise<SearchResponseWire> {
@@ -5779,6 +5974,32 @@ export namespace people {
             return await resp.json() as {
     items: crm.LeadSearchHitWire[]
 }
+        }
+
+        /**
+         * `POST /people/invites/send-held` (backlog J6) — send the invites an import held back. Every
+         * held invite for children the caller manages guardians of goes out with a fresh link and 7 days,
+         * exactly as a resend would (same email, same audit entry), up to 100 per call: repeat while
+         * `remaining` is above zero. `athleteIds` narrows it to some children. A held invite is never
+         * counted against the five-resends-a-day limit: it was never sent.
+         */
+        public async sendHeldFamilyInvites(params: {
+    idempotencyKey: string
+    athleteIds?: string[]
+}): Promise<SendHeldInvitesResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteIds: params.athleteIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/invites/send-held`, JSON.stringify(body), {headers})
+            return await resp.json() as SendHeldInvitesResultWire
         }
 
         /**
@@ -6683,6 +6904,23 @@ export namespace scheduling {
         lng: number
     }
 
+    export type HistoryJsonRowWire = { [key: string]: string | number | null }
+
+    export interface ImportSessionHistoryRequest {
+        idempotencyKey: string
+        /**
+         * CSV text (header row: external_id, team, kind, title, start, duration_minutes, location, status).
+         */
+        csv?: string
+
+        /**
+         * The same fields as JSON rows. Send CSV or rows, not both.
+         */
+        rows?: HistoryJsonRowWire[]
+
+        dryRun: boolean
+    }
+
     export interface JoinRequest {
         athleteId: string
         /**
@@ -7075,6 +7313,42 @@ export namespace scheduling {
         basedOn: number
     }
 
+    export interface SessionHistoryResultWire {
+        dryRun: boolean
+        total: number
+        /**
+         * Rows a commit creates (or created).
+         */
+        valid: number
+
+        /**
+         * Rows already loaded.
+         */
+        existing: number
+
+        invalid: number
+        fileErrors: string[]
+        ignoredColumns: string[]
+        rows: SessionHistoryRowWire[]
+        /**
+         * Public session ids a commit created (empty on a dry run).
+         */
+        created: string[]
+    }
+
+    export interface SessionHistoryRowWire {
+        line: number
+        raw: { [key: string]: string }
+        errors: {
+            field: string
+            message: string
+        }[]
+        /**
+         * Already loaded by an earlier run (skipped).
+         */
+        exists: boolean
+    }
+
     export interface SessionMovePreviewWire {
         eventId: string
         start: string
@@ -7186,6 +7460,7 @@ export namespace scheduling {
             this.event = this.event.bind(this)
             this.events = this.events.bind(this)
             this.freeBusy = this.freeBusy.bind(this)
+            this.importSessionHistory = this.importSessionHistory.bind(this)
             this.joinSessionWaitlist = this.joinSessionWaitlist.bind(this)
             this.leaveSessionWaitlist = this.leaveSessionWaitlist.bind(this)
             this.markPrivateNoShow = this.markPrivateNoShow.bind(this)
@@ -7543,6 +7818,24 @@ export namespace scheduling {
         end: string
     }[]
 }
+        }
+
+        public async importSessionHistory(params: ImportSessionHistoryRequest): Promise<SessionHistoryResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                csv:    params.csv,
+                dryRun: params.dryRun,
+                rows:   params.rows,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/schedule/sessions/history`, JSON.stringify(body), {headers})
+            return await resp.json() as SessionHistoryResultWire
         }
 
         /**
@@ -8795,6 +9088,15 @@ export namespace medical {
         window: AccessWindowWire | null
     }
 
+    export interface MedicalCardPromptWire {
+        athleteId: string
+        athleteName: string
+        /**
+         * `first` = never asked; `reminder` = put off earlier and now due again.
+         */
+        reason: "first" | "reminder"
+    }
+
     export interface MedicalCardViewWire {
         athleteId: string
         athleteName: string
@@ -8895,8 +9197,10 @@ export namespace medical {
             this.baseClient = baseClient
             this.addInjuryEntry = this.addInjuryEntry.bind(this)
             this.medicalCard = this.medicalCard.bind(this)
+            this.medicalCardPrompts = this.medicalCardPrompts.bind(this)
             this.medicalProfile = this.medicalProfile.bind(this)
             this.medicalRoster = this.medicalRoster.bind(this)
+            this.postponeMedicalCardPrompt = this.postponeMedicalCardPrompt.bind(this)
             this.recordClearance = this.recordClearance.bind(this)
             this.recordInjury = this.recordInjury.bind(this)
             this.teamMedicalStatus = this.teamMedicalStatus.bind(this)
@@ -8950,6 +9254,19 @@ export namespace medical {
         }
 
         /**
+         * The caller's children whose card prompt is due. Empty for anyone who is not a guardian.
+         */
+        public async medicalCardPrompts(): Promise<{
+    prompts: MedicalCardPromptWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/medical/card-prompts`)
+            return await resp.json() as {
+    prompts: MedicalCardPromptWire[]
+}
+        }
+
+        /**
          * Every call is audited as `record.viewed`; coaches pass the session for the window.
          */
         public async medicalProfile(athleteId: string, params: {
@@ -8980,6 +9297,26 @@ export namespace medical {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/medical/roster`, undefined, {query})
             return await resp.json() as MedicalRosterWire
+        }
+
+        /**
+         * "Later": the guardian dismisses the prompt for this child; it comes back in a week.
+         */
+        public async postponeMedicalCardPrompt(athleteId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    remindAt: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/medical/card-prompts/${encodeURIComponent(athleteId)}/later`, undefined, {headers})
+            return await resp.json() as {
+    remindAt: string
+}
         }
 
         public async recordClearance(params: {
@@ -16001,6 +16338,10 @@ export namespace messaging {
         kind: string
         copied: boolean
         detail: string
+        /**
+         * The member's character avatar (preset ids); absent / null = their default.
+         */
+        avatar?: lib.MemberAvatar | null
     }
 
     export interface MessageSearchResponse {
@@ -19213,6 +19554,31 @@ export namespace commerce {
         errors: string[]
     }
 
+    export interface StartAthleteMembershipRequest {
+        idempotencyKey: string
+        athleteId: string
+        planId: string
+        /**
+         * The date the membership runs from (YYYY-MM-DD); may be in the past.
+         */
+        startsOn: string
+
+        /**
+         * The paying guardian (`usr_…`); defaults to the athlete's payer.
+         */
+        payerUserId?: string
+
+        /**
+         * Start without the first invoice.
+         */
+        skipFirstInvoice?: boolean
+
+        /**
+         * Why (audit trail), up to 200 characters.
+         */
+        note?: string
+    }
+
     export interface TaxRegime {
         country: string
         name: string
@@ -19611,6 +19977,7 @@ export namespace commerce {
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
             this.setFxRate = this.setFxRate.bind(this)
+            this.startAthleteMembership = this.startAthleteMembership.bind(this)
             this.startConnectOAuth = this.startConnectOAuth.bind(this)
             this.startConnectOnboarding = this.startConnectOnboarding.bind(this)
             this.stripeConnectWebhook = this.stripeConnectWebhook.bind(this)
@@ -21566,6 +21933,27 @@ export namespace commerce {
 
     converted: number
 }
+        }
+
+        public async startAthleteMembership(params: StartAthleteMembershipRequest): Promise<MembershipContractWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:        params.athleteId,
+                note:             params.note,
+                payerUserId:      params.payerUserId,
+                planId:           params.planId,
+                skipFirstInvoice: params.skipFirstInvoice,
+                startsOn:         params.startsOn,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/memberships`, JSON.stringify(body), {headers})
+            return await resp.json() as MembershipContractWire
         }
 
         /**
@@ -24137,6 +24525,10 @@ export namespace audit {
 export namespace config {
     export interface HealthResponse {
         ok: true
+        /**
+         * Commit of the running build; the deploy job compares it to the commit it rolled out.
+         */
+        revision: string
     }
 
     export class ServiceClient {
@@ -24146,6 +24538,7 @@ export namespace config {
             this.baseClient = baseClient
             this.bootstrap = this.bootstrap.bind(this)
             this.health = this.health.bind(this)
+            this.healthDeep = this.healthDeep.bind(this)
             this.myConfig = this.myConfig.bind(this)
         }
 
@@ -24165,6 +24558,17 @@ export namespace config {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/health`)
             return await resp.json() as HealthResponse
+        }
+
+        /**
+         * Public by design, for the status page: a deeper signal than `/health`. Proves the config
+         * database answers and the cron-driven background work ran in the last 15 minutes (the
+         * notifications delivery run, every minute). `jobs: "unknown"` (nothing ever ran) does not fail.
+         * 200 when ok, 503 otherwise. The body is three fields, with no tenant, person, secret, version
+         * or host, and is held in memory for 15 s so a monitor cannot hammer the database.
+         */
+        public async healthDeep(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/health/deep`, body, options)
         }
 
         /**
@@ -24576,6 +24980,28 @@ export namespace iam {
         note?: string | null
     }
 
+    export interface CreateRequest {
+        idempotencyKey: string
+        name: string
+        description?: string | null
+        groups: { [key: string]: string }
+    }
+
+    export interface CustomRoleWire {
+        id: string
+        name: string
+        description: string | null
+        groups: { [key: string]: string }
+        permissions: string[]
+        /**
+         * People holding it now (active grants).
+         */
+        memberCount: number
+
+        createdAt: string
+        updatedAt: string
+    }
+
     export interface GrantWire {
         id: string
         subjectUserId: string
@@ -24626,6 +25052,14 @@ export namespace iam {
          * Public invite ids created by a commit (empty on a dry run).
          */
         created: string[]
+
+        /**
+         * Rows not created, each with a reason safe to show (empty on a dry run).
+         */
+        failed: {
+            line: number
+            reason: string
+        }[]
     }
 
     export interface StaffImportRowWire {
@@ -24661,6 +25095,13 @@ export namespace iam {
         conditions?: string[]
     }
 
+    export interface UpdateRequest {
+        idempotencyKey: string
+        name?: string
+        description?: string | null
+        groups?: { [key: string]: string }
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -24668,14 +25109,18 @@ export namespace iam {
             this.baseClient = baseClient
             this.acceptStaffInvite = this.acceptStaffInvite.bind(this)
             this.check = this.check.bind(this)
+            this.createCustomRole = this.createCustomRole.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createStaffInvite = this.createStaffInvite.bind(this)
+            this.deleteCustomRole = this.deleteCustomRole.bind(this)
             this.getGrant = this.getGrant.bind(this)
             this.importStaffInvites = this.importStaffInvites.bind(this)
+            this.listCustomRoles = this.listCustomRoles.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
             this.staffInvites = this.staffInvites.bind(this)
+            this.updateCustomRole = this.updateCustomRole.bind(this)
             this.updateGrant = this.updateGrant.bind(this)
         }
 
@@ -24724,6 +25169,27 @@ export namespace iam {
         }
 
         /**
+         * `POST /iam/custom-roles` — define a role. `iam.grants.manage` at the academy root.
+         */
+        public async createCustomRole(params: CreateRequest): Promise<CustomRoleWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                description: params.description,
+                groups:      params.groups,
+                name:        params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/custom-roles`, JSON.stringify(body), {headers})
+            return await resp.json() as CustomRoleWire
+        }
+
+        /**
          * Give a role (or one permission) on a scope node. `iam.grants.manage` on that node.
          */
         public async createGrant(params: CreateGrantRequest): Promise<GrantWire> {
@@ -24758,6 +25224,10 @@ export namespace iam {
     name?: string
     role: string
     teamIds?: string[]
+    /**
+     * Branch manager only: the node (inside the inviter's own grants) the role is held on.
+     */
+    scopeId?: string
 }): Promise<StaffInviteWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -24769,12 +25239,26 @@ export namespace iam {
                 email:   params.email,
                 name:    params.name,
                 role:    params.role,
+                scopeId: params.scopeId,
                 teamIds: params.teamIds,
             }
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites`, JSON.stringify(body), {headers})
             return await resp.json() as StaffInviteWire
+        }
+
+        /**
+         * `DELETE /iam/custom-roles/:id` — refused while anyone holds it or an invite carries it.
+         */
+        public async deleteCustomRole(id: string): Promise<{
+    deleted: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/iam/custom-roles/${encodeURIComponent(id)}`)
+            return await resp.json() as {
+    deleted: true
+}
         }
 
         /**
@@ -24801,6 +25285,19 @@ export namespace iam {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/import`, JSON.stringify(body), {headers})
             return await resp.json() as StaffImportResultWire
+        }
+
+        /**
+         * `GET /iam/custom-roles` — the academy's custom roles. `iam.grants.view`.
+         */
+        public async listCustomRoles(): Promise<{
+    items: CustomRoleWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/custom-roles`)
+            return await resp.json() as {
+    items: CustomRoleWire[]
+}
         }
 
         /**
@@ -24873,6 +25370,27 @@ export namespace iam {
     }
     canInvite: boolean
 }
+        }
+
+        /**
+         * `PATCH /iam/custom-roles/:id` — rename or change a role; holders get the change at once.
+         */
+        public async updateCustomRole(id: string, params: UpdateRequest): Promise<CustomRoleWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                description: params.description,
+                groups:      params.groups,
+                name:        params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/iam/custom-roles/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as CustomRoleWire
         }
 
         /**
@@ -25092,6 +25610,11 @@ export namespace identity {
          * The language the request was made in (en | ar) — the email is written in it.
          */
         locale?: string
+
+        /**
+         * The browser's origin (the ops Worker forwards it): only the configured ops origin counts.
+         */
+        origin?: string
     }
 
     export interface ForgotPasswordResponse {
@@ -25144,6 +25667,11 @@ export namespace identity {
              * What the member asked to be called (spec 057 V.35); null until set.
              */
             preferredName: string | null
+
+            /**
+             * The character avatar the member built (preset ids); null = the one picked from their id.
+             */
+            avatar: MemberAvatarWire | null
 
             avatarUrl: string | null
             locale: "en" | "ar" | "ru"
@@ -25199,8 +25727,34 @@ export namespace identity {
         academySuspended: boolean
     }
 
+    /**
+     * What a client may send: every key optional; the values are checked against the allow-list.
+     */
+    export interface MemberAvatarInput {
+        style?: string | null
+        head?: string | null
+        skin?: string | null
+        hair?: string | null
+        expression?: string | null
+        extras?: string[] | null
+    }
+
+    export interface MemberAvatarWire {
+        style: string | null
+        head: string | null
+        skin: string | null
+        hair: string | null
+        expression: string | null
+        background: string | null
+        extras: string[]
+    }
+
     export interface MyAppearanceResponse {
         appearance: UserAppearanceWire | null
+    }
+
+    export interface MyAvatarResponse {
+        avatar: MemberAvatarWire | null
     }
 
     export interface MyProfileResponse {
@@ -25436,6 +25990,14 @@ export namespace identity {
         textSize?: string
     }
 
+    export interface SaveMyAvatarRequest {
+        idempotencyKey: string
+        /**
+         * The member's choices; null goes back to the character picked from their id.
+         */
+        avatar: MemberAvatarInput | null
+    }
+
     export interface SaveMyProfileRequest {
         idempotencyKey: string
         preferredName: string | null
@@ -25573,7 +26135,9 @@ export namespace identity {
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
+            this.rotateApiKey = this.rotateApiKey.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
+            this.saveMyAvatar = this.saveMyAvatar.bind(this)
             this.saveMyProfile = this.saveMyProfile.bind(this)
             this.signupAvailability = this.signupAvailability.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
@@ -25686,8 +26250,19 @@ export namespace identity {
         }
 
         public async forgotPassword(params: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                origin: params.origin,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                email:  params.email,
+                locale: params.locale,
+            }
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/forgot`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/forgot`, JSON.stringify(body), {headers})
             return await resp.json() as ForgotPasswordResponse
         }
 
@@ -25882,6 +26457,36 @@ export namespace identity {
         }
 
         /**
+         * `PUT /identity/api-keys/:keyId/rotate` (E21) — a new secret for the same key: same name,
+         * access, scope, permissions, expiry and creator (so it acts exactly as the old one did); the old
+         * key is revoked in the same transaction, so at no point do two work. The new secret is in this
+         * answer only; a replayed Idempotency-Key never shows it again (`already_exists`). A revoked or
+         * expired key is not rotated: create a new one. Only the key's creator may rotate it
+         * (`permission_denied` otherwise), because the new secret acts as the creator. Audited as `api_key.revoked` (old) plus
+         * `api_key.created` (new), both with reason "rotated".
+         */
+        public async rotateApiKey(keyId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    key: ApiKeyView
+    secret: string
+    revoked: ApiKeyView
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/identity/api-keys/${encodeURIComponent(keyId)}/rotate`, undefined, {headers})
+            return await resp.json() as {
+    key: ApiKeyView
+    secret: string
+    revoked: ApiKeyView
+}
+        }
+
+        /**
          * `PATCH /identity/me/appearance` — partial update; missing fields keep their stored value.
          */
         public async saveMyAppearance(params: SaveAppearanceRequest): Promise<MyAppearanceResponse> {
@@ -25900,6 +26505,25 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/appearance`, JSON.stringify(body), {headers})
             return await resp.json() as MyAppearanceResponse
+        }
+
+        /**
+         * `PATCH /identity/me/avatar`
+         */
+        public async saveMyAvatar(params: SaveMyAvatarRequest): Promise<MyAvatarResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                avatar: params.avatar,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/avatar`, JSON.stringify(body), {headers})
+            return await resp.json() as MyAvatarResponse
         }
 
         /**
@@ -28553,6 +29177,7 @@ export namespace support {
          * Days until it expires (default 14, at most 90).
          */
         ttlDays?: number
+
         /**
          * The language of the founder's email: `en` (default), `ar` or `ru`.
          */
@@ -28643,6 +29268,44 @@ export namespace support {
         reason: string
         special: boolean
         expiresAt: string
+    }
+
+    /**
+     * One month of the growth series (UTC month, `YYYY-MM`). Counts only: no academy, no person.
+     */
+    export interface OperatorGrowthMonthWire {
+        month: string
+        /**
+         * Customer academies created in the month.
+         */
+        signups: number
+
+        /**
+         * Customer academies created up to the end of the month (running total).
+         */
+        academies: number
+
+        /**
+         * Academies now billed whose billing record was opened in the month.
+         */
+        billingStarted: number
+
+        /**
+         * Running total of `billingStarted` (academies now billed, by when billing began).
+         */
+        billedTotal: number
+    }
+
+    export interface OperatorGrowthWire {
+        /**
+         * Oldest first, ending with the current month.
+         */
+        months: OperatorGrowthMonthWire[]
+
+        /**
+         * Customer academies created before the first month shown.
+         */
+        earlierSignups: number
     }
 
     export interface OperatorHealthWire {
@@ -28867,6 +29530,21 @@ export namespace support {
     }
 
     /**
+     * An academy's admin or finance member on the ops console's detail page: masked address only.
+     */
+    export interface OperatorStaffWire {
+        role: "admin" | "finance"
+        userId: string
+        name: string
+        /**
+         * "o•••@gmail.com" — the full address never leaves the server.
+         */
+        emailMasked: string
+
+        emailVerified: boolean
+    }
+
+    /**
      * One academy's plan + Stripe Billing state for the ops console (ADR-0015). No person, no Stripe id.
      */
     export interface OperatorSubscriptionWire {
@@ -28891,6 +29569,11 @@ export namespace support {
          * The billing currency once quoted; null before the first checkout.
          */
         currency?: string | null
+
+        /**
+         * When the billing record was opened (checkout started); null before checkout.
+         */
+        billingStartedAt?: string | null
     }
 
     /**
@@ -28901,6 +29584,11 @@ export namespace support {
         subscription: OperatorSubscriptionWire | null
         payments: OperatorPaymentsWire | null
         owners: OperatorOwnerWire[]
+        /**
+         * Admin and finance members (a person holding both appears twice).
+         */
+        staff: OperatorStaffWire[]
+
         /**
          * Feature flags overridden for this academy.
          */
@@ -28916,6 +29604,15 @@ export namespace support {
         grants: OperatorGrantWire[]
 
         log: OperatorLogEntryWire[]
+        /**
+         * The operator who marked the academy live from the ops console (the newest `academy.went_live`
+         * trail entry); null when the academy is not live, went live from its own Go live, or was
+         * provisioned live.
+         */
+        liveMarkedBy: {
+            operatorName: string
+            at: string
+        } | null
     }
 
     export interface OperatorTenantWire {
@@ -28928,6 +29625,17 @@ export namespace support {
         trialEndsAt: string | null
         country: string | null
         createdAt: string
+        /**
+         * Whether the academy is live (out of setup mode); null when tenancy could not say. A
+         * sandbox and an academy Academorix provisioned are live from the start.
+         */
+        live: boolean | null
+
+        /**
+         * When the academy went live; null in setup, for a sandbox, or when tenancy could not say.
+         */
+        liveAt: string | null
+
         /**
          * Usage counts only — never a name (criterion 5.5). Null = not reported yet.
          */
@@ -29137,6 +29845,15 @@ export namespace support {
 
         capabilities: string[]
         /**
+         * The operator's own name and sign-in email (they see only themselves); null outside the
+         * Operator Console's session (not an operator, or acting for a member).
+         */
+        self: {
+            name: string
+            email: string | null
+        } | null
+
+        /**
          * Present inside an Impersonation Session: drives the Impersonation Banner.
          */
         actingFor: ActingForWire | null
@@ -29284,6 +30001,7 @@ export namespace support {
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
+            this.operatorGrowth = this.operatorGrowth.bind(this)
             this.operatorHealth = this.operatorHealth.bind(this)
             this.operatorJobs = this.operatorJobs.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
@@ -29304,6 +30022,7 @@ export namespace support {
             this.removeOperatorRoster = this.removeOperatorRoster.bind(this)
             this.requestSupportAccess = this.requestSupportAccess.bind(this)
             this.resendOwnerEmail = this.resendOwnerEmail.bind(this)
+            this.resetOperatorFactor = this.resetOperatorFactor.bind(this)
             this.resolveCountryReview = this.resolveCountryReview.bind(this)
             this.revokeAcademyInvite = this.revokeAcademyInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
@@ -29690,6 +30409,16 @@ export namespace support {
 }
         }
 
+        /**
+         * * The dashboard's growth series: customer academies created and academies now billed, per month
+         * * over the last 12 (UTC). Counts only; same gate as the academy list; demo academies excluded.
+         */
+        public async operatorGrowth(): Promise<OperatorGrowthWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/growth`)
+            return await resp.json() as OperatorGrowthWire
+        }
+
         public async operatorHealth(): Promise<OperatorHealthWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/health`)
@@ -30002,6 +30731,41 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/owner-email`, JSON.stringify(body), {headers})
             return await resp.json() as {
     sent: boolean
+}
+        }
+
+        /**
+         * Recovery for an operator who lost their second factor (backlog D9). An operator holding `roster`
+         * clears another roster member's two-step and passkeys, with a reason (10-500 characters). Never
+         * for someone off the roster (`not_found`, so a non-operator's account cannot be probed), never
+         * for oneself (`failed_precondition`: use the account's own security page or ask a colleague).
+         * Identity deletes the factors and ends the target's sessions and tells them by email; the
+         * action is written to the operator trail (target name + reason, never an address or a factor).
+         */
+        public async resetOperatorFactor(userId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    totpRemoved: boolean
+    passkeysRemoved: number
+    sessionsEnded: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/roster/${encodeURIComponent(userId)}/reset-factor`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    totpRemoved: boolean
+    passkeysRemoved: number
+    sessionsEnded: number
 }
         }
 
@@ -30799,6 +31563,23 @@ export namespace tenancy {
         failed: number
     }
 
+    export interface DomainConnectOffer {
+        /**
+         * True when the member can set the records up at their provider with one click.
+         */
+        offered: boolean
+
+        /**
+         * The provider's own name (from its settings), when offered.
+         */
+        providerName: string | null
+
+        /**
+         * Where to send the member to approve the records; null when not offered.
+         */
+        applyUrl: string | null
+    }
+
     export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed"
 
     /**
@@ -30926,6 +31707,40 @@ export namespace tenancy {
         name: string
         isDefault: boolean
         brandColor: string | null
+    }
+
+    export interface PoliciesWire {
+        /**
+         * The platform allows starter texts (counsel approved).
+         */
+        starterAvailable: boolean
+
+        policies: PolicyWire[]
+    }
+
+    export interface PolicyDraftWire {
+        body: string
+        origin: PolicyOrigin
+        updatedAt: string
+        updatedByName: string
+    }
+
+    export type PolicyKind = "terms" | "refund" | "privacy"
+
+    export type PolicyOrigin = "blank" | "starter"
+
+    export interface PolicyVersionWire {
+        version: number
+        body: string
+        origin: PolicyOrigin
+        publishedAt: string
+        publishedByName: string
+    }
+
+    export interface PolicyWire {
+        kind: PolicyKind
+        draft: PolicyDraftWire | null
+        published: PolicyVersionWire | null
     }
 
     export interface ReadinessStep {
@@ -31217,6 +32032,28 @@ export namespace tenancy {
         dryRun: boolean
     }
 
+    export interface SetTeamsSeasonRequest {
+        teamIds: string[]
+        /**
+         * The season to put them in; null takes them out of any season.
+         */
+        seasonId: string | null
+
+        idempotencyKey: string
+    }
+
+    export interface SetTeamsSeasonResult {
+        /**
+         * Teams whose season changed.
+         */
+        updated: string[]
+
+        /**
+         * Teams already in that season (left alone).
+         */
+        unchanged: string[]
+    }
+
     export type SettingsValue = string | number | boolean | string[] | null
 
     /**
@@ -31399,6 +32236,14 @@ export namespace tenancy {
          * Public team ids created by a commit (empty on a dry run).
          */
         created: string[]
+
+        /**
+         * Rows not created, each with a reason safe to show (empty on a dry run).
+         */
+        failed: {
+            line: number
+            reason: string
+        }[]
     }
 
     export interface TeamImportRowWire {
@@ -31546,6 +32391,8 @@ export namespace tenancy {
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
+            this.discardPolicyDraft = this.discardPolicyDraft.bind(this)
+            this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
             this.goLive = this.goLive.bind(this)
@@ -31557,6 +32404,9 @@ export namespace tenancy {
             this.organizationBilling = this.organizationBilling.bind(this)
             this.organizationHome = this.organizationHome.bind(this)
             this.organizationMembersList = this.organizationMembersList.bind(this)
+            this.policies = this.policies.bind(this)
+            this.policyVersions = this.policyVersions.bind(this)
+            this.publishPolicy = this.publishPolicy.bind(this)
             this.removeCustomDomain = this.removeCustomDomain.bind(this)
             this.removeOrganizationMember = this.removeOrganizationMember.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
@@ -31568,6 +32418,7 @@ export namespace tenancy {
             this.sandboxStatus = this.sandboxStatus.bind(this)
             this.saveBillingRegion = this.saveBillingRegion.bind(this)
             this.saveBranchNotes = this.saveBranchNotes.bind(this)
+            this.savePolicyDraft = this.savePolicyDraft.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
             this.saveTenantTheme = this.saveTenantTheme.bind(this)
@@ -31583,7 +32434,9 @@ export namespace tenancy {
             this.setSportEnabled = this.setSportEnabled.bind(this)
             this.setSportTerminology = this.setSportTerminology.bind(this)
             this.setStaffPhoto = this.setStaffPhoto.bind(this)
+            this.setTeamsSeason = this.setTeamsSeason.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
+            this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
             this.subscribeAcademyPlan = this.subscribeAcademyPlan.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
@@ -31888,6 +32741,11 @@ export namespace tenancy {
         public async adminStaff(): Promise<{
     staff: {
         staff: StaffWire
+        /**
+         * The member's character avatar (preset ids); absent / null = their default.
+         */
+        avatar?: lib.MemberAvatar | null
+
         email: string
         phone: string | null
         teams: {
@@ -31905,6 +32763,11 @@ export namespace tenancy {
             return await resp.json() as {
     staff: {
         staff: StaffWire
+        /**
+         * The member's character avatar (preset ids); absent / null = their default.
+         */
+        avatar?: lib.MemberAvatar | null
+
         email: string
         phone: string | null
         teams: {
@@ -32539,6 +33402,29 @@ export namespace tenancy {
         }
 
         /**
+         * `DELETE /policies/:kind/draft` — settings.tenant.edit.
+         */
+        public async discardPolicyDraft(kind: string): Promise<{
+    ok: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/policies/${encodeURIComponent(kind)}/draft`)
+            return await resp.json() as {
+    ok: true
+}
+        }
+
+        /**
+         * `GET /tenancy/domains/:domainId/connect` — can this domain's records be set up at its DNS
+         * provider in one click? Never an error for "no": the manual records are always shown.
+         */
+        public async domainConnectOffer(domainId: string): Promise<DomainConnectOffer> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/domains/${encodeURIComponent(domainId)}/connect`)
+            return await resp.json() as DomainConnectOffer
+        }
+
+        /**
          * `GET /account/entities/:entityId/documents/:fileId` — a signed GET URL for one of a business
          * entity's legal documents (row 12.33). The entity belongs to the account, so every academy of
          * the account lists its documents, but platform/files keeps each file under the academy that
@@ -32723,6 +33609,46 @@ export namespace tenancy {
             return await resp.json() as {
     members: contracts.OrganizationMemberWire[]
 }
+        }
+
+        /**
+         * `GET /policies` — settings.tenant.view.
+         */
+        public async policies(): Promise<PoliciesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/policies`)
+            return await resp.json() as PoliciesWire
+        }
+
+        /**
+         * `GET /policies/:kind/versions` — settings.tenant.view.
+         */
+        public async policyVersions(kind: string): Promise<{
+    versions: PolicyVersionWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/policies/${encodeURIComponent(kind)}/versions`)
+            return await resp.json() as {
+    versions: PolicyVersionWire[]
+}
+        }
+
+        /**
+         * `POST /policies/:kind/publish` — settings.tenant.edit. Publishes the draft as the next version
+         * and clears the draft. An empty draft is refused. A draft that began from a starter is
+         * published as written: the academy decides, and the notice line stays in the text until removed.
+         */
+        public async publishPolicy(kind: string, params: {
+    idempotencyKey: string
+}): Promise<PolicyVersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/policies/${encodeURIComponent(kind)}/publish`, undefined, {headers})
+            return await resp.json() as PolicyVersionWire
         }
 
         /**
@@ -32951,6 +33877,28 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/branches/${encodeURIComponent(branchId)}/notes`, JSON.stringify(body), {headers})
             return await resp.json() as BranchNotesWire
+        }
+
+        /**
+         * `PUT /policies/:kind/draft` — settings.tenant.edit. An empty text is a valid (empty) draft.
+         */
+        public async savePolicyDraft(kind: string, params: {
+    idempotencyKey: string
+    body: string
+}): Promise<PolicyDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body: params.body,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/policies/${encodeURIComponent(kind)}/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as PolicyDraftWire
         }
 
         /**
@@ -33233,6 +34181,23 @@ export namespace tenancy {
 }
         }
 
+        public async setTeamsSeason(params: SetTeamsSeasonRequest): Promise<SetTeamsSeasonResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                seasonId: params.seasonId,
+                teamIds:  params.teamIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/teams/season`, JSON.stringify(body), {headers})
+            return await resp.json() as SetTeamsSeasonResult
+        }
+
         /**
          * `GET /tenancy/staff/:staffId/assignments` — branch history, transfers and the current branch.
          */
@@ -33240,6 +34205,22 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/${encodeURIComponent(staffId)}/assignments`)
             return await resp.json() as StaffAssignmentsWire
+        }
+
+        /**
+         * `POST /policies/:kind/starter` — settings.tenant.edit; only while the platform flag is on.
+         */
+        public async startPolicyFromStarter(kind: string, params: {
+    idempotencyKey: string
+}): Promise<PolicyDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/policies/${encodeURIComponent(kind)}/starter`, undefined, {headers})
+            return await resp.json() as PolicyDraftWire
         }
 
         /**
@@ -35663,6 +36644,18 @@ export namespace front_desk {
         }[]
         openInvoices: number
         amountDue: MoneyWire | null
+    }
+}
+
+export namespace lib {
+    export interface MemberAvatar {
+        style: string | null
+        head: string | null
+        skin: string | null
+        hair: string | null
+        expression: string | null
+        background: string | null
+        extras: string[]
     }
 }
 

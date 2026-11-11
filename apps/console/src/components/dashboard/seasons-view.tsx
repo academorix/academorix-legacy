@@ -45,7 +45,7 @@ function useColumns(): readonly ResourceColumn<SeasonRow>[] {
         card: "field",
         value: (r) => `${r.season.startsOn}–${r.season.endsOn}`,
         cell: (r) => (
-          <span className="type-data text-sm">
+          <span className="type-data type-small">
             {formatDate(r.season.startsOn)} – {formatDate(r.season.endsOn)}
           </span>
         ),

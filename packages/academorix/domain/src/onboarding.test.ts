@@ -23,6 +23,9 @@ import {
   shouldAutoOpen,
   stepWriteKey,
   templateTeams,
+  tourDone,
+  TOUR_NOT_SHOWN,
+  TOUR_SKIPPED,
   type DraftEnvelope,
   type RunAction,
   type RunState,
@@ -39,15 +42,55 @@ function rng(seed: number) {
 }
 
 describe("journey definitions (Property 1)", () => {
-  it("personal: language → appearance → notifications → preferences → security, on both surfaces", () => {
+  it("personal: five steps on both surfaces, the welcome tour last and on the console only", () => {
     expect(journeySteps("personal", "console")).toEqual([
       "language",
       "appearance",
       "notifications",
       "preferences",
       "security",
+      "tour",
     ]);
-    expect(journeySteps("personal", "mobile")).toEqual(journeySteps("personal", "console"));
+    expect(journeySteps("personal", "mobile")).toEqual([
+      "language",
+      "appearance",
+      "notifications",
+      "preferences",
+      "security",
+    ]);
+  });
+
+  it("the welcome tour is done once completed as seen or skipped, never when only the app ran it", () => {
+    const base = newRun("personal");
+    expect(tourDone(null)).toBe(false);
+    expect(tourDone(base)).toBe(false);
+    const seen = reduceRun(base, { kind: "complete", stepId: "tour", answers: { shown: true } });
+    expect(tourDone(seen)).toBe(true);
+    expect(tourDone(reduceRun(base, { kind: "skip", stepId: "tour" }))).toBe(true);
+    const fromApp = reduceRun(base, { kind: "complete", stepId: "tour", answers: TOUR_NOT_SHOWN });
+    expect(tourDone(fromApp)).toBe(false);
+    // skip after TOUR_NOT_SHOWN: a bare skip changes nothing, the skipped answer settles it
+    expect(tourDone(reduceRun(fromApp, { kind: "skip", stepId: "tour" }))).toBe(false);
+    expect(
+      tourDone(reduceRun(fromApp, { kind: "complete", stepId: "tour", answers: TOUR_SKIPPED })),
+    ).toBe(true);
+    // The console can still record it afterwards.
+    expect(
+      tourDone(reduceRun(fromApp, { kind: "complete", stepId: "tour", answers: { shown: true } })),
+    ).toBe(true);
+  });
+
+  it("a run finished before the tour step existed still owes the tour, and accepts it", () => {
+    const old: RunState = {
+      ...newRun("personal"),
+      status: "complete",
+      currentStep: null,
+      completed: ["language", "appearance", "notifications", "preferences", "security"],
+    };
+    expect(tourDone(old)).toBe(false);
+    const after = reduceRun(old, { kind: "complete", stepId: "tour", answers: { shown: true } });
+    expect(after.status).toBe("complete");
+    expect(tourDone(after)).toBe(true);
   });
 
   it("academy: the essentials on the console, none on the app", () => {

@@ -5,6 +5,7 @@ import {
   useRevokeAcademyInvite,
 } from "@academorix/api/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { ArrowRotateRight } from "@gravity-ui/icons";
 import {
   AlertDialog,
   Button,
@@ -16,6 +17,8 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
+import { DetailDrawer } from "@/components/detail-drawer";
+import { matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import {
   canRevoke,
@@ -32,7 +35,18 @@ import {
   type ExpiryDays,
   type InviteFilter,
 } from "@/lib/invites";
-import { ActionError, Choice, Empty, LoadError, Loading, PageHeader, Section } from "@/ui";
+import {
+  ActionError,
+  Choice,
+  Empty,
+  Facts,
+  LoadError,
+  Loading,
+  PageHeader,
+  SearchBox,
+  Section,
+  Toolbar,
+} from "@/ui";
 
 /*
  * Academy invites (invite-only sign-up, roster `support`; the server answers `not_found` to
@@ -46,8 +60,7 @@ export function InvitesScreen() {
   const issue = useIssueAcademyInvite();
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.invites.title")} />
-      <p className="text-xs text-muted">{t("ops.invites.note")}</p>
+      <PageHeader description={t("ops.invites.note")} title={t("ops.invites.title")} />
       {issue.data ? (
         // Leaving this state drops the answer (and the code) from memory: `reset()`, gcTime 0.
         <Issued
@@ -251,7 +264,9 @@ function InviteList() {
   const { t, format } = useI18n();
   const q = useOperatorAcademyInvites();
   const [filter, setFilter] = useState<InviteFilter>("all");
+  const [search, setSearch] = useState("");
   const [revoking, setRevoking] = useState<OperatorAcademyInvite | null>(null);
+  const [viewing, setViewing] = useState<OperatorAcademyInvite | null>(null);
   const who = (i: OperatorAcademyInvite) => i.email ?? t("ops.invites.anyone");
 
   const columns: DataGridColumn<OperatorAcademyInvite>[] = [
@@ -293,39 +308,67 @@ function InviteList() {
       id: "actions",
       header: t("ops.tenants.col.actions"),
       align: "end",
-      cell: (i) =>
-        canRevoke(i) ? (
+      cell: (i) => (
+        <div className="flex justify-end gap-1">
           <Button
-            aria-label={t("ops.invites.revokeOf", { email: who(i) })}
+            aria-label={t("ops.invites.detailsOf", { email: who(i) })}
             size="sm"
-            variant="danger-soft"
-            onPress={() => setRevoking(i)}
+            variant="secondary"
+            onPress={() => setViewing(i)}
           >
-            {t("ops.invites.revoke")}
+            {t("ops.drawer.details")}
           </Button>
-        ) : null,
+          {canRevoke(i) ? (
+            <Button
+              aria-label={t("ops.invites.revokeOf", { email: who(i) })}
+              size="sm"
+              variant="danger-soft"
+              onPress={() => setRevoking(i)}
+            >
+              {t("ops.invites.revoke")}
+            </Button>
+          ) : null}
+        </div>
+      ),
     },
   ];
 
-  const shown = q.data ? visibleInvites(q.data, filter) : [];
+  const shown = (q.data ? visibleInvites(q.data, filter) : []).filter((i) =>
+    matchesText(search, i.email, i.note),
+  );
   return (
     <Section
       actions={
-        <Button size="sm" variant="secondary" onPress={() => void q.refetch()}>
-          {t("ops.health.refresh")}
+        <Button
+          isIconOnly
+          aria-label={t("ops.health.refresh")}
+          isPending={q.isFetching}
+          size="sm"
+          variant="secondary"
+          onPress={() => void q.refetch()}
+        >
+          <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
         </Button>
       }
       title={t("ops.invites.list.title")}
     >
-      <Choice
-        label={t("ops.invites.col.status")}
-        options={INVITE_FILTERS.map((f) => ({
-          id: f,
-          label: f === "all" ? t("ops.invites.filter.all") : t(`ops.invites.status.${f}`),
-        }))}
-        value={filter}
-        onChange={setFilter}
-      />
+      <Toolbar>
+        <SearchBox label={t("ops.invites.search")} value={search} onChange={setSearch} />
+        <Choice
+          label={t("ops.invites.col.status")}
+          options={INVITE_FILTERS.map((f) => ({
+            id: f,
+            label:
+              f === "all"
+                ? t("ops.invites.filter.all")
+                : f === "expiring"
+                  ? t("ops.invites.filter.expiring")
+                  : t(`ops.invites.status.${f}`),
+          }))}
+          value={filter}
+          onChange={setFilter}
+        />
+      </Toolbar>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -343,6 +386,56 @@ function InviteList() {
           variant="secondary"
         />
       )}
+      <DetailDrawer
+        eyebrow={viewing ? t(`ops.invites.status.${viewing.status}`) : undefined}
+        footer={
+          viewing && canRevoke(viewing) ? (
+            <Button
+              size="sm"
+              variant="danger-soft"
+              onPress={() => {
+                setRevoking(viewing);
+                setViewing(null);
+              }}
+            >
+              {t("ops.invites.revoke")}
+            </Button>
+          ) : null
+        }
+        isOpen={!!viewing}
+        title={viewing ? who(viewing) : ""}
+        onClose={() => setViewing(null)}
+      >
+        {viewing ? (
+          <>
+            <Facts
+              single
+              items={[
+                {
+                  label: t("ops.invites.col.status"),
+                  value: t(`ops.invites.status.${viewing.status}`),
+                },
+                { label: t("ops.invites.col.created"), value: format.dateTime(viewing.createdAt) },
+                { label: t("ops.invites.col.expires"), value: format.dateTime(viewing.expiresAt) },
+                {
+                  label: t("ops.invites.col.by"),
+                  value: (
+                    <code className="text-xs" dir="ltr">
+                      {viewing.createdBy}
+                    </code>
+                  ),
+                },
+              ]}
+            />
+            <div className="space-y-1 text-sm">
+              <p className="text-muted">{t("ops.invites.noteLabel")}</p>
+              <p className="whitespace-pre-wrap" dir="auto">
+                {viewing.note || "—"}
+              </p>
+            </div>
+          </>
+        ) : null}
+      </DetailDrawer>
       {revoking ? (
         <RevokeDialog invite={revoking} who={who(revoking)} onClose={() => setRevoking(null)} />
       ) : null}

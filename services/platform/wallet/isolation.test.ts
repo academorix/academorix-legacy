@@ -111,4 +111,17 @@ describe("wallet isolation", () => {
     expect(await withTenant(orm, A, (em) => em.count(WalletPassRow, {}))).toBeGreaterThan(0);
     expect(await withTenant(orm, B, (em) => em.count(WalletPassRow, {}))).toBe(0);
   });
+
+  it("refusals carry a stable code beside the message", async () => {
+    await expect(wallet.resolvePass({ token: tokenA }, { authData: B })).rejects.toMatchObject({
+      code: "not_found",
+      details: { fields: [{ field: "code", message: "wallet_pass_not_found" }] },
+    });
+    await expect(
+      wallet.revokePass({ id: "not-an-id", idempotencyKey: idem() }, { authData: A }),
+    ).rejects.toMatchObject({
+      code: "invalid_argument",
+      details: { fields: [{ field: "code", message: "wallet_pass_id_invalid" }] },
+    });
+  });
 });

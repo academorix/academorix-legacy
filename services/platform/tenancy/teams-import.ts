@@ -8,7 +8,7 @@ import { withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, rowFailureReason } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { checkTeamInput, loadAcademy, saveTeamAs } from "./console";
@@ -46,6 +46,8 @@ export interface TeamImportResultWire {
   rows: TeamImportRowWire[];
   /** Public team ids created by a commit (empty on a dry run). */
   created: string[];
+  /** Rows not created, each with a reason safe to show (empty on a dry run). */
+  failed: { line: number; reason: string }[];
 }
 
 export const importTeams = api(
@@ -68,6 +70,7 @@ export const importTeams = api(
             .filter((s) => s.enabled)
             .map((s) => ({ key: s.sportKey, name: sport(s.sportKey as SportKey).name })),
           existing: x.teams.map((t) => ({ branchScopeId: t.branchScopeId, name: t.name })),
+          seasons: x.seasons.map((s) => ({ id: s.id, name: s.name, status: s.status })),
         });
         const wire = {
           total: report.total,
@@ -81,20 +84,31 @@ export const importTeams = api(
             errors: r.errors.map((e) => ({ field: e.field, message: e.message })),
           })),
         };
-        if (req.dryRun) return { ...wire, dryRun: true, created: [] };
+        if (req.dryRun) return { ...wire, dryRun: true, created: [], failed: [] };
         if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
         if (!report.valid) throw APIError.failedPrecondition("No valid rows to import");
         const created: string[] = [];
+        const failed: { line: number; reason: string }[] = [];
+        // Each row stands alone; a retry of the file is safe (a created team reads as a duplicate).
         for (const r of report.rows) {
           if (!r.row) continue;
-          // People only enrols into a team that is in a season, so a team imported without one
-          // could not take athletes: place it in the academy's current season when that is clear.
-          const input = { ...r.row, seasonId: defaultImportSeasonId(x.seasons), coaches: [] };
-          checkTeamInput(input);
-          const team = await saveTeamAs(a, input, `${req.idempotencyKey}:${r.line}`);
-          created.push(team.id);
+          try {
+            // The file may name a season (J7). People only enrols into a team that is in a season,
+            // so a team imported without one could not take athletes: place it in the academy's
+            // current season when that is clear.
+            const input = {
+              ...r.row,
+              seasonId: r.row.seasonId ?? defaultImportSeasonId(x.seasons),
+              coaches: [],
+            };
+            checkTeamInput(input);
+            const team = await saveTeamAs(a, input, `${req.idempotencyKey}:${r.line}`);
+            created.push(team.id);
+          } catch (e) {
+            failed.push({ line: r.line, reason: rowFailureReason(e, "importTeams row") });
+          }
         }
-        return { ...wire, dryRun: false, created };
+        return { ...wire, dryRun: false, created, failed };
       };
       return req.dryRun
         ? run()

@@ -226,6 +226,71 @@ describe("emailFor", () => {
     expect(out.text).not.toMatch(/athlete|child|first aid|concussion/i);
   });
 
+  it("a safeguarding email says only its kind: no child, no time, no count, no alert text", async () => {
+    const cases: [string, Record<string, unknown>, { title: string; body: string }, string][] = [
+      [
+        "safeguarding.emergency_alert",
+        { broadcastId: "brd_1", requiresAck: true },
+        { title: "Lightning at Pitch 3", body: "Layla's group moves to the hall now." },
+        "An emergency alert needs your attention",
+      ],
+      [
+        "safeguarding.concern_raised",
+        { caseId: "case_1", severity: "high" },
+        { title: "Urgent concern raised", body: "A concern about Layla was raised." },
+        "A safeguarding concern was raised",
+      ],
+      [
+        "safeguarding.pickup_blocked",
+        { athleteId: "ath_1", pickupEventId: "pke_1", at: "2026-11-11T14:05:00.000Z" },
+        {
+          title: "We stopped a pickup for Layla",
+          body: "Layla is safe with the coach. Someone not on your pickup list tried to collect them at 18:05.",
+        },
+        "A pickup was stopped",
+      ],
+      [
+        "safeguarding.late_pickup",
+        { eventId: "evt_1", waiting: 3, endedAt: "2026-11-11T14:00:00.000Z", minutes: 20 },
+        { title: "Still waiting for pickup", body: "3 children still waiting 20 minutes after." },
+        "Pickup is running late after a session",
+      ],
+      [
+        "safeguarding.welfare_check",
+        { athleteId: "ath_1" },
+        { title: "Welfare check for Layla", body: "Layla missed three sessions." },
+        "A welfare check needs your attention",
+      ],
+      [
+        "safeguarding.concern_update",
+        { concernId: "case_1", athleteId: "" },
+        { title: "A case was updated", body: "Layla's case has a new note." },
+        "A safeguarding case was updated",
+      ],
+    ];
+    for (const [key, data, copy, subject] of cases) {
+      expect(NO_EMAIL_OVERRIDE.has(key), key).toBe(true);
+      for (const who of [en, ar]) {
+        const out = await emailFor(note(key, data, copy), academy, who);
+        const all = `${out.subject}\n${out.html}\n${out.text}`;
+        for (const secret of ["Layla", "Pitch 3", "18:05", "ath_1", "case_1", "20 minutes", "high"])
+          expect(all, `${key} ${who.locale}`).not.toContain(secret);
+        expect(all, key).toContain(academy.name);
+        expect(out.html, key).not.toContain("/notifications/preferences");
+        if (who.locale === "en") expect(out.subject).toBe(subject);
+      }
+    }
+  });
+
+  it("the catalogue shows the safeguarding case update as always emailed, by the staff notice", () => {
+    const row = NOTIFICATION_TEMPLATES.find((t) => t.key === "safeguarding.concern_update")!;
+    expect(row.channels).toEqual(["in_app", "push", "email"]);
+    expect(row.emailTemplate).toBe("staff-notice");
+    expect(
+      NOTIFICATION_TEMPLATES.find((t) => t.key === "payments.dispute_opened")!.channels,
+    ).toContain("push");
+  });
+
   it("an academy can't replace the message or incident email with its own wording", () => {
     for (const key of ["messages.message", "messages.mention", "staff.incident_reported_staff"]) {
       expect(NO_EMAIL_OVERRIDE.has(key)).toBe(true);

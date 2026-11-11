@@ -20,6 +20,7 @@
 | -------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
 | `athletes.first_name`, `last_name`, `date_of_birth`, `gender`, `photo_url` | PII (a child)               | staff with `athletes.view` on the scope; the child's guardians, coaches, the athlete |
 | `athletes.medical_notes`                                                   | special category            | staff, the child's guardians, the athlete (never in lists, never coaches)            |
+| `athletes.avatar` (character avatar: preset ids)                          | internal (a preference)     | everyone who may see the athlete; written only by the child's guardians and the athlete (`PATCH /people/athletes/:id/avatar`, allow-listed); audit names the field, never the values |
 | `guardians.*` (name, email, phone)                                         | PII                         | staff; other guardians of the same child (household)                                 |
 | `guardian_links.custody_note`                                              | sensitive                   | staff and coaches                                                                    |
 | `guardian_links.consents`, `consent_log`                                   | PII (decisions)             | staff, the child's guardians, coaches (read-only)                                    |

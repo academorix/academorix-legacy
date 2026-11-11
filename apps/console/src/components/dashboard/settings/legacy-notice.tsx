@@ -1,12 +1,11 @@
 import { useDismissals, useSettingsValues } from "@academorix/api/react";
-import { CircleInfo, Xmark } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
 import { useCan } from "@refinedev/core";
 
 import { useI18n } from "@/lib/i18n";
 
 import { legacyNoticeId, legacySalesValues, type LegacyValue } from "./framework/legacy-values";
 import { useSettingsScope } from "./scope";
+import { Notice } from "@/components/platform";
 
 const PAGES = ["invoicing", "payments", "memberships"] as const;
 
@@ -44,41 +43,24 @@ export function LegacyValuesNotice() {
   if (!values.length || dismissals.isDismissed(id)) return null;
 
   return (
-    <section
-      aria-labelledby="sales-legacy-title"
-      className="rounded-2xl border border-warning/40 bg-warning-soft p-4 text-warning-soft-foreground"
+    <Notice
       data-testid="sales-legacy-notice"
-      role="status"
+      dismissLabel={t("settings.salesBilling.legacy.dismiss")}
+      kind="warning"
+      title={t("settings.salesBilling.legacy.title")}
+      onDismiss={() => void dismissals.dismiss(id)}
     >
-      <div className="flex items-start gap-3">
-        <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <h2 className="type-small font-semibold" id="sales-legacy-title">
-            {t("settings.salesBilling.legacy.title")}
-          </h2>
-          <p className="type-small">
-            {t("settings.salesBilling.legacy.body", { name: scope.name })}
-          </p>
-          <ul className="type-small list-disc space-y-1 ps-5">
-            {values.map((v) => (
-              <li key={`${v.page}.${v.key}`}>
-                {label(t, v)}: <span className="font-semibold">{shown(t, v)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <Button
-          isIconOnly
-          aria-label={t("settings.salesBilling.legacy.dismiss")}
-          className="size-11 shrink-0 sm:size-8"
-          size="sm"
-          variant="ghost"
-          onPress={() => void dismissals.dismiss(id)}
-        >
-          <Xmark aria-hidden className="size-4" />
-        </Button>
+      <div className="space-y-2">
+        <p className="type-small">{t("settings.salesBilling.legacy.body", { name: scope.name })}</p>
+        <ul className="type-small list-disc space-y-1 ps-5">
+          {values.map((v) => (
+            <li key={`${v.page}.${v.key}`}>
+              {label(t, v)}: <span className="font-semibold">{shown(t, v)}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-    </section>
+    </Notice>
   );
 }
 

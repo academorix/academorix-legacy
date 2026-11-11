@@ -79,7 +79,7 @@ function SyncSwitch({
         <Switch.Control>
           <Switch.Thumb />
         </Switch.Control>
-        <Label className="text-sm">{label}</Label>
+        <Label className="type-small">{label}</Label>
       </Switch.Content>
     </Switch>
   );

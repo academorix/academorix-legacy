@@ -30,3 +30,14 @@ export function dimensionPair(dimension: StatusDimension, tone: StatusTone): Tok
 export function toastPair(tone: Exclude<StatusTone, "default">): TokenPair {
   return { fg: `${tone}-soft-foreground`, bg: `${tone}-soft`, min: 4.5 };
 }
+
+/**
+ * The colour pairs `Notice` paints (components/platform/notice.tsx): each kind's soft surface with
+ * its own foreground. `info` is the neutral secondary surface.
+ */
+export function noticePair(kind: "tip" | "info" | "success" | "warning" | "danger"): TokenPair {
+  if (kind === "info")
+    return { fg: "surface-secondary-foreground", bg: "surface-secondary", min: 4.5 };
+  const tone = kind === "tip" ? "accent" : kind;
+  return { fg: `${tone}-soft-foreground`, bg: `${tone}-soft`, min: 4.5 };
+}

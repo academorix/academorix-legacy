@@ -225,6 +225,38 @@ export const dunningStageReached = new Topic<DunningStageV1>("dunning-stage", {
   deliveryGuarantee: "at-least-once",
 });
 
+/**
+ * `tenancy.account-notice` v1 (notification gaps audit, 2026-11-11) — something happened to the
+ * academy's account that its owners or billing managers should hear: the trial ended, the first
+ * subscription payment failed, or an Academorix operator extended the trial / changed the plan /
+ * applied a credit / marked the academy live. Recipients are resolved by the publisher inside the
+ * tenant (`account-notices.ts`). System values only: a plan key, a date, an amount; no free text.
+ */
+export interface AccountNoticeV1 {
+  version: 1;
+  /** One notice per occurrence (`trial-ended:<tenant>`, `operator:<action>:<key>`, …). */
+  dedupeKey: string;
+  tenantId: string;
+  audience: "billing" | "owners";
+  kind:
+    | "trial_ended"
+    | "payment_failed"
+    | "trial_extended"
+    | "plan_changed"
+    | "credit_applied"
+    | "went_live";
+  plan?: string;
+  trialEndsAt?: string;
+  amountMinor?: number;
+  currency?: string;
+  recipientUserIds: string[];
+  occurredAt: string;
+}
+
+export const accountNotice = new Topic<AccountNoticeV1>("account-notice", {
+  deliveryGuarantee: "at-least-once",
+});
+
 // --- demo world (staging ops) ---------------------------------------------------------------------
 //
 // `POST /ops/seed-demo` / `POST /ops/reset-demo` (tenancy/demo-ops.ts) only queue a run: the

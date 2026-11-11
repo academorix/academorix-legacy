@@ -4,6 +4,7 @@ import { useTenant } from "@academorix/tenancy";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "react-router";
 
+import { AudienceNote } from "@/components/platform/audience-note";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useI18n } from "@/lib/i18n";
 
@@ -105,9 +106,21 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
           </div>
         ) : null
       }
+      appliesTo={null}
+      description={t.dynamic(`settingPage.${page}.description`, "") || undefined}
       itemId={page}
       title={title}
     >
+      {/* Appearance and language exist twice: the academy's defaults and your own (backlog E16). */}
+      {page === "appearance" && scope ? (
+        kindOf(scope) === "user" ? (
+          <AudienceNote audience="personal">
+            {t("console.audience.appearance.personal")}
+          </AudienceNote>
+        ) : (
+          <AudienceNote audience="academy">{t("console.audience.appearance.academy")}</AudienceNote>
+        )
+      ) : null}
       {scopes.isError ? (
         <p className="type-small text-danger">{t("settings.fw.loadError")}</p>
       ) : !scopes.data ? (

@@ -27,7 +27,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { activity } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, logInternal, rowFailureReason } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -73,6 +73,7 @@ import {
   type EnrollmentEntity,
   type TeamRef,
 } from "./entities";
+import { athleteAvatarEditor } from "./athlete-avatar";
 import { markSweepDue } from "./crm/shared";
 import { inviteGuardians } from "./invites";
 import { assertAthleteRoom } from "./plan-limits";
@@ -340,6 +341,8 @@ export const athleteProfile = api(
             editConsents: guardian,
             editPreferences: guardian,
             addDocument: guardian || can(a, "documents.manage", athlete.scopePath),
+            // The athlete's guardians and the athlete themself (athlete-avatar.ts).
+            editAvatar: athleteAvatarEditor(v, athlete.id) !== null,
           },
         };
       });
@@ -669,6 +672,8 @@ export async function afterCreate(
     tenantId?: string;
     audit?: boolean;
     referralCode?: string | null;
+    /** Create the guardians' invites as held (an import's "hold invites" switch, J6). */
+    holdInvites?: boolean;
   },
 ): Promise<void> {
   const tenantId = a?.tenantID ?? o.tenantId!;
@@ -680,6 +685,7 @@ export async function afterCreate(
     athlete.id,
     { userId: a?.userID ?? null, name: a?.displayName ?? "" },
     a,
+    { hold: o.holdInvites },
   );
   await publishRegistered({
     tenantId,
@@ -1059,6 +1065,11 @@ interface ImportRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   csv: string;
   dryRun: boolean;
+  /**
+   * Hold the families' invite emails (J6): the guardians' links are created pending, but no
+   * email goes out until staff run "send invites" (`POST /people/invites/send-held`).
+   */
+  holdInvites?: boolean;
 }
 
 const MAX_CSV_BYTES = 2_000_000;
@@ -1085,58 +1096,59 @@ export const importAthletes = api(
               : [],
           );
           const report = await withTenant(orm, a, (em) => importReport(em, req.csv, known));
-          if (req.dryRun) return { report: reportWire(report), dryRun: true, created: [] };
+          if (req.dryRun)
+            return {
+              report: reportWire(report),
+              dryRun: true,
+              created: [],
+              failed: [],
+              incomplete: [],
+            };
           if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
           // All or nothing against the plan: refuse the file before its first row is created.
           await withTenant(orm, a, (em) =>
             assertAthleteRoom(em, a.tenantID, report.rows.filter((r) => r.row).length),
           );
           const created: string[] = [];
+          const failed: { line: number; reason: string }[] = [];
+          const incomplete: { line: number; reason: string }[] = [];
           const scope = await homeScope(a, "athletes.import");
           const by = actorOf(a);
+          // Each row stands alone: one bad row never aborts the rest, and a retry of the file
+          // is safe (rows already created now read as duplicates and are skipped).
           for (const r of report.rows) {
             if (!r.row) continue;
             const row = r.row;
-            const g = row.guardian
-              ? await resolveGuardian(a.tenantID, {
-                  firstName: row.guardian.firstName,
-                  lastName: row.guardian.lastName,
-                  email: row.guardian.email,
-                  phone: row.guardian.phone,
-                })
-              : null;
-            const placed = await withTenant(orm, a, async (em) => {
-              const team = row.teamId ? await teamOr404(em, row.teamId) : null;
-              if (team) requirePermission(a, "athletes.enroll", team.scopePath);
-              return placeChild(
-                em,
+            let placed: Awaited<ReturnType<typeof importRow>> | null = null;
+            try {
+              placed = await importRow(orm, a, row, scope, by);
+            } catch (e) {
+              failed.push({ line: r.line, reason: rowFailureReason(e, "importAthletes row") });
+              continue;
+            }
+            created.push(placed.placed.athlete.id);
+            try {
+              await afterCreate(
                 a,
+                placed.placed.athlete,
+                placed.placed.enrollment,
+                placed.guardian ? [placed.guardian] : [],
                 {
-                  profile: row,
-                  guardians: g
-                    ? [
-                        {
-                          resolved: g,
-                          draft: { relationship: row.guardian!.relationship, isPrimary: true },
-                        },
-                      ]
-                    : [],
-                  documents: [],
-                  team,
-                  enrollment: team ? { jerseyNumber: row.jerseyNumber } : null,
-                  payerUserId: null,
-                  scope: team ? branchScopeOf(team) : scope,
+                  membership: null,
+                  source: "import",
+                  sourceId: null,
+                  audit: false,
+                  holdInvites: req.holdInvites === true,
                 },
-                by,
               );
-            });
-            await afterCreate(a, placed.athlete, placed.enrollment, g ? [g] : [], {
-              membership: null,
-              source: "import",
-              sourceId: null,
-              audit: false,
-            });
-            created.push(placed.athlete.id);
+            } catch (e) {
+              logInternal(e, "importAthletes afterCreate");
+              incomplete.push({
+                line: r.line,
+                reason:
+                  "The athlete was added, but the family invite or a notice did not go out. Resend the invite from the athlete's page.",
+              });
+            }
           }
           await recordAudit(a, a.tenantID, {
             action: "athlete.imported",
@@ -1146,14 +1158,65 @@ export const importAthletes = api(
               id: created[0] ?? "none",
               label: `${created.length} athletes`,
             },
-            changes: [{ field: "created", after: created.length, class: "internal" }],
+            changes: [
+              { field: "created", after: created.length, class: "internal" },
+              ...(req.holdInvites
+                ? [{ field: "invitesHeld", after: true, class: "public" as const }]
+                : []),
+            ],
             idempotencyKey: req.idempotencyKey,
           });
-          return { report: reportWire(report), dryRun: false, created };
+          return { report: reportWire(report), dryRun: false, created, failed, incomplete };
         },
       );
     }),
 );
+
+type ImportedRow = NonNullable<Awaited<ReturnType<typeof importReport>>["rows"][number]["row"]>;
+
+/** One import row: the guardian's account, then the athlete (+ link + enrollment) in one write. */
+async function importRow(
+  orm: Awaited<ReturnType<typeof getOrm>>,
+  a: ReturnType<typeof tenantCaller>,
+  row: ImportedRow,
+  scope: { scopeId: string; path: string },
+  by: Actor,
+) {
+  const guardian = row.guardian
+    ? await resolveGuardian(a.tenantID, {
+        firstName: row.guardian.firstName,
+        lastName: row.guardian.lastName,
+        email: row.guardian.email,
+        phone: row.guardian.phone,
+      })
+    : null;
+  const placed = await withTenant(orm, a, async (em) => {
+    const team = row.teamId ? await teamOr404(em, row.teamId) : null;
+    if (team) requirePermission(a, "athletes.enroll", team.scopePath);
+    return placeChild(
+      em,
+      a,
+      {
+        profile: row,
+        guardians: guardian
+          ? [
+              {
+                resolved: guardian,
+                draft: { relationship: row.guardian!.relationship, isPrimary: true },
+              },
+            ]
+          : [],
+        documents: [],
+        team,
+        enrollment: team ? { jerseyNumber: row.jerseyNumber } : null,
+        payerUserId: null,
+        scope: team ? branchScopeOf(team) : scope,
+      },
+      by,
+    );
+  });
+  return { placed, guardian };
+}
 
 /** The dry-run report: the domain's validation over the academy's teams and athletes, plus age. */
 async function importReport(

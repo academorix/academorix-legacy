@@ -40,6 +40,7 @@ import {
   zonedWallToIso,
 } from "../shared";
 import type { CampaignCheck, CheckLevel } from "./validation";
+import { Notice } from "@/components/platform";
 
 /*
  * The wizard's steps (2.1): Audience (saved or inline filters, live counts — 2.2), Channels
@@ -327,7 +328,7 @@ export function ScheduleStep({
         ) : null}
 
         {problems.length ? (
-          <ul className="space-y-1 text-sm text-danger" role="alert">
+          <ul className="space-y-1 type-small text-danger" role="alert">
             {problems.map((p) => (
               <li key={p}>{p}</li>
             ))}
@@ -364,7 +365,7 @@ export function SendTimes({
     >
       <h3 className="type-label text-muted">{t("marketing.schedule.nextSends")}</h3>
       {times.length ? (
-        <ol className="space-y-1 text-sm">
+        <ol className="space-y-1 type-small">
           {times.map((d) => {
             const moved =
               requested !== null
@@ -415,18 +416,12 @@ export function ConfirmSummary({
         {rows.map((r) => (
           <div key={r.label} className="rounded-md bg-surface-secondary p-3">
             <dt className="type-label text-muted">{r.label}</dt>
-            <dd className="mt-1 text-sm font-medium [overflow-wrap:anywhere]">{r.value}</dd>
+            <dd className="mt-1 type-small font-medium [overflow-wrap:anywhere]">{r.value}</dd>
           </div>
         ))}
       </dl>
       {preview?.approvalRequired ? (
-        <p
-          className="flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 type-small text-warning-soft-foreground"
-          role="note"
-        >
-          <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {t("marketing.confirm.approvalRequired", { threshold })}
-        </p>
+        <Notice kind="warning">{t("marketing.confirm.approvalRequired", { threshold })}</Notice>
       ) : null}
     </div>
   );
@@ -503,7 +498,7 @@ export function ValidationPanel({ checks }: { checks: readonly CampaignCheck[] }
           return (
             <li
               key={`${c.id}-${i}`}
-              className="flex items-start gap-2 rounded-md bg-surface-secondary px-3 py-2 text-sm"
+              className="flex items-start gap-2 rounded-md bg-surface-secondary px-3 py-2 type-small"
               data-level={c.level}
             >
               <I aria-hidden className={`mt-0.5 size-4 shrink-0 ${CHECK_TONE[c.level]}`} />
@@ -564,7 +559,7 @@ export function TestSendPanel({
         </Button>
       </div>
       {result ? (
-        <ul aria-live="polite" className="space-y-1 text-sm">
+        <ul aria-live="polite" className="space-y-1 type-small">
           {result.results.map((r) => {
             const I =
               r.status === "sent" ? CircleCheck : r.status === "failed" ? CircleXmark : CircleInfo;

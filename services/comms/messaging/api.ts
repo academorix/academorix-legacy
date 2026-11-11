@@ -39,10 +39,11 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { files, notifications, safety } from "~encore/clients";
+import { files, identity, notifications, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
+import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { allowedOn } from "../../lib/relations";
@@ -85,6 +86,18 @@ export interface MemberWire {
   kind: string;
   copied: boolean;
   detail: string;
+  /** The member's character avatar (preset ids); absent / null = their default. */
+  avatar?: MemberAvatar | null;
+}
+
+/** Fills in the members' avatars with one identity call for the whole response. */
+async function withAvatars<T extends { members: MemberWire[] }>(threads: T[]): Promise<T[]> {
+  const avatars = await memberAvatarMap(
+    threads.flatMap((t) => t.members.map((m) => m.userId)),
+    (req) => identity.memberAvatars(req),
+  );
+  for (const t of threads) for (const m of t.members) m.avatar = avatars.get(m.userId) ?? null;
+  return threads;
 }
 
 export interface ThreadSummaryWire {
@@ -824,6 +837,7 @@ export const messageInbox = api(
               cur.ids.push(x);
               teams.set(t.teamId, cur);
             }
+        await withAvatars(out);
         return {
           threads: out,
           unread: out.reduce((n, t) => n + t.unread, 0),
@@ -863,7 +877,8 @@ export const messageThread = api(
           me.lastReadAt = new Date();
           await em.flush();
         }
-        return detail(em, v, t, oversight, true);
+        const [thread] = await withAvatars([await detail(em, v, t, oversight, true)]);
+        return thread!;
       });
     }),
 );

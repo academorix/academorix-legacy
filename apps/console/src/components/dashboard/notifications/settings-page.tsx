@@ -1,3 +1,4 @@
+import { AudienceNote } from "@/components/platform/audience-note";
 import { notify } from "@/components/platform/notify";
 import { isApiError, type AdminNotificationSettings, type FallbackChannel } from "@academorix/api";
 import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
@@ -19,7 +20,6 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
 import { ChannelsCard } from "./channels-card";
-import { EmailBrandingCard } from "./email-branding-card";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
@@ -78,11 +78,21 @@ export function NotificationSettingsPage() {
           ·{" "}
           <Link className="text-link" to="/communication/notifications/log">
             {t("console.ops.notifications.deliveryLog")}
+          </Link>{" "}
+          ·{" "}
+          <Link className="text-link" to="/me/notifications">
+            {t("console.ops.notifications.mine")}
           </Link>
         </>
       }
-      title={t("console.ops.notifications.title")}
+      title={t("console.ops.notifications.settings.title")}
     >
+      <AudienceNote
+        audience="academy"
+        link={{ to: "/me/notifications", label: t("console.ops.notifications.mine") }}
+      >
+        {t("console.audience.notifications.academy")}
+      </AudienceNote>
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
@@ -146,12 +156,12 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         title={t("console.ops.notifications.settings.categoryDefaults")}
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full min-w-[560px] type-small">
             <caption className="sr-only">
               {t("console.ops.notifications.settings.tableCaption")}
             </caption>
             <thead>
-              <tr className="border-b border-separator text-start text-xs text-muted">
+              <tr className="border-b border-separator text-start type-caption text-muted">
                 <th className="px-4 py-2 text-start font-medium sm:px-5" scope="col">
                   {t("console.ops.notifications.log.category")}
                 </th>
@@ -214,7 +224,7 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                   })}
                   <td className="px-4 py-2.5">
                     {cat.mandatory ? (
-                      <span className="text-xs text-muted">
+                      <span className="type-caption text-muted">
                         {t("console.ops.notifications.settings.instant")}
                       </span>
                     ) : (
@@ -344,7 +354,23 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
 
       <ChannelsCard readOnly={readOnly} settings={settings} />
 
-      <EmailBrandingCard readOnly={readOnly} />
+      {/* The email preview moved to Branding → Email (backlog E14). */}
+      <SettingsCard
+        action={
+          <Link
+            className="type-small font-medium text-link underline-offset-2 hover:underline"
+            to="/settings/branding/email"
+          >
+            {t("console.ops.notifications.emailBranding.open")}
+          </Link>
+        }
+        helper={t("console.ops.notifications.emailBranding.movedHelper")}
+        title={t("console.ops.notifications.emailBranding.title")}
+      >
+        <p className="type-small text-muted">
+          {t("console.ops.notifications.emailBranding.movedBody")}
+        </p>
+      </SettingsCard>
 
       {readOnly ? null : (
         <ContextualSaveBar

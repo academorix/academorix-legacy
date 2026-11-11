@@ -32,6 +32,7 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "../settings/kit";
 import { ToneChip, formatWhen, useSafetyLabels } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { Notice } from "@/components/platform";
 
 /*
  * Settings → Safeguarding (/settings/safeguarding): supervision ratios (with a live
@@ -82,13 +83,9 @@ function CardActions({
 function ErrorLine({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p
-      className="type-small flex items-start gap-1.5 rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-      role="alert"
-    >
-      <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+    <Notice kind="danger" role="alert">
       {message}
-    </p>
+    </Notice>
   );
 }
 
@@ -306,7 +303,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
             {preview.map(({ session: s, check }) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">
+                  <span className="block type-small font-medium">
                     {s.title} · {s.teamName}
                   </span>
                   <span className="type-small block text-muted">
@@ -561,13 +558,13 @@ function PickupLogCard() {
         id: "when",
         header: t("console.care.safety.settings.when"),
         cell: (e) => (
-          <time className="type-data text-sm whitespace-nowrap">{formatWhen(e.at)}</time>
+          <time className="type-data type-small whitespace-nowrap">{formatWhen(e.at)}</time>
         ),
       },
       {
         id: "verifiedBy",
         header: t("console.care.safety.settings.verifiedBy"),
-        cell: (e) => <span className="text-sm">{e.verifiedByName}</span>,
+        cell: (e) => <span className="type-small">{e.verifiedByName}</span>,
       },
     ],
     [t],

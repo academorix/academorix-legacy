@@ -1,6 +1,7 @@
 import {
   coachSessionIntents,
   formatMoney,
+  invoiceVoidedIntent,
   membershipSuspendedIntent,
   notificationIntent,
   type NotificationChannel,
@@ -192,6 +193,14 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
           : `${m.number} is due ${m.dayOffset === 0 ? "today" : "soon"}`,
       body: `${money(m.amountDue)} due on ${m.dueOn}.`,
       data,
+    });
+  else if (m.kind === "voided" && m.amountDue.amountMinor > 0)
+    // An unpaid invoice was voided: nothing is owed on it any more (one notice per invoice).
+    intent = invoiceVoidedIntent({
+      recipientUserId: m.payerUserId,
+      invoiceId: m.invoiceId,
+      athleteId: m.athleteId,
+      at: m.occurredAt,
     });
   if (intent) await deliverIntent(m.tenantId, intent);
 }
@@ -454,6 +463,41 @@ export async function onAbsences(m: AttendanceSubmittedV1): Promise<void> {
         }),
       );
 }
+
+/**
+ * Late marks on a submitted register (notification gaps audit, "Later"): the athlete's guardians
+ * hear "marked late", in-app and push, no minutes and no session detail. The dedupe key is the
+ * session, the athlete and the guardian, so a re-confirmed register never repeats it.
+ * Handler of `notifications-late-marks`.
+ */
+export async function onLateMarks(m: AttendanceSubmittedV1): Promise<void> {
+  const late = (m.marks ?? []).filter((x) => x.status === "late").map((x) => x.athleteId);
+  if (late.length === 0) return;
+  const guardians = await guardiansOf(m.tenantId, late);
+  for (const [athleteId, users] of guardians)
+    for (const userId of users)
+      await deliverIntent(
+        m.tenantId,
+        notificationIntent("attendance", "marked_late", {
+          recipientUserId: userId,
+          athleteId,
+          createdAt: m.occurredAt,
+          dedupeKey: `late:${m.eventId}:${athleteId}:${userId}`,
+          channels: ["in_app", "push"],
+          title: "Marked late",
+          body: "Your child was marked late today.",
+          data: { eventId: m.eventId, title: "Session" },
+        }),
+      ).catch((e: unknown) =>
+        warn("late notice not delivered", {
+          error: e instanceof Error ? e.constructor.name : "error",
+        }),
+      );
+}
+
+export const _lateMarks = new Subscription(attendanceSubmitted, "notifications-late-marks", {
+  handler: onLateMarks,
+});
 
 export const _absences = new Subscription(attendanceSubmitted, "notifications-absences", {
   handler: onAbsences,

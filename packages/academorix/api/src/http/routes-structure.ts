@@ -421,6 +421,7 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
           name: i.name ?? "",
           role: i.role,
           ...(i.teamIds ? { teamIds: [...i.teamIds] } : {}),
+          ...(i.scopeId ? { scopeId: i.scopeId } : {}),
         }),
       ),
   },

@@ -76,6 +76,8 @@ import type {
   CustomAttributeType,
   CustomAttributeValidation,
   CustomAttributeValue,
+  AvatarConfig,
+  AvatarConfigWire,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -110,6 +112,7 @@ import type { StudioApi } from "./studio";
 import type { FinanceApi } from "./finance";
 import type { ArchiveApi } from "./archive";
 import type { HouseholdsApi } from "./households";
+import type { HistoryImportApi } from "./history-import";
 import type { FamilyInvitesApi } from "./invites";
 import type { SettingsApi } from "./settings";
 import type { SettingsFrameworkApi } from "./settings-fw";
@@ -136,6 +139,7 @@ import type { ConfigApi } from "./config";
 import type { OnboardingApi } from "./onboarding";
 import type { AccessApi } from "./access";
 import type { SecurityApi } from "./security";
+import type { PoliciesApi } from "./policies";
 import type { VerificationApi } from "./verification";
 import type { OcrApi } from "./ocr";
 import type { WalletPassesApi } from "./wallet-passes";
@@ -237,6 +241,8 @@ export interface AthleteDetail {
     editPreferences: boolean;
     /** Guardians and front desk: add a document record (the file arrives with Documents & Media). */
     addDocument: boolean;
+    /** Guardians and the athlete themself: change the athlete's character avatar. */
+    editAvatar?: boolean;
   };
 }
 
@@ -349,6 +355,7 @@ export interface AcademorixClient
     ArchiveApi,
     HouseholdsApi,
     FamilyInvitesApi,
+    HistoryImportApi,
     SafetyApi,
     CommerceApi,
     WearablesClient,
@@ -383,6 +390,7 @@ export interface AcademorixClient
     ConfigApi,
     ThemingApi,
     SecurityApi,
+    PoliciesApi,
     VerificationApi,
     OcrApi,
     WalletPassesApi,
@@ -414,6 +422,14 @@ export interface AcademorixClient
   saveMyProfile(
     input: Idempotent & { preferredName: string | null },
   ): Promise<{ preferredName: string | null }>;
+  /**
+   * The caller's own character avatar (docs/standards/ui.md, "Avatars"): preset ids checked by
+   * `parseAvatarConfig(…, "member")` in `@academorix/domain`; null goes back to the character
+   * picked from their id. The server refuses anything off its allow-list (`invalid_argument`).
+   */
+  saveMyAvatar(
+    input: Idempotent & { avatar: AvatarConfig | null },
+  ): Promise<{ avatar: AvatarConfigWire | null }>;
 
   // tenant
   tenantContext(): Promise<TenantContext>;
@@ -452,6 +468,21 @@ export interface AcademorixClient
   /** Send a submitted register back for correction (head coach / manager); note required. */
   rejectAttendance(
     input: Idempotent & { eventId: Id<"event">; reason: string },
+  ): Promise<AttendanceSheet>;
+  /** Confirm + lock a submitted register (head coach / manager); a second call is a no-op. */
+  lockAttendance(input: Idempotent & { eventId: Id<"event"> }): Promise<AttendanceSheet>;
+  /**
+   * Correct one mark on a submitted or confirmed register. The server decides who may
+   * (`AttendanceSheet.canCorrect`); `reason` is required (3 to 280 characters) and audited.
+   */
+  correctAttendanceMark(
+    input: Idempotent & {
+      eventId: Id<"event">;
+      athleteId: Id<"athlete">;
+      status: AttendanceStatus;
+      minutesLate?: number | null;
+      reason: string;
+    },
   ): Promise<AttendanceSheet>;
   /** One athlete's mark; no version, last write wins. The offline queue's unit. */
   markAttendance(
@@ -671,6 +702,14 @@ export interface AcademorixClient
       >;
     },
   ): Promise<Athlete>;
+  /**
+   * An athlete's character avatar: preset ids checked by `parseAvatarConfig(…, "athlete")`;
+   * null goes back to their default. Only the athlete's guardians and the athlete themself
+   * (`permission_denied` for anyone else who can see them, `not_found` for anyone who cannot).
+   */
+  saveAthleteAvatar(
+    input: Idempotent & { athleteId: Id<"athlete">; avatar: AvatarConfig | null },
+  ): Promise<{ avatar: AvatarConfigWire | null }>;
   /** suspend / reactivate / archive; suspend + archive need a reason. Archive ends active enrollments. */
   setAthleteStatus(
     input: Idempotent & { athleteId: Id<"athlete">; action: AthleteStatusAction; reason?: string },
@@ -684,11 +723,17 @@ export interface AcademorixClient
         | { kind: "enroll"; teamId: Id<"team"> };
     },
   ): Promise<BulkResult>;
-  /** `dryRun: true` → the validation report only; `false` → creates every valid row. */
-  importAthletes(input: Idempotent & { csv: string; dryRun: boolean }): Promise<ImportResult>;
+  /**
+   * `dryRun: true` → the validation report only; `false` → creates every valid row.
+   * `holdInvites` (J6): the guardians' links are created pending but no invite email goes out
+   * until `sendHeldFamilyInvites`.
+   */
+  importAthletes(
+    input: Idempotent & { csv: string; dryRun: boolean; holdInvites?: boolean },
+  ): Promise<ImportResult>;
   /** `POST /people/guardians/import` — guardian CSV (row 12.28); dry run = the report only. */
   importGuardians(
-    input: Idempotent & { csv: string; dryRun: boolean },
+    input: Idempotent & { csv: string; dryRun: boolean; holdInvites?: boolean },
   ): Promise<GuardianImportResult>;
   /** Links a guardian (existing user, or a new account by email) or edits an existing link. */
   upsertGuardianLink(input: Idempotent & GuardianLinkInput): Promise<GuardianView>;
@@ -696,6 +741,14 @@ export interface AcademorixClient
   removeGuardianLink(
     input: Idempotent & { athleteId: Id<"athlete">; userId: Id<"user"> },
   ): Promise<{ removed: true }>;
+  /** Suspend an active guardian link (custody change): the guardian loses access until reactivated. */
+  suspendGuardianLink(
+    input: Idempotent & { athleteId: Id<"athlete">; userId: Id<"user">; reason?: string },
+  ): Promise<{ linkStatus: string }>;
+  /** Bring a suspended guardian link back. */
+  reactivateGuardianLink(
+    input: Idempotent & { athleteId: Id<"athlete">; userId: Id<"user">; reason?: string },
+  ): Promise<{ linkStatus: string }>;
   /** Guardians record their own decision; staff record one on a guardian's behalf (`guardianUserId`). */
   setConsents(
     input: Idempotent & {
@@ -892,6 +945,8 @@ export interface AdminInvoiceRow extends Invoice {
 
 export interface AdminStaffRow {
   staff: Staff;
+  /** The member's character avatar (preset ids); absent / null = their default. */
+  avatar?: AvatarConfigWire | null;
   email: string;
   phone: string | null;
   teams: readonly (TeamRef & { role: CoachRole })[];
@@ -1220,6 +1275,10 @@ export interface ImportResult {
   dryRun: boolean;
   /** Athletes created (empty on a dry run). */
   created: readonly Id<"athlete">[];
+  /** Rows not created, each with a reason safe to show; running the import again retries them. */
+  failed: readonly { line: number; reason: string }[];
+  /** Created, but the family invite or a notice did not all go out. */
+  incomplete: readonly { line: number; reason: string }[];
 }
 
 /** Guardian CSV import (row 12.28): the per-row report; `created` is empty on a dry run. */
@@ -1238,6 +1297,8 @@ export interface GuardianImportResult {
   }[];
   /** `athleteId:userId` of each link made. */
   created: readonly string[];
+  /** Rows not created, each with a reason safe to show. */
+  failed: readonly { line: number; reason: string }[];
 }
 
 export interface GuardianLinkInput {

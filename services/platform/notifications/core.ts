@@ -27,7 +27,9 @@ import {
   type Academy,
   type AcademyContact,
   type EmailLocale,
+  type EventNoticeKind,
   type RenderedEmail,
+  type SafeguardingNoticeKind,
 } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -57,6 +59,8 @@ import {
   type DeliveryE,
   type NotificationE,
 } from "./entities";
+import { announce, memberChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../live/events";
 import { getOrm } from "./orm";
 
 /*
@@ -314,6 +318,14 @@ export async function deliverIntent(
     await em.flush();
     return { notificationId: n.id, duplicate: false, decisions };
   });
+  // Their open console and app refetch the inbox and the badge at once: the recipient's own
+  // connections only, an id and nothing else (live/events.ts, `userId`). Best effort.
+  if (r.notificationId)
+    await announce(
+      recordChanged.publish(
+        memberChange(tenantId, intent.recipientUserId, "notification", r.notificationId, "create"),
+      ),
+    );
   if (r.notificationId) await dispatchDue(tenantId, { notificationId: r.notificationId, now });
   return r;
 }
@@ -655,7 +667,120 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "messages.message",
   "messages.mention",
   "staff.incident_reported_staff",
+  // Safeguarding: the mandatory email says only what kind of notice it is (no child, no detail).
+  "safeguarding.emergency_alert",
+  "safeguarding.concern_raised",
+  "safeguarding.pickup_blocked",
+  "safeguarding.late_pickup",
+  "safeguarding.welfare_check",
+  "safeguarding.concern_update",
+  // System notices: the email is fixed by the kind, never an academy's wording.
+  "account.trial_ended",
+  "account.subscription_payment_failed",
+  "account.operator_action",
+  "account.closure_update",
+  "account.role_changed",
+  "account.organization_member_changed",
+  "payments.dispute_opened",
+  "payments.invoice_voided",
+  "payments.plan_cancelled",
+  "payments.membership_paused",
 ]);
+
+/**
+ * Which `event-notice` email a notification becomes, and the one system value it shows. Pure so it
+ * is tested; the detail is a plan key, a date, an amount or a role key, never typed text.
+ */
+export function eventNoticeOf(
+  key: string,
+  d: Record<string, unknown>,
+  locale: EmailLocale,
+  digits: Digits = "latn",
+): { kind: EventNoticeKind; detail: string | null; path: string; mandatory: boolean } {
+  const role = str(d.role)?.replace(/_/g, " ") ?? null;
+  switch (key) {
+    case "account.trial_ended":
+      return { kind: "trial_ended", detail: null, path: "/settings/billing", mandatory: true };
+    case "account.subscription_payment_failed":
+      return {
+        kind: "subscription_payment_failed",
+        detail: null,
+        path: "/settings/billing",
+        mandatory: true,
+      };
+    case "account.operator_action": {
+      const action = str(d.action);
+      if (action === "trial_extended")
+        return {
+          kind: "trial_extended",
+          detail: str(d.trialEndsAt) ? day(d.trialEndsAt, locale, digits) : null,
+          path: "/settings/billing",
+          mandatory: true,
+        };
+      if (action === "plan_changed")
+        return {
+          kind: "plan_changed",
+          detail: str(d.plan),
+          path: "/settings/billing",
+          mandatory: true,
+        };
+      if (action === "credit_applied")
+        return {
+          kind: "credit_applied",
+          detail: typeof d.amountMinor === "number" ? money(d, digits) : null,
+          path: "/settings/billing",
+          mandatory: true,
+        };
+      return { kind: "went_live", detail: null, path: "/", mandatory: true };
+    }
+    case "account.closure_update":
+      return d.change === "cancelled"
+        ? { kind: "closure_cancelled", detail: null, path: "/settings", mandatory: true }
+        : {
+            kind: "closure_started",
+            detail: str(d.eraseAfter) ? day(d.eraseAfter, locale, digits) : null,
+            path: "/settings",
+            mandatory: true,
+          };
+    case "account.role_changed":
+      return {
+        kind:
+          d.change === "revoked"
+            ? "role_revoked"
+            : d.change === "changed"
+              ? "role_changed"
+              : "role_granted",
+        detail: role,
+        path: "/",
+        mandatory: true,
+      };
+    case "account.organization_member_changed":
+      return d.change === "removed"
+        ? { kind: "organization_removed", detail: null, path: "/", mandatory: true }
+        : { kind: "organization_added", detail: role, path: "/", mandatory: true };
+    case "payments.dispute_opened":
+      return {
+        kind: "dispute_opened",
+        detail: str(d.dueBy) ? day(d.dueBy, locale, digits) : null,
+        path: "/",
+        mandatory: false,
+      };
+    case "payments.invoice_voided":
+      return { kind: "invoice_voided", detail: null, path: "/", mandatory: false };
+    case "payments.plan_cancelled":
+      return { kind: "plan_cancelled", detail: null, path: "/", mandatory: false };
+    default:
+      return {
+        kind: "membership_paused",
+        detail:
+          str(d.from) && str(d.until)
+            ? `${day(d.from, locale, digits)} – ${day(d.until, locale, digits)}`
+            : null,
+        path: "/",
+        mandatory: false,
+      };
+  }
+}
 
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
@@ -825,6 +950,59 @@ export async function emailFor(
           ? notificationLink(`/pay/${String(d.invoiceId)}`)
           : url,
       });
+    case "safeguarding.emergency_alert":
+    case "safeguarding.concern_raised":
+    case "safeguarding.pickup_blocked":
+    case "safeguarding.late_pickup":
+    case "safeguarding.welfare_check":
+    case "safeguarding.concern_update":
+      // Mandatory on email like every safeguarding notice, and kind only: the title and body
+      // (a child's name, a time, a count, the alert's text) stay in the app, where access is
+      // checked and logged. No preferences link: it can't be turned off.
+      return renderEmail("staff-notice", {
+        ...frame,
+        kind: n.kind as SafeguardingNoticeKind,
+        recipientFirstName: first,
+        url,
+        preferencesUrl: null,
+      });
+    case "staff.approval_requested":
+    case "staff.expense_submitted":
+      // Kind only, like the staff push: nothing about who asked or what for.
+      return renderEmail("staff-notice", {
+        ...frame,
+        kind: n.kind as "approval_requested" | "expense_submitted",
+        recipientFirstName: first,
+        url: `${APP_URL}${n.deepLink?.console ?? "/notifications"}`,
+        preferencesUrl,
+      });
+    case "account.trial_ended":
+    case "account.subscription_payment_failed":
+    case "account.operator_action":
+    case "account.closure_update":
+    case "account.role_changed":
+    case "account.organization_member_changed":
+    case "payments.dispute_opened":
+    case "payments.invoice_voided":
+    case "payments.plan_cancelled":
+    case "payments.membership_paused": {
+      // The generic notice: system values only (a plan, a date, an amount, a role key); the
+      // notice's own title and body (which an academy's copy could shape) never ride along.
+      const e = eventNoticeOf(key, d, locale, digits);
+      return renderEmail("event-notice", {
+        ...frame,
+        kind: e.kind,
+        detail: e.detail,
+        recipientFirstName: first,
+        url:
+          e.kind === "invoice_voided" ||
+          e.kind === "plan_cancelled" ||
+          e.kind === "membership_paused"
+            ? url
+            : `${APP_URL}${e.kind === "dispute_opened" ? (n.deepLink?.console ?? "/notifications") : e.path}`,
+        preferencesUrl: e.mandatory ? null : preferencesUrl,
+      });
+    }
     case "marketing.promotion":
       // Spec 048: the academy's own words (already personalised by marketing) with the
       // unsubscribe link every marketing email carries.

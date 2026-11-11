@@ -57,6 +57,11 @@ export interface CreatedApiKey {
   secret: string;
 }
 
+export interface RotatedApiKey extends CreatedApiKey {
+  /** The key that was replaced, now revoked. */
+  revoked: ApiKeyView;
+}
+
 export type CustomDomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
 
 /** What a custom domain serves: the console, or the academy website (ADR-0021 §4). */
@@ -92,6 +97,13 @@ export interface CustomDomainRecord {
   name: string;
   value: string;
   status: "pending" | "verified";
+}
+
+/** One-click DNS setup at the domain's provider (Domain Connect); `offered` false = manual only. */
+export interface DomainConnectOffer {
+  offered: boolean;
+  providerName: string | null;
+  applyUrl: string | null;
 }
 
 export interface CustomDomainList {
@@ -151,6 +163,8 @@ export interface AcademyAdminApi {
   apiKeys(): Promise<ApiKeyList>;
   createApiKey(input: Idempotent & CreateApiKeyInput): Promise<CreatedApiKey>;
   revokeApiKey(input: Idempotent & { keyId: Id<"apiKey"> }): Promise<ApiKeyView>;
+  /** New secret (shown once) for the same name, scope and permissions; the old key is revoked. */
+  rotateApiKey(input: Idempotent & { keyId: Id<"apiKey"> }): Promise<RotatedApiKey>;
   customDomains(): Promise<CustomDomainList>;
   addCustomDomain(
     input: Idempotent & { hostname: string; purpose?: CustomDomainPurpose },
@@ -161,6 +175,8 @@ export interface AcademyAdminApi {
   removeCustomDomain(
     input: Idempotent & { domainId: Id<"customDomain"> },
   ): Promise<{ removed: boolean }>;
+  /** Can this domain's DNS records be set up at its provider in one click? */
+  domainConnectOffer(input: { domainId: Id<"customDomain"> }): Promise<DomainConnectOffer>;
   /** Move the academy to `<slug>.`; owners / admins (`settings.tenant.edit`). */
   changeWorkspaceSlug(input: Idempotent & { slug: string }): Promise<WorkspaceSlugChange>;
   athleteDataExport(input: Idempotent & { athleteId: Id<"athlete"> }): Promise<AthleteDataExport>;

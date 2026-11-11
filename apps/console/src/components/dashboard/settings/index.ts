@@ -25,6 +25,7 @@ export { AiSettingsPage } from "./ai-page";
 export { FrameworkSettingsPage } from "./framework/framework-page";
 export { MemberDefaultsPage } from "./framework/member-defaults-page";
 export { SalesBillingPage } from "./sales-billing-page";
+export { PoliciesPage } from "./policies-page";
 export { BrandingSettingsPage } from "./branding-page";
 export { NumberingDrawerRoute } from "./id-formats-card";
 export { ConnectorDetailPage, ConnectorsPage } from "./connectors/connectors-page";

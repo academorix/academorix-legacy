@@ -151,7 +151,7 @@ function Row({
           onChange={(e) => onRename(c.id, e.target.value)}
         />
       ) : (
-        <span className="min-w-0 flex-1 truncate px-3 text-sm">{c.label}</span>
+        <span className="min-w-0 flex-1 truncate px-3 type-small">{c.label}</span>
       )}
       {onPin ? (
         <Button

@@ -132,7 +132,7 @@ export function ShareMenu({
         <Modal.Container size="sm">
           <Modal.Dialog aria-label={t("console.studio.share.sendConfirm.title")}>
             <Modal.Header>
-              <h3 className="text-lg font-semibold">
+              <h3 className="type-body-lg font-semibold">
                 {t("console.studio.share.sendConfirm.title")}
               </h3>
             </Modal.Header>
@@ -143,7 +143,7 @@ export function ShareMenu({
                 })}
               </p>
               <div className="mt-3 rounded-lg border border-separator bg-surface-secondary p-3">
-                <pre className="whitespace-pre-wrap text-sm text-foreground" dir="auto">
+                <pre className="whitespace-pre-wrap type-small text-foreground" dir="auto">
                   {body}
                 </pre>
               </div>

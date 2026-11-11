@@ -76,12 +76,33 @@ export const useRevokeApiKey = () => {
   });
 };
 
+export const useRotateApiKey = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { keyId: Id<"apiKey">; idempotencyKey?: string }) =>
+      api.rotateApiKey({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: () => qc.invalidateQueries({ queryKey: academyAdminKeys.apiKeys }),
+  });
+};
+
 export const useCustomDomains = (enabled = true) => {
   const api = useApi();
   return useQuery({
     queryKey: academyAdminKeys.domains,
     queryFn: () => api.customDomains(),
     enabled,
+  });
+};
+
+/** One-click DNS setup offer for a pending domain (Domain Connect); manual records stay. */
+export const useDomainConnectOffer = (domainId: Id<"customDomain">, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...academyAdminKeys.domains, "connect", domainId],
+    queryFn: () => api.domainConnectOffer({ domainId }),
+    enabled,
+    staleTime: 60_000,
   });
 };
 

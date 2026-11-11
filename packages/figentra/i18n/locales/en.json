@@ -18360,7 +18360,7 @@
   "ops.enrol.signInAgain": "Sign out and sign in",
   "ops.enrol.haveOne": "Already have a passkey or two-step verification? Sign out and sign in with it.",
   "mobile.safety.cardPrompt.title": "Medical card",
-  "mobile.safety.cardPrompt.body": "Add your child's allergies, conditions, medication and emergency contacts. Only you and the coaches on duty will see them.",
+  "mobile.safety.cardPrompt.body": "Add your child's allergies, conditions, medication and emergency contacts. Your child's guardians and the academy's medical staff can see them; the on-duty coach sees them only during sessions.",
   "mobile.safety.cardPrompt.reminder": "You put this off earlier. Add the details when you can.",
   "mobile.safety.cardPrompt.add": "Add details",
   "mobile.safety.cardPrompt.addA11y": "Add medical details for {name}",

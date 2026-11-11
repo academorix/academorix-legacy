@@ -7,7 +7,7 @@ import { tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
@@ -160,24 +160,37 @@ export function parseTools(
   tools: readonly AiToolDefinition[] | undefined,
 ): EngineTool[] | undefined {
   if (!tools?.length) return undefined;
-  if (tools.length > MAX_TOOLS) throw APIError.invalidArgument(`at most ${MAX_TOOLS} tools`);
+  if (tools.length > MAX_TOOLS)
+    throw coded.invalidArgument("ai_at_most_tools", `at most ${MAX_TOOLS} tools`);
   const seen = new Set<string>();
   return tools.map((t) => {
     if (!TOOL_NAME.test(t.name ?? "") || seen.has(t.name))
-      throw APIError.invalidArgument("tool names are unique lower snake case");
+      throw coded.invalidArgument(
+        "ai_tool_names_are_unique_lower_snake",
+        "tool names are unique lower snake case",
+      );
     seen.add(t.name);
     if (typeof t.description !== "string" || !t.description.trim() || t.description.length > 2_000)
-      throw APIError.invalidArgument("a tool needs a description of at most 2000 characters");
+      throw coded.invalidArgument(
+        "ai_tool_needs_description_of_at_most",
+        "a tool needs a description of at most 2000 characters",
+      );
     if (typeof t.inputSchema !== "string" || t.inputSchema.length > MAX_TOOL_SCHEMA)
-      throw APIError.invalidArgument(`a tool schema is at most ${MAX_TOOL_SCHEMA} characters`);
+      throw coded.invalidArgument(
+        "ai_tool_schema_is_at_most_characters",
+        `a tool schema is at most ${MAX_TOOL_SCHEMA} characters`,
+      );
     let schema: unknown;
     try {
       schema = JSON.parse(t.inputSchema);
     } catch {
-      throw APIError.invalidArgument("a tool schema must be JSON");
+      throw coded.invalidArgument("ai_tool_schema_must_be_json", "a tool schema must be JSON");
     }
     if (!schema || typeof schema !== "object" || Array.isArray(schema))
-      throw APIError.invalidArgument("a tool schema must be a JSON Schema object");
+      throw coded.invalidArgument(
+        "ai_tool_schema_must_be_json_schema",
+        "a tool schema must be a JSON Schema object",
+      );
     return {
       name: t.name,
       description: t.description,
@@ -188,27 +201,35 @@ export function parseTools(
 
 async function prepare(req: GenerateRequest): Promise<Prepared> {
   const a = tenantCaller();
-  if (!CAPABILITY.test(req.capability ?? "")) throw APIError.invalidArgument("unknown capability");
+  if (!CAPABILITY.test(req.capability ?? ""))
+    throw coded.invalidArgument("ai_unknown_capability", "unknown capability");
   const tools = parseTools(req.tools);
   if (typeof req.system !== "string" || req.system.length > MAX_SYSTEM)
-    throw APIError.invalidArgument(`system must be at most ${MAX_SYSTEM} characters`);
+    throw coded.invalidArgument(
+      "ai_system_must_be_at_most_characters",
+      `system must be at most ${MAX_SYSTEM} characters`,
+    );
   if (typeof req.prompt !== "string" || !req.prompt.trim() || req.prompt.length > MAX_PROMPT)
-    throw APIError.invalidArgument(`prompt must be 1–${MAX_PROMPT} characters`);
+    throw coded.invalidArgument(
+      "ai_prompt_must_be_1_characters",
+      `prompt must be 1–${MAX_PROMPT} characters`,
+    );
   const maxOutputTokens = Math.min(Math.max(64, Math.trunc(req.maxOutputTokens ?? 800)), 2000);
 
   const { settings, used } = await withTenant(await getOrm(), a, async (em) => ({
     settings: await em.findOne(AiSettingsRow, {}),
     used: await em.count(AiUsageRow, { createdAt: { $gte: monthStart() }, outcome: "ok" }),
   }));
-  if (!settings?.enabled) throw APIError.failedPrecondition(AI_OFF);
+  if (!settings?.enabled) throw coded.failedPrecondition("ai_off", AI_OFF);
   const provider = settings.provider as AiProvider;
   if (!providerConfigured(provider))
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "ai_provider_is_not_configured_set_secret",
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
   const source = creditSource(await currentPlan(), settings.monthlyCap ?? null, used);
   if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
-    throw APIError.resourceExhausted(AI_CAP_REACHED);
+    throw coded.resourceExhausted("ai_cap_reached", AI_CAP_REACHED);
   await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
   await hit(callCounter, TENANT_RULE, a.tenantID);
 
@@ -348,7 +369,11 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
     for await (const req of s) {
       if (req.t !== "generate") continue;
       try {
-        if (req.tools?.length) throw APIError.invalidArgument("tools are for ai.generate only");
+        if (req.tools?.length)
+          throw coded.invalidArgument(
+            "ai_tools_are_for_ai_generate_only",
+            "tools are for ai.generate only",
+          );
         const x = await guard(() => prepare(req));
         const engine = engineFor(x.provider);
         const out = engine.stream(x);
@@ -457,13 +482,23 @@ export const updateAiSettings = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "settings.tenant.edit", rootOf(a)))
-        throw APIError.permissionDenied("missing permission settings.tenant.edit");
+        throw coded.permissionDenied(
+          "ai_missing_permission_settings_tenant_edit",
+          "missing permission settings.tenant.edit",
+        );
       if (!AI_PROVIDERS.some((p) => p === req.provider))
-        throw APIError.invalidArgument("provider must be bedrock or anthropic");
+        throw coded.invalidArgument(
+          "ai_provider_must_be_bedrock_or_anthropic",
+          "provider must be bedrock or anthropic",
+        );
       const cap = req.monthlyCap;
       if (cap !== null && (!Number.isInteger(cap) || cap < 0 || cap > 1_000_000))
-        throw APIError.invalidArgument("monthlyCap must be a whole number from 0 to 1000000");
-      if (typeof req.enabled !== "boolean") throw APIError.invalidArgument("enabled is required");
+        throw coded.invalidArgument(
+          "ai_monthlycap_must_be_whole_number",
+          "monthlyCap must be a whole number from 0 to 1000000",
+        );
+      if (typeof req.enabled !== "boolean")
+        throw coded.invalidArgument("ai_enabled_is_required", "enabled is required");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateAiSettings", key: req.idempotencyKey },

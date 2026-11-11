@@ -1,6 +1,5 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { generateText, jsonSchema, streamText, tool, type LanguageModel, type ToolSet } from "ai";
-import { APIError } from "encore.dev/api";
 
 import {
   BEDROCK_BASE_URL,
@@ -11,6 +10,7 @@ import {
   type AiProvider,
 } from "./config";
 import { redactPii } from "./redact";
+import { coded } from "../../lib/errors";
 
 /*
  * The text engine: one call shape over the Vercel AI SDK core, whichever provider the academy
@@ -136,7 +136,8 @@ export function engineFor(p: AiProvider): TextEngine {
   if (isTestEnv()) return fakeEngine();
   const apiKey = providerKey(p);
   if (!apiKey)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "ai_provider_is_not_configured_set_secret",
       `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
     );
   const m = model(p, apiKey);

@@ -147,9 +147,21 @@ describe("live publish", () => {
       { authData: W.owner },
     );
     expect(result.ok).toHaveLength(2);
-    expect(mockPublish).toHaveBeenCalledTimes(2);
+    // NL5: the claimant also hears the decision, and their inbox refreshes through a
+    // member-targeted notice of its own (ids only, to them alone). The expense notices are
+    // still exactly one per decided expense.
+    const calls = mockPublish.mock.calls.map((c) => c[0]);
+    const expenseCalls = calls.filter((c) => c.resource === "expense");
+    expect(expenseCalls).toHaveLength(2);
+    for (const c of calls.filter((x) => x.resource !== "expense"))
+      expect(c).toMatchObject({
+        resource: "notification",
+        scopePath: "member",
+        userId: W.finance.userID,
+        op: "create",
+      });
     for (const [i, e] of [e1, e2].entries()) {
-      const call = mockPublish.mock.calls[i]![0];
+      const call = expenseCalls[i]!;
       expect(call).toMatchObject({
         version: 1,
         tenantId: W.tenantId,

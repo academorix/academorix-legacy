@@ -103,7 +103,12 @@ export const workflowRuns = api(
   async (req: WorkflowRunsRequest): Promise<WorkflowRunsWire> =>
     guard(async () => {
       const { scope } = workflowScope(req.system, "workflows.view");
-      return listWorkflowRuns(SERVICE, await workflows(), scope, req.view ?? "stuck");
+      return listWorkflowRuns(
+        SERVICE,
+        await workflows(),
+        scope,
+        req.view === "recent" ? "recent" : "stuck",
+      );
     }),
 );
 

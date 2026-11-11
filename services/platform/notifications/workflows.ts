@@ -97,8 +97,8 @@ const smsThenEmail = createStep<
       return StepResponse.skip();
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (!note || note.category === "marketing") return StepResponse.skip();
-    const reason =
-      input.reason ?? (dl.status === "failed" ? (dl.lastError ?? null) : null) ?? NO_RECEIPT;
+    const failure = dl.status === "failed" ? dl.lastError : null;
+    const reason = input.reason ?? failure ?? NO_RECEIPT;
     // The webhook already logged the provider failure: the chain logs it again tagged with its
     // channel ("whatsapp: …"), so drop the untagged line rather than show it twice.
     const last = dl.attempts.at(-1);

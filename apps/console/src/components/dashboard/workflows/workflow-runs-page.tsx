@@ -52,18 +52,24 @@ const RUN_STATES = [
 const STEP_STATES = ["due", "waiting", "done", "skipped", "failed", "compensated"];
 
 const workflowLabel = (t: Translate, name: string) =>
-  KNOWN_WORKFLOWS.includes(name) ? t(`console.settings.workflows.workflow.${name}`) : name;
+  KNOWN_WORKFLOWS.includes(name)
+    ? t.dynamic(`console.settings.workflows.workflow.${name}`, name)
+    : name;
 
 const serviceLabel = (t: Translate, service: string) =>
   (WORKFLOW_SERVICES as readonly string[]).includes(service)
-    ? t(`console.settings.workflows.service.${service}`)
+    ? t.dynamic(`console.settings.workflows.service.${service}`, service)
     : service;
 
 const stateLabel = (t: Translate, state: string) =>
-  RUN_STATES.includes(state) ? t(`console.settings.workflows.state.${state}`) : state;
+  RUN_STATES.includes(state)
+    ? t.dynamic(`console.settings.workflows.state.${state}`, state)
+    : state;
 
 const stepStateLabel = (t: Translate, state: string) =>
-  STEP_STATES.includes(state) ? t(`console.settings.workflows.stepState.${state}`) : state;
+  STEP_STATES.includes(state)
+    ? t.dynamic(`console.settings.workflows.stepState.${state}`, state)
+    : state;
 
 const stateColor = (state: string): "danger" | "warning" | "success" | "default" =>
   state === "failed"

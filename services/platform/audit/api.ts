@@ -12,14 +12,14 @@ import {
 } from "@academorix/audit";
 import { parseIsoDateTime } from "@academorix/domain";
 import { assertLtreePath, fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { raw } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { actorOf } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, scopeWithinGrants, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { chainStatus, verifyTenantChain } from "./chain";
@@ -67,19 +67,24 @@ export const auditLog = api(
       const a = tenantCaller();
       requirePermission(a, "audit.view", null);
       if (req.action && !isAuditAction(req.action))
-        throw APIError.invalidArgument("unknown action");
+        throw coded.invalidArgument("audit_action_unknown", "unknown action");
       if (req.retention && !Object.hasOwn(RETENTION_CLASSES, req.retention))
-        throw APIError.invalidArgument("unknown retention class");
+        throw coded.invalidArgument("audit_retention_unknown", "unknown retention class");
       let scopePath: string | null = null;
       if (req.scopePath) {
         scopePath = scopeWithinGrants(a, assertLtreePath(req.scopePath));
-        if (!scopePath) throw APIError.invalidArgument("scopePath is outside your access");
+        if (!scopePath)
+          throw coded.invalidArgument(
+            "audit_scope_outside_access",
+            "scopePath is outside your access",
+          );
       }
       if (req.from) parseIsoDateTime(req.from, "from");
       if (req.to) parseIsoDateTime(req.to, "to");
       const limit = Math.max(1, Math.min(100, Math.trunc(req.limit ?? 50)));
       const before = req.cursor ? decodeCursor(req.cursor) : null;
-      if (req.cursor && before === null) throw APIError.invalidArgument("invalid cursor");
+      if (req.cursor && before === null)
+        throw coded.invalidArgument("invalid_cursor", "invalid cursor");
       const grant = revealGrant(a);
       const orm = await getOrm();
       return withScope(orm, a, async (em, scope) => {
@@ -154,12 +159,18 @@ export const recordHistory = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "audit.view", null) && !can(a, "athletes.view", null))
-        throw APIError.permissionDenied("missing permission audit.view");
+        throw coded.permissionDenied("missing_permission", "missing permission audit.view");
       if (!Object.hasOwn(AUDIT_TARGET_LABELS, req.targetType))
-        throw APIError.invalidArgument("targetType must be a known record type such as athlete");
+        throw coded.invalidArgument(
+          "audit_target_type_unknown",
+          "targetType must be a known record type such as athlete",
+        );
       // Ids are uuids, prefixed public ids (ath_…) or a literal such as settings/"commerce".
       if (!/^[A-Za-z0-9_-]{1,64}$/.test(req.targetId))
-        throw APIError.invalidArgument("targetId must be a record id such as ath_01…");
+        throw coded.invalidArgument(
+          "audit_target_id_invalid",
+          "targetId must be a record id such as ath_01…",
+        );
       const grant = revealGrant(a);
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
@@ -205,9 +216,10 @@ export const revealAuditEvent = api(
       requirePermission(a, "audit.view", null);
       const grant = revealGrant(a);
       if (!grant.pii && !grant.special)
-        throw APIError.permissionDenied("missing permission audit.reveal_pii");
+        throw coded.permissionDenied("missing_permission", "missing permission audit.reveal_pii");
       const reason = req.reason?.trim() ?? "";
-      if (reason.length < 3) throw APIError.invalidArgument("a reason is required");
+      if (reason.length < 3)
+        throw coded.invalidArgument("audit_reason_required", "a reason is required");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "reveal", key: req.idempotencyKey },
@@ -215,7 +227,7 @@ export const revealAuditEvent = api(
           const orm = await getOrm();
           const e = await withScope(orm, a, async (em: EntityManager) => {
             const row = await em.findOne(AuditEventRow, { id: req.eventId as never });
-            if (!row) throw APIError.notFound("audit event not found");
+            if (!row) throw coded.notFound("audit_event_not_found", "audit event not found");
             return row.event as AuditEvent;
           });
           await auditRecorded.publish({

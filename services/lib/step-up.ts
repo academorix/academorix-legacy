@@ -1,6 +1,5 @@
-import { APIError } from "encore.dev/api";
-
 import type { AuthData } from "./auth-data";
+import { coded } from "./errors";
 
 /*
  * Fresh second factor (docs/policies/tenant-erasure.md): a destructive owner action needs a
@@ -26,5 +25,5 @@ export function hasFreshSecondFactor(
 
 /** `permission_denied` unless the caller proved a second factor in the last few minutes. */
 export function requireFreshSecondFactor(a: Pick<AuthData, "secondFactorAt" | "actingFor">) {
-  if (!hasFreshSecondFactor(a)) throw APIError.permissionDenied(STEP_UP_REQUIRED);
+  if (!hasFreshSecondFactor(a)) throw coded.permissionDenied("step_up_required", STEP_UP_REQUIRED);
 }

@@ -368,6 +368,8 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
           ...active.map((e) => `${e.team.name} · ${e.team.ageGroup}`),
         ].join(" · ")}
         avatarRole="athlete"
+        avatarSeed={d.athlete.id}
+        avatarSportKey={d.enrollments[0]?.sportKey}
         name={name}
         organization={tenant?.name}
         photoUrl={d.athlete.photoUrl}

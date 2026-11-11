@@ -102,6 +102,10 @@ export interface Person360Props {
   /** Round photo; the branded role avatar when absent (ACA-503). */
   photoUrl?: string | null;
   avatarRole: AvatarRole;
+  /** The person's stable public id: picks the default avatar's tint. Never a name. */
+  avatarSeed?: string | null;
+  /** The person's sport, for the default avatar's art. */
+  avatarSportKey?: string | null;
   /** Wide banner; a brand-tinted gradient when absent. */
   coverUrl?: string | null;
   /** Lifecycle / eligibility / attention chips beside the name. */
@@ -133,6 +137,8 @@ export function Person360({
   name,
   photoUrl,
   avatarRole,
+  avatarSeed,
+  avatarSportKey,
   coverUrl,
   chips,
   menu,
@@ -185,7 +191,13 @@ export function Person360({
                   src={photoUrl}
                 />
               ) : (
-                <RoleAvatar className="-mt-10 size-20" name={name} role={avatarRole} />
+                <RoleAvatar
+                  className="-mt-10 size-20"
+                  name={name}
+                  role={avatarRole}
+                  seed={avatarSeed}
+                  sportKey={avatarSportKey}
+                />
               )}
               <div className="min-w-0 flex-1 pt-2">
                 <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">

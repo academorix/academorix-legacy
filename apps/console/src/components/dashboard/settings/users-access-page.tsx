@@ -320,7 +320,11 @@ function MembersPanel() {
       value: (r) => r.person.name,
       cell: (r) => (
         <span className="flex items-center gap-3">
-          <RoleAvatar name={r.person.name} role={avatarRoleForAny(r.grants.map((g) => g.role))} />
+          <RoleAvatar
+            name={r.person.name}
+            role={avatarRoleForAny(r.grants.map((g) => g.role))}
+            seed={r.person.userId}
+          />
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-medium">{r.person.name}</span>
             {r.person.email ? (

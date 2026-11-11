@@ -352,12 +352,7 @@ export default function SignIn() {
                   }}
                 >
                   <ListGroup.ItemPrefix>
-                    <Avatar
-                      role={avatarRoleForAny(a.personas)}
-                      firstName={first}
-                      lastName={last}
-                      seed={a.email}
-                    />
+                    <Avatar role={avatarRoleForAny(a.personas)} firstName={first} lastName={last} />
                   </ListGroup.ItemPrefix>
                   <ListGroup.ItemContent>
                     <ListGroup.ItemTitle className="font-body-semibold">

@@ -1,15 +1,22 @@
+import { isApiError } from "@academorix/api";
 import { ApiProvider, useSupportSession } from "@academorix/api/react";
-import { CircleInfo, ShieldKeyhole } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Toast, toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider } from "react-router";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router";
 
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-
+import { AppShell } from "./components/app-shell";
+import { AuthFrame } from "./components/auth-frame";
+import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
 import { api, identity } from "./lib/backend";
-import { OPS_LOCALES, OpsI18n, useI18n } from "./lib/i18n";
+import { OpsI18n, useI18n } from "./lib/i18n";
+import { NAV_ITEMS } from "./lib/nav";
+import { SESSION_KEY } from "./lib/session";
+import { AccessScreen } from "./screens/access";
 import { AnnouncementsScreen } from "./screens/announcements";
+import { DashboardScreen } from "./screens/dashboard";
 import { FlagsScreen } from "./screens/flags";
+import { ForgotPasswordScreen } from "./screens/forgot-password";
 import { HealthScreen } from "./screens/health";
 import { InvitesScreen } from "./screens/invites";
 import { JobsScreen } from "./screens/jobs";
@@ -18,6 +25,7 @@ import { OperatorsScreen, TrailScreen } from "./screens/operators";
 import { PaymentsScreen } from "./screens/payments";
 import { PricesScreen } from "./screens/prices";
 import { ReleasesScreen } from "./screens/releases";
+import { ResetPasswordScreen } from "./screens/reset-password";
 import { SignIn } from "./screens/sign-in";
 import { SubscriptionsScreen } from "./screens/subscriptions";
 import { SupportScreen } from "./screens/support";
@@ -25,51 +33,55 @@ import { TenantDetailScreen } from "./screens/tenant-detail";
 import { TenantsScreen } from "./screens/tenants";
 import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
-import { Loading } from "./ui";
+import { LoadError, Loading } from "./ui";
 
 /*
- * The ops console shell (ADR-0015): signed in → operator gate (the server's Operator Flag + second
- * factor, `GET /support/session`) → the modules. Only shipped modules appear in the nav.
+ * The ops console (ADR-0015): signed in → operator gate (the server's Operator Flag + second
+ * factor, `GET /support/session`) → the shell (sidebar, top bar) around the modules. The sections
+ * and which items an operator sees live in `lib/nav.ts`; this file only maps each item to its
+ * screen. Signed out, any address shows the sign-in in place, so a deep link survives it.
  */
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
-/** `cap`: the roster capability a module needs — presentation only, the server refuses anyway. */
-const MODULES: readonly {
-  to: string;
-  key: AcademorixMessageKey;
-  element: React.ReactNode;
-  cap?: string;
-}[] = [
-  { to: "/tenants", key: "ops.nav.tenants", element: <TenantsScreen /> },
-  { to: "/subscriptions", key: "ops.nav.subscriptions", element: <SubscriptionsScreen /> },
-  { to: "/prices", key: "ops.nav.prices", element: <PricesScreen /> },
-  { to: "/payments", key: "ops.nav.payments", element: <PaymentsScreen /> },
-  { to: "/leads", key: "ops.nav.leads", element: <LeadsScreen /> },
-  { to: "/invites", key: "ops.nav.invites", element: <InvitesScreen />, cap: "support" },
-  { to: "/flags", key: "ops.nav.flags", element: <FlagsScreen /> },
-  { to: "/releases", key: "ops.nav.releases", element: <ReleasesScreen /> },
-  { to: "/announcements", key: "ops.nav.announcements", element: <AnnouncementsScreen /> },
-  { to: "/tickets", key: "ops.nav.tickets", element: <TicketsScreen />, cap: "support" },
-  { to: "/support", key: "ops.nav.support", element: <SupportScreen /> },
-  { to: "/health", key: "ops.nav.health", element: <HealthScreen /> },
-  { to: "/jobs", key: "ops.nav.jobs", element: <JobsScreen /> },
-  { to: "/verification", key: "ops.nav.verification", element: <VerificationScreen /> },
-  { to: "/operators", key: "ops.nav.operators", element: <OperatorsScreen />, cap: "roster" },
-  { to: "/trail", key: "ops.nav.trail", element: <TrailScreen />, cap: "roster" },
-];
+/** Each navigation item's screen (the item itself — path, label, capability — is in `lib/nav.ts`). */
+const SCREENS: Record<string, ReactNode> = {
+  dashboard: <DashboardScreen />,
+  tenants: <TenantsScreen />,
+  leads: <LeadsScreen />,
+  invites: <InvitesScreen />,
+  subscriptions: <SubscriptionsScreen />,
+  prices: <PricesScreen />,
+  payments: <PaymentsScreen />,
+  flags: <FlagsScreen />,
+  releases: <ReleasesScreen />,
+  announcements: <AnnouncementsScreen />,
+  health: <HealthScreen />,
+  jobs: <JobsScreen />,
+  tickets: <TicketsScreen />,
+  support: <SupportScreen />,
+  verification: <VerificationScreen />,
+  operators: <OperatorsScreen />,
+  trail: <TrailScreen />,
+};
 
 const router = createBrowserRouter([
+  // Public: the password-reset journey (no session needed).
+  { path: "/forgot-password", element: <ForgotPasswordScreen /> },
+  { path: "/reset-password", element: <ResetPasswordScreen /> },
   {
     element: <Shell />,
     children: [
-      { index: true, element: <Navigate replace to="/tenants" /> },
-      ...MODULES.map((m) => ({ path: m.to, element: m.element })),
+      { index: true, element: SCREENS["dashboard"] },
+      ...NAV_ITEMS.filter((i) => i.to !== "/").map((i) => ({
+        path: i.to,
+        element: SCREENS[i.id],
+      })),
       { path: "/tenants/:id", element: <TenantDetailScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
-      { path: "*", element: <Navigate replace to="/tenants" /> },
+      { path: "*", element: <Navigate replace to="/" /> },
     ],
   },
 ]);
@@ -80,114 +92,87 @@ export function App() {
       <ApiProvider client={api}>
         <OpsI18n>
           <RouterProvider router={router} />
+          <Toast.Provider placement="bottom end" />
         </OpsI18n>
       </ApiProvider>
     </QueryClientProvider>
   );
 }
 
-const SESSION_KEY = ["ops", "identity"] as const;
-
 function Shell() {
   const qc = useQueryClient();
-  const session = useQuery({ queryKey: SESSION_KEY, queryFn: () => identity.session() });
-  if (session.isPending) return <Loading />;
-  if (!session.data) return <SignIn onSignedIn={() => void qc.invalidateQueries()} />;
-  return <OperatorGate />;
-}
-
-function OperatorGate() {
   const { t } = useI18n();
-  const support = useSupportSession();
-  if (support.isPending) return <Loading />;
-  const operator = support.data?.operator === true && !support.data.actingFor;
-  const factor = operator && support.data?.operatorFactor === true;
-  return (
-    <Frame>
-      {!operator ? (
-        <Notice
-          icon={<CircleInfo aria-hidden className="size-5 text-muted" />}
-          title={t("ops.gate.notOperator")}
-        />
-      ) : !factor ? (
-        <Notice
-          body={t("ops.gate.factorBody")}
-          icon={<ShieldKeyhole aria-hidden className="size-5 text-warning" />}
-          title={t("ops.gate.factorRequired")}
-        />
-      ) : (
-        <Outlet />
-      )}
-    </Frame>
-  );
-}
+  const session = useQuery({ queryKey: SESSION_KEY, queryFn: () => identity.session() });
+  const signedIn = Boolean(session.data);
+  // How the last session in this tab ended: expired (gone on its own) or signed out by the person.
+  const wasSignedIn = useRef(false);
+  const signedOutByUser = useRef(false);
+  const [end, setEnd] = useState<SessionEnd>(null);
 
-function Frame({ children }: { children: React.ReactNode }) {
-  const { t, locale, setLocale } = useI18n();
-  const qc = useQueryClient();
-  const caps = useSupportSession().data?.capabilities ?? [];
-  const modules = MODULES.filter((m) => !m.cap || caps.includes(m.cap));
+  useEffect(() => {
+    if (signedIn) {
+      wasSignedIn.current = true;
+      setEnd(null);
+    } else if (!session.isPending && wasSignedIn.current) {
+      setEnd(
+        sessionEnd({
+          wasSignedIn: true,
+          signedOutByUser: signedOutByUser.current,
+        }),
+      );
+      wasSignedIn.current = false;
+      signedOutByUser.current = false;
+    }
+  }, [signedIn, session.isPending]);
+
   async function signOut() {
-    await identity.signOut().catch(() => undefined);
+    try {
+      await identity.signOut();
+    } catch (e) {
+      // Still signed in on the server: say so instead of pretending, and stay where we are.
+      toast.danger(t("ops.signOut.failed"), {
+        description: e instanceof Error ? e.message : undefined,
+      });
+      return;
+    }
+    signedOutByUser.current = true;
     qc.clear();
     void qc.invalidateQueries({ queryKey: SESSION_KEY });
   }
-  return (
-    <div className="min-h-screen">
-      <header className="border-b border-separator">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3">
-          <span className="font-heading text-lg font-extrabold uppercase">
-            {t("ops.app.title")}
-          </span>
-          <nav aria-label={t("ops.nav.label")} className="flex flex-wrap gap-1">
-            {modules.map((m) => (
-              <NavLink
-                key={m.to}
-                className={({ isActive }) =>
-                  `rounded px-3 py-1.5 text-sm ${isActive ? "bg-accent-soft font-semibold" : "text-muted hover:text-foreground"}`
-                }
-                to={m.to}
-              >
-                {t(m.key)}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="ms-auto flex items-center gap-1">
-            <div aria-label={t("ops.language")} className="flex gap-1" role="group">
-              {OPS_LOCALES.map((l) => (
-                <Button
-                  key={l}
-                  aria-pressed={locale === l}
-                  size="sm"
-                  variant={locale === l ? "secondary" : "ghost"}
-                  onPress={() => setLocale(l)}
-                >
-                  {t(`ops.language.${l}`)}
-                </Button>
-              ))}
-            </div>
-            <Button size="sm" variant="tertiary" onPress={() => void signOut()}>
-              {t("ops.signOut")}
-            </Button>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
-    </div>
-  );
+
+  if (session.isPending) return <Loading />;
+  if (session.isError)
+    return (
+      <AuthFrame>
+        <LoadError onRetry={() => void session.refetch()} />
+      </AuthFrame>
+    );
+  if (!session.data) return <SignIn end={end} onSignedIn={() => void qc.invalidateQueries()} />;
+  return <OperatorGate onSignOut={() => void signOut()} />;
 }
 
-function Notice({ icon, title, body }: { icon: React.ReactNode; title: string; body?: string }) {
+function OperatorGate({ onSignOut }: { onSignOut: () => void }) {
+  const qc = useQueryClient();
+  const support = useSupportSession();
+
+  // The session ended under us (it expired or was revoked): back to sign-in with a notice.
+  const unauthenticated = support.isError && isApiError(support.error, "unauthenticated");
+  useEffect(() => {
+    if (unauthenticated) void qc.invalidateQueries({ queryKey: SESSION_KEY });
+  }, [unauthenticated, qc]);
+
+  if (support.isPending || unauthenticated) return <Loading />;
+  if (support.isError)
+    return (
+      <AuthFrame>
+        <LoadError onRetry={() => void support.refetch()} />
+      </AuthFrame>
+    );
+  const access = accessOf(support.data);
+  if (access !== "ready") return <AccessScreen access={access} onSignOut={onSignOut} />;
   return (
-    <div
-      className="mx-auto flex max-w-2xl items-start gap-3 rounded-lg border border-separator px-4 py-4"
-      role="status"
-    >
-      {icon}
-      <div className="space-y-1">
-        <p className="text-sm font-semibold">{title}</p>
-        {body ? <p className="text-sm text-muted">{body}</p> : null}
-      </div>
-    </div>
+    <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
+      <Outlet />
+    </AppShell>
   );
 }

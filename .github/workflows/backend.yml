@@ -10,9 +10,6 @@
 #                                            already passed; docs/runbooks/incident.md §3)
 #
 # Production: workflow_dispatch with env=prod only, in the GitHub Environment `production` (main only).
-# AWS environments (docs/runbooks/aws-migration.md): `staging-aws` / `prod-aws` by manual run only;
-# prod-aws goes through the `production` approval like prod. Until the owner creates an environment
-# in Encore, a rollout to it fails at "Encore did not create a rollout" and nothing changes.
 # `encore test` runs on a GitHub-hosted runner (ubuntu-latest, or vars.CI_RUNNER); the rollout job is API calls only.
 #
 # Secrets by NAME only — ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET: an Encore OAuth client
@@ -45,7 +42,7 @@ on:
       env:
         description: Encore environment to roll out to (prod needs the production environment's approval)
         type: choice
-        options: [staging, prod, staging-aws, prod-aws]
+        options: [staging, prod]
         default: staging
       sha:
         description: Roll out this full commit SHA from main instead of the branch HEAD (rollback; tests are skipped)
@@ -66,17 +63,24 @@ env:
   ENCORE_ENV: ${{ inputs.env || 'staging' }}
 
 jobs:
+  # Pull requests (and a manual run that asks for it) run the suite. A push to main does not run it
+  # again: the pull request that was merged already passed it, and repeating it added about 30
+  # minutes to every staging deploy. Trade-off: two pull requests that pass apart can still break
+  # together; the next pull request's run, or a manual run on main, shows that.
   test:
-    if: github.event_name != 'workflow_dispatch' || (!inputs.skip-tests && inputs.sha == '')
-    name: encore test (${{ matrix.shard }})
-    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 90
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.skip-tests && inputs.sha == '')
+    name: encore test (${{ matrix.shard }}/12)
+    runs-on: ${{ vars.CI_TEST_RUNNER || vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
-      # The whole suite takes over 90 minutes on one standard hosted runner, so it runs in parts.
-      # Two parts are computed ("the rest of"), so a new service or domain is never left untested.
+      # Vitest runs the files one at a time (they share each service's test database), about 90
+      # minutes in all. `--shard` splits the files evenly over twelve jobs, so a new service or
+      # test file is spread automatically and no job runs much longer than the others.
       matrix:
-        shard: [tenancy-identity, platform-rest, academy, money-comms-insights, rest]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v4
       # No licence tokens here: the backend needs neither Pro package, and without a token the
@@ -99,6 +103,8 @@ jobs:
         env:
           # pnpm asks before it rebuilds node_modules, and fails without a terminal in CI.
           npm_config_confirm_modules_purge: "false"
+          # Read by services/scripts/test.mjs, which hands it to Vitest as --shard.
+          VITEST_SHARD: ${{ matrix.shard }}/12
         # Unlink the app for the run: a linked app makes `encore test` fetch its secrets from
         # Encore Cloud (CI is not logged in). Tests need zero secrets.
         # The seed-coverage suite runs on its own afterwards: it wipes every app table
@@ -106,25 +112,29 @@ jobs:
         # in the same test databases (dev-seed, care flows) when it shares the run.
         run: |
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
-          dirs() { for d in "$1"*/; do d="${d%/}"; case " $2 " in *" ${d##*/} "*) ;; *) if [ -n "$(find "$d" -name '*.test.ts' -not -path '*/node_modules/*' -print -quit)" ]; then printf '%s/ ' "$d"; fi;; esac; done; }
-          case "${{ matrix.shard }}" in
-            tenancy-identity) paths="platform/tenancy/ platform/identity/" ;;
-            platform-rest) paths="$(dirs platform/ 'tenancy identity')" ;;
-            academy) paths="academy/" ;;
-            money-comms-insights) paths="money/ comms/ insights/" ;;
-            rest) paths="$(dirs '' 'platform academy money comms insights node_modules')" ;;
-          esac
-          echo "paths: $paths"
-          # shellcheck disable=SC2086
-          encore test $paths
+          # The Encore daemon sometimes fails to start on a fresh runner ("dialing daemon: context
+          # deadline exceeded") before any test runs. Retry once for that case only. pipefail keeps
+          # a failing `encore test` failing through the tee.
+          set -o pipefail
+          if ! encore test 2>&1 | tee "$RUNNER_TEMP/encore-test.log"; then
+            if grep -q "dialing daemon" "$RUNNER_TEMP/encore-test.log"; then
+              echo "::warning::Encore daemon did not start; retrying once"
+              sleep 20
+              encore test
+            else
+              exit 1
+            fi
+          fi
       - name: The pnpm install Encore ran
         if: failure()
         run: tail -80 "$RUNNER_TEMP/encore-pnpm.log" 2>/dev/null || echo "Encore did not call pnpm"
 
   # The demo seed coverage check loads the whole demo world three times: hours on a standard runner.
   # It is its own job so the staging deploy never waits for it, and it reports without failing the run.
+  # Pull requests only: on main it kept the run (and so the workflow's concurrency group) open for
+  # up to four hours, and the next push's tests and staging deploy waited behind it.
   seed-coverage:
-    if: github.event_name != 'workflow_dispatch' || (!inputs.skip-tests && inputs.sha == '')
+    if: github.event_name == 'pull_request'
     name: encore test (seed)
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 240
@@ -147,14 +157,15 @@ jobs:
   deploy:
     name: deploy staging (Encore, skip_tests)
     needs: [test]
-    # Deploy after a green test run on main, or on a manual run (tests passed or deliberately skipped).
+    # Deploy on a push to main (the suite ran on the pull request), or on a manual run (tests passed
+    # or deliberately skipped).
     if: >-
       always() &&
-      (needs.test.result == 'success' || (github.event_name == 'workflow_dispatch' && (inputs.skip-tests || inputs.sha != ''))) &&
+      (needs.test.result == 'success' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.skip-tests || inputs.sha != ''))) &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
-    environment: ${{ (inputs.env == 'prod' || inputs.env == 'prod-aws') && 'production' || 'staging' }}
+    environment: ${{ inputs.env == 'prod' && 'production' || 'staging' }}
     env:
       ENCORE_APP: academorix-xt52
       # From this job's GitHub Environment secrets (values set by a human; names only here).

@@ -284,6 +284,7 @@ function SettingsUser() {
       <RoleAvatar
         name={`${me.user.firstName} ${me.user.lastName}`}
         role={avatarRoleFor(me.consoleRole ?? "viewer")}
+        seed={me.user.id}
       />
       <span className="min-w-0">
         <span className="block truncate text-sm font-semibold">

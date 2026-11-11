@@ -92,7 +92,7 @@ export function GuardiansTab({ detail }: { detail: AdminAthleteDetail }) {
                 type="button"
                 onClick={() => openGuardian(g)}
               >
-                <RoleAvatar className="size-10" name={name(g)} role="guardian" />
+                <RoleAvatar className="size-10" name={name(g)} role="guardian" seed={g.userId} />
                 <span className="min-w-0 flex-1 space-y-1.5">
                   <span className="flex flex-wrap items-center gap-2 font-semibold">
                     {name(g)}

@@ -267,6 +267,7 @@ function Register({
                 lastName={athlete?.lastName ?? ""}
                 photoUrl={athlete?.photoUrl}
                 seed={id}
+                sportKey={event.sportKey}
                 size="sm"
               />
               <View className="flex-1">

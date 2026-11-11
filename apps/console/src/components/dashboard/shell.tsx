@@ -573,7 +573,12 @@ function UserMenu({ phone }: { phone: boolean }) {
     },
   ];
   const avatar = (
-    <RoleAvatar className="size-10" name={name} role={avatarRoleFor(me.consoleRole ?? "viewer")} />
+    <RoleAvatar
+      className="size-10"
+      name={name}
+      role={avatarRoleFor(me.consoleRole ?? "viewer")}
+      seed={me.user.id}
+    />
   );
   const role = me.consoleRole
     ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
@@ -587,7 +592,12 @@ function UserMenu({ phone }: { phone: boolean }) {
       variant="ghost"
       onPress={phone ? () => setSheetOpen(true) : undefined}
     >
-      <RoleAvatar className="size-7" name={name} role={avatarRoleFor(me.consoleRole ?? "viewer")} />
+      <RoleAvatar
+        className="size-7"
+        name={name}
+        role={avatarRoleFor(me.consoleRole ?? "viewer")}
+        seed={me.user.id}
+      />
       <span className="hidden text-start lg:block">
         <span className="block text-sm leading-tight font-semibold">{name}</span>
         <span className="block text-xs leading-tight text-muted">

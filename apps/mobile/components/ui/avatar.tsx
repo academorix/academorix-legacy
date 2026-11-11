@@ -18,9 +18,10 @@ const SIZES = {
 } as const;
 
 /**
- * Photo when we have one (and photo consent allows), else the branded role avatar (ACA-503).
- * Rendered by HeroUI Native's `Avatar`, so a photo that fails to load falls back to the role
- * avatar too. The accessible name is always the person's name.
+ * Photo when we have one (and photo consent allows), else the default avatar (ACA-503,
+ * `docs/standards/ui.md` "Avatars"). Rendered by HeroUI Native's `Avatar`, so a photo that
+ * fails to load falls back to the default avatar too. The accessible name is always the
+ * person's name.
  */
 export function Avatar({
   firstName,
@@ -29,6 +30,7 @@ export function Avatar({
   photoUrl,
   size = "md",
   seed,
+  sportKey,
 }: {
   firstName: string;
   lastName: string;
@@ -36,13 +38,15 @@ export function Avatar({
   role: AvatarRole;
   photoUrl?: string | null;
   size?: keyof typeof SIZES;
-  seed?: string;
+  /** The person's stable public id (athlete, user or staff id): picks the tint. Never a name. */
+  seed?: string | null;
+  /** The person's sport, when the screen has one: an athlete wears that sport's pictogram. */
+  sportKey?: string | null;
 }) {
   const s = SIZES[size];
   const label = `${firstName} ${lastName}`.trim();
-  // The default avatar is per role, not per person: no seeded colours.
-  void seed;
-  if (!photoUrl) return <RoleAvatar name={label} role={role} className={s.box} />;
+  const art = { role, seed, sportKey };
+  if (!photoUrl) return <RoleAvatar name={label} {...art} className={s.box} />;
   return (
     <HeroAvatar
       size={s.hero}
@@ -59,7 +63,7 @@ export function Avatar({
         <Image className="size-full" contentFit="cover" />
       </HeroAvatar.Image>
       <HeroAvatar.Fallback animation="disabled">
-        <RoleAvatar name={label} role={role} className="size-full" decorative />
+        <RoleAvatar name={label} {...art} shape="circle" className="size-full" decorative />
       </HeroAvatar.Fallback>
     </HeroAvatar>
   );

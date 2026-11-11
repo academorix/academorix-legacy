@@ -1,0 +1,230 @@
+import {
+  ArrowRightFromSquare,
+  Bars,
+  ChartLine,
+  Clock,
+  Comment,
+  CreditCard,
+  Cubes3,
+  CircleDollar,
+  Envelope,
+  Flag,
+  House,
+  Key,
+  LayoutSideContentLeft,
+  ListCheck,
+  Megaphone,
+  Pulse,
+  Rocket,
+  ShieldCheck,
+  ShieldKeyhole,
+  Tag,
+} from "@gravity-ui/icons";
+import { AppLayout } from "@heroui-pro/react/app-layout";
+import { Sidebar, useSidebar } from "@heroui-pro/react/sidebar";
+import { Breadcrumbs, Button } from "@heroui/react";
+import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import { useLocation, useNavigate } from "react-router";
+
+import { LanguageMenu, ThemeToggle } from "@/components/preferences";
+import { PageActionsSlot } from "@/components/page-actions";
+import { Wordmark } from "@/components/wordmark";
+import { useI18n } from "@/lib/i18n";
+import { crumbs, locate, titleKey, visibleSections, type NavIcon } from "@/lib/nav";
+
+/*
+ * The Ops shell: a collapsible HeroUI Pro sidebar on desktop (an icon rail when collapsed), the
+ * same navigation in a drawer on a phone, and a top bar with the breadcrumb, a slot for the
+ * page's actions, and the two browser preferences. The items come from `lib/nav.ts`, filtered by
+ * the roster capabilities the server returned (presentation only — the server refuses anyway).
+ * The signed-in operator and sign-out sit at the foot of the sidebar.
+ */
+
+type Icon = ComponentType<SVGProps<SVGSVGElement>>;
+
+const ICONS: Record<NavIcon, Icon> = {
+  dashboard: House,
+  tenants: Cubes3,
+  leads: ChartLine,
+  invites: Envelope,
+  subscriptions: CreditCard,
+  prices: Tag,
+  payments: CircleDollar,
+  flags: Flag,
+  releases: Rocket,
+  announcements: Megaphone,
+  health: Pulse,
+  jobs: ListCheck,
+  tickets: Comment,
+  support: Key,
+  verification: ShieldCheck,
+  operators: ShieldKeyhole,
+  trail: Clock,
+};
+
+function useRail(): boolean {
+  const { isOpen, isMobile } = useSidebar();
+  return !isOpen && !isMobile;
+}
+
+function NavPanel({ caps, onSignOut }: { caps: readonly string[]; onSignOut: () => void }) {
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const rail = useRail();
+  const current = locate(pathname)?.item.id;
+  return (
+    <>
+      <Sidebar.Header>
+        <div className="flex h-10 items-center px-2">
+          <Wordmark className={rail ? "h-5 text-base" : "h-5 text-xl"} markOnly={rail} />
+        </div>
+      </Sidebar.Header>
+      <Sidebar.Content>
+        {visibleSections(caps).map((section) => (
+          <Sidebar.Group key={section.id} className="py-1">
+            {rail ? null : <Sidebar.GroupLabel>{t(section.labelKey)}</Sidebar.GroupLabel>}
+            <Sidebar.Menu aria-label={t(section.labelKey)}>
+              {section.items.map((item) => {
+                const Glyph = ICONS[item.icon];
+                const label = t(item.labelKey);
+                return (
+                  <Sidebar.MenuItem
+                    key={item.id}
+                    href={item.to}
+                    id={item.id}
+                    isCurrent={current === item.id}
+                    textValue={label}
+                  >
+                    <Sidebar.MenuIcon>
+                      <Glyph aria-hidden className="size-4" />
+                      {/* The rail hides the label: keep the item named for assistive tech. */}
+                      {rail ? <span className="sr-only">{label}</span> : null}
+                    </Sidebar.MenuIcon>
+                    <Sidebar.MenuLabel>{label}</Sidebar.MenuLabel>
+                  </Sidebar.MenuItem>
+                );
+              })}
+            </Sidebar.Menu>
+          </Sidebar.Group>
+        ))}
+      </Sidebar.Content>
+      <Sidebar.Footer className="border-t border-separator pt-3">
+        {rail ? null : (
+          <div className="px-2">
+            <p className="text-sm font-semibold">{t("ops.shell.operator")}</p>
+            <p className="truncate text-xs text-muted" dir="auto">
+              {caps.length > 0
+                ? t("ops.shell.capabilities", { list: caps.join(", ") })
+                : t("ops.shell.noCapabilities")}
+            </p>
+          </div>
+        )}
+        <Button
+          fullWidth={!rail}
+          isIconOnly={rail}
+          aria-label={t("ops.signOut")}
+          size="sm"
+          variant="tertiary"
+          onPress={onSignOut}
+        >
+          <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+          {rail ? null : t("ops.signOut")}
+        </Button>
+      </Sidebar.Footer>
+    </>
+  );
+}
+
+function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
+  const { t } = useI18n();
+  const { pathname } = useLocation();
+  const { isOpen, isMobile, toggleSidebar } = useSidebar();
+  const trail = crumbs(pathname);
+  const toggleLabel = isMobile
+    ? t("ops.shell.openNavigation")
+    : isOpen
+      ? t("ops.shell.collapseSidebar")
+      : t("ops.shell.expandSidebar");
+  return (
+    <div className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <div className="flex min-h-14 items-center gap-2 border-b border-separator px-2 sm:px-4">
+        <Button
+          isIconOnly
+          aria-expanded={isMobile ? false : isOpen}
+          aria-label={toggleLabel}
+          size="sm"
+          variant="ghost"
+          onPress={toggleSidebar}
+        >
+          {isMobile ? (
+            <Bars aria-hidden className="size-5" />
+          ) : (
+            <LayoutSideContentLeft aria-hidden className="size-5 rtl:-scale-x-100" />
+          )}
+        </Button>
+        {isMobile ? (
+          <p className="min-w-0 flex-1 truncate text-sm font-semibold">
+            {trail.length > 0 ? t(trail[trail.length - 1]!.labelKey) : ""}
+          </p>
+        ) : (
+          <Breadcrumbs className="min-w-0 flex-1">
+            {trail.map((c) => (
+              <Breadcrumbs.Item key={c.labelKey} href={c.to}>
+                {t(c.labelKey)}
+              </Breadcrumbs.Item>
+            ))}
+          </Breadcrumbs>
+        )}
+        {/* The page's own actions land here (`<PageActions>`). */}
+        <div ref={setSlot} className="flex shrink-0 items-center gap-2" />
+        <ThemeToggle />
+        <LanguageMenu />
+      </div>
+    </div>
+  );
+}
+
+export function AppShell({
+  caps,
+  onSignOut,
+  children,
+}: {
+  caps: readonly string[];
+  onSignOut: () => void;
+  children: ReactNode;
+}) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const key = titleKey(pathname);
+    document.title = key ? `${t(key)} · ${t("ops.app.title")}` : t("ops.app.title");
+  }, [pathname, t]);
+
+  return (
+    <PageActionsSlot.Provider value={slot}>
+      <AppLayout
+        navbar={<TopBar setSlot={setSlot} />}
+        navigate={(href: string) => void navigate(href)}
+        sidebarCollapsible="icon"
+        toggleShortcut={false}
+        sidebar={
+          <>
+            <Sidebar aria-label={t("ops.nav.label")} className="max-md:hidden">
+              <NavPanel caps={caps} onSignOut={onSignOut} />
+            </Sidebar>
+            <Sidebar.Mobile>
+              <NavPanel caps={caps} onSignOut={onSignOut} />
+            </Sidebar.Mobile>
+          </>
+        }
+      >
+        <div className="mx-auto w-full max-w-7xl px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
+          {children}
+        </div>
+      </AppLayout>
+    </PageActionsSlot.Provider>
+  );
+}

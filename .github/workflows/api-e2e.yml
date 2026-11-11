@@ -9,15 +9,9 @@
 # The job fails on a failing test; every finding is in the uploaded FINDINGS.md.
 name: api-e2e
 
+# Manual only: the sweep takes about 45 minutes and is red on a known baseline (schema gaps), so it
+# gated nothing on pull requests and only used runner time.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - services/**
-      - packages/**
-      - tests/e2e/api/**
-      - tools/scripts/api-*
-      - .github/workflows/api-e2e.yml
   workflow_dispatch:
     inputs:
       services:

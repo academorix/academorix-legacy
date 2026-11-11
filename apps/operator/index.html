@@ -10,6 +10,16 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script>
+      /* The saved theme before first paint (night is the default). */
+      try {
+        if (localStorage.getItem("academorix.ops.theme") === "light") {
+          document.documentElement.classList.remove("dark");
+          document.documentElement.classList.add("light");
+          document.documentElement.style.colorScheme = "light";
+        }
+      } catch (e) {}
+    </script>
+    <script>
       /* The saved language's lang/dir before first paint (the i18n provider keeps them in sync). */
       try {
         var l = localStorage.getItem("academorix.ops.locale");

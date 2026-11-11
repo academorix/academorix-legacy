@@ -155,6 +155,7 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           firstName={u.firstName}
           lastName={u.lastName}
           photoUrl={u.avatarUrl}
+          seed={u.id}
           size="lg"
         />
         <View className="flex-1 gap-0.5">
@@ -226,7 +227,13 @@ function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           return (
             <View key={a.id} className="gap-3">
               <View className="flex-row items-center gap-3 px-1">
-                <Avatar role="athlete" firstName={a.firstName} lastName={a.lastName} size="md" />
+                <Avatar
+                  role="athlete"
+                  firstName={a.firstName}
+                  lastName={a.lastName}
+                  seed={a.id}
+                  size="md"
+                />
                 <View className="flex-1">
                   <Text className="font-body-semibold text-base text-foreground">
                     {a.firstName} {a.lastName}

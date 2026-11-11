@@ -439,7 +439,7 @@ function ResultView({
 
       {who ? (
         <View className="w-full flex-row items-center gap-3 rounded-md border border-border bg-surface p-4">
-          <Avatar role="guardian" {...splitName(who.name)} size="md" seed={who.name} />
+          <Avatar role="guardian" {...splitName(who.name)} size="md" />
           <View className="flex-1 gap-0.5">
             <Text className="font-body-semibold text-lg text-foreground">{who.name}</Text>
             <Text className="font-body text-sm text-muted">

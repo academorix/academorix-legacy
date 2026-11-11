@@ -63,6 +63,30 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
   dark pair) on empty states, first-run and onboarding; tinted with the accent through CSS, never
   recoloured by hand. Icons: `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms; flags from `country-flag-icons`. No new icon
   libraries, no emoji as icons, no stock illustration packs.
+- **Avatars.** A person shows their photo only where the screen already shows one (photo consent,
+  7.8); otherwise the default avatar, never a grey circle, a stock silhouette or a one-off tile. Console:
+  `RoleAvatar` (`components/dashboard/role-avatar`); mobile: `Avatar` / `RoleAvatar` (`components/ui`);
+  same props on both (`name`, `role`, `seed`, `sportKey`, `initials`, `shape`, `decorative`), drawn from
+  `defaultAvatar()` in `@academorix/domain`. The set and a contact sheet are in `@academorix/brand`
+  (`assets/avatars`, `docs/generated/avatars.html`), generated, never hand-edited.
+  - **Which art:** `role` is `avatarRoleFor(role | persona)` and picks the figure (athlete, guardian,
+    coach / staff, admin). Pass `sportKey` when the screen has the person's sport: an athlete then wears
+    that sport's pictogram and everyone gets that sport's surface lines, both read from `sport(key).card`.
+    No sport, or an unknown one, is the neutral avatar. Never branch on a sport key.
+  - **Which tint:** `seed` is the person's stable public id (athlete id for athletes, user id for
+    guardians and staff). The tint is a hash of it, so one person looks the same on every screen and
+    device. Never pass a name, an email or a phone number (the picker refuses them and falls back to the
+    role's tint). No seed at hand: leave it out.
+  - **Initials** only where the row is not one person or the design calls for letters (a household):
+    pass `initials` (two characters at most); they replace the pictogram in the tint's ink.
+  - **Sizes and masks:** 24, 32, 40 and 64 px (console `size-6 · 8 · 10 · 16`; mobile `sm · md · lg ·
+    xl`). Rounded square by default; `shape="circle"` where the row's photos are round. Do not crop,
+    recolour, rotate or add a badge inside the tile; status goes beside it as a chip.
+  - **Never:** a flag, a crest or an academy colour in an avatar; a face, skin tone, hair, gendered or
+    ethnic figure, or any likeness of a person; a new tint outside `AVATAR_TINTS`; initials or colours
+    derived from a name. The accessible name is the person's name; the art is decorative.
+  - Stylised player avatars made from a consented photo (12.25) are a different feature and stay on the
+    player card. Teams (`TeamAvatar`) and live collaborators (`PresenceAvatars`) keep their own tiles.
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
 - **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback

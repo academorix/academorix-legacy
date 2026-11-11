@@ -125,6 +125,7 @@ export function MyProfileView() {
               className="size-14"
               name={fullName(me.user)}
               role={avatarRoleFor(me.consoleRole ?? "viewer")}
+              seed={me.user.id}
             />
             <dl className="grid min-w-0 gap-1 text-sm">
               <dt className="sr-only">{t("console.onb.staff.name")}</dt>

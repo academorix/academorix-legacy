@@ -24,7 +24,7 @@ export function SupportScreen() {
       isRowHeader: true,
       cell: (g) =>
         g.tenantId ? (
-          <Link className="font-medium text-accent hover:underline" to={`/tenants/${g.tenantId}`}>
+          <Link className="font-medium text-link hover:underline" to={`/tenants/${g.tenantId}`}>
             {g.tenantName ?? g.tenantId}
           </Link>
         ) : (

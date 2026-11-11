@@ -254,6 +254,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
         </>
       }
       avatarRole="coach"
+      avatarSeed={row.staff.userId}
       name={name}
       organization={tenant?.name ?? null}
       photoUrl={photo.data?.url ?? null}

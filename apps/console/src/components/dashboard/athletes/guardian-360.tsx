@@ -315,6 +315,7 @@ export function GuardianProfile({
         chips={<GuardianBadges guardian={g} />}
         facts={g.user.email}
         avatarRole="guardian"
+        avatarSeed={g.userId}
         name={name}
         organization={tenant?.name}
         primary={

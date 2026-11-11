@@ -23,7 +23,7 @@ export function JobsScreen() {
   const v = q.data;
 
   const academy = (x: { tenantId: string; tenantName: string | null }) => (
-    <Link className="font-medium text-accent hover:underline" to={`/tenants/${x.tenantId}`}>
+    <Link className="font-medium text-link hover:underline" to={`/tenants/${x.tenantId}`}>
       {x.tenantName ?? x.tenantId}
     </Link>
   );

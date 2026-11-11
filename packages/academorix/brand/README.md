@@ -17,6 +17,8 @@ brand version 1.0.0. To update: regenerate there, then copy the same files over 
 | `patterns.css`                            | `apps/web`, `apps/console` — `.brand-pattern-{lanes,programme-field,slash-field,tick-rows}` backgrounds (paper / night / volt ink tiles, nested `.dark` aware) + fade and side masks                 |
 | `assets/patterns/*.svg`                   | the brand kit's 4 tileable patterns × night / paper / volt, full tiles and ink-only tiles                                                                                                            |
 | `assets/illustrations/*.svg`              | the kit's 6 spot illustrations, light + dark (empty-schedule, pennant-win, attendance, payment, error, onboarding). attendance / payment / error / onboarding are kit additions pending brand review |
+| `assets/avatars/*.svg`                    | the default avatar set: `default`, `role-{athlete,guardian,coach,admin}`, `sport-<key>` for every sport in the registry. Generated (see "Default avatars"); the apps draw the same art inline, these files are for design, docs and email                                                           |
+| `docs/generated/avatars.html`                       | contact sheet: every avatar at 24 / 32 / 40 / 64 px, rounded square and circle, on Paper and Night, plus the six tints with pictogram and initials. Open it in a browser                                                                                                                             |
 | `assets/logos/*.svg`                      | the kit's **outlined** wordmarks (EN/AR, light/dark), the EN full logo and the symbol in four colours — no live text, no fonts needed                                                                |
 
 **Brand kit, 2026-09-29.** `tokens.css` and `native.css` are now the Academorix brand kit's
@@ -49,6 +51,23 @@ page: the 8 programme icons (`programme-*`), sport icons (`sport-*`), the core p
 `report`, `message`, `payment`, `next`, `class`, `exam`) and the `symbol`; plus two spot
 illustrations (`empty-week`, `team-pennant`) and the app icon as SVG markup. Render with square
 caps / miter joins and `strokeForSize(size)`.
+
+## Default avatars
+
+What a person without a photo wears: a tinted tile, the sport's surface lines tone-on-tone, one
+pictogram (the role figure, or the sport's pictogram for an athlete) or initials, and the leaning
+slash. Only kit pictograms and sport patterns are used, nothing is redrawn; colours are `--volt`,
+`--volt-100/300/700/900`, `--night` and `--chalk`; no gradient, no likeness of a person.
+
+`assets/avatars/*.svg` and `docs/generated/avatars.html` are **generated** from `default-avatars.ts` in
+`@academorix/domain` (the picker, the six tints, the geometry) and this package's pictograms and
+patterns, by `apps/mobile/lib/default-avatar-set.test.ts`. That test fails when they drift. To redraw:
+
+```bash
+UPDATE_AVATAR_SET=1 pnpm --filter @academorix/mobile exec vitest run lib/default-avatar-set
+```
+
+Usage rules (which art, sizes, masks, what never goes in an avatar): `docs/standards/ui.md`, "Avatars".
 
 ## Sport surface patterns + card tier frames
 

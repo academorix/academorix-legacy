@@ -36,7 +36,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { files, iam, identity, notifications, safety } from "~encore/clients";
@@ -44,7 +44,7 @@ import { files, iam, identity, notifications, safety } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
@@ -293,13 +293,18 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
 }
 
 function plan(v: Viewer, ctx: Ctx, userIds: readonly string[], aboutId?: string | null) {
-  if (!v.canSend && !v.canReply) throw APIError.permissionDenied("Your role can't send messages");
-  if (userIds.length === 0) throw APIError.invalidArgument("Choose who to message");
+  if (!v.canSend && !v.canReply)
+    throw coded.permissionDenied(
+      "messaging_your_role_cannot_send_messages",
+      "Your role can't send messages",
+    );
+  if (userIds.length === 0)
+    throw coded.invalidArgument("messaging_choose_who_to_message", "Choose who to message");
   const contacts = contactsFor(v, ctx);
   const chosen = userIds.map((id) => {
     const c = contacts.find((x) => x.userId === id);
     // Someone outside your contacts is indistinguishable from someone who doesn't exist.
-    if (!c) throw APIError.notFound("person not found");
+    if (!c) throw coded.notFound("messaging_person_not_found", "person not found");
     return c;
   });
   const athletes = new Map(ctx.athletes.map((x) => [x.id, x]));
@@ -308,7 +313,10 @@ function plan(v: Viewer, ctx: Ctx, userIds: readonly string[], aboutId?: string 
   let about: string[];
   if (aboutId) {
     if (!shared.includes(aboutId) && !own.includes(aboutId))
-      throw APIError.invalidArgument("The thread must be about an athlete you share");
+      throw coded.invalidArgument(
+        "messaging_thread_must_be_about_athlete",
+        "The thread must be about an athlete you share",
+      );
     about = [aboutId];
   } else {
     const common = shared.filter((x) => chosen.every((c) => c.athleteIds.includes(x)));
@@ -404,7 +412,8 @@ async function attachmentsFor(
   readers: string[],
 ) {
   if (!fileIds?.length) return [];
-  if (fileIds.length > 5) throw APIError.invalidArgument("Attach up to 5 files");
+  if (fileIds.length > 5)
+    throw coded.invalidArgument("messaging_attach_up_to_5_files", "Attach up to 5 files");
   const r = await files.attachFiles({ fileIds: [...fileIds], ownerId, readers });
   return r.files.map((f) => ({
     id: f.id,
@@ -477,13 +486,13 @@ async function post(
     body,
     attachments.map((x) => ({ name: x.name, mime: x.mime, sizeBytes: x.sizeBytes })),
   );
-  if (why) throw APIError.invalidArgument(why);
+  if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
   if (replyToMessageId) {
     fromPublicId("message", replyToMessageId);
     const original = await em.findOne(MessageRow, { id: replyToMessageId as never });
     // Another thread's message is indistinguishable from one that doesn't exist.
     if (!original || original.threadId !== t.id || !live(original))
-      throw APIError.notFound("message not found");
+      throw coded.notFound("messaging_message_not_found", "message not found");
   }
   const at = new Date();
   const me = members.find((x) => x.userId === a.userID);
@@ -802,7 +811,7 @@ async function detail(
 async function readable(em: Em, v: Viewer, id: string): Promise<{ t: Thread; oversight: boolean }> {
   fromPublicId("thread", id);
   const t = await em.findOne(ThreadRow, { id: id as never });
-  if (!t) throw APIError.notFound("conversation not found");
+  if (!t) throw coded.notFound("messaging_conversation_not_found", "conversation not found");
   if (await em.findOne(MemberRow, { threadId: t.id as never, userId: v.a.userID as never }))
     return { t, oversight: false };
   if (v.canOversee) {
@@ -814,7 +823,7 @@ async function readable(em: Em, v: Viewer, id: string): Promise<{ t: Thread; ove
     });
     return { t, oversight: true };
   }
-  throw APIError.notFound("conversation not found");
+  throw coded.notFound("messaging_conversation_not_found", "conversation not found");
 }
 
 // --- endpoints ---------------------------------------------------------------------------------------
@@ -831,7 +840,10 @@ export const messageInbox = api(
       const v = await viewer(a);
       const oversight = q.scope === "oversight";
       if (oversight && !v.canOversee)
-        throw APIError.permissionDenied("missing permission messages.oversee");
+        throw coded.permissionDenied(
+          "messaging_missing_permission_messages_oversee",
+          "missing permission messages.oversee",
+        );
       const ctx = v.canSend ? await contextFor(v) : null;
       return withTenant(await getOrm(), a, async (em) => {
         const mine = await em.find(MemberRow, { userId: a.userID as never });
@@ -987,13 +999,17 @@ export const startThread = api(
       const a = tenantCaller();
       const v = await viewer(a);
       const why = validateSubject(req.subject);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
       const {
         plan: p,
         about,
         involvesMinor,
       } = plan(v, await contextFor(v), req.userIds, req.athleteId);
-      if (!p.ok) throw APIError.failedPrecondition(p.reason ?? "This conversation isn't allowed");
+      if (!p.ok)
+        throw coded.failedPrecondition(
+          "messaging_api_not_allowed_now",
+          p.reason ?? "This conversation isn't allowed",
+        );
       return runThreadWrite(a, v, "startThread", req.idempotencyKey, async (em) => {
         const t = createThread(em, a, {
           kind: "direct",
@@ -1086,10 +1102,10 @@ export const sendBroadcast = api(
       const v = await viewer(a);
       fromPublicId("team", req.teamId);
       const why = validateSubject(req.subject);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
       const ctx = await safety.careContext({ teamIds: [req.teamId], allStaff: false });
       const team = ctx.athletes.flatMap((x) => x.teams).find((t) => t.teamId === req.teamId);
-      if (!team) throw APIError.notFound("team not found");
+      if (!team) throw coded.notFound("messaging_team_not_found", "team not found");
       if (
         !can(a, "messages.broadcast", team.teamPath) &&
         !allowedOn(a, "messages.broadcast", {
@@ -1099,7 +1115,10 @@ export const sendBroadcast = api(
           ownerIds: [team.teamId],
         })
       )
-        throw APIError.permissionDenied("missing permission messages.broadcast");
+        throw coded.permissionDenied(
+          "messaging_missing_permission_messages_broadcast",
+          "missing permission messages.broadcast",
+        );
       const names = new Map(ctx.people.map((p) => [p.userId, p.name]));
       const recipients = broadcastRecipients(
         ctx.athletes.map((x) => ({
@@ -1109,7 +1128,10 @@ export const sendBroadcast = api(
         })),
       ).filter((r) => r.userId !== a.userID);
       if (recipients.length === 0)
-        throw APIError.failedPrecondition("Nobody on this team can receive messages yet");
+        throw coded.failedPrecondition(
+          "messaging_nobody_on_this_team_can_receive_messages",
+          "Nobody on this team can receive messages yet",
+        );
       const members: ThreadMember[] = [
         {
           userId: a.userID as never,
@@ -1186,7 +1208,7 @@ export const sendMessage = api(
                   },
                   a.userID,
                 );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("messaging_api_not_allowed_now", why);
             const att = await attachmentsFor(
               a,
               req.fileIds,
@@ -1237,7 +1259,10 @@ export const replyPrivately = api(
       const src = await withTenant(await getOrm(), a, async (em) => {
         const { t, oversight } = await readable(em, v, req.threadId);
         if (oversight || t.kind !== "broadcast" || t.createdBy === a.userID)
-          throw APIError.failedPrecondition("Private replies are for announcement recipients");
+          throw coded.failedPrecondition(
+            "messaging_private_replies_are_for_announcement_recipients",
+            "Private replies are for announcement recipients",
+          );
         return t;
       });
       const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
@@ -1263,7 +1288,11 @@ export const replyPrivately = api(
         [{ userId: src.createdBy, kind: "staff", name: sender?.name ?? "Coach" }],
         {},
       );
-      if (!p.ok) throw APIError.failedPrecondition(p.reason ?? "This reply isn't allowed");
+      if (!p.ok)
+        throw coded.failedPrecondition(
+          "messaging_api_not_allowed_now",
+          p.reason ?? "This reply isn't allowed",
+        );
       return runThreadWrite(a, v, "replyPrivately", req.idempotencyKey, async (em) => ({
         t: createThread(em, a, {
           kind: "direct",
@@ -1290,7 +1319,7 @@ export const markThreadRead = api(
           threadId: threadId as never,
           userId: a.userID as never,
         });
-        if (!me) throw APIError.notFound("conversation not found");
+        if (!me) throw coded.notFound("messaging_conversation_not_found", "conversation not found");
         const previous = me.lastReadAt ?? null;
         me.lastReadAt = new Date();
         await em.flush();
@@ -1319,7 +1348,10 @@ export const muteThread = api(
       const a = tenantCaller();
       fromPublicId("thread", req.threadId);
       if (!(MUTE_CHOICES as readonly string[]).includes(req.until))
-        throw APIError.invalidArgument("until must be 8h, 1w, forever or off");
+        throw coded.invalidArgument(
+          "messaging_until_must_be_8h_1w_forever",
+          "until must be 8h, 1w, forever or off",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "muteThread", key: req.idempotencyKey },
@@ -1329,9 +1361,10 @@ export const muteThread = api(
               threadId: req.threadId as never,
               userId: a.userID as never,
             });
-            if (!me) throw APIError.notFound("conversation not found");
+            if (!me)
+              throw coded.notFound("messaging_conversation_not_found", "conversation not found");
             const why = checkCanMute(me);
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("messaging_api_not_allowed_now", why);
             me.mutedUntil = muteUntil(req.until as MuteChoice, new Date());
             await em.flush();
             return {
@@ -1365,9 +1398,10 @@ export const hideMessage = api(
                   userId: a.userID as never,
                 })
               : null;
-            if (!m || !me || !live(m)) throw APIError.notFound("message not found");
+            if (!m || !me || !live(m))
+              throw coded.notFound("messaging_message_not_found", "message not found");
             const why = checkCanHide(me.kind as ParticipantKind);
-            if (why) throw APIError.permissionDenied(why);
+            if (why) throw coded.permissionDenied("messaging_api_permission_denied", why);
             if (
               !(await em.findOne(HiddenRow, {
                 messageId: m.id as never,
@@ -1412,7 +1446,7 @@ export const reportMessage = api(
       const v = await viewer(a);
       fromPublicId("message", req.messageId);
       const why = validateReport(req.note);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
       const { m, t } = await withTenant(await getOrm(), a, async (em) => {
         const m = await em.findOne(MessageRow, { id: req.messageId as never });
         const me = m
@@ -1421,16 +1455,23 @@ export const reportMessage = api(
               userId: a.userID as never,
             })
           : null;
-        if (!m || !me || !live(m)) throw APIError.notFound("message not found");
+        if (!m || !me || !live(m))
+          throw coded.notFound("messaging_message_not_found", "message not found");
         if (m.senderUserId === a.userID)
-          throw APIError.failedPrecondition("You can't report your own message");
+          throw coded.failedPrecondition(
+            "messaging_you_cannot_report_your_own_message",
+            "You can't report your own message",
+          );
         return { m, t: await em.findOneOrFail(ThreadRow, { id: m.threadId as never }) };
       });
       const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
       const athleteId =
         req.athleteId ?? t.athleteIds.find((x) => own.includes(x)) ?? t.athleteIds[0];
       if (!athleteId || !t.athleteIds.includes(athleteId))
-        throw APIError.invalidArgument("Choose which athlete this is about");
+        throw coded.invalidArgument(
+          "messaging_choose_which_athlete_this_is_about",
+          "Choose which athlete this is about",
+        );
       // Safety's own write (its rules, DSL routing, audit); a derived key makes a retry safe.
       const receipt = await safety.raiseConcern({
         idempotencyKey: `report:${req.idempotencyKey}`.slice(0, 128),
@@ -1530,9 +1571,10 @@ async function memberMessage(em: Em, a: Caller, messageId: string) {
   const m = await em.findOne(MessageRow, { id: messageId as never });
   const members = m ? await em.find(MemberRow, { threadId: m.threadId as never }) : [];
   const me = members.find((x) => x.userId === a.userID);
-  if (!m || !me || !live(m)) throw APIError.notFound("message not found");
+  if (!m || !me || !live(m))
+    throw coded.notFound("messaging_message_not_found", "message not found");
   if (await em.findOne(HiddenRow, { messageId: m.id as never, userId: a.userID as never }))
-    throw APIError.notFound("message not found");
+    throw coded.notFound("messaging_message_not_found", "message not found");
   return { m, me, members };
 }
 
@@ -1548,7 +1590,7 @@ export const reactToMessage = api(
     guard(async () => {
       const a = tenantCaller();
       const why = validateReaction(req.emoji);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
       const emoji = req.emoji.trim();
       let event: { threadId: string; recipients: string[] } | null = null;
       const out = await idempotent(
@@ -1564,7 +1606,8 @@ export const reactToMessage = api(
             const existing = mine.find((r) => r.emoji === emoji);
             if (req.on && !existing) {
               if (mine.length >= MAX_REACTIONS_PER_MEMBER)
-                throw APIError.failedPrecondition(
+                throw coded.failedPrecondition(
+                  "messaging_up",
                   `Up to ${MAX_REACTIONS_PER_MEMBER} reactions on one message`,
                 );
               em.create(ReactionRow, {
@@ -1616,12 +1659,12 @@ export const editMessage = api(
           withTenant(await getOrm(), a, async (em) => {
             const { m, members } = await memberMessage(em, a, req.messageId);
             const why = checkCanEdit(m, a.userID, new Date(), window);
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("messaging_api_not_allowed_now", why);
             const invalid = validateMessage(
               req.body,
               m.attachments.map((x) => ({ name: x.name, mime: x.mime, sizeBytes: x.sizeBytes })),
             );
-            if (invalid) throw APIError.invalidArgument(invalid);
+            if (invalid) throw coded.invalidArgument("messaging_api_invalid_input", invalid);
             em.create(EditRow, {
               id: randomUUID(),
               messageId: m.id as never,
@@ -1684,7 +1727,8 @@ function threadFlag(field: "pinnedAt" | "archivedAt", op: string) {
               threadId: req.threadId as never,
               userId: a.userID as never,
             });
-            if (!me) throw APIError.notFound("conversation not found");
+            if (!me)
+              throw coded.notFound("messaging_conversation_not_found", "conversation not found");
             if (req.on !== !!me[field]) me[field] = req.on ? new Date() : null;
             await em.flush();
             return { on: !!me[field] };
@@ -1743,17 +1787,21 @@ export const searchMessages = api(
       const a = tenantCaller();
       const trimmed = q.q.trim();
       if (trimmed.length < 2 || trimmed.length > 80)
-        throw APIError.invalidArgument("Query must be 2–80 characters");
+        throw coded.invalidArgument(
+          "messaging_query_must_be_2_80_characters",
+          "Query must be 2–80 characters",
+        );
       const limit = Math.min(Math.max(q.limit ?? 20, 1), 50);
       let cursorSentAt: string | null = null;
       let cursorId: string | null = null;
       if (q.cursor) {
         const parts = q.cursor.split("|");
-        if (parts.length !== 2) throw APIError.invalidArgument("Invalid cursor");
+        if (parts.length !== 2)
+          throw coded.invalidArgument("messaging_invalid_cursor", "Invalid cursor");
         cursorSentAt = parts[0]!;
         cursorId = parts[1]!;
         if (!/^\d{4}-\d{2}-\d{2}T/.test(cursorSentAt) || !cursorId.startsWith("msg_"))
-          throw APIError.invalidArgument("Invalid cursor");
+          throw coded.invalidArgument("messaging_invalid_cursor", "Invalid cursor");
         fromPublicId("message", cursorId);
       }
       return withTenant(await getOrm(), a, async (em) => {

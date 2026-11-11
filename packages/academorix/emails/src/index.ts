@@ -132,6 +132,7 @@ export { Blocks } from "./components/blocks";
 export type { EmailBlock } from "./components/blocks";
 export type { Academy, AcademyContact } from "./components/layout";
 export { brandOf, type EmailBrand } from "./components/brand";
+export { personName } from "./names";
 export type {
   AcademyInviteEmailProps,
   AccountExistsEmailProps,

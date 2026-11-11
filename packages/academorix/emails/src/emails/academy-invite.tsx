@@ -1,3 +1,4 @@
+import { DARK_HOOK } from "../components/dark-mode";
 import { Layout } from "../components/layout";
 import { Cta, Facts, LinkFallback, Note, Paragraph, Title } from "../components/parts";
 import { emailMarkup } from "../components/markup";
@@ -92,6 +93,7 @@ export default function AcademyInviteEmail(p: AcademyInviteEmailProps) {
             <span
               key="code"
               dir="ltr"
+              className={DARK_HOOK.text}
               style={{
                 fontFamily: "ui-monospace, Menlo, Consolas, monospace",
                 fontWeight: 700,

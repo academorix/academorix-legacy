@@ -1,5 +1,6 @@
 import { Section, Text } from "@react-email/components";
 
+import { DARK_HOOK } from "../components/dark-mode";
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
 import { bilingual, type EmailLocale } from "../i18n";
@@ -85,6 +86,8 @@ const cell = {
   borderTop: `1px solid ${color.border}`,
 } as const;
 
+const smallPrint = { margin: "8px 0 0", fontSize: 13, color: color.muted } as const;
+
 export default function ReportDigestEmail(p: ReportDigestEmailProps) {
   const t = copy(p.locale);
   const rtl = p.locale === "ar";
@@ -105,6 +108,7 @@ export default function ReportDigestEmail(p: ReportDigestEmailProps) {
       ) : null}
       {p.preview.rows.length ? (
         <Section
+          className={DARK_HOOK.rule}
           style={{ margin: "16px 0 0", border: `1px solid ${color.border}`, borderRadius: radius }}
         >
           <table
@@ -120,6 +124,7 @@ export default function ReportDigestEmail(p: ReportDigestEmailProps) {
                   <th
                     key={c}
                     align={i === 0 ? first : rest}
+                    className={DARK_HOOK.muted}
                     style={{
                       padding: "8px",
                       fontFamily: rtl ? font.arabic : font.display,
@@ -141,6 +146,7 @@ export default function ReportDigestEmail(p: ReportDigestEmailProps) {
                     <td
                       key={j}
                       align={j === 0 ? first : rest}
+                      className={`${DARK_HOOK.rule} ${DARK_HOOK.text}`}
                       style={{ ...cell, color: color.graphite }}
                     >
                       {v}
@@ -155,15 +161,17 @@ export default function ReportDigestEmail(p: ReportDigestEmailProps) {
         <Paragraph muted>{t.empty}</Paragraph>
       )}
       {more > 0 ? (
-        <Text style={{ margin: "8px 0 0", fontSize: 13, color: color.muted }}>{t.more(more)}</Text>
+        <Text className={DARK_HOOK.muted} style={smallPrint}>
+          {t.more(more)}
+        </Text>
       ) : null}
       {p.attachmentName ? (
-        <Text style={{ margin: "8px 0 0", fontSize: 13, color: color.muted }}>
+        <Text className={DARK_HOOK.muted} style={smallPrint}>
           {t.attached(p.attachmentName)}
         </Text>
       ) : null}
       <Cta href={p.reportUrl}>{t.cta}</Cta>
-      <Text style={{ margin: "8px 0 0", fontSize: 12, color: color.muted }}>
+      <Text className={DARK_HOOK.muted} style={{ ...smallPrint, fontSize: 12 }}>
         {t.schedule(p.scheduleLabel)}
       </Text>
     </Layout>

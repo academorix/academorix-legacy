@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { frameCopy, type EmailLocale } from "../i18n";
 import { color, radius } from "../tokens";
 import { useBrand } from "./brand";
-import { DARK_HOOK } from "./dark-mode";
+import { DANGER_CTA, DARK_HOOK } from "./dark-mode";
 
 /*
  * Body parts in the brand kit's email style (email/<lang>/*.html): 26px/700 heading, 16px/26px
@@ -17,6 +17,7 @@ export function Title({ children }: { children: ReactNode }) {
   return (
     <Heading
       as="h1"
+      className={DARK_HOOK.text}
       style={{
         margin: "0 0 16px",
         fontWeight: 700,
@@ -33,6 +34,7 @@ export function Title({ children }: { children: ReactNode }) {
 export function Paragraph({ children, muted }: { children: ReactNode; muted?: boolean }) {
   return (
     <Text
+      className={muted ? DARK_HOOK.muted : DARK_HOOK.text}
       style={{
         margin: "0 0 18px",
         fontSize: 16,
@@ -48,7 +50,10 @@ export function Paragraph({ children, muted }: { children: ReactNode; muted?: bo
 /** Small print under an action ("The link works once, for 15 minutes"). */
 export function Small({ children }: { children: ReactNode }) {
   return (
-    <Text style={{ margin: "12px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}>
+    <Text
+      className={DARK_HOOK.muted}
+      style={{ margin: "12px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}
+    >
       {children}
     </Text>
   );
@@ -72,11 +77,11 @@ export function Cta({
         className={danger ? DARK_HOOK.ctaDanger : DARK_HOOK.cta}
         href={href}
         style={{
-          // #13: a plain fill (no gradient), so a recolouring client rewrites fill and label together.
-          // #65: the academy's button colour (contrast-checked palette), else volt.
-          backgroundColor: danger ? color.danger : brand.accent,
-          color: danger ? "#ffffff" : brand.accentForeground,
-          border: `2px solid ${danger ? color.danger : brand.accentBorder}`,
+          // A plain fill (no gradient), so a recolouring client rewrites fill and label together.
+          // The label is picked from the fill by contrast (`brandOf`); volt without an academy.
+          backgroundColor: danger ? DANGER_CTA.fill : brand.accent,
+          color: danger ? DANGER_CTA.label : brand.accentForeground,
+          border: `2px solid ${danger ? DANGER_CTA.fill : brand.accentBorder}`,
           borderRadius: radius + 2,
           padding: "12px 20px",
           fontWeight: 700,
@@ -109,7 +114,10 @@ export function LinkFallback({
   const t = frameCopy(locale);
   const brand = useBrand();
   return (
-    <Text style={{ margin: "16px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}>
+    <Text
+      className={DARK_HOOK.muted}
+      style={{ margin: "16px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}
+    >
       {t.buttonFallback}{" "}
       <Link
         className={DARK_HOOK.link}
@@ -126,6 +134,7 @@ export function LinkFallback({
 export function Note({ children }: { children: ReactNode }) {
   return (
     <Section
+      className={DARK_HOOK.note}
       bgcolor={color.surfaceSecondary}
       style={{
         backgroundColor: color.surfaceSecondary,
@@ -134,7 +143,10 @@ export function Note({ children }: { children: ReactNode }) {
         margin: "20px 0 0",
       }}
     >
-      <Text style={{ margin: 0, fontSize: 14, lineHeight: "22px", color: color.graphite }}>
+      <Text
+        className={DARK_HOOK.text}
+        style={{ margin: 0, fontSize: 14, lineHeight: "22px", color: color.graphite }}
+      >
         {children}
       </Text>
     </Section>
@@ -169,12 +181,17 @@ export function Facts({
       <tbody>
         {rows.map(([label, value]) => (
           <tr key={label}>
-            <td align={rtl ? "right" : "left"} style={{ ...cell, color: color.muted }}>
+            <td
+              align={rtl ? "right" : "left"}
+              className={`${DARK_HOOK.rule} ${DARK_HOOK.muted}`}
+              style={{ ...cell, color: color.muted }}
+            >
               {label}
             </td>
             <td
               // `align` for Outlook (the end edge per direction); `text-align: end` elsewhere.
               align={rtl ? "left" : "right"}
+              className={`${DARK_HOOK.rule} ${DARK_HOOK.text}`}
               style={{
                 ...cell,
                 color: color.graphite,

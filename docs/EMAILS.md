@@ -21,9 +21,8 @@ endpoint `notifications.sendTransactionalEmail` (`sensitive: true` — it carrie
 Every email is a React Email template in `packages/academorix/emails/src/emails/`, rendered with
 `renderEmail(name, props)` → `{ subject, html, text }` (the plain-text part is always present).
 
-- **One frame** (`components/layout.tsx`): paper page, night header band with the volt rule, white
-  sheet with a keyline, footer on the paper ground. Light-only (`color-scheme: light`, explicit
-  `bgcolor` on every ground) so forced dark modes invert a whole palette, never half of one.
+- **One frame** (`components/layout.tsx`): paper page, header band with a rule, white sheet with a
+  keyline, footer on the paper ground. It has a light and a dark scheme: see "Light and dark" below.
   - **Academy mail** (`academy: { name, logoUrl }`): the academy's crest + name in the band; footer
     = "Manage notifications" (or why the email is mandatory), "Sent by Academorix on behalf of …",
     then "Powered by" + the Academorix wordmark.
@@ -31,10 +30,10 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
     band; footer = why it was sent + the legal line (privacy link).
 - **Academy branding (#65)**: every academy email takes its frame from tenancy's one branding
   read (`tenancy.brandingFor` → `emailFrameOf` / `emailAcademy`, never a request field): the logo
-  pair (the band is always dark, so the logo for dark backgrounds goes on it untiled, else the
-  light logo on a white tile), the academy palette on the band, keyline, **button and links**
-  (`components/brand.ts`, contrast-checked by `@academorix/theming/email`; the Outlook dark-mode
-  sheet is generated in the same colours), the academy name in the account mails' subject and
+  pair (always on a tile no client can recolour: white under the light-ground logo, night under the
+  dark-ground one, which is preferred when both exist), the academy palette on the band, keyline,
+  **button and links** (`components/brand.ts`: the palette names the colours, the text on them is
+  picked by contrast there, for both schemes), the academy name in the account mails' subject and
   title ("Sign in to Kouta's"), and a footer with the academy's address, phone, contact email,
   website and social links (settings `branding.email.address` / `.phone` / `.contactEmail` /
   `.website` / `.socials`, Settings → Branding) above a small "Powered by Academorix".
@@ -51,16 +50,121 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
   `Facts` and tables align to the reading edge). Subjects, preheaders and frame copy are translated.
 - **Preheader** on every email (`preview`).
 - Brand images (absolute URLs, served by the landing from `apps/web/public/brand/email/`):
-  `wordmark-en-light-2x.png`, `wordmark-ar-light-2x.png` (footer, on paper) and
-  `wordmark-en-dark-2x.png` (header band, rendered from `brand/wordmark.dark.svg`). **They show
+  `wordmark-en-light-2x.png`, `wordmark-ar-light-2x.png` (footer, light scheme, on a paper tile),
+  `wordmark-en-dark-2x.png` (header band; footer in the dark scheme) and `wordmark-ar-dark-2x.png`
+  (Arabic footer in the dark scheme; rendered from `brand/assets/logos/wordmark-ar-dark.svg` with
+  `rsvg-convert -w 674 -h 160`, added 2026-11-11). **They show
   once the landing is deployed** — until then clients show the alt text. No `@` in a file name:
   on Cloudflare Workers `@2x.png` answers 307 → `%402x.png`, which some email image proxies
   don't follow.
   - The old `wordmark-*@2x.png` files stay as copies for one release so emails already sent keep
     their logo — **remove the @2x copies after 2026-11-03**.
-- Dark mode: light-only (`color-scheme: light only` meta + `:root`); Outlook's recolouring is
-  undone by `src/components/dark-mode.ts` (`[data-ogsc]` / `[data-ogsb]` overrides and a
-  same-colour gradient on the night header and the volt button).
+- Light and dark: both schemes, in every template. See "Light and dark" below.
+
+### Light and dark
+
+Until 2026-11-11 the emails were light-only and fought the client's dark mode. That day a staff
+invite in Zoho Mail's dark mode showed why that fails: Zoho recoloured the text (white academy
+name to dark, white button label to dark) but could not recolour the grounds we had locked with a
+gradient or left a mid-tone purple, so dark text sat on a dark band and on the button. Emails now
+have two schemes and are built to survive a client that recolours them anyway.
+
+**The rule** (enforced by `packages/academorix/emails/src/schemes.test.tsx` on every template):
+
+1. **The inline styles are the light scheme. `components/dark-mode.ts` is the dark scheme.** Both
+   are declared (`color-scheme` and `supported-color-schemes` metas, `:root`). The dark scheme
+   restyles hooked elements (`ax-*` classes) under `@media (prefers-color-scheme: dark)` and under
+   Outlook's `[data-ogsc]` (text) / `[data-ogsb]` (ground) markers. The dark colours are the
+   brand's dark theme (`tokens.ts` `dark`, drift-tested against `tokens.css`).
+2. **No colour without a hook.** Any element that sets `color`, a background or a border colour
+   inline carries an `ax-*` hook (`DARK_HOOK`), so the dark scheme can restyle it. A template that
+   adds its own coloured element without one fails the test.
+3. **Text sits on a plain ground; images sit on a locked ground.** Text and its ground are both
+   plain colours, so a client that recolours an email changes both or neither. An image cannot be
+   recoloured, so its ground is locked with a same-colour gradient (`lockedGround`): the academy
+   logo's tile (white under a light-ground logo, night under a dark-ground one), the Academorix
+   wordmark's night band, the "Powered by" tile. Never lock a ground under text.
+4. **Text on a brand colour is picked from that colour.** `brandOf` takes the academy palette's
+   band, button and link colours and chooses black or white text by contrast; it does not trust
+   the palette's own foregrounds. Each pair reaches 4.5:1 in light and in dark, and keeps 3:1
+   after a forced dark mode (`forcedDark` in `components/contrast.ts`, a model: flip the HSL
+   lightness of every colour). A colour that cannot do that as given is shaded to the nearest
+   darker or lighter one that can (the #7C3AED button becomes a deeper purple). Links are a
+   darker shade of the academy colour in light and a lighter one in dark, 4.5:1 on the sheet,
+   the page ground and the note box.
+5. **Nothing depends on an image.** No text is baked into an image and no meaning is carried by a
+   background image. "Powered by" ships both wordmarks: the dark-ink one on a paper tile (light
+   scheme, and legible where a client darkens the footer without telling us) and the volt one with
+   no tile (dark scheme).
+6. **Chips.** In an academy's email the neutral and success chips are plain grey, not Academorix's
+   lime or green. Warning and danger keep amber and red; the label always says it in words.
+7. **A person's name is a name.** `personName()` (`src/names.ts`): a missing name, an address or
+   an address's local part (`akouta66+oryxtest`) is never printed. The staff invite then says
+   "Someone at <academy> invited you"; greetings fall back to "Hi,".
+
+**Clients considered, and what each gets:**
+
+| Client | Its dark mode | What it gets |
+| --- | --- | --- |
+| Apple Mail (macOS), iOS Mail | honours `prefers-color-scheme` and the scheme metas | our dark scheme |
+| Outlook.com, Outlook for iOS / Android, new Outlook for Windows | recolours, marks what it changed with `data-ogsc` / `data-ogsb` | our dark scheme through those markers |
+| Outlook for Windows (classic, Word engine) | no media queries; recolours on its own | the light scheme, recoloured by Outlook; the dark-scheme wordmark stays hidden (`mso-hide`). The templates use no VML: the button is React Email's padded link |
+| Gmail web | leaves the email light | the light scheme |
+| Gmail Android / iOS | partial or full recolouring, no `prefers-color-scheme` | the light scheme, recoloured by Gmail (rules 3 to 5 are for this) |
+| Yahoo Mail, AOL | recolours in its apps; drops some head styles | the light scheme, possibly recoloured |
+| Zoho Mail | recolours ("night mode") | the light scheme, recoloured (rules 3 to 5); our dark scheme if it also honours the media query |
+| Proton Mail | recolours on web and in its apps | the light scheme, possibly recoloured |
+| Samsung Mail, Thunderbird, Fastmail, HEY | mostly honour `prefers-color-scheme` | our dark scheme |
+
+**Not verified.** No real mail client was available where this was built. What was checked: the
+HTML of every template (contrast in light, in dark and under the forced-dark model, both schemes
+declared, hooks complete), and the review sheet in a desktop browser. What was **not** checked in
+a real client, and may differ from the table above:
+
+- whether Zoho Mail honours `prefers-color-scheme`, and whether its recolouring matches the model
+  (the model reproduces the 2026-11-11 screenshot, nothing more);
+- Gmail's Android and iOS recolouring of the band, button and chips;
+- that Outlook.com and the Outlook apps apply the `[data-ogsc]` / `[data-ogsb]` rules as written
+  (they rewrite class names and selectors);
+- classic Outlook for Windows in its dark theme (whether it keeps a `background-image`, and
+  whether it honours `mso-hide` on the hidden wordmark);
+- Yahoo, AOL, Proton, Samsung Mail and Thunderbird in dark;
+- that a client which recolours the footer leaves the "Powered by" paper tile alone (if it does
+  not, the dark-ink wordmark can end up on a dark ground there);
+- `wordmark-ar-dark-2x.png` loading (it is served by the landing only after the next deploy;
+  until then the Arabic dark footer shows the alt text).
+
+**Do a real-client pass before calling this done:** send `staff-invite`, `magic-link` (academy
+framed), `payment-failed` and `reset-password` (Academorix framed), in English and Arabic, for a
+purple and a pale academy, through a rendering service (Litmus or Email on Acid) or to real
+inboxes: Zoho web and app, Gmail web / Android / iOS, Apple Mail and iOS Mail, Outlook.com,
+Outlook for Windows, Outlook mobile, Yahoo, Proton. Look at each in light and in dark.
+
+**Review sheet:** `packages/academorix/emails/docs/generated/email-schemes.html` shows every
+template in light, in dark and under the forced-dark simulation, for two academy colours. It is
+generated by the test and checked for drift; after changing a template run
+`UPDATE_EMAIL_SHEET=1 pnpm --filter @academorix/emails exec vitest run src/schemes.test.tsx`.
+Open it from the repository (it reads the wordmarks from `apps/web/public/brand/email/`).
+
+### Whose brand an email wears
+
+An email about one academy wears that academy's brand; an email that is not about one academy
+wears Academorix's. The academy is always read on the server (`tenancy.brandingFor`), never taken
+from a request.
+
+| Templates | Academy known at send time? | Brand |
+| --- | --- | --- |
+| `staff-invite`, `family-invite`, `announcement`, `payment-due`, `payment-failed`, `payment-receipt`, `session-change`, `document-request`, `pickup-notice`, `incident-report`, `digest`, `report-digest`, `lead-message`, `marketing-campaign` | always: the sending academy is the tenant of the request or the event | the academy's |
+| `magic-link`, `verify-email`, `reset-password` | sometimes: when the link names an invite (`invite=`, or the sign-in page's `next=/invite/accept?token=…` for an invitee signing in to accept), a workspace (`workspace=`, `<slug>.academorix.com`, a verified custom domain) the address belongs to, or the address has exactly one active membership | the academy's when known, else Academorix's |
+| `one-time-code`, `account-exists`, `new-sign-in`, `sign-in-attempts`, `factor-changed`, `password-breached`, `password-changed`, `data-export-ready` | never: they are about the person's Academorix account, which can span academies | Academorix's |
+| `academy-invite`, `trial-reminder`, `lead-received` | not applicable: Academorix writing to a founder, an owner or its own team | Academorix's |
+
+Still Academorix-branded although an academy invited the person: someone with a pending invite
+and no membership yet who opens the plain sign-in page (not through the invite link) and asks
+for a sign-in link. Nothing in that request names the academy, and pending invites cannot be
+looked up by address across academies (`staff_invites` is readable only inside its tenant).
+Account mail is academy-framed only for an academy entitled to email branding (`frameOf`:
+`source === "academy"`); otherwise it keeps the Academorix frame.
 
 ### Templates
 

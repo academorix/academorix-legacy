@@ -13,14 +13,14 @@ import {
   Section,
   Text,
 } from "@react-email/components";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import type { EmailPalette } from "@academorix/theming/email";
 
 import { frameCopy, type EmailLocale } from "../i18n";
 import { color, font, radius } from "../tokens";
 import { BrandProvider, brandOf } from "./brand";
-import { DARK_HOOK, darkModeCss, solidBackground } from "./dark-mode";
+import { CHIP, DARK_HOOK, darkModeCss, lockedGround, type ChipTone } from "./dark-mode";
 import { jsonLd } from "./markup";
 
 export interface Academy {
@@ -28,20 +28,19 @@ export interface Academy {
   /** Tenant crest (absolute URL); falls back to the name. */
   logoUrl?: string | null;
   /**
-   * #16: the background `logoUrl` was made for. The header band is always dark, so a logo for
-   * light backgrounds (the default) sits on a white tile; a logo for dark backgrounds goes on
-   * the band as is.
+   * #16: the background `logoUrl` was made for. A logo for light backgrounds (the default) sits
+   * on a white tile, one for dark backgrounds on a night tile; the tile never changes colour.
    */
   logoOn?: "light" | "dark" | null;
   /**
    * The academy's email palette (spec 043: `toEmailPalette` from @academorix/theming/email —
-   * a header band dark enough for white text, and the academy's keyline). Omitted / null:
+   * the band, keyline, button and link colours; `brandOf` picks the text on them). Omitted / null:
    * the Academorix night band and volt rule. The footer's "Powered by" never changes.
    */
   palette?: EmailPalette | null;
   /**
-   * #65 / #16: the academy's logo made for dark backgrounds (absolute URL). The header band is
-   * always dark, so when there is one it goes on the band as is, whatever `logoUrl` holds.
+   * #65 / #16: the academy's logo made for dark backgrounds (absolute URL). When there is one it
+   * is the logo shown, on a night tile, whatever `logoUrl` holds.
    */
   logoDarkUrl?: string | null;
   /** #65: the academy's public contact details and social links for the footer. */
@@ -107,13 +106,6 @@ export interface LayoutProps {
   children: ReactNode;
 }
 
-const tones: Record<Tone, { bg: string; fg: string }> = {
-  neutral: { bg: color.volt100, fg: color.volt900 },
-  success: { bg: color.successSoft, fg: color.successSoftForeground },
-  warning: { bg: color.warningSoft, fg: color.warningSoftForeground },
-  danger: { bg: color.dangerSoft, fg: color.dangerSoftForeground },
-};
-
 /**
  * Hosted brand images for email (clients need absolute URLs; no web fonts required, no SVG). The
  * PNGs are the brand kit's outlined wordmarks, served by the marketing site from
@@ -122,16 +114,51 @@ const tones: Record<Tone, { bg: string; fg: string }> = {
 export const BRAND_EMAIL_ASSETS = "https://academorix.com/brand/email";
 
 const POWERED_BY = {
-  en: { wordmark: "wordmark-en-light-2x.png", alt: "Academorix", width: 132 },
+  en: {
+    wordmark: "wordmark-en-light-2x.png",
+    darkWordmark: "wordmark-en-dark-2x.png",
+    alt: "Academorix",
+    width: 132,
+    darkWidth: 158,
+  },
   // Arabic name spelling is the brand kit's working draft (ARABIC-REVIEW.md).
-  ar: { wordmark: "wordmark-ar-light-2x.png", alt: "أكاديموريكس", width: 124 },
-  ru: { wordmark: "wordmark-en-light-2x.png", alt: "Academorix", width: 132 },
+  ar: {
+    wordmark: "wordmark-ar-light-2x.png",
+    darkWordmark: "wordmark-ar-dark-2x.png",
+    alt: "أكاديموريكس",
+    width: 124,
+    darkWidth: 124,
+  },
+  ru: {
+    wordmark: "wordmark-en-light-2x.png",
+    darkWordmark: "wordmark-en-dark-2x.png",
+    alt: "Academorix",
+    width: 132,
+    darkWidth: 158,
+  },
 } as const;
 
 /** The volt + chalk wordmark for the night header band (`wordmark.dark.svg`, outlined). */
 const HEADER_WORDMARK = { src: "wordmark-en-dark-2x.png", alt: "Academorix", width: 158 };
 
 const small = { margin: "0 0 10px", fontSize: 13, lineHeight: "21px", color: color.muted } as const;
+
+/**
+ * The chip for a tone. In an academy's email the neutral and success chips are plain: the lime
+ * and the green are Academorix's colours, not the academy's. Warning and danger keep theirs
+ * (amber and red mean the same thing under any brand), and the label always says it in words.
+ */
+export function chipTone(tone: Tone, academyMail: boolean): ChipTone {
+  return academyMail && (tone === "neutral" || tone === "success") ? "plain" : tone;
+}
+
+/** A dark-scheme image: hidden until the dark sheet shows it (Outlook for Windows never does). */
+const DARK_ONLY_IMAGE = {
+  display: "none",
+  maxHeight: 0,
+  overflow: "hidden",
+  msoHide: "all",
+} as CSSProperties;
 
 /**
  * The one frame every Academorix email uses (brand kit, family-email frame): paper page, a night
@@ -143,10 +170,9 @@ const small = { margin: "0 0 10px", fontSize: 13, lineHeight: "21px", color: col
  * - Academorix mail (`academy: null`): the wordmark in the band; footer = why it was sent and the
  *   legal line.
  *
- * Light-only by design: `color-scheme: light only` (meta + `:root`), explicit `bgcolor` on every
- * ground, and `dark-mode.ts`'s Outlook overrides (`[data-ogsc]` / `[data-ogsb]`) plus a
- * same-colour gradient on the brand surfaces, so Outlook's dark mode can't turn the volt button
- * dark green or grey out the night header.
+ * Light and dark: the inline styles are the light scheme, `dark-mode.ts` is the dark one and the
+ * rules that keep the light one legible where a client recolours it (text on plain grounds,
+ * images on locked tiles, every text colour on a brand ground picked by contrast).
  */
 export function Layout({
   academy,
@@ -164,8 +190,8 @@ export function Layout({
   const t = frameCopy(locale);
   const powered = POWERED_BY[locale];
   const brand = brandOf(academy?.palette);
-  const band = brand.band;
-  // The band is always dark: a logo made for dark grounds sits on it as is; one for light gets a tile.
+  // A logo is an image, so it always sits on a tile no client can recolour: white under a logo
+  // made for light grounds, night under one made for dark grounds. The band may change under it.
   const logo = academy?.logoDarkUrl
     ? { src: academy.logoDarkUrl, onDark: true }
     : academy?.logoUrl
@@ -178,6 +204,7 @@ export function Layout({
     .filter((l) => l !== null)
     .slice(0, 6);
   const contactLine = [contact?.phone?.trim(), contact?.email?.trim()].filter(Boolean);
+  const chip = eyebrow ? CHIP[chipTone(eyebrow.tone, academy !== null)] : null;
   const footerLink = { color: brand.link, textDecoration: "underline" } as const;
   return (
     <BrandProvider value={brand}>
@@ -191,9 +218,9 @@ export function Layout({
               format: "woff2",
             }}
           />
-          <meta name="color-scheme" content="light only" />
-          <meta name="supported-color-schemes" content="light only" />
-          {/* Static CSS from tokens (no user input): locks the scheme, undoes Outlook's recolouring. */}
+          <meta name="color-scheme" content="light dark" />
+          <meta name="supported-color-schemes" content="light dark" />
+          {/* Static CSS from tokens and the hex-only brand (no user input): the dark scheme. */}
           <style dangerouslySetInnerHTML={{ __html: darkModeCss(brand) }} />
           {markup ? (
             <script
@@ -203,220 +230,254 @@ export function Layout({
           ) : null}
         </Head>
         <Preview>{preview}</Preview>
-        <Body
-          style={{
-            backgroundColor: color.paper,
-            margin: 0,
-            padding: "32px 0",
-            fontFamily: bodyFont,
-            color: color.graphite,
-          }}
-        >
-          <Container style={{ maxWidth: 600, margin: "0 auto", padding: "0 16px" }}>
-            {/* Header band: night, volt rule; the academy's crest + name, or the wordmark. */}
-            <Section
-              bgcolor={band}
-              // The hook re-asserts the band (academy or night) in Outlook dark mode.
-              className={DARK_HOOK.header}
-              style={{
-                ...solidBackground(band),
-                borderRadius: `${radius * 2}px ${radius * 2}px 0 0`,
-                borderBottom: `4px solid ${brand.keyline}`,
-                padding: "20px 32px",
-              }}
-            >
-              {academy ? (
-                <Row>
-                  {logo ? (
-                    <Column style={{ width: 64, verticalAlign: "middle" }}>
-                      <Img
-                        src={logo.src}
-                        alt=""
-                        height={48}
-                        style={{
-                          display: "block",
-                          border: 0,
-                          height: 48,
-                          width: "auto",
-                          ...(logo.onDark
-                            ? {}
-                            : { ...solidBackground("#ffffff"), padding: 4, borderRadius: radius }),
-                        }}
-                      />
-                    </Column>
-                  ) : null}
-                  <Column style={{ verticalAlign: "middle", textAlign: start }}>
-                    <Text
-                      className={DARK_HOOK.headerText}
-                      style={{
-                        margin: 0,
-                        fontFamily: bodyFont,
-                        fontSize: 20,
-                        lineHeight: "26px",
-                        fontWeight: 700,
-                        color: brand.bandForeground,
-                        // #13: recolouring clients rewrite `color` but leave the fill colour.
-                        WebkitTextFillColor: brand.bandForeground,
-                      }}
-                    >
-                      {academy.name}
-                    </Text>
-                  </Column>
-                </Row>
-              ) : (
-                <Img
-                  src={`${BRAND_EMAIL_ASSETS}/${HEADER_WORDMARK.src}`}
-                  alt={HEADER_WORDMARK.alt}
-                  width={HEADER_WORDMARK.width}
-                  style={{
-                    display: "block",
-                    border: 0,
-                    height: "auto",
-                    color: color.chalk,
-                    fontSize: 20,
-                    fontWeight: 700,
-                    // rtl-physical: Outlook/Gmail have no logical margins; wordmark to the start edge
-                    ...(rtl ? { marginLeft: "auto" } : {}),
-                  }}
-                />
-              )}
-            </Section>
-            {/* The sheet: white, keyline, no top border (the band closes it). */}
-            <Section
-              bgcolor={color.surface}
-              style={{
-                backgroundColor: color.surface,
-                border: `1px solid ${color.border}`,
-                borderTop: 0,
-                borderRadius: `0 0 ${radius * 2}px ${radius * 2}px`,
-                padding: "36px 32px",
-                textAlign: start,
-              }}
-            >
-              {eyebrow ? (
-                <Text
-                  style={{
-                    display: "inline-block",
-                    margin: "0 0 14px",
-                    padding: "2px 8px",
-                    borderRadius: radius,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    letterSpacing: rtl ? 0 : "0.04em",
-                    textTransform: "uppercase",
-                    backgroundColor: tones[eyebrow.tone].bg,
-                    color: tones[eyebrow.tone].fg,
-                  }}
-                >
-                  {eyebrow.label}
-                </Text>
-              ) : null}
-              {children}
-            </Section>
-            {/* Footer on the paper ground. */}
-            <Section style={{ padding: "24px 8px 0", textAlign: start }}>
-              {mandatoryReason ? (
-                <Text style={small}>{mandatoryReason}</Text>
-              ) : preferencesUrl ? (
-                <Text style={small}>
-                  {t.settingsReason}{" "}
-                  <Link className={DARK_HOOK.link} href={preferencesUrl} style={footerLink}>
-                    {t.manage}
-                  </Link>
-                </Text>
-              ) : null}
-              {academy ? (
-                <>
-                  {contact?.address?.trim() || contactLine.length || website ? (
-                    <Text style={small}>
-                      <strong style={{ color: color.graphite }}>{academy.name}</strong>
-                      {contact?.address?.trim() ? (
-                        <>
-                          <br />
-                          {contact.address.trim()}
-                        </>
-                      ) : null}
-                      {contactLine.length || website ? <br /> : null}
-                      {contactLine.map((v, i) => (
-                        <span key={v}>
-                          {i ? " · " : null}
-                          <span dir="ltr">{v}</span>
-                        </span>
-                      ))}
-                      {website ? (
-                        <>
-                          {contactLine.length ? " · " : null}
-                          <Link className={DARK_HOOK.link} href={website.href} style={footerLink}>
-                            {website.label}
-                          </Link>
-                        </>
-                      ) : null}
-                    </Text>
-                  ) : null}
-                  {socials.length ? (
-                    <Text style={small}>
-                      {socials.map((l, i) => (
-                        <span key={l.href}>
-                          {i ? " · " : null}
-                          <Link className={DARK_HOOK.link} href={l.href} style={footerLink}>
-                            {l.label}
-                          </Link>
-                        </span>
-                      ))}
-                    </Text>
-                  ) : null}
-                  <Text style={small}>{t.onBehalf(academy.name)}</Text>
-                  <Hr style={{ borderColor: color.border, margin: "12px 0" }} />
-                  <Text style={{ ...small, margin: "0 0 6px", fontSize: 11, lineHeight: "16px" }}>
-                    {t.poweredBy}
-                  </Text>
-                  {/* #13: the dark-ink wordmark on its own paper chip, legible when a client darkens the footer. */}
-                  <table
-                    role="presentation"
-                    cellPadding={0}
-                    cellSpacing={0}
-                    // rtl-physical: Outlook/Gmail have no logical margins; wordmark to the end
-                    style={rtl ? { marginLeft: "auto" } : undefined}
-                  >
-                    <tbody>
-                      <tr>
-                        <td
-                          // `bgcolor` (not in React's td types): the ground old clients read.
-                          {...({ bgcolor: color.paper } as object)}
+        {/* The page ground sits on our own hooked table: `Body` copies its style to a cell we cannot hook. */}
+        <Body className={DARK_HOOK.page} style={{ margin: 0, padding: 0 }}>
+          <Section
+            bgcolor={color.paper}
+            className={DARK_HOOK.page}
+            style={{
+              backgroundColor: color.paper,
+              padding: "32px 0",
+              fontFamily: bodyFont,
+              color: color.graphite,
+            }}
+          >
+            <Container style={{ maxWidth: 600, margin: "0 auto", padding: "0 16px" }}>
+              {/* Header band and its rule: the academy crest + name, or the Academorix wordmark. */}
+              <Section
+                bgcolor={brand.band}
+                // Under the academy name (text) the ground is plain, so a client recolours both or
+                // neither; under the wordmark (an image) it is locked.
+                className={academy ? DARK_HOOK.header : DARK_HOOK.headerLocked}
+                style={{
+                  ...(academy ? { backgroundColor: brand.band } : lockedGround(brand.band)),
+                  borderRadius: `${radius * 2}px ${radius * 2}px 0 0`,
+                  borderBottom: `4px solid ${brand.keyline}`,
+                  padding: "20px 32px",
+                }}
+              >
+                {academy ? (
+                  <Row>
+                    {logo ? (
+                      <Column style={{ width: 64, verticalAlign: "middle" }}>
+                        <Img
+                          src={logo.src}
+                          className={DARK_HOOK.tile}
+                          alt=""
+                          height={48}
                           style={{
-                            ...solidBackground(color.paper),
-                            padding: "6px 8px",
+                            display: "block",
+                            border: 0,
+                            height: 48,
+                            width: "auto",
+                            ...lockedGround(logo.onDark ? color.night : "#ffffff"),
+                            padding: 4,
                             borderRadius: radius,
                           }}
-                        >
-                          <Img
-                            src={`${BRAND_EMAIL_ASSETS}/${powered.wordmark}`}
-                            alt={powered.alt}
-                            // #65: small — the academy leads, Academorix is a footnote.
-                            width={Math.round(powered.width * 0.75)}
-                            style={{ display: "block", border: 0, height: "auto" }}
-                          />
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </>
-              ) : (
-                <>
-                  <Hr style={{ borderColor: color.border, margin: "12px 0" }} />
-                  <Text style={small}>
-                    {t.platformLine}{" "}
-                    <Link
-                      href={t.privacyUrl}
-                      style={{ color: color.volt700, textDecoration: "underline" }}
-                    >
-                      {t.privacy}
+                        />
+                      </Column>
+                    ) : null}
+                    <Column style={{ verticalAlign: "middle", textAlign: start }}>
+                      <Text
+                        className={DARK_HOOK.headerText}
+                        style={{
+                          margin: 0,
+                          fontFamily: bodyFont,
+                          fontSize: 20,
+                          lineHeight: "26px",
+                          fontWeight: 700,
+                          // Black or white, picked from the band by contrast (`brandOf`).
+                          color: brand.bandForeground,
+                        }}
+                      >
+                        {academy.name}
+                      </Text>
+                    </Column>
+                  </Row>
+                ) : (
+                  <Img
+                    src={`${BRAND_EMAIL_ASSETS}/${HEADER_WORDMARK.src}`}
+                    alt={HEADER_WORDMARK.alt}
+                    className={DARK_HOOK.headerText}
+                    width={HEADER_WORDMARK.width}
+                    style={{
+                      display: "block",
+                      border: 0,
+                      height: "auto",
+                      color: color.chalk,
+                      fontSize: 20,
+                      fontWeight: 700,
+                      // rtl-physical: Outlook/Gmail have no logical margins; wordmark to the start edge
+                      ...(rtl ? { marginLeft: "auto" } : {}),
+                    }}
+                  />
+                )}
+              </Section>
+              {/* The sheet: white, keyline, no top border (the band closes it). */}
+              <Section
+                bgcolor={color.surface}
+                className={DARK_HOOK.sheet}
+                style={{
+                  backgroundColor: color.surface,
+                  border: `1px solid ${color.border}`,
+                  borderTop: 0,
+                  borderRadius: `0 0 ${radius * 2}px ${radius * 2}px`,
+                  padding: "36px 32px",
+                  textAlign: start,
+                }}
+              >
+                {eyebrow && chip ? (
+                  <Text
+                    className={chip.hook}
+                    style={{
+                      display: "inline-block",
+                      margin: "0 0 14px",
+                      padding: "2px 8px",
+                      borderRadius: radius,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      letterSpacing: rtl ? 0 : "0.04em",
+                      textTransform: "uppercase",
+                      backgroundColor: chip.bg,
+                      color: chip.fg,
+                    }}
+                  >
+                    {eyebrow.label}
+                  </Text>
+                ) : null}
+                {children}
+              </Section>
+              {/* Footer on the paper ground. */}
+              <Section style={{ padding: "24px 8px 0", textAlign: start }}>
+                {mandatoryReason ? (
+                  <Text className={DARK_HOOK.muted} style={small}>
+                    {mandatoryReason}
+                  </Text>
+                ) : preferencesUrl ? (
+                  <Text className={DARK_HOOK.muted} style={small}>
+                    {t.settingsReason}{" "}
+                    <Link className={DARK_HOOK.link} href={preferencesUrl} style={footerLink}>
+                      {t.manage}
                     </Link>
                   </Text>
-                </>
-              )}
-            </Section>
-          </Container>
+                ) : null}
+                {academy ? (
+                  <>
+                    {contact?.address?.trim() || contactLine.length || website ? (
+                      <Text className={DARK_HOOK.muted} style={small}>
+                        <strong className={DARK_HOOK.text} style={{ color: color.graphite }}>
+                          {academy.name}
+                        </strong>
+                        {contact?.address?.trim() ? (
+                          <>
+                            <br />
+                            {contact.address.trim()}
+                          </>
+                        ) : null}
+                        {contactLine.length || website ? <br /> : null}
+                        {contactLine.map((v, i) => (
+                          <span key={v}>
+                            {i ? " · " : null}
+                            <span dir="ltr">{v}</span>
+                          </span>
+                        ))}
+                        {website ? (
+                          <>
+                            {contactLine.length ? " · " : null}
+                            <Link className={DARK_HOOK.link} href={website.href} style={footerLink}>
+                              {website.label}
+                            </Link>
+                          </>
+                        ) : null}
+                      </Text>
+                    ) : null}
+                    {socials.length ? (
+                      <Text className={DARK_HOOK.muted} style={small}>
+                        {socials.map((l, i) => (
+                          <span key={l.href}>
+                            {i ? " · " : null}
+                            <Link className={DARK_HOOK.link} href={l.href} style={footerLink}>
+                              {l.label}
+                            </Link>
+                          </span>
+                        ))}
+                      </Text>
+                    ) : null}
+                    <Text className={DARK_HOOK.muted} style={small}>
+                      {t.onBehalf(academy.name)}
+                    </Text>
+                    <Hr
+                      className={DARK_HOOK.rule}
+                      style={{ borderColor: color.border, margin: "12px 0" }}
+                    />
+                    <Text
+                      className={DARK_HOOK.muted}
+                      style={{ ...small, margin: "0 0 6px", fontSize: 11, lineHeight: "16px" }}
+                    >
+                      {t.poweredBy}
+                    </Text>
+                    {/*
+                    The wordmark is an image, in two versions. Light scheme: the dark-ink one on a
+                    locked paper tile (invisible on the paper footer, and still legible where a
+                    client darkens the footer without telling us). Dark scheme: the tile goes and
+                    the volt and chalk one shows instead.
+                  */}
+                    <table
+                      role="presentation"
+                      cellPadding={0}
+                      cellSpacing={0}
+                      // rtl-physical: Outlook/Gmail have no logical margins; wordmark to the end
+                      style={rtl ? { marginLeft: "auto" } : undefined}
+                    >
+                      <tbody>
+                        <tr>
+                          <td
+                            // `bgcolor` (not in React's td types): the ground old clients read.
+                            {...({ bgcolor: color.paper } as object)}
+                            className={`${DARK_HOOK.tile} ${DARK_HOOK.poweredTile}`}
+                            style={{
+                              ...lockedGround(color.paper),
+                              padding: "6px 8px",
+                              borderRadius: radius,
+                            }}
+                          >
+                            <Img
+                              className={DARK_HOOK.lightOnly}
+                              src={`${BRAND_EMAIL_ASSETS}/${powered.wordmark}`}
+                              alt={powered.alt}
+                              // #65: small — the academy leads, Academorix is a footnote.
+                              width={Math.round(powered.width * 0.75)}
+                              style={{ display: "block", border: 0, height: "auto" }}
+                            />
+                            <Img
+                              className={DARK_HOOK.darkOnly}
+                              src={`${BRAND_EMAIL_ASSETS}/${powered.darkWordmark}`}
+                              alt={powered.alt}
+                              width={Math.round(powered.darkWidth * 0.75)}
+                              style={{ ...DARK_ONLY_IMAGE, border: 0, height: "auto" }}
+                            />
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </>
+                ) : (
+                  <>
+                    <Hr
+                      className={DARK_HOOK.rule}
+                      style={{ borderColor: color.border, margin: "12px 0" }}
+                    />
+                    <Text className={DARK_HOOK.muted} style={small}>
+                      {t.platformLine}{" "}
+                      <Link className={DARK_HOOK.link} href={t.privacyUrl} style={footerLink}>
+                        {t.privacy}
+                      </Link>
+                    </Text>
+                  </>
+                )}
+              </Section>
+            </Container>
+          </Section>
         </Body>
       </Html>
     </BrandProvider>

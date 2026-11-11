@@ -3,6 +3,7 @@ import {
   useAccessGrants,
   useAdminStructure,
   useChangeAccessGrant,
+  useCustomRoles,
   useGiveAccessGrant,
   useRevokeAccessGrant,
   useStaffInvites,
@@ -43,6 +44,7 @@ import { useConsoleList, type StaffRecord } from "../refine";
 import { RoleAvatar } from "../role-avatar";
 import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { ApiKeysPanel } from "./api-keys-card";
+import { CustomRolesCard, useRoleLabel } from "./custom-roles-card";
 import { InvitesCard } from "./invites-card";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 
@@ -88,9 +90,6 @@ type Drawer =
   | { kind: "explain"; person: AccessPerson }
   | { kind: "member"; person: AccessPerson };
 
-const roleLabel = (r: string) =>
-  academorixIam.isRole(r) ? ACADEMORIX_ROLES[r].label : r.replace(/_/g, " ");
-
 function useScopes() {
   const { model } = useTenancyContext();
   const scopes = model?.scopes ?? [];
@@ -122,6 +121,7 @@ function GrantChip({
   disabled: boolean;
 }) {
   const t = useT();
+  const roleLabel = useRoleLabel();
   const status = grantStatus(grant, now);
   const what = grant.role
     ? roleLabel(grant.role)
@@ -246,6 +246,7 @@ export function UsersAccessContent() {
 /** Members: everyone with access, as a table (name, email, roles, scopes, status), filters, drawers. */
 function MembersPanel() {
   const t = useT();
+  const roleLabel = useRoleLabel();
   const me = useConsoleSession().me;
   const staff = useConsoleList<StaffRecord>("staff");
   const { scopes, root } = useScopes();
@@ -536,6 +537,15 @@ function MemberDrawer({
 
 /** Roles: the role catalogue, each with what it can do per permission group (Manage / View). */
 function RolesPanel() {
+  return (
+    <div className="space-y-6">
+      <CustomRolesCard />
+      <BuiltInRoles />
+    </div>
+  );
+}
+
+function BuiltInRoles() {
   const t = useT();
   return (
     <SettingsCard
@@ -618,6 +628,8 @@ function GrantDrawer({
     note: grant?.note ?? "",
   };
   const t = useT();
+  const roleLabel = useRoleLabel();
+  const customRoles = useCustomRoles().data ?? [];
   const [values, setValues] = useState<FormValues>(initial);
   const [errors, setErrors] = useState<string[]>([]);
   const [refused, setRefused] = useState<string | null>(null);
@@ -637,10 +649,13 @@ function GrantDrawer({
       label: t("console.settings.users.role"),
       kind: "select",
       required: true,
-      options: STAFF_ROLE_KEYS.filter((r) => roleAllowedFor(businessType, r)).map((r) => ({
-        id: r,
-        label: ACADEMORIX_ROLES[r].label,
-      })),
+      options: [
+        ...STAFF_ROLE_KEYS.filter((r) => roleAllowedFor(businessType, r)).map((r) => ({
+          id: r as string,
+          label: ACADEMORIX_ROLES[r].label,
+        })),
+        ...customRoles.map((r) => ({ id: `custom:${r.id}`, label: r.name })),
+      ],
     },
     { name: "scope", label: t("console.settings.users.where"), kind: "scope", required: true },
     {
@@ -717,10 +732,13 @@ function GrantDrawer({
         isDirty={dirty}
         onSubmit={async () => {
           const g = toGrant();
-          const problems = academorixIam.validateGrant({
-            ...g,
-            id: grant?.id ?? "new",
-          } as AcademorixGrant);
+          // A custom role isn't in the catalog: the server checks it exists and that you hold it.
+          const problems = String(g.role).startsWith("custom:")
+            ? []
+            : academorixIam.validateGrant({
+                ...g,
+                id: grant?.id ?? "new",
+              } as AcademorixGrant);
           setErrors(problems);
           setRefused(null);
           if (problems.length) return;

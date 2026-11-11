@@ -312,7 +312,7 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
         </>
       }
       continueLabel={enrolled ? t("console.onb.continue") : t("console.onb.security.later")}
-      illustration="onboarding"
+      illustration="security"
       skippable={false}
       subtitle={
         required
@@ -364,7 +364,7 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
           </ContextNote>
         </>
       }
-      illustration="payment"
+      illustration="plan"
       subtitle={t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
       title={t("console.onb.plan.title")}
       // The choice is kept on the run; it pre-selects the plan in Checkout when the trial ends.
@@ -456,7 +456,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
           </ContextNote>
         </>
       }
-      illustration="onboarding"
+      illustration="academy"
       subtitle={t("console.onb.profile.subtitle")}
       title={t("console.onb.profile.title")}
       onContinue={async () => {
@@ -622,7 +622,7 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
           {t("console.onb.sports.why")}
         </ContextNote>
       }
-      illustration="attendance"
+      illustration="sports"
       subtitle={t("console.onb.sports.subtitle")}
       title={t("console.onb.sports.title")}
       onContinue={async () => {
@@ -769,7 +769,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
     <StepShell
       canContinue={Boolean(palette) && refused.length === 0 && !uploading}
       context={<BrandPreview academyName={academyName} logoUrl={logoUrl} palette={palette} />}
-      illustration="onboarding"
+      illustration="branding"
       subtitle={t("console.onb.branding.subtitle")}
       title={t("console.onb.branding.title")}
       onContinue={async () => {
@@ -1242,7 +1242,7 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
           </span>
         ) : undefined
       }
-      illustration="empty-schedule"
+      illustration="structure"
       subtitle={t("console.onb.structure.subtitle")}
       title={t("console.onb.structure.title")}
       onContinue={async () => {
@@ -1486,7 +1486,7 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
           ? t("console.onb.staff.send", { n: pending.length })
           : t("console.onb.continue")
       }
-      illustration="attendance"
+      illustration="staff"
       subtitle={t("console.onb.staff.subtitle")}
       title={t("console.onb.staff.title")}
       onContinue={async () => {
@@ -1690,7 +1690,7 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
           </ContextNote>
         </>
       }
-      illustration="payment"
+      illustration="fees"
       subtitle={t("console.onb.fees.subtitle")}
       title={t("console.onb.fees.title")}
       onContinue={async () => {
@@ -1971,7 +1971,7 @@ function SampleStep({ ctx }: { ctx: StepContext }) {
       continueLabel={
         size === "none" ? t("console.onb.sample.startEmpty") : t("console.onb.sample.load")
       }
-      illustration="pennant-win"
+      illustration="sample-data"
       skippable={false}
       subtitle={t("console.onb.sample.subtitle")}
       title={t("console.onb.sample.title")}

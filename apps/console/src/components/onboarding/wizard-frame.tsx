@@ -198,7 +198,7 @@ export function ContextNote({ title, children }: { title: string; children: Reac
 
 /**
  * One step: a focusable title (focus lands here on each transition), the body and the actions
- * on the left; the context panel (illustration on an accent tint, then `context`) on the right.
+ * on the left; the context panel (illustration on its panel token, then `context`) on the right.
  * `onContinue` does the owner writes and completes the step; while it runs the button shows a
  * spinner. An error it throws is shown under the body (the step stays current). `formless`
  * drops the step's own `<form>` for a body that holds forms of its own (inline security
@@ -327,7 +327,7 @@ export function StepShell({
         aria-label={t("console.onb.context")}
         className="space-y-4 border-t border-separator bg-accent-soft/30 p-5 sm:p-6 lg:border-t-0 lg:border-s"
       >
-        <div className="hidden rounded-lg bg-accent-soft p-3 lg:block">
+        <div className="hidden rounded-lg bg-(--illustration-panel) p-3 lg:block">
           <SpotIllustration name={illustration} />
         </div>
         {context}

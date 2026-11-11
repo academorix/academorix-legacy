@@ -291,7 +291,7 @@ export function RouteError() {
   return (
     <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">
       <div className="max-w-sm space-y-3 text-center">
-        <SpotIllustration className="mx-auto mb-4 max-w-[280px]" name="error" />
+        <SpotIllustration className="mx-auto mb-4 max-w-[220px]" name="error" />
         <h1 className="type-h2">
           {notFound ? t("console.planned.pageNotFound") : t("console.routeError.somethingWrong")}
         </h1>

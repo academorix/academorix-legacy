@@ -65,6 +65,7 @@ import {
   type Em,
 } from "./model";
 import { getOrm } from "./orm";
+import { tellReviewers } from "./suggestion-hand-off";
 import { storeResults } from "./results";
 import type {
   AthletePerformanceWire,
@@ -321,6 +322,8 @@ export const recordTestResults = api(
               label: `${team.name} · ${session.title}`,
             };
           });
+          // NL10: the coaches who approve suggestions hear that new ones wait (after the commit).
+          await tellReviewers(a.tenantID, out.created, a.userID);
           await recordAudit(a, a.tenantID, {
             action: "test_session.recorded",
             scopePath: out.scopePath,

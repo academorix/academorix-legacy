@@ -47,6 +47,8 @@ import {
   type Em,
 } from "./model";
 import { getOrm } from "./orm";
+import { tellReviewers } from "./suggestion-hand-off";
+import type { NewSuggestion } from "./suggestion-notices";
 import { recordChanged } from "../../platform/live/events";
 import type { WearableSessionImportedV1 } from "../wearables/events";
 import { applyWearableSession, storeResults, supersedePending } from "./results";
@@ -441,7 +443,8 @@ export const proposeCardSuggestion = api(
     guard(async () => {
       const a = tenantCaller();
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
+      const created: NewSuggestion[] = [];
+      const out = await withTenant(orm, a, async (em) => {
         const e = await enrollmentOr404(em, req.enrollmentId);
         if (e.athleteId !== req.athleteId)
           throw APIError.invalidArgument("athlete / enrollment mismatch");
@@ -472,8 +475,11 @@ export const proposeCardSuggestion = api(
           appliedAt: null,
         });
         await em.flush();
+        created.push({ id, athleteId: e.athleteId as string, teamId: e.teamId as string });
         return { suggestionId: id };
       });
+      await tellReviewers(a.tenantID, created, a.userID);
+      return out;
     }),
 );
 
@@ -497,7 +503,7 @@ export const recordGalaTimes = api(
       const rows = req.rows.filter((r) => isPerformanceTestKey(r.testKey));
       if (!rows.length) return { personalBests: [] };
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
+      const out = await withTenant(orm, a, async (em) => {
         const team = await teamOr404(em, req.teamId);
         const at = new Date(req.date);
         const session = em.create(TestSessionRow, {
@@ -512,15 +518,16 @@ export const recordGalaTimes = api(
           recordedByName: a.displayName,
           createdAt: new Date(),
         });
-        const out = await storeResults(em, a, {
+        return storeResults(em, a, {
           session,
           team,
           rows,
           recordedAt: at,
           source: "gala",
         });
-        return { personalBests: out.personalBests };
       });
+      await tellReviewers(a.tenantID, out.created, a.userID);
+      return { personalBests: out.personalBests };
     }),
 );
 
@@ -530,10 +537,12 @@ export const ingestWearableSession = api(
   async (m: WearableSessionImportedV1): Promise<{ queued: number }> =>
     guard(async () => {
       const orm = await getOrm();
+      const created: NewSuggestion[] = [];
       const queued = await withTenant(orm, { tenantID: m.tenantId }, (em) =>
-        applyWearableSession(em, m),
+        applyWearableSession(em, m, created),
       );
       await settleAfterWrite(m.tenantId, [m.athleteId]);
+      await tellReviewers(m.tenantId, created, null);
       return { queued };
     }),
 );

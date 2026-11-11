@@ -381,8 +381,11 @@ export interface NotificationPayloads {
     approval_decided: { approvalId: string; outcome: "approved" | "declined" };
     expense_decided: { expenseId: string; outcome: "approved" | "rejected" };
     expense_paid: { expenseId: string };
-    /** A coach proposed changes to a player card: the reviewing coach opens it. */
-    card_suggestion_proposed: { suggestionId: string; athleteId: string };
+    /**
+     * Player-card suggestions wait for a coach: one per team per batch. `athleteId` is empty when
+     * the batch covers several athletes; `count` is how many suggestions the batch raised.
+     */
+    card_suggestion_proposed: { suggestionId: string; athleteId: string; count?: number };
     /** A message was reported: the person who oversees messages opens it (no text here). */
     message_reported: { reportId: string };
   };
@@ -1124,6 +1127,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "staff.incident_reported_staff": () => ({
     mobile: "/notifications",
     console: "/health/incidents",
+  }),
+  "staff.card_suggestion_proposed": () => ({
+    mobile: "/notifications",
+    console: "/development/performance",
   }),
   "announcements.announcement": () => ({ mobile: "/announcements", console: "/announcements" }),
   "messages.message": (d) => ({

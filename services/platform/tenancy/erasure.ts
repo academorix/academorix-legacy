@@ -298,7 +298,7 @@ async function retentionSnapshot(tenantId: string) {
     const v = Number(entries.find((e) => e.key === key)?.value);
     return Number.isInteger(v) ? Math.max(floor, v) : floor;
   };
-  const vat = await settings.tenantValuesInternal({ tenantId, prefix: "tax.vat." });
+  const vat = await settings.tenantValuesInternal({ tenantId, prefix: "tax." });
   return {
     financial: years("retention.financial.years", RETENTION_FLOORS.financial),
     vatPeriod: parseVatPeriod(vat.entries.find((e) => e.key === "tax.vat.period")?.value),

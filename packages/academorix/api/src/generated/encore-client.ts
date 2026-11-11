@@ -28662,6 +28662,23 @@ export namespace support {
 
     export type GrantScope = "account" | "academy"
 
+    export interface HealthSampleWire {
+        sampledAt: string
+        /**
+         * The platform state word (`operational` | `maintenance`); null when config couldn't answer.
+         */
+        platform: string | null
+
+        /**
+         * Failed deliveries over the 24 h before the sample, all channels; null = unknown.
+         */
+        failedDeliveries: number | null
+
+        overdueQueued: number | null
+        failedJobs: number | null
+        openTickets: number | null
+    }
+
     export interface HelpArticleWire {
         id: string
         title: string
@@ -29556,6 +29573,7 @@ export namespace support {
             this.operatorGrants = this.operatorGrants.bind(this)
             this.operatorGrowth = this.operatorGrowth.bind(this)
             this.operatorHealth = this.operatorHealth.bind(this)
+            this.operatorHealthHistory = this.operatorHealthHistory.bind(this)
             this.operatorJobs = this.operatorJobs.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
@@ -29976,6 +29994,26 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/health`)
             return await resp.json() as OperatorHealthWire
+        }
+
+        /**
+         * `GET /support/operator/health/history` — the hourly samples of the last `days` (1–14, default 7).
+         */
+        public async operatorHealthHistory(params: {
+    days?: number
+}): Promise<{
+    samples: HealthSampleWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                days: params.days === undefined ? undefined : String(params.days),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/health/history`, undefined, {query})
+            return await resp.json() as {
+    samples: HealthSampleWire[]
+}
         }
 
         public async operatorJobs(): Promise<OperatorJobsWire> {

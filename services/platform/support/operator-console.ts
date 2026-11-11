@@ -685,20 +685,30 @@ export const setAnnouncement = api(
 
 // --- System health --------------------------------------------------------------------------------
 
+/** The counts the health check reads now (shared by the endpoint and the hourly sample, I3). */
+export async function currentHealth(): Promise<
+  Pick<OperatorHealthWire, "deliveries" | "platform" | "openTickets">
+> {
+  const [deliveries, state, tickets] = await Promise.all([
+    notifications.opsDeliveryHealth().catch(() => null),
+    config.opsConfigState().catch(() => null),
+    withPrivileged((em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM support_tickets WHERE status IN ('open', 'waiting_on_member')`,
+      ),
+    ).catch(() => null),
+  ]);
+  return { deliveries, platform: state?.status ?? null, openTickets: tickets?.[0]?.n ?? null };
+}
+
 export const operatorHealth = api(
   { expose: true, auth: true, method: "GET", path: "/support/operator/health" },
   async (): Promise<OperatorHealthWire> =>
     guard(async () => {
       await operatorFor(false);
       const meta = appMeta();
-      const [deliveries, state, tickets, review] = await Promise.all([
-        notifications.opsDeliveryHealth().catch(() => null),
-        config.opsConfigState().catch(() => null),
-        withPrivileged((em) =>
-          em.execute<{ n: number }[]>(
-            `SELECT count(*)::int AS n FROM support_tickets WHERE status IN ('open', 'waiting_on_member')`,
-          ),
-        ).catch(() => null),
+      const [now, review] = await Promise.all([
+        currentHealth(),
         tenancy.latestReviewRun().catch(() => null),
       ]);
       return {
@@ -706,9 +716,7 @@ export const operatorHealth = api(
         deployId: meta.deploy.id,
         revision: meta.build.revision,
         checkedAt: new Date().toISOString(),
-        deliveries,
-        platform: state?.status ?? null,
-        openTickets: tickets?.[0]?.n ?? null,
+        ...now,
         reviewSeed: review?.run ?? null,
       };
     }),

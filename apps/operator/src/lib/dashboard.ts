@@ -286,3 +286,58 @@ export function usageRanking(
     .sort((a, b) => b.athletes - a.athletes || a.name.localeCompare(b.name))
     .slice(0, limit);
 }
+
+/* ---------------------------------------------------------------- health history (I3) */
+
+/** One hourly sample (`OperatorHealthSample`): counts and the platform state word only. */
+export interface HealthSampleLike {
+  sampledAt: string;
+  platform: string | null;
+  failedDeliveries: number | null;
+  overdueQueued: number | null;
+  failedJobs: number | null;
+}
+
+export interface HealthDay {
+  /** UTC day, `YYYY-MM-DD`. */
+  day: string;
+  /** `trouble`: some hour had maintenance, failures or a backlog; `none`: no sample that day. */
+  state: "ok" | "trouble" | "none";
+  /** Hours sampled, and how many of them showed trouble. */
+  hours: number;
+  troubleHours: number;
+}
+
+const troubled = (s: HealthSampleLike) =>
+  s.platform === "maintenance" ||
+  (s.failedDeliveries ?? 0) > 0 ||
+  (s.overdueQueued ?? 0) > 0 ||
+  (s.failedJobs ?? 0) > 0;
+
+/** The last `days` UTC days, oldest first, each summarised from its hourly samples. */
+export function healthDays(
+  samples: readonly HealthSampleLike[],
+  now: number,
+  days = 7,
+): HealthDay[] {
+  const byDay = new Map<string, { hours: number; trouble: number }>();
+  for (const s of samples) {
+    const d = s.sampledAt.slice(0, 10);
+    const e = byDay.get(d) ?? { hours: 0, trouble: 0 };
+    e.hours += 1;
+    if (troubled(s)) e.trouble += 1;
+    byDay.set(d, e);
+  }
+  const out: HealthDay[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const day = new Date(now - i * 86_400_000).toISOString().slice(0, 10);
+    const e = byDay.get(day);
+    out.push({
+      day,
+      state: !e ? "none" : e.trouble > 0 ? "trouble" : "ok",
+      hours: e?.hours ?? 0,
+      troubleHours: e?.trouble ?? 0,
+    });
+  }
+  return out;
+}

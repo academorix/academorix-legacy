@@ -99,6 +99,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/front-desk",
   },
   {
+    name: "iam-invite-reminder-sweep",
+    title: "Remind inviters and invitees once before a staff invite expires",
+    schedule: "every 1h",
+    service: "platform/iam",
+  },
+  {
     name: "identity-breach-recheck",
     title: "Re-check passwords accepted while the breach lookup was unavailable",
     schedule: "17 * * * *",
@@ -230,6 +236,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",
+    service: "platform/support",
+  },
+  {
+    name: "support-health-sample",
+    title: "Keep an hourly sample of the platform health counts for the ops dashboard",
+    schedule: "every 1h",
     service: "platform/support",
   },
   {

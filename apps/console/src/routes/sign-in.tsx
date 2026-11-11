@@ -698,23 +698,22 @@ export default function SignInPage() {
     <>
       <Card className="p-5">
         {noAccount ? (
-          <div
-            className="mb-4 flex gap-3 rounded-md bg-surface-secondary p-3 text-surface-secondary-foreground"
+          <Notice
+            className="mb-4"
             data-testid="social-no-account"
+            icon={Envelope}
+            kind="info"
             role="alert"
           >
-            <Envelope aria-hidden className="mt-0.5 size-5 shrink-0" />
-            <p className="type-small">
-              {signupClosed ? (
-                <>
-                  <span className="font-semibold">{t("auth.signIn.inviteOnlyTitle")}</span>{" "}
-                  {t("auth.signIn.inviteOnlyBody")}
-                </>
-              ) : (
-                t("auth.signIn.error.socialNoAccount")
-              )}
-            </p>
-          </div>
+            {signupClosed ? (
+              <>
+                <span className="font-semibold">{t("auth.signIn.inviteOnlyTitle")}</span>{" "}
+                {t("auth.signIn.inviteOnlyBody")}
+              </>
+            ) : (
+              t("auth.signIn.error.socialNoAccount")
+            )}
+          </Notice>
         ) : null}
         {quick ? (
           <>

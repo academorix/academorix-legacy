@@ -18358,5 +18358,13 @@
   "ops.enrol.donePasskeyTitle": "تمت إضافة مفتاح المرور",
   "ops.enrol.donePasskeyBody": "تحتسب عمليات عامل التحقق الثاني فقط عند استخدامه في تسجيل الدخول. سجّل الخروج ثم سجّل الدخول بمفتاح المرور. ستصل إلى لوحة المتابعة.",
   "ops.enrol.signInAgain": "تسجيل الخروج ثم الدخول",
-  "ops.enrol.haveOne": "لديك مفتاح مرور أو تحقق بخطوتين؟ سجّل الخروج ثم سجّل الدخول به."
+  "ops.enrol.haveOne": "لديك مفتاح مرور أو تحقق بخطوتين؟ سجّل الخروج ثم سجّل الدخول به.",
+  "mobile.safety.cardPrompt.title": "البطاقة الطبية",
+  "mobile.safety.cardPrompt.body": "أضف الحساسية والحالات الصحية والأدوية وجهات الاتصال في الطوارئ لطفلك. لن يراها غيرك والمدربون المناوبون.",
+  "mobile.safety.cardPrompt.reminder": "أجّلت هذا سابقاً. أضف التفاصيل عندما تستطيع.",
+  "mobile.safety.cardPrompt.add": "إضافة التفاصيل",
+  "mobile.safety.cardPrompt.addA11y": "إضافة التفاصيل الطبية لـ {name}",
+  "mobile.safety.cardPrompt.later": "لاحقاً",
+  "mobile.safety.cardPrompt.laterA11y": "ذكّرني لاحقاً بالبطاقة الطبية لـ {name}",
+  "mobile.safety.cardPrompt.laterDone": "سنذكّرك بعد أسبوع."
 }

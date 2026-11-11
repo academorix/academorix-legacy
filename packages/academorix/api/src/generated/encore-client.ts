@@ -8795,6 +8795,15 @@ export namespace medical {
         window: AccessWindowWire | null
     }
 
+    export interface MedicalCardPromptWire {
+        athleteId: string
+        athleteName: string
+        /**
+         * `first` = never asked; `reminder` = put off earlier and now due again.
+         */
+        reason: "first" | "reminder"
+    }
+
     export interface MedicalCardViewWire {
         athleteId: string
         athleteName: string
@@ -8895,8 +8904,10 @@ export namespace medical {
             this.baseClient = baseClient
             this.addInjuryEntry = this.addInjuryEntry.bind(this)
             this.medicalCard = this.medicalCard.bind(this)
+            this.medicalCardPrompts = this.medicalCardPrompts.bind(this)
             this.medicalProfile = this.medicalProfile.bind(this)
             this.medicalRoster = this.medicalRoster.bind(this)
+            this.postponeMedicalCardPrompt = this.postponeMedicalCardPrompt.bind(this)
             this.recordClearance = this.recordClearance.bind(this)
             this.recordInjury = this.recordInjury.bind(this)
             this.teamMedicalStatus = this.teamMedicalStatus.bind(this)
@@ -8950,6 +8961,19 @@ export namespace medical {
         }
 
         /**
+         * The caller's children whose card prompt is due. Empty for anyone who is not a guardian.
+         */
+        public async medicalCardPrompts(): Promise<{
+    prompts: MedicalCardPromptWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/medical/card-prompts`)
+            return await resp.json() as {
+    prompts: MedicalCardPromptWire[]
+}
+        }
+
+        /**
          * Every call is audited as `record.viewed`; coaches pass the session for the window.
          */
         public async medicalProfile(athleteId: string, params: {
@@ -8980,6 +9004,26 @@ export namespace medical {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/medical/roster`, undefined, {query})
             return await resp.json() as MedicalRosterWire
+        }
+
+        /**
+         * "Later": the guardian dismisses the prompt for this child; it comes back in a week.
+         */
+        public async postponeMedicalCardPrompt(athleteId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    remindAt: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/medical/card-prompts/${encodeURIComponent(athleteId)}/later`, undefined, {headers})
+            return await resp.json() as {
+    remindAt: string
+}
         }
 
         public async recordClearance(params: {

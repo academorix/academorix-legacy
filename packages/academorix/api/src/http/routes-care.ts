@@ -80,6 +80,21 @@ export const CARE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  medicalCardPrompts: {
+    service: "medical",
+    endpoint: "GET /medical/card-prompts",
+    impl: (c) => () => wire(c.enc.medical.medicalCardPrompts()),
+  },
+  postponeMedicalCardPrompt: {
+    service: "medical",
+    endpoint: "POST /medical/card-prompts/:athleteId/later",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.medical.postponeMedicalCardPrompt(i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
   recordClearance: {
     service: "medical",
     endpoint: "POST /medical/clearances",

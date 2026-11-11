@@ -219,6 +219,27 @@ have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
   focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
   `docs/audits/console-ui-polish.md`); screens never re-implement it.
 
+### Desktop shell feel
+
+Inside the desktop app the console behaves like an app, not a web page. All of it hangs off
+`html[data-desktop]` (set by `lib/desktop-feel.ts` in the app only), so the web console is untouched;
+a screen never re-implements any of it.
+
+- No rubber-band overscroll of the page, no pinch-zoom (View → Zoom in / out / Actual size stay).
+- Chrome (navigation, buttons, tabs, table headers, menus) cannot be selected or dragged; content text
+  and fields stay selectable. Images and links are not dragged out of the window.
+- A right-click shows the system's Cut / Copy / Paste only on a field or on selected text, the page's
+  own `ContextMenu` where there is one, and nothing elsewhere (Inspect in development builds only).
+- The arrow cursor on buttons and tabs; the hand only on true links. Focus rings for keyboard focus
+  only (the console's baseline).
+- The window: minimum size enforced, size and position remembered, and its own background is the
+  theme's ground (Night / Paper) before the page paints, so there is no white flash.
+- Any link that is not the console's opens in the system browser; the window only ever shows console
+  routes (the shell's navigation guard, not each screen).
+- Not built yet: the macOS overlay title bar (the console header level with the traffic lights). It
+  needs the header, the sidebar and every full-screen route to leave the inset, checked in the running
+  app in LTR, RTL and full screen.
+
 ## 5. Behaviour every screen has
 
 Loading skeleton, empty state (what · why · action), error state with a next step; one primary action per

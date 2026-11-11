@@ -122,7 +122,8 @@ pub fn run() {
       startup::desktop_set_open_at_login,
       welcome::desktop_welcome_done,
       prefs::desktop_shell_prefs,
-      prefs::desktop_set_shell_prefs
+      prefs::desktop_set_shell_prefs,
+      prefs::desktop_set_theme
     ])
     .setup(move |app| {
       let handle = app.handle().clone();
@@ -136,6 +137,7 @@ pub fn run() {
         .iter()
         .find(|w| w.label == MAIN_WINDOW)
         .ok_or("the main window is missing from tauri.conf.json")?;
+      let shell_prefs = prefs::load(&handle);
       let nav_handle = handle.clone();
       let window_handle = handle.clone();
       // The title is the product name the person sees ("Academorix", "Academorix Staging").
@@ -144,6 +146,8 @@ pub fn run() {
         .title(title)
         // Shown once it has its size and place, so it never flashes at another one.
         .visible(false)
+        // The theme's own ground under the page: no white flash on launch or resize.
+        .background_color(prefs::background(shell_prefs.dark))
         .on_navigation(move |url| shell::allow_navigation(&nav_handle, url))
         .on_new_window(move |url, _features| shell::new_window(&window_handle, &url));
       // Never larger than the screen (a small laptop), else the configured size, centred.
@@ -178,7 +182,7 @@ pub fn run() {
       startup::tidy(&handle);
 
       // Application menu, tray icon, Dock menu and badge state (managed `Native`).
-      native::setup(app, pubkey.is_some(), prefs::load(&handle))?;
+      native::setup(app, pubkey.is_some(), shell_prefs)?;
 
       // Installed Windows / Linux builds register the scheme in the installer; development
       // runs and AppImages (no installer) register it themselves.

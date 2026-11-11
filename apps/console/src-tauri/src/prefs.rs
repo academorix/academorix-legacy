@@ -19,11 +19,13 @@ pub struct ShellPrefs {
   pub tray: bool,
   /// Show the unread count on the Dock icon / taskbar button.
   pub badge: bool,
+  /// The console's theme when it was last seen: the window's own colour before the page paints.
+  pub dark: bool,
 }
 
 impl Default for ShellPrefs {
   fn default() -> Self {
-    Self { tray: true, badge: true }
+    Self { tray: true, badge: true, dark: true }
   }
 }
 
@@ -68,10 +70,33 @@ pub fn desktop_set_shell_prefs(app: AppHandle, window: Window, tray: bool, badge
   if window.label() != MAIN_WINDOW {
     return crate::native::prefs(&app);
   }
-  let prefs = ShellPrefs { tray, badge };
+  let prefs = ShellPrefs { tray, badge, ..crate::native::prefs(&app) };
   save(&app, prefs);
   crate::native::set_prefs(&app, prefs);
   prefs
+}
+
+/// The window's background under the page: Night in dark, Paper in light (the brand's grounds,
+/// `packages/academorix/brand/assets/patterns`), so a launch or a resize never flashes white.
+pub fn background(dark: bool) -> tauri::window::Color {
+  if dark {
+    tauri::window::Color(0x09, 0x0B, 0x08, 0xFF)
+  } else {
+    tauri::window::Color(0xF9, 0xFB, 0xF5, 0xFF)
+  }
+}
+
+/// The page's theme changed: every window's background follows, and the next launch opens in it.
+#[tauri::command]
+pub fn desktop_set_theme(app: AppHandle, dark: bool) {
+  let prefs = ShellPrefs { dark, ..crate::native::prefs(&app) };
+  if prefs != crate::native::prefs(&app) {
+    save(&app, prefs);
+    crate::native::set_prefs(&app, prefs);
+  }
+  for window in app.webview_windows().values() {
+    let _ = window.set_background_color(Some(background(dark)));
+  }
 }
 
 #[cfg(test)]
@@ -80,9 +105,13 @@ mod tests {
 
   #[test]
   fn defaults_are_on_and_a_partial_or_broken_file_keeps_them() {
-    assert_eq!(parse(""), ShellPrefs { tray: true, badge: true });
-    assert_eq!(parse("{\"tray\":false}"), ShellPrefs { tray: false, badge: true });
-    assert_eq!(parse("{\"tray\":false,\"badge\":false}"), ShellPrefs { tray: false, badge: false });
+    assert_eq!(parse(""), ShellPrefs { tray: true, badge: true, dark: true });
+    assert_eq!(parse("{\"tray\":false}"), ShellPrefs { tray: false, badge: true, dark: true });
+    assert_eq!(
+      parse("{\"tray\":false,\"badge\":false,\"dark\":false}"),
+      ShellPrefs { tray: false, badge: false, dark: false }
+    );
+    assert_ne!(background(true), background(false));
     assert_eq!(parse("[1]"), ShellPrefs::default());
   }
 }

@@ -893,3 +893,49 @@ body {
     transform: scaleX(1);
   }
 }
+
+/*
+ * Desktop shell feel (docs/standards/ui.md): inside the desktop app only. `lib/desktop-feel.ts`
+ * sets `data-desktop` on <html>; a browser never has it, so the web console is untouched.
+ */
+html[data-desktop],
+html[data-desktop] body {
+  /* No rubber-band overscroll of the page itself; scrollable areas inside keep theirs. */
+  overscroll-behavior: none;
+}
+/* Chrome is not text: it cannot be selected or dragged. Content and fields stay selectable. */
+html[data-desktop]
+  :is(
+    nav,
+    button,
+    summary,
+    label,
+    th,
+    [role="button"],
+    [role="tab"],
+    [role="tablist"],
+    [role="menu"],
+    [role="menuitem"],
+    [role="option"],
+    [role="columnheader"],
+    [role="toolbar"],
+    [data-slot="sidebar"]
+  ) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+html[data-desktop] :is(input, textarea, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+html[data-desktop] :is(img, svg) {
+  -webkit-user-drag: none;
+}
+/* The arrow on controls, as in native apps; the hand only on true links. */
+html[data-desktop]
+  :is(button, summary, label, [role="button"], [role="tab"], [role="menuitem"], [role="option"]) {
+  cursor: default;
+}
+html[data-desktop] a[href] {
+  cursor: pointer;
+}

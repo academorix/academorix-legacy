@@ -31,6 +31,7 @@
     "allow-desktop-open-notification-settings",
     "allow-desktop-shell-prefs",
     "allow-desktop-set-shell-prefs",
-    "allow-desktop-set-typing"
+    "allow-desktop-set-typing",
+    "allow-desktop-set-theme"
   ]
 }

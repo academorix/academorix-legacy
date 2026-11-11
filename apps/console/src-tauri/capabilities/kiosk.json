@@ -13,6 +13,7 @@
     "allow-set-kiosk-locked",
     "allow-exit-kiosk",
     "allow-desktop-save-file",
-    "allow-desktop-print"
+    "allow-desktop-print",
+    "allow-desktop-set-theme"
   ]
 }

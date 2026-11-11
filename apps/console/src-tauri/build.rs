@@ -32,6 +32,7 @@ const APP_COMMANDS: &[&str] = &[
   "desktop_welcome_done",
   "desktop_shell_prefs",
   "desktop_set_shell_prefs",
+  "desktop_set_theme",
 ];
 
 fn main() {

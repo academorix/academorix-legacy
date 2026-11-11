@@ -18358,5 +18358,12 @@
   "ops.enrol.donePasskeyTitle": "Ключ доступа добавлен",
   "ops.enrol.donePasskeyBody": "Ops учитывает второй фактор только при входе. Выйдите и войдите с ключом доступа. Вы попадёте на панель.",
   "ops.enrol.signInAgain": "Выйти и войти",
-  "ops.enrol.haveOne": "Уже есть ключ доступа или двухэтапная проверка? Выйдите и войдите с ним."
+  "ops.enrol.haveOne": "Уже есть ключ доступа или двухэтапная проверка? Выйдите и войдите с ним.",
+  "ops.invites.language": "Язык письма",
+  "ops.invites.language.en": "English (английский)",
+  "ops.invites.language.ar": "العربية",
+  "ops.invites.language.ru": "Русский",
+  "ops.invites.languageHint": "Письмо с приглашением придёт основателю на этом языке.",
+  "ops.invites.issued.emailed": "Мы также отправили приглашение с кодом и ссылкой для регистрации на {email}. Их можно скопировать и ниже.",
+  "ops.invites.issued.notEmailed": "Приглашение выдано, но письмо на {email} не отправилось. Передайте основателю код и ссылку сами."
 }

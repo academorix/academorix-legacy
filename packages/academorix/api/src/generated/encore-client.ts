@@ -28553,6 +28553,10 @@ export namespace support {
          * Days until it expires (default 14, at most 90).
          */
         ttlDays?: number
+        /**
+         * The language of the founder's email: `en` (default), `ar` or `ru`.
+         */
+        language?: string
     }
 
     /**
@@ -29576,12 +29580,14 @@ export namespace support {
         public async issueAcademyInvite(params: IssueInviteRequest): Promise<{
     invite: AcademyInviteWire
     code: string
+    emailSent: boolean
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/academy-invites`, JSON.stringify(params))
             return await resp.json() as {
     invite: AcademyInviteWire
     code: string
+    emailSent: boolean
 }
         }
 

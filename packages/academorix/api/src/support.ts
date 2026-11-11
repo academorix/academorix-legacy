@@ -644,13 +644,16 @@ export interface SupportApi {
   operatorAcademyInvites(): Promise<readonly OperatorAcademyInvite[]>;
   /**
    * Roster `support`. The code is in this answer only: show it once, never store or log it. The
-   * server takes no idempotency key here, so a repeat issues a second code.
+   * server takes no idempotency key here, so a repeat issues a second code. The founder is also
+   * emailed the code; `emailSent` is false when that did not go out (the invite still exists).
    */
   issueAcademyInvite(input: {
     email: string;
     note?: string;
     ttlDays?: number;
-  }): Promise<{ invite: OperatorAcademyInvite; code: string }>;
+    /** Language of the founder's invitation email (default `en`). */
+    language?: "en" | "ar" | "ru";
+  }): Promise<{ invite: OperatorAcademyInvite; code: string; emailSent: boolean }>;
   /** Roster `support`; false when the invite was not open any more. */
   revokeAcademyInvite(id: string): Promise<{ revoked: boolean }>;
   /** Technical ops: background jobs, dead letters and crons (every operator). */

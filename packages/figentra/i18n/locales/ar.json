@@ -18358,5 +18358,12 @@
   "ops.enrol.donePasskeyTitle": "تمت إضافة مفتاح المرور",
   "ops.enrol.donePasskeyBody": "تحتسب عمليات عامل التحقق الثاني فقط عند استخدامه في تسجيل الدخول. سجّل الخروج ثم سجّل الدخول بمفتاح المرور. ستصل إلى لوحة المتابعة.",
   "ops.enrol.signInAgain": "تسجيل الخروج ثم الدخول",
-  "ops.enrol.haveOne": "لديك مفتاح مرور أو تحقق بخطوتين؟ سجّل الخروج ثم سجّل الدخول به."
+  "ops.enrol.haveOne": "لديك مفتاح مرور أو تحقق بخطوتين؟ سجّل الخروج ثم سجّل الدخول به.",
+  "ops.invites.language": "لغة البريد الإلكتروني",
+  "ops.invites.language.en": "English (الإنجليزية)",
+  "ops.invites.language.ar": "العربية",
+  "ops.invites.language.ru": "Русский",
+  "ops.invites.languageHint": "تصل رسالة الدعوة إلى المؤسس بهذه اللغة.",
+  "ops.invites.issued.emailed": "أرسلنا أيضًا الدعوة، مع الرمز ورابط التسجيل، إلى {email}. يمكنك نسخهما أدناه كذلك.",
+  "ops.invites.issued.notEmailed": "تم إصدار الدعوة، لكن البريد الإلكتروني إلى {email} لم يُرسل. أرسل الرمز والرابط إلى المؤسس بنفسك."
 }

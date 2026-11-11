@@ -32,8 +32,15 @@ export const isDesktop = (): boolean => tauri() !== null;
 export const desktopToken = (): Promise<string | null> =>
   tauri()?.core.invoke<string | null>("auth_get_token") ?? Promise.resolve(null);
 
+/**
+ * Stores the token. Only the main window may (`capabilities/default.json`): the check-in station
+ * and the schedule window read it but never write it, so a refusal there is not an error (the
+ * main window stores a rotated token when it sees one).
+ */
 export const storeDesktopToken = async (token: string): Promise<void> => {
-  await tauri()?.core.invoke("auth_set_token", { token });
+  await tauri()
+    ?.core.invoke("auth_set_token", { token })
+    .catch(() => undefined);
 };
 
 export const clearDesktopToken = async (): Promise<void> => {

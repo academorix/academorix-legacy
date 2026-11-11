@@ -354,7 +354,13 @@ export interface NotificationPayloads {
       dueOn?: string;
     };
     /** A document was uploaded or signed; the status word only, no label, no file name. */
-    document_update: { documentId: string; athleteId: string; change: "signed" | "uploaded" };
+    /** A document was signed or uploaded: ids, the change and the type key only. */
+    document_update: {
+      documentId: string;
+      athleteId: string;
+      change: "signed" | "uploaded";
+      documentType?: string;
+    };
   };
   messages: {
     message: { threadId: string; fromName: string };

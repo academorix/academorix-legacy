@@ -21,7 +21,7 @@ import { CronJob } from "encore.dev/cron";
 import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { createHash } from "node:crypto";
-import { files, notifications, people, safety } from "~encore/clients";
+import { files, iam, notifications, people, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -46,6 +46,7 @@ import {
   type Version,
 } from "./entities";
 import { getOrm } from "./orm";
+import { signedNotices, uploadedNotices } from "./update-notices";
 
 /*
  * Documents & e-signature.
@@ -533,7 +534,15 @@ export const attachDocumentFile = api(
       const a = tenantCaller();
       fromPublicId("document", req.documentId);
       fromPublicId("file", req.fileId);
-      return idempotent(
+      // NL9: who hears about the new file (update-notices.ts); set only when the write ran.
+      let uploaded: {
+        documentId: string;
+        athleteId: string;
+        documentType: string;
+        scopePath: string;
+        guardianUserIds: string[];
+      } | null = null;
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "attachDocumentFile", key: req.idempotencyKey },
         async () => {
@@ -571,11 +580,57 @@ export const attachDocumentFile = api(
               recordChange(a.tenantID, d.scopePath, "document", d.id, "update"),
             ),
           );
+          uploaded = {
+            documentId: d.id as string,
+            athleteId: d.athleteId as string,
+            documentType: d.type,
+            scopePath: d.scopePath,
+            guardianUserIds: [...(x?.guardianUserIds ?? [])],
+          };
           return (await queueRows([d], a))[0]!;
         },
       );
+      await tellUploaded(a, uploaded);
+      return out;
     }),
 );
+
+/** NL9: a file was put on a document; best effort, after the write (rules: update-notices.ts). */
+async function tellUploaded(
+  a: Caller,
+  u: {
+    documentId: string;
+    athleteId: string;
+    documentType: string;
+    scopePath: string;
+    guardianUserIds: string[];
+  } | null,
+): Promise<void> {
+  if (!u) return;
+  try {
+    const byGuardian = u.guardianUserIds.includes(a.userID);
+    const reviewerUserIds = byGuardian
+      ? (
+          await iam.permissionHolders({ permission: "documents.manage", coversPath: u.scopePath })
+        ).holders.map((h) => h.userId)
+      : [];
+    await notify(
+      uploadedNotices({
+        documentId: u.documentId,
+        athleteId: u.athleteId,
+        documentType: u.documentType,
+        uploadedBy: a.userID,
+        guardianUserIds: u.guardianUserIds,
+        reviewerUserIds,
+        at: new Date().toISOString(),
+      }),
+    );
+  } catch (e) {
+    requestLog(log, "documents", a).warn("documents: upload notice not sent", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
+}
 
 // --- expiry reminders --------------------------------------------------------------------------------
 
@@ -1133,6 +1188,8 @@ export const signDocument = api(
   }): Promise<SignatureRequestWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // NL9: set only when this call signed (never on a replay or an already-signed answer).
+      let notices: NotificationIntent[] = [];
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "signDocument", key: req.idempotencyKey },
@@ -1184,6 +1241,14 @@ export const signDocument = api(
             r.validUntil = signatureValidUntil(signedAt.toISOString(), v.validForMonths ?? null);
             r.updatedAt = signedAt;
             await em.flush();
+            notices = signedNotices({
+              requestId: r.id as string,
+              athleteId: r.athleteId as string,
+              requestedBy: r.requestedBy as string,
+              signerUserIds: [...r.signerUserIds],
+              signedBy: a.userID,
+              at: signedAt.toISOString(),
+            });
             await recordAudit(a, a.tenantID, {
               action: "signature_request.signed",
               scopePath: a.grantedPaths[0] ?? "",
@@ -1213,6 +1278,8 @@ export const signDocument = api(
           ),
         ),
       );
+      // After the commit, so a rollback never leaves a phantom notice.
+      await notify(notices);
       return out;
     }),
 );

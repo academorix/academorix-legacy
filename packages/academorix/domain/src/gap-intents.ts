@@ -515,14 +515,23 @@ export function injuryStatusIntents(input: {
   );
 }
 
-/** A document was signed or uploaded: the status word only, never the label or file name. */
+/**
+ * A document was signed or uploaded: the status word only, never the label or file name. The
+ * document's type key (`passport`, `medical_form` …) may ride along in the data for the app to
+ * word; anything that isn't a plain key (a typed label) is dropped.
+ */
 export function documentUpdateIntents(input: {
   documentId: string;
   athleteId: string;
   change: "signed" | "uploaded";
+  documentType?: string | null;
   recipientUserIds: readonly string[];
   at: Iso;
 }): NotificationIntent[] {
+  const documentType =
+    input.documentType && /^[a-z][a-z0-9_]{0,39}$/.test(input.documentType)
+      ? input.documentType
+      : null;
   return unique(input.recipientUserIds).map((recipientUserId) =>
     notificationIntent("documents", "document_update", {
       recipientUserId,
@@ -535,7 +544,12 @@ export function documentUpdateIntents(input: {
         input.change === "signed"
           ? "A document was signed. Open the app to see it."
           : "A document was uploaded. Open the app to see it.",
-      data: { documentId: input.documentId, athleteId: input.athleteId, change: input.change },
+      data: {
+        documentId: input.documentId,
+        athleteId: input.athleteId,
+        change: input.change,
+        ...(documentType ? { documentType } : {}),
+      },
     }),
   );
 }

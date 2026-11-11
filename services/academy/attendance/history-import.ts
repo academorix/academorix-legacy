@@ -14,11 +14,12 @@ import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { hasRoleOn } from "../../lib/relations";
+import { isOwnerOrAdmin, isOwnerOrAdminOn } from "../../lib/relations";
 import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { MarkRow, RegisterRow, type Register as RegisterEntity } from "./entities";
+import { attendanceHistoryImported } from "./events";
 import { getOrm } from "./orm";
 
 /*
@@ -42,6 +43,8 @@ import { getOrm } from "./orm";
 
 const MAX_BYTES = 1_500_000;
 const LIVE_PUBLISH_CAP = 100;
+const PUBLISH_BATCH = 100;
+type HistoryStatus = "present" | "late" | "absent" | "excused";
 
 export type AttendanceJsonRowWire = Record<string, string | number | null>;
 
@@ -108,8 +111,10 @@ export const importAttendanceHistory = api(
   async (req: ImportAttendanceHistoryRequest): Promise<AttendanceHistoryResultWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!a.grants.some((g) => g.role === "owner"))
-        throw APIError.permissionDenied("only an academy owner can load attendance history");
+      if (!isOwnerOrAdmin(a))
+        throw APIError.permissionDenied(
+          "only an academy owner or admin can load attendance history",
+        );
       if ((req.csv?.length ?? 0) > MAX_BYTES)
         throw APIError.invalidArgument("the file is too large (1.5 MB max)");
       const run = async (): Promise<AttendanceHistoryResultWire> => {
@@ -122,7 +127,7 @@ export const importAttendanceHistory = api(
           externalIds: attendanceHistoryExternalIds(source),
         });
         const sessions = found.sessions.filter(
-          (s) => can(a, "events.manage", s.scopePath) && hasRoleOn(a, "owner", s.scopePath),
+          (s) => can(a, "events.manage", s.scopePath) && isOwnerOrAdminOn(a, s.scopePath),
         );
         const sessionByExternal = new Map(sessions.map((s) => [s.externalId, s]));
 
@@ -197,6 +202,7 @@ export const importAttendanceHistory = api(
             `attendance:${a.tenantID}:history`,
           ]);
           const out = new Set<string>();
+          const marksByEvent = new Map<string, { athleteId: string; status: HistoryStatus }[]>();
           const registers = new Map<string, RegisterEntity | null>();
           let written = 0;
           for (const r of todo) {
@@ -252,11 +258,26 @@ export const importAttendanceHistory = api(
               updatedAt: now,
             });
             out.add(r.eventId);
+            marksByEvent.set(r.eventId, [
+              ...(marksByEvent.get(r.eventId) ?? []),
+              { athleteId: r.athleteId, status: r.status as HistoryStatus },
+            ]);
             written++;
           }
           await em.flush();
-          return { sessions: [...out], written };
+          return { sessions: [...out], written, marksByEvent };
         });
+        // Reports only (not `attendance-submitted`: no notices, no streaks; not
+        // `attendance-recorded`: no units): so the history counts in the attendance analytics.
+        const pending = [...touched.marksByEvent].map(([eventId, marks]) => ({ eventId, marks }));
+        for (let i = 0; i < pending.length; i += PUBLISH_BATCH)
+          await attendanceHistoryImported.publish({
+            version: 1,
+            dedupeKey: `attendance-history:${req.idempotencyKey}:${i}`,
+            tenantId: a.tenantID,
+            registers: pending.slice(i, i + PUBLISH_BATCH),
+            occurredAt: now.toISOString(),
+          });
         for (const id of touched.sessions.slice(0, LIVE_PUBLISH_CAP))
           await announce(
             recordChanged.publish(
@@ -277,6 +298,10 @@ export const importAttendanceHistory = api(
               { field: "source", after: "history_import", class: "public" },
               { field: "marks", after: touched.written, class: "public" },
               { field: "sessions", after: touched.sessions.length, class: "public" },
+              // Who and when are the event's actor and time; no name or row value is kept.
+              { field: "format", after: req.csv !== undefined ? "csv" : "json", class: "public" },
+              { field: "rows", after: report.total, class: "public" },
+              { field: "skippedExisting", after: report.existing, class: "public" },
             ],
             reason: "History import",
             idempotencyKey: req.idempotencyKey,

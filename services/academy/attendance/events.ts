@@ -164,3 +164,25 @@ export interface AttendanceCorrectedV1 {
 export const attendanceCorrected = new Topic<AttendanceCorrectedV1>("attendance-corrected", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `attendance.attendance-history-imported` v1 (backlog J2) — a history import wrote marks to
+ * confirmed registers. Only reports follows it, so attendance analytics count imported history.
+ * It is NOT `attendance-submitted` (that raises "marked absent" notices and absence-streak
+ * detection) and NOT `attendance-recorded` (commerce would consume units). Statuses only.
+ */
+export interface AttendanceHistoryImportedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  registers: {
+    eventId: string;
+    marks: { athleteId: string; status: "present" | "late" | "absent" | "excused" }[];
+  }[];
+  occurredAt: string;
+}
+
+export const attendanceHistoryImported = new Topic<AttendanceHistoryImportedV1>(
+  "attendance-history-imported",
+  { deliveryGuarantee: "at-least-once" },
+);

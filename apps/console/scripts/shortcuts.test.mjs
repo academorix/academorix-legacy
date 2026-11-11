@@ -88,14 +88,14 @@ test("Windows / Linux labels spell Ctrl", () => {
 
 test("the native menu's default accelerators match the table", () => {
   const rust = readFileSync(new URL("../src-tauri/src/native.rs", import.meta.url), "utf8");
+  // The rows of PAGE_ITEMS (the items the page acts on): `("id", "label", Some("accelerator"))`.
+  const table = rust.slice(rust.indexOf("// shortcuts:begin"), rust.indexOf("// shortcuts:end"));
+  assert.ok(table.length > 0, "native.rs lost its shortcuts:begin / shortcuts:end markers");
   const defaults = new Map(
-    [...rust.matchAll(/item\(h, inner, "([^"]+)", "[^"]*", Some\("([^"]+)"\)\)/g)].map((m) => [
-      m[1],
-      m[2],
-    ]),
+    [...table.matchAll(/\("([^"]+)", "[^"]*", Some\("([^"]+)"\)\)/g)].map((m) => [m[1], m[2]]),
   );
   const wanted = menuAccelerators();
-  assert.ok(wanted.length >= 4);
+  assert.ok(wanted.length >= 6);
   for (const { id, accelerator } of wanted) assert.equal(defaults.get(id), accelerator, id);
   for (const id of defaults.keys()) {
     assert.ok(

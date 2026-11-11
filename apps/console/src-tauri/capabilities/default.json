@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main console window: the page loads from the app bundle only and may listen to the shell's events (desktop:navigate, desktop:update-ready, desktop:menu, desktop:auth). It may open realtime WebSockets (the plugin can send the bearer Authorization header) and call the four sign-in commands (session token in the OS keychain, system-browser sign-in) and the two silent-printing commands (printer list, print a PDF to a listed printer), each granted by name. The updater, deep-link, window-state, single-instance, notification, opener and log plugins, and the menu, tray, dock badge and notifications, are driven from Rust (plugins) or through app commands (native shell); no other plugin permission is granted to the page. Every new window gets its own capability file naming only what it needs; remote origins get none.",
+  "description": "The main console window: the page loads from the app bundle only and may listen to the shell's events (desktop:navigate, desktop:update-ready, desktop:menu, desktop:auth). It may open realtime WebSockets (the plugin can send the bearer Authorization header) and call the shell's own app commands, each granted by name: links and updates (desktop_ready, install_update), the menus, badge and notifications, the check-in station and schedule windows, the save and print dialogs, \"Open at login\", the four sign-in commands (session token in the OS keychain, system-browser sign-in) and the two silent-printing commands (printer list, print a PDF to a listed printer), each granted by name. The updater, deep-link, window-state, single-instance, notification, opener and log plugins, and the menu, tray, dock badge and notifications, are driven from Rust (plugins) or through app commands (native shell); no other plugin permission is granted to the page. Every new window gets its own capability file naming only what it needs; remote origins get none.",
   "windows": ["main"],
   "platforms": ["macOS", "windows", "linux"],
   "permissions": [
@@ -13,6 +13,19 @@
     "allow-auth-clear-token",
     "allow-auth-open-browser",
     "allow-desktop-printers",
-    "allow-desktop-print-silent"
+    "allow-desktop-print-silent",
+    "allow-desktop-ready",
+    "allow-install-update",
+    "allow-desktop-menu-text",
+    "allow-desktop-set-menu-state",
+    "allow-desktop-set-attention",
+    "allow-desktop-notify",
+    "allow-desktop-allow-notifications",
+    "allow-open-kiosk",
+    "allow-open-schedule-window",
+    "allow-desktop-save-file",
+    "allow-desktop-print",
+    "allow-desktop-open-at-login",
+    "allow-desktop-set-open-at-login"
   ]
 }

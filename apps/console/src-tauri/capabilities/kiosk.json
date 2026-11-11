@@ -1,13 +1,18 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "kiosk",
-  "description": "The front-desk check-in station and the schedule window: the page loads from the app bundle only and may listen to events and print silently (printer list, print a PDF to a listed printer: the front desk's receipts, badges and pickup slips), nothing more. Window control (open, lock, exit) is app commands in src/kiosk.rs; no core window, fs, shell or plugin permission is granted.",
+  "description": "The front-desk check-in station and the schedule window: the page loads from the app bundle only and may listen to events and print silently (printer list, print a PDF to a listed printer: the front desk's receipts, badges and pickup slips), and call the station's own commands (report the lock, leave the station), the save and print dialogs and desktop_ready (which answers nothing to these windows), nothing more. no core window, fs, shell or plugin permission is granted.",
   "windows": ["kiosk", "schedule"],
   "platforms": ["macOS", "windows", "linux"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "allow-desktop-printers",
-    "allow-desktop-print-silent"
+    "allow-desktop-print-silent",
+    "allow-desktop-ready",
+    "allow-set-kiosk-locked",
+    "allow-exit-kiosk",
+    "allow-desktop-save-file",
+    "allow-desktop-print"
   ]
 }

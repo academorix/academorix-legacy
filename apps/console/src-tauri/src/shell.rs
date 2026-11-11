@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, Url, Window};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::links;
@@ -125,10 +126,14 @@ pub async fn install_update(app: AppHandle, shell: State<'_, Shell>) -> Result<(
   app.restart()
 }
 
-async fn check_once(app: &AppHandle) {
+/// Looks for an update once. Answers whether one is staged (the page offers "Restart to update").
+async fn check_once(app: &AppHandle) -> bool {
   let updater = match app.updater() {
     Ok(u) => u,
-    Err(e) => return log::warn!("updater unavailable: {e}"),
+    Err(e) => {
+      log::warn!("updater unavailable: {e}");
+      return false;
+    }
   };
   match updater.check().await {
     Ok(Some(update)) => {
@@ -143,10 +148,31 @@ async fn check_once(app: &AppHandle) {
       if ready {
         let _ = app.emit_to(MAIN_WINDOW, EVENT_UPDATE, version);
       }
+      true
     }
-    Ok(None) => log::info!("no update available"),
-    Err(e) => log::warn!("update check failed: {e}"),
+    Ok(None) => {
+      log::info!("no update available");
+      false
+    }
+    Err(e) => {
+      log::warn!("update check failed: {e}");
+      false
+    }
   }
+}
+
+/// "Check for Updates…" (only in a build with an updater). A found update reaches the page the
+/// usual way; otherwise a small native message says there is nothing newer (`none`, already in
+/// the person's language).
+pub fn check_now(app: AppHandle, title: String, none: String) {
+  tauri::async_runtime::spawn(async move {
+    let staged = app.state::<Shell>().lock().update.is_some();
+    if staged || check_once(&app).await {
+      focus_main(&app);
+      return;
+    }
+    app.dialog().message(none).title(title).show(|_| {});
+  });
 }
 
 /// Check for an update shortly after launch and every few hours; stops once one is staged.
@@ -154,7 +180,7 @@ pub fn spawn_update_checks(app: AppHandle) {
   std::thread::spawn(move || {
     std::thread::sleep(FIRST_CHECK_DELAY);
     loop {
-      tauri::async_runtime::block_on(check_once(&app));
+      let _ = tauri::async_runtime::block_on(check_once(&app));
       if app.state::<Shell>().lock().update.is_some() {
         break;
       }

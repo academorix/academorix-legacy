@@ -40,6 +40,8 @@ export const MENU_SHORTCUTS: Readonly<Record<string, ShortcutId>> = {
   palette: "palette",
   search: "search",
   "new-athlete": "create",
+  assistant: "assistant",
+  "toggle-sidebar": "sidebar",
   preferences: "preferences",
 };
 

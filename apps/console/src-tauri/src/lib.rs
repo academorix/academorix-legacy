@@ -1,18 +1,20 @@
 mod auth;
+#[cfg(target_os = "macos")]
+mod dock;
 mod files;
 mod kiosk;
 mod links;
 mod native;
 mod printing;
 mod shell;
+mod startup;
 mod telemetry;
 
-use tauri::{Manager, WebviewWindowBuilder};
+use tauri::WebviewWindowBuilder;
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
 use kiosk::Kiosk;
-use native::Native;
 use shell::Shell;
 
 pub use shell::MAIN_WINDOW;
@@ -64,7 +66,9 @@ pub fn run() {
     // Native notifications (driven from Rust: `native::desktop_notify`).
     .plugin(tauri_plugin_notification::init())
     // The save dialog for exports (driven from Rust: `files::desktop_save_file`).
-    .plugin(tauri_plugin_dialog::init());
+    .plugin(tauri_plugin_dialog::init())
+    // "Open at login" (off until the person turns it on; driven from Rust: `startup.rs`).
+    .plugin(startup::plugin());
 
   if let Some(key) = pubkey {
     builder = builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build());
@@ -85,6 +89,7 @@ pub fn run() {
       auth::auth_clear_token,
       auth::auth_open_browser,
       native::desktop_menu_text,
+      native::desktop_set_menu_state,
       native::desktop_set_attention,
       native::desktop_notify,
       native::desktop_allow_notifications,
@@ -95,7 +100,9 @@ pub fn run() {
       files::desktop_save_file,
       files::desktop_print,
       printing::desktop_printers,
-      printing::desktop_print_silent
+      printing::desktop_print_silent,
+      startup::desktop_open_at_login,
+      startup::desktop_set_open_at_login
     ])
     .setup(move |app| {
       let handle = app.handle().clone();
@@ -110,12 +117,15 @@ pub fn run() {
         .find(|w| w.label == MAIN_WINDOW)
         .ok_or("the main window is missing from tauri.conf.json")?;
       let nav_handle = handle.clone();
+      // The title is the product name the person sees ("Academorix", "Academorix Staging").
+      let title = app.config().product_name.clone().unwrap_or_else(|| config.title.clone());
       WebviewWindowBuilder::from_config(&handle, config)?
+        .title(title)
         .on_navigation(move |url| shell::allow_navigation(&nav_handle, url))
         .build()?;
 
-      // Application menu, tray icon and badge state (managed `Native`).
-      native::setup(app)?;
+      // Application menu, tray icon, Dock menu and badge state (managed `Native`).
+      native::setup(app, pubkey.is_some())?;
 
       // Installed Windows / Linux builds register the scheme in the installer; development
       // runs and AppImages (no installer) register it themselves.

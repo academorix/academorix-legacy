@@ -13,8 +13,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-# `tray-icon`: the system tray (src/native.rs).
-tauri = { version = "2", features = ["tray-icon"] }
+# `tray-icon`: the system tray (src/native.rs); `image-png`: its macOS template icon.
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-deep-link = "2"
 tauri-plugin-log = "2"
 tauri-plugin-window-state = "2"
@@ -31,6 +31,8 @@ tauri-plugin-websocket = "2"
 # The native save dialog for exports (src/files.rs); driven from Rust only, no page permission.
 # `tauri-plugin-fs` is deliberately not used: the one write is to the path the dialog returned.
 tauri-plugin-dialog = "2"
+# "Open at login", off by default; driven from Rust only (src/startup.rs), no page permission.
+tauri-plugin-autostart = "2"
 percent-encoding = "2"
 log = "0.4"
 url = "2"
@@ -50,6 +52,16 @@ serde_json = "1"
 # (it falls back to an in-memory mock), so each OS names its own.
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }
+# The Dock menu (src/dock.rs): Tauri has no API for it. The same crates tao and muda use.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSApplication",
+  "NSMenu",
+  "NSMenuItem",
+  "NSResponder",
+] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }

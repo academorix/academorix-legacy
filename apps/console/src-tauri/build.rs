@@ -8,6 +8,25 @@ const APP_COMMANDS: &[&str] = &[
   // Silent printing to a named printer (3D.16): granted to `main` and the kiosk windows.
   "desktop_printers",
   "desktop_print_silent",
+  // Once any command is listed here, Tauri refuses every app command a capability does not
+  // grant, so the rest of the shell's commands are listed too (and granted per window in
+  // `capabilities/`): links and updates, the menus, badge and notifications, the extra
+  // windows, save / print, and "Open at login".
+  "desktop_ready",
+  "install_update",
+  "desktop_menu_text",
+  "desktop_set_menu_state",
+  "desktop_set_attention",
+  "desktop_notify",
+  "desktop_allow_notifications",
+  "open_kiosk",
+  "open_schedule_window",
+  "set_kiosk_locked",
+  "exit_kiosk",
+  "desktop_save_file",
+  "desktop_print",
+  "desktop_open_at_login",
+  "desktop_set_open_at_login",
 ];
 
 fn main() {

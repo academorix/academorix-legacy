@@ -48,6 +48,7 @@ export const betterAuth = api.raw(
     // (a verification / magic link's `callbackURL`). Bodies are checked by the auth plugin.
     const refused = siteRefusal({
       origin: [req.headers.origin].flat()[0],
+      cookie: req.headers.cookie,
       query: queryFields(req.url),
     });
     if (refused) {

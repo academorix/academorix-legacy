@@ -75,6 +75,27 @@ describe("a site host is not an Origin of the API", () => {
     }
   });
 
+  it("refuses Origin: null with a cookie session, on the API and on sign-in (review R5)", async () => {
+    const cookie = "__Secure-better-auth.session_token=anything";
+    await expect(resolveAuth({ origin: "null", cookie })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    expect(siteRefusal({ origin: "null", cookie })).toBe("origin");
+    // Without a session cookie, or with a bearer credential, `Origin: null` is not this rule's.
+    expect(siteRefusal({ origin: "null", cookie: "amx-currency=AED" })).toBeNull();
+    await expect(resolveAuth({ origin: "null" })).rejects.toMatchObject({
+      code: "unauthenticated",
+    });
+    await expect(
+      resolveAuth({ origin: "null", cookie, authorization: "Bearer not-a-real-token" }),
+    ).rejects.toMatchObject({ code: "unauthenticated" });
+  });
+
+  it("a callback spelled to dodge a prefix check is still refused (review R1)", () => {
+    for (const callbackURL of ["ht\ttps://x.sites.academorix.com/p", "//x.sites.academorix.com/p"])
+      expect(siteRefusal({ body: { callbackURL } })).toBe("callback");
+  });
+
   it("another origin is judged on its credentials as before", async () => {
     await expect(resolveAuth({ origin: "https://app.academorix.com" })).rejects.toMatchObject({
       code: "unauthenticated",

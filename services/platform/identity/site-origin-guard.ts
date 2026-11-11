@@ -2,7 +2,7 @@ import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
 import { ALL_SITE_APEXES } from "../../lib/env-config";
-import { isSiteUrl, siteUrlIn } from "../../lib/site-hosts";
+import { isOpaqueOriginWithSession, isSiteUrl, siteUrlIn } from "../../lib/site-hosts";
 
 /*
  * Academy websites are never a trusted origin (ADR-0021 §4, review S1). While they live under
@@ -11,7 +11,8 @@ import { isSiteUrl, siteUrlIn } from "../../lib/site-hosts";
  * API's CORS list. A site is public, academy-written content, so:
  *
  *   - a request whose `Origin` is a site host is refused by `/auth/*` and by the authHandler
- *     (every authenticated endpoint), whatever credential it carries;
+ *     (every authenticated endpoint), whatever credential it carries; so is `Origin: null` sent
+ *     with the session cookie (a page hiding its origin);
  *   - a sign-in, magic-link, verification or reset request may not name a site URL as its
  *     `callbackURL` / `redirectTo` / … (body or query), so no sign-in lands on a site.
  *
@@ -26,13 +27,18 @@ export const SITE_CALLBACK_REFUSAL = "That return address isn't allowed.";
 export const isSiteOrigin = (origin: string | null | undefined): boolean =>
   isSiteUrl(origin, ALL_SITE_APEXES);
 
+/** `Origin: null` sent with the session cookie: a page hiding where it came from (review R5). */
+export const isOpaqueSessionOrigin = isOpaqueOriginWithSession;
+
 /** Why an auth request is refused, or null: its Origin, then any redirect field it carries. */
 export function siteRefusal(input: {
   origin?: string | null;
+  cookie?: string | null;
   body?: unknown;
   query?: unknown;
 }): "origin" | "callback" | null {
-  if (isSiteOrigin(input.origin)) return "origin";
+  if (isSiteOrigin(input.origin) || isOpaqueOriginWithSession(input.origin, input.cookie))
+    return "origin";
   if (siteUrlIn(input.body, ALL_SITE_APEXES) || siteUrlIn(input.query, ALL_SITE_APEXES))
     return "callback";
   return null;
@@ -58,6 +64,7 @@ export function siteOriginGuardPlugin(): BetterAuthPlugin {
           handler: createAuthMiddleware(async (ctx) => {
             const refusal = siteRefusal({
               origin: ctx.headers?.get("origin"),
+              cookie: ctx.headers?.get("cookie"),
               body: ctx.body,
               query: ctx.query,
             });

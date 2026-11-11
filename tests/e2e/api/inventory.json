@@ -89298,7 +89298,7 @@
     ],
     "name": "LookupResult"
    },
-   "source": "services/platform/identity/api.ts:105"
+   "source": "services/platform/identity/api.ts:106"
   },
   {
    "service": "identity",
@@ -91217,7 +91217,7 @@
     ],
     "name": "TenancySnapshotWire"
    },
-   "source": "services/platform/identity/api.ts:138"
+   "source": "services/platform/identity/api.ts:139"
   },
   {
    "service": "identity",
@@ -92083,7 +92083,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/platform/identity/api.ts:274"
+   "source": "services/platform/identity/api.ts:275"
   },
   {
    "service": "identity",
@@ -92164,7 +92164,7 @@
      "active"
     ]
    },
-   "source": "services/platform/identity/api.ts:227"
+   "source": "services/platform/identity/api.ts:228"
   },
   {
    "service": "identity",
@@ -92254,7 +92254,7 @@
      "memberships"
     ]
    },
-   "source": "services/platform/identity/api.ts:190"
+   "source": "services/platform/identity/api.ts:191"
   },
   {
    "service": "identity",
@@ -92679,7 +92679,7 @@
      "personId"
     ]
    },
-   "source": "services/platform/identity/api.ts:314"
+   "source": "services/platform/identity/api.ts:315"
   },
   {
    "service": "identity",

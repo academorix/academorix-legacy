@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { isFormerSiteHost, isSiteHost, isSiteUrl, siteUrlIn } from "./site-hosts";
+import {
+  isFormerSiteHost,
+  isOpaqueOriginWithSession,
+  isSiteHost,
+  isSiteUrl,
+  pointsAtSite,
+  siteUrlIn,
+} from "./site-hosts";
 
 describe("isFormerSiteHost (ADR-0021 §4: an apex change)", () => {
   const former = ["sites.academorix.com"];
@@ -65,5 +72,54 @@ describe("isSiteHost / isSiteUrl (review S1: a site host is never a trusted orig
       siteUrlIn({ callbackURL: "/dashboard", name: "sites.academorix.com" }, apexes),
     ).toBeNull();
     expect(siteUrlIn(undefined, apexes)).toBeNull();
+  });
+});
+
+describe("redirect values are parsed as a browser parses them (review R1)", () => {
+  const apexes = ["sites.academorix.com", "sites-staging.academorix.com"];
+
+  it("a tab, a newline, whitespace, case or backslashes never hide a site URL", () => {
+    for (const v of [
+      "ht\ttps://x.sites.academorix.com/p",
+      "https://x.sites.acade\nmorix.com/p",
+      "  https://x.sites.academorix.com/p",
+      "\thttps://x.sites.academorix.com/p",
+      "HTTPS://X.SITES.ACADEMORIX.COM/p",
+      "//x.sites.academorix.com/p",
+      "\\\\x.sites.academorix.com/p",
+      "/\\x.sites.academorix.com/p",
+      "https:x.sites.academorix.com/p",
+      "http://x.sites-staging.academorix.com",
+    ]) {
+      expect(pointsAtSite(v, apexes), JSON.stringify(v)).toBe(true);
+      expect(siteUrlIn({ callbackURL: v }, apexes), JSON.stringify(v)).toBe(v);
+    }
+  });
+
+  it("paths, words and other hosts are left alone", () => {
+    for (const v of [
+      "/dashboard",
+      "dashboard?next=/x",
+      "sites.academorix.com",
+      "//app.academorix.com/x",
+      "https://app.academorix.com/?to=https://x.sites.academorix.com",
+      "academorix://magic-link",
+      "",
+    ])
+      expect(pointsAtSite(v, apexes), JSON.stringify(v)).toBe(false);
+  });
+});
+
+describe("Origin: null with a cookie session (review R5)", () => {
+  const session = "theme=dark; __Secure-better-auth.session_token=abc.def";
+
+  it("is refused only as that pair", () => {
+    expect(isOpaqueOriginWithSession("null", session)).toBe(true);
+    expect(isOpaqueOriginWithSession(" NULL ", "better-auth.session_token=abc")).toBe(true);
+    // No session cookie, a real origin, or no Origin at all: not this rule's business.
+    expect(isOpaqueOriginWithSession("null", "amx-currency=AED")).toBe(false);
+    expect(isOpaqueOriginWithSession("null", undefined)).toBe(false);
+    expect(isOpaqueOriginWithSession("https://app.academorix.com", session)).toBe(false);
+    expect(isOpaqueOriginWithSession(undefined, session)).toBe(false);
   });
 });

@@ -148,7 +148,7 @@ export interface AiSettings {
     /** The model id calls use (operator flag, else the default). */
     model: string;
     /** From the last real call or the operator's check; "not_callable" = the account can't use it. */
-    modelStatus: "callable" | "not_callable" | "unknown";
+    modelStatus: "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown";
   }[];
   usage: {
     since: Iso;
@@ -174,6 +174,8 @@ export const AI_OFF_MESSAGE = "Academorix AI is turned off for this academy";
 export const AI_CAP_MESSAGE = "This academy has used this month's AI allowance";
 /** The provider refused the model (access denied / unknown model): never the provider's text. */
 export const AI_MODEL_UNAVAILABLE_MESSAGE = "AI model not available";
+/** The model declined the request (stop_reason "refusal"). */
+export const AI_REFUSED_MESSAGE = "AI declined this request";
 /** C9: the athlete a capability is about has no AI "yes" in the Consent Centre. */
 export const AI_CONSENT_MISSING_MESSAGE =
   "Academorix AI isn't allowed for this athlete: a guardian (or the athlete, from 18) can allow it in the Consent Centre";
@@ -192,6 +194,8 @@ export type AiFailure =
   | "unavailable"
   /** C9: no AI consent for the athlete this is about. */
   | "noConsent"
+  /** The model declined this request: "I can't help with that". */
+  | "refused"
   | "generic";
 
 export function aiFailure(code: string, message: string): AiFailure {
@@ -202,6 +206,7 @@ export function aiFailure(code: string, message: string): AiFailure {
   )
     return "unavailable";
   if (code === "failed_precondition" && message === AI_CONSENT_MISSING_MESSAGE) return "noConsent";
+  if (code === "failed_precondition" && message === AI_REFUSED_MESSAGE) return "refused";
   if (code === "failed_precondition" && /not configured/.test(message)) return "notConfigured";
   if (code === "resource_exhausted") return message === AI_CAP_MESSAGE ? "cap" : "rate";
   if (code === "invalid_argument" && /safeguarding or medical/.test(message)) return "denied";

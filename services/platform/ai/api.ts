@@ -5,7 +5,13 @@ import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 import { config, tenancy } from "~encore/clients";
 import { effectiveProvider, selectableProviders } from "./provider-policy";
-import { AI_MODEL_UNAVAILABLE, classifyProviderFailure, type ModelStatus } from "./provider-status";
+import {
+  AI_MODEL_UNAVAILABLE,
+  AI_REFUSED,
+  classifyProviderFailure,
+  statusAfter,
+  type ModelStatus,
+} from "./provider-status";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { getAuthData } from "~encore/auth";
 
@@ -25,7 +31,13 @@ import {
   providerConfigured,
   type AiProvider,
 } from "./config";
-import { engineFor, providerFailure, type EngineTool, type EngineUsage } from "./engine";
+import {
+  ModelRefusedError,
+  engineFor,
+  providerFailure,
+  type EngineTool,
+  type EngineUsage,
+} from "./engine";
 import { AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
@@ -59,9 +71,12 @@ async function platformAiOn(): Promise<boolean> {
   return (await config.capabilityFlag({ key: "ai.engine" })).on;
 }
 
-/** DPIA C12: whether the Anthropic API may be used or chosen (platform flag, off by default). */
-async function anthropicAllowed(): Promise<boolean> {
-  return (await config.capabilityFlag({ key: "ai.provider.anthropic" })).on;
+/**
+ * Owner decision 2026-11-11: Academorix AI launches on the Claude API (Anthropic). Amazon Bedrock
+ * may be used or chosen only while the operator-only `ai.provider.bedrock` flag is on (off).
+ */
+async function bedrockAllowed(): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "ai.provider.bedrock" })).on;
 }
 
 /**
@@ -73,14 +88,16 @@ async function modelIdFor(p: AiProvider): Promise<string> {
   return (await config.capabilityText({ key })).value.trim() || MODEL_ID[p];
 }
 
-/** Remember a provider + model's last outcome (best effort; never fails a call). */
-async function rememberModel(provider: string, model: string, ok: boolean, httpStatus: number) {
+/** Remember a provider + model's last lasting outcome (best effort; never fails a call). */
+async function rememberModel(
+  provider: string,
+  model: string,
+  status: Exclude<ModelStatus, "unknown">,
+  httpStatus: number,
+) {
   if (provider === "test") return;
   await modelStatusStore
-    .set(
-      { provider, model },
-      { status: ok ? "callable" : "not_callable", httpStatus, checkedAt: new Date().toISOString() },
-    )
+    .set({ provider, model }, { status, httpStatus, checkedAt: new Date().toISOString() })
     .catch(() => undefined);
 }
 
@@ -89,8 +106,8 @@ async function modelStatusOf(provider: string, model: string): Promise<ModelStat
   return s?.status ?? "unknown";
 }
 
-export const ANTHROPIC_OFF =
-  "The Anthropic API is not available as a provider for now: Academorix AI runs on Amazon Bedrock (EU)";
+export const BEDROCK_OFF =
+  "Amazon Bedrock is not available as a provider: Academorix AI runs on the Claude API";
 export const AI_CAP_REACHED = "This academy has used this month's AI allowance";
 
 const USER_RULE = { bucket: "ai-user", max: 20, windowMs: 60_000 };
@@ -255,8 +272,8 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     used: await em.count(AiUsageRow, { createdAt: { $gte: monthStart() }, outcome: "ok" }),
   }));
   if (!settings?.enabled) throw APIError.failedPrecondition(AI_OFF);
-  // An academy still set to Anthropic runs on Bedrock while that provider is not allowed (C12).
-  const provider = effectiveProvider(settings.provider, await anthropicAllowed());
+  // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
+  const provider = effectiveProvider(settings.provider, await bedrockAllowed());
   const model = await modelIdFor(provider);
   if (!providerConfigured(provider))
     throw APIError.failedPrecondition(
@@ -359,10 +376,14 @@ const logFailure = (
     kind,
     ...f,
   });
-  // The account can't use this model (AccessDenied, unknown model): one stable code and message,
-  // never the provider's text, so the apps show a localised "AI isn't available right now".
-  if (kind === "model_unavailable") {
-    void rememberModel(engine.provider, engine.model, false, f.status);
+  // The model declined (stop_reason "refusal"): one stable code the apps show as "can't help".
+  if (e instanceof ModelRefusedError) return APIError.failedPrecondition(AI_REFUSED);
+  // A rejected key, no credit, or a model this account can't use: one stable code and message,
+  // never the provider's text, so the apps show a localised "AI isn't available right now";
+  // Settings → AI says which (from the remembered status).
+  const lasting = statusAfter(kind);
+  if (lasting) {
+    void rememberModel(engine.provider, engine.model, lasting, f.status);
     return APIError.failedPrecondition(AI_MODEL_UNAVAILABLE);
   }
   return APIError.unavailable(
@@ -384,7 +405,7 @@ export const generate = api(
         await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
         throw err;
       }
-      void rememberModel(engine.provider, engine.model, true, 200);
+      void rememberModel(engine.provider, engine.model, "callable", 200);
       const id = await meter(x, req, engine, res.usage, "ok");
       return {
         id,
@@ -450,13 +471,14 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
         const out = engine.stream(x);
         try {
           for await (const d of out.deltas) await s.send({ t: "delta", text: d });
+          await out.done; // a refusal surfaces here, after any partial text (chat holds it unseen)
         } catch (e) {
           const err = logFailure(e, engine, req.capability);
           await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error");
           await trySend(() => s.send({ t: "error", code: err.code, message: err.message }));
           break;
         }
-        void rememberModel(engine.provider, engine.model, true, 200);
+        void rememberModel(engine.provider, engine.model, "callable", 200);
         const id = await meter(x, req, engine, await out.usage, "ok");
         await s.send({
           t: "done",
@@ -521,11 +543,11 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
   const root = rootOf(a);
   const canView = can(a, "settings.tenant.view", root);
   const since = monthStart();
-  const allowAnthropic = canView ? await anthropicAllowed() : false;
+  const allowBedrock = canView ? await bedrockAllowed() : false;
   // Read outside the transaction (no service call while it is open).
   const providers = canView
     ? await Promise.all(
-        selectableProviders(AI_PROVIDERS, allowAnthropic).map(async (id) => {
+        selectableProviders(AI_PROVIDERS, allowBedrock).map(async (id) => {
           const model = await modelIdFor(id);
           return {
             id,
@@ -544,8 +566,8 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
     const rows = await em.find(AiUsageRow, { createdAt: { $gte: since }, outcome: "ok" });
     return {
       ...base,
-      // What calls actually use (C12): Bedrock while Anthropic is not allowed.
-      provider: effectiveProvider(row?.provider ?? DEFAULT_PROVIDER, allowAnthropic),
+      // What calls actually use: the Claude API while Bedrock is not allowed.
+      provider: effectiveProvider(row?.provider ?? DEFAULT_PROVIDER, allowBedrock),
       monthlyCap: row?.monthlyCap ?? null,
       providers,
       usage: {
@@ -586,8 +608,8 @@ export const updateAiSettings = api(
         throw APIError.permissionDenied("missing permission settings.tenant.edit");
       if (!AI_PROVIDERS.some((p) => p === req.provider))
         throw APIError.invalidArgument("provider must be bedrock or anthropic");
-      if (req.provider === "anthropic" && !(await anthropicAllowed()))
-        throw APIError.failedPrecondition(ANTHROPIC_OFF);
+      if (req.provider === "bedrock" && !(await bedrockAllowed()))
+        throw APIError.failedPrecondition(BEDROCK_OFF);
       const cap = req.monthlyCap;
       if (cap !== null && (!Number.isInteger(cap) || cap < 0 || cap > 1_000_000))
         throw APIError.invalidArgument("monthlyCap must be a whole number from 0 to 1000000");
@@ -669,8 +691,21 @@ export interface ModelCheckWire {
   results: {
     provider: string;
     model: string;
-    status: "callable" | "not_callable" | "not_configured" | "failed";
+    /**
+     * callable · key_rejected (401 authentication_error) · no_credit (402 billing_error) ·
+     * not_callable (403 / 404: the model isn't available to this key) · not_configured (no
+     * secret) · failed (anything else, e.g. rate limit or overload: try again).
+     */
+    status:
+      | "callable"
+      | "key_rejected"
+      | "no_credit"
+      | "not_callable"
+      | "not_configured"
+      | "failed";
     httpStatus: number;
+    /** The provider's error type (e.g. "billing_error"), never its message; null when none. */
+    errorType: string | null;
   }[];
 }
 
@@ -693,7 +728,13 @@ export const checkModels = api(
       for (const provider of AI_PROVIDERS) {
         const model = await modelIdFor(provider);
         if (!providerConfigured(provider)) {
-          results.push({ provider, model, status: "not_configured", httpStatus: 0 });
+          results.push({
+            provider,
+            model,
+            status: "not_configured",
+            httpStatus: 0,
+            errorType: null,
+          });
           continue;
         }
         try {
@@ -702,25 +743,34 @@ export const checkModels = api(
             prompt: "ping",
             maxOutputTokens: 16,
           });
-          await rememberModel(provider, model, true, 200);
-          results.push({ provider, model, status: "callable", httpStatus: 200 });
+          await rememberModel(provider, model, "callable", 200);
+          results.push({ provider, model, status: "callable", httpStatus: 200, errorType: null });
         } catch (e) {
-          const f = providerFailure(e);
-          const callable = classifyProviderFailure(f) !== "model_unavailable";
-          if (!callable) await rememberModel(provider, model, false, f.status);
-          results.push({
-            provider,
-            model,
-            status: callable ? "failed" : "not_callable",
-            httpStatus: f.status,
-          });
+          // A refusal of "ping" still proves the key, credit and model work.
+          if (e instanceof ModelRefusedError) {
+            await rememberModel(provider, model, "callable", 200);
+            results.push({ provider, model, status: "callable", httpStatus: 200, errorType: null });
+          } else {
+            const f = providerFailure(e);
+            const lasting = statusAfter(classifyProviderFailure(f));
+            if (lasting) await rememberModel(provider, model, lasting, f.status);
+            results.push({
+              provider,
+              model,
+              status: lasting ?? "failed",
+              httpStatus: f.status,
+              errorType: f.type,
+            });
+          }
         }
         const last = results.at(-1)!;
+        // Provider / model / status / error type only: never a key or the provider's message.
         warn("ai model check", {
           provider,
           model,
           status: last.status,
           httpStatus: last.httpStatus,
+          errorType: last.errorType,
         });
       }
       return { results };

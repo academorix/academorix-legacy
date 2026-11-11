@@ -88,12 +88,12 @@ describe("AI platform kill switch", () => {
   });
 });
 
-describe("Anthropic provider flag (DPIA C12)", () => {
+describe("Bedrock provider flag (the Claude API at launch)", () => {
   it("is off everywhere and only an operator can turn it on (globally)", () => {
     for (const env of ["development", "staging", "production"] as const)
-      expect(defaultFlags(env)["ai.provider.anthropic"]).toBe(false);
-    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.anthropic", "global", true)).toBeNull();
-    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.anthropic", "tenant", true)).toBe(
+      expect(defaultFlags(env)["ai.provider.bedrock"]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.bedrock", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.provider.bedrock", "tenant", true)).toBe(
       "not_overridable",
     );
   });

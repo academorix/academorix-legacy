@@ -4,20 +4,20 @@ import { effectiveProvider, selectableProviders } from "./provider-policy";
 
 const AI_PROVIDERS = ["bedrock", "anthropic"] as const; // config.ts, without Encore
 
-describe("provider policy (DPIA C12)", () => {
-  it("runs an academy still set to Anthropic on Bedrock while Anthropic is not allowed", () => {
-    expect(effectiveProvider("anthropic", false)).toBe("bedrock");
-    expect(effectiveProvider("bedrock", false)).toBe("bedrock");
-    expect(effectiveProvider(null, false)).toBe("bedrock");
+describe("provider policy (owner decision: the Claude API at launch)", () => {
+  it("runs an academy stored as Bedrock on the Claude API while Bedrock is not allowed", () => {
+    expect(effectiveProvider("bedrock", false)).toBe("anthropic");
+    expect(effectiveProvider("anthropic", false)).toBe("anthropic");
+    expect(effectiveProvider(null, false)).toBe("anthropic");
   });
 
-  it("keeps the academy's choice once the operator allows Anthropic", () => {
-    expect(effectiveProvider("anthropic", true)).toBe("anthropic");
+  it("keeps the academy's choice once the operator allows Bedrock", () => {
     expect(effectiveProvider("bedrock", true)).toBe("bedrock");
+    expect(effectiveProvider("anthropic", true)).toBe("anthropic");
   });
 
-  it("offers Anthropic only when allowed", () => {
-    expect(selectableProviders(AI_PROVIDERS, false)).toEqual(["bedrock"]);
+  it("offers Bedrock only when allowed", () => {
+    expect(selectableProviders(AI_PROVIDERS, false)).toEqual(["anthropic"]);
     expect(selectableProviders(AI_PROVIDERS, true)).toEqual(["bedrock", "anthropic"]);
   });
 });

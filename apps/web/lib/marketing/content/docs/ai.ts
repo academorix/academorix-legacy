@@ -147,7 +147,7 @@ export const AI_PAGES: PageDoc[] = [
               { code: "7.1", text: "Child data minimised: only what a request needs" },
               {
                 code: "7.2",
-                text: "AI inference runs in the EU on Amazon Bedrock; AI providers listed as sub-processors",
+                text: "AI requests go to Anthropic (the Claude API), listed as a sub-processor; they may be processed outside the EU",
               },
               { code: "7.3", text: "Not used to train AI models" },
               {
@@ -184,7 +184,7 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: "No. Requests are processed in the EU on Amazon Bedrock, email addresses and ID numbers are removed before they are sent, children appear by first name only, and nothing is used to train AI models.",
+            a: "No. Requests go to Anthropic's Claude API, which may process them outside the EU (it offers no EU-only option), email addresses and ID numbers are removed before they are sent, children appear by first name only, and nothing is used to train AI models.",
           },
           {
             q: "Which languages does it write in?",
@@ -243,7 +243,7 @@ export const AI_PAGES: PageDoc[] = [
             badge: "Everyone",
           },
         ],
-        note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU on Amazon Bedrock.",
+        note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and requests are processed by Anthropic's Claude API, which may run them outside the EU.",
       },
     ],
   },

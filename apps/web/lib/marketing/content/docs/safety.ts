@@ -698,8 +698,8 @@ const TRUST: PageDoc = {
         {
           purpose: "Academorix AI (when an academy turns it on)",
           data: "The facts a request needs, with contact details removed",
-          region: "EU",
-          vendor: "Amazon Web Services (Amazon Bedrock), Anthropic",
+          region: "Global (stored by Anthropic in the US)",
+          vendor: "Anthropic (Claude API)",
         },
         {
           purpose: "Document reading (when an academy imports scanned documents)",

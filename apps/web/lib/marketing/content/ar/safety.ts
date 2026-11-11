@@ -443,6 +443,9 @@ export const STRINGS: Record<string, string> = {
   "Academorix AI (when an academy turns it on)": "Academorix AI (عندما تفعّله الأكاديمية)",
   "The facts a request needs, with contact details removed":
     "الحقائق التي يحتاجها الطلب، مع إزالة تفاصيل الاتصال",
+  // DPIA (2026-11-11): the Claude API replaces Bedrock. DRAFT translations for the owner's native read.
+  "Global (stored by Anthropic in the US)": "عالمي (تخزّنها Anthropic في الولايات المتحدة)",
+  "Anthropic (Claude API)": "Anthropic (Claude API)",
   "Amazon Web Services (Amazon Bedrock), Anthropic":
     "Amazon Web Services (Amazon Bedrock)، Anthropic",
 };

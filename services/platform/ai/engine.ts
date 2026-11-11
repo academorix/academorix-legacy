@@ -50,8 +50,27 @@ export interface TextEngine {
   generate(
     r: EngineRequest,
   ): Promise<{ text: string; toolCalls: EngineToolCall[]; usage: EngineUsage }>;
-  stream(r: EngineRequest): { deltas: AsyncIterable<string>; usage: Promise<EngineUsage> };
+  stream(r: EngineRequest): {
+    deltas: AsyncIterable<string>;
+    usage: Promise<EngineUsage>;
+    /** Rejects with ModelRefusedError when the model declined (after the deltas). */
+    done: Promise<void>;
+  };
 }
+
+/**
+ * The model declined the request (Messages API `stop_reason: "refusal"`, which the AI SDK
+ * reports as finishReason "content-filter"). Never returned as an empty answer: api.ts turns it
+ * into one stable, localisable refusal.
+ */
+export class ModelRefusedError extends Error {
+  constructor() {
+    super("the model declined this request");
+    this.name = "ModelRefusedError";
+  }
+}
+
+const refused = (finishReason: string | undefined) => finishReason === "content-filter";
 
 const usageOf = (u: { inputTokens?: number; outputTokens?: number } | undefined): EngineUsage => ({
   inputTokens: u?.inputTokens ?? 0,
@@ -106,6 +125,7 @@ export function fakeEngine(): TextEngine {
           inputTokens: words(r.system) + words(r.prompt),
           outputTokens: parts.length,
         }),
+        done: Promise.resolve(),
       };
     },
   };
@@ -115,11 +135,27 @@ export function fakeEngine(): TextEngine {
  * A provider failure for the log: the HTTP status (0 when there was none, e.g. a network error)
  * and the provider's message, redacted and capped. Never the prompt or the output.
  */
-export function providerFailure(e: unknown): { status: number; message: string } {
+export function providerFailure(e: unknown): {
+  status: number;
+  /** The provider's error type (e.g. "billing_error"), from its JSON body; null if none. */
+  type: string | null;
+  message: string;
+} {
   const code = (e as { statusCode?: unknown } | null)?.statusCode;
   const raw = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+  let type: string | null = null;
+  const body = (e as { responseBody?: unknown } | null)?.responseBody;
+  if (typeof body === "string") {
+    try {
+      const t = (JSON.parse(body) as { error?: { type?: unknown } }).error?.type;
+      type = typeof t === "string" ? t.slice(0, 40) : null;
+    } catch {
+      type = null;
+    }
+  }
   return {
     status: typeof code === "number" ? code : 0,
+    type,
     message: redactPii(raw).text.slice(0, 300),
   };
 }
@@ -130,6 +166,19 @@ let engineOverride: TextEngine | null = null;
 export function overrideEngine(impl: TextEngine | null) {
   if (impl && !isTestEnv()) throw new Error("overrideEngine is for tests only");
   engineOverride = impl;
+}
+
+/**
+ * Anthropic API request options. `fallbacks: "default"` (server-side fallback, beta added by the
+ * SDK): when the model's safety classifiers decline a turn, the API retries it on Anthropic's
+ * recommended fallback model; a refusal that survives that is still a refusal. Bedrock (the
+ * operator-only path) has no server-side fallback. No inference_geo is sent: the Claude API only
+ * offers "global" (the default) and "us" — there is no EU value.
+ */
+function providerOptionsFor(p: AiProvider) {
+  return p === "anthropic"
+    ? { providerOptions: { anthropic: { fallbacks: "default" as const } } }
+    : {};
 }
 
 /**
@@ -158,13 +207,17 @@ export function engineFor(p: AiProvider, modelId: string = MODEL_ID[p]): TextEng
           )
         : undefined;
       // No `execute`: the SDK returns the calls and stops; the product applies them after review.
+      // toolChoice "auto": current Claude models reject forced tool use (any / tool → 400); the
+      // product's prompt names the tool and treats "no call" as an empty proposal.
       const res = await generateText({
         model: m,
         system: r.system,
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
-        ...(tools ? { tools, toolChoice: "required" as const } : {}),
+        ...(tools ? { tools, toolChoice: "auto" as const } : {}),
+        ...providerOptionsFor(p),
       });
+      if (refused(res.finishReason)) throw new ModelRefusedError();
       return {
         text: res.text,
         toolCalls: res.toolCalls.map((c) => ({
@@ -180,8 +233,13 @@ export function engineFor(p: AiProvider, modelId: string = MODEL_ID[p]): TextEng
         system: r.system,
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
+        ...providerOptionsFor(p),
       });
-      return { deltas: res.textStream, usage: Promise.resolve(res.usage).then(usageOf) };
+      const done = Promise.resolve(res.finishReason).then((f) => {
+        if (refused(f)) throw new ModelRefusedError();
+      });
+      done.catch(() => undefined); // never an unhandled rejection when a caller stops early
+      return { deltas: res.textStream, usage: Promise.resolve(res.usage).then(usageOf), done };
     },
   };
 }

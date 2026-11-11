@@ -411,7 +411,7 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: false,
     userOverridable: false,
   },
-  /** The model id on the Anthropic API (used only while `ai.provider.anthropic` is on). */
+  /** The model id on the Claude API (Anthropic): the launch provider (owner decision 2026-11-11). */
   "ai.anthropic.model": {
     label: "Academorix AI: Anthropic API model id",
     kind: "capability",
@@ -425,13 +425,14 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The Anthropic API as an AI provider (DPIA C12, residency). Off everywhere: Academorix AI runs
-   * on Amazon Bedrock's EU profile only; the Settings → AI choice is hidden, saving it is
-   * refused, and an academy already set to it runs on Bedrock. A Platform Operator turns it on
-   * globally once the owner approves the provider and its location. Academies can't override it.
+   * Amazon Bedrock as an AI provider. Owner decision 2026-11-11: Academorix AI launches on the
+   * Claude API (Anthropic), because Claude on Bedrock is not available to the owner's AWS
+   * accounts. Off everywhere: Settings → AI lists the Claude API only, saving "bedrock" is
+   * refused, and an academy stored as "bedrock" runs on the Claude API. A Platform Operator turns
+   * it on globally. Academies can't override it.
    */
-  "ai.provider.anthropic": {
-    label: "Academorix AI: Anthropic API provider",
+  "ai.provider.bedrock": {
+    label: "Academorix AI: Amazon Bedrock provider",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },

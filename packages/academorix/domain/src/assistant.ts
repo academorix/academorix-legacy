@@ -31,7 +31,7 @@ export const ASSISTANT_MAX_PROMPT = 2000;
  * Turning AI on without accepting this version is refused; the acceptance (who, when, version)
  * is recorded in the `ai_settings.changed` audit event. Bump it when the notice text changes.
  */
-export const AI_NOTICE_VERSION = "2026-11-11";
+export const AI_NOTICE_VERSION = "2026-11-11.2"; // .2: the Claude API replaces Bedrock
 
 /** The assistants the console offers. */
 export const ASSISTANT_KINDS = ["coach", "academy", "athlete", "parent"] as const;

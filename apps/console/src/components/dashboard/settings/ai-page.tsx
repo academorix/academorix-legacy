@@ -57,7 +57,7 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
   const t = useT();
   const update = useUpdateAiSettings();
   const [provider, setProvider] = useState<Provider>(
-    settings.provider === "anthropic" ? "anthropic" : "bedrock",
+    settings.provider === "bedrock" ? "bedrock" : "anthropic",
   );
   const [cap, setCap] = useState(settings.monthlyCap === null ? "" : String(settings.monthlyCap));
 
@@ -114,9 +114,13 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
               <Description>
                 {!p.configured
                   ? t("console.assistant.settings.notConfigured", { secret: p.secretName })
-                  : p.modelStatus === "not_callable"
-                    ? t("console.assistant.settings.modelUnavailable", { model: p.model })
-                    : t("console.assistant.settings.ready")}
+                  : p.modelStatus === "key_rejected"
+                    ? t("console.assistant.settings.keyRejected", { secret: p.secretName })
+                    : p.modelStatus === "no_credit"
+                      ? t("console.assistant.settings.noCredit")
+                      : p.modelStatus === "not_callable"
+                        ? t("console.assistant.settings.modelUnavailable", { model: p.model })
+                        : t("console.assistant.settings.ready")}
               </Description>
             </Radio.Content>
           </Radio>
@@ -140,10 +144,17 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
           <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
           {t("console.assistant.settings.notConfigured", { secret: chosen.secretName })}
         </p>
-      ) : chosen?.modelStatus === "not_callable" ? (
+      ) : chosen &&
+        (chosen.modelStatus === "not_callable" ||
+          chosen.modelStatus === "key_rejected" ||
+          chosen.modelStatus === "no_credit") ? (
         <p className="type-small inline-flex items-start gap-1.5 text-warning" role="note">
           <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {t("console.assistant.settings.modelUnavailable", { model: chosen.model })}
+          {chosen.modelStatus === "key_rejected"
+            ? t("console.assistant.settings.keyRejected", { secret: chosen.secretName })
+            : chosen.modelStatus === "no_credit"
+              ? t("console.assistant.settings.noCredit")
+              : t("console.assistant.settings.modelUnavailable", { model: chosen.model })}
         </p>
       ) : settings.enabled ? (
         <p className="type-small inline-flex items-center gap-1.5" role="status">

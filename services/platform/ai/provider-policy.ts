@@ -1,25 +1,25 @@
 import type { AiProvider } from "./config";
 
 /*
- * Which provider an academy's AI actually runs on (DPIA C12, residency). Until the owner approves
- * the Anthropic API as a sub-processor with a stated location, the platform flag
- * `ai.provider.anthropic` is off: the choice is hidden, saving it is refused, and an academy
- * already set to it runs on Amazon Bedrock (EU geo profile) without a data migration. Pure, so it
+ * Which provider an academy's AI actually runs on. Owner decision 2026-11-11: Academorix AI
+ * launches on the Claude API (Anthropic). Amazon Bedrock is behind the operator-only flag
+ * `ai.provider.bedrock` (off): while off, the choice is hidden, saving it is refused, and an
+ * academy stored as "bedrock" runs on the Claude API without its row being rewritten. Pure, so it
  * is tested without a database or a provider.
  */
 
-/** The provider a call uses: the stored choice, unless it is Anthropic and that is not allowed. */
+/** The provider a call uses: the stored choice, unless it is Bedrock and that is not allowed. */
 export function effectiveProvider(
   stored: string | null | undefined,
-  anthropicAllowed: boolean,
+  bedrockAllowed: boolean,
 ): AiProvider {
-  return stored === "anthropic" && anthropicAllowed ? "anthropic" : "bedrock";
+  return stored === "bedrock" && bedrockAllowed ? "bedrock" : "anthropic";
 }
 
 /** The providers an academy may choose from right now. */
 export function selectableProviders(
   all: readonly AiProvider[],
-  anthropicAllowed: boolean,
+  bedrockAllowed: boolean,
 ): AiProvider[] {
-  return all.filter((p) => p !== "anthropic" || anthropicAllowed);
+  return all.filter((p) => p !== "bedrock" || bedrockAllowed);
 }

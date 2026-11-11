@@ -10,12 +10,13 @@ import {
   AI_NOTICE_REQUIRED,
   AI_OFF,
   AI_PLATFORM_OFF,
+  BEDROCK_OFF,
   callsByCapability,
   creditSource,
 } from "./api";
 import { FAKE_PREFIX } from "./engine";
 import { fakeAi } from "./fake-ai";
-import { AI_MODEL_UNAVAILABLE } from "./provider-status";
+import { AI_MODEL_UNAVAILABLE, AI_REFUSED } from "./provider-status";
 import { AiUsageMonthlyRow, AiUsageRow } from "./entities";
 import { ERASED_USER, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
@@ -61,7 +62,7 @@ const set = (
       idempotencyKey: idem(),
       acceptedNotice: AI_NOTICE_VERSION,
       enabled: true,
-      provider: "bedrock",
+      provider: "anthropic",
       monthlyCap: null,
       ...over,
     },
@@ -75,9 +76,9 @@ beforeAll(async () => {
 describe("ai engine", () => {
   it("is off by default: generate is refused with a stable message", async () => {
     const s = await ai.aiSettings({ authData: A.owner });
-    expect(s).toMatchObject({ enabled: false, canManage: true, provider: "bedrock" });
+    expect(s).toMatchObject({ enabled: false, canManage: true, provider: "anthropic" });
+    // The Claude API is the launch provider; Bedrock is hidden while its operator flag is off.
     expect(s.providers.map((p) => [p.id, p.secretName])).toEqual([
-      ["bedrock", "BedrockApiKey"],
       ["anthropic", "AnthropicApiKey"],
     ]);
     await expect(gen(A.coach)).rejects.toMatchObject({
@@ -90,6 +91,10 @@ describe("ai engine", () => {
     await expect(set(A.coach)).rejects.toMatchObject({ code: "permission_denied" });
     await expect(set(A.owner, { provider: "openai" })).rejects.toMatchObject({
       code: "invalid_argument",
+    });
+    await expect(set(A.owner, { provider: "bedrock" })).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: BEDROCK_OFF,
     });
     await expect(set(A.owner, { monthlyCap: -1 })).rejects.toMatchObject({
       code: "invalid_argument",
@@ -306,7 +311,7 @@ describe("turning AI on needs the notice accepted (owner decision, DPIA)", () =>
         {
           idempotencyKey: idem(),
           enabled: true,
-          provider: "bedrock",
+          provider: "anthropic",
           monthlyCap: null,
           ...(acceptedNotice !== undefined ? { acceptedNotice } : {}),
         },
@@ -321,7 +326,7 @@ describe("turning AI on needs the notice accepted (owner decision, DPIA)", () =>
     expect((await turnOn(AI_NOTICE_VERSION)).enabled).toBe(true);
     // Already on: saving other settings needs no new acceptance.
     const saved = await ai.updateAiSettings(
-      { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: 50 },
+      { idempotencyKey: idem(), enabled: true, provider: "anthropic", monthlyCap: 50 },
       { authData: N.owner },
     );
     expect(saved).toMatchObject({ enabled: true, monthlyCap: 50 });
@@ -334,7 +339,7 @@ describe("the provider refuses the model (403 / 404)", () => {
     await set(P.owner);
     const llm = fakeAi();
     try {
-      for (const status of [403, 404]) {
+      for (const status of [401, 402, 403, 404]) {
         llm.failNext(status);
         const err = await gen(P.coach).catch((e: unknown) => e);
         expect(err).toMatchObject({ code: "failed_precondition", message: AI_MODEL_UNAVAILABLE });
@@ -347,8 +352,8 @@ describe("the provider refuses the model (403 / 404)", () => {
       // Settings show the model each provider is called with.
       const s = await ai.aiSettings({ authData: P.owner });
       expect(s.providers[0]).toMatchObject({
-        id: "bedrock",
-        model: "eu.anthropic.claude-sonnet-5-5",
+        id: "anthropic",
+        model: "claude-sonnet-5-5",
       });
     } finally {
       llm.restore();
@@ -360,5 +365,23 @@ describe("the provider refuses the model (403 / 404)", () => {
     await expect(ai.checkModels({ authData: P.owner })).rejects.toMatchObject({
       code: "permission_denied",
     });
+  });
+});
+
+describe("the model declines (stop_reason refusal)", () => {
+  it("answers a stable AI_REFUSED, never an empty answer", async () => {
+    const R = await academy("airef");
+    await set(R.owner);
+    const llm = fakeAi();
+    try {
+      llm.refuseNext();
+      await expect(gen(R.coach)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: AI_REFUSED,
+      });
+      expect((await gen(R.coach)).text).toContain(FAKE_PREFIX); // the next call answers
+    } finally {
+      llm.restore();
+    }
   });
 });

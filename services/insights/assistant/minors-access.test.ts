@@ -38,7 +38,7 @@ beforeAll(async () => {
       idempotencyKey: idem(),
       acceptedNotice: AI_NOTICE_VERSION,
       enabled: true,
-      provider: "bedrock",
+      provider: "anthropic",
       monthlyCap: null,
     },
     { authData: W.owner },

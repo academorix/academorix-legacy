@@ -17,7 +17,7 @@ import { readAppSecret } from "../../lib/secrets";
 
 export const AI_PROVIDERS = ["bedrock", "anthropic"] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
-export const DEFAULT_PROVIDER: AiProvider = "bedrock";
+export const DEFAULT_PROVIDER: AiProvider = "anthropic";
 
 /** The secret each provider needs, by name (what the "not configured" state tells the admin). */
 export const PROVIDER_SECRET: Record<AiProvider, string> = {

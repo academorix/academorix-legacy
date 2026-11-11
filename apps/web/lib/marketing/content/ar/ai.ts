@@ -17,20 +17,20 @@ export const STRINGS: Record<string, string> = {
     "قبل أن يغادر أي شيء Academorix، تُستبدل عناوين البريد الإلكتروني والأرقام الطويلة (الهاتف والبطاقة والهوية والآيبان) برموز بديلة. يظهر الأطفال بأسمائهم الأولى، وتُرسَل أعمارهم وفرقهم وحضورهم وقيم تقييماتهم. لا يُحفظ إلا عدد ما أُزيل.",
   "Draft something useful": "صياغة شيء مفيد",
   "The record it is about named beside it": "السجل الذي يتناوله مذكور بجانبه",
-  "AI inference runs in the EU on Amazon Bedrock; AI providers listed as sub-processors":
-    "تجري معالجة الذكاء الاصطناعي داخل الاتحاد الأوروبي على Amazon Bedrock؛ ومزوّدو الذكاء الاصطناعي مُدرجون كمعالجين فرعيين",
+  "AI requests go to Anthropic (the Claude API), listed as a sub-processor; they may be processed outside the EU":
+    "تُرسَل طلبات الذكاء الاصطناعي إلى Anthropic (واجهة Claude البرمجية)، المُدرجة كمعالج فرعي؛ وقد تُعالَج خارج الاتحاد الأوروبي",
   "No. It never selects, rates or grades a child on its own. It drafts and suggests, names the record it used, and a coach or owner decides.":
     "لا. لا يختار طفلاً أو يقيّمه أو يمنحه درجة من تلقاء نفسه أبداً. يصوغ ويقترح ويذكر السجل الذي استخدمه، والقرار للمدرّب أو المالك.",
   "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance and assessments. Message text is never sent. It never reads safeguarding or medical records.":
     "فقط ما تسجّله أكاديميتك في Academorix، وفقط قائمة ثابتة من الحقائق لكل نوع من الطلبات: الحصص والحضور والتقييمات. لا يُرسَل نص الرسائل أبداً، ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
-  "No. Requests are processed in the EU on Amazon Bedrock, email addresses and ID numbers are removed before they are sent, children appear by first name only, and nothing is used to train AI models.":
-    "لا. تُعالَج الطلبات داخل الاتحاد الأوروبي على Amazon Bedrock، وتُزال عناوين البريد الإلكتروني وأرقام الهوية قبل إرسالها، ويظهر الأطفال بأسمائهم الأولى فقط، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
+  "No. Requests go to Anthropic's Claude API, which may process them outside the EU (it offers no EU-only option), email addresses and ID numbers are removed before they are sent, children appear by first name only, and nothing is used to train AI models.":
+    "لا. تُرسَل الطلبات إلى واجهة Claude البرمجية من Anthropic، التي قد تعالجها خارج الاتحاد الأوروبي (لا تتوفر لديها خيار المعالجة داخل الاتحاد الأوروبي فقط)، وتُزال عناوين البريد الإلكتروني وأرقام الهوية قبل إرسالها، ويظهر الأطفال بأسمائهم الأولى فقط، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
   "Six kinds of output, each an editable draft, labelled as AI-generated, that a person checks.":
     "ستة أنواع من المخرجات، كلٌّ منها مسوّدة قابلة للتعديل، موسومة بأنها من إنتاج الذكاء الاصطناعي، يراجعها شخص.",
   "For athletes aged 18 and over: an encouraging progress note, and three simple drills aimed at what they're working on.":
     "للرياضيين في سن ١٨ عاماً فما فوق: ملاحظة تقدّم مشجّعة، وثلاثة تمارين بسيطة تستهدف ما يعملون على تحسينه.",
-  "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU on Amazon Bedrock.":
-    "Academorix AI في مرحلة تجريبية. كل مخرَج مسوّدة موسومة بأنها من إنتاج الذكاء الاصطناعي، وتجري المعالجة داخل الاتحاد الأوروبي على Amazon Bedrock.",
+  "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and requests are processed by Anthropic's Claude API, which may run them outside the EU.":
+    "Academorix AI في مرحلة تجريبية. كل مخرَج مسوّدة موسومة بأنها من إنتاج الذكاء الاصطناعي، وتعالج الطلباتِ واجهةُ Claude البرمجية من Anthropic، التي قد تعالجها خارج الاتحاد الأوروبي.",
 
   "The Academorix Engine": "محرّك Academorix",
   "The Academorix Engine: AI for sports academies (coming soon)":

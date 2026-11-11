@@ -24387,15 +24387,25 @@ export namespace ai {
         results: {
             provider: string
             model: string
-            status: "callable" | "not_callable" | "not_configured" | "failed"
+            /**
+             * callable · key_rejected (401 authentication_error) · no_credit (402 billing_error) ·
+             * not_callable (403 / 404: the model isn't available to this key) · not_configured (no
+             * secret) · failed (anything else, e.g. rate limit or overload: try again).
+             */
+            status: "callable" | "key_rejected" | "no_credit" | "not_callable" | "not_configured" | "failed"
+
             httpStatus: number
+            /**
+             * The provider's error type (e.g. "billing_error"), never its message; null when none.
+             */
+            errorType: string | null
         }[]
     }
 
     /**
      * What Settings → AI shows for a provider whose secret is set.
      */
-    export type ModelStatus = "callable" | "not_callable" | "unknown"
+    export type ModelStatus = "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown"
 
     export interface UpdateAiSettingsRequest {
         idempotencyKey: string

@@ -34,7 +34,7 @@ const aiSwitch = (enabled: boolean) =>
       idempotencyKey: idem(),
       acceptedNotice: AI_NOTICE_VERSION,
       enabled,
-      provider: "bedrock",
+      provider: "anthropic",
       monthlyCap: null,
     },
     { authData: w.owner },

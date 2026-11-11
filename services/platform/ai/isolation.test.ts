@@ -46,7 +46,7 @@ const set = (who: AuthData, enabled: boolean, monthlyCap: number | null) =>
       idempotencyKey: idem(),
       acceptedNotice: AI_NOTICE_VERSION,
       enabled,
-      provider: "bedrock",
+      provider: "anthropic",
       monthlyCap,
     },
     { authData: who },

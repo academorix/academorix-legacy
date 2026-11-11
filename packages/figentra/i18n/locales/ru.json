@@ -18358,5 +18358,9 @@
   "ops.enrol.donePasskeyTitle": "Ключ доступа добавлен",
   "ops.enrol.donePasskeyBody": "Ops учитывает второй фактор только при входе. Выйдите и войдите с ключом доступа. Вы попадёте на панель.",
   "ops.enrol.signInAgain": "Выйти и войти",
-  "ops.enrol.haveOne": "Уже есть ключ доступа или двухэтапная проверка? Выйдите и войдите с ним."
+  "ops.enrol.haveOne": "Уже есть ключ доступа или двухэтапная проверка? Выйдите и войдите с ним.",
+  "ops.picker.choose": "Выберите…",
+  "ops.picker.noMatches": "Нет совпадений",
+  "ops.picker.search": "Поиск…",
+  "ops.picker.searchLabel": "Поиск: {label}"
 }

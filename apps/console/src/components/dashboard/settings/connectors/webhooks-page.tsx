@@ -56,7 +56,7 @@ export function WebhooksSettingsPage() {
 function WebhooksPanels() {
   const { t, formatLocale } = useI18n();
   const endpoints = useWebhookEndpoints();
-  const deliveries = useWebhookDeliveries();
+  const deliveries = useWebhookDeliveries({ limit: 100 });
   const update = useUpdateWebhookEndpoint();
   const rotate = useRotateWebhookSecret();
   const test = useSendWebhookTest();

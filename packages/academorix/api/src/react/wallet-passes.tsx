@@ -1,17 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
+/*
+ * Wallet passes (row 2.21): the caller's Apple / Google Wallet membership passes.
+ *
+ * Generated (row 14.4): the hooks come from `generated/hooks/wallet-passes.ts`, written by
+ * `pnpm gen:hooks` from the endpoint registry and `hooks.config.json`. This file keeps the names
+ * screens import. Issue (or re-issue) returns a token that is shown once — never persist it.
+ */
+import { endpointKeys } from "../generated/query-keys";
 
-import { useApi } from "./api-context";
-import { usePageWrite } from "./page-write";
+export {
+  useIssueWalletPassMutation as useIssueWalletPass,
+  useRevokeWalletPassMutation as useRevokeWalletPass,
+  useWalletPasses,
+} from "../generated/hooks/wallet-passes";
 
-/* Wallet passes (row 2.21): the caller's Apple / Google Wallet membership passes. */
-
-export const walletPassKeys = { mine: ["walletPasses"] as const };
-
-export const useWalletPasses = () => {
-  const api = useApi();
-  return useQuery({ queryKey: walletPassKeys.mine, queryFn: () => api.walletPasses() });
-};
-
-/** Issue (or re-issue) a membership pass. The token in the result is shown once — never persist it. */
-export const useIssueWalletPass = () => usePageWrite("issueWalletPass", ["walletPasses"]);
-export const useRevokeWalletPass = () => usePageWrite("revokeWalletPass", ["walletPasses"]);
+export const walletPassKeys = { mine: endpointKeys.walletPasses.walletPasses() };

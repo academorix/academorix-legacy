@@ -25,7 +25,7 @@ const ICON: Record<ShareSnapshot["kind"], LucideIcon> = {
  */
 export default function SharedScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
-  const q = usePublicShare(token);
+  const q = usePublicShare(token || null);
   const { t, format } = useI18n();
   return (
     <QueryState query={q}>

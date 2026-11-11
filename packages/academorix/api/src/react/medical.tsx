@@ -1,64 +1,38 @@
 import type { Id } from "@academorix/domain";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
-import type { AcademorixClient } from "../client";
-import { newIdempotencyKey } from "../idempotency";
+import { cacheOptions } from "../endpoint-registry";
+import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";
 
 /*
- * Medical & clearances (M11) hooks. Special-category data: profile reads are never
- * cached (`gcTime: 0`, like safety's medical card) — each open is a fresh, audited read.
- * A write refreshes medical, M2 athlete reads (eligibility), Studio squads and the audit log.
+ * Medical & clearances (M11) hooks. Special-category data: profile reads are never cached
+ * (`gcTime: 0`, like safety's medical card) — each open is a fresh, audited read. A write
+ * refreshes medical, the athlete reads (eligibility), Studio squads, safety and the audit log.
+ *
+ * Generated (row 14.4): the roster, team status and writes come from
+ * `generated/hooks/medical.ts` (`pnpm gen:hooks`). The profile read stays here: the client's
+ * `medicalProfile(athleteId, { eventId, reason })` carries the on-duty session and the reason,
+ * which a generated read (one argument) cannot.
  */
 
+export {
+  useAddInjuryEntryMutation as useAddInjuryEntry,
+  useMedicalRoster,
+  useRecordClearanceMutation as useRecordClearance,
+  useRecordInjuryMutation as useRecordInjury,
+  useTeamMedicalStatus,
+  useUpdateMedicalProfileMutation as useUpdateMedicalProfile,
+} from "../generated/hooks/medical";
+
 export const medicalKeys = {
-  roster: (q = "", teamId = "") => ["medical", "roster", q, teamId] as const,
+  roster: (q = "", teamId = "") =>
+    endpointKeys.medical.medicalRoster({ ...(q ? { q } : {}), ...(teamId ? { teamId } : {}) }),
   profile: (athleteId: string, eventId = "") => ["medical", "profile", athleteId, eventId] as const,
-  team: (teamId: string) => ["medical", "team", teamId] as const,
+  team: (teamId: string) => endpointKeys.medical.teamMedicalStatus(teamId),
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-
-function useMedicalWrite<K extends keyof AcademorixClient>(method: K) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (
-        api[method] as (
-          a: Arg<K>,
-        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
-      )(full);
-    },
-    onSettled: () =>
-      Promise.all(
-        ["medical", "athlete", "admin", "studio", "audit", "safety"].map((r) =>
-          qc.invalidateQueries({ queryKey: [r] }),
-        ),
-      ),
-  });
-}
-
-export const useMedicalRoster = (q: { q?: string; teamId?: string } = {}, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: medicalKeys.roster(q.q ?? "", q.teamId ?? ""),
-    queryFn: () => api.medicalRoster(q),
-    placeholderData: keepPreviousData,
-    enabled,
-  });
-};
-/** Every call is an audited read — not cached, not retried on focus. */
+/** Every call is an audited read — not cached, not retried, not refetched on focus. */
 export const useMedicalProfile = (
   athleteId: Id<"athlete"> | null | undefined,
   q: { eventId?: Id<"event">; reason?: string } = {},
@@ -68,22 +42,9 @@ export const useMedicalProfile = (
     queryKey: medicalKeys.profile(athleteId ?? "", q.eventId ?? ""),
     queryFn: () => api.medicalProfile(athleteId!, q),
     enabled: !!athleteId,
-    gcTime: 0,
     staleTime: 0,
     refetchOnWindowFocus: false,
     retry: false,
+    ...cacheOptions({ resource: "medical", op: "get", sensitive: true }),
   });
 };
-export const useTeamMedicalStatus = (teamId: string | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: medicalKeys.team(teamId ?? ""),
-    queryFn: () => api.teamMedicalStatus(teamId!),
-    enabled: !!teamId,
-  });
-};
-
-export const useUpdateMedicalProfile = () => useMedicalWrite("updateMedicalProfile");
-export const useRecordClearance = () => useMedicalWrite("recordClearance");
-export const useRecordInjury = () => useMedicalWrite("recordInjury");
-export const useAddInjuryEntry = () => useMedicalWrite("addInjuryEntry");

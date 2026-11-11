@@ -33,9 +33,20 @@ generated Encore client and writes:
 All of them call the runtime helpers in `src/react/endpoint-hooks.ts`. `hooks.config.json` says what the
 registry cannot yet: which client method a hook calls, a name kept from the hand-written hook, and,
 during the move only, the query-key root a read keeps (`key`) and the hand-written roots a write still
-refreshes (`legacyInvalidates`). Athletes is the first domain: `src/react/athletes.tsx` re-exports the
-generated hooks under the names screens already import. `services/endpoints.json` holds only the
-athletes entries until encore-compose emits the whole registry (row 14.22).
+refreshes (`legacyInvalidates`). It also holds the per-read options a registry entry does not carry:
+`nullable` (null or undefined until ready), `gate` (a trailing `enabled = true`), `keepPrevious`,
+`staleTime` (ms or `"Infinity"`), `retry`, `refetchOnFocus`, `refetchInterval` / `pollWhile` (poll while
+a predicate holds), and on writes `refreshAll` (every read, for a change of what the caller may see).
+Two reads never share a `[root, name]` key prefix: a second read of a resource gets its own `key`.
+
+Athletes was the first domain (row 14.1); row 14.4 moves the others one per commit. A domain's
+`src/react/<domain>.tsx` re-exports the generated hooks under the names screens already import (writes
+are aliased from `useXMutation`) and keeps only what a generated hook cannot be: a hook that resets the
+cache (`useSwitchTenant`), one that composes another hook or client state (`useEntitySearch`,
+`useCardPortrait`, `useAssistantChat`), or a call the client makes with two arguments
+(`useMedicalProfile`). Each such endpoint is listed in `hooks.config.json` with `"hooks": []` and a
+`why`. `services/endpoints.json` holds the moved domains' entries until encore-compose emits the whole
+registry (row 14.22).
 
 To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm gen:hooks`,
 replace the hand-written hooks with a re-export, and lower the query-key baseline

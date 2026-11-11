@@ -1,84 +1,45 @@
-import type { Id } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
-import { newIdempotencyKey } from "../idempotency";
+import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";
 
 /*
- * Academorix ID links (cross-academy). Keys sit under "personLinks"; a decision or end
- * also refreshes "audit" (every step is audited). Lookups are plain mutations — they are
- * rate limited and logged, so they never run as a background query or on a retry.
+ * Academorix ID links (cross-academy). Keys sit under "personLinks"; a request, decision or end
+ * also refreshes "audit" (every step is audited).
+ *
+ * Generated (row 14.4): the hooks come from `generated/hooks/person-links.ts` (`pnpm gen:hooks`);
+ * this file keeps the names screens import. Each open of the shared record is an audited read:
+ * it never goes stale, never refetches on focus and never retries.
+ *
+ * The lookup stays here: it is rate limited and logged and answers exactly `{ found }`, so it is a
+ * plain call (no idempotency key, never a background query, never retried) and is not a registry
+ * write.
  */
 
+export {
+  useDecidePersonLinkMutation as useDecidePersonLink,
+  useMyAcademorixIds,
+  usePersonLinks,
+  useRequestPersonLinkMutation as useRequestPersonLink,
+  useRevokePersonLinkMutation as useRevokePersonLink,
+  useSharedPersonRecord,
+  useWithdrawPersonLinkMutation as useWithdrawPersonLink,
+} from "../generated/hooks/person-links";
+
 export const personLinkKeys = {
-  overview: ["personLinks", "overview"] as const,
-  shared: (linkId: string) => ["personLinks", "shared", linkId] as const,
-  family: ["personLinks", "family"] as const,
+  overview: endpointKeys.personLinks.personLinks(),
+  shared: (linkId: string) => endpointKeys.personLinks.sharedPersonRecord(linkId),
+  family: endpointKeys.personLinks.myAcademorixIds(),
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-type Result<K extends keyof AcademorixClient> = Awaited<
-  ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
->;
-
-function useLinkWrite<K extends keyof AcademorixClient>(method: K) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<Arg<K>>) =>
-      (api[method] as (a: Arg<K>) => Promise<Result<K>>)({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>),
-    onSettled: () =>
-      Promise.all(["personLinks", "audit"].map((r) => qc.invalidateQueries({ queryKey: [r] }))),
-  });
-}
-
-// --- console ----------------------------------------------------------------------------------
-export const usePersonLinks = () => {
-  const api = useApi();
-  return useQuery({ queryKey: personLinkKeys.overview, queryFn: () => api.personLinks() });
-};
-/** Each open of the shared record is an audited read — no background refetching. */
-export const useSharedPersonRecord = (linkId: Id<"personLink"> | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: personLinkKeys.shared(linkId ?? ""),
-    queryFn: () => api.sharedPersonRecord(linkId!),
-    enabled: !!linkId,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    retry: false,
-  });
-};
 export const useLookupAcademorixId = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: Arg<"lookupAcademorixId">) => api.lookupAcademorixId(input),
+    mutationFn: (input: Parameters<AcademorixClient["lookupAcademorixId"]>[0]) =>
+      api.lookupAcademorixId(input),
     retry: false,
     onSettled: () => qc.invalidateQueries({ queryKey: personLinkKeys.overview }),
   });
 };
-export const useRequestPersonLink = () => useLinkWrite("requestPersonLink");
-export const useWithdrawPersonLink = () => useLinkWrite("withdrawPersonLink");
-
-// --- family -----------------------------------------------------------------------------------
-export const useMyAcademorixIds = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: personLinkKeys.family,
-    queryFn: () => api.myAcademorixIds(),
-    enabled,
-  });
-};
-export const useDecidePersonLink = () => useLinkWrite("decidePersonLink");
-export const useRevokePersonLink = () => useLinkWrite("revokePersonLink");

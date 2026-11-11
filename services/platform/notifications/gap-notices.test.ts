@@ -261,7 +261,8 @@ describe("private sessions and bookings", () => {
       eventId: "evt_1",
       title: "U10 training",
       startsAt: AT,
-      athleteId: "ath_1",
+      // A real athlete id: the inbox row stores it as a uuid.
+      athleteId: newPublicId("athlete"),
       guardianUserIds: [u],
       at: AT,
     });

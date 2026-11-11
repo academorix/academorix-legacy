@@ -95,9 +95,13 @@ export const useCalendarFeeds = () => {
   return useQuery({ queryKey: scheduleKeys.feeds, queryFn: () => api.calendarFeeds() });
 };
 
-export const useCalendarSync = () => {
+export const useCalendarSync = (opts: { enabled?: boolean } = {}) => {
   const api = useApi();
-  return useQuery({ queryKey: scheduleKeys.sync, queryFn: () => api.calendarSync() });
+  return useQuery({
+    queryKey: scheduleKeys.sync,
+    queryFn: () => api.calendarSync(),
+    enabled: opts.enabled ?? true,
+  });
 };
 
 // --- writes ------------------------------------------------------------------

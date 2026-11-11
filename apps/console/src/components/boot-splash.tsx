@@ -63,7 +63,8 @@ export function BootSplash({
         <Mark />
         <span className="boot-name">{academy?.name}</span>
         <span className="boot-by">
-          <span>by</span>
+          {/* The lockup word is fixed: index.html paints it before any catalogue loads. */}
+          <span>by{/* i18n-ignore */}</span>
           <Mark />
           <span>Academorix</span>
         </span>

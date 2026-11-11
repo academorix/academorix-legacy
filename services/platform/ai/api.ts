@@ -187,7 +187,9 @@ export function parseTools(
 }
 
 /** The former `ai_settings` row (read only; the Settings Service holds the values now). */
-const legacyOf = (row: AiSettingsRow | null): AiConfig | null =>
+const legacyOf = (
+  row: { enabled: boolean; provider: string; monthlyCap?: number | null } | null,
+): AiConfig | null =>
   row ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null } : null;
 
 async function prepare(req: GenerateRequest): Promise<Prepared> {

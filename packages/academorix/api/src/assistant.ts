@@ -259,6 +259,25 @@ export interface AssistantApi {
   renameAssistantThread(input: RenameAssistantThreadInput): Promise<AssistantThread>;
   /** Delete the caller's conversation and its messages (works whatever `ai.threads` says). */
   deleteAssistantThread(input: DeleteAssistantThreadInput): Promise<{ deleted: boolean }>;
+  /**
+   * The asker's verdict on one of their AI drafts (a chat answer's `draftId`, a card's draft);
+   * a second verdict replaces the first. Anyone else's draft: not_found.
+   */
+  assistantDraftFeedback(
+    input: AssistantDraftFeedbackInput,
+  ): Promise<{ id: string; verdict: string }>;
+}
+
+/** Thumbs up = `useful`, thumbs down = `wrong` (optionally `not_needed` / `tone`). */
+export type AssistantFeedbackVerdict = "useful" | "wrong" | "not_needed" | "tone";
+
+export interface AssistantDraftFeedbackInput {
+  idempotencyKey: string;
+  /** The draft (`aid_…`). */
+  id: string;
+  verdict: AssistantFeedbackVerdict;
+  /** Optional, at most 500 characters; never health or safeguarding details. */
+  note?: string | null;
 }
 
 // --- saved conversations (docs/plans/ai-assistant-phases-2026-11-11.md item 6, §2.7) -------------

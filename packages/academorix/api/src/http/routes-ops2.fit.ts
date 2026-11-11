@@ -139,4 +139,6 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"assistant", "renameAssistantThread">, Out<"renameAssistantThread">>>(true),
   deleteAssistantThread:
     fits<Serves<Wire<"assistant", "deleteAssistantThread">, Out<"deleteAssistantThread">>>(true),
+  assistantDraftFeedback:
+    fits<Serves<Wire<"assistant", "assistantDraftFeedback">, Out<"assistantDraftFeedback">>>(true),
 } as const;

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import type {
+  AssistantDraftFeedbackInput,
   AssistantRunInput,
   DeleteAssistantThreadInput,
   RenameAssistantThreadInput,
@@ -131,4 +132,18 @@ export const useRenameAssistantThread = () =>
 export const useDeleteAssistantThread = () =>
   useEndpointMutation(deleteThread, (api, input: DeleteAssistantThreadInput) =>
     api.deleteAssistantThread(input),
+  );
+
+const draftFeedback: EndpointSpec = {
+  resource: "assistantDrafts",
+  op: "action",
+  method: "POST",
+  // A saved conversation shows the caller's own verdict on each answer.
+  invalidates: ["assistantThreads"],
+};
+
+/** Thumbs up / down on an AI draft (a chat answer's `draftId`): the asker's own verdict. */
+export const useAssistantDraftFeedback = () =>
+  useEndpointMutation(draftFeedback, (api, input: AssistantDraftFeedbackInput) =>
+    api.assistantDraftFeedback(input),
   );

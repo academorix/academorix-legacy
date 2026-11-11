@@ -106,4 +106,16 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     impl: (c) => (i) =>
       wire(c.enc.assistant.deleteAssistantThread(i.id, { idempotencyKey: i.idempotencyKey })),
   },
+  assistantDraftFeedback: {
+    service: "assistant",
+    endpoint: "POST /assistant/drafts/:id/feedback",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.assistantDraftFeedback(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          verdict: i.verdict,
+          ...(i.note !== undefined ? { note: i.note } : {}),
+        }),
+      ),
+  },
 };

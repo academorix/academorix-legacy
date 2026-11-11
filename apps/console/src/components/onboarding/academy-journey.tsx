@@ -341,8 +341,12 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
           </Chip>
         </div>
       ) : null}
-      <PasskeysCard />
-      <TwoFactorCard />
+      {/* One method is enough: once either is set up, the other is not offered here. */}
+      {status?.totp === true && (status?.passkeys ?? 0) === 0 ? null : <PasskeysCard once />}
+      {(status?.passkeys ?? 0) > 0 && status?.totp !== true ? null : <TwoFactorCard />}
+      {enrolled ? (
+        <p className="type-caption text-muted">{t("console.onb.security.moreLater")}</p>
+      ) : null}
       {enrolled ? null : (
         <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
       )}

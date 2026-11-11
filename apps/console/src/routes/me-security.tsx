@@ -153,7 +153,11 @@ const fmtDate = (iso: string | null, locale: string) =>
   iso ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso)) : "";
 
 /** Exported for onboarding's inline security step (row 20.24). */
-export function PasskeysCard() {
+/**
+ * `once`: the onboarding step, where the job is done after the first passkey. The add action
+ * goes away once one exists; more devices are added from Sign-in and security.
+ */
+export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   const { t, locale } = useI18n();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: KEYS.passkeys, queryFn: () => identity.listPasskeys() });
@@ -196,9 +200,13 @@ export function PasskeysCard() {
   return (
     <Section
       action={
-        adding ? null : (
+        adding || (once && (list.data?.length ?? 0) > 0) ? null : (
           <Button size="sm" variant="secondary" onPress={() => setAdding(true)}>
-            {t("auth.security.addPasskey")}
+            {t(
+              (list.data?.length ?? 0) > 0
+                ? "auth.security.addAnotherPasskey"
+                : "auth.security.addPasskey",
+            )}
           </Button>
         )
       }

@@ -18379,5 +18379,7 @@
   "ops.enrol.haveOne": "Already have a passkey or two-step verification? Sign out and sign in with it.",
   "auth.security.optionalBackup": "Optional backup",
   "console.onb.security.enrolledSubtitle": "Done. Your second sign-in step is set up, so nothing more is needed here.",
-  "console.onb.security.requiredNoDate": "Your academy requires this."
+  "console.onb.security.requiredNoDate": "Your academy requires this.",
+  "auth.security.addAnotherPasskey": "Add another passkey",
+  "console.onb.security.moreLater": "You can add another device or a backup method any time in Sign-in and security."
 }

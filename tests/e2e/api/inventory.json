@@ -6560,7 +6560,7 @@
     ],
     "name": "RecordHistoryWire"
    },
-   "source": "services/platform/audit/api.ts:151"
+   "source": "services/platform/audit/api.ts:156"
   },
   {
    "service": "audit",
@@ -7280,7 +7280,7 @@
     ],
     "name": "AuditEventViewWire"
    },
-   "source": "services/platform/audit/api.ts:200"
+   "source": "services/platform/audit/api.ts:211"
   },
   {
    "service": "audit",
@@ -7325,7 +7325,7 @@
     ],
     "name": "AuditSummaryWire"
    },
-   "source": "services/platform/audit/api.ts:256"
+   "source": "services/platform/audit/api.ts:268"
   },
   {
    "service": "audit",
@@ -7393,7 +7393,7 @@
     ],
     "name": "AuditChainStatusWire"
    },
-   "source": "services/platform/audit/api.ts:292"
+   "source": "services/platform/audit/api.ts:304"
   },
   {
    "service": "audit",
@@ -228947,7 +228947,7 @@
     ],
     "name": "ResolvedPassWire"
    },
-   "source": "services/platform/wallet/api.ts:245"
+   "source": "services/platform/wallet/api.ts:247"
   },
   {
    "service": "wallet",
@@ -229025,7 +229025,7 @@
     ],
     "name": "WalletPassWire"
    },
-   "source": "services/platform/wallet/api.ts:194"
+   "source": "services/platform/wallet/api.ts:196"
   },
   {
    "service": "wallet",
@@ -229093,7 +229093,7 @@
      "items"
     ]
    },
-   "source": "services/platform/wallet/api.ts:173"
+   "source": "services/platform/wallet/api.ts:175"
   },
   {
    "service": "wallet",
@@ -231795,7 +231795,7 @@
     ],
     "name": "CatalogResponse"
    },
-   "source": "services/platform/webhooks/api.ts:145"
+   "source": "services/platform/webhooks/api.ts:150"
   },
   {
    "service": "webhooks",
@@ -231904,7 +231904,7 @@
     ],
     "name": "WebhookDeliveryWire"
    },
-   "source": "services/platform/webhooks/api.ts:432"
+   "source": "services/platform/webhooks/api.ts:442"
   },
   {
    "service": "webhooks",
@@ -232045,7 +232045,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/webhooks/api.ts:381"
+   "source": "services/platform/webhooks/api.ts:390"
   },
   {
    "service": "webhooks",
@@ -232137,7 +232137,7 @@
     ],
     "name": "EndpointWithSecret"
    },
-   "source": "services/platform/webhooks/api.ts:302"
+   "source": "services/platform/webhooks/api.ts:308"
   },
   {
    "service": "webhooks",
@@ -232187,7 +232187,7 @@
      "deliveryId"
     ]
    },
-   "source": "services/platform/webhooks/api.ts:339"
+   "source": "services/platform/webhooks/api.ts:345"
   },
   {
    "service": "webhooks",
@@ -232305,7 +232305,7 @@
     ],
     "name": "WebhookEndpointWire"
    },
-   "source": "services/platform/webhooks/api.ts:251"
+   "source": "services/platform/webhooks/api.ts:257"
   },
   {
    "service": "webhooks",
@@ -232373,7 +232373,7 @@
      "items"
     ]
    },
-   "source": "services/platform/webhooks/api.ts:156"
+   "source": "services/platform/webhooks/api.ts:161"
   },
   {
    "service": "webhooks",
@@ -232485,7 +232485,7 @@
     ],
     "name": "EndpointWithSecret"
    },
-   "source": "services/platform/webhooks/api.ts:184"
+   "source": "services/platform/webhooks/api.ts:189"
   }
  ]
 }

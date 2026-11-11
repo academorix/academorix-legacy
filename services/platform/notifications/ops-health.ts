@@ -3,6 +3,7 @@ import { fromPublicId, toPublicId, tryFromPublicId, withGlobal } from "@academor
 import { api, APIError } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
+import { heartbeats } from "./cache";
 import { dispatchDue } from "./core";
 import { getOrm } from "./orm";
 
@@ -204,4 +205,16 @@ export const opsRetryDeadLetter = api(
       });
       return { tenantId, status: after[0]?.status ?? row.status };
     }),
+);
+
+/**
+ * Internal, for `config`'s public `GET /health/deep`: when the every-minute delivery cron last
+ * finished, or null when it never has (fresh environment). A time only, no tenant or person.
+ */
+export const jobsHeartbeat = api(
+  { expose: false, method: "POST", path: "/internal/notifications/heartbeat" },
+  async (): Promise<{ lastRunAt: string | null }> => {
+    const at = await heartbeats.get({ name: "deliveries" });
+    return { lastRunAt: at === undefined ? null : new Date(at).toISOString() };
+  },
 );

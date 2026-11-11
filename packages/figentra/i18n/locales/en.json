@@ -18610,5 +18610,13 @@
   "console.ops.notifications.emailBranding.movedBody": "Preview each email and send yourself a test under Branding, Email.",
   "console.settings.users.kpi.label": "Access figures",
   "marketing.automation.metricsLabel": "Automation figures",
-  "marketing.results.metricsLabel": "Campaign results"
+  "marketing.results.metricsLabel": "Campaign results",
+  "console.settings.domains.explain": "Your academy always works at its workspace address above. A custom domain is optional: it lets staff sign in at an address of your own, like portal.youracademy.com. Each one you add is listed here with its check state.",
+  "console.settings.domains.connect.title": "Set the records up at your DNS provider",
+  "console.settings.domains.connect.titleNamed": "Set the records up at {provider}",
+  "console.settings.domains.connect.help": "Your DNS provider can add both records for you. You approve them on their page, then come back here and press Check DNS. Prefer to do it yourself? The records are listed below.",
+  "console.settings.domains.connect.action": "Set up at my DNS provider",
+  "setting.domains.connect.providers": "One-click DNS providers",
+  "setting.domains.connect.providers.description": "DNS providers (the host in their _domainconnect record) that accepted the Academorix Domain Connect template. Empty means no one-click setup is offered and academies add the records by hand.",
+  "settingGroup.domains": "Domains"
 }

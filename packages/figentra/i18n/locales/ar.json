@@ -18610,5 +18610,13 @@
   "console.ops.notifications.emailBranding.movedBody": "عاين كل رسالة وأرسل لنفسك رسالة تجريبية ضمن الهوية البصرية، البريد الإلكتروني.",
   "console.settings.users.kpi.label": "أرقام الوصول",
   "marketing.automation.metricsLabel": "أرقام الأتمتة",
-  "marketing.results.metricsLabel": "نتائج الحملة"
+  "marketing.results.metricsLabel": "نتائج الحملة",
+  "console.settings.domains.explain": "تعمل أكاديميتك دائمًا على عنوان مساحة العمل أعلاه. النطاق المخصص اختياري: يتيح للموظفين تسجيل الدخول من عنوان خاص بك مثل portal.youracademy.com. يظهر كل نطاق تضيفه هنا مع حالة الفحص.",
+  "console.settings.domains.connect.title": "أضف السجلات عند مزود DNS",
+  "console.settings.domains.connect.titleNamed": "أضف السجلات عند {provider}",
+  "console.settings.domains.connect.help": "يمكن لمزود DNS إضافة السجلين لك. توافق عليهما في صفحته ثم تعود إلى هنا وتضغط على فحص DNS. تفضّل إضافتها بنفسك؟ السجلات مدرجة أدناه.",
+  "console.settings.domains.connect.action": "الإعداد عند مزود DNS",
+  "setting.domains.connect.providers": "مزودو DNS بنقرة واحدة",
+  "setting.domains.connect.providers.description": "مزودو DNS (المضيف في سجل _domainconnect الخاص بهم) الذين قبلوا قالب Domain Connect الخاص بأكاديمورِكس. القائمة الفارغة تعني عدم عرض الإعداد بنقرة واحدة، وتضيف الأكاديميات السجلات يدويًا.",
+  "settingGroup.domains": "النطاقات"
 }

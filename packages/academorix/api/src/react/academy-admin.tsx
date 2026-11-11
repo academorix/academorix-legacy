@@ -95,6 +95,17 @@ export const useCustomDomains = (enabled = true) => {
   });
 };
 
+/** One-click DNS setup offer for a pending domain (Domain Connect); manual records stay. */
+export const useDomainConnectOffer = (domainId: Id<"customDomain">, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...academyAdminKeys.domains, "connect", domainId],
+    queryFn: () => api.domainConnectOffer({ domainId }),
+    enabled,
+    staleTime: 60_000,
+  });
+};
+
 export const useAddCustomDomain = () => {
   const api = useApi();
   const qc = useQueryClient();

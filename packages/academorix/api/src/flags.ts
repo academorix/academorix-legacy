@@ -353,6 +353,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Take payment in the mobile Desk tab (row 15.50, spec 054 wave 2): record a cash or
+   * card-terminal payment against an invoice, or start a product order, from the staff app. Money
+   * moves, so it is on in development and off in staging / production until the desk flow is
+   * signed off on a device; a Platform Operator can turn it on for one academy. The server still
+   * decides every payment (`payments.record_desk`, the cashier's open till).
+   */
+  "frontDesk.mobilePayments": {
+    label: "Front desk: take payment in the app",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Walkthrough stories (spec 053): the first-visit tour dialog, the page-title info button and
    * Preferences → Tours. Off in production until the en / ar / ru copy is reviewed (O8).
    */

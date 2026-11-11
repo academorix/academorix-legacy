@@ -30,6 +30,7 @@ import { storyGate } from "./story-gate";
 import { clearFirstRun } from "./first-run-store";
 import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
+import { wipeDeskBoard } from "./desk-board-device";
 import { wipeOfflineQueue } from "./queue-device";
 import { clearBiometricUnlock } from "./biometric-keys";
 import { push } from "./push";
@@ -124,6 +125,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         forgetMemberConfig,
         closeRealtime: () => backend?.realtime.close(),
         wipeOfflineQueue: opts?.signingOut ? wipeOfflineQueue : undefined,
+        wipeDeskBoard,
       }),
     [qc],
   );

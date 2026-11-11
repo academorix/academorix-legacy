@@ -7,14 +7,15 @@ import { TAB_ICON } from "@/components/brand/tab-icons";
 import { composeAccessory } from "@/components/compose-accessory";
 import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
+import { useQueueStatus } from "@/lib/queue-runtime";
 import { useSignedIn } from "@/lib/session";
 import { staffTabs, workspaceProfiles } from "@/lib/staff";
 import { nativeTabsLabelStyle } from "@/lib/typography";
 
 /**
  * Staff mode tab set (spec 054 D3): Today · Athletes · Incidents · Inbox · Me, each shown when
- * `staffTabs()` (lib/staff.ts) picks it for the caller's Workspace Profiles. Desk joins with its
- * screen (REMAINING-TASKS.md 15.50). Presentation only: the server decides every action.
+ * `staffTabs()` (lib/staff.ts) picks it for the caller's Workspace Profiles. Desk (spec 054 wave 2)
+ * carries a badge with the desk check-ins the server refused. Presentation only: the server decides every action.
  */
 export default function StaffTabs() {
   const [tint, idle] = useThemeColor(["link", "muted"]);
@@ -22,6 +23,8 @@ export default function StaffTabs() {
   const script = useScript();
   const { me } = useSignedIn();
   const canCompose = useMessageInbox().data?.canCompose ?? false;
+  // Desk check-ins the server refused: the Desk tab's badge (spec 054 D8).
+  const deskConflicts = useQueueStatus("desk.checkIn").conflicts;
   // Hooks, not callbacks: `staffTabs` asks only these two, so both are read up front.
   const clearance = useCan("medical.clearance.manage");
   const modules = {
@@ -48,6 +51,13 @@ export default function StaffTabs() {
       <NativeTabs.Trigger name="(today)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.home} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.today")}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger hidden={!tabs.includes("desk")} name="(desk)">
+        <NativeTabs.Trigger.Icon src={TAB_ICON.roster} renderingMode="template" />
+        <NativeTabs.Trigger.Label>{t("mobile.tab.desk")}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Badge hidden={deskConflicts === 0}>
+          {String(deskConflicts)}
+        </NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger hidden={!tabs.includes("athletes")} name="(athletes)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.roster} renderingMode="template" />

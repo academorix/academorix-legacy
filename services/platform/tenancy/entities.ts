@@ -75,7 +75,11 @@ export const TenantRow = defineEntity({
     businessType: p.text(),
     logoUrl: p.text().nullable(),
     brandColor: p.text(),
-    /** Spec 043 Tenant Theme Input (null = baseline), gated by `academyBranding` (theme.ts). */
+    /**
+     * RETIRED (row 2.8): the Tenant Theme Input is the settings key `branding.theme`. This column
+     * only holds a not-yet-moved value; theme-store.ts copies it into the key on first read or
+     * write, then clears it. A later migration drops it once every row is null.
+     */
     theme: p.json<Record<string, unknown>>().nullable(),
     reportingCurrency: p.text(),
     sports: p

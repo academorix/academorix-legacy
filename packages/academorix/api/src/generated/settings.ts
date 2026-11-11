@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "17oekfg";
+export const SETTINGS_REGISTRY_FINGERPRINT = "cezbi9";
 
 export type SettingKey =
   | "ai.enabled"
@@ -50,7 +50,9 @@ export type SettingKey =
   | "branding.fallback"
   | "branding.push.academyName"
   | "branding.shortName"
+  | "branding.theme"
   | "calendar.breaks"
+  | "calendar.overlay.enabled"
   | "calendar.season"
   | "calendar.timeZone"
   | "coach.rsvpSummary.at"
@@ -313,7 +315,9 @@ export interface SettingValues {
   "branding.fallback": boolean;
   "branding.push.academyName": boolean;
   "branding.shortName": string;
+  "branding.theme": unknown;
   "calendar.breaks": unknown;
+  "calendar.overlay.enabled": boolean;
   "calendar.season": unknown;
   "calendar.timeZone": string;
   "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
@@ -2155,6 +2159,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "branding.theme": {
+    "key": "branding.theme",
+    "module": "tenancy",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.theme",
+    "description": "setting.branding.theme.description",
+    "keywords": [
+      "branding",
+      "theme",
+      "logo",
+      "colour",
+      "color",
+      "font",
+      "radius"
+    ],
+    "page": "branding",
+    "group": "theme",
+    "order": 0,
+    "control": "custom",
+    "customPage": "branding",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "calendar.breaks": {
     "key": "calendar.breaks",
     "module": "scheduling",
@@ -2189,6 +2231,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "calendar.overlay.enabled": {
+    "key": "calendar.overlay.enabled",
+    "module": "calendar",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.calendar.overlay.enabled",
+    "description": "setting.calendar.overlay.enabled.description",
+    "keywords": [
+      "calendar",
+      "busy",
+      "overlay",
+      "agenda",
+      "coach"
+    ],
+    "page": "general",
+    "group": "calendar",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
     "operatorOnly": false
   },
   "calendar.season": {
@@ -10615,6 +10693,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "branding.shortName",
           "branding.push.academyName"
         ]
+      },
+      {
+        "id": "theme",
+        "keys": [
+          "branding.theme"
+        ]
       }
     ]
   },
@@ -10775,6 +10859,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "calendar",
         "keys": [
+          "calendar.overlay.enabled",
           "calendar.timeZone",
           "calendar.season",
           "calendar.breaks"
@@ -11427,8 +11512,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.branding.push.academyName.description",
   "setting.branding.shortName",
   "setting.branding.shortName.description",
+  "setting.branding.theme",
+  "setting.branding.theme.description",
   "setting.calendar.breaks",
   "setting.calendar.breaks.description",
+  "setting.calendar.overlay.enabled",
+  "setting.calendar.overlay.enabled.description",
   "setting.calendar.season",
   "setting.calendar.season.description",
   "setting.calendar.timeZone",

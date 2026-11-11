@@ -343,6 +343,34 @@ export default defineSettings("tenancy", {
     order: 1,
     surfaces: ["console"],
   },
+  // Row 2.8 (spec 043 / 049): the academy's Tenant Theme Input (logo pair, tab icon, colours,
+  // radius, typeface, default mode), formerly the `tenants.theme` column. Edited only through
+  // `PATCH /tenancy/theme` (plan gate, @academorix/theming validation, logo attach, audit); this
+  // key is its storage, so the Settings page shows it as the Branding Custom Page.
+  "branding.theme": {
+    type: "json",
+    default: null,
+    scopes: ["tenant"],
+    permission: {},
+    // Every member write goes through `PATCH /tenancy/theme` (its checks); the generic settings
+    // route is closed to academies so it cannot skip them.
+    operatorOnly: true,
+    validate: (v) =>
+      v === null || (typeof v === "object" && !Array.isArray(v))
+        ? null
+        : "must be a theme object or null",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.theme",
+      description: "setting.branding.theme.description",
+    },
+    keywords: ["branding", "theme", "logo", "colour", "color", "font", "radius"],
+    page: "branding",
+    group: "theme",
+    order: 0,
+    ui: { customPage: "branding" },
+    surfaces: ["console"],
+  },
   "branding.fallback": {
     type: "boolean",
     default: false,

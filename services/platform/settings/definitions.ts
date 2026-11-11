@@ -2,6 +2,7 @@ import type { DefinitionsFile } from "@academorix/settings";
 
 import ai from "../ai/settings-definitions";
 import attendance from "../../academy/attendance/settings-definitions";
+import calendar from "../../academy/calendar-sync/settings-definitions";
 import commerce from "../../money/commerce/settings-definitions";
 import config from "../config/settings";
 import facilities from "../../academy/facilities/settings-definitions";
@@ -46,4 +47,5 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   ai,
   finance,
   safety,
+  calendar,
 ];

@@ -246,7 +246,11 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<void> {
       ccVideo: video ? video.granted : null,
       ccVideoAt: video ? new Date(video.at) : null,
     };
-    if (cur) applyCentre(cur, centre);
+    if (cur) {
+      applyCentre(cur, centre);
+      // People's enrolments are the truth for teams (enrollment-changed keeps them current).
+      cur.teamPaths = x.teamPaths;
+    }
     if (cur && cur.updatedAt >= at) continue;
     const facts = {
       scopePath: x.scopePath,
@@ -265,6 +269,7 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<void> {
         tenantId: a.tenantID as never,
         ...facts,
         ...centre,
+        teamPaths: x.teamPaths,
       });
   }
   await em.flush();

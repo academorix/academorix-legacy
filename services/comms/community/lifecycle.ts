@@ -6,7 +6,12 @@ import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { files, iam, settings, tenancy } from "~encore/clients";
 
-import { athleteUpdated, type AthleteUpdatedV1 } from "../../academy/people/events";
+import {
+  athleteUpdated,
+  enrollmentChanged,
+  type AthleteUpdatedV1,
+  type EnrollmentChangedV1,
+} from "../../academy/people/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { grantChanged, type GrantChangedV1 } from "../../platform/iam/events";
 import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
@@ -83,12 +88,14 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<{ held: n
       updatedAt: at,
     };
     if (cur) Object.assign(cur, facts);
-    else
+    else {
       em.create(AthleteFactRow, {
         athleteId: msg.athleteId as never,
         tenantId: msg.tenantId as never,
         ...facts,
+        teamPaths: [],
       });
+    }
     if (!msg.photoConsent) {
       const tagged = await em.find(PostRow, {
         state: "published",
@@ -138,6 +145,36 @@ export const _athleteFacts = new Subscription(athleteUpdated, "community-athlete
   handler: async (m) => {
     await onAthleteUpdated(m);
   },
+});
+
+// --- people.enrollment-changed: the athlete's teams ---------------------------------------------------
+
+/**
+ * An athlete joined or left a team (finding 6): their team nodes decide who can be tagged for a
+ * team audience and who counts for a team's go-live check. Same gate as the facts.
+ */
+export async function onEnrollmentChanged(msg: EnrollmentChangedV1): Promise<void> {
+  if (msg.version !== 1) return;
+  const on = await communityOnForAcademy(msg.tenantId);
+  if (!on && !(await isKnownTenant(msg.tenantId))) return;
+  await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
+    const cur = await em.findOne(AthleteFactRow, { athleteId: msg.athleteId as never });
+    if (!cur) {
+      await em.execute("UPDATE known_tenants SET facts_synced_at = NULL WHERE tenant_id = ?", [
+        fromPublicId("tenant", msg.tenantId),
+      ]);
+      return;
+    }
+    const paths = new Set(cur.teamPaths);
+    if (msg.kind === "started") paths.add(msg.scopePath);
+    else paths.delete(msg.scopePath);
+    cur.teamPaths = [...paths];
+    await em.flush();
+  });
+}
+
+export const _enrolments = new Subscription(enrollmentChanged, "community-athlete-teams", {
+  handler: onEnrollmentChanged,
 });
 
 // --- safety.consent-changed: the Consent Centre --------------------------------------------------------

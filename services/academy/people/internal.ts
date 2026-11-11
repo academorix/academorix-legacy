@@ -339,6 +339,8 @@ export interface AthleteFactWire {
   selfUserId: string | null;
   status: string;
   updatedAt: string;
+  /** The nodes of the athlete's active enrolments (their teams). */
+  teamPaths: string[];
 }
 
 /**
@@ -364,6 +366,19 @@ export const athleteFacts = api(
           cur.push(l.consents.photo === true);
           byAthlete.set(l.athleteId as string, cur);
         }
+        const enrolments = rows.length
+          ? await em.find(
+              EnrollmentRow,
+              { athleteId: { $in: rows.map((x) => x.id) as never[] }, endedOn: null },
+              { filters: { scope: false } },
+            )
+          : [];
+        const teamsOf = new Map<string, Set<string>>();
+        for (const e of enrolments) {
+          const cur = teamsOf.get(e.athleteId as string) ?? new Set<string>();
+          cur.add(String(e.scopePath));
+          teamsOf.set(e.athleteId as string, cur);
+        }
         return {
           athletes: rows.map((x) => {
             const said = byAthlete.get(x.id) ?? [];
@@ -377,6 +392,7 @@ export const athleteFacts = api(
               selfUserId: (x.userId as string | null) ?? null,
               status: x.status,
               updatedAt: x.updatedAt.toISOString(),
+              teamPaths: [...(teamsOf.get(x.id) ?? [])],
             };
           }),
         };

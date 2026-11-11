@@ -1,4 +1,5 @@
 import {
+  communityAthleteInAudience,
   COMMUNITY_LIMITS,
   communityCanGoLive,
   communityReplayUntil,
@@ -162,8 +163,9 @@ export const liveSession = api(
 /** Athletes of the audience node without video consent (count only): live is video. */
 async function withoutConsent(em: Em, scopePath: string): Promise<number> {
   const rows = await em.find(AthleteFactRow, { status: "active" });
-  return rows.filter((f) => isWithin(f.scopePath, scopePath) && !communityMediaConsent(f).video)
-    .length;
+  return rows.filter(
+    (f) => communityAthleteInAudience(f, scopePath) && !communityMediaConsent(f).video,
+  ).length;
 }
 
 /**

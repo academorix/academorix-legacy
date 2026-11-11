@@ -5,7 +5,7 @@ import { community } from "~encore/clients";
 import { code } from "../../care/safety/test-world";
 import { authAs, grant, idem } from "../../lib/testing";
 import { PostRow } from "./entities";
-import { purgeTenant } from "./lifecycle";
+import { onEnrollmentChanged, purgeTenant } from "./lifecycle";
 import { getOrm } from "./orm";
 import {
   communityWorld,
@@ -144,6 +144,40 @@ describe("the photo-consent gate", () => {
     expect(t.athletes.find((x) => x.athleteId === W.adam)?.photoConsent).toBe(true);
     // The U12 athlete isn't offered for a U10 audience.
     expect(t.athletes.map((x) => x.athleteId)).not.toContain(W.girl);
+  });
+
+  it("a team audience offers its enrolled athletes only; the branch offers everyone under it", async () => {
+    // Every athlete sits on the branch in people; the team is an enrolment (PR 874 finding 6).
+    const branch = await community.communityTaggable({ scopePath: W.branch.path }, as(W.owner));
+    const ids = branch.athletes.map((x) => x.athleteId);
+    expect(ids).toEqual(expect.arrayContaining([W.adam, W.girl]));
+    // A U12 athlete can't be tagged in a U10 post, even by the head coach.
+    expect(await code(post(W.headCoach, W.u10.path, { taggedAthleteIds: [W.girl] }))).toBe(
+      "not_found",
+    );
+    // Leaving the team takes the athlete off its list.
+    const left = W.u10.athletes[4]!;
+    await setFacts(W, left, { firstName: "Leaver" });
+    const before = await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach));
+    expect(before.athletes.map((x) => x.athleteId)).toContain(left);
+    await onEnrollmentChanged({
+      version: 1,
+      dedupeKey: `enrollment.ended:${left}`,
+      tenantId: W.tenantId,
+      scopePath: W.u10.path,
+      kind: "ended",
+      enrollmentId: "enr_test",
+      athleteId: left,
+      teamId: "tem_test",
+      seasonId: "sea_test",
+      sportKey: "football",
+      on: "2026-11-11",
+      endReason: null,
+      transferId: null,
+      occurredAt: new Date().toISOString(),
+    });
+    const after = await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach));
+    expect(after.athletes.map((x) => x.athleteId)).not.toContain(left);
   });
 
   it("tagged names are shown to staff and to that child's guardian only", async () => {

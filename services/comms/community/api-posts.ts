@@ -17,6 +17,7 @@ import {
   type CommunityPostKind,
   type CommunityHoldReason,
   type CommunityState,
+  communityAthleteInAudience,
   communityEditRefusal,
   communityMediaConsent,
   communityStateAfterEdit,
@@ -347,7 +348,7 @@ export const communityTaggable = api(
           athletes: rows
             .filter((f) =>
               c.actor.kind === "staff"
-                ? taggableOn(f.scopePath, q.scopePath)
+                ? communityAthleteInAudience(f, q.scopePath)
                 : own.has(f.athleteId as string),
             )
             .slice(0, 500)
@@ -360,10 +361,6 @@ export const communityTaggable = api(
       });
     }),
 );
-
-/** An athlete belongs with an audience when their node is at, above or below it. */
-const taggableOn = (athletePath: string, audiencePath: string) =>
-  isWithin(athletePath, audiencePath) || isWithin(audiencePath, athletePath);
 
 // --- writes -----------------------------------------------------------------------------------------
 
@@ -499,7 +496,7 @@ export const createPost = api(
                 const ok =
                   !!f &&
                   (c.actor.kind === "staff"
-                    ? taggableOn(f.scopePath, audience.scopePath)
+                    ? communityAthleteInAudience(f, audience.scopePath)
                     : own.has(id));
                 // An athlete outside the caller's reach is indistinguishable from none.
                 if (!ok) throw APIError.notFound("athlete not found");
@@ -698,7 +695,9 @@ export const updatePost = api(
               const f = tags.facts.get(id);
               const ok =
                 !!f &&
-                (c.actor.kind === "staff" ? taggableOn(f.scopePath, p.scopePath) : own.has(id));
+                (c.actor.kind === "staff"
+                  ? communityAthleteInAudience(f, p.scopePath)
+                  : own.has(id));
               if (!ok) throw APIError.notFound("athlete not found");
             }
             const gate = communityCheckTags({

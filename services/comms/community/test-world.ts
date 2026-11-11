@@ -3,7 +3,7 @@ import { idem } from "../../lib/testing";
 import { community, settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { onAthleteUpdated } from "./lifecycle";
+import { onAthleteUpdated, onEnrollmentChanged } from "./lifecycle";
 import { forgetSettings } from "./settings-read";
 
 /*
@@ -37,12 +37,15 @@ export async function setFacts(
   } = {},
 ) {
   const at = new Date().toISOString();
-  return onAthleteUpdated({
+  // As in production (PR 874 finding 6): people places the athlete on the branch; the team is an
+  // enrolment. `over.scopePath` names the team.
+  const teamPath = over.scopePath ?? w.u10.path;
+  const out = await onAthleteUpdated({
     version: 1,
     dedupeKey: `athlete.updated:${athleteId}:${at}:${over.photoConsent ?? true}:${Math.random()}`,
     tenantId: w.tenantId,
     athleteId,
-    scopePath: over.scopePath ?? w.u10.path,
+    scopePath: w.branch.path,
     firstName: over.firstName ?? "Adam",
     lastName: "Haddad",
     dateOfBirth: dob(over.age ?? 9),
@@ -52,6 +55,23 @@ export async function setFacts(
     status: over.status ?? "active",
     occurredAt: at,
   });
+  await onEnrollmentChanged({
+    version: 1,
+    dedupeKey: `enrollment.started:${athleteId}:${teamPath}`,
+    tenantId: w.tenantId,
+    scopePath: teamPath,
+    kind: "started",
+    enrollmentId: "enr_test",
+    athleteId,
+    teamId: "tem_test",
+    seasonId: "sea_test",
+    sportKey: "football",
+    on: at.slice(0, 10),
+    endReason: null,
+    transferId: null,
+    occurredAt: at,
+  });
+  return out;
 }
 
 export async function communityWorld(label: string): Promise<CommunityWorld> {

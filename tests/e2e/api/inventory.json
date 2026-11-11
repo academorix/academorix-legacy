@@ -36776,7 +36776,7 @@
      "maxSeconds"
     ]
    },
-   "source": "services/comms/community/api-posts.ts:873"
+   "source": "services/comms/community/api-posts.ts:872"
   },
   {
    "service": "community",
@@ -37739,7 +37739,7 @@
     ],
     "name": "FeedWire"
    },
-   "source": "services/comms/community/api-posts.ts:173"
+   "source": "services/comms/community/api-posts.ts:174"
   },
   {
    "service": "community",
@@ -37939,7 +37939,7 @@
     ],
     "name": "CommunityHomeWire"
    },
-   "source": "services/comms/community/api-posts.ts:102"
+   "source": "services/comms/community/api-posts.ts:103"
   },
   {
    "service": "community",
@@ -38087,7 +38087,7 @@
     ],
     "name": "LiveWire"
    },
-   "source": "services/comms/community/api-live.ts:300"
+   "source": "services/comms/community/api-live.ts:302"
   },
   {
    "service": "community",
@@ -38243,7 +38243,7 @@
     ],
     "name": "LiveDetailWire"
    },
-   "source": "services/comms/community/api-live.ts:131"
+   "source": "services/comms/community/api-live.ts:132"
   },
   {
    "service": "community",
@@ -38285,7 +38285,7 @@
      "video"
     ]
    },
-   "source": "services/comms/community/api-live.ts:173"
+   "source": "services/comms/community/api-live.ts:175"
   },
   {
    "service": "community",
@@ -38427,7 +38427,7 @@
      "video"
     ]
    },
-   "source": "services/comms/community/api-live.ts:110"
+   "source": "services/comms/community/api-live.ts:111"
   },
   {
    "service": "community",
@@ -38617,7 +38617,7 @@
     ],
     "name": "LiveStartWire"
    },
-   "source": "services/comms/community/api-live.ts:195"
+   "source": "services/comms/community/api-live.ts:197"
   },
   {
    "service": "community",
@@ -40241,7 +40241,7 @@
      "removed"
     ]
    },
-   "source": "services/comms/community/api-posts.ts:811"
+   "source": "services/comms/community/api-posts.ts:810"
   },
   {
    "service": "community",
@@ -40612,7 +40612,7 @@
     ],
     "name": "PostWire"
    },
-   "source": "services/comms/community/api-posts.ts:257"
+   "source": "services/comms/community/api-posts.ts:258"
   },
   {
    "service": "community",
@@ -41031,7 +41031,7 @@
     ],
     "name": "PostWire"
    },
-   "source": "services/comms/community/api-posts.ts:631"
+   "source": "services/comms/community/api-posts.ts:628"
   },
   {
    "service": "community",
@@ -41487,7 +41487,7 @@
     ],
     "name": "PostWire"
    },
-   "source": "services/comms/community/api-posts.ts:416"
+   "source": "services/comms/community/api-posts.ts:413"
   },
   {
    "service": "community",
@@ -41755,7 +41755,7 @@
      "seen"
     ]
    },
-   "source": "services/comms/community/api-posts.ts:845"
+   "source": "services/comms/community/api-posts.ts:844"
   },
   {
    "service": "community",
@@ -42055,7 +42055,7 @@
      "groups"
     ]
    },
-   "source": "services/comms/community/api-posts.ts:281"
+   "source": "services/comms/community/api-posts.ts:282"
   },
   {
    "service": "community",
@@ -42131,7 +42131,7 @@
      "athletes"
     ]
    },
-   "source": "services/comms/community/api-posts.ts:329"
+   "source": "services/comms/community/api-posts.ts:330"
   },
   {
    "service": "community",
@@ -42337,7 +42337,7 @@
      "removed"
     ]
    },
-   "source": "services/comms/community/lifecycle.ts:480"
+   "source": "services/comms/community/lifecycle.ts:517"
   },
   {
    "service": "community",
@@ -142249,6 +142249,12 @@
         },
         "updatedAt": {
          "type": "string"
+        },
+        "teamPaths": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
         }
        },
        "required": [
@@ -142260,7 +142266,8 @@
         "photoConsent",
         "selfUserId",
         "status",
-        "updatedAt"
+        "updatedAt",
+        "teamPaths"
        ],
        "name": "AthleteFactWire"
       }
@@ -142270,7 +142277,7 @@
      "athletes"
     ]
    },
-   "source": "services/academy/people/internal.ts:349"
+   "source": "services/academy/people/internal.ts:351"
   },
   {
    "service": "people",
@@ -142414,7 +142421,7 @@
      "linked"
     ]
    },
-   "source": "services/academy/people/internal.ts:615"
+   "source": "services/academy/people/internal.ts:631"
   },
   {
    "service": "people",
@@ -142550,7 +142557,7 @@
      "users"
     ]
    },
-   "source": "services/academy/people/internal.ts:531"
+   "source": "services/academy/people/internal.ts:547"
   },
   {
    "service": "people",
@@ -142607,7 +142614,7 @@
      "languages"
     ]
    },
-   "source": "services/academy/people/internal.ts:666"
+   "source": "services/academy/people/internal.ts:682"
   },
   {
    "service": "people",
@@ -142901,7 +142908,7 @@
      "paths"
     ]
    },
-   "source": "services/academy/people/internal.ts:406"
+   "source": "services/academy/people/internal.ts:422"
   },
   {
    "service": "people",
@@ -142972,7 +142979,7 @@
      "links"
     ]
    },
-   "source": "services/academy/people/internal.ts:728"
+   "source": "services/academy/people/internal.ts:744"
   },
   {
    "service": "people",
@@ -143263,7 +143270,7 @@
      "athleteId"
     ]
    },
-   "source": "services/academy/people/internal.ts:388"
+   "source": "services/academy/people/internal.ts:404"
   },
   {
    "service": "people",
@@ -143323,7 +143330,7 @@
      "expiresOn"
     ]
    },
-   "source": "services/academy/people/internal.ts:696"
+   "source": "services/academy/people/internal.ts:712"
   },
   {
    "service": "people",
@@ -144004,7 +144011,7 @@
      "candidates"
     ]
    },
-   "source": "services/academy/people/internal.ts:447"
+   "source": "services/academy/people/internal.ts:463"
   },
   {
    "service": "people",

@@ -266,6 +266,8 @@ export const AthleteFactRow = defineEntity({
     selfUserId: publicIdRef("user").nullable(),
     status: p.text(),
     updatedAt: ts(),
+    /** The athlete's active team nodes (enrolments): finding 6. */
+    teamPaths: p.array().columnType("text[]").defaultRaw("'{}'").fieldName("team_paths"),
     /** The Consent Centre's latest explicit answers (safety.consent-changed); null = none. */
     ccPhoto: p.boolean().nullable().fieldName("cc_photo"),
     ccPhotoAt: ts().nullable().fieldName("cc_photo_at"),

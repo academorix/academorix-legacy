@@ -391,6 +391,18 @@ export function communityMediaConsent(
   return { photo, video: photo && f.ccVideo !== false };
 }
 
+/**
+ * Does this athlete belong to an audience (PR 874 review, finding 6)? Their own node or one of
+ * their active team nodes is at or below it. So a team audience has its enrolled athletes only —
+ * not everyone on the branch — and a branch or academy audience has everyone beneath it.
+ */
+export function communityAthleteInAudience(
+  athlete: { scopePath: string; teamPaths: readonly string[] },
+  audiencePath: string,
+): boolean {
+  return [athlete.scopePath, ...athlete.teamPaths].some((p) => isWithin(p, audiencePath));
+}
+
 /** Read-time check: every tagged athlete still has photo consent. */
 export function communityConsentHolds(
   taggedAthleteIds: readonly string[],

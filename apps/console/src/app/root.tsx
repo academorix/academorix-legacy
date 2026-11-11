@@ -131,9 +131,6 @@ function FullScreenSpinner({ label }: { label?: string }) {
         {brand ? <p className="type-small font-semibold">{brand.name}</p> : null}
         <Spinner aria-label={label ?? t("console.state.loading")} />
         {welcome ? <p className="type-small text-muted">{t("boot.settingUp")}</p> : null}
-        <div className="h-0.5 w-40 overflow-hidden rounded-full bg-surface-secondary" aria-hidden>
-          <div className="boot-bar h-full w-1/3 rounded-full bg-accent" />
-        </div>
       </div>
     </div>
   );

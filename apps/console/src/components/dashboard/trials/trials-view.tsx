@@ -40,7 +40,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatShortDate, formatTimeRange } from "../format";
 import { PageShell, useUrlView, ViewSegment } from "../layout";
 import { ToneChip } from "../tone-chip";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import { useTrialLabels } from "./labels";
 import { TrialStageBoard } from "./trial-board";
 import { fieldHelp } from "../help/registry";
@@ -431,12 +431,12 @@ export function TrialCandidateRoute() {
           hideCancel
           title={
             q.isPending
-              ? t("console.enrollment.trials.loadingEllipsis")
+              ? t("console.enrollment.trials.trialist")
               : t("console.enrollment.trials.notFound")
           }
         >
           {q.isPending ? (
-            <RowsSkeleton label={t("console.enrollment.trials.loadingTrialist")} rows={4} />
+            <DetailSkeleton label={t("console.enrollment.trials.loadingTrialist")} rows={4} />
           ) : null}
         </ResourceDrawer>
       ) : (

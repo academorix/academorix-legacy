@@ -57,7 +57,7 @@ import { formatDate, formatShortDate, formatTimeRange } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
-import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote, FormSkeleton, Panel, RowsSkeleton } from "../ui";
 import { fieldHelp } from "../help/registry";
 import {
   coachForm,
@@ -638,12 +638,15 @@ export function PrivateBookingRoute() {
           hideCancel
           title={
             q.isPending
-              ? t("console.enrollment.privateSessions.loadingEllipsis")
+              ? t("console.enrollment.privateSessions.session")
               : t("console.enrollment.privateSessions.notFound")
           }
         >
           {q.isPending ? (
-            <RowsSkeleton label={t("console.enrollment.privateSessions.loadingSession")} rows={4} />
+            <DetailSkeleton
+              label={t("console.enrollment.privateSessions.loadingSession")}
+              rows={4}
+            />
           ) : null}
         </ResourceDrawer>
       ) : (
@@ -871,12 +874,12 @@ export function PrivateCoachRoute() {
           hideCancel
           title={
             q.isPending
-              ? t("console.enrollment.privateSessions.loadingEllipsis")
+              ? t("console.enrollment.privateSessions.editAvailability")
               : t("console.enrollment.privateSessions.notFound")
           }
         >
           {q.isPending ? (
-            <RowsSkeleton label={t("console.enrollment.privateSessions.loadingAvailability")} />
+            <FormSkeleton label={t("console.enrollment.privateSessions.loadingAvailability")} />
           ) : null}
         </ResourceDrawer>
       ) : !q.data.can.book ? (

@@ -16,6 +16,7 @@ import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import * as Haptics from "@/lib/haptics";
 import { dayLabel, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -93,35 +94,29 @@ function RequestForm({ board }: { board: PrivateSessionsBoard }) {
   return (
     <Screen>
       {board.athletes.length > 1 ? (
-        <ChoiceGroup label={t("mobile.privateSessions.who")} multiple>
-          {board.athletes.map((a) => (
-            <ChoiceChip
-              key={a.id}
-              multiple
-              label={a.name}
-              selected={athleteIds.includes(a.id)}
-              onPress={() =>
-                setAthleteIds((xs) =>
-                  xs.includes(a.id) ? xs.filter((x) => x !== a.id) : [...xs, a.id],
-                )
-              }
-            />
-          ))}
-        </ChoiceGroup>
+        <SearchableSelect
+          multiple
+          isRequired
+          label={t("mobile.privateSessions.who")}
+          options={board.athletes.map((a) => ({ value: a.id, label: a.name }))}
+          value={athleteIds}
+          onChange={(ids) => setAthleteIds(ids as Id<"athlete">[])}
+        />
       ) : null}
-      <ChoiceGroup label={t("mobile.privateSessions.coach")}>
-        {board.coaches.map((c) => (
-          <ChoiceChip
-            key={c.staffId}
-            label={`${c.name} · ${t("mobile.privateSessions.rate", { price: priceText(c.hourlyRate) })}`}
-            selected={c.staffId === staffId}
-            onPress={() => {
-              setStaffId(c.staffId);
-              setSlots([]);
-            }}
-          />
-        ))}
-      </ChoiceGroup>
+      <SearchableSelect
+        isRequired
+        label={t("mobile.privateSessions.coach")}
+        options={board.coaches.map((c) => ({
+          value: c.staffId,
+          label: `${c.name} · ${t("mobile.privateSessions.rate", { price: priceText(c.hourlyRate) })}`,
+        }))}
+        value={staffId}
+        onChange={(id) => {
+          if (!id) return;
+          setStaffId(id as typeof staffId);
+          setSlots([]);
+        }}
+      />
       <ChoiceGroup label={t("mobile.privateSessions.duration")}>
         {PRIVATE_SESSION_DURATIONS.map((m) => (
           <ChoiceChip

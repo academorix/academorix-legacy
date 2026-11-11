@@ -145,11 +145,34 @@ URL, so a remote page, were one ever loaded, could call no command.
 
 ## Signing in, and "open in the app"
 
-- **In the window.** The app signs in inside its own window today; the system-browser flow
-  (`src/auth.rs`, `academorix://auth/callback`) has no page or server side yet. The window offers the
-  password and its second step only (`../src/lib/desktop-sign-in.ts`): a passkey needs a web origin, an
-  emailed link signs the browser in, and a provider's page (Google, Apple, UAE Pass) is another site,
-  which the window never loads.
+- **Through the browser** (backlog 3D.4). The window is not a web page: a passkey needs a web origin
+  (in the window it fails with `NotAllowedError`), a provider's page (Google, Apple, UAE Pass) is
+  another site the window never loads, an emailed link signs the browser in, and the API's session
+  cookie cannot belong to the app's origin (`tauri://localhost`), so a password typed in the window
+  could not hold a session either. The sign-in screen therefore has one action, "Sign in with your
+  browser", and nothing to type (`../src/components/auth/desktop-browser-sign-in.tsx`):
+  1. The page makes a `state` and a PKCE verifier (memory only) and calls `auth_open_browser` with the
+     `state` and the challenge. The shell, not the page, picks the site: this build's console
+     (`auth::console_origin`: production `app.academorix.com`, staging
+     `staging.console.academorix.com`, a debug build the dev server; `ACADEMORIX_CONSOLE_ORIGIN` at
+     compile time for another domain) at
+     `/desktop/authorize?state=…&code_challenge=…&code_challenge_method=S256`.
+  2. The browser signs in the normal way and shows which account and academy will be used
+     (`../src/routes/desktop-authorize.tsx`). On Continue the server mints a one-time code (60 s, once,
+     hashes only: `services/platform/identity/desktop-sign-in.ts`) and the page opens
+     `academorix://auth/callback?code=…&state=…`, the only address a code is ever sent to; "Open
+     Academorix" is the fallback.
+  3. The shell passes the callback to the window only when it carries the `state` it opened the
+     browser with (once, within ten minutes; other parameters are ignored and never passed on). The
+     page checks the state again and exchanges code + verifier + state for the app's own session
+     token, which goes to the keychain (`session-token`).
+  The session is the app's own: it is listed with the member's other devices as "Academorix desktop
+  app", ended by Sign out in the app (the server deletes it, then the keychain entry goes), by "sign
+  out everywhere" and by a password reset; signing out of the browser leaves the app signed in, like a
+  phone. The page sends the token as `Authorization: Bearer` on API calls and, through the shell's
+  WebSocket plugin (`../src/lib/desktop-socket.ts`), on the live streams; never in a URL.
+  Not solved: the production and staging apps both register `academorix://`, so with both installed
+  the system decides which one gets the callback; the other drops it (not its `state`).
 - **The marker.** The webview's user agent ends in `AcademorixDesktop/<version>` (`shell::user_agent`;
   the app's name and version, nothing about the device). The server labels such a sign-in "Academorix
   desktop app" (`services/platform/identity/sign-in-alert.ts`), and the web console reads the member's
@@ -335,8 +358,11 @@ previous release), then ship a fixed higher version.
 
 ## Manual checklist per release (macOS has no WKWebView driver, so this leg is by hand)
 
-1. Fresh install opens the sign-in screen; "Sign in with your browser" opens the system browser; once
-   signed in there, "Open the desktop app" returns to the app signed in.
+1. Fresh install opens the sign-in screen with one button and nothing to type; "Sign in with your
+   browser" opens this channel's console in the system browser; after signing in there (try a passkey)
+   and Continue, the app comes forward signed in as the account and academy the page named. Also: Cancel
+   and start again; wait over a minute before "Open Academorix" (the app says it expired); Settings →
+   Sign-in & security in a browser lists "Academorix desktop app", and revoking it there signs the app out.
 2. Quit and relaunch: still signed in. Sign out, relaunch: the sign-in screen (the keychain entry is gone).
 3. Reception → Open check-in station: a full-screen window; scan a printed badge → "<first name> is checked
    in"; set a PIN, press Lock, five wrong PINs → wait; the right PIN unlocks; Leave station closes it.
@@ -369,7 +395,7 @@ marker; no personal data. "Open at login", when turned on, is a login item for t
 with the system, no file of ours; Windows: a Run registry value; Linux: an autostart `.desktop` file).
 Nothing else is written: no API
 response, no name, no copy of an exported file. See the PII table in the root `AGENTS.md`,
-[ADR-0023](../../../docs/adr/0023-desktop-sign-in.md) and [ADR-0025](../../../docs/adr/0025-desktop-connectivity-telemetry-and-release.md).
+[ADR-0013](../../../docs/adr/0013-desktop-app-scope.md) (rule 4) and "Signing in" above.
 
 ### Uninstalling
 

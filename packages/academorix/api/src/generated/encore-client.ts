@@ -37406,7 +37406,23 @@ export namespace src {
         title?: SiteText
         email?: string | null
         phone?: string | null
+        /**
+         * The street address (building, street, area).
+         */
         address?: SiteText
+
+        city?: SiteText
+        region?: SiteText
+        postalCode?: string | null
+        /**
+         * ISO 3166-1 alpha-2, uppercase (`AE`).
+         */
+        country?: string | null
+
+        /**
+         * The academy's own public profiles (`https://…`), for visitors and search engines.
+         */
+        social?: string[]
     }
 
     export interface SiteCtaSection {
@@ -37423,6 +37439,74 @@ export namespace src {
         }
         pages: SitePage[]
         seo: SiteSeo
+    }
+
+    /**
+     * A public session, camp or trial day the academy chooses to advertise (row 11.4). The academy's
+     * own words only: never an athlete, a guardian, a roster or a head count.
+     */
+    export interface SiteEventItem {
+        type: SiteEventKind
+        title: SiteText
+        description?: SiteText
+        /**
+         * The venue's local wall-clock time, `YYYY-MM-DDTHH:mm`.
+         */
+        startsAt: string
+
+        /**
+         * Same format; never before `startsAt`.
+         */
+        endsAt: string
+
+        cancelled?: boolean
+        /**
+         * The place's name ("Al Wasl Sports Club").
+         */
+        venue: SiteText
+
+        /**
+         * The venue's street address.
+         */
+        address: SiteText
+
+        city?: SiteText
+        /**
+         * ISO 3166-1 alpha-2, uppercase (`AE`).
+         */
+        country?: string | null
+
+        /**
+         * Null or absent = no public price. `amountMinor: 0` = free.
+         */
+        price?: SiteEventPrice | null
+
+        /**
+         * Where to book: a page path (`/trials`) or `https://…`.
+         */
+        bookingUrl?: string | null
+    }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SiteEventKind = "session" | "camp" | "trial"
+
+    /**
+     * A public price: integer minor units, never a float.
+     */
+    export interface SiteEventPrice {
+        amountMinor: number
+        /**
+         * ISO 4217, uppercase (`AED`).
+         */
+        currency: string
+    }
+
+    export interface SiteEventsSection {
+        kind: "events"
+        title?: SiteText
+        items: SiteEventItem[]
     }
 
     export interface SiteFeatureItem {
@@ -37467,7 +37551,7 @@ export namespace src {
         seo?: SiteSeo
     }
 
-    export type SiteSection = SiteHeroSection | SiteTextSection | SiteFeaturesSection | SiteCtaSection | SiteContactSection
+    export type SiteSection = SiteHeroSection | SiteTextSection | SiteFeaturesSection | SiteCtaSection | SiteContactSection | SiteEventsSection
 
     export interface SiteSeo {
         title?: SiteText

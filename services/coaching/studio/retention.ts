@@ -47,6 +47,21 @@ async function windowsFor(tenantPublicIds: string[]): Promise<Map<string, number
   return out;
 }
 
+const SWITCH = "studio.eventMaps.purge.enabled";
+
+/** Platform `studio.eventMaps.purge.enabled`; off when settings can't answer. */
+async function purgeOn(tenantPublicId: string): Promise<boolean> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({
+      tenantId: tenantPublicId,
+      prefix: "studio.",
+    });
+    return entries.find((e) => e.key === SWITCH)?.value === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function runEventMapRetention(
   now: Date = new Date(),
 ): Promise<EventMapRetentionResult> {
@@ -58,6 +73,13 @@ export async function runEventMapRetention(
     );
     return rows.map((r) => r.tenant_id);
   });
+
+  // Off until the owner turns the purge on: nothing is deleted.
+  const first = tenantIds[0];
+  if (!first || !(await purgeOn(toPublicId("tenant", first)))) {
+    info("event-map retention: switched off, nothing deleted");
+    return { tenants: 0, deleted: 0 };
+  }
 
   let deleted = 0;
   let tenants = 0;

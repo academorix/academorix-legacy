@@ -16162,6 +16162,8 @@
   "setting.option.coachLead.1440": "1 day before",
   "setting.unit.years": "years",
   "setting.unit.months": "months",
+  "setting.studio.eventMaps.purge.enabled": "Delete old shot and event maps",
+  "setting.studio.eventMaps.purge.enabled.description": "Lets the nightly sweep delete shot and event map events older than each academy's retention window for good. Off by default: while it is off nothing is deleted.",
   "setting.studio.eventMaps.retentionMonths": "Keep shot and event maps for",
   "setting.studio.eventMaps.retentionMonths.description": "Tagged shots and events are performance data of a minor. Events older than this are deleted for good each night, including ones a coach undid.",
   "setting.unit.basisPoints": "basis points (100 = 1%)",

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "cyzp54";
+export const SETTINGS_REGISTRY_FINGERPRINT = "smy82v";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -202,6 +202,7 @@ export type SettingKey =
   | "security.password.minLength"
   | "security.session.maxAgeHours"
   | "security.staff.requireVerifiedIdentity"
+  | "studio.eventMaps.purge.enabled"
   | "studio.eventMaps.retentionMonths"
   | "support.chat.consent"
   | "support.chat.enabled"
@@ -418,6 +419,7 @@ export interface SettingValues {
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "studio.eventMaps.purge.enabled": boolean;
   "studio.eventMaps.retentionMonths": number;
   "support.chat.consent": boolean;
   "support.chat.enabled": boolean;
@@ -7904,6 +7906,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "studio.eventMaps.purge.enabled": {
+    "key": "studio.eventMaps.purge.enabled",
+    "module": "studio",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.studio.eventMaps.purge.enabled",
+    "description": "setting.studio.eventMaps.purge.enabled.description",
+    "keywords": [
+      "event map",
+      "shot map",
+      "retention",
+      "purge",
+      "kill switch"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "studio.eventMaps.retentionMonths": {
     "key": "studio.eventMaps.retentionMonths",
     "module": "studio",
@@ -9202,7 +9240,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "retention",
         "keys": [
-          "retention.purge.enabled"
+          "retention.purge.enabled",
+          "studio.eventMaps.purge.enabled"
         ]
       },
       {
@@ -9831,6 +9870,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.studio.eventMaps.purge.enabled",
+  "setting.studio.eventMaps.purge.enabled.description",
   "setting.studio.eventMaps.retentionMonths",
   "setting.studio.eventMaps.retentionMonths.description",
   "setting.support.chat.consent",
@@ -9866,6 +9907,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.hours",
   "setting.unit.minorUnits",
   "setting.unit.minutes",
+  "setting.unit.months",
   "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",

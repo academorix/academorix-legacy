@@ -20122,5 +20122,13 @@
   "setting.development.goalLimit": "Активных целей на спортсмена",
   "setting.development.goalLimit.description": "Наибольшее число целей, которое спортсмен может вести одновременно. Укажите число от 1 до 10.",
   "setting.development.hideNumbersUnderAge": "Скрывать числа карточки младше возраста",
-  "setting.development.hideNumbersUnderAge.description": "Спортсмены и семьи младше этого возраста видят карточку и цели без чисел. Укажите -1, чтобы не скрывать, или возраст от 5 до 18."
+  "setting.development.hideNumbersUnderAge.description": "Спортсмены и семьи младше этого возраста видят карточку и цели без чисел. Укажите -1, чтобы не скрывать, или возраст от 5 до 18.",
+  "setting.ai.enabled": "ИИ Academorix",
+  "setting.ai.enabled.description": "Включает или выключает ИИ-помощника для всей академии.",
+  "setting.ai.provider": "Поставщик ИИ",
+  "setting.ai.provider.description": "Сервис, который отвечает на запросы к ИИ. Его секрет задаёт команда платформы.",
+  "setting.ai.monthlyCap": "Месячный лимит запросов к ИИ",
+  "setting.ai.monthlyCap.description": "Наибольшее число запросов к ИИ в календарный месяц. Укажите -1, чтобы не ограничивать.",
+  "setting.option.aiProvider.bedrock": "Amazon Bedrock",
+  "setting.option.aiProvider.anthropic": "Anthropic"
 }

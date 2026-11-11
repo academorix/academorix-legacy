@@ -6,9 +6,12 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "fj2gs3";
+export const SETTINGS_REGISTRY_FINGERPRINT = "hpnq4w";
 
 export type SettingKey =
+  | "ai.enabled"
+  | "ai.monthlyCap"
+  | "ai.provider"
   | "appearance.appIcon"
   | "appearance.density"
   | "appearance.digits"
@@ -231,6 +234,9 @@ export type SettingKey =
   | "units.system";
 
 export interface SettingValues {
+  "ai.enabled": boolean;
+  "ai.monthlyCap": number;
+  "ai.provider": "bedrock" | "anthropic";
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
@@ -483,6 +489,118 @@ export interface SettingFormMeta {
 }
 
 export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
+  "ai.enabled": {
+    "key": "ai.enabled",
+    "module": "ai",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.enabled",
+    "description": "setting.ai.enabled.description",
+    "keywords": [
+      "ai",
+      "assistant",
+      "kill switch"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 1,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.monthlyCap": {
+    "key": "ai.monthlyCap",
+    "module": "ai",
+    "type": "integer",
+    "default": -1,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.monthlyCap",
+    "description": "setting.ai.monthlyCap.description",
+    "keywords": [
+      "ai",
+      "cap",
+      "limit",
+      "calls"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 3,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [],
+    "min": -1,
+    "max": 1000000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.provider": {
+    "key": "ai.provider",
+    "module": "ai",
+    "type": "enum",
+    "default": "bedrock",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.provider",
+    "description": "setting.ai.provider.description",
+    "keywords": [
+      "ai",
+      "provider",
+      "model"
+    ],
+    "page": "ai",
+    "group": "engine",
+    "order": 2,
+    "control": "custom",
+    "customPage": "ai",
+    "options": [
+      {
+        "id": "bedrock",
+        "i18n": "setting.option.aiProvider.bedrock"
+      },
+      {
+        "id": "anthropic",
+        "i18n": "setting.option.aiProvider.anthropic"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "appearance.appIcon": {
     "key": "appearance.appIcon",
     "module": "identity",
@@ -8931,6 +9049,19 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
 
 export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: string; keys: readonly SettingKey[] }[] }[] = [
   {
+    "id": "ai",
+    "groups": [
+      {
+        "id": "engine",
+        "keys": [
+          "ai.enabled",
+          "ai.provider",
+          "ai.monthlyCap"
+        ]
+      }
+    ]
+  },
+  {
     "id": "appearance",
     "groups": [
       {
@@ -9660,6 +9791,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.frequencyCap",
   "marketing.settings.quietHours",
   "marketing.settings.timezone",
+  "setting.ai.enabled",
+  "setting.ai.enabled.description",
+  "setting.ai.monthlyCap",
+  "setting.ai.monthlyCap.description",
+  "setting.ai.provider",
+  "setting.ai.provider.description",
   "setting.appearance.appIcon",
   "setting.appearance.appIcon.description",
   "setting.appearance.density",
@@ -9909,6 +10046,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.weeklyDigest.at.description",
   "setting.notifications.weeklyDigest.day",
   "setting.notifications.weeklyDigest.day.description",
+  "setting.option.aiProvider.anthropic",
+  "setting.option.aiProvider.bedrock",
   "setting.option.analytics.denied",
   "setting.option.analytics.granted",
   "setting.option.analytics.unset",

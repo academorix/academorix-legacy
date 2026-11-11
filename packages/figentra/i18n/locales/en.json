@@ -20122,5 +20122,13 @@
   "setting.development.goalLimit": "Active goals per athlete",
   "setting.development.goalLimit.description": "The most goals an athlete can have active at once. Use a number from 1 to 10.",
   "setting.development.hideNumbersUnderAge": "Hide card numbers under age",
-  "setting.development.hideNumbersUnderAge.description": "Athletes and families under this age see a card and goals without numbers. Use -1 to never hide them, or an age from 5 to 18."
+  "setting.development.hideNumbersUnderAge.description": "Athletes and families under this age see a card and goals without numbers. Use -1 to never hide them, or an age from 5 to 18.",
+  "setting.ai.enabled": "Academorix AI",
+  "setting.ai.enabled.description": "Turns the AI assistant on or off for the whole academy.",
+  "setting.ai.provider": "AI provider",
+  "setting.ai.provider.description": "The service that answers AI requests. Its secret must be set by the platform team.",
+  "setting.ai.monthlyCap": "Monthly AI call cap",
+  "setting.ai.monthlyCap.description": "The most AI calls the academy may make each calendar month. Use -1 for no cap.",
+  "setting.option.aiProvider.bedrock": "Amazon Bedrock",
+  "setting.option.aiProvider.anthropic": "Anthropic"
 }

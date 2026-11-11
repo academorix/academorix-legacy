@@ -20122,5 +20122,13 @@
   "setting.development.goalLimit": "الأهداف النشطة لكل لاعب",
   "setting.development.goalLimit.description": "أكبر عدد من الأهداف يمكن أن يكون نشطاً للاعب في الوقت نفسه. استخدم رقماً من 1 إلى 10.",
   "setting.development.hideNumbersUnderAge": "إخفاء أرقام البطاقة دون سن",
-  "setting.development.hideNumbersUnderAge.description": "اللاعبون والعائلات دون هذا العمر يرون البطاقة والأهداف بلا أرقام. استخدم -1 لعدم الإخفاء أبداً، أو عمراً من 5 إلى 18."
+  "setting.development.hideNumbersUnderAge.description": "اللاعبون والعائلات دون هذا العمر يرون البطاقة والأهداف بلا أرقام. استخدم -1 لعدم الإخفاء أبداً، أو عمراً من 5 إلى 18.",
+  "setting.ai.enabled": "ذكاء أكاديمورِكس",
+  "setting.ai.enabled.description": "يُشغّل مساعد الذكاء الاصطناعي أو يوقفه للأكاديمية كلها.",
+  "setting.ai.provider": "مزوّد الذكاء الاصطناعي",
+  "setting.ai.provider.description": "الخدمة التي تجيب عن طلبات الذكاء الاصطناعي. يجب أن يضبط فريق المنصة سرّها.",
+  "setting.ai.monthlyCap": "الحد الشهري لاستدعاءات الذكاء الاصطناعي",
+  "setting.ai.monthlyCap.description": "أكبر عدد من استدعاءات الذكاء الاصطناعي تستطيع الأكاديمية إجراءه كل شهر. استخدم -1 لإلغاء الحد.",
+  "setting.option.aiProvider.bedrock": "أمازون بيدروك",
+  "setting.option.aiProvider.anthropic": "أنثروبيك"
 }

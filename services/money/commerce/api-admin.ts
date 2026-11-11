@@ -21,6 +21,7 @@ import {
   walletAccount,
   type CreditSource,
   type DiscountTarget,
+  type RefundDestinationRequest,
 } from "@academorix/domain";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -69,6 +70,7 @@ import {
 import {
   createRefund,
   decideRefund,
+  markRefundPaidOut,
   refundView,
   settleCancelledOrderInvoice,
   targetOf,
@@ -136,6 +138,15 @@ import type {
  * domain names (COMMERCE_PERMISSIONS), checked at the record's scope path; scoped reads run in
  * withScope over the caller's granted paths.
  */
+
+const REFUND_DESTINATION_REQUESTS: readonly string[] = [
+  "card",
+  "wallet",
+  "cash",
+  "bank_transfer",
+  "card_terminal",
+  "original",
+];
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
@@ -629,7 +640,12 @@ interface IssueRefundRequest extends Idem {
   orderId?: string | null;
   invoiceId?: string | null;
   amountMinor: number;
-  destination: "card" | "wallet";
+  /**
+   * `card` only up to what was captured by card on the invoice; `wallet`; `cash`, `bank_transfer`,
+   * `card_terminal` are paid out by the academy by hand (recorded until staff mark them paid);
+   * `original` = the way the invoice was paid when that can cover it, else wallet credit.
+   */
+  destination: RefundDestinationRequest;
   reason: string;
   note: string;
 }
@@ -647,8 +663,10 @@ export const issueRefund = api(
     guard(async () => {
       const a = me();
       staff(a, "refunds.request");
-      if (req.destination !== "card" && req.destination !== "wallet")
-        throw APIError.invalidArgument("destination is card or wallet");
+      if (!REFUND_DESTINATION_REQUESTS.includes(req.destination))
+        throw APIError.invalidArgument(
+          "destination is card, wallet, cash, bank_transfer, card_terminal or original",
+        );
       const done = await writeOp(
         userActor(a),
         { op: "issueRefund", key: req.idempotencyKey, request: req },
@@ -708,6 +726,44 @@ export const decideRefunds = api(
           },
         ).then(() => undefined),
       );
+    }),
+);
+
+/**
+ * `POST /commerce/admin/refunds/:id/paid-out` — staff record that a cash / bank transfer / card
+ * terminal refund was handed back (who: the caller, when: now, plus a reference). Until then the
+ * refund is booked but NO money has moved and the family is not told it is refunded.
+ */
+export const markRefundPaidOutEndpoint = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/refunds/:id/paid-out",
+    tags: ["financial"],
+  },
+  async (req: Idem & { id: string; reference: string }): Promise<RefundOutWire> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "invoices.refund");
+      fromPublicId("refund", req.id);
+      const done = await writeOp(
+        userActor(a),
+        {
+          op: "refundPaidOut",
+          key: req.idempotencyKey,
+          request: { id: req.id, ref: req.reference },
+        },
+        async (tx) => {
+          const r = await tx.em.findOne(RefundRow, { id: req.id as never });
+          if (!r) throw APIError.notFound("refund not found");
+          await markRefundPaidOut(tx, r, req.reference);
+          await tx.em.flush();
+          return refundView(tx.em, r, await loadSettings(tx.em), a.userID, true);
+        },
+      );
+      const [out] = await presentRefunds(a, async () => [done]);
+      return out!;
     }),
 );
 
@@ -771,7 +827,8 @@ export const advanceReturns = api(
                 orderId: o.id,
                 invoiceId: null,
                 amountMinor: perUnit * r.quantity,
-                destination: "card",
+                // The way the invoice was paid; wallet credit when that cannot cover it.
+                destination: "original",
                 reason: "kit_return",
                 note: `Return of ${r.itemName}`,
                 requestedBy: "staff",
@@ -1291,7 +1348,8 @@ async function caseOutcome(tx: Tx, c: CaseE, outcome: CaseOutcomeWire) {
       orderId: c.orderId,
       invoiceId: null,
       amountMinor: outcome.amount.amountMinor,
-      destination: "card",
+      // The way the invoice was paid; wallet credit when that cannot cover it.
+      destination: "original",
       reason: "service_quality",
       note: `Case ${c.number}: ${outcome.summary}`,
       requestedBy: "staff",

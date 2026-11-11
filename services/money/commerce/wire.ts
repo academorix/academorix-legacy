@@ -147,6 +147,16 @@ export interface RefundWire {
   resolution: "reissued_to_wallet" | "closed" | null;
   /** `reissued_to_wallet`: the wallet refund made instead. */
   reissuedRefundId: string | null;
+  /**
+   * Cash / bank transfer / card terminal refunds are paid out by the academy by hand: `pending`
+   * means NO money has moved yet (do not tell the family it is refunded); `paid` records who and when.
+   */
+  payout: {
+    status: "pending" | "paid";
+    paidOutBy: string | null;
+    paidOutAt: string | null;
+    reference: string | null;
+  } | null;
 }
 
 export interface DebitNoteWire {

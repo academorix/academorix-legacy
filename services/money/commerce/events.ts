@@ -63,7 +63,8 @@ export interface RefundChangedV1 {
   invoiceId: string | null;
   payerUserId: string;
   amount: MoneyV1;
-  destination: "card" | "wallet";
+  /** card | wallet | cash | bank_transfer | card_terminal (see RefundDestination in the domain). */
+  destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal";
   /** `amount` in the reporting currency at the refund's frozen rate. */
   reporting?: (ReportingFxV1 & { amountMinor: number }) | null;
   occurredAt: string;

@@ -6,6 +6,7 @@ import {
   type LedgerAccount,
   type LedgerEntry,
   type LedgerTxnKind,
+  type PaidByChannel,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -146,6 +147,62 @@ export async function invoicePayments(
   const by = (k: string) => num(rows.find((r) => r.kind === k)?.s);
   const out = { wallet: by("wallet_payment"), card: by("card_payment"), desk: by("desk_payment") };
   return { ...out, total: out.wallet + out.card + out.desk };
+}
+
+/**
+ * How much of an invoice each channel can still give back: payments by channel (card = what the
+ * academy's Stripe account captured; cash, bank transfer, card terminal = recorded by staff),
+ * minus reversals, minus refunds already sent that way. Wallet payments are not a channel (they
+ * return to the wallet).
+ */
+export async function refundChannelsLeft(
+  em: EntityManager,
+  invoiceId: string,
+  exceptRefundId?: string,
+): Promise<PaidByChannel> {
+  const invoiceUuid = fromPublicId("invoice", invoiceId);
+  const paid = await em.execute<{ acct: string; s: string }[]>(
+    `SELECT x.acct, SUM(x.amt)::text AS s FROM (
+       SELECT -r.amount_minor AS amt,
+              (SELECT e.account FROM ledger_entries e WHERE e.txn_id = t.id AND e.amount_minor > 0
+                ORDER BY e.amount_minor DESC LIMIT 1) AS acct
+         FROM ledger_transactions t JOIN ledger_entries r ON r.txn_id = t.id
+        WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          AND t.invoice_id = ? AND t.kind IN ('card_payment', 'desk_payment')
+          AND r.account LIKE 'receivable:%' AND r.amount_minor < 0
+       UNION ALL
+       SELECT -r.amount_minor AS amt,
+              (SELECT e.account FROM ledger_entries e WHERE e.txn_id = t.id AND e.amount_minor < 0
+                ORDER BY e.amount_minor LIMIT 1) AS acct
+         FROM ledger_transactions t JOIN ledger_entries r ON r.txn_id = t.id
+        WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          AND t.invoice_id = ? AND t.kind = 'payment_reversal'
+          AND r.account LIKE 'receivable:%' AND r.amount_minor > 0
+     ) x GROUP BY x.acct`,
+    [invoiceUuid, invoiceUuid],
+  );
+  const by = (acct: string) => num(paid.find((r) => r.acct === acct)?.s);
+  const out: PaidByChannel = {
+    card: by("cash"),
+    cash: by("cash_desk"),
+    bank_transfer: by("bank"),
+    card_terminal: by("terminal_clearing"),
+  };
+  const sent = await em.execute<{ destination: string; s: string }[]>(
+    `SELECT destination, SUM(amount_minor)::text AS s FROM refunds
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND invoice_id = ? AND status NOT IN ('rejected', 'failed')
+        AND (?::uuid IS NULL OR id <> ?::uuid)
+      GROUP BY destination`,
+    [
+      invoiceUuid,
+      exceptRefundId ? fromPublicId("refund", exceptRefundId) : null,
+      exceptRefundId ? fromPublicId("refund", exceptRefundId) : null,
+    ],
+  );
+  for (const c of ["card", "cash", "bank_transfer", "card_terminal"] as const)
+    out[c] = Math.max(0, out[c] - num(sent.find((r) => r.destination === c)?.s));
+  return out;
 }
 
 /** Cash rounding taken at the desk on an invoice (drawer minus receivable; + = rounded up). */

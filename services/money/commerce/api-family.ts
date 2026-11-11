@@ -590,7 +590,7 @@ interface RequestRefundRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   orderId: string;
   amountMinor: number;
-  destination: "card" | "wallet";
+  destination: "card" | "wallet" | "original";
   reason: string;
   note: string;
 }

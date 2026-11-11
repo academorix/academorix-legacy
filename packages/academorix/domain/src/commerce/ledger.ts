@@ -45,6 +45,9 @@ import type { CreditGrantId, LedgerTxnId } from "./ids";
  *   platform_fees        expense   — Academorix's application fee on each card payment
  *   processing_fees      expense   — Stripe's processing fee (the academy is the seller and pays it)
  *   (payouts)            Dr bank, Cr cash when Stripe pays the balance out to the academy's bank
+ *   refunds_payable      liability — a refund to be paid out by the academy by hand (cash, bank
+ *                                    transfer, card terminal); cleared when staff record the payout
+ *   disputes             expense   — funds a card dispute took from the Stripe balance (reversed on a win)
  */
 
 export type SystemAccount =
@@ -64,7 +67,9 @@ export type SystemAccount =
   | "cash_desk"
   | "terminal_clearing"
   | "platform_fees"
-  | "processing_fees";
+  | "processing_fees"
+  | "refunds_payable"
+  | "disputes";
 
 export type LedgerAccount =
   | SystemAccount
@@ -98,7 +103,11 @@ export type LedgerTxnKind =
   | "revenue_deferred"
   | "revenue_recognised"
   | "revenue_reversed"
-  | "deferred_breakage";
+  | "deferred_breakage"
+  | "refund_to_payout"
+  | "refund_paid_out"
+  | "payment_reversal"
+  | "dispute_funds";
 
 export interface LedgerEntry {
   account: LedgerAccount;
@@ -366,6 +375,55 @@ export function invoiceVoidBlocker(status: string, paidMinor: number): string | 
   return null;
 }
 
+/**
+ * A refund the academy pays out by hand (cash, bank transfer, card terminal): the credit note's
+ * net + VAT are owed to the payer (Dr refunds, Dr vat, Cr refunds_payable) until staff record the
+ * payout. No money has moved yet.
+ */
+export const refundToPayoutEntries = (
+  net: number,
+  tax: number,
+  currency: string,
+): LedgerEntry[] => [
+  { account: "refunds", amountMinor: net, currency },
+  { account: "vat", amountMinor: tax, currency },
+  { account: "refunds_payable", amountMinor: -(net + tax), currency },
+];
+
+/** Staff paid the refund out: the liability is cleared against the till, the bank or the terminal. */
+export const refundPaidOutEntries = (
+  amount: number,
+  currency: string,
+  from: "cash_desk" | "bank" | "terminal_clearing",
+): LedgerEntry[] => [
+  { account: "refunds_payable", amountMinor: amount, currency },
+  { account: from, amountMinor: -amount, currency },
+];
+
+/**
+ * Reverse a payment recorded in error (cash / transfer / terminal): the exact opposite of
+ * `manualPaymentEntries` / `deskPaymentEntries`, so the invoice owes the amount again.
+ */
+export const paymentReversalEntries = (
+  payerUserId: string,
+  amount: number,
+  currency: string,
+  from: "cash_desk" | "bank" | "terminal_clearing",
+): LedgerEntry[] => [
+  { account: receivableAccount(payerUserId), amountMinor: amount, currency },
+  { account: from, amountMinor: -amount, currency },
+];
+
+/** A card dispute took `amount` from the Stripe balance (`reinstated`: it was returned on a win). */
+export const disputeFundsEntries = (
+  amount: number,
+  currency: string,
+  reinstated = false,
+): LedgerEntry[] => [
+  { account: "disputes", amountMinor: reinstated ? -amount : amount, currency },
+  { account: "cash", amountMinor: reinstated ? amount : -amount, currency },
+];
+
 export const walletPaymentEntries = (
   payerUserId: string,
   amount: number,
@@ -587,6 +645,8 @@ const SYSTEM_ACCOUNTS: readonly SystemAccount[] = [
   "terminal_clearing",
   "platform_fees",
   "processing_fees",
+  "refunds_payable",
+  "disputes",
 ];
 const PARTY_ACCOUNT = /^(wallet|receivable|expense|payable|wages_payable):.+$/;
 const TXN_KINDS: readonly LedgerTxnKind[] = [
@@ -611,6 +671,10 @@ const TXN_KINDS: readonly LedgerTxnKind[] = [
   "revenue_recognised",
   "revenue_reversed",
   "deferred_breakage",
+  "refund_to_payout",
+  "refund_paid_out",
+  "payment_reversal",
+  "dispute_funds",
 ];
 
 /** A ledger account code, or null when the string isn't one. */

@@ -352,7 +352,7 @@ describe("refunds: threshold, four eyes, never more than paid, credit notes", ()
         idempotencyKey: idem(),
         orderId: o.id,
         amountMinor: 60_000,
-        destination: "card",
+        destination: "original", // the terminal payment's way back (a card refund needs a card capture)
         reason: "billing_error",
         note: "Charged twice",
       },
@@ -720,7 +720,7 @@ describe("wallet adjustments, orders, cards, discounts and settings (fixture par
         idempotencyKey: idem(),
         orderId: o.id,
         amountMinor: 60_000,
-        destination: "card",
+        destination: "original", // the terminal payment's way back (a card refund needs a card capture)
         reason: "billing_error",
         note: "Charged twice",
       },

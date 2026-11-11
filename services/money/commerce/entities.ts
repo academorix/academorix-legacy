@@ -213,6 +213,11 @@ export const RefundRow = defineEntity({
     debitNoteId: publicIdRef("debitNote").nullable(),
     resolution: p.text().nullable(),
     reissuedRefundId: publicIdRef("refund").nullable(),
+    /** Cash / bank transfer / card terminal refunds: `pending` until staff record the payout. */
+    payoutStatus: p.text().nullable(),
+    paidOutBy: publicIdRef("user").nullable(),
+    paidOutAt: tsNull(),
+    payoutReference: p.text().nullable(),
   },
 });
 

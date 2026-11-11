@@ -8,7 +8,14 @@ import {
   refundDecisionBlocker,
   platformFeeEntries,
   refundEntries,
+  refundPaidOutEntries,
+  refundToPayoutEntries,
   refundedApplicationFee,
+  resolveRefundDestination,
+  isManualRefundDestination,
+  PAYOUT_SOURCE_ACCOUNT,
+  type RefundDestination,
+  type RefundDestinationRequest,
   invoiceVoidEntries,
   refundNeedsApproval,
   refundableMinor,
@@ -36,8 +43,9 @@ import {
   type Refund,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
-import { invoicePayments, post } from "./ledger";
-import { actorUserId, type Tx } from "./op";
+import { raiseFinanceAlert } from "./alerts";
+import { invoicePayments, post, refundChannelsLeft } from "./ledger";
+import { actorUserId, tenantRoot, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
 import { loadSettings, nextNumber, type Settings } from "./settings";
 import { refundWindowBlocker } from "./refund-cancel-rules";
@@ -112,6 +120,14 @@ export function refundWire(r: Refund): RefundWire {
     debitNoteId: r.debitNoteId ?? null,
     resolution: (r.resolution ?? null) as RefundWire["resolution"],
     reissuedRefundId: r.reissuedRefundId ?? null,
+    payout: r.payoutStatus
+      ? {
+          status: r.payoutStatus as "pending" | "paid",
+          paidOutBy: r.paidOutBy ?? null,
+          paidOutAt: r.paidOutAt?.toISOString() ?? null,
+          reference: r.payoutReference ?? null,
+        }
+      : null,
   };
 }
 
@@ -180,7 +196,8 @@ export interface CreateRefundInput {
   orderId: string | null;
   invoiceId: string | null;
   amountMinor: number;
-  destination: "card" | "wallet";
+  /** `original`: the way the invoice was paid when that can cover it, else wallet credit. */
+  destination: RefundDestinationRequest;
   reason: string;
   note: string;
   requestedBy: "family" | "staff";
@@ -207,6 +224,21 @@ export async function createRefund(
   const { left } = await refundable(em, o, inv);
   const problem = checkRefundAmount(input.amountMinor, left);
   if (problem) throw APIError.failedPrecondition(problem);
+  // Never "refund to card" what was not captured by card: a booked refund with no money sent.
+  const route = inv
+    ? resolveRefundDestination(
+        input.destination,
+        input.amountMinor,
+        await refundChannelsLeft(em, inv.id),
+      )
+    : {
+        destination: input.destination === "original" ? "wallet" : input.destination,
+        problem: null,
+      };
+  if (route.problem)
+    throw APIError.failedPrecondition(route.problem).withDetails({
+      code: "refund_destination_exceeds_paid",
+    });
   if (input.requestedBy === "family") {
     const window = refundWindowBlocker(
       (await refundCancelPolicyAt(tx.actor, (inv ?? o!).scopeId)).refundWindowDays,
@@ -227,7 +259,7 @@ export async function createRefund(
     payerUserId: (o?.payerUserId ?? inv!.payerUserId) as never,
     amountMinor: input.amountMinor,
     currency: o?.currency ?? inv!.currency,
-    destination: input.destination,
+    destination: route.destination,
     reason: input.reason,
     note: input.note.trim(),
     status: "pending_approval",
@@ -340,7 +372,8 @@ export async function settleCancelledOrderInvoice(
     orderId: o.id,
     invoiceId: null,
     amountMinor: left,
-    // shortcut: wallet always works whatever the payment method; card needs the original charge.
+    // Wallet credit works whatever the payment method (the cancelled order's refund request waits
+    // for approval; staff can choose the way it was paid when they decide to pay it out).
     destination: "wallet",
     reason: "other",
     note: "Order cancelled",
@@ -371,7 +404,7 @@ export async function refundEvent(
     invoiceId: r.invoiceId ?? null,
     payerUserId: r.payerUserId,
     amount: money(r.amountMinor, r.currency),
-    destination: r.destination as "card" | "wallet",
+    destination: r.destination as RefundDestination,
     reporting: fx
       ? {
           currency: fx.currency,
@@ -473,12 +506,25 @@ export async function processRefund(
       .refundSettlement({ refundRef: providerRef, accountRef: pi?.accountRef ?? null })
       .catch(() => null);
   } else if (r.destination === "card") {
-    const pi = await em.findOne(
-      PaymentIntentRow,
-      { invoiceId: inv.id as never, status: "succeeded" },
-      { orderBy: { createdAt: "desc" } },
-    );
-    if (pi) {
+    // Checked again where the money moves: payments and refunds may have changed since the request.
+    const left = await refundChannelsLeft(em, inv.id, r.id);
+    if (left.card < r.amountMinor)
+      throw APIError.failedPrecondition(
+        resolveRefundDestination("card", r.amountMinor, left).problem ??
+          "This invoice was not paid by card for that amount",
+      ).withDetails({ code: "refund_destination_exceeds_paid" });
+    const pi = (
+      await em.find(
+        PaymentIntentRow,
+        { invoiceId: inv.id as never, status: "succeeded" },
+        { orderBy: { createdAt: "desc" } },
+      )
+    ).find((x) => x.amountMinor >= r.amountMinor);
+    if (!pi)
+      throw APIError.failedPrecondition(
+        "No single card payment on this invoice is large enough for that refund. Refund it in parts, or to wallet credit.",
+      ).withDetails({ code: "refund_destination_exceeds_paid" });
+    {
       const re = await (
         await paymentProviderFor(tx.tenantID)
       ).refund({
@@ -508,16 +554,25 @@ export async function processRefund(
       );
     }
   }
+  const manual = isManualRefundDestination(r.destination);
+  if (manual) {
+    const left = await refundChannelsLeft(em, inv.id, r.id);
+    const route = resolveRefundDestination(r.destination as RefundDestination, r.amountMinor, left);
+    if (route.problem)
+      throw APIError.failedPrecondition(route.problem).withDetails({
+        code: "refund_destination_exceeds_paid",
+      });
+  }
   await post(em, {
-    kind: r.destination === "card" ? "refund_to_card" : "refund_to_wallet",
-    memo: `Refund · ${cn.number}`,
-    entries: refundEntries(
-      r.payerUserId,
-      split.net,
-      split.tax,
-      r.currency,
-      r.destination as "card",
-    ),
+    kind: manual
+      ? "refund_to_payout"
+      : r.destination === "card"
+        ? "refund_to_card"
+        : "refund_to_wallet",
+    memo: `Refund · ${cn.number}${manual ? " · to be paid out by the academy" : ""}`,
+    entries: manual
+      ? refundToPayoutEntries(split.net, split.tax, r.currency)
+      : refundEntries(r.payerUserId, split.net, split.tax, r.currency, r.destination as "card"),
     ref: { invoiceId: inv.id, orderId: o?.id ?? null, refundId: r.id },
     costCentre: inv.scopePath,
     actorUserId: actorUserId(tx.actor),
@@ -552,6 +607,19 @@ export async function processRefund(
   r.status = "processed";
   r.processedAt = tx.now;
   r.creditNoteId = cn.id as never;
+  if (manual) {
+    // Booked, not paid: the academy still has to hand the money back.
+    r.payoutStatus = "pending";
+    await raiseFinanceAlert(em, {
+      kind: "refund_payout_due",
+      invoiceId: inv.id,
+      payerUserId: r.payerUserId,
+      amountMinor: r.amountMinor,
+      currency: r.currency,
+      detail: `Refund ${cn.number} is booked to be paid out by the academy (${r.destination.replace("_", " ")}). Pay it, then record the payout.`,
+      dedupeKey: `refund_payout_due:${r.id}`,
+    });
+  }
   await em.flush();
   if (o) {
     const done = (await em.find(RefundRow, { orderId: o.id as never, status: "processed" })).reduce(
@@ -584,6 +652,57 @@ export async function processRefund(
       { field: "refundId", after: r.id, class: "internal" },
     ],
     dedupeKey: `credit_note.issued:${cn.id}`,
+  });
+  // A refund the academy pays out by hand is not "processed" for the family until it is paid.
+  if (!manual)
+    await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "processed") });
+}
+
+/**
+ * Staff record that a cash / bank transfer / card terminal refund was handed back: who and when
+ * (the actor, now), a reference; the liability is cleared against the till, bank or terminal, and
+ * only now is the family told. Idempotent (a second call changes nothing).
+ */
+export async function markRefundPaidOut(tx: Tx, r: Refund, reference: string): Promise<void> {
+  if (r.payoutStatus === "paid") return;
+  if (r.payoutStatus !== "pending")
+    throw APIError.failedPrecondition("This refund is not waiting to be paid out by the academy");
+  const who = actorUserId(tx.actor);
+  if (!who) throw APIError.failedPrecondition("a payout needs a user");
+  const ref = reference.trim();
+  if (ref.length < 2 || ref.length > 120)
+    throw APIError.invalidArgument("Add a reference for the payout (receipt number, transfer id)");
+  const from = PAYOUT_SOURCE_ACCOUNT[r.destination as keyof typeof PAYOUT_SOURCE_ACCOUNT];
+  await post(tx.em, {
+    kind: "refund_paid_out",
+    memo: `Refund paid out · ${ref}`,
+    entries: refundPaidOutEntries(r.amountMinor, r.currency, from),
+    ref: { invoiceId: r.invoiceId, orderId: r.orderId, refundId: r.id },
+    actorUserId: who,
+    key: `refund_paid_out:${r.id}`,
+    at: tx.now,
+  });
+  r.payoutStatus = "paid";
+  r.paidOutBy = who as never;
+  r.paidOutAt = tx.now;
+  r.payoutReference = ref;
+  await tx.em.execute(
+    `UPDATE finance_alerts SET resolved_at = now(), resolved_by = ?, resolution = 'Refund paid out'
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND dedupe_key = ? AND resolved_at IS NULL`,
+    [fromPublicId("user", who), `refund_payout_due:${r.id}`],
+  );
+  await tx.audit({
+    action: "refund.paid_out",
+    scopePath:
+      (await tx.em.findOne(InvoiceRow, { id: r.invoiceId as never }))?.scopePath ??
+      (await tenantRoot(tx)),
+    target: { type: "refund", id: r.id },
+    changes: [
+      { field: "amountMinor", after: r.amountMinor, class: "public" },
+      { field: "destination", after: r.destination, class: "public" },
+      { field: "reference", after: ref, class: "internal" },
+    ],
   });
   await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "processed") });
 }

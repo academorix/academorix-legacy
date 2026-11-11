@@ -154,10 +154,10 @@ function NavPanel({ rail = false }: { rail?: boolean }) {
         </Sidebar.Group>
       </Sidebar.Content>
       {rail ? null : (
-        <Sidebar.Footer className="border-t border-separator pt-3">
-          <p className="type-caption px-2 text-muted">{t("console.shell.footer")}</p>
-          {/* Spec 043, 4.1: the platform stays visible under an academy brand. */}
-          <PoweredBy className="px-2 pt-2" />
+        <Sidebar.Footer>
+          {/* UX backlog A12: no footer text; the version lives in the account drawer.
+              Spec 043, 4.1: the platform stays visible under an academy brand. */}
+          <PoweredBy className="px-2" />
         </Sidebar.Footer>
       )}
     </>

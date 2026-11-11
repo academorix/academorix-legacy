@@ -386,7 +386,7 @@ function Entries({ d }: { d: CompetitionDetail }) {
     <div className="space-y-4">
       <ul className="divide-y divide-separator">
         {d.entries.map((e) => (
-          <li key={e.id} className="flex items-center gap-2 py-2 text-sm">
+          <li key={e.id} className="flex items-center gap-2 py-2 type-small">
             <span className="w-6 text-muted tabular-nums">{e.seed}</span>
             <span className="min-w-0 flex-1">
               <Side name={e.name} ours={e.ours} withdrawn={e.withdrawn} />
@@ -458,7 +458,7 @@ function FixtureLine({ f }: { f: FixtureView }) {
   const t = useT();
   return (
     <Link
-      className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-surface-secondary"
+      className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 type-small hover:bg-surface-secondary"
       to={`/competition/fixtures/${f.id}`}
     >
       <span className="type-small w-36 shrink-0 text-muted">{whenLabel(f.startsAt)}</span>
@@ -518,7 +518,7 @@ function Bracket({ d }: { d: CompetitionDetail }) {
             <h3 className="type-label text-muted">{r.label}</h3>
             {r.fixtures.map((f) => (
               <Link key={f.id} className="block" to={`/competition/fixtures/${f.id}`}>
-                <Card className="space-y-1 p-3 text-sm hover:bg-surface-secondary">
+                <Card className="space-y-1 p-3 type-small hover:bg-surface-secondary">
                   {[f.home, f.away].map((s, i) =>
                     s ? (
                       <p key={i} className="flex items-center justify-between gap-2">
@@ -1362,7 +1362,7 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
                     {f.roster.map((r) => (
                       <label
                         key={r.athleteId}
-                        className="flex items-center justify-between gap-2 text-sm"
+                        className="flex items-center justify-between gap-2 type-small"
                       >
                         <span className="truncate">
                           {r.jersey !== null ? (
@@ -1481,7 +1481,7 @@ function GalaEntry({
               {f.roster.map((r) => (
                 <label
                   key={r.athleteId}
-                  className="flex items-center justify-between gap-2 text-sm"
+                  className="flex items-center justify-between gap-2 type-small"
                 >
                   <span className="truncate">{r.name}</span>
                   <TextField

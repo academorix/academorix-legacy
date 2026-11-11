@@ -303,7 +303,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
             {preview.map(({ session: s, check }) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">
+                  <span className="block type-small font-medium">
                     {s.title} · {s.teamName}
                   </span>
                   <span className="type-small block text-muted">
@@ -558,13 +558,13 @@ function PickupLogCard() {
         id: "when",
         header: t("console.care.safety.settings.when"),
         cell: (e) => (
-          <time className="type-data text-sm whitespace-nowrap">{formatWhen(e.at)}</time>
+          <time className="type-data type-small whitespace-nowrap">{formatWhen(e.at)}</time>
         ),
       },
       {
         id: "verifiedBy",
         header: t("console.care.safety.settings.verifiedBy"),
-        cell: (e) => <span className="text-sm">{e.verifiedByName}</span>,
+        cell: (e) => <span className="type-small">{e.verifiedByName}</span>,
       },
     ],
     [t],

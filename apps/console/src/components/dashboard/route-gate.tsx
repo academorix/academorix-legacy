@@ -61,7 +61,7 @@ function ModuleOffPage({ pathname }: { pathname: string }) {
           <span>{t("console.routeGate.moduleOff", { name })}</span>
         </p>
         <Link
-          className="inline-flex min-h-11 items-center px-1 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+          className="inline-flex min-h-11 items-center px-1 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
           to="/"
         >
           {t("console.routeGate.back")}
@@ -116,7 +116,7 @@ function NoAccessPage({ pathname }: { pathname: string }) {
             </Button>
           ) : null}
           <Link
-            className="inline-flex min-h-11 items-center px-1 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+            className="inline-flex min-h-11 items-center px-1 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
             to="/"
           >
             {t("console.routeGate.back")}

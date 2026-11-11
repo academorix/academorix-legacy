@@ -533,7 +533,7 @@ function PayslipCard({
         {slip.adjustments.length && onRemoveAdjustment ? (
           <ul className="space-y-1">
             {slip.adjustments.map((a) => (
-              <li key={a.id} className="flex items-center justify-between gap-2 text-sm">
+              <li key={a.id} className="flex items-center justify-between gap-2 type-small">
                 <span>
                   {t(ADJ_LABEL[a.kind])} · {a.label} · {money(a.amount)}
                 </span>

@@ -403,7 +403,7 @@ function CreditForecastPanel() {
         {rows.map(([k, v]) => (
           <div key={k}>
             <dt className="type-small text-muted">{k}</dt>
-            <dd className="type-data text-lg font-semibold">{v}</dd>
+            <dd className="type-data type-body-lg font-semibold">{v}</dd>
           </div>
         ))}
       </dl>

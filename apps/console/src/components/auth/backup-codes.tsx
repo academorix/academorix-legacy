@@ -22,7 +22,7 @@ export function BackupCodes({ codes, onDone }: { codes: readonly string[]; onDon
         <p className="type-small text-muted">{t("auth.security.backupBody")}</p>
       </div>
       <ol
-        className="grid grid-cols-2 gap-2 rounded-md bg-surface-secondary p-4 font-mono text-sm tracking-wider"
+        className="grid grid-cols-2 gap-2 rounded-md bg-surface-secondary p-4 font-mono type-small tracking-wider"
         dir="ltr"
       >
         {codes.map((c) => (
@@ -61,7 +61,7 @@ export function BackupCodes({ codes, onDone }: { codes: readonly string[]; onDon
           <Checkbox.Control>
             <Checkbox.Indicator />
           </Checkbox.Control>
-          <span className="text-sm">{t("auth.security.saved")}</span>
+          <span className="type-small">{t("auth.security.saved")}</span>
         </Checkbox.Content>
       </Checkbox>
       <Button isDisabled={!saved} onPress={onDone}>

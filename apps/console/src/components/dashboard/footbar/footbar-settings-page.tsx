@@ -85,7 +85,7 @@ function Overview({ data: d }: { data: FootbarIntegrationOverview }) {
             value={d.appName}
           />
           <SettingsRow
-            description={<code className="text-xs">{d.scope}</code>}
+            description={<code className="type-caption">{d.scope}</code>}
             label={t("console.development.footbar.settings.scope")}
             value={t(SCOPE_LABEL[d.scope])}
           />
@@ -100,7 +100,7 @@ function Overview({ data: d }: { data: FootbarIntegrationOverview }) {
         helper={t("console.development.footbar.settings.howHelper")}
         title={t("console.development.footbar.settings.how")}
       >
-        <ul className="list-disc space-y-1.5 ps-5 text-sm">
+        <ul className="list-disc space-y-1.5 ps-5 type-small">
           <li>{t("console.development.footbar.settings.how1")}</li>
           <li>{t("console.development.footbar.settings.how2")}</li>
           <li>{t("console.development.footbar.settings.how3")}</li>
@@ -221,7 +221,7 @@ function BudgetCard({
         <div className="space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="tabular-nums">
-              <span className="text-xl font-semibold">{b.used}</span>
+              <span className="type-h3 font-semibold">{b.used}</span>
               <span className="text-muted">
                 {" "}
                 / {t("console.development.footbar.settings.ofCap", { count: b.cap })}

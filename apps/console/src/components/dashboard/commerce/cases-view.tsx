@@ -831,7 +831,7 @@ function CaseDetail({ id }: { id: CaseId | undefined }) {
                     }
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-medium">{n.byName}</span>
+                      <span className="type-small font-medium">{n.byName}</span>
                       {n.internal ? (
                         <Chip size="sm" variant="soft">
                           <Lock aria-hidden className="size-3" />

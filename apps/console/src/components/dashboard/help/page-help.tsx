@@ -225,7 +225,7 @@ function PageHelpDrawer({
 
                 <Tabs.Panel className="space-y-3 pt-4" id="overview">
                   {Array.from({ length: spec.overview }, (_, i) => (
-                    <p key={i} className="text-sm leading-relaxed">
+                    <p key={i} className="type-small leading-relaxed">
                       {t.dynamic(overviewKey(target.page, i + 1), "")}
                     </p>
                   ))}
@@ -244,11 +244,11 @@ function PageHelpDrawer({
                       >
                         <span
                           aria-hidden
-                          className="type-data flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-xs font-semibold"
+                          className="type-data flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-secondary type-caption font-semibold"
                         >
                           {i + 1}
                         </span>
-                        <span className="text-sm leading-relaxed">
+                        <span className="type-small leading-relaxed">
                           {t.dynamic(howToKey(target.page, step), "")}
                         </span>
                       </li>
@@ -275,7 +275,7 @@ function PageHelpDrawer({
                           </Accordion.Trigger>
                         </Accordion.Heading>
                         <Accordion.Panel>
-                          <Accordion.Body className="text-sm leading-relaxed text-muted">
+                          <Accordion.Body className="type-small leading-relaxed text-muted">
                             {t.dynamic(faqKey(target.page, id, "a"), "")}
                           </Accordion.Body>
                         </Accordion.Panel>
@@ -293,7 +293,7 @@ function PageHelpDrawer({
                           to={RELATED_ROUTES[id]}
                           onClick={close}
                         >
-                          <span className="block text-sm font-medium text-link">
+                          <span className="block type-small font-medium text-link">
                             {t.dynamic(relatedKey(id, "label"), id)}
                           </span>
                           <span className="type-small block text-muted">

@@ -105,14 +105,14 @@ export function MetricKpi({
   const target = href ? (
     <Link
       aria-label={t("console.analytics.a11y.open", { summary })}
-      className="absolute inset-0 z-10 rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="absolute inset-0 z-10 rounded-inherit outline-none focus-visible:ring-2 focus-visible:ring-focus"
       to={href}
     />
   ) : onPress ? (
     <button
       aria-label={t("console.analytics.a11y.filter", { summary })}
       aria-pressed={!!isActive}
-      className="absolute inset-0 z-10 cursor-pointer rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="absolute inset-0 z-10 cursor-pointer rounded-inherit outline-none focus-visible:ring-2 focus-visible:ring-focus"
       type="button"
       onClick={onPress}
     />
@@ -147,7 +147,7 @@ export function MetricKpi({
             <span
               className={clsx(
                 "kpi__value block max-w-full overflow-hidden leading-tight text-ellipsis whitespace-nowrap tabular-nums",
-                size === "lg" ? "text-5xl lg:text-7xl" : "text-2xl",
+                size === "lg" ? "type-display lg:type-display-xl" : "type-h2",
               )}
               data-slot="kpi-value"
               role="definition"

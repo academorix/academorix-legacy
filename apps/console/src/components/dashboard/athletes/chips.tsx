@@ -154,7 +154,7 @@ export function CheckLine({
     <li className="flex items-start gap-2.5 py-2">
       <I aria-hidden className={`mt-0.5 size-4 shrink-0 ${color}`} />
       <div className="min-w-0">
-        <p className="text-sm font-medium">
+        <p className="type-small font-medium">
           {label} <span className={`type-small ${color}`}>· {t(word)}</span>
         </p>
         <p className="type-small text-muted">{detail}</p>

@@ -56,7 +56,7 @@ export interface ModuleFlag {
 
 export const MODULE_FLAGS = {
   // --- academy ----------------------------------------------------------------------
-  structure: { label: "Organizations & branches", pilot: true },
+  structure: { label: "Organisations & branches", pilot: true },
   regions: { label: "Regions", pilot: true },
   seasons: { label: "Seasons", pilot: true },
   sports: { label: "Sports & terminology", pilot: true },
@@ -82,7 +82,7 @@ export const MODULE_FLAGS = {
   teams: { label: "Teams", pilot: true },
   rosters: { label: "Rosters", pilot: true },
   trials: { label: "Trials", pilot: true },
-  enrollment: { label: "Enrollment & CRM", pilot: true },
+  enrollment: { label: "Enrolment & CRM", pilot: true },
   // --- schedule & attendance --------------------------------------------------------
   schedule: { label: "Schedule & matches", pilot: true },
   privateSessions: { label: "Private sessions", pilot: true },
@@ -296,6 +296,21 @@ export const CAPABILITY_FLAGS = {
     type: "boolean",
     plans: plansWithFeature("academyBranding"),
     default: { development: true, staging: true, production: true },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * SVG academy logos (backlog V10). With it on, the logo slots accept an SVG; the files service
+   * stores a sanitised copy (never the bytes sent) and PNG copies for favicons, app icons and
+   * email. OFF everywhere, development included: the sanitiser needs an independent security
+   * review first (`services/platform/files/README.md`, "SVG logos"). A Platform Operator can then
+   * turn it on for one academy or for all. With it off an SVG is refused exactly as before.
+   */
+  "branding.svgLogo": {
+    label: "SVG academy logos",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
     tenantOverridable: true,
     userOverridable: false,
   },

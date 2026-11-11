@@ -15,3 +15,7 @@ export const brandAssets = new Bucket("brand-assets", { public: true, versioned:
 
 /** Where a derived image variant of an object lives (`derive.ts`), in the same bucket as it. */
 export const variantKey = (objectKey: string, size: string) => `${objectKey}/v/${size}`;
+
+/** A numbered variant ("256") is WebP; a named one ("favicon-32", "email": SVG logos) is PNG. */
+export const variantMime = (variant: string) =>
+  /^\d+$/.test(variant) ? "image/webp" : "image/png";

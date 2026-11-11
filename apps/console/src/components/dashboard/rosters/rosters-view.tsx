@@ -42,6 +42,7 @@ import { EnumCombobox, teamDescription } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
 import { ErrorNote } from "../ui";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /teams/rosters — the roster of every team the caller can see, per season: players with shirt
@@ -86,6 +87,7 @@ const END_REASONS = (
 
 export function RostersView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const navigate = useNavigate();
   const teamScoped = useIsTeamScoped();
   const [params, setParams] = useSearchParams();
@@ -270,7 +272,7 @@ export function RostersView() {
           {
             id: "team",
             label: t("console.athletes.register.team"),
-            allLabel: t("console.athletes.list.allTeams"),
+            allLabel: allOf("team", t("console.athletes.list.allTeams")),
             options: teams.map((x) => ({ id: x.teamId, label: x.name })),
             value: teamId ?? "all",
             onChange: setTeam,

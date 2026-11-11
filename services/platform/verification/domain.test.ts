@@ -18,6 +18,7 @@ import {
   mapDiditRole,
   mapDiditStatus,
   parseDiditKybPeople,
+  ProviderSetupError,
 } from "./providers/didit";
 
 describe("KYB aggregation", () => {
@@ -79,7 +80,35 @@ describe("didit KYB session", () => {
     expect(sent.workflow_id).toBe("wf-kyb");
     await expect(
       diditKyb(() => ({ ...creds, kybWorkflowId: undefined }), fetchFn).createSession(input),
-    ).rejects.toThrow(/not configured/);
+    ).rejects.toThrow(ProviderSetupError);
+  });
+
+  it("tells a set-up fault from an outage (backlog S8)", async () => {
+    const input = { correlation: "ten_x:vcs_y", locale: "en", returnUrl: null };
+    const creds = {
+      apiKey: "test-only-key",
+      webhookSecret: undefined,
+      kycWorkflowId: "wf-kyc",
+      kybWorkflowId: "wf-kyb",
+    };
+    const answering = (status: number) =>
+      (async () => new Response("{}", { status })) as unknown as typeof fetch;
+    // No key, no workflow, or Didit refusing the key / workflow: this environment's set-up.
+    await expect(
+      diditKyc(() => ({ ...creds, apiKey: undefined }), answering(200)).createSession(input),
+    ).rejects.toThrow(ProviderSetupError);
+    for (const status of [400, 401, 403, 404])
+      await expect(diditKyb(() => creds, answering(status)).createSession(input)).rejects.toThrow(
+        ProviderSetupError,
+      );
+    // Rate limit and server errors are an outage, not a set-up fault.
+    for (const status of [429, 500, 503]) {
+      const e = await diditKyc(() => creds, answering(status))
+        .createSession(input)
+        .catch((x: unknown) => x);
+      expect(e).toBeInstanceOf(Error);
+      expect(e).not.toBeInstanceOf(ProviderSetupError);
+    }
   });
 });
 

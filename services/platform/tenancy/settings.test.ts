@@ -121,6 +121,10 @@ describe("account + business entities", () => {
     // api-e2e (ACA-482): an edit keeps the create rules.
     expect(await code(patch({ country: "xx" }))).toBe("invalid_argument");
     expect(await code(patch({ legalName: "  " }))).toBe("invalid_argument");
+    // R8: a VAT number must fit the entity's country (SA: 15 digits, starts and ends with 3).
+    expect(await code(patch({ vatNumber: "12345" }))).toBe("invalid_argument");
+    expect(await code(patch({ vatNumber: "300000000000004" }))).toBe("invalid_argument");
+    expect((await patch({ vatNumber: "300 0000 0000 0003" })).vatNumber).toBe("300000000000003");
     const withBank = await patch({ iban: "AE07 0331 2345 6789 0123 456", bankName: "Bank" });
     expect(withBank.ibanMasked).toBe("AE07 •••• 3456");
     expect(JSON.stringify(withBank)).not.toContain("0331");

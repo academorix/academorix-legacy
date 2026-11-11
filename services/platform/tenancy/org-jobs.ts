@@ -49,7 +49,7 @@ export const backfillOrganizationOwners = api(
           let common = null as Set<string> | null;
           for (const tenantId of tenantIds) {
             const { userIds } = await iam.rootOwners({
-              authData: authAs({ tenantID: tenantId, name: "Organization backfill" }),
+              authData: authAs({ tenantID: tenantId, name: "Organisation backfill" }),
             });
             const here = new Set(userIds);
             common = common ? new Set([...common].filter((u) => here.has(u))) : here;
@@ -87,13 +87,13 @@ export const backfillOrganizationOwners = api(
 );
 
 export const _orgOwnerBackfill = new CronJob("tenancy-org-owner-backfill", {
-  title: "Organizations with no member: the user owning every academy becomes owner",
+  title: "Organisations with no member: the user owning every academy becomes owner",
   every: "6h",
   endpoint: backfillOrganizationOwners,
 });
 
 export const _orgRollups = new CronJob("tenancy-org-rollups", {
-  title: "Organization home: refresh dirty and hour-old academy roll-ups",
+  title: "Organisation home: refresh dirty and hour-old academy roll-ups",
   every: "10m",
   endpoint: refreshStaleRollups,
 });

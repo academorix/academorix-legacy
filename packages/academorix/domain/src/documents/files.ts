@@ -76,8 +76,22 @@ export function formatDuration(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** Why a file can't be attached, or null. `voice` admits voice notes (message attachments). */
-export function validateFile(f: FileDraft, opts: { voice?: boolean } = {}): string | null {
+/**
+ * SVG (backlog V10): never a general upload type. The files service accepts it for an academy
+ * logo only, behind the `branding.svgLogo` flag, and stores a sanitised copy, never the bytes sent.
+ */
+export const SVG_MIME = "image/svg+xml";
+export const MAX_SVG_BYTES = 512 * 1024;
+
+/**
+ * Why a file can't be attached, or null. `voice` admits voice notes (message attachments).
+ * `allowSvg` is set only by the academy logo slot (client) and by the files service once it has
+ * checked purpose and flag (server).
+ */
+export function validateFile(
+  f: FileDraft,
+  opts: { voice?: boolean; allowSvg?: boolean } = {},
+): string | null {
   const name = f.name.trim();
   if (!name) return "The file needs a name";
   if (name.length > 120) return "Keep file names under 120 characters";
@@ -94,10 +108,13 @@ export function validateFile(f: FileDraft, opts: { voice?: boolean } = {}): stri
       return "Only a local file can be attached until storage is connected";
     return null;
   }
-  if (!ALLOWED_FILE_TYPES[f.mime]) return "Attach a PDF or an image (JPEG, PNG, HEIC, WebP)";
+  const svg = f.mime === SVG_MIME && opts.allowSvg === true;
+  if (!svg && !ALLOWED_FILE_TYPES[f.mime])
+    return "Attach a PDF or an image (JPEG, PNG, HEIC, WebP)";
   if (f.durationSeconds != null) return "Only a voice message has a length";
   if (!Number.isSafeInteger(f.sizeBytes) || f.sizeBytes <= 0)
     return "The file is empty, or its size isn't a whole number of bytes";
+  if (svg && f.sizeBytes > MAX_SVG_BYTES) return "SVG logos can be up to 512 KB";
   if (f.sizeBytes > MAX_FILE_BYTES) return "Files can be up to 10 MB";
   if (f.sha256 != null && !/^[0-9a-f]{64}$/.test(f.sha256)) return "The file hash is malformed";
   if (f.url != null && !/^(blob:|file:|content:|ph:)/.test(f.url))

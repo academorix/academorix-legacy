@@ -29,27 +29,35 @@ export interface FamilyChecklistInput {
   /** Document records for this person, by review state. */
   documents: readonly { state: "pending" | "verified" | "rejected" }[];
   consents: Record<ConsentCenterKind, Pick<ConsentState, "at">>;
+  /**
+   * The academy collects identity documents (module `identityDocuments`; off for pilot academies,
+   * owner decision P-2). Off: an adult athlete is never asked for one (backlog U6). Defaults to on
+   * for callers that do not say.
+   */
+  identityDocuments?: boolean;
 }
 
 /**
  * The family checklist for one child (or one adult athlete): derived from what the server already
  * holds, so it never goes stale. A consent counts as done once a decision is recorded either way.
  * Pickup people are for a child only; the ID document is for an adult athlete only (a staff review
- * moves it to Verified).
+ * moves it to Verified), and only where the academy collects identity documents.
  */
 export function familyChecklist(i: FamilyChecklistInput): FamilyChecklistItem[] {
   const decided = (k: ConsentCenterKind) => i.consents[k].at !== null;
-  const own: FamilyChecklistItem =
+  const own: FamilyChecklistItem | null =
     i.audience === "athlete_self"
-      ? {
-          id: "idDocument",
-          when: "before_first_session",
-          done: i.documents.some((d) => d.state === "verified"),
-        }
+      ? i.identityDocuments === false
+        ? null
+        : {
+            id: "idDocument",
+            when: "before_first_session",
+            done: i.documents.some((d) => d.state === "verified"),
+          }
       : { id: "pickupPerson", when: "before_first_session", done: i.pickupPeople > 0 };
   return [
     { id: "medicalCard", when: "before_first_session", done: i.hasEmergencyContact },
-    own,
+    ...(own ? [own] : []),
     { id: "signForms", when: "before_first_session", done: i.pendingSignatures === 0 },
     { id: "photoConsent", when: "within_14_days", done: decided("photo") },
     { id: "dataConsent", when: "within_14_days", done: decided("data_sharing") },

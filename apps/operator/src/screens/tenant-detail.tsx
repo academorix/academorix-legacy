@@ -27,11 +27,11 @@ import {
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
+import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
 import { ActionError, Choice, Empty, Facts, LoadError, Loading, PageHeader, Section } from "@/ui";
-
-import { planStatusLabel } from "./tenants";
 
 /*
  * One academy (feedback #62): overview, owners (name + masked address), plan & subscription,
@@ -55,8 +55,9 @@ export function TenantDetailScreen() {
   const { id = "" } = useParams();
   const q = useOperatorTenant(id);
   const [open, setOpen] = useState<{ kind: Kind; owner?: OperatorOwner } | null>(null);
-  // The academy payload carries no live / setup-mode field: this is the server's answer to
-  // "Mark live" in this visit only (it also says when the academy was live already).
+  // The server's answer to "Mark live" in this visit, for the notice (marked now, or live
+  // already). Whether the academy is live comes from the academy itself (`tenant.live`), which
+  // the mutation refetches; this only hides the button until that refetch lands.
   const [live, setLive] = useState<LiveResult | null>(null);
 
   if (q.isPending) return <Loading />;
@@ -69,6 +70,9 @@ export function TenantDetailScreen() {
     `${used === null ? "—" : format.number(used)} / ${
       limit === null ? t("ops.detail.unlimited") : format.number(limit)
     }`;
+  const lifecycle = lifecycleOf(a);
+  const can = accountActions(a, d.subscription);
+  const line = lifecycle === "live" ? liveLine(a, d.liveMarkedBy) : null;
 
   return (
     <div className="space-y-6">
@@ -79,30 +83,37 @@ export function TenantDetailScreen() {
         <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
         {t("ops.detail.back")}
       </Link>
-      <PageHeader title={a.name}>
+      <PageHeader badge={<LifecycleChip lifecycle={lifecycle} size="md" />} title={a.name}>
+        {/* Only the actions the server would accept for this academy (lib/lifecycle.ts). */}
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "trial" })}>
-            {t("ops.detail.action.trial")}
-          </Button>
-          <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "plan" })}>
-            {t("ops.detail.action.plan")}
-          </Button>
-          <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "credit" })}>
-            {t("ops.detail.action.credit")}
-          </Button>
+          {can.trial ? (
+            <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "trial" })}>
+              {t("ops.detail.action.trial")}
+            </Button>
+          ) : null}
+          {can.plan ? (
+            <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "plan" })}>
+              {t("ops.detail.action.plan")}
+            </Button>
+          ) : null}
+          {can.credit ? (
+            <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "credit" })}>
+              {t("ops.detail.action.credit")}
+            </Button>
+          ) : null}
           <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "accessRequest" })}>
             {t("ops.detail.action.accessRequest")}
           </Button>
-          {live ? null : (
+          {can.markLive && !live ? (
             <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "live" })}>
               {t("ops.detail.action.live")}
             </Button>
-          )}
-          {a.status === "active" ? (
+          ) : null}
+          {can.suspend ? (
             <Button size="sm" variant="danger-soft" onPress={() => setOpen({ kind: "suspend" })}>
               {t("ops.tenants.suspend")}
             </Button>
-          ) : a.status === "suspended" ? (
+          ) : can.reinstate ? (
             <Button size="sm" variant="secondary" onPress={() => setOpen({ kind: "reinstate" })}>
               {t("ops.tenants.reinstate")}
             </Button>
@@ -114,13 +125,42 @@ export function TenantDetailScreen() {
           {t(liveNoticeKey(live), { name: a.name, at: format.dateTime(live.liveAt) })}
         </p>
       ) : null}
+      {line ? (
+        // Live: a statement, not an action. There is no way back to setup from ops (the backend
+        // has none), so nothing is offered here.
+        <div className="space-y-0.5 rounded border border-separator bg-surface px-3 py-2 text-sm">
+          <p className="font-medium">
+            {line.at
+              ? t("ops.lifecycle.liveSince", { at: format.dateTime(line.at) })
+              : t("ops.lifecycle.live")}
+          </p>
+          <p className="text-muted">
+            {line.kind === "marked"
+              ? t("ops.lifecycle.markedBy", {
+                  name: line.by,
+                  at: format.dateTime(line.markedAt),
+                })
+              : t("ops.lifecycle.notMarked")}
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t("ops.detail.overview")}>
           <Facts
             items={[
               { label: t("ops.tenants.col.slug"), value: <span dir="ltr">{a.slug}</span> },
-              { label: t("ops.tenants.col.status"), value: statusLabel(t, a.status) },
+              {
+                label: t("ops.lifecycle.label"),
+                value: (
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    <LifecycleChip lifecycle={lifecycle} />
+                    {lifecycle === "live" && a.liveAt ? (
+                      <span className="text-muted">{date(a.liveAt)}</span>
+                    ) : null}
+                  </span>
+                ),
+              },
               { label: t("ops.tenants.col.country"), value: a.country ?? "—" },
               { label: t("ops.tenants.col.created"), value: date(a.createdAt) },
             ]}
@@ -131,8 +171,14 @@ export function TenantDetailScreen() {
           <Facts
             items={[
               { label: t("ops.tenants.col.plan"), value: planName(a.plan) },
-              { label: t("ops.tenants.col.planStatus"), value: planStatusLabel(t, a.planStatus) },
-              { label: t("ops.subs.col.trialEnds"), value: date(a.trialEndsAt) },
+              {
+                label: t("ops.billing.label"),
+                value: <BillingLabel billing={billingOf(a, d.subscription)} />,
+              },
+              {
+                label: t("ops.subs.col.trialEnds"),
+                value: a.planStatus === "trialing" ? date(a.trialEndsAt) : "—",
+              },
               {
                 label: t("ops.subs.col.billing"),
                 value: <code dir="ltr">{d.subscription?.billingStatus ?? "—"}</code>,
@@ -270,14 +316,6 @@ export function TenantDetailScreen() {
   );
 }
 
-export function statusLabel(t: ReturnType<typeof useI18n>["t"], status: string): string {
-  if (status === "active") return t("ops.status.active");
-  if (status === "setup") return t("ops.status.setup");
-  if (status === "suspended") return t("ops.status.suspended");
-  if (status === "closing") return t("ops.status.closing");
-  return status;
-}
-
 /** Notes and every operator action on this academy, newest first, with a note box. */
 function Trail({ detail }: { detail: OperatorTenantDetail }) {
   const { t, format } = useI18n();
@@ -295,7 +333,12 @@ function Trail({ detail }: { detail: OperatorTenantDetail }) {
           <Label>{t("ops.detail.note")}</Label>
           <TextArea maxLength={2000} rows={2} />
         </TextField>
-        <Button isPending={act.isPending} variant="secondary" onPress={add}>
+        <Button
+          isDisabled={!note.trim()}
+          isPending={act.isPending}
+          variant="secondary"
+          onPress={add}
+        >
           {t("ops.detail.addNote")}
         </Button>
       </div>

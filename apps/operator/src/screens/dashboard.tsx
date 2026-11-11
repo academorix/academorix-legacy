@@ -21,24 +21,31 @@ import { Button, Chip, Label, SearchField, Skeleton } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { PageActions } from "@/components/page-actions";
 import { SegmentChart } from "@/components/segment-chart";
 import {
   academyAttention,
-  billingByTenant,
   healthSignals,
   inviteCounts,
   leadCounts,
   overriddenFlags,
   planCounts,
   recentTrail,
-  segmentCounts,
   trialsEnding,
   type AttentionItem,
   type HealthSignal,
 } from "@/lib/dashboard";
-import { matchesAcademy, SEGMENTS, segmentOf } from "@/lib/filter";
+import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
+import {
+  BILLINGS,
+  billingOf,
+  LIFECYCLES,
+  lifecycleOf,
+  stateCounts,
+  subscriptionsByTenant,
+} from "@/lib/lifecycle";
 import { PageHeader, Section } from "@/ui";
 
 /*
@@ -106,8 +113,9 @@ export function DashboardScreen() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Segments />
-        <OpenAcademy />
       </div>
+
+      <OpenAcademy />
 
       {canTrail ? <Activity /> : null}
     </div>
@@ -210,14 +218,18 @@ function Headline({ canInvite }: { canInvite: boolean }) {
   const now = useNow(tenants.dataUpdatedAt);
   const stateOf = (q: { isPending: boolean; isError: boolean }) =>
     q.isPending ? "loading" : q.isError ? "error" : "ready";
-  const billing = useMemo(() => billingByTenant(subs.data?.subscriptions ?? []), [subs.data]);
-  const counts = segmentCounts(tenants.data ?? [], billing);
+  const byTenant = useMemo(
+    () => subscriptionsByTenant(subs.data?.subscriptions ?? []),
+    [subs.data],
+  );
+  // Lifecycle (live / setting up) and billing (trial) are separate counts, as on Academies.
+  const counts = stateCounts(tenants.data ?? [], byTenant);
   const ending = trialsEnding(tenants.data ?? [], now).length;
   const stages = leadCounts(leads.data ?? []);
   const summary = subs.data?.summary;
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
       <Tile
         label={t("ops.dash.academies")}
         state={stateOf(tenants)}
@@ -225,17 +237,23 @@ function Headline({ canInvite }: { canInvite: boolean }) {
         value={format.number(tenants.data?.length ?? 0)}
       />
       <Tile
-        hint={tenants.data ? t("ops.subs.trialsEndingSoon", { count: ending }) : undefined}
-        label={t("ops.segment.trial")}
-        state={stateOf(tenants)}
-        to="/subscriptions"
-        value={format.number(counts.trial)}
-      />
-      <Tile
-        label={t("ops.segment.setup")}
+        label={t("ops.lifecycle.live")}
         state={stateOf(tenants)}
         to="/tenants"
-        value={format.number(counts.setup)}
+        value={format.number(counts.lifecycle.live)}
+      />
+      <Tile
+        label={t("ops.lifecycle.setup")}
+        state={stateOf(tenants)}
+        to="/tenants"
+        value={format.number(counts.lifecycle.setup)}
+      />
+      <Tile
+        hint={tenants.data ? t("ops.subs.trialsEndingSoon", { count: ending }) : undefined}
+        label={t("ops.billing.trial")}
+        state={stateOf(tenants)}
+        to="/subscriptions"
+        value={format.number(counts.billing.trial)}
       />
       <Tile
         hint={t("ops.dash.leadsActivated", { count: stages.activated })}
@@ -284,6 +302,8 @@ function attentionText(t: ReturnType<typeof useI18n>["t"], a: AttentionItem): st
   switch (a.kind) {
     case "suspended":
       return t("ops.dash.attn.suspended");
+    case "closing":
+      return t("ops.dash.attn.closing");
     case "past_due":
       return t("ops.dash.attn.pastDue");
     case "read_only":
@@ -472,22 +492,26 @@ function HealthBlock() {
   );
 }
 
-/* ---------------------------------------------------------------- academies by status and plan */
+/* ---------------------------------------------------------------- academies by lifecycle / billing */
 
+/*
+ * Two breakdowns, never mixed (owner finding 2026-11-11): the lifecycle (setting up → live →
+ * suspended / closing) and the billing state with the plans. Each counts every academy once.
+ */
 function Segments() {
   const { t, format } = useI18n();
   const tenants = useOperatorTenants();
   const subs = useOperatorSubscriptions();
-  const billing = useMemo(() => billingByTenant(subs.data?.subscriptions ?? []), [subs.data]);
-  let body: ReactNode;
-  if (tenants.isPending) body = <BlockSkeleton rows={3} />;
-  else if (tenants.isError) body = <BlockError onRetry={() => void tenants.refetch()} />;
-  else if (tenants.data.length === 0) body = <BlockEmpty>{t("ops.dash.noAcademies")}</BlockEmpty>;
-  else {
-    const counts = segmentCounts(tenants.data, billing);
-    const rows = SEGMENTS.map((s) => ({ name: t(`ops.segment.${s}`), value: counts[s] }));
-    const plans = planCounts(tenants.data);
-    body = (
+  const byTenant = useMemo(
+    () => subscriptionsByTenant(subs.data?.subscriptions ?? []),
+    [subs.data],
+  );
+  const counts = tenants.data ? stateCounts(tenants.data, byTenant) : null;
+  const block = (rows: { name: string; value: number }[], extra?: ReactNode): ReactNode => {
+    if (tenants.isPending) return <BlockSkeleton rows={3} />;
+    if (tenants.isError) return <BlockError onRetry={() => void tenants.refetch()} />;
+    if (tenants.data.length === 0) return <BlockEmpty>{t("ops.dash.noAcademies")}</BlockEmpty>;
+    return (
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_12rem]">
         <SegmentChart format={format.number} rows={rows} seriesLabel={t("ops.dash.academies")} />
         <div className="space-y-3 text-sm">
@@ -499,6 +523,36 @@ function Segments() {
               </div>
             ))}
           </dl>
+          {extra}
+        </div>
+      </div>
+    );
+  };
+  const lifecycleRows = counts
+    ? [
+        ...LIFECYCLES.map((s) => ({ name: t(`ops.lifecycle.${s}`), value: counts.lifecycle[s] })),
+        // "Unknown" only when tenancy could not say for some academy.
+        ...(counts.lifecycle.unknown > 0
+          ? [{ name: t("ops.lifecycle.unknown"), value: counts.lifecycle.unknown }]
+          : []),
+      ]
+    : [];
+  const billingRows = counts
+    ? [...BILLINGS, "none" as const].map((s) => ({
+        name: t(`ops.billing.${s}`),
+        value: counts.billing[s],
+      }))
+    : [];
+  const plans = tenants.data ? planCounts(tenants.data) : [];
+  return (
+    <>
+      <Section title={t("ops.dash.byLifecycle")}>{block(lifecycleRows)}</Section>
+      <Section title={t("ops.dash.byBilling")}>
+        {subs.isError && tenants.data ? (
+          <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
+        ) : null}
+        {block(
+          billingRows,
           <dl className="grid gap-y-1 border-t border-separator pt-2">
             {plans.map((p) => (
               <div key={p.plan ?? "none"} className="flex justify-between gap-3">
@@ -510,18 +564,10 @@ function Segments() {
                 <dd className="font-medium tabular-nums">{format.number(p.count)}</dd>
               </div>
             ))}
-          </dl>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <Section title={t("ops.dash.byStatus")}>
-      {subs.isError && tenants.data ? (
-        <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
-      ) : null}
-      {body}
-    </Section>
+          </dl>,
+        )}
+      </Section>
+    </>
   );
 }
 
@@ -532,7 +578,10 @@ function OpenAcademy() {
   const tenants = useOperatorTenants();
   const subs = useOperatorSubscriptions();
   const [search, setSearch] = useState("");
-  const billing = useMemo(() => billingByTenant(subs.data?.subscriptions ?? []), [subs.data]);
+  const byTenant = useMemo(
+    () => subscriptionsByTenant(subs.data?.subscriptions ?? []),
+    [subs.data],
+  );
   const matches = useMemo(
     () =>
       (tenants.data ?? []).filter((a) => search.trim() && matchesAcademy(search, a)).slice(0, 6),
@@ -570,8 +619,9 @@ function OpenAcademy() {
                     {a.slug}
                   </span>
                 </span>
-                <span className="shrink-0 text-xs text-muted">
-                  {t(`ops.segment.${segmentOf(a, billing.get(a.id) ?? null)}`)}
+                <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
+                  <LifecycleChip lifecycle={lifecycleOf(a)} />
+                  <BillingLabel billing={billingOf(a, byTenant.get(a.id) ?? null)} />
                 </span>
               </Link>
             </li>

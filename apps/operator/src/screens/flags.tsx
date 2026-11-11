@@ -15,6 +15,7 @@ import {
 import { useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
+import { hasOverride } from "@/lib/platform";
 import { ActionError, Choice, LoadError, Loading, PageHeader, Section } from "@/ui";
 
 /*
@@ -202,7 +203,10 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
                       { id: "off" as const, label: t("ops.flags.off") },
                     ]
                   : [{ id: "value" as const, label: t("ops.flags.value") }]),
-                { id: "default" as const, label: t("ops.flags.useDefault") },
+                // Back to the default only undoes an override; with none it would change nothing.
+                ...(hasOverride(flag)
+                  ? [{ id: "default" as const, label: t("ops.flags.useDefault") }]
+                  : []),
               ]}
               value={pick}
               onChange={setPick}

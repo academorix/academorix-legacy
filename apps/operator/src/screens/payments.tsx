@@ -3,6 +3,7 @@ import { useOperatorPayments } from "@academorix/api/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { Chip } from "@heroui/react";
+import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 import { Empty, LoadError, Loading, PageHeader } from "@/ui";
@@ -48,7 +49,16 @@ export function PaymentsScreen() {
 
   const yesNo = (v: boolean) => (v ? t("ops.pay.yes") : t("ops.pay.no"));
   const columns: DataGridColumn<OperatorPayments>[] = [
-    { id: "name", header: t("ops.pay.col.academy"), isRowHeader: true, cell: (p) => p.name },
+    {
+      id: "name",
+      header: t("ops.pay.col.academy"),
+      isRowHeader: true,
+      cell: (p) => (
+        <Link className="font-medium text-link hover:underline" to={`/tenants/${p.tenantId}`}>
+          {p.name}
+        </Link>
+      ),
+    },
     {
       id: "state",
       header: t("ops.pay.col.connect"),

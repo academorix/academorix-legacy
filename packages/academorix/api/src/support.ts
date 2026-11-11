@@ -124,6 +124,8 @@ export interface OperatorTenant {
   createdAt: Iso;
   /** Whether the academy is live (out of setup mode); null when it could not be read. */
   live: boolean | null;
+  /** When the academy went live; null in setup, or when it could not be read. */
+  liveAt: Iso | null;
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
   /** The plan's limits; null = unlimited (or no plan record). */
   limits: { branches: number | null; athletes: number | null; staffLogins: number | null };
@@ -158,6 +160,8 @@ export interface OperatorTenantDetail {
   flags: readonly { key: string; value: OperatorFlagValue; updatedAt: Iso }[];
   grants: readonly OperatorGrant[];
   log: readonly OperatorLogEntry[];
+  /** The operator who marked the academy live from ops; null when it went live another way. */
+  liveMarkedBy: { operatorName: string; at: Iso } | null;
 }
 
 export type OperatorLeadStage = "setup" | "exploring" | "activated" | "lapsed";

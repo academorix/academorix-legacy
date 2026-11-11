@@ -142,6 +142,10 @@ describe("ops console (operator-console.ts)", () => {
     const setupMode = async () =>
       (await tenancy.tenantSummaries({ ids: [t.tenantId] })).tenants[0]?.setupMode;
     expect(await setupMode()).toBe(true);
+    // The ops console reads the lifecycle from the academy itself: setting up, nobody marked it.
+    const before = await support.operatorTenant({ id: t.tenantId }, { authData: W.operator });
+    expect(before.tenant).toMatchObject({ live: false, liveAt: null });
+    expect(before.liveMarkedBy).toBeNull();
     // Not an operator (an academy's own owner): not_found, nothing changes.
     await expect(
       support.markAcademyLive(
@@ -170,6 +174,15 @@ describe("ops console (operator-console.ts)", () => {
     expect(await setupMode()).toBe(false);
     const d = await support.operatorTenant({ id: t.tenantId }, as);
     expect(d.log.filter((e) => e.action === "academy.went_live")).toHaveLength(1);
+    // The page and the list now say live, since when and who marked it (owner finding 2026-11-11:
+    // the list kept "Trial" and the page kept offering Mark live).
+    expect(d.tenant).toMatchObject({ live: true, liveAt: r.liveAt });
+    expect(d.liveMarkedBy).toMatchObject({ operatorName: "Sam Support" });
+    const { tenants } = await support.operatorTenants(as);
+    expect(tenants.find((x) => x.id === t.tenantId)).toMatchObject({
+      live: true,
+      liveAt: r.liveAt,
+    });
     // Again (a new key): unchanged, the first moment stands, no second trail entry.
     const again = await support.markAcademyLive(
       { id: t.tenantId, idempotencyKey: idem(), reason: "Pilot go-live approved" },

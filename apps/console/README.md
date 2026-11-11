@@ -121,6 +121,29 @@ amx-console://athletes/456
 - Prevents multiple windows
 - Focuses existing on second launch
 
+### Front-desk check-in station
+
+`/front-desk/kiosk` (reception's "Check-in station" button, or the Front desk card on `/apps`): its own
+fullscreen window in the desktop app, a full page with a Fullscreen button in a browser. Backlog 3D.7,
+ADR 0036. Owner, admin and front desk only, and only while the front-desk module is on.
+
+- **Locked by a PIN.** The first time on a device the member chooses 4–8 digits (never a repeat or a
+  run); after that the station opens locked and locks again after 1–15 idle minutes (default 2) or on
+  "Lock now". Five wrong tries lock it for 5 minutes, the tenth signs the member out; "Forgot the PIN"
+  signs out, which clears it. The PIN is a salted PBKDF2 hash in this webview's storage, per member and
+  academy, never sent anywhere; not even its length is kept. It keeps a passer-by out; it is not
+  protection against someone who can read the disk.
+- **HID scanner.** A USB / Bluetooth scanner in keyboard mode (end each code with Enter or Tab, no
+  prefix): a fast burst of keys is a scan. An athlete's id, display id (`ATH-000123`) or record QR checks
+  them in to the session that is arriving or live; a pickup code (six digits or the family app's QR) opens
+  the desk's pickup check with the code filled in: a scan never releases a child. Anything else says
+  so and changes nothing. A name search covers the athlete without a card.
+- **Nothing family-facing leaks.** The screen shows counts and the last outcome (cleared after 10 s),
+  never a roster; session replay and the consent card are off on this route; the page behind the lock
+  screen is not rendered.
+- **Schedule beside it.** "Schedule window" opens the schedule in its own window (desktop) or a named
+  tab (browser); reception has the same two buttons.
+
 ## Internationalization
 
 ### Supported Languages

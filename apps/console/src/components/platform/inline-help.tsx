@@ -161,9 +161,7 @@ export function LockedReason({
         <Popover.Dialog aria-label={title} className="flex outline-none">
           <span aria-hidden className="w-1 shrink-0 self-stretch bg-accent" />
           <div className="min-w-0 flex-1 space-y-2 p-3">
-            <Popover.Heading className="type-title text-base leading-tight">
-              {title}
-            </Popover.Heading>
+            <Popover.Heading className="type-title leading-tight">{title}</Popover.Heading>
             <p className="type-small">{reason}</p>
           </div>
         </Popover.Dialog>

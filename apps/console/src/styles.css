@@ -860,6 +860,21 @@ body {
     cursor: not-allowed;
   }
 }
+/* The assistant's answer arrives whole (it is checked first, AI phase 0): reveal it softly
+   after the "Thinking…" state instead of popping in. Reduced motion lands it at once. */
+@keyframes answer-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.motion-answer {
+  animation: answer-reveal 220ms ease-out both;
+}
 @keyframes overlay-enter {
   from {
     opacity: 0;

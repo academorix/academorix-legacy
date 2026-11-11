@@ -1,11 +1,11 @@
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 
 import { caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { requireOperatorFlag } from "./policy";
 import { rosterOf } from "./operator";
 
@@ -35,7 +35,8 @@ async function gate(): Promise<string> {
   const a = caller();
   requireOperatorFlag(a);
   const roster = await rosterOf(a.userID);
-  if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+  if (!roster?.capabilities.includes("support"))
+    throw coded.notFound("support_not_found", "not found");
   return a.userID;
 }
 
@@ -113,7 +114,8 @@ export const issueAcademyInvite = api(
       const operatorId = await gate();
       // The founder gets their account from this address (invite-only sign-up), so it is required.
       if (!req.email || !req.email.trim())
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "support_enter_founder_email_address_their_account",
           "Enter the founder's email address: their account is created from it and they sign in with a link to it",
         );
       const r = await tenancy.opsIssueAcademyInvite({

@@ -1,12 +1,12 @@
 import type { ConfigPlatform } from "@academorix/api";
 import { withGlobal } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { config, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterChangeRow, OperatorRosterRow, OperatorTenantLogRow } from "./entities";
@@ -31,7 +31,7 @@ async function withCapability(cap: OperatorCapability): Promise<AuthData> {
   const a = caller();
   requireOperatorFlag(a);
   const roster = await rosterOf(a.userID);
-  if (!roster?.capabilities.includes(cap)) throw APIError.notFound("not found");
+  if (!roster?.capabilities.includes(cap)) throw coded.notFound("support_not_found", "not found");
   return a;
 }
 
@@ -85,7 +85,8 @@ export const setOperatorRelease = api(
       const reason = validReason(req.reason);
       // Forcing an update above the "update available" line would skip the soft notice.
       if (versionBelow(req.minimumVersion.trim(), req.forceUpdateBelow.trim()))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "support_force_update_version_must",
           "force-update version must not be above the minimum version",
         );
       return idempotent(
@@ -200,11 +201,12 @@ export const resetOperatorFactor = api(
       const a = await withCapability("roster");
       const reason = validReason(req.reason);
       if (req.userId === a.userID)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "support_you_cannot_reset_your_own_second",
           "You can't reset your own second factor. Ask another operator with roster access.",
         );
       const target = await rosterOf(req.userId);
-      if (!target) throw APIError.notFound("operator not found");
+      if (!target) throw coded.notFound("support_operator_not_found", "operator not found");
       return idempotent(
         idempotencyStore,
         {

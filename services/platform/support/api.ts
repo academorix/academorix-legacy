@@ -1,10 +1,10 @@
 import { newPublicId, withGlobal, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { identity } from "~encore/clients";
 
 import { caller, can } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -77,12 +77,19 @@ export const createGrant = api(
       const a = caller();
       refuseInsideSession(a);
       if (req.scope !== "account" && req.scope !== "academy")
-        throw APIError.invalidArgument("scope must be account or academy");
-      if (!isGrantHours(req.hours)) throw APIError.invalidArgument(GRANT_HOURS_RULE);
+        throw coded.invalidArgument(
+          "support_scope_must_be_account_or_academy",
+          "scope must be account or academy",
+        );
+      if (!isGrantHours(req.hours))
+        throw coded.invalidArgument("support_grant_hours_rule", GRANT_HOURS_RULE);
       const reason = validReason(req.reason);
       const special = req.special === true;
       if (req.scope === "academy" && !isAcademyOwner(a))
-        throw APIError.permissionDenied("only an academy owner can grant access to the academy");
+        throw coded.permissionDenied(
+          "support_only_academy_owner_can_grant_access",
+          "only an academy owner can grant access to the academy",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `createGrant:${a.userID}`, key: req.idempotencyKey },
@@ -94,13 +101,20 @@ export const createGrant = api(
           let g: AnyGrant;
           if (req.scope === "academy") {
             const tenantId = a.tenantID!;
-            if (!rootPath) throw APIError.failedPrecondition("the academy has no root scope");
+            if (!rootPath)
+              throw coded.failedPrecondition(
+                "support_academy_has_no_root_scope",
+                "the academy has no root scope",
+              );
             let impersonatedUserId = a.userID;
             let impersonatedName = a.displayName;
             if (req.impersonatedUserId && req.impersonatedUserId !== a.userID) {
               const m = await identity.memberCheck({ userId: req.impersonatedUserId, tenantId });
               if (!m.member)
-                throw APIError.invalidArgument("that person is not a member of this academy");
+                throw coded.invalidArgument(
+                  "support_that_person_is_not_member",
+                  "that person is not a member of this academy",
+                );
               impersonatedUserId = req.impersonatedUserId;
               impersonatedName = m.name ?? "";
             }
@@ -216,14 +230,15 @@ async function visibleGrant(
 ): Promise<AnyGrant> {
   const acc = await accountGrant(id);
   if (acc) {
-    if (acc.grantorUserId !== a.userID) throw APIError.notFound("support grant not found");
+    if (acc.grantorUserId !== a.userID)
+      throw coded.notFound("support_grant_not_found", "support grant not found");
     return acc;
   }
-  if (!a.tenantID) throw APIError.notFound("support grant not found");
+  if (!a.tenantID) throw coded.notFound("support_grant_not_found", "support grant not found");
   const g = await academyGrant(a.tenantID, id);
-  if (!g) throw APIError.notFound("support grant not found");
+  if (!g) throw coded.notFound("support_grant_not_found", "support grant not found");
   if (g.grantorUserId !== a.userID && !opts.academyWide)
-    throw APIError.notFound("support grant not found");
+    throw coded.notFound("support_grant_not_found", "support grant not found");
   return g;
 }
 
@@ -241,7 +256,10 @@ export const revokeGrant = api(
       const g = await visibleGrant(a, req.id, { academyWide: seesAcademyGrants(a) });
       const owner = isAcademyOwner(a);
       if (g.grantorUserId !== a.userID && !(g.scope === "academy" && owner))
-        throw APIError.permissionDenied("only the grantor or an academy owner can revoke");
+        throw coded.permissionDenied(
+          "support_only_grantor_or_academy_owner_can",
+          "only the grantor or an academy owner can revoke",
+        );
       // PUT: a second call is a no-op 200 (already revoked / expired).
       if (effectiveStatus(g.status, g.expiresAt) === "expired" && g.status === "active")
         await endGrant(g, "expired", null);

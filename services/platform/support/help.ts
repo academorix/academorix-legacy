@@ -1,10 +1,10 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";
 
 import { caller, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
@@ -87,14 +87,23 @@ export const createTicket = api(
       const a = tenantCaller();
       refuseInsideSession(a);
       if (!(SURFACES as readonly string[]).includes(req.surface))
-        throw APIError.invalidArgument("surface must be console or mobile");
+        throw coded.invalidArgument(
+          "support_surface_must_be_console_or_mobile",
+          "surface must be console or mobile",
+        );
       if (!(TICKET_CATEGORIES as readonly string[]).includes(req.category))
-        throw APIError.invalidArgument("unknown category");
+        throw coded.invalidArgument("support_unknown_category", "unknown category");
       const message = (req.message ?? "").trim();
       if (message.length < MESSAGE_MIN || message.length > MESSAGE_MAX)
-        throw APIError.invalidArgument(`message must be ${MESSAGE_MIN}–${MESSAGE_MAX} characters`);
+        throw coded.invalidArgument(
+          "support_message_must_be_characters",
+          `message must be ${MESSAGE_MIN}–${MESSAGE_MAX} characters`,
+        );
       if (req.screenshotRef && !/^fil_[0-9a-z]{26}$/.test(req.screenshotRef))
-        throw APIError.invalidArgument("screenshot must be an uploaded file");
+        throw coded.invalidArgument(
+          "support_screenshot_must_be_uploaded_file",
+          "screenshot must be an uploaded file",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `createTicket:${a.userID}`, key: req.idempotencyKey },

@@ -109,7 +109,7 @@ export interface SportConfig {
   performance: PerformanceConfig;
   /** Competition: formats, result shape, points rule, tie-breakers (see competition/config.ts). */
   competition: CompetitionConfig;
-  /** The brand illustration for the sport (see sport-illustrations.ts). */
+  /** The brand illustrations for the sport and where it is played (see sport-illustrations.ts). */
   illustration: SportIllustration;
 }
 

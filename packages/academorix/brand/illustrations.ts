@@ -78,6 +78,14 @@ const cut = (width: number, line: string): Shape =>
     ? { tag: "path", tone: "cutout", cut: width, attrs: { d: line } }
     : { tag: "polyline", tone: "cutout", cut: width, attrs: { points: line } };
 
+/** A cut-out ring: a circle drawn as a cut of this width. */
+const ring = (width: number, cx: number, cy: number, r: number): Shape => ({
+  tag: "circle",
+  tone: "cutout",
+  cut: width,
+  attrs: { cx, cy, r },
+});
+
 /** The bars every illustration shares: backdrop first, then the three speed bars. */
 export const ILLUSTRATION_MOTIF: readonly IllustrationShape[] = [
   rect(32, 20, 16, 40, "backdrop"),
@@ -105,6 +113,12 @@ const SWATCH = "M96 58H136A6 6 0 0 1 142 64V172A26 26 0 0 1 90 172V64A6 6 0 0 1 
 const POLE = rect(88, 46, 12, 158, "shade-1");
 /** A racket or bat is drawn upright, then turned so its head leads. */
 const SWING = "rotate(28 142 125)";
+/** One lane of a track bend: a band between two radii about (124, 125), open to the left. */
+const lane = (outer: number, inner: number, tone: Tone): Shape =>
+  path(
+    `M78 ${125 - outer}H124A${outer} ${outer} 0 0 1 124 ${125 + outer}H78V${125 + inner}H124A${inner} ${inner} 0 0 0 124 ${125 - inner}H78Z`,
+    tone,
+  );
 
 export const ILLUSTRATION_ART = {
   // ── Console and site ────────────────────────────────────────────────────────────────────
@@ -480,6 +494,55 @@ export const ILLUSTRATION_ART = {
       disc(110, 160, 15, "cutout"),
       disc(174, 160, 30),
       disc(174, 160, 15, "cutout"),
+    ],
+  },
+  // ── Surfaces (where a sport is played; `sport(key).illustration.surface`) ───────────────
+  "surface-pitch": {
+    label: "A pitch seen from above",
+    shapes: [
+      rect(78, 44, 128, 162, "shade-2", 8),
+      rect(92, 58, 100, 134),
+      cut(10, "M92 125H192"),
+      ring(10, 142, 125, 22),
+      cut(10, "120,58 120,80 164,80 164,58"),
+      cut(10, "120,192 120,170 164,170 164,192"),
+    ],
+  },
+  "surface-court": {
+    label: "A court seen from above",
+    shapes: [
+      rect(78, 44, 128, 162, "shade-2", 8),
+      rect(94, 60, 96, 130),
+      cut(12, "M94 125H190"),
+      cut(10, "M94 90H190"),
+      cut(10, "M94 160H190"),
+      cut(10, "M142 90V160"),
+    ],
+  },
+  "surface-pool": {
+    label: "A pool with its lane ropes and starting blocks",
+    shapes: [
+      rect(78, 44, 128, 162, "shade-2", 8),
+      rect(92, 72, 100, 120),
+      cut(10, "M125.3 72V192"),
+      cut(10, "M158.7 72V192"),
+      rect(98, 52, 22, 14),
+      rect(131, 52, 22, 14),
+      rect(164, 52, 22, 14),
+    ],
+  },
+  "surface-track": {
+    label: "The bend of a running track",
+    shapes: [lane(80, 62, "primary"), lane(57, 39, "shade-1"), lane(34, 16, "shade-2")],
+  },
+  "surface-apparatus": {
+    label: "A balance beam",
+    shapes: [
+      rect(103, 104, 12, 56, "shade-1"),
+      rect(169, 104, 12, 56, "shade-1"),
+      rect(86, 158, 46, 12, "shade-1", 4),
+      rect(152, 158, 46, 12, "shade-1", 4),
+      rect(78, 84, 128, 22, "primary", 4),
     ],
   },
 } as const satisfies Record<string, IllustrationArt>;

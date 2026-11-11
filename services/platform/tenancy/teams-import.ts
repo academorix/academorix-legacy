@@ -1,4 +1,9 @@
-import { sport, validateTeamImport, type SportKey } from "@academorix/domain";
+import {
+  defaultImportSeasonId,
+  sport,
+  validateTeamImport,
+  type SportKey,
+} from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
@@ -82,7 +87,9 @@ export const importTeams = api(
         const created: string[] = [];
         for (const r of report.rows) {
           if (!r.row) continue;
-          const input = { ...r.row, seasonId: null, coaches: [] };
+          // People only enrols into a team that is in a season, so a team imported without one
+          // could not take athletes: place it in the academy's current season when that is clear.
+          const input = { ...r.row, seasonId: defaultImportSeasonId(x.seasons), coaches: [] };
           checkTeamInput(input);
           const team = await saveTeamAs(a, input, `${req.idempotencyKey}:${r.line}`);
           created.push(team.id);

@@ -547,7 +547,7 @@ export function validateAthleteImport(text: string, ctx: ImportContext): ImportR
           message:
             byName.length > 1
               ? `"${teamRaw}" matches ${byName.length} teams — use the team id`
-              : `No team called "${teamRaw}"`,
+              : `No team called "${teamRaw}" in a season. If the team exists, give it a season first (Teams, then edit the team)`,
         });
       else if (t.status !== "active")
         errors.push({ field: "team", message: `${t.name} is archived` });

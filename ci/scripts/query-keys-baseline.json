@@ -1,6 +1,5 @@
 {
   "apps/console/src/components/auth/policy-checklist.tsx": 1,
-  "apps/console/src/components/dashboard/assistant/assistant-panel.tsx": 1,
   "apps/console/src/components/dashboard/bulk/bulk-message-sheet.tsx": 1,
   "apps/console/src/components/dashboard/commerce/cases-view.tsx": 2,
   "apps/console/src/components/dashboard/commerce/discounts-view.tsx": 1,

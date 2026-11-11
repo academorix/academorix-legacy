@@ -25,6 +25,8 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 export const assistantKeys = {
   aiSettings: ["assistant", "ai-settings"] as const,
   availability: ["assistant", "availability"] as const,
+  /** Every saved-conversation read (list and detail), for a refresh after a chat turn. */
+  threads: ["assistantThreads"] as const,
 };
 
 /**

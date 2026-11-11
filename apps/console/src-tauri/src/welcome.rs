@@ -58,6 +58,43 @@ pub fn begin(app: &AppHandle) -> bool {
   pending
 }
 
+/// Staging / debug builds only: `ACADEMORIX_OPENING_AV_OFFSET_MS=<milliseconds>` at launch changes
+/// the opening's fixed picture delay without a rebuild (`lib/opening-audio.ts`). The script to
+/// hand it to the page, or none.
+pub fn opening_offset_script(app: &AppHandle) -> Option<String> {
+  if !testing_build(app) {
+    return None;
+  }
+  let raw = std::env::var("ACADEMORIX_OPENING_AV_OFFSET_MS").ok()?;
+  offset_script(&raw)
+}
+
+/// Only a plain number of milliseconds within a second either way becomes script.
+fn offset_script(raw: &str) -> Option<String> {
+  let ms: f64 = raw.trim().parse().ok()?;
+  (ms.is_finite() && ms.abs() <= 1000.0)
+    .then(|| format!("window.__ACADEMORIX_OPENING_AV_OFFSET_MS__ = {ms};"))
+}
+
+/// What the opening's audio reported and the picture delay it used, once per opening, in the
+/// app's log (no personal data: five numbers), so the fixed correction can be tuned.
+#[tauri::command]
+pub fn desktop_log_opening(
+  window: Window,
+  output_latency_ms: Option<f64>,
+  base_latency_ms: Option<f64>,
+  offset_ms: f64,
+  picture_delay_ms: f64,
+  sample_rate: f64,
+) {
+  if window.label() != MAIN_WINDOW {
+    return;
+  }
+  log::info!(
+    "opening audio: outputLatency={output_latency_ms:?} ms, baseLatency={base_latency_ms:?} ms, fixed offset={offset_ms} ms, picture delayed {picture_delay_ms} ms, sample rate {sample_rate} Hz"
+  );
+}
+
 /// A build that is not production (staging's identifier, or a debug build): the only builds
 /// where the welcome can be shown again on request, so the owner can review it.
 pub fn testing_build(app: &AppHandle) -> bool {
@@ -166,6 +203,21 @@ mod tests {
     assert_eq!(default_size(Some((1024.0, 640.0)), min), (976.0, 592.0));
     // No screen known: the old default, never larger than the cap.
     assert_eq!(default_size(None, min), (1280.0, 800.0));
+  }
+
+  #[test]
+  fn the_opening_offset_override_is_a_plain_number_or_nothing() {
+    assert_eq!(
+      offset_script("120").as_deref(),
+      Some("window.__ACADEMORIX_OPENING_AV_OFFSET_MS__ = 120;")
+    );
+    assert_eq!(
+      offset_script(" -40.5 ").as_deref(),
+      Some("window.__ACADEMORIX_OPENING_AV_OFFSET_MS__ = -40.5;")
+    );
+    for bad in ["", "abc", "1;alert(1)", "NaN", "inf", "5000"] {
+      assert_eq!(offset_script(bad), None, "{bad}");
+    }
   }
 
   #[test]

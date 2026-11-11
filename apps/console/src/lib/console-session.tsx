@@ -37,6 +37,16 @@ import { APP_ENV } from "./config";
 import { unsubscribeWebPush } from "./web-push";
 import { clearConsoleTours } from "@/walkthroughs/tours-store";
 
+/** Pages of the sign-in host: they decide where a signed-in person goes next. */
+const SIGN_IN_PAGES = new Set([
+  "/sign-in",
+  "/reset-password",
+  "/forgot-password",
+  "/session-expired",
+  "/signed-out",
+  "/custom-host",
+]);
+
 /**
  * Console (web dashboard) session, through `@academorix/identity` (Better Auth's HttpOnly
  * cookie session on the API origin). Only accounts whose `Me.consoleRole` is set may stay signed in here (`refuseOnConsole`);
@@ -186,10 +196,15 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   // instead of showing a console in which every page says the role can't see it.
   const navigate = useNavigate();
   const noAcademy = isApiError(meQuery.error, "permission_denied");
+  // Not on the sign-in host's own pages (they route the person themselves: sign-in honours
+  // `next`, a reset link must stay on its page), and not for a staff invitee, whose academy
+  // arrives when they accept the invite.
+  const ownRouting = SIGN_IN_PAGES.has(path);
   useEffect(() => {
-    if (!signedIn || onSignup || !noAcademy || readSupportToken()) return;
+    if (!signedIn || onSignup || ownRouting || !noAcademy) return;
+    if (readSupportToken() || pendingInvite()) return;
     void navigate("/sign-up?step=academy", { replace: true });
-  }, [signedIn, onSignup, noAcademy, navigate]);
+  }, [signedIn, onSignup, ownRouting, noAcademy, navigate]);
 
   /** A sign-in step finished: either the session exists now, or a second factor is due. */
   const finish = useCallback(

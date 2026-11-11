@@ -56,7 +56,7 @@ export interface ModuleFlag {
 
 export const MODULE_FLAGS = {
   // --- academy ----------------------------------------------------------------------
-  structure: { label: "Organizations & branches", pilot: true },
+  structure: { label: "Organisations & branches", pilot: true },
   regions: { label: "Regions", pilot: true },
   seasons: { label: "Seasons", pilot: true },
   sports: { label: "Sports & terminology", pilot: true },
@@ -82,7 +82,7 @@ export const MODULE_FLAGS = {
   teams: { label: "Teams", pilot: true },
   rosters: { label: "Rosters", pilot: true },
   trials: { label: "Trials", pilot: true },
-  enrollment: { label: "Enrollment & CRM", pilot: true },
+  enrollment: { label: "Enrolment & CRM", pilot: true },
   // --- schedule & attendance --------------------------------------------------------
   schedule: { label: "Schedule & matches", pilot: true },
   privateSessions: { label: "Private sessions", pilot: true },

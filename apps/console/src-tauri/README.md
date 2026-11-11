@@ -30,9 +30,9 @@ VITE_API_URL=https://api.academorix.com pnpm --filter @academorix/console tauri:
 ```
 
 `tauri build` runs `beforeBuildCommand` (`pnpm build:desktop` = the console's `vite build` with the
-channel's `VITE_APP_ENV`, plus the no-fixtures check) and bundles `../dist`. The web console's
-first-load size budget is not checked here: the app loads from disk, and the web build (`pnpm build`)
-enforces it. `scripts/tauri-config.mjs` adds a CSP that allows only
+channel's `VITE_APP_ENV`, with the same checks as the web build) and bundles `../dist`. The desktop
+app's own words are in `../src/desktop-strings/*.json` (`lib/desktop-i18n.ts`), loaded only inside
+the app, so they stay out of the web console's first load. `scripts/tauri-config.mjs` adds a CSP that allows only
 `VITE_API_URL` (required, https). The staging script also applies `tauri.staging.conf.json` (own app
 id, installs next to production). Local builds are unsigned and have no updater: no signing key or
 `ACADEMORIX_UPDATER_PUBKEY` is needed. Installers land in `target/release/bundle/<format>/`.

@@ -38,6 +38,7 @@ import {
   type ShellPrefs,
 } from "@/lib/desktop";
 import { finishWelcome } from "@/lib/desktop-welcome";
+import { useDesktopT } from "@/lib/desktop-i18n";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -299,7 +300,8 @@ function ReturnHint() {
 
 /** The welcome itself; loaded only when it is due (`desktop-welcome-gate.tsx`). */
 export default function DesktopWelcome() {
-  const { t, locale } = useI18n();
+  const { locale } = useI18n();
+  const dt = useDesktopT();
   const consent = useConsent();
   const reduced = useReducedMotion() ?? false;
   const platform = desktopPlatform();
@@ -380,60 +382,60 @@ export default function DesktopWelcome() {
 
   if (opening)
     return (
-      <Opening hint={t("console.desktop.welcome.introSkip")} onDone={() => setOpening(false)} />
+      <Opening hint={dt("console.desktop.welcome.introSkip")} onDone={() => setOpening(false)} />
     );
 
   const auto = AUTO.includes(page) && !reduced;
   const copy: Record<Page, { chip: string; title: string; body: string }> = {
     hello: {
-      chip: t("console.desktop.welcome.hello.chip", {
+      chip: dt("console.desktop.welcome.hello.chip", {
         platform: platform === "mac" ? "Mac" : platform === "windows" ? "Windows" : "Linux",
       }),
-      title: t("console.desktop.welcome.hello.title"),
-      body: t("console.desktop.welcome.hello.body"),
+      title: dt("console.desktop.welcome.hello.title"),
+      body: dt("console.desktop.welcome.hello.body"),
     },
     adds: {
-      chip: t("console.desktop.welcome.adds.chip"),
-      title: t("console.desktop.welcome.adds.title"),
-      body: t("console.desktop.welcome.adds.body"),
+      chip: dt("console.desktop.welcome.adds.chip"),
+      title: dt("console.desktop.welcome.adds.title"),
+      body: dt("console.desktop.welcome.adds.body"),
     },
     notifications: {
-      chip: t("console.desktop.welcome.notifications.chip"),
-      title: t("console.desktop.welcome.notifications.title"),
-      body: t("console.desktop.welcome.notifications.body"),
+      chip: dt("console.desktop.welcome.notifications.chip"),
+      title: dt("console.desktop.welcome.notifications.title"),
+      body: dt("console.desktop.welcome.notifications.body"),
     },
     privacy: {
-      chip: t("console.desktop.welcome.privacy.chip"),
-      title: t("console.desktop.welcome.privacy.title"),
-      body: t("console.desktop.welcome.privacy.body"),
+      chip: dt("console.desktop.welcome.privacy.chip"),
+      title: dt("console.desktop.welcome.privacy.title"),
+      body: dt("console.desktop.welcome.privacy.body"),
     },
     login: {
-      chip: t("console.desktop.welcome.login.chip"),
-      title: t("console.desktop.welcome.login.title"),
-      body: t("console.desktop.welcome.login.body"),
+      chip: dt("console.desktop.welcome.login.chip"),
+      title: dt("console.desktop.welcome.login.title"),
+      body: dt("console.desktop.welcome.login.body"),
     },
   };
 
-  const now = t("console.desktop.welcome.notifications.now");
+  const now = dt("console.desktop.welcome.notifications.now");
   const alerts = (
     [
       "console.desktop.welcome.notifications.alert.registration",
       "console.desktop.welcome.notifications.alert.payment",
       "console.desktop.welcome.notifications.alert.pickups",
     ] as const
-  ).map((key) => <AlertSample key={key} title={t(key)} when={now} />);
+  ).map((key) => <AlertSample key={key} title={dt(key)} when={now} />);
 
   const choices: { id: "necessary" | "improve"; title: string; body: string; art: SpotName }[] = [
     {
       id: "necessary",
-      title: t("console.desktop.welcome.privacy.necessary"),
-      body: t("console.desktop.welcome.privacy.necessaryBody"),
+      title: dt("console.desktop.welcome.privacy.necessary"),
+      body: dt("console.desktop.welcome.privacy.necessaryBody"),
       art: "security",
     },
     {
       id: "improve",
-      title: t("console.desktop.welcome.privacy.improve"),
-      body: t("console.desktop.welcome.privacy.improveBody"),
+      title: dt("console.desktop.welcome.privacy.improve"),
+      body: dt("console.desktop.welcome.privacy.improveBody"),
       art: "preferences",
     },
   ];
@@ -455,14 +457,14 @@ export default function DesktopWelcome() {
         <BentoCard
           className="row-span-2"
           icon={Calendar}
-          label={t("console.desktop.welcome.hello.card.sessions")}
+          label={dt("console.desktop.welcome.hello.card.sessions")}
         >
           <SessionsSample />
           <Sample className="items-end justify-center">
             <SpotIllustration className="max-w-[220px]" name="primer-calendar" />
           </Sample>
         </BentoCard>
-        <BentoCard icon={ListCheck} label={t("console.desktop.welcome.hello.card.register")}>
+        <BentoCard icon={ListCheck} label={dt("console.desktop.welcome.hello.card.register")}>
           <Sample className="flex-col justify-center gap-2">
             {(["hello.present", "hello.present", "hello.late"] as const).map((key, i) => (
               <span key={i} className="flex items-center gap-2">
@@ -475,13 +477,13 @@ export default function DesktopWelcome() {
                 />
                 <Bar className="flex-1" />
                 <Chip color={key === "hello.late" ? "warning" : "success"} size="sm" variant="soft">
-                  <Chip.Label>{t(`console.desktop.welcome.${key}`)}</Chip.Label>
+                  <Chip.Label>{dt(`console.desktop.welcome.${key}`)}</Chip.Label>
                 </Chip>
               </span>
             ))}
           </Sample>
         </BentoCard>
-        <BentoCard icon={CreditCard} label={t("console.desktop.welcome.hello.card.collected")}>
+        <BentoCard icon={CreditCard} label={dt("console.desktop.welcome.hello.card.collected")}>
           <Sample className="flex-col justify-end gap-2">
             <span className="bidi-ltr type-h2 text-start tabular-nums">
               {formatMoney(SAMPLE_COLLECTED, locale)}
@@ -504,13 +506,13 @@ export default function DesktopWelcome() {
     ),
     adds: (
       <div className="grid h-full grid-cols-2 grid-rows-2 gap-3">
-        <BentoCard icon={Bell} label={t("console.desktop.welcome.adds.card.alerts")}>
+        <BentoCard icon={Bell} label={dt("console.desktop.welcome.adds.card.alerts")}>
           <Sample className="items-center">{alerts[0]}</Sample>
         </BentoCard>
-        <BentoCard icon={Calendar} label={t("console.desktop.welcome.adds.card.window")}>
+        <BentoCard icon={Calendar} label={dt("console.desktop.welcome.adds.card.window")}>
           <WindowSample />
         </BentoCard>
-        <BentoCard icon={Printer} label={t("console.desktop.welcome.adds.card.files")}>
+        <BentoCard icon={Printer} label={dt("console.desktop.welcome.adds.card.files")}>
           <Sample className="items-center">
             <div className="flex w-full flex-col gap-3 rounded-xl bg-surface-secondary p-3">
               <span className="bidi-ltr flex items-center gap-2 rounded-md border border-separator bg-surface px-2.5 py-1.5 type-caption font-medium">
@@ -519,22 +521,22 @@ export default function DesktopWelcome() {
               </span>
               <span className="flex items-center justify-end gap-2">
                 <Chip size="sm" variant="tertiary">
-                  <Chip.Label>{t("console.desktop.welcome.adds.print")}</Chip.Label>
+                  <Chip.Label>{dt("console.desktop.welcome.adds.print")}</Chip.Label>
                 </Chip>
                 <Chip color="accent" size="sm" variant="primary">
-                  <Chip.Label>{t("console.desktop.welcome.adds.save")}</Chip.Label>
+                  <Chip.Label>{dt("console.desktop.welcome.adds.save")}</Chip.Label>
                 </Chip>
               </span>
             </div>
           </Sample>
         </BentoCard>
-        <BentoCard icon={LinkIcon} label={t("console.desktop.welcome.adds.card.links")}>
+        <BentoCard icon={LinkIcon} label={dt("console.desktop.welcome.adds.card.links")}>
           <Sample className="items-center">
             <div className="flex w-full flex-col gap-2.5 rounded-xl bg-surface-secondary p-3">
               <Bar className="w-3/4" />
               <Bar className="w-1/2" />
               <Chip className="self-start" color="accent" size="sm" variant="soft">
-                <Chip.Label>{t("console.desktop.welcome.adds.openInApp")}</Chip.Label>
+                <Chip.Label>{dt("console.desktop.welcome.adds.openInApp")}</Chip.Label>
               </Chip>
             </div>
           </Sample>
@@ -552,7 +554,7 @@ export default function DesktopWelcome() {
             role="status"
           >
             <p className="type-body text-pretty">
-              {t(
+              {dt(
                 blocked === "denied"
                   ? "console.desktop.welcome.notifications.denied"
                   : "console.desktop.welcome.notifications.unavailable",
@@ -561,7 +563,7 @@ export default function DesktopWelcome() {
             {/* Only when the person refused: the app is then listed in the OS's settings. */}
             {blocked === "denied" ? (
               <Button variant="secondary" onPress={() => void openDesktopNotificationSettings()}>
-                {t("console.desktop.welcome.notifications.openSettings")}
+                {dt("console.desktop.welcome.notifications.openSettings")}
               </Button>
             ) : null}
           </div>
@@ -570,7 +572,7 @@ export default function DesktopWelcome() {
     ),
     privacy: (
       <RadioGroup
-        aria-label={t("console.desktop.welcome.privacy.group")}
+        aria-label={dt("console.desktop.welcome.privacy.group")}
         className="grid h-full grid-cols-2 gap-3"
         orientation="horizontal"
         value={choice}
@@ -598,7 +600,7 @@ export default function DesktopWelcome() {
     login: (
       <div className="flex h-full flex-col justify-center gap-3">
         <div className="flex flex-col gap-2 rounded-2xl border border-separator bg-surface p-4">
-          {switchRow(t("console.desktop.welcome.login.openAtLogin"), atLogin, (on) => {
+          {switchRow(dt("console.desktop.welcome.login.openAtLogin"), atLogin, (on) => {
             setAtLogin(on);
             setLoginFailed(false);
             void setDesktopOpensAtLogin(on).then((r) => {
@@ -608,11 +610,11 @@ export default function DesktopWelcome() {
           })}
           {loginFailed ? (
             <p className="px-1 type-small text-pretty text-muted" role="status">
-              {t("console.desktop.welcome.login.failed")}
+              {dt("console.desktop.welcome.login.failed")}
             </p>
           ) : null}
           {switchRow(
-            t(
+            dt(
               platform === "mac"
                 ? "console.desktop.welcome.login.menuBar"
                 : "console.desktop.welcome.login.tray",
@@ -621,7 +623,7 @@ export default function DesktopWelcome() {
             (on) => changePrefs({ tray: on }),
           )}
           {switchRow(
-            t(
+            dt(
               platform === "mac"
                 ? "console.desktop.welcome.login.dockBadge"
                 : "console.desktop.welcome.login.taskbarBadge",
@@ -636,19 +638,22 @@ export default function DesktopWelcome() {
 
   return (
     <main
-      aria-label={t("console.desktop.welcome.label")}
+      aria-label={dt("console.desktop.welcome.label")}
       className="relative isolate flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground"
     >
       <div
         aria-hidden
         className="brand-pattern-programme-field pointer-events-none absolute inset-0 -z-10 opacity-40 [mask-image:linear-gradient(to_bottom,black,transparent_55%)]"
       />
-      <header className="flex h-16 shrink-0 items-center justify-between gap-4 px-6">
+      <header
+        className="titlebar-pad-lights flex h-16 shrink-0 items-center justify-between gap-4 px-6"
+        data-tauri-drag-region
+      >
         <div className="size-9">
           {index > 0 ? (
             <Button
               isIconOnly
-              aria-label={t("console.desktop.welcome.back")}
+              aria-label={dt("console.desktop.welcome.back")}
               className="rounded-full"
               size="sm"
               variant="secondary"
@@ -663,7 +668,7 @@ export default function DesktopWelcome() {
         </div>
         {last ? null : (
           <Button className="text-muted" size="sm" variant="ghost" onPress={finishWelcome}>
-            {t("console.desktop.welcome.skip")}
+            {dt("console.desktop.welcome.skip")}
           </Button>
         )}
       </header>
@@ -703,7 +708,7 @@ export default function DesktopWelcome() {
       <footer className="grid h-20 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 px-6">
         <span />
         <ol
-          aria-label={t("console.desktop.welcome.progress", {
+          aria-label={dt("console.desktop.welcome.progress", {
             current: index + 1,
             total: PAGES.length,
           })}
@@ -738,14 +743,14 @@ export default function DesktopWelcome() {
           {page === "notifications" && !blocked ? (
             <>
               <Button variant="ghost" onPress={next}>
-                {t("console.desktop.welcome.notifications.notNow")}
+                {dt("console.desktop.welcome.notifications.notNow")}
               </Button>
               <Button
                 isDisabled={asking}
                 variant="primary"
                 onPress={() => void allowNotifications()}
               >
-                {t("console.desktop.welcome.notifications.allow")}
+                {dt("console.desktop.welcome.notifications.allow")}
                 <ReturnHint />
               </Button>
             </>
@@ -755,7 +760,7 @@ export default function DesktopWelcome() {
               variant="primary"
               onPress={() => primary?.()}
             >
-              {last ? t("console.desktop.welcome.done") : t("console.desktop.welcome.continue")}
+              {last ? dt("console.desktop.welcome.done") : dt("console.desktop.welcome.continue")}
               <ReturnHint />
             </Button>
           )}

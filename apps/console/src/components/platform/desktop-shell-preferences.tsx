@@ -10,7 +10,7 @@ import {
   setDesktopShellPrefs,
   type ShellPrefs,
 } from "@/lib/desktop";
-import { useI18n } from "@/lib/i18n";
+import { useDesktopT } from "@/lib/desktop-i18n";
 
 /**
  * "This computer" in Preferences, in the desktop app only: the same three switches as the
@@ -18,7 +18,7 @@ import { useI18n } from "@/lib/i18n";
  * tray icon can be brought back. Kept by the shell on this device, not with the person.
  */
 export function DesktopShellPreferences() {
-  const { t } = useI18n();
+  const dt = useDesktopT();
   const [prefs, setPrefs] = useState<ShellPrefs | null>(null);
   const [atLogin, setAtLogin] = useState(false);
   const [loginFailed, setLoginFailed] = useState(false);
@@ -49,10 +49,10 @@ export function DesktopShellPreferences() {
   return (
     <div className="flex flex-col gap-1 py-3">
       <div className="min-w-0">
-        <Label>{t("console.prefs.desktop")}</Label>
-        <Description>{t("console.prefs.desktop.hint")}</Description>
+        <Label>{dt("console.prefs.desktop")}</Label>
+        <Description>{dt("console.prefs.desktop.hint")}</Description>
       </div>
-      {row(t("console.desktop.welcome.login.openAtLogin"), atLogin, (on) => {
+      {row(dt("console.desktop.welcome.login.openAtLogin"), atLogin, (on) => {
         setAtLogin(on);
         setLoginFailed(false);
         void setDesktopOpensAtLogin(on).then((r) => {
@@ -62,16 +62,16 @@ export function DesktopShellPreferences() {
       })}
       {loginFailed ? (
         <p className="type-small text-muted" role="status">
-          {t("console.desktop.welcome.login.failed")}
+          {dt("console.desktop.welcome.login.failed")}
         </p>
       ) : null}
       {row(
-        t(mac ? "console.desktop.welcome.login.menuBar" : "console.desktop.welcome.login.tray"),
+        dt(mac ? "console.desktop.welcome.login.menuBar" : "console.desktop.welcome.login.tray"),
         prefs.tray,
         (on) => change({ ...prefs, tray: on }),
       )}
       {row(
-        t(
+        dt(
           mac
             ? "console.desktop.welcome.login.dockBadge"
             : "console.desktop.welcome.login.taskbarBadge",

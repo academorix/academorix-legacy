@@ -386,8 +386,11 @@ export interface NotificationPayloads {
      * the batch covers several athletes; `count` is how many suggestions the batch raised.
      */
     card_suggestion_proposed: { suggestionId: string; athleteId: string; count?: number };
-    /** A message was reported: the person who oversees messages opens it (no text here). */
-    message_reported: { reportId: string };
+    /**
+     * A message was reported: the person who oversees messages opens it (no text here).
+     * `reportId` is the reported message's id; `reports` how many reports it has.
+     */
+    message_reported: { reportId: string; threadId?: string; reports?: number };
   };
   safeguarding: {
     pickup_notice: {
@@ -1127,6 +1130,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "staff.incident_reported_staff": () => ({
     mobile: "/notifications",
     console: "/health/incidents",
+  }),
+  "staff.message_reported": (d) => ({
+    mobile: "/notifications",
+    console: d.threadId ? `/messages?thread=${s(d.threadId)}` : "/messages",
   }),
   "staff.card_suggestion_proposed": () => ({
     mobile: "/notifications",

@@ -39,7 +39,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { files, identity, notifications, safety } from "~encore/clients";
+import { files, iam, identity, notifications, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
@@ -64,6 +64,8 @@ import {
   type Thread,
 } from "./entities";
 import { getOrm } from "./orm";
+import { reportNotices } from "./report-notices";
+import { sendIntents } from "../../lib/notify-intents";
 import { editWindowMinutes } from "./settings-read";
 
 /*
@@ -1403,7 +1405,9 @@ export const reportMessage = api(
           body: m.body,
         }),
       });
-      return idempotent(
+      // NL11: set only when this call filed a new report (never on a replay or a repeat).
+      let reports = 0;
+      const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "reportMessage", key: req.idempotencyKey },
         async () =>
@@ -1413,7 +1417,7 @@ export const reportMessage = api(
                 messageId: m.id as never,
                 userId: a.userID as never,
               }))
-            )
+            ) {
               em.create(ReportRow, {
                 messageId: m.id as never,
                 userId: a.userID as never,
@@ -1421,6 +1425,9 @@ export const reportMessage = api(
                 at: new Date(),
                 concernRef: receipt.reference,
               });
+              await em.flush();
+              reports = await em.count(ReportRow, { messageId: m.id as never });
+            }
             await recordAudit(a, a.tenantID, {
               action: "message.reported",
               scopePath: a.grantedPaths[0] ?? "",
@@ -1439,8 +1446,42 @@ export const reportMessage = api(
             };
           }),
       );
+      if (reports > 0) await tellOverseers(a, m, reports);
+      return out;
     }),
 );
+
+/**
+ * NL11: the people who oversee messages (restricted `messages.oversee`, the DSL rota) get an inbox
+ * pointer to the reported thread (rules: report-notices.ts). Best effort, after the commit.
+ */
+async function tellOverseers(
+  a: Caller,
+  m: { id: unknown; threadId: unknown; senderUserId: unknown },
+  reports: number,
+): Promise<void> {
+  try {
+    const { holders } = await iam.permissionHolders({ permission: "messages.oversee" });
+    // sendIntents keeps the notice's own channel list (in-app only); `notify` here doesn't.
+    await sendIntents(
+      (r, o) => notifications.emitIntents(r, o),
+      reportNotices({
+        messageId: m.id as string,
+        threadId: m.threadId as string,
+        reports,
+        reporterUserId: a.userID,
+        senderUserId: m.senderUserId as string,
+        overseerUserIds: holders.map((h) => h.userId),
+        at: new Date().toISOString(),
+      }),
+      "messaging",
+    );
+  } catch (e) {
+    warn("messaging: report notice not sent", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
+}
 
 // --- chat: reactions, edits, pin / archive (2.70) ------------------------------------------------------
 

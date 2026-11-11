@@ -24,7 +24,14 @@ interface Idempotent {
   idempotencyKey: string;
 }
 
-export type StaffInviteRole = "coach" | "head_coach" | "front_desk";
+export type StaffInviteRole =
+  | "coach"
+  | "head_coach"
+  | "front_desk"
+  | "admin"
+  | "branch_manager"
+  | "finance"
+  | "medical";
 export type StaffInviteStatus = "pending" | "accepted" | "revoked" | "expired";
 
 export interface StaffInviteView {
@@ -128,7 +135,7 @@ export interface StaffApi {
       /** Optional: the invitee sets their own; the server falls back to the address. */
       name?: string;
       role: StaffInviteRole;
-      /** Coaches' teams; none = academy-wide. Ignored for front desk. */
+      /** Coaches' teams; none = academy-wide. Ignored for every other role (held academy-wide). */
       teamIds?: readonly Id<"team">[];
     },
   ): Promise<StaffInviteView>;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
 import { testSlug } from "../../lib/testing";
-import { getAuth } from "./better-auth";
+import { getAuth, opsOrigin, resetPageURLFor } from "./better-auth";
 import { db } from "./db";
 import { devOutboxEntry, renderAuthEmail, type AuthEmail } from "./mailer";
 import { RESET_LIMITS } from "./password-reset";
@@ -118,6 +118,21 @@ describe("POST /identity/password/forgot → /identity/password/reset", () => {
     await expect(identity.resetPassword({ token, newPassword: NEW })).rejects.toMatchObject({
       code: "invalid_argument",
     });
+  });
+
+  it("opens the reset page on the ops host only for the configured ops origin", async () => {
+    const ops = await verifiedAccount("reset-ops");
+    await identity.forgotPassword({ email: ops.address, origin: opsOrigin() });
+    const link = new URL(devOutboxEntry(ops.address)!.url);
+    expect(link.origin).toBe(opsOrigin());
+    expect(link.pathname).toBe("/reset-password");
+    expect(link.searchParams.get("token")!.length).toBeGreaterThan(10);
+
+    // Any other origin, even a trusted one, falls back to the sign-in host's page.
+    const other = await verifiedAccount("reset-other");
+    await identity.forgotPassword({ email: other.address, origin: "https://evil.example" });
+    expect(new URL(devOutboxEntry(other.address)!.url).origin).toBe("http://localhost:3200");
+    expect(resetPageURLFor("https://staging.ops.academorix.com")).toBe(resetPageURLFor(null));
   });
 
   it("answers the same for an unknown address and sends nothing", async () => {

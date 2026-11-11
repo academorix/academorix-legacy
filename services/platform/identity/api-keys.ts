@@ -281,3 +281,125 @@ export const revokeApiKey = api(
       return view(row);
     }),
 );
+
+/**
+ * `PUT /identity/api-keys/:keyId/rotate` (E21) — a new secret for the same key: same name,
+ * access, scope, permissions, expiry and creator (so it acts exactly as the old one did); the old
+ * key is revoked in the same transaction, so at no point do two work. The new secret is in this
+ * answer only; a replayed Idempotency-Key never shows it again (`already_exists`). A revoked or
+ * expired key is not rotated: create a new one. Only the key's creator may rotate it
+ * (`permission_denied` otherwise), because the new secret acts as the creator. Audited as `api_key.revoked` (old) plus
+ * `api_key.created` (new), both with reason "rotated".
+ */
+export const rotateApiKey = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/identity/api-keys/:keyId/rotate",
+    sensitive: true,
+  },
+  async (req: {
+    keyId: string;
+    idempotencyKey: Header<"Idempotency-Key">;
+  }): Promise<{ key: ApiKeyView; secret: string; revoked: ApiKeyView }> =>
+    guard(async () => {
+      const a = manager();
+      if (!req.idempotencyKey) throw APIError.invalidArgument("Idempotency-Key is required");
+      let oldUuid: string;
+      try {
+        oldUuid = fromPublicId("apiKey", req.keyId);
+      } catch {
+        throw APIError.notFound("API key not found");
+      }
+      const secret = `${API_KEY_PREFIX}${randomBytes(32).toString("base64url")}`;
+      const newId = uuidv7();
+      const { fresh, old } = await withTenant(await getOrm(), a, async (em) => {
+        const [dupe] = await em.execute<{ id: string }[]>(
+          `SELECT id FROM api_keys WHERE idempotency_key = ?`,
+          [req.idempotencyKey],
+        );
+        if (dupe)
+          throw APIError.alreadyExists(
+            "This key was already rotated and its new secret shown once. Rotate again if it was lost.",
+          );
+        const [current] = await em.execute<
+          {
+            created_by: string;
+            name: string;
+            access: ApiKeyAccess;
+            scope_path: string | null;
+            permissions: ApiKeyPermissions | null;
+            expires_at: Date | null;
+            revoked_at: Date | null;
+          }[]
+        >(
+          `SELECT created_by, name, access, scope_path, permissions, expires_at, revoked_at
+             FROM api_keys WHERE id = ? FOR UPDATE`,
+          [oldUuid],
+        );
+        if (!current) throw APIError.notFound("API key not found");
+        // The new secret acts as the creator with the key's grants, so only the creator may
+        // have it: another manager could otherwise act as them (createApiKey refuses the same).
+        if (current.created_by !== fromPublicId("user", a.userID))
+          throw APIError.permissionDenied(
+            "Only the person who created this key can rotate it. Create a new key for yourself instead.",
+          );
+        if (current.revoked_at)
+          throw APIError.failedPrecondition(
+            "This key is already revoked. Create a new key instead.",
+          );
+        if (current.expires_at && new Date(current.expires_at).getTime() <= Date.now())
+          throw APIError.failedPrecondition(
+            "This key has expired. Create a new key with a new expiry instead.",
+          );
+        await em.execute(`UPDATE api_keys SET revoked_at = now(), revoked_by = ? WHERE id = ?`, [
+          fromPublicId("user", a.userID),
+          oldUuid,
+        ]);
+        await em.execute(
+          `INSERT INTO api_keys (id, tenant_id, created_by, name, prefix, key_hash, access,
+             idempotency_key, scope_path, permissions, expires_at)
+           VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?,
+             ?, ?::jsonb, ?)`,
+          [
+            newId,
+            current.created_by,
+            current.name,
+            secret.slice(0, API_KEY_PREFIX.length + 6),
+            hashOf(secret),
+            current.access,
+            req.idempotencyKey,
+            current.scope_path,
+            current.permissions ? JSON.stringify(current.permissions) : null,
+            current.expires_at,
+          ],
+        );
+        const [n] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [newId]);
+        const [o] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [oldUuid]);
+        return { fresh: n!, old: o! };
+      });
+      // Two entries from the audit catalogue: the old key revoked, the new one created.
+      await recordAudit(a, a.tenantID, {
+        action: "api_key.revoked",
+        scopePath: rootOf(a) ?? "root",
+        target: { type: "api_key", id: req.keyId, label: old.name },
+        changes: [{ field: "rotatedTo", after: toPublicId("apiKey", newId), class: "public" }],
+        reason: "rotated",
+        idempotencyKey: `${req.idempotencyKey}:revoked`,
+      });
+      await recordAudit(a, a.tenantID, {
+        action: "api_key.created",
+        scopePath: rootOf(a) ?? "root",
+        target: { type: "api_key", id: toPublicId("apiKey", newId), label: old.name },
+        changes: [
+          { field: "rotatedFrom", after: req.keyId, class: "public" },
+          { field: "access", after: fresh.access, class: "public" },
+          { field: "scopePath", after: fresh.scope_path ?? "academy", class: "public" },
+        ],
+        reason: "rotated",
+        idempotencyKey: `${req.idempotencyKey}:created`,
+      });
+      return { key: view(fresh), secret, revoked: view(old) };
+    }),
+);

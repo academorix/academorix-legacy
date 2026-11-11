@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { businessTypeOf } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import type { AcademorixPermission } from "@academorix/iam";
 import { emailLocale, renderEmail, type Academy, type EmailLocale } from "@academorix/emails";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -21,7 +22,7 @@ import { idempotencyStore } from "./cache";
 import { GrantRow } from "./entities";
 import { publishGrant } from "./events";
 import { staffLoginUserIds } from "./founder";
-import { bumpVersion } from "./grants";
+import { bumpVersion, restrictedIn, type GrantWire } from "./grants";
 import { getOrm } from "./orm";
 
 /*
@@ -42,15 +43,60 @@ import { getOrm } from "./orm";
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
-const INVITE_ROLES = ["coach", "head_coach", "front_desk"] as const;
+const INVITE_ROLES = [
+  "coach",
+  "head_coach",
+  "front_desk",
+  "admin",
+  "branch_manager",
+  "finance",
+  "medical",
+] as const;
 type InviteRole = (typeof INVITE_ROLES)[number];
+/** Roles held on teams; every other invitable role is held academy-wide, as front desk is. */
+const TEAM_ROLES: readonly InviteRole[] = ["coach", "head_coach"];
 const TTL_DAYS = 7;
 const DAY = 86_400_000;
+// The staff record's title: an id tenancy knows, or the words shown as they are.
 const TITLE: Record<InviteRole, string> = {
   coach: "coach",
   head_coach: "head_coach",
   front_desk: "front_desk",
+  admin: "admin",
+  branch_manager: "Branch manager",
+  finance: "Finance",
+  medical: "Medical staff",
 };
+
+/** The grant an accepted invite would create at the root, for the no-escalation check. */
+function roleGrantDraft(role: string, root: { id: string; path: string }): GrantWire {
+  return {
+    id: "invite-check",
+    subjectUserId: "",
+    role,
+    permission: null,
+    scopeId: root.id,
+    scopePath: root.path,
+    conditions: [],
+    startsAt: null,
+    expiresAt: null,
+    note: null,
+    status: "active",
+    createdAt: new Date().toISOString(),
+    revokedAt: null,
+  };
+}
+
+/** The restricted permissions of `role` that `a` doesn't hold at the root: it can't invite it. */
+export function escalationsOf(
+  a: AuthData,
+  role: string,
+  root: { id: string; path: string },
+): string[] {
+  return restrictedIn(roleGrantDraft(role, root)).filter(
+    (p) => !can(a, p as AcademorixPermission, root.path),
+  );
+}
 
 export interface StaffInviteWire {
   id: string;
@@ -194,7 +240,9 @@ export async function inviteStaffAs(
     throw APIError.invalidArgument("Keep their name between 2 and 80 characters");
   const name = given || email.split("@")[0]!;
   if (!(INVITE_ROLES as readonly string[]).includes(req.role))
-    throw APIError.invalidArgument("Invite a coach, head coach or front-desk member");
+    throw APIError.invalidArgument(
+      "Invite a coach, head coach, front-desk, admin, branch manager, finance or medical member",
+    );
   const role = req.role as InviteRole;
   const teamIds = [...new Set(req.teamIds ?? [])];
   for (const t of teamIds) fromPublicId("team", t);
@@ -209,17 +257,21 @@ export async function inviteStaffAs(
       const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
       if (!businessTypeOf(profile?.businessType ?? "academy").defaultRoles.includes(role))
         throw APIError.invalidArgument("This role isn't available for your type of business");
+      // No escalation (as for a direct grant): a role that carries a restricted permission, such
+      // as medical staff's clinical records, is invited only by someone who holds it themself.
+      const over = escalationsOf(a, role, root);
+      if (over.length) throw APIError.permissionDenied(`you can't give ${over[0]}`);
       // No team chosen (the team is optional): the role is held academy-wide until an
       // admin narrows it to teams, the same scope front desk gets.
       const scopes =
-        role === "front_desk" || teamIds.length === 0
+        !TEAM_ROLES.includes(role) || teamIds.length === 0
           ? [root]
           : await Promise.all(
               teamIds.map((t) =>
                 tenancy.resolveScope({ scopeId: toPublicId("scope", fromPublicId("team", t)) }),
               ),
             );
-      if (role !== "front_desk" && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
+      if (TEAM_ROLES.includes(role) && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
         throw APIError.invalidArgument("That isn't a team");
       // Invite-only sign-up: the invitee needs an account to accept. Create one for the address
       // (passwordless, unverified, and no email of its own: the invite email is the one that
@@ -520,7 +572,7 @@ export const acceptStaffInvite = api(
                 name: inv.name,
                 title: TITLE[inv.role as InviteRole] ?? "coach",
                 email: inv.email,
-                office: inv.role === "front_desk",
+                office: !TEAM_ROLES.includes(inv.role as InviteRole),
               },
               { authData: withRole },
             )

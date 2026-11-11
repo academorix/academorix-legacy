@@ -154,6 +154,77 @@ describe("identity: academy API keys", () => {
     expect(again.revokedAt).toBe(revoked.revokedAt);
   });
 
+  it("rotating gives a new secret with the same scope, revokes the old one and shows it once", async () => {
+    const made = await identity.createApiKey(
+      { idempotencyKey: idem(), name: "Rotating", permissions: READ },
+      { authData: admin },
+    );
+    const key = idem();
+    const rotated = await identity.rotateApiKey(
+      { keyId: made.key.id, idempotencyKey: key },
+      { authData: admin },
+    );
+    expect(rotated.secret).toMatch(/^amx_[A-Za-z0-9_-]{43}$/);
+    expect(rotated.secret).not.toBe(made.secret);
+    expect(rotated.key.id).not.toBe(made.key.id);
+    expect(rotated.key).toMatchObject({
+      name: "Rotating",
+      access: "read",
+      scopePath: made.key.scopePath,
+      permissions: made.key.permissions,
+      expiresAt: made.key.expiresAt,
+      revokedAt: null,
+    });
+    expect(rotated.revoked.revokedAt).not.toBeNull();
+    // The old secret stops at once; the new one resolves to the same creator.
+    await expect(resolveAuth({ authorization: `Bearer ${made.secret}` })).rejects.toMatchObject({
+      code: "unauthenticated",
+    });
+    const a = await resolveAuth({ authorization: `Bearer ${rotated.secret}` });
+    expect(a).toMatchObject({ method: "api_key", userID: user.userId, apiKeyAccess: "read" });
+    // A replay never shows the secret again; a revoked key is not rotated.
+    expect(
+      await code(
+        identity.rotateApiKey({ keyId: rotated.key.id, idempotencyKey: key }, { authData: admin }),
+      ),
+    ).toBe("already_exists");
+    expect(
+      await code(
+        identity.rotateApiKey({ keyId: made.key.id, idempotencyKey: idem() }, { authData: admin }),
+      ),
+    ).toBe("failed_precondition");
+    // The list never carries a secret; a key from another academy is not found.
+    expect(JSON.stringify(await identity.listApiKeys({ authData: admin }))).not.toContain(
+      rotated.secret,
+    );
+    expect(
+      await code(
+        identity.rotateApiKey(
+          { keyId: rotated.key.id, idempotencyKey: idem() },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("only the creator can rotate a key: another manager is refused", async () => {
+    const made = await identity.createApiKey(
+      { idempotencyKey: idem(), name: "Admin key", permissions: READ },
+      { authData: admin },
+    );
+    expect(
+      await code(
+        identity.rotateApiKey(
+          { keyId: made.key.id, idempotencyKey: idem() },
+          { authData: A.owner },
+        ),
+      ),
+    ).toBe("permission_denied");
+    // The key still works: the refused rotation changed nothing.
+    const a = await resolveAuth({ authorization: `Bearer ${made.secret}` });
+    expect(a.userID).toBe(admin.userID);
+  });
+
   it("keys never grant support access or read special-category services", async () => {
     const made = await identity.createApiKey(
       { idempotencyKey: idem(), name: "Full access", permissions: FULL },

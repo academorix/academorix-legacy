@@ -83,6 +83,12 @@ export const SETTINGS_ROUTES: Routes = {
     impl: (c) => (i) =>
       wire(c.enc.identity.revokeApiKey(i.keyId, { idempotencyKey: i.idempotencyKey })),
   },
+  rotateApiKey: {
+    service: "identity",
+    endpoint: "PUT /identity/api-keys/:keyId/rotate",
+    impl: (c) => (i) =>
+      wire(c.enc.identity.rotateApiKey(i.keyId, { idempotencyKey: i.idempotencyKey })),
+  },
   customDomains: {
     service: "tenancy",
     endpoint: "GET /tenancy/domains",

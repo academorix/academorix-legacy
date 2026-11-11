@@ -7,7 +7,7 @@ import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, rowFailureReason } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import { assertInviteRoom, inviteStaffAs } from "./invites";
+import { assertInviteRoom, escalationsOf, inviteStaffAs } from "./invites";
 import { getOrm } from "./orm";
 
 /*
@@ -59,7 +59,11 @@ export const importStaffInvites = api(
         requirePermission(a, "iam.grants.manage", root.path);
         const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
         const allowed = businessTypeOf(profile?.businessType ?? "academy").defaultRoles;
-        const roles = STAFF_IMPORT_ROLES.filter((r) => allowed.includes(r));
+        // Only roles the caller may give: one with a restricted permission they don't hold
+        // (medical staff) is not offered, so no row fails half-way through a commit.
+        const roles = STAFF_IMPORT_ROLES.filter(
+          (r) => allowed.includes(r) && escalationsOf(a, r, root).length === 0,
+        );
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         const { report, roomError } = await withTenant(await getOrm(), a, async (em) => {
           const open = await em.execute<{ email: string }[]>(

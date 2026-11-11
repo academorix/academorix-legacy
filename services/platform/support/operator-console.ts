@@ -14,7 +14,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OperatorTenantLogRow, SupportGrantRow } from "./entities";
-import { paymentsOf, rosterOf, tenantWire } from "./operator";
+import { liveStates, paymentsOf, rosterOf, tenantWire } from "./operator";
 import { getOrm } from "./orm";
 import { requireOperatorFlag, validReason } from "./policy";
 import { fromAcademy, withPrivileged } from "./store";
@@ -169,7 +169,7 @@ export const operatorTenant = api(
       info("support: operator opened an academy", { operator: a.userID, tenant: t.id });
       const sub = subs.subscriptions[0];
       return {
-        tenant: tenantWire(t),
+        tenant: tenantWire(t, (await liveStates([t.id])).get(t.id) ?? null),
         subscription: sub ? (({ isDemo: _d, ...s }) => s)(sub) : null,
         payments: payments[0] ?? null,
         owners,

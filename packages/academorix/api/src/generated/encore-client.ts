@@ -3498,7 +3498,10 @@ export namespace people {
          * `athleteId:userId` of each link a commit made (empty on a dry run).
          */
         created: string[]
-        /** Rows not created, each with a reason safe to show (empty on a dry run). */
+
+        /**
+         * Rows not created, each with a reason safe to show (empty on a dry run).
+         */
         failed: {
             line: number
             reason: string
@@ -3600,12 +3603,17 @@ export namespace people {
         }
         dryRun: boolean
         created: string[]
-        /** Rows that were not created, each with a reason safe to show (empty on a dry run). */
+        /**
+         * Rows that were not created, each with a reason safe to show (empty on a dry run).
+         */
         failed: {
             line: number
             reason: string
         }[]
-        /** Rows whose athlete was created but whose invite or notices did not all go out. */
+
+        /**
+         * Rows whose athlete was created but whose invite or notices did not all go out.
+         */
         incomplete: {
             line: number
             reason: string
@@ -24641,7 +24649,10 @@ export namespace iam {
          * Public invite ids created by a commit (empty on a dry run).
          */
         created: string[]
-        /** Rows not created, each with a reason safe to show (empty on a dry run). */
+
+        /**
+         * Rows not created, each with a reason safe to show (empty on a dry run).
+         */
         failed: {
             line: number
             reason: string
@@ -25112,6 +25123,11 @@ export namespace identity {
          * The language the request was made in (en | ar) — the email is written in it.
          */
         locale?: string
+
+        /**
+         * The browser's origin (the ops Worker forwards it): only the configured ops origin counts.
+         */
+        origin?: string
     }
 
     export interface ForgotPasswordResponse {
@@ -25593,6 +25609,7 @@ export namespace identity {
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
+            this.rotateApiKey = this.rotateApiKey.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
             this.saveMyProfile = this.saveMyProfile.bind(this)
             this.signupAvailability = this.signupAvailability.bind(this)
@@ -25706,8 +25723,19 @@ export namespace identity {
         }
 
         public async forgotPassword(params: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                origin: params.origin,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                email:  params.email,
+                locale: params.locale,
+            }
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/forgot`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/forgot`, JSON.stringify(body), {headers})
             return await resp.json() as ForgotPasswordResponse
         }
 
@@ -25899,6 +25927,36 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/identity/api-keys/${encodeURIComponent(keyId)}/revoke`, undefined, {headers})
             return await resp.json() as ApiKeyView
+        }
+
+        /**
+         * `PUT /identity/api-keys/:keyId/rotate` (E21) — a new secret for the same key: same name,
+         * access, scope, permissions, expiry and creator (so it acts exactly as the old one did); the old
+         * key is revoked in the same transaction, so at no point do two work. The new secret is in this
+         * answer only; a replayed Idempotency-Key never shows it again (`already_exists`). A revoked or
+         * expired key is not rotated: create a new one. Only the key's creator may rotate it
+         * (`permission_denied` otherwise), because the new secret acts as the creator. Audited as `api_key.revoked` (old) plus
+         * `api_key.created` (new), both with reason "rotated".
+         */
+        public async rotateApiKey(keyId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    key: ApiKeyView
+    secret: string
+    revoked: ApiKeyView
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/identity/api-keys/${encodeURIComponent(keyId)}/rotate`, undefined, {headers})
+            return await resp.json() as {
+    key: ApiKeyView
+    secret: string
+    revoked: ApiKeyView
+}
         }
 
         /**
@@ -28573,6 +28631,7 @@ export namespace support {
          * Days until it expires (default 14, at most 90).
          */
         ttlDays?: number
+
         /**
          * The language of the founder's email: `en` (default), `ar` or `ru`.
          */
@@ -28949,6 +29008,12 @@ export namespace support {
         country: string | null
         createdAt: string
         /**
+         * Whether the academy is live (out of setup mode); null when tenancy could not say. A
+         * sandbox and an academy Academorix provisioned are live from the start.
+         */
+        live: boolean | null
+
+        /**
          * Usage counts only — never a name (criterion 5.5). Null = not reported yet.
          */
         usage: {
@@ -29157,6 +29222,15 @@ export namespace support {
 
         capabilities: string[]
         /**
+         * The operator's own name and sign-in email (they see only themselves); null outside the
+         * Operator Console's session (not an operator, or acting for a member).
+         */
+        self: {
+            name: string
+            email: string | null
+        } | null
+
+        /**
          * Present inside an Impersonation Session: drives the Impersonation Banner.
          */
         actingFor: ActingForWire | null
@@ -29324,6 +29398,7 @@ export namespace support {
             this.removeOperatorRoster = this.removeOperatorRoster.bind(this)
             this.requestSupportAccess = this.requestSupportAccess.bind(this)
             this.resendOwnerEmail = this.resendOwnerEmail.bind(this)
+            this.resetOperatorFactor = this.resetOperatorFactor.bind(this)
             this.resolveCountryReview = this.resolveCountryReview.bind(this)
             this.revokeAcademyInvite = this.revokeAcademyInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
@@ -30022,6 +30097,41 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/owner-email`, JSON.stringify(body), {headers})
             return await resp.json() as {
     sent: boolean
+}
+        }
+
+        /**
+         * Recovery for an operator who lost their second factor (backlog D9). An operator holding `roster`
+         * clears another roster member's two-step and passkeys, with a reason (10-500 characters). Never
+         * for someone off the roster (`not_found`, so a non-operator's account cannot be probed), never
+         * for oneself (`failed_precondition`: use the account's own security page or ask a colleague).
+         * Identity deletes the factors and ends the target's sessions and tells them by email; the
+         * action is written to the operator trail (target name + reason, never an address or a factor).
+         */
+        public async resetOperatorFactor(userId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    totpRemoved: boolean
+    passkeysRemoved: number
+    sessionsEnded: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/roster/${encodeURIComponent(userId)}/reset-factor`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    totpRemoved: boolean
+    passkeysRemoved: number
+    sessionsEnded: number
 }
         }
 
@@ -31419,7 +31529,10 @@ export namespace tenancy {
          * Public team ids created by a commit (empty on a dry run).
          */
         created: string[]
-        /** Rows not created, each with a reason safe to show (empty on a dry run). */
+
+        /**
+         * Rows not created, each with a reason safe to show (empty on a dry run).
+         */
         failed: {
             line: number
             reason: string

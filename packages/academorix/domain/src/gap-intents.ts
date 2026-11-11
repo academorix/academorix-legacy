@@ -429,6 +429,17 @@ export function membershipPausedIntent(input: {
   });
 }
 
+/**
+ * Shop order statuses a family hears about when staff move an order (NL6; payment and refund
+ * notices are separate). Built with `orderUpdatedIntent` (commerce/notifications.ts).
+ */
+export const ORDER_NOTICE_STATUSES = ["fulfilled", "completed", "cancelled"] as const;
+export type OrderNoticeStatus = (typeof ORDER_NOTICE_STATUSES)[number];
+
+/** Return statuses a family hears about (NL6; a refund is told by its own refund notice). */
+export const RETURN_NOTICE_STATUSES = ["approved", "rejected", "received", "exchanged"] as const;
+export type ReturnNoticeStatus = (typeof RETURN_NOTICE_STATUSES)[number];
+
 /** An expense was decided (approved or rejected) or paid: the person who claimed it. */
 export function expenseIntent(input: {
   recipientUserId: string;

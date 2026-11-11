@@ -10,6 +10,8 @@ import {
   documentUpdateIntents,
   expenseIntent,
   INJURY_STATUS_WORDS,
+  ORDER_NOTICE_STATUSES,
+  RETURN_NOTICE_STATUSES,
   injuryStatusIntents,
   inviteAcceptedIntent,
   inviteExpiringIntent,
@@ -606,5 +608,16 @@ describe("availability status words (NL8, special category)", () => {
       expect(DETAIL_FREE_KINDS).toContain(kindKeyOf(i));
     }
     expect(new Set(out.map((i) => i.dedupeKey)).size).toBe(out.length);
+  });
+});
+
+describe("shop order and return notices (NL6)", () => {
+  it("only staff-moved statuses a family acts on; payment and refund statuses have their own", () => {
+    expect([...ORDER_NOTICE_STATUSES]).toEqual(["fulfilled", "completed", "cancelled"]);
+    expect([...RETURN_NOTICE_STATUSES]).toEqual(["approved", "rejected", "received", "exchanged"]);
+    for (const s of ["pending_payment", "paid", "refunded"] as const) {
+      expect(ORDER_NOTICE_STATUSES as readonly string[]).not.toContain(s);
+      expect(RETURN_NOTICE_STATUSES as readonly string[]).not.toContain(s);
+    }
   });
 });

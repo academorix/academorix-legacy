@@ -411,6 +411,22 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "event-notice",
   },
   {
+    key: "payments.order_updated",
+    category: "payments",
+    name: "Order update",
+    description: "The payer: a shop order was fulfilled, completed or cancelled",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.return_updated",
+    category: "payments",
+    name: "Return update",
+    description: "The payer: a return was approved, declined, received or exchanged",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "progress.return_to_play_update",
     category: "progress",
     name: "Return-to-play update",

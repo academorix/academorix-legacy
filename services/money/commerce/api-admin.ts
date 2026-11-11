@@ -11,9 +11,11 @@ import {
   disputeSubmitBlocker,
   dunningState,
   normalizePromoCode,
+  ORDER_NOTICE_STATUSES,
   parseIsoDate,
   requireMaxLength,
   refreshPlan,
+  RETURN_NOTICE_STATUSES,
   roundCash,
   scheduleInstalments,
   usableCredit,
@@ -508,6 +510,24 @@ export const transitionOrders = api(
               changes: [{ field: "status", before: from, after: o.status, class: "public" }],
               reason: req.note ?? null,
             });
+            // NL6: the payer hears a fulfilled / completed / cancelled order (outbox, after commit).
+            if (o.status !== from && ORDER_NOTICE_STATUSES.includes(o.status as never))
+              await tx.emit({
+                topic: "commerce-notice",
+                message: {
+                  version: 1,
+                  dedupeKey: `order.updated:${o.id}:${o.status}`,
+                  tenantId: a.tenantID,
+                  kind: "order_updated",
+                  payerUserId: o.payerUserId as string,
+                  athleteId: null,
+                  refId: o.id as string,
+                  scopePath: o.scopePath,
+                  status: o.status,
+                  orderNumber: o.number,
+                  occurredAt: tx.now.toISOString(),
+                },
+              });
           },
         ).then(() => undefined),
       );
@@ -802,6 +822,25 @@ export const advanceReturns = api(
               changes: [{ field: "status", before: from, after: req.to, class: "public" }],
               reason: req.note ?? null,
             });
+            // NL6: the payer who asked hears the return moved (a refund has its own notice).
+            if (RETURN_NOTICE_STATUSES.includes(req.to as never))
+              await tx.emit({
+                topic: "commerce-notice",
+                message: {
+                  version: 1,
+                  dedupeKey: `return.updated:${r.id}:${req.to}`,
+                  tenantId: a.tenantID,
+                  kind: "return_updated",
+                  payerUserId: r.payerUserId as string,
+                  athleteId: null,
+                  refId: r.id as string,
+                  scopePath: o?.scopePath ?? (await tenantRoot(tx)),
+                  status: req.to,
+                  orderId: r.orderId as string,
+                  ...(o?.number ? { orderNumber: o.number } : {}),
+                  occurredAt: tx.now.toISOString(),
+                },
+              });
           },
         ).then(() => undefined),
       );

@@ -6,6 +6,7 @@
  * snake_case, never renamed, and added here before a service throws them (`services/lib/errors.ts`).
  */
 import { ACADEMY_CARE_ERROR_CODES } from "./error-codes-academy-care";
+import { PLATFORM_ERROR_CODES } from "./error-codes-platform";
 import { SERVICE_ERROR_CODES } from "./error-codes-services";
 
 export const ERROR_CODE_FIELD = "code";
@@ -53,6 +54,8 @@ export const ERROR_CODES = [
   ...ACADEMY_CARE_ERROR_CODES,
   // money, comms, coaching and insights services (error-codes-services.ts)
   ...SERVICE_ERROR_CODES,
+  // platform services and the shared guards (error-codes-platform.ts)
+  ...PLATFORM_ERROR_CODES,
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

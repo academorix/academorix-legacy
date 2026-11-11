@@ -1,7 +1,8 @@
 import { fromPublicId, RLS_STATE_SQL, withGlobal, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
-import { APIError } from "encore.dev/api";
+
+import { coded } from "../errors";
 
 import { seedAllowed } from "./policy";
 
@@ -31,7 +32,8 @@ import { seedAllowed } from "./policy";
 
 /** Refuses (as not_found) when this environment may not hold the demo world. */
 export function assertDemoSeedAllowed(): void {
-  if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
+  if (!seedAllowed(appMeta().environment, "demo"))
+    throw coded.notFound("seed_not_available", "not found");
 }
 
 export interface DemoDataOptions {

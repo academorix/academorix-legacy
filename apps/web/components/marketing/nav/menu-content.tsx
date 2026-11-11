@@ -22,6 +22,7 @@ import { isActiveHref, linkFocus } from "../nav-utils";
 import { Pictogram } from "../pictogram";
 import { SmartLink, isExternal } from "../smart-link";
 import { SportPattern } from "../sport-pattern";
+import { SpotIllustration } from "../../site/spot-illustration";
 import { MiniEngine, RailPreview, ScreenPreview } from "./previews";
 import { PRODUCT_SCREENS } from "./product-screens";
 
@@ -492,19 +493,11 @@ function Rail({
     case "trust":
       return (
         <div className={cn(railCls, "dark relative overflow-hidden bg-background text-foreground")}>
-          <svg
-            aria-hidden
-            className="absolute -end-8 -bottom-6 h-44 w-44 text-mark/20"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="square"
-            strokeLinejoin="miter"
-            strokeWidth={1.5}
-            viewBox="0 0 24 24"
-          >
-            <path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" />
-            <path d="M8.5 12l2.5 2.5 4.5-5" />
-          </svg>
+          {/* The bold set's shield (brand illustrations), faded behind the copy. */}
+          <SpotIllustration
+            className="pointer-events-none absolute -end-10 -bottom-8 w-52 opacity-25"
+            name="security"
+          />
           <p className="type-label relative text-[10px] text-mark">{featured.eyebrow}</p>
           <p className="relative font-display text-[24px] leading-[0.95] font-black uppercase italic">
             {featured.title}

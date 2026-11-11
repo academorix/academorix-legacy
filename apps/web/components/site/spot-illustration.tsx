@@ -22,6 +22,7 @@ const SPOTS = {
   payment: "payment",
   pennantWin: "pennant-win",
   emptySchedule: "empty-schedule",
+  security: "security",
 } as const satisfies Record<string, BrandIllustrationName>;
 
 export function SpotIllustration({

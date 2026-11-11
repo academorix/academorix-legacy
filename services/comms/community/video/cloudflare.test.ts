@@ -127,15 +127,24 @@ describe("Cloudflare Stream adapter", () => {
   it("creates a private, recorded live input and hands back the key once", async () => {
     const { calls, provider } = harness({
       "POST /live_inputs": {
-        result: { uid: "in1", rtmps: { url: "rtmps://live.example/live/", streamKey: "KEY" } },
+        result: {
+          uid: "in1",
+          rtmps: { url: "rtmps://live.example/live/", streamKey: "KEY" },
+          // Cloudflare always answers a WebRTC (WHIP) publish URL too. A WHIP input is not
+          // recorded and has no HLS playback (ADR 0034 §7), so it must never be handed on.
+          webRTC: { url: "https://customer-abc123.cloudflarestream.com/SECRET/webRTC/publish" },
+          webRTCPlayback: { url: "https://customer-abc123.cloudflarestream.com/in1/webRTC/play" },
+        },
       },
     });
     const s = await provider.createStream({ tenantId: "ten_x", liveId: "clv_1" });
+    // Exactly these three: the RTMPS path only, nothing about WebRTC.
     expect(s).toEqual({
       streamRef: "in1",
       ingestUrl: "rtmps://live.example/live/",
       streamKey: "KEY",
     });
+    expect(JSON.stringify(s)).not.toContain("webRTC");
     expect(calls[0]!.body).toMatchObject({
       recording: { mode: "automatic", requireSignedURLs: true },
     });

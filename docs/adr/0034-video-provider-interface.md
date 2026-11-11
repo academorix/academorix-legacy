@@ -42,9 +42,25 @@ for documents and photos (10 MB through our own API, no transcoding). The owner 
    starter once and is never stored, logged or audited.
 6. **Photos stay on the files service** (private bucket, virus scan, signed URLs, EXIF-free
    derived variant).
-7. **In-app camera broadcasting is not part of this decision.** A coach broadcasts with a
-   streaming app (server URL + key shown once). An in-app broadcaster needs a native streaming
-   library and a new app build; it gets its own ADR.
+7. **In-app camera broadcasting is not built, and not over WebRTC (WHIP).** A coach broadcasts
+   with a streaming app (server URL + key shown once). The ingest paths, checked against
+   Cloudflare's documentation on 2026-11-12 (`developers.cloudflare.com/stream/webrtc-beta/`):
+
+   | Ingest path | Recorded | Plays over signed HLS | Used |
+   | --- | --- | --- | --- |
+   | RTMPS (`rtmps.url` + `rtmps.streamKey`) | yes (`recording.mode = automatic`) | yes | **yes**: the only path |
+   | SRT | yes | yes | no (no client asks for it) |
+   | WebRTC WHIP (`webRTC.url`) | **no** | **no** (WHEP only) | **no** |
+
+   Cloudflare states that an input published over WHIP is not recorded and can't be played over
+   HLS / DASH, only over WHEP. A stream with no recording breaks the evidence rule (decisions.md
+   CD-18: a stream ever paused or reported for child safety keeps its recording), the replay
+   window (CD-5) and the signed HLS playback every viewer uses today. So the WHIP publish URL in
+   the live input response is **never read, returned or handed to a client**
+   (`cloudflare.test.ts` holds this). An in-app broadcaster is still possible later, either with
+   a native RTMPS publishing library (keeps recording and signed HLS; needs a new app build,
+   camera and microphone permission texts and new store privacy answers) or over WHIP once
+   Cloudflare records WHIP inputs; either gets its own ADR (decisions.md CD-21).
 
 ## Options considered
 

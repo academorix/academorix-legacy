@@ -17,6 +17,9 @@
 - Video is Cloudflare Stream (ADR 0034), configured by the one secret `CloudflareStream` (read only
   through `readAppSecret`; unset or `off` = video off). Everything is created with signed URLs
   required. The fake runs in test and development only; tests never reach Cloudflare.
+- Live ingest is RTMPS only. Never read, return or hand out the live input's WebRTC (WHIP)
+  publish URL: Cloudflare does not record a WHIP input or play it over HLS, so it would have no
+  evidence recording and no replay (ADR 0034 §7, decisions.md CD-21).
 - Every exposed handler starts with `await gatedCaller()` (the flag gate) and then goes through
   `run()` (the gate again, cached, and `community.view`). Nothing — input checks, rate counters,
   cross-service calls, the video provider — runs before the gate; `gate.test.ts` enforces it and

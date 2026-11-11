@@ -4,6 +4,7 @@
  * membership and first invoice are created in one write), put the child on the team's
  * waitlist when it's full, or decline with a reason.
  */
+import { isPlainPersonName } from "../athlete-drafts";
 import type { Id, Iso, IsoDate } from "../ids";
 import type { Gender } from "../people";
 import type { SportKey } from "../sports";
@@ -162,11 +163,16 @@ export function validateRegistrationRequest(
   channel: RegistrationChannel,
 ): { field: string; message: string }[] {
   const e: { field: string; message: string }[] = [];
+  const nameMessage = "Use letters only (up to 40), without web addresses";
   if (!d.athleteId) {
     if (!d.child.firstName?.trim())
       e.push({ field: "child.firstName", message: "Child's first name is required" });
+    else if (!isPlainPersonName(d.child.firstName))
+      e.push({ field: "child.firstName", message: nameMessage });
     if (!d.child.lastName?.trim())
       e.push({ field: "child.lastName", message: "Child's last name is required" });
+    else if (!isPlainPersonName(d.child.lastName))
+      e.push({ field: "child.lastName", message: nameMessage });
     if (!d.child.dateOfBirth || !ISO_DATE.test(d.child.dateOfBirth))
       e.push({ field: "child.dateOfBirth", message: "Date of birth is required (YYYY-MM-DD)" });
     else if (d.child.dateOfBirth >= today)
@@ -175,10 +181,17 @@ export function validateRegistrationRequest(
       e.push({ field: "child.gender", message: "Choose a gender" });
   }
   if (!d.sportKey) e.push({ field: "sportKey", message: "Choose a programme" });
+  // The family app sends a placeholder guardian name ("-"): the server replaces it with the
+  // signed-in guardian's stored name, so the typed-name rule applies to the other channels only.
+  const typedGuardian = channel !== "family_app";
   if (!d.guardian.firstName?.trim())
     e.push({ field: "guardian.firstName", message: "Your first name is required" });
+  else if (typedGuardian && !isPlainPersonName(d.guardian.firstName))
+    e.push({ field: "guardian.firstName", message: nameMessage });
   if (!d.guardian.lastName?.trim())
     e.push({ field: "guardian.lastName", message: "Your last name is required" });
+  else if (typedGuardian && !isPlainPersonName(d.guardian.lastName))
+    e.push({ field: "guardian.lastName", message: nameMessage });
   if (!d.guardian.email?.trim() || !EMAIL.test(d.guardian.email))
     e.push({ field: "guardian.email", message: "A valid email is required" });
   if (d.guardian.phone && !PHONE.test(d.guardian.phone.trim()))

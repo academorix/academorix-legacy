@@ -23,7 +23,14 @@ export interface PermissionHolderWire {
 
 export const permissionHolders = api(
   { expose: false, auth: true, method: "POST", path: "/internal/iam/holders" },
-  async (req: { permission: string }): Promise<{ holders: PermissionHolderWire[] }> =>
+  async (req: {
+    permission: string;
+    /**
+     * Only holders whose grant covers this scope path (the grant sits at or above it): who can
+     * act on a record in that scope. Omitted: holders anywhere in the tenant.
+     */
+    coversPath?: string;
+  }): Promise<{ holders: PermissionHolderWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
       const permission = req.permission;
@@ -31,11 +38,18 @@ export const permissionHolders = api(
         throw APIError.invalidArgument(`unknown permission "${permission}"`);
       const roles = consoleRolesWith(permission);
       if (!roles.length) return { holders: [] };
+      const covers = req.coversPath ? assertLtreePath(req.coversPath) : null;
       const now = new Date();
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.find(
           GrantRow,
-          { role: { $in: [...roles] }, revokedAt: null },
+          {
+            role: { $in: [...roles] },
+            revokedAt: null,
+            ...(covers
+              ? { $and: [{ [raw((al) => `${al}.scope_path @> ?::ltree`, [covers])]: [] }] }
+              : {}),
+          },
           { filters: { scope: false } },
         ),
       );

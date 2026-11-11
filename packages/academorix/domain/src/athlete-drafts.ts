@@ -101,7 +101,19 @@ export interface AthleteDraft {
   membership: { planId: Id<"plan">; payer: number } | null;
 }
 
-const NAME = /^[\p{L}][\p{L}\p{M}' .-]{0,39}$/u;
+// Apostrophes and hyphens as phones type them (’ ʼ ‑) and the zero-width non-joiner Persian
+// names use are accepted alongside the plain ones.
+const NAME = /^[\p{L}][\p{L}\p{M}'\u2019\u02BC .\-\u2011\u200C]{0,39}$/u;
+
+/** The person-name rule (athlete import, drafts): letters in any script, spaces, `'` `.` `-`; up to 40. */
+export const isPersonName = (v: string): boolean => NAME.test(v.trim());
+
+/**
+ * The same rule for names typed on a public form: also refuses a letter-dot-letter run
+ * (`evil.com`), so a name can never read as a web address.
+ */
+export const isPlainPersonName = (v: string): boolean =>
+  isPersonName(v) && !/[\p{L}\p{M}]\.[\p{L}\p{M}]/u.test(v);
 
 function athleteStep(a: AthleteProfileDraft, today: IsoDate): FieldError[] {
   const e: FieldError[] = [];

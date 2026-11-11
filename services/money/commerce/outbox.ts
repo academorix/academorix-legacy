@@ -9,10 +9,12 @@ import { auditRecorded, type AuditRecordedV1 } from "../../platform/audit/events
 import { recordChanged } from "../../platform/live/events";
 import {
   invoiceChanged,
+  membershipSuspended,
   refundChanged,
   sessionUnitsExpiring,
   walletCredited,
   type InvoiceChangedV1,
+  type MembershipSuspendedV1,
   type RefundChangedV1,
   type SessionUnitsExpiringV1,
   type WalletCreditedV1,
@@ -30,7 +32,8 @@ export type OutboxMessage =
   | { topic: "invoice-changed"; message: InvoiceChangedV1 }
   | { topic: "refund-changed"; message: RefundChangedV1 }
   | { topic: "wallet-credited"; message: WalletCreditedV1 }
-  | { topic: "session-units-expiring"; message: SessionUnitsExpiringV1 };
+  | { topic: "session-units-expiring"; message: SessionUnitsExpiringV1 }
+  | { topic: "membership-suspended"; message: MembershipSuspendedV1 };
 
 export async function stage(em: EntityManager, tenantId: string, m: OutboxMessage): Promise<void> {
   await em.execute(
@@ -67,6 +70,9 @@ async function publish(m: OutboxMessage): Promise<void> {
       return;
     case "session-units-expiring":
       await sessionUnitsExpiring.publish(m.message);
+      return;
+    case "membership-suspended":
+      await membershipSuspended.publish(m.message);
       return;
   }
 }

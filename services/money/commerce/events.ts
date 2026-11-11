@@ -98,6 +98,31 @@ export interface SessionUnitsExpiringV1 {
   occurredAt: string;
 }
 
+/**
+ * `commerce.membership-suspended` v1 — dunning suspended a membership for an unpaid invoice and
+ * the sessions it had reserved were cancelled (`bookingsCancelled`, 0 when none were booked).
+ * Notifications tells the payer once (mandatory: email + push). Ids and a count only.
+ */
+export interface MembershipSuspendedV1 {
+  version: 1;
+  /** `membership-suspended:invoice:<invoiceId>` — one notice per invoice, however many memberships. */
+  dedupeKey: string;
+  tenantId: string;
+  membershipId: string;
+  athleteId: string;
+  payerUserId: string;
+  invoiceId: string;
+  /** Booked sessions cancelled across every membership the invoice covers. */
+  bookingsCancelled: number;
+  /** Memberships on hold for this invoice; `membershipId` is the first of them. Absent = 1. */
+  membershipCount?: number;
+  occurredAt: string;
+}
+
+export const membershipSuspended = new Topic<MembershipSuspendedV1>("membership-suspended", {
+  deliveryGuarantee: "at-least-once",
+});
+
 export const invoiceChanged = new Topic<InvoiceChangedV1>("invoice-changed", {
   deliveryGuarantee: "at-least-once",
 });

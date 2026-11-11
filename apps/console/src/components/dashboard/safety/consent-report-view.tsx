@@ -26,7 +26,7 @@ function ConsentMark({ row, kind }: { row: ConsentReportRow; kind: ConsentCenter
   const label = labels.consentKind(kind);
   return s.granted ? (
     <span
-      className="inline-flex items-center gap-1 text-sm text-success"
+      className="inline-flex items-center gap-1 type-small text-success"
       title={
         s.at
           ? `${t("console.care.safety.consentReport.grantedBy", {
@@ -40,7 +40,7 @@ function ConsentMark({ row, kind }: { row: ConsentReportRow; kind: ConsentCenter
       <span className="sr-only"> — {label}</span>
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 text-sm text-muted">
+    <span className="inline-flex items-center gap-1 type-small text-muted">
       <CircleXmark aria-hidden className="size-3.5" />
       <span>
         {s.at
@@ -139,7 +139,7 @@ export function ConsentReportView() {
               display={
                 <>
                   {t.granted}
-                  <span className="text-base text-muted"> / {t.total}</span>
+                  <span className="type-body text-muted"> / {t.total}</span>
                 </>
               }
               label={labels.consentKind(k)}

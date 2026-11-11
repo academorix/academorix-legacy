@@ -53,7 +53,7 @@ export function InvoiceRows({ invoices }: { invoices: readonly AdminInvoiceRow[]
       {invoices.map((i) => (
         <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
           <span className="min-w-0">
-            <span className="type-data block text-sm font-medium">{i.number}</span>
+            <span className="type-data block type-small font-medium">{i.number}</span>
             <span className="type-small text-muted">
               {t("console.athletes.profile.billing.issuedDue", {
                 issued: formatDate(i.issuedOn),
@@ -63,7 +63,7 @@ export function InvoiceRows({ invoices }: { invoices: readonly AdminInvoiceRow[]
             </span>
           </span>
           <span className="flex items-center gap-2">
-            <span className="type-data text-sm">{formatMoney(i.total)}</span>
+            <span className="type-data type-small">{formatMoney(i.total)}</span>
             <InvoiceChip status={i.status} />
           </span>
         </li>

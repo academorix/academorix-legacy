@@ -24525,6 +24525,10 @@ export namespace audit {
 export namespace config {
     export interface HealthResponse {
         ok: true
+        /**
+         * Commit of the running build; the deploy job compares it to the commit it rolled out.
+         */
+        revision: string
     }
 
     export class ServiceClient {
@@ -24534,6 +24538,7 @@ export namespace config {
             this.baseClient = baseClient
             this.bootstrap = this.bootstrap.bind(this)
             this.health = this.health.bind(this)
+            this.healthDeep = this.healthDeep.bind(this)
             this.myConfig = this.myConfig.bind(this)
         }
 
@@ -24553,6 +24558,17 @@ export namespace config {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/health`)
             return await resp.json() as HealthResponse
+        }
+
+        /**
+         * Public by design, for the status page: a deeper signal than `/health`. Proves the config
+         * database answers and the cron-driven background work ran in the last 15 minutes (the
+         * notifications delivery run, every minute). `jobs: "unknown"` (nothing ever ran) does not fail.
+         * 200 when ok, 503 otherwise. The body is three fields, with no tenant, person, secret, version
+         * or host, and is held in memory for 15 s so a monitor cannot hammer the database.
+         */
+        public async healthDeep(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/health/deep`, body, options)
         }
 
         /**

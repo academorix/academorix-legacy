@@ -4,7 +4,7 @@ import { Input, Label, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 
-import { Notice } from "@/components/platform/notice";
+import { Notice } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 

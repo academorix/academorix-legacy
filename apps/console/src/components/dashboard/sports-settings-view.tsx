@@ -293,7 +293,7 @@ function SportDetail({ row, canManage }: { row: AdminSportRow; canManage: boolea
               )}
             </ul>
           </div>
-          <dl className="grid grid-cols-3 gap-3 text-sm">
+          <dl className="grid grid-cols-3 gap-3 type-small">
             <div>
               <dt className="type-label text-muted">
                 {t("console.athletes.enrollments.enrolled")}
@@ -332,7 +332,7 @@ function SportDetail({ row, canManage }: { row: AdminSportRow; canManage: boolea
               </Button>
             ) : null}
           </div>
-          <dl className="divide-y divide-separator text-sm">
+          <dl className="divide-y divide-separator type-small">
             {TERMINOLOGY_KEYS.map((k) => (
               <div key={k} className="flex justify-between gap-3 py-2">
                 <dt className="text-muted">{t(TERM_LABEL[k])}</dt>
@@ -455,7 +455,7 @@ function PlayerCardPanel() {
               isSelected={limit !== null}
               onChange={(on) => commit(on ? (limit ?? 10) : null)}
             >
-              <Switch.Content className="text-sm font-semibold">
+              <Switch.Content className="type-small font-semibold">
                 <Switch.Control>
                   <Switch.Thumb />
                 </Switch.Control>

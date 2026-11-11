@@ -965,7 +965,7 @@ export function InvoicingSettingsPage() {
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="text-muted">{k}</dt>
-              <dd className="type-data text-base">{v}</dd>
+              <dd className="type-data type-body">{v}</dd>
             </div>
           ))}
         </dl>

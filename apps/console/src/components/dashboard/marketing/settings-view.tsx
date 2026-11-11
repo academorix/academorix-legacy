@@ -48,7 +48,7 @@ export function MarketingSettingsPage() {
         helper={t("marketing.sms.movedHint")}
         title={t("marketing.sms.title")}
       >
-        <Link className="text-link text-sm" to={SMS_SETTINGS_HREF}>
+        <Link className="text-link type-small" to={SMS_SETTINGS_HREF}>
           {t("marketing.sms.manage")}
         </Link>
       </SettingsCard>

@@ -869,7 +869,7 @@ function FieldEditor({
       {locked ? (
         <div>
           <p className="type-label">{t("console.settings.forms.key")}</p>
-          <code className="text-sm" dir="ltr">
+          <code className="type-small" dir="ltr">
             {f.key}
           </code>
           <p className="type-small text-muted">{t("console.settings.forms.keyLocked")}</p>

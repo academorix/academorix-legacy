@@ -1,6 +1,6 @@
 import { useConnectBalance, useConnectStatus } from "@academorix/api/react";
 import type { ConnectStatus } from "@academorix/api";
-import { ACADEMY_PLANS } from "@academorix/domain";
+import { ACADEMY_PLANS, isCapabilityUnlocked, stripeIntegrationState } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
 import { CircleCheck, CircleExclamation, CircleInfo, Clock } from "@gravity-ui/icons";
 
@@ -33,7 +33,7 @@ type Hero = "not_started" | "in_review" | "needs_info" | "live";
 const heroOf = (s: ConnectStatus): Hero =>
   s.state === "not_started"
     ? "not_started"
-    : s.state === "active" && !s.paused
+    : isCapabilityUnlocked({ stripe: stripeIntegrationState(s) }, "card_payments") && !s.paused
       ? "live"
       : s.currentlyDue.length > 0
         ? "needs_info"
@@ -121,7 +121,7 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
       >
         {due.length ? (
           <section aria-label={t("console.pay.due.title")} className="space-y-2">
-            <h3 className="text-sm font-medium">{t("console.pay.due.title")}</h3>
+            <h3 className="type-small font-medium">{t("console.pay.due.title")}</h3>
             <ul className="type-small list-disc space-y-0.5 ps-5 text-muted">
               {due.map((k) => (
                 <li key={k}>{humanise(k)}</li>

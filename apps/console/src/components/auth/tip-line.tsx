@@ -34,7 +34,7 @@ export function TipLine({ slides, stopped }: { slides: readonly Slide[]; stopped
       className="flex items-start gap-3 rounded-md border border-separator bg-surface/80 p-3"
     >
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">{t(slide.title)}</p>
+        <p className="type-small font-semibold">{t(slide.title)}</p>
         <p className="type-small text-muted">{t(slide.body)}</p>
       </div>
       {slides.length > 1 && !stopped && !reducedMotion ? (

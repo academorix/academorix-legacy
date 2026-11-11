@@ -5,7 +5,14 @@ import {
   useSandbox,
   useStartConnectOnboarding,
 } from "@academorix/api/react";
-import { ACADEMY_PLANS, formatMinorPlain, formatMoney, money } from "@academorix/domain";
+import {
+  ACADEMY_PLANS,
+  formatMinorPlain,
+  formatMoney,
+  isCapabilityUnlocked,
+  money,
+  stripeIntegrationState,
+} from "@academorix/domain";
 import {
   ArrowUpRightFromSquare,
   CircleCheck,
@@ -69,26 +76,26 @@ export function StripeConnectRows() {
     return <SettingsErrorNote error={status.error} onRetry={() => void status.refetch()} />;
 
   const s = status.data;
-  const chip =
-    s.state === "active" ? (
-      <StatusChip
-        icon={CircleCheck}
-        label={t("console.settings.connect.state.active")}
-        tone="success"
-      />
-    ) : s.state === "not_started" ? (
-      <StatusChip
-        icon={CircleInfo}
-        label={t("console.settings.connect.state.not_started")}
-        tone="default"
-      />
-    ) : (
-      <StatusChip
-        icon={CircleExclamation}
-        label={t.dynamic(`console.settings.connect.state.${s.state}`, s.state)}
-        tone="warning"
-      />
-    );
+  const cardsOn = isCapabilityUnlocked({ stripe: stripeIntegrationState(s) }, "card_payments");
+  const chip = cardsOn ? (
+    <StatusChip
+      icon={CircleCheck}
+      label={t("console.settings.connect.state.active")}
+      tone="success"
+    />
+  ) : s.state === "not_started" ? (
+    <StatusChip
+      icon={CircleInfo}
+      label={t("console.settings.connect.state.not_started")}
+      tone="default"
+    />
+  ) : (
+    <StatusChip
+      icon={CircleExclamation}
+      label={t.dynamic(`console.settings.connect.state.${s.state}`, s.state)}
+      tone="warning"
+    />
+  );
 
   const open = async () => {
     try {
@@ -111,7 +118,7 @@ export function StripeConnectRows() {
             description={
               inSandbox
                 ? t("console.settings.connect.sandboxBody")
-                : s.state === "active"
+                : cardsOn
                   ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
                   : s.state === "not_started"
                     ? t("console.settings.connect.startBody")
@@ -121,7 +128,7 @@ export function StripeConnectRows() {
             trailing={
               <span className="flex flex-wrap items-center justify-end gap-2">
                 {chip}
-                {s.state === "active" || inSandbox ? null : (
+                {cardsOn || inSandbox ? null : (
                   <Button
                     isPending={start.isPending}
                     size="sm"

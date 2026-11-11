@@ -69,7 +69,7 @@ export function ChoiceCards<T extends string>({
               <Radio.Control>
                 <Radio.Indicator />
               </Radio.Control>
-              <span className="truncate text-xs font-medium">{o.label}</span>
+              <span className="truncate type-caption font-medium">{o.label}</span>
             </span>
             {o.description ? <span className="type-small text-muted">{o.description}</span> : null}
           </Radio.Content>

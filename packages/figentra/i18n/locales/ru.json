@@ -18756,6 +18756,7 @@
   "setting.domains.connect.providers": "DNS-провайдеры с настройкой в один клик",
   "setting.domains.connect.providers.description": "DNS-провайдеры (хост в их записи _domainconnect), принявшие шаблон Domain Connect от Academorix. Пустой список означает, что настройка в один клик не предлагается и академии добавляют записи вручную.",
   "settingGroup.domains": "Домены",
+  "settingGroup.avatars": "Аватары",
   "console.settings.policies.description": "Собственные условия, политика возврата и политика конфиденциальности вашей академии. Напишите черновик, опубликуйте его и сохраните все версии.",
   "console.settings.policies.starterNotice": "Примерный текст, не юридическая консультация: перед публикацией покажите его своему юристу.",
   "console.settings.policies.publishedLine": "Версия {version} опубликована {date}, автор: {by}",

@@ -316,7 +316,7 @@ function HelpHome({
             <p className="type-small text-muted">{t("support.help.noArticles")}</p>
             {data ? (
               <a
-                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+                className="inline-flex min-h-11 items-center gap-2 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
                 href={data.searchUrl}
                 rel={EXTERNAL}
                 target="_blank"
@@ -329,7 +329,7 @@ function HelpHome({
         )}
         {data ? (
           <a
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+            className="inline-flex min-h-11 items-center gap-2 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
             href={data.helpCentreUrl}
             rel={EXTERNAL}
             target="_blank"

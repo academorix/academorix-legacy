@@ -130,7 +130,7 @@ export function StoryDialog({
                   </Suspense>
                 </div>
                 <div className="space-y-2">
-                  <h2 className="type-title text-xl">{t(slide.title)}</h2>
+                  <h2 className="type-title type-h3">{t(slide.title)}</h2>
                   <p className="text-muted">{t(slide.body)}</p>
                 </div>
               </div>

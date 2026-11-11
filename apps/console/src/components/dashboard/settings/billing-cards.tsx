@@ -258,7 +258,7 @@ function MeterRow({
       {pct === null ? (
         <div className="flex items-center justify-between gap-3">
           <span className="font-medium">{label}</span>
-          <span className="text-sm text-muted">{text}</span>
+          <span className="type-small text-muted">{text}</span>
         </div>
       ) : (
         <ProgressBar
@@ -269,7 +269,7 @@ function MeterRow({
         >
           <div className="flex items-center justify-between gap-3">
             <Label className="font-medium">{label}</Label>
-            <ProgressBar.Output className="text-sm text-muted" />
+            <ProgressBar.Output className="type-small text-muted" />
           </div>
           <ProgressBar.Track>
             <ProgressBar.Fill />
@@ -437,7 +437,7 @@ function AiTopUpRows({ topUps, canBuy }: { topUps: AiTopUpsView; canBuy: boolean
                 label={t("console.settings.billing.ai.pack", { count: p.credits })}
                 trailing={
                   <span className="flex items-center gap-3">
-                    <span className="text-sm tabular-nums">{price}</span>
+                    <span className="type-data tabular-nums">{price}</span>
                     <Button
                       aria-label={t("console.settings.billing.ai.buyLabel", {
                         count: p.credits,
@@ -509,7 +509,7 @@ function InvoiceRow({ invoice: i, locale }: { invoice: AcademyBillingInvoice; lo
       label={i.number ?? t("console.settings.billing.invoice")}
       trailing={
         <span className="flex flex-wrap items-center justify-end gap-2">
-          <span className="text-sm tabular-nums">
+          <span className="type-data tabular-nums">
             {formatMoney(i.status === "paid" ? i.amountPaid : i.amountDue, locale)}
           </span>
           <StatusChip
@@ -524,7 +524,7 @@ function InvoiceRow({ invoice: i, locale }: { invoice: AcademyBillingInvoice; lo
           {i.hostedUrl ? (
             <Link
               aria-label={t("console.settings.billing.viewInvoice", { number: i.number ?? "" })}
-              className="text-sm"
+              className="type-small"
               href={i.hostedUrl}
               rel="noopener noreferrer"
               target="_blank"
@@ -535,7 +535,7 @@ function InvoiceRow({ invoice: i, locale }: { invoice: AcademyBillingInvoice; lo
           {i.pdfUrl ? (
             <Link
               aria-label={t("console.settings.billing.downloadInvoice", { number: i.number ?? "" })}
-              className="text-sm"
+              className="type-small"
               href={i.pdfUrl}
               rel="noopener noreferrer"
               target="_blank"

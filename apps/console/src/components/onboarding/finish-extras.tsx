@@ -111,7 +111,7 @@ export function AppQrCodes(): ReactNode {
   }, []);
   return (
     <li className="space-y-2 rounded-md border border-separator px-3 py-2">
-      <span className="block text-sm font-medium">{t("console.onb.finish.app")}</span>
+      <span className="block type-small font-medium">{t("console.onb.finish.app")}</span>
       <ul className="flex flex-wrap gap-4">
         {PLATFORMS.map((p) => {
           const name = t(`console.onb.finish.platform.${p}`);

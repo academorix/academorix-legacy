@@ -115,7 +115,7 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
           {!academy ? (
             <Skeleton className="h-4 w-32 rounded-sm" />
           ) : (
-            <span className="bidi-name block truncate text-base font-semibold" dir="auto">
+            <span className="bidi-name block truncate type-body font-semibold" dir="auto">
               {academy.name}
             </span>
           )}
@@ -143,7 +143,7 @@ function NavPanel({ rail = false }: { rail?: boolean }) {
           </div>
         ) : (
           <div className="flex flex-col gap-4 px-2 pt-2 pb-2">
-            <Wordmark className="h-5 text-xl" />
+            <Wordmark className="h-5 type-h3" />
             <AcademyHeader />
           </div>
         )}
@@ -196,7 +196,7 @@ function AssistantButton({ wide, showWord }: { wide: boolean; showWord: boolean 
     >
       <Sparkles aria-hidden className="size-4 text-(--mark)" />
       {showWord ? (
-        <span className="text-sm font-medium">{t("console.shell.assistantShort")}</span>
+        <span className="type-small font-medium">{t("console.shell.assistantShort")}</span>
       ) : null}
     </Button>
   );
@@ -230,8 +230,8 @@ function UserMenu({ onOpen }: { onOpen: () => void }) {
         avatar={me.user.avatar}
       />
       <span className="hidden text-start lg:block">
-        <span className="block text-sm leading-tight font-semibold">{name}</span>
-        <span className="block text-xs leading-tight text-muted">
+        <span className="block type-small leading-tight font-semibold">{name}</span>
+        <span className="block type-caption leading-tight text-muted">
           {me.consoleRole
             ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
             : ""}
@@ -496,11 +496,11 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       <>
                         <span className="flex h-6 shrink-0 items-center">
                           {/* Phone: the A mark only (never clipped); tablet: the full lockup. */}
-                          <Wordmark className="h-5 text-base" markOnly={!sm} />
+                          <Wordmark className="h-5 type-body" markOnly={!sm} />
                         </span>
                         {sm ? <AcademyHeader compact /> : null}
                         <p
-                          className="min-w-0 flex-1 truncate ps-1.5 text-sm font-semibold sm:hidden"
+                          className="min-w-0 flex-1 truncate ps-1.5 type-small font-semibold sm:hidden"
                           data-testid="header-title"
                         >
                           {inSettings

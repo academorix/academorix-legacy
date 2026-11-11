@@ -93,7 +93,7 @@ function AvatarBuilder({
             <Switch.Control>
               <Switch.Thumb />
             </Switch.Control>
-            <span className="text-sm">{label}</span>
+            <span className="type-small">{label}</span>
           </Switch.Content>
         </Switch>
       );

@@ -28,10 +28,10 @@ const fieldBase =
   "rounded-field bg-field text-field-foreground placeholder:text-field-placeholder outline-none transition-colors hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60";
 
 /** A regular field (forms, the plan builder). */
-export const fieldClass = `w-full px-2.5 py-1.5 text-sm ${fieldBase}`;
+export const fieldClass = `w-full px-2.5 py-1.5 type-small ${fieldBase}`;
 
 /** A compact field (toolbars such as the timeline). */
-export const compactFieldClass = `px-2 py-1 text-xs ${fieldBase}`;
+export const compactFieldClass = `px-2 py-1 type-caption ${fieldBase}`;
 
 export function TextInput({
   label,
@@ -202,7 +202,7 @@ export function StudioNav() {
           key={l.to}
           className={({ isActive }) =>
             clsx(
-              "rounded-full px-3 py-1 text-sm font-semibold transition-colors",
+              "rounded-full px-3 py-1 type-small font-semibold transition-colors",
               isActive ? "bg-foreground text-background" : "text-muted hover:bg-surface-secondary",
             )
           }

@@ -472,7 +472,7 @@ function GoalTimeline({ events }: { events: readonly GoalEventView[] }) {
             </Timeline.Marker>
             <Timeline.Content className="gap-1">
               <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                <p className="m-0 text-sm font-medium leading-tight">
+                <p className="m-0 type-small font-medium leading-tight">
                   {t(`console.goals.event.${e.kind}`)}
                   <span className="font-normal text-muted">
                     {" · "}
@@ -552,7 +552,7 @@ function DetailBody({ d }: { d: GoalDetail }) {
                 className="flex flex-wrap items-start justify-between gap-2 px-4 py-2.5"
               >
                 <span className="min-w-0">
-                  <span className="block text-sm font-medium">
+                  <span className="block type-small font-medium">
                     <bdi dir="auto">{c.byName}</bdi>
                     <span className="font-normal text-muted">
                       {" · "}

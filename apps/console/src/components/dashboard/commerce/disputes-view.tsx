@@ -439,7 +439,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                 const has = d.evidence.some((e) => e.kind === k);
                 const Icon = has ? CircleCheck : CircleDashed;
                 return (
-                  <li key={k} className="flex items-center gap-2 text-sm">
+                  <li key={k} className="flex items-center gap-2 type-small">
                     <Icon
                       aria-hidden
                       className={has ? "size-4 text-success" : "size-4 text-muted"}
@@ -463,7 +463,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                 {d.evidence.map((e, i) => (
                   <li
                     key={`${e.name}-${i}`}
-                    className="flex flex-wrap items-center gap-x-3 px-3 py-2 text-sm"
+                    className="flex flex-wrap items-center gap-x-3 px-3 py-2 type-small"
                   >
                     <span className="font-medium">{e.name}</span>
                     <span className="text-muted">{L.evidence(e.kind)}</span>

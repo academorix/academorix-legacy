@@ -185,7 +185,7 @@ export function InitialsAvatar({ text, className }: { text: string; className?: 
     <span
       aria-hidden
       className={clsx(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-xs font-semibold text-surface-secondary-foreground",
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary type-caption font-semibold text-surface-secondary-foreground",
         className,
       )}
     >

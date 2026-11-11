@@ -342,7 +342,7 @@ function LookupLog({ data }: { data: ReturnType<typeof usePersonLinks>["data"] }
           className="divide-y divide-separator"
         >
           {data.lookups.map((e, i) => (
-            <li key={i} className="flex items-center gap-3 px-4 py-2 text-sm">
+            <li key={i} className="flex items-center gap-3 px-4 py-2 type-small">
               {e.limited ? (
                 <CircleXmark aria-hidden className="size-4 text-danger" />
               ) : e.found ? (
@@ -544,7 +544,7 @@ function SharedDrawer({ link }: { link: PersonLinkView }) {
           />
           {r.sportHistory ? (
             <DrawerSection title={t("mobile.idLink.field.sportHistory")}>
-              <ul className="grid gap-1.5 text-sm">
+              <ul className="grid gap-1.5 type-small">
                 {r.sportHistory.map((h, i) => (
                   <li key={i}>
                     <span className="font-semibold capitalize">{h.sportKey}</span> · {h.academyName}
@@ -561,7 +561,7 @@ function SharedDrawer({ link }: { link: PersonLinkView }) {
           {r.certificates ? (
             <DrawerSection title={t("mobile.idLink.field.certificates")}>
               {r.certificates.length ? (
-                <ul className="grid gap-1.5 text-sm">
+                <ul className="grid gap-1.5 type-small">
                   {r.certificates.map((c, i) => (
                     <li key={i}>
                       {c.title}{" "}

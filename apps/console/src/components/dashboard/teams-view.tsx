@@ -56,11 +56,11 @@ export function RosterMeter({
   const full = capacity > 0 && count >= capacity;
   return (
     <span className="flex min-w-28 flex-col gap-1">
-      <span className="type-data text-sm">
+      <span className="type-data type-small">
         <span className="font-semibold">{count}</span>
         <span className="text-muted"> / {capacity}</span>
         {full ? (
-          <span className="ms-1.5 text-xs font-semibold text-warning">
+          <span className="ms-1.5 type-caption font-semibold text-warning">
             {t("console.enrollment.registrations.full")}
           </span>
         ) : null}
@@ -305,7 +305,7 @@ export function TeamsView() {
         value: (r) => r.nextEvent?.event.startsAt ?? "",
         cell: (r) =>
           r.nextEvent ? (
-            <span className="text-sm">
+            <span className="type-small">
               <span className="block">
                 {eventKindLabel(r.nextEvent.event.kind, r.nextEvent.event.sportKey, overlay, t)}
               </span>

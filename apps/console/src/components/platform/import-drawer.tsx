@@ -296,7 +296,7 @@ function Body(props: ImportDrawerProps) {
             }}
           >
             <Label>{t("console.import.paste")}</Label>
-            <TextArea className="type-data w-full text-xs" rows={8} />
+            <TextArea className="type-data w-full type-caption" rows={8} />
             <Description>{t("console.import.headerRow")}</Description>
           </TextField>
           {stepError ? (
@@ -380,7 +380,7 @@ function Body(props: ImportDrawerProps) {
 
       {step === 4 && done ? (
         <div className="space-y-3" role="status">
-          <p className="flex items-center gap-2 text-base font-semibold text-success">
+          <p className="flex items-center gap-2 type-body font-semibold text-success">
             <CircleCheck aria-hidden className="size-5" />
             {copy.imported(done.created)}
           </p>
@@ -466,7 +466,7 @@ function ValidateStep({
           ].map(([label, n]) => (
             <div key={label} className="rounded-md bg-surface-secondary p-3">
               <dt className="type-label text-muted">{label}</dt>
-              <dd className="type-data text-lg">{n}</dd>
+              <dd className="type-data type-body-lg">{n}</dd>
             </div>
           ))}
         </dl>

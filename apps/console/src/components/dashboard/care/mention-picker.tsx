@@ -51,7 +51,7 @@ export function MentionPicker({
   return (
     <div
       ref={listRef}
-      className="z-50 rounded-md border border-border bg-surface shadow-lg"
+      className="z-50 rounded-md border border-border bg-overlay shadow-overlay motion-overlay"
       role="listbox"
       aria-label={tr("console.care.care.messages.mentionSuggestion")}
       style={style}

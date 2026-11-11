@@ -222,7 +222,7 @@ export function AssessmentEntry({
             </p>
           )}
           {evolution ? (
-            <p aria-live="polite" className="text-sm font-semibold">
+            <p aria-live="polite" className="type-small font-semibold">
               {t("console.player-card.assessmentEntry.evolvesTheCard")}{" "}
               <FromTo from={evolution.fromLabel} to={evolution.toLabel} />
             </p>
@@ -374,7 +374,7 @@ function Field({
     case "boolean":
       return (
         <Switch isDisabled={disabled} isSelected={value === true} onChange={(v) => onChange(v)}>
-          <Switch.Content className="text-sm">
+          <Switch.Content className="type-small">
             <Switch.Control>
               <Switch.Thumb />
             </Switch.Control>

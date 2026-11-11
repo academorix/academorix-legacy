@@ -117,7 +117,7 @@ function DrillTile({ drill, disabled }: { drill: StudioDrillView; disabled: bool
       {...attributes}
       {...listeners}
     >
-      <p className="text-sm font-semibold">{drill.title}</p>
+      <p className="type-small font-semibold">{drill.title}</p>
       <p className="type-small text-muted">
         {DRILL_CATEGORY_LABEL[drill.category]} · {drill.durationMin} min ·{" "}
         {INTENSITY_LABEL[drill.intensity as IntensityLevel]}
@@ -179,7 +179,7 @@ function BlockRow({
       ) : null}
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-end gap-2">
-          <span className="type-data w-12 pb-1.5 text-sm text-muted tabular-nums">
+          <span className="type-data w-12 pb-1.5 type-data text-muted tabular-nums">
             {Math.floor(start / 60)}:{String(start % 60).padStart(2, "0")}
           </span>
           <SelectInput
@@ -254,7 +254,7 @@ function BlockRow({
           ) : null}
           <input
             aria-label={t("console.studio.plan.notesFor", { title: block.title })}
-            className="min-w-48 flex-1 rounded-field bg-transparent px-1.5 py-0.5 text-sm text-field-foreground outline-none transition-colors placeholder:text-field-placeholder hover:bg-field focus:bg-field focus-visible:ring-2 focus-visible:ring-focus"
+            className="min-w-48 flex-1 rounded-field bg-transparent px-1.5 py-0.5 type-small text-field-foreground outline-none transition-colors placeholder:text-field-placeholder hover:bg-field focus:bg-field focus-visible:ring-2 focus-visible:ring-focus"
             disabled={readOnly}
             maxLength={500}
             placeholder={t("console.studio.plan.notesPlaceholder")}
@@ -469,7 +469,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
             <Card className="gap-3 p-4">
               <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
                 <p>
-                  <span className="text-2xl font-semibold tabular-nums">
+                  <span className="type-h2 font-semibold tabular-nums">
                     {minutesLabel(totals.minutes)}
                   </span>
                   {plan.session ? (
@@ -670,7 +670,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
         </div>
         <DragOverlay dropAnimation={null}>
           {dragging?.type === "drill" ? (
-            <span className="inline-flex rounded-lg bg-surface px-3 py-2 text-sm font-semibold shadow-lg ring-1 ring-border">
+            <span className="inline-flex rounded-lg bg-surface px-3 py-2 type-small font-semibold shadow-lg ring-1 ring-border">
               {dragging.drill.title}
             </span>
           ) : null}

@@ -27,7 +27,7 @@ import { errorSentence, notify } from "@/components/platform/notify";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 
-import { SummariseChip, useAssistantContext } from "../assistant";
+import { useAssistantContext } from "../assistant";
 import { useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
@@ -353,12 +353,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
       <header className="space-y-2 border-b border-border px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="type-h4 font-semibold">{t.subject}</h2>
-          <div className="flex items-center gap-2">
-            {t.oversight ? null : (
-              <SummariseChip prompt={tr("console.care.care.messages.summarise")} />
-            )}
-            {t.canMute ? <MuteMenu t={t} /> : null}
-          </div>
+          <div className="flex items-center gap-2">{t.canMute ? <MuteMenu t={t} /> : null}</div>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {t.members.map((m) => (

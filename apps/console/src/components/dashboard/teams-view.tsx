@@ -34,7 +34,7 @@ import {
 } from "./crud";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 
-import { SummariseChip, useAssistantContext } from "./assistant";
+import { useAssistantContext } from "./assistant";
 import { useConsoleList, type TeamRecord } from "./refine";
 import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./format";
 import { LEVEL_KEY } from "./labels";
@@ -83,11 +83,13 @@ export function RosterMeter({
   );
 }
 
-/** The open team as assistant context, and its "✨ Summarise" chip. */
+/**
+ * The open team as assistant context. No "✨ Summarise" chip: the chat has no team facts to
+ * answer from (AI phase 0), so it is not offered.
+ */
 function TeamSummarise({ id, name }: { id: string; name: string }) {
   useAssistantContext({ kind: "team", recordId: id, label: name });
-  const t = useT();
-  return <SummariseChip prompt={t("console.teams.summarise", { name })} />;
+  return null;
 }
 
 /*

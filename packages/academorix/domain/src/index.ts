@@ -27,6 +27,8 @@ export * from "./card-config";
 export * from "./player-card";
 export * from "./avatars";
 export * from "./role-avatars";
+export * from "./avatar-config";
+export * from "./avatar-seasons";
 export * from "./default-avatars";
 export * from "./card-settings";
 export * from "./card-specials";

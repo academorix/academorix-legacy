@@ -1,28 +1,47 @@
 /**
  * The default avatar set: what a person without a photo wears.
  *
- * A person is drawn as a **character** (`character`): a head-and-shoulders bust in the brand's
- * filled-shape language, built from a face (head shape, hair or headwear, a flat skin tone) and
- * the role's outfit. The drawing lives in `@academorix/brand/avatars`; this file decides which
- * one a person wears. A row that is not one person (a household) passes `initials` and gets the
- * lettered tile instead (tinted ground, sport surface lines, initials, the leaning slash).
+ * A person is drawn as a **character** (`character`): a head-and-shoulders bust built from
+ * parts (head, skin, hair or headwear, expression, the role's outfit or the sport's kit) in one
+ * of two styles. The drawing lives in `@academorix/brand/avatars`; this file decides which
+ * parts a person wears. A row that is not one person (a household) passes `initials` and gets
+ * the lettered tile instead (tinted ground, sport surface lines, initials, the leaning slash).
  *
- * - **Which character** comes from data: the role picks the outfit (`avatarRoleFor`), and an
- *   athlete's top is the kit of their sport's card layout (`sport(key).card.layout`). No sport,
- *   or one the registry does not know, is the plain top.
- * - **Which face** comes from a hash of a stable public id, so the same person has the same face
- *   on every screen and device; a member may choose another face (`avatarChoices`, stored as
- *   `avatarChoice` on their profile). Every role wears every face: no role implies a gender,
- *   an age or a look. A face is abstract (two dots for eyes), never a likeness of a person.
- * - **Which tint** (the ground) comes from the same id. A name, an email or anything else
- *   personal is never hashed: a seed that looks like one is refused and the person wears their
- *   role's tint and face instead.
+ * - **The outfit** comes from data, never from a choice: the role picks it (`avatarRoleFor`),
+ *   and an athlete wears the kit of their sport (`sport(key).card.avatarKit`). No sport, or one
+ *   the registry does not know, is the generic training top.
+ * - **The parts** come from a hash of a stable public id, so the same person looks the same on
+ *   every screen and device, until they choose their own (`avatar-config.ts`, stored as
+ *   `avatar` on their profile). No part implies a gender or an age; a face is friendly and
+ *   abstract, never a likeness of a person.
+ * - A name, an email or anything else personal is never hashed: a seed that looks like one is
+ *   refused and the person wears their role's parts instead.
  *
- * Tints are brand marks and stay the same in light and dark; the apps add the hairline `border`
- * token. `token` names the custom property in the brand `tokens.css` (web), `hex` is the same
- * colour resolved to sRGB for native and for the static set in `@academorix/brand`.
+ * `tint` colours the initials tile only. `token` names the custom property in the brand
+ * `tokens.css` (web), `hex` is the same colour resolved to sRGB for native and static files.
  */
-import type { CardLayout, SportPictogram, SurfacePattern } from "./card-config";
+import {
+  AVATAR_BACKGROUNDS,
+  AVATAR_DEFAULT_HAIRS,
+  AVATAR_EDITABLE,
+  AVATAR_HEADS,
+  AVATAR_SKINS,
+  avatarExtra,
+  storedAvatar,
+  type AvatarAudience,
+  type AvatarBackground,
+  type AvatarConfig,
+  type AvatarExpression,
+  type AvatarExtraGroup,
+  type AvatarField,
+  type AvatarHair,
+  type AvatarHead,
+  type AvatarKit,
+  type AvatarRoleOutfit,
+  type AvatarSkin,
+  type AvatarCharacterStyle,
+} from "./avatar-config";
+import type { SportPictogram, SurfacePattern } from "./card-config";
 import { ROLE_AVATARS, ROLE_AVATAR_BOX, type AvatarRole } from "./role-avatars";
 import { SPORTS, sport, type SportKey } from "./sports";
 
@@ -113,99 +132,89 @@ export function avatarTint(seed: string | null | undefined, role: AvatarRole): A
 
 // ── Characters ───────────────────────────────────────────────────────────────────────────────
 
-/**
- * The faces, drawn by `AVATAR_FACES` in `@academorix/brand/avatars` (same ids, tested). This
- * list is the allow-list a stored choice is checked against. Order is part of the contract (the
- * default indexes into it): add at the end, never reorder or remove.
- */
-export const AVATAR_FACE_IDS = [
-  "f01",
-  "f02",
-  "f03",
-  "f04",
-  "f05",
-  "f06",
-  "f07",
-  "f08",
-  "f09",
-  "f10",
-  "f11",
-  "f12",
-  "f13",
-  "f14",
-  "f15",
-  "f16",
-] as const;
+export type AvatarHairTone = "black" | "espresso" | "brown" | "auburn" | "blonde" | "grey";
+export type AvatarColourway = "home" | "away" | "third";
+export type AvatarBelt = "white" | "yellow" | "orange" | "green" | "blue" | "brown" | "black";
+export type AvatarBeard = "full" | "stubble" | "moustache";
+export type AvatarGlasses = "round" | "square";
 
-export type AvatarFaceId = (typeof AVATAR_FACE_IDS)[number];
-
-/** True for an id on the allow-list. The only check a stored `avatarChoice` needs. */
-export function isAvatarFaceId(value: unknown): value is AvatarFaceId {
-  return typeof value === "string" && (AVATAR_FACE_IDS as readonly string[]).includes(value);
-}
-
-/** The face a role wears when there is no usable seed and no choice. */
-export const ROLE_AVATAR_FACE: Readonly<Record<AvatarRole, AvatarFaceId>> = {
-  owner: "f14",
-  admin: "f06",
-  medical: "f09",
-  coach: "f03",
-  guardian: "f02",
-  athlete: "f01",
-};
-
-/**
- * The face for a person: their own choice when it is on the allow-list, else hashed from a
- * usable seed, else the role's. The face hash is salted so it does not move with the tint.
- */
-export function avatarFace(
-  seed: string | null | undefined,
-  role: AvatarRole,
-  choice?: string | null,
-): AvatarFaceId {
-  if (isAvatarFaceId(choice)) return choice;
-  if (!isAvatarSeed(seed)) return ROLE_AVATAR_FACE[role];
-  return AVATAR_FACE_IDS[avatarHash(`face:${seed}`) % AVATAR_FACE_IDS.length]!;
-}
-
-/** What an athlete's character wears. Drawn by `@academorix/brand/avatars`. */
-export type AvatarKit = "plain" | "jersey" | "vest" | "polo" | "gi";
-
-/**
- * The kit of a sport, read from its card layout (`sport(key).card.layout`): team ratings wear a
- * team shirt, timed and judged sports a vest, ladders a collared shirt, belts crossed lapels.
- */
-export const AVATAR_KIT_BY_LAYOUT: Readonly<Record<CardLayout, AvatarKit>> = {
-  rating: "jersey",
-  statLine: "vest",
-  lane: "vest",
-  pbBoard: "vest",
-  level: "vest",
-  ladder: "polo",
-  belt: "gi",
-};
-
-export type AvatarCharacterId = `${AvatarRole}-${AvatarFaceId}`;
-
+/** Everything `@academorix/brand/avatars` needs to draw one character (same shape, tested). */
 export interface AvatarCharacter {
-  /** `<role>-<face>`: names the static file in `@academorix/brand` (`assets/avatars`). */
-  id: AvatarCharacterId;
   role: AvatarRole;
-  face: AvatarFaceId;
-  /** An athlete's top; null for every other role. */
-  kit: AvatarKit | null;
+  style: AvatarCharacterStyle;
+  head: AvatarHead;
+  skin: AvatarSkin;
+  hair: AvatarHair;
+  /** The hair colour; unused by bald heads and headwear. */
+  tone: AvatarHairTone;
+  expression: AvatarExpression;
+  background: AvatarBackground;
+  /** The role's outfit, or an athlete's kit. Never chosen freely: it follows role and sport. */
+  outfit: AvatarRoleOutfit | AvatarKit;
+  /** An athlete's colourway; null for every other role. */
+  colourway: AvatarColourway | null;
+  /** The gi's belt; null unless the athlete wears one. */
+  belt: AvatarBelt | null;
+  /** Adult roles only. */
+  beard: AvatarBeard | null;
+  glasses: AvatarGlasses | null;
 }
 
-export interface AvatarChoice {
-  id: AvatarCharacterId;
-  role: AvatarRole;
-  /** What is stored as the member's `avatarChoice`. */
-  face: AvatarFaceId;
+const TONES: readonly AvatarHairTone[] = ["black", "espresso", "brown", "auburn", "blonde", "grey"];
+
+/** The audience of a role's avatar: athletes get the athlete parts, everyone else a member's. */
+export function avatarAudience(role: AvatarRole): AvatarAudience {
+  return role === "athlete" ? "athlete" : "member";
 }
 
-/** Every face a person of this role may choose, in display order. */
-export function avatarChoices(role: AvatarRole): readonly AvatarChoice[] {
-  return AVATAR_FACE_IDS.map((face) => ({ id: `${role}-${face}` as const, role, face }));
+/** The parts a role wears when there is no usable seed and no choice. */
+const ROLE_PARTS: Readonly<
+  Record<AvatarRole, { head: AvatarHead; skin: AvatarSkin; hair: AvatarHair; tone: AvatarHairTone }>
+> = {
+  owner: { head: "taper", skin: "s4", hair: "side-part", tone: "brown" },
+  admin: { head: "oval", skin: "s3", hair: "bun", tone: "black" },
+  medical: { head: "round", skin: "s5", hair: "bob", tone: "espresso" },
+  coach: { head: "square", skin: "s2", hair: "crop", tone: "black" },
+  guardian: { head: "oval", skin: "s2", hair: "long-straight", tone: "brown" },
+  athlete: { head: "round", skin: "s3", hair: "short", tone: "black" },
+};
+
+const ROLE_BACKGROUND: Readonly<Record<AvatarRole, AvatarBackground>> = {
+  owner: "volt",
+  admin: "sky",
+  medical: "mint",
+  coach: "volt",
+  guardian: "sand",
+  athlete: "volt",
+};
+
+function knownSport(key: string | null | undefined): SportKey | null {
+  return key != null && Object.hasOwn(SPORTS, key) ? (key as SportKey) : null;
+}
+
+/** A sport's kit, read from its card config; no sport (or an unknown one) is the training top. */
+export function avatarKitFor(sportKey: string | null | undefined): AvatarKit {
+  const key = knownSport(sportKey);
+  return key ? sport(key).card.avatarKit : "training";
+}
+
+/**
+ * The parts picked from a person's stable id. Each part has its own salt, so changing one list
+ * never moves another part. An athlete is never given grey hair; nobody is given a head
+ * covering, a shaved head or sports headwear (`AVATAR_DEFAULT_HAIRS`): those are only chosen.
+ */
+function seededParts(seed: string, role: AvatarRole) {
+  const pick = <T>(salt: string, list: readonly T[]): T =>
+    list[avatarHash(`${salt}:${seed}`) % list.length]!;
+  return {
+    head: pick("head", AVATAR_HEADS),
+    skin: pick("skin", AVATAR_SKINS),
+    hair: pick("hair", AVATAR_DEFAULT_HAIRS),
+    tone: pick("tone", role === "athlete" ? TONES.slice(0, 5) : TONES),
+    // Mostly smiles: a grin or a calm face one time in four each.
+    expression: pick<AvatarExpression>("face", ["smile", "smile", "grin", "calm"]),
+    background: pick("ground", AVATAR_BACKGROUNDS),
+  };
 }
 
 /** A pictogram name in `@academorix/brand/pictograms` (`PICTOGRAMS` / `UI_PICTOGRAMS`). */
@@ -220,8 +229,13 @@ export interface DefaultAvatarInput {
   sportKey?: string | null;
   /** Shown instead of the character where the row is not one person (two characters at most). */
   initials?: string | null;
-  /** The member's stored `avatarChoice` (a face id). Anything off the allow-list is ignored. */
-  choice?: string | null;
+  /**
+   * What the person chose: the `avatar` object of their profile (`AvatarConfigWire`). Read
+   * leniently: anything off the allow-lists, or not allowed for this role, is ignored.
+   */
+  avatar?: unknown;
+  /** A face id of the first avatar set, for a profile that still holds one. */
+  choice?: unknown;
 }
 
 export interface DefaultAvatar {
@@ -229,6 +243,10 @@ export interface DefaultAvatar {
   tint: AvatarTint;
   /** The character to draw (`@academorix/brand/avatars`) unless `initials` is set. */
   character: AvatarCharacter;
+  /** True when the person switched seasonal themes off for themself. */
+  seasonOff: boolean;
+  /** True when the person hides their earned badge. */
+  badgeOff: boolean;
   /** The role's or sport's pictogram. Kept for surfaces that still draw a glyph. */
   pictogram: AvatarPictogram;
   /** A key of `SPORT_PATTERNS` in `@academorix/brand/sport-patterns`. */
@@ -239,8 +257,45 @@ export interface DefaultAvatar {
 
 const NEUTRAL_PATTERN: SurfacePattern = "grid";
 
-function knownSport(key: string | null | undefined): SportKey | null {
-  return key != null && Object.hasOwn(SPORTS, key) ? (key as SportKey) : null;
+/**
+ * The character a person wears: their own choices where they made them and may make them, the
+ * parts picked from their id for the rest, the role's parts when there is no usable id. The
+ * outfit is never a choice: a member wears their role's, an athlete their sport's kit (or the
+ * generic top they picked). Pure; reads nothing but its input.
+ */
+export function avatarCharacter(input: DefaultAvatarInput): AvatarCharacter {
+  const { role } = input;
+  const allowed = AVATAR_EDITABLE[avatarAudience(role)];
+  const chosen = storedAvatar(input.avatar, input.choice);
+  const field = <F extends AvatarField>(f: F): AvatarConfig[F] | undefined =>
+    allowed.fields.includes(f) ? chosen?.[f] : undefined;
+  const extra = (g: AvatarExtraGroup): string | null =>
+    allowed.extras.includes(g) ? avatarExtra(chosen, g) : null;
+  const base = isAvatarSeed(input.seed)
+    ? seededParts(input.seed, role)
+    : { ...ROLE_PARTS[role], expression: "smile" as const, background: ROLE_BACKGROUND[role] };
+  const athlete = role === "athlete";
+  const wear = extra("wear");
+  const outfit: AvatarCharacter["outfit"] = !athlete
+    ? role
+    : wear === "training" || wear === "fitness"
+      ? wear
+      : avatarKitFor(input.sportKey);
+  return {
+    role,
+    style: field("style") ?? "soft3d",
+    head: field("head") ?? base.head,
+    skin: field("skin") ?? base.skin,
+    hair: field("hair") ?? base.hair,
+    tone: (extra("tone") as AvatarHairTone | null) ?? base.tone,
+    expression: field("expression") ?? base.expression,
+    background: field("background") ?? base.background,
+    outfit,
+    colourway: athlete ? ((extra("kit") as AvatarColourway | null) ?? "home") : null,
+    belt: outfit === "martial-arts" ? ((extra("belt") as AvatarBelt | null) ?? "white") : null,
+    beard: extra("beard") as AvatarBeard | null,
+    glasses: extra("glasses") as AvatarGlasses | null,
+  };
 }
 
 /** Everything the apps need to draw one default avatar. Pure; reads nothing but its input. */
@@ -248,16 +303,13 @@ export function defaultAvatar(input: DefaultAvatarInput): DefaultAvatar {
   const key = knownSport(input.sportKey);
   const card = key ? sport(key).card : null;
   const initials = [...(input.initials ?? "").trim()].slice(0, 2).join("");
-  const face = avatarFace(input.seed, input.role, input.choice);
+  const chosen = storedAvatar(input.avatar, input.choice);
   return {
     role: input.role,
     tint: avatarTint(input.seed, input.role),
-    character: {
-      id: `${input.role}-${face}`,
-      role: input.role,
-      face,
-      kit: input.role === "athlete" ? (card ? AVATAR_KIT_BY_LAYOUT[card.layout] : "plain") : null,
-    },
+    character: avatarCharacter(input),
+    seasonOff: avatarExtra(chosen, "season") === "off",
+    badgeOff: avatarExtra(chosen, "badge") === "off",
     pictogram:
       input.role === "athlete" && card ? card.pictogram : ROLE_AVATARS[input.role].pictogram,
     pattern: card ? card.pattern : NEUTRAL_PATTERN,

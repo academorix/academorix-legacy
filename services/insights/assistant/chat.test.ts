@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { capabilityDef, chatContext, MESSAGES_OFF } from "./capabilities";
-import { chatPrompt, transcript } from "./chat";
+import { CHAT_HELD, chatPrompt, checkedAnswer, transcript } from "./chat";
 
 /*
  * The console chat (chat.ts). The stream itself is a WebSocket the `encore test` client cannot
@@ -62,5 +62,52 @@ describe("message text never reaches the model (owner decision 8, docs/AI.md §2
         code: "failed_precondition",
         message: MESSAGES_OFF,
       });
+  });
+});
+
+describe("chat answers pass the same output checks as assistantRun", () => {
+  const done = { t: "done", id: "aic_1", model: "fake" };
+  const attempts = (...texts: string[]) => {
+    const calls: number[] = [];
+    let i = 0;
+    const attempt = async () => {
+      calls.push(i);
+      return { text: texts[Math.min(i++, texts.length - 1)]!, done };
+    };
+    return { attempt, calls };
+  };
+
+  it("a clean answer is sent whole, then done", async () => {
+    const { attempt, calls } = attempts("Training is on Tuesday at 5pm.");
+    expect(await checkedAnswer(attempt, "Question: when is training?", "en")).toEqual([
+      { t: "delta", text: "Training is on Tuesday at 5pm." },
+      done,
+    ]);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("a medical term the model introduced is regenerated once; a clean retry is sent", async () => {
+    const { attempt, calls } = attempts("She missed it with an injury.", "She missed Tuesday.");
+    const frames = await checkedAnswer(attempt, "Question: why did Maya miss?", "en");
+    expect(calls).toHaveLength(2);
+    expect(frames[0]).toEqual({ t: "delta", text: "She missed Tuesday." });
+    expect(JSON.stringify(frames)).not.toContain("injury");
+  });
+
+  it("two failing answers (rating, wrong language) are held: nothing of them is shown", async () => {
+    for (const bad of [
+      "He is the worst player in the squad.",
+      "Он пропустил тренировку во вторник вечером снова",
+    ]) {
+      const { attempt, calls } = attempts(bad, bad);
+      const frames = await checkedAnswer(attempt, "Question: how is he doing?", "en");
+      expect(calls).toHaveLength(2);
+      expect(frames).toEqual([{ t: "error", code: "failed_precondition", message: CHAT_HELD }]);
+    }
+  });
+
+  it("an engine error is passed on as is (e.g. the academy switch is off)", async () => {
+    const error = { t: "error", code: "failed_precondition", message: "off" };
+    expect(await checkedAnswer(async () => ({ error }), "Question: hi", "en")).toEqual([error]);
   });
 });

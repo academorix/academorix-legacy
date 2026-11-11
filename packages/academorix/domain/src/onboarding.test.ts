@@ -25,6 +25,7 @@ import {
   templateTeams,
   tourDone,
   TOUR_NOT_SHOWN,
+  TOUR_SKIPPED,
   type DraftEnvelope,
   type RunAction,
   type RunState,
@@ -68,6 +69,11 @@ describe("journey definitions (Property 1)", () => {
     expect(tourDone(reduceRun(base, { kind: "skip", stepId: "tour" }))).toBe(true);
     const fromApp = reduceRun(base, { kind: "complete", stepId: "tour", answers: TOUR_NOT_SHOWN });
     expect(tourDone(fromApp)).toBe(false);
+    // skip after TOUR_NOT_SHOWN: a bare skip changes nothing, the skipped answer settles it
+    expect(tourDone(reduceRun(fromApp, { kind: "skip", stepId: "tour" }))).toBe(false);
+    expect(
+      tourDone(reduceRun(fromApp, { kind: "complete", stepId: "tour", answers: TOUR_SKIPPED })),
+    ).toBe(true);
     // The console can still record it afterwards.
     expect(
       tourDone(reduceRun(fromApp, { kind: "complete", stepId: "tour", answers: { shown: true } })),

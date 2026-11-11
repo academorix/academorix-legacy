@@ -1,5 +1,5 @@
 import { useDismissals, useJourney, useOnboardingSummary } from "@academorix/api/react";
-import { tourDone } from "@academorix/domain";
+import { TOUR_SKIPPED, tourDone } from "@academorix/domain";
 import { useActiveScope } from "@academorix/tenancy";
 import { ChevronLeft, ChevronRight, CircleQuestion, Magnifier, MapPin } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
@@ -89,7 +89,9 @@ export function WelcomeTour() {
     setIndex(null);
     void (seen
       ? journey.complete("tour", { shown: true, steps: steps.length })
-      : journey.skip("tour"));
+      : journey.run?.completed.includes("tour")
+        ? journey.complete("tour", TOUR_SKIPPED)
+        : journey.skip("tour"));
   };
   const finish = () => record(false);
   const next = () => {

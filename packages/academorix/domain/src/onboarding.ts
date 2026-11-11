@@ -245,6 +245,12 @@ export function pickDraft(
 export const TOUR_NOT_SHOWN: StepAnswers = { shown: false, surface: "mobile" };
 
 /**
+ * The answers the console records when the member skips the tour after the app already recorded it
+ * as not shown: a skip alone cannot change a completed step, so it is a completion that says so.
+ */
+export const TOUR_SKIPPED: StepAnswers = { shown: "skipped", surface: "console" };
+
+/**
  * Whether the member has dealt with the console welcome tour: they finished it (`shown` not
  * false) or skipped it. A run without the step (finished before the step existed) or one where
  * only the app recorded it still owes the tour.

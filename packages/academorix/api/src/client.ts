@@ -1220,6 +1220,10 @@ export interface ImportResult {
   dryRun: boolean;
   /** Athletes created (empty on a dry run). */
   created: readonly Id<"athlete">[];
+  /** Rows not created, each with a reason safe to show; running the import again retries them. */
+  failed: readonly { line: number; reason: string }[];
+  /** Created, but the family invite or a notice did not all go out. */
+  incomplete: readonly { line: number; reason: string }[];
 }
 
 /** Guardian CSV import (row 12.28): the per-row report; `created` is empty on a dry run. */
@@ -1238,6 +1242,8 @@ export interface GuardianImportResult {
   }[];
   /** `athleteId:userId` of each link made. */
   created: readonly string[];
+  /** Rows not created, each with a reason safe to show. */
+  failed: readonly { line: number; reason: string }[];
 }
 
 export interface GuardianLinkInput {

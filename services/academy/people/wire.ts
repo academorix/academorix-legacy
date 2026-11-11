@@ -383,6 +383,10 @@ export interface ImportResultWire {
   };
   dryRun: boolean;
   created: string[];
+  /** Rows that were not created, each with a reason safe to show (empty on a dry run). */
+  failed: { line: number; reason: string }[];
+  /** Rows whose athlete was created but whose invite or notices did not all go out. */
+  incomplete: { line: number; reason: string }[];
 }
 
 export interface ArchiveResultWire {

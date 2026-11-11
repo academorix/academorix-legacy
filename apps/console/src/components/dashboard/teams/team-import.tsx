@@ -52,7 +52,7 @@ export function ImportTeamsRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return { created: r.created.length, skipped: r.invalid };
+        return { created: r.created.length, skipped: r.invalid, failed: r.failed };
       }}
       copy={{
         willCreate: (count) => t("console.teams.import.willCreate", { count }),

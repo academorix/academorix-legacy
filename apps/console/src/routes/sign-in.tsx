@@ -19,7 +19,7 @@ import { readTenantTheme } from "@academorix/theming";
 import { ArrowLeft, ArrowRight, Envelope, Fingerprint, Smartphone } from "@gravity-ui/icons";
 import { Button, Card, Checkbox, FieldError, Input, Label, Link, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
@@ -27,6 +27,8 @@ import { authErrors } from "@/components/auth/field-errors";
 import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-tap";
 import { OtpField } from "@/components/auth/otp-field";
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
+import { isDesktop } from "@/lib/desktop-env";
+import { windowSignInMethods, windowSocialProviders } from "@/lib/desktop-sign-in";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { PasswordField } from "@/components/password-field";
@@ -44,6 +46,9 @@ import {
   currentWorkspaceHint,
 } from "@/lib/workspace-host";
 import { Notice } from "@/components/platform";
+
+// Desktop app only: its words load with it.
+const DesktopSignInNote = lazy(() => import("@/components/auth/desktop-sign-in-note"));
 
 /*
  * Workspace-style sign-in (identifier first), in the Auth Frame (spec 044):
@@ -127,7 +132,9 @@ export default function SignInPage() {
   const signupClosed = useSignupAvailability().data?.open === false;
   // The quick methods above the email field (Google, Apple, passkey first) change how people sign
   // in, so they ship behind `earlyAccess` (off in every environment); off = the layout as before.
-  const quick = useFlag("earlyAccess");
+  // The desktop app's window offers only what finishes inside it (`lib/desktop-sign-in.ts`).
+  const inApp = isDesktop();
+  const quick = useFlag("earlyAccess") && !inApp;
 
   const hint = currentWorkspaceHint();
   /** The email handed over by /session-expired (router state — never the URL). */
@@ -205,10 +212,11 @@ export default function SignInPage() {
     try {
       const result = await lookupWorkspaces(address);
       const workspaces = result.workspaces;
-      setProviders(
-        result.socialProviders.filter((p) => p === "google" || p === "apple" || p === "uaepass"),
+      const offered = result.socialProviders.filter(
+        (p) => p === "google" || p === "apple" || p === "uaepass",
       );
-      setMethods(result.methods);
+      setProviders(inApp ? windowSocialProviders(offered) : offered);
+      setMethods(inApp ? windowSignInMethods(result.methods) : result.methods);
       const route = routeLookup(result, { surface: "console", hint });
       step$("email", "none", "success");
       if (route.next === "app_only" && route.firstName) setAppOnly(route.firstName);
@@ -272,7 +280,7 @@ export default function SignInPage() {
     } catch {
       /* <ThemeSync> applies it once the console loads */
     }
-    if (viaPassword && (await passkeyOfferDue())) {
+    if (viaPassword && !inApp && (await passkeyOfferDue())) {
       setStep({ kind: "passkey-offer" });
       return;
     }
@@ -383,7 +391,7 @@ export default function SignInPage() {
   /** Google One Tap and the passkey autofill complete a sign-in without the email step. */
   const anonymous: Chosen = { email: "", workspace: null, workspaces: [] };
   const identifying = step.kind === "identify" && status !== "ready";
-  useGoogleOneTap(identifying && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
+  useGoogleOneTap(identifying && !inApp && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
     void (async () => {
       setBusy("google");
       const r = await signIn({ email: "", method: "google_token", idToken });
@@ -398,7 +406,7 @@ export default function SignInPage() {
 
   // WebAuthn conditional UI: the email field offers the browser's passkeys; picking one signs in.
   useEffect(() => {
-    if (!identifying) return;
+    if (!identifying || inApp) return;
     let live = true;
     void (async () => {
       try {
@@ -418,7 +426,7 @@ export default function SignInPage() {
       live = false;
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- one ceremony per visit to the email step
-  }, [identifying]);
+  }, [identifying, inApp]);
 
   const back = (to: Step) => (
     <Button
@@ -631,11 +639,17 @@ export default function SignInPage() {
                 {t("auth.signIn.submit")}
               </Button>
             </form>
-            <div aria-hidden className="flex items-center gap-3 text-muted">
-              <span className="h-px flex-1 bg-separator" />
-              <span className="type-caption">{t("auth.signIn.or")}</span>
-              <span className="h-px flex-1 bg-separator" />
-            </div>
+            {inApp ? (
+              <Suspense fallback={null}>
+                <DesktopSignInNote />
+              </Suspense>
+            ) : (
+              <div aria-hidden className="flex items-center gap-3 text-muted">
+                <span className="h-px flex-1 bg-separator" />
+                <span className="type-caption">{t("auth.signIn.or")}</span>
+                <span className="h-px flex-1 bg-separator" />
+              </div>
+            )}
             <div className="grid gap-2 sm:grid-cols-2">
               {!quick && methods.includes("passkey") ? (
                 <Button

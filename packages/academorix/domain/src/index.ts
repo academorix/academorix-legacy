@@ -47,6 +47,7 @@ export * from "./document-processing";
 export * from "./messaging";
 export * from "./medical";
 export * from "./academy-plans";
+export * from "./error-codes";
 export * from "./price-books";
 export * from "./ai-top-ups";
 export * from "./organization-billing";

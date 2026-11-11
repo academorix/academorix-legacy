@@ -218,4 +218,22 @@ describe("webhooks isolation", () => {
     );
     expect(Number(n[0]!.n)).toBe(0);
   });
+
+  it("refusals carry a stable code beside the message", async () => {
+    await expect(
+      webhooks.updateEndpoint(
+        { id: endpointA, idempotencyKey: idem(), enabled: false },
+        { authData: B },
+      ),
+    ).rejects.toMatchObject({
+      code: "not_found",
+      details: { fields: [{ field: "code", message: "webhook_endpoint_not_found" }] },
+    });
+    await expect(webhooks.listDeliveries({ status: "zzz" }, { authData: A })).rejects.toMatchObject(
+      {
+        code: "invalid_argument",
+        details: { fields: [{ field: "code", message: "webhook_status_unknown" }] },
+      },
+    );
+  });
 });

@@ -19625,5 +19625,11 @@
   "console.prefs.autoClose": "Close finished steps automatically",
   "console.prefs.autoClose.hint": "When a drawer or wizard finishes and nothing failed, it closes itself after this long. Pressing anything in it keeps it open. Saved in this browser only.",
   "console.prefs.autoClose.off": "Off",
-  "console.prefs.autoClose.seconds": "{seconds} s"
+  "console.prefs.autoClose.seconds": "{seconds} s",
+  "console.prefs.singleKey": "Single-key shortcuts",
+  "console.prefs.singleKey.hint": "Shortcuts that use one key without ⌘ or Ctrl, such as J and K to move between records, / to search and ? for the shortcuts list. Turn them off if you use speech input or press keys by accident; ⌘ and Ctrl shortcuts keep working. Saved in this browser only.",
+  "console.shortcuts.offTag": "Off",
+  "console.shortcuts.singleKeyOff.title": "Single-key shortcuts are off",
+  "console.shortcuts.singleKeyOff.body": "Keys marked Off don't work until you turn single-key shortcuts back on in Preferences. Shortcuts with ⌘ or Ctrl still work.",
+  "console.shortcuts.singleKeyOff.open": "Open preferences"
 }

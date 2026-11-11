@@ -20,6 +20,8 @@ export {
   ariaKeyShortcuts,
   isTypingTarget,
   SHORTCUTS,
+  shortcutLive,
+  singleKeyShortcutsOn,
   type ShortcutId,
 } from "./command-center/shortcuts";
 export { useShortcut } from "./command-center/use-shortcut";

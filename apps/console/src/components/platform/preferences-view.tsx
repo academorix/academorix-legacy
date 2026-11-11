@@ -7,6 +7,7 @@ import {
   Compass,
   Globe,
   Hashtag,
+  Keyboard,
   LayoutRows,
   LayoutSideContentLeft,
   Palette,
@@ -42,8 +43,8 @@ import {
 
 /*
  * The Preferences view of the account drawer (spec 051 D4, plan §5; UX backlog B1-B3): appearance,
- * density, sidebar, language, digits, date, time and time zone, and how long a finished step stays
- * open, each section with its own icon. It also opens from the command palette and the shortcut
+ * density, sidebar, language, digits, date, time and time zone, how long a finished step stays open
+ * and whether single-key shortcuts work, each section with its own icon. It also opens from the command palette and the shortcut
  * (they open the account drawer on this view). Choices apply at once; there is nothing to save. Visual choices (mode, density, sidebar)
  * are illustrated choice cards (row 20.34). Language and the light/dark choice live here only.
  */
@@ -283,6 +284,23 @@ export function PreferencesView({
             value={prefs.autoClose}
             onChange={(v) => setPreference("autoClose", v)}
           />
+        </Row>
+        <Row
+          hint={t("console.prefs.singleKey.hint")}
+          icon={Keyboard}
+          label={t("console.prefs.singleKey")}
+        >
+          <Switch
+            aria-label={t("console.prefs.singleKey")}
+            isSelected={prefs.singleKeyShortcuts === "on"}
+            onChange={(on) => setPreference("singleKeyShortcuts", on ? "on" : "off")}
+          >
+            <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Content>
+          </Switch>
         </Row>
         <PrinterPreferences />
         {toursOn ? (

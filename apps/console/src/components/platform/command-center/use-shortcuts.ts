@@ -1,7 +1,13 @@
 import { useEffect, useRef } from "react";
 
 import type { CommandShortcut } from "./registry";
-import { isShortcutEcho, isTypingTarget, markShortcutFired, matchesShortcut } from "./shortcuts";
+import {
+  isShortcutEcho,
+  isTypingTarget,
+  markShortcutFired,
+  matchesShortcut,
+  shortcutLive,
+} from "./shortcuts";
 
 export interface ShortcutBinding {
   id: string;
@@ -9,16 +15,24 @@ export interface ShortcutBinding {
   run(): void;
 }
 
-/** First binding `e` presses, honouring the typing rule; null when none. */
+/**
+ * First binding `e` presses, honouring the typing rule and the single-key preference
+ * (`singleKey`, default the person's current choice); null when none.
+ */
 export function pickBinding<B extends ShortcutBinding>(
   bindings: readonly B[],
   e: KeyboardEvent,
+  singleKey?: boolean,
 ): B | null {
   if (e.repeat || e.isComposing) return null;
   const typing = isTypingTarget(e.target);
   return (
-    bindings.find((b) => matchesShortcut(e, b.shortcut) && (!typing || b.shortcut.whileTyping)) ??
-    null
+    bindings.find(
+      (b) =>
+        matchesShortcut(e, b.shortcut) &&
+        shortcutLive(b.shortcut, singleKey) &&
+        (!typing || b.shortcut.whileTyping),
+    ) ?? null
   );
 }
 

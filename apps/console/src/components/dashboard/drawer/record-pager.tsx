@@ -4,8 +4,11 @@ import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router";
 
-import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
-import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
+import {
+  ShortcutKbd,
+  useAriaKeyShortcuts,
+} from "@/components/platform/command-center/shortcut-kbd";
+import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { useT } from "@/lib/i18n";
 
@@ -22,7 +25,8 @@ import {
 
 /*
  * Previous / next in a record drawer (T18): "5 of 7" in the list's current filter and sort, the
- * list's own J / K keys while the drawer is open, and the unsaved-changes prompt before moving.
+ * list's own J / K keys while the drawer is open (unless the person turned single-key shortcuts
+ * off in Preferences; the buttons stay), and the unsaved-changes prompt before moving.
  * A list publishes its order with `usePublishListOrder(key, ids)` (ResourceTable does it for
  * every table under its `tableId`); the drawer asks `useRecordPager({ list, id, onMove })` and
  * draws `<RecordPager pager={…} />` in its header. An edit drawer can also offer "Save and next"
@@ -92,6 +96,9 @@ export function RecordPager({
   const prevRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const move = pager?.move;
+  // J / K are single-key shortcuts: when they are off the keys, hints and aria names go.
+  const ariaPrev = useAriaKeyShortcuts(SHORTCUTS.rowPrev);
+  const ariaNext = useAriaKeyShortcuts(SHORTCUTS.rowNext);
   useShortcut(SHORTCUTS.rowPrev, () => move?.("prev"), Boolean(pager?.prev));
   useShortcut(SHORTCUTS.rowNext, () => move?.("next"), Boolean(pager?.next));
   const index = pager?.index;
@@ -113,7 +120,7 @@ export function RecordPager({
         <Button
           ref={dir === "prev" ? prevRef : nextRef}
           isIconOnly
-          aria-keyshortcuts={ariaKeyShortcuts(shortcut)}
+          aria-keyshortcuts={dir === "prev" ? ariaPrev : ariaNext}
           aria-label={label}
           className={className}
           isDisabled={!(dir === "prev" ? pager.prev : pager.next)}

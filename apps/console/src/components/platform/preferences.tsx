@@ -13,6 +13,8 @@ import {
 
 import { configureFormats } from "@/components/dashboard/format";
 
+import { setSingleKeyShortcuts } from "./command-center/shortcuts";
+
 import {
   PREFERENCE_KEYS,
   PREFS_STORAGE_KEY,
@@ -28,7 +30,8 @@ export * from "./preferences-model";
  * A person's console preferences (spec 051, design.md D4, D13, D14). Stored as settings
  * user-scope keys (services/platform/identity/settings.ts) so they follow the person across devices,
  * and cached in localStorage so the first paint never waits on the network. A field the registry
- * has no key for yet (`LOCAL_PREFERENCES`: auto-close) lives in localStorage only.
+ * has no key for yet (`LOCAL_PREFERENCES`: auto-close, single-key shortcuts) lives in localStorage
+ * only.
  *
  * `PreferencesProvider` (app-wide) holds the values and applies the side effects: density on
  * `<html data-density>`, date/time/zone on the shared formatters. `PreferencesSync` (inside
@@ -73,6 +76,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   // The shared formatters are module state: set them before children render (a no-op when
   // nothing changed). Density is document state, applied after commit.
   configureFormats(prefs);
+  // The keydown listeners read the single-key switch as module state too (WCAG 2.1.4).
+  setSingleKeyShortcuts(prefs.singleKeyShortcuts === "on");
   useEffect(() => {
     document.documentElement.dataset.density = prefs.density;
   }, [prefs.density]);
@@ -107,6 +112,12 @@ export function usePreferences() {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error("usePreferences outside PreferencesProvider");
   return { prefs: ctx.prefs, setPreference: ctx.setPreference };
+}
+
+/** Whether single-key shortcuts are on (WCAG 2.1.4); the default outside the provider. */
+export function useSingleKeyShortcuts(): boolean {
+  const ctx = useContext(Ctx);
+  return (ctx?.prefs.singleKeyShortcuts ?? DEFAULT_PREFERENCES.singleKeyShortcuts) === "on";
 }
 
 /**

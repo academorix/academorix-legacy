@@ -19625,5 +19625,11 @@
   "console.prefs.autoClose": "إغلاق الخطوات المكتملة تلقائيًا",
   "console.prefs.autoClose.hint": "عندما ينتهي درج أو معالج دون أي إخفاق، يُغلق نفسه بعد هذه المدة. أي ضغطة بداخله تُبقيه مفتوحًا. يُحفظ في هذا المتصفح فقط.",
   "console.prefs.autoClose.off": "إيقاف",
-  "console.prefs.autoClose.seconds": "{seconds} ث"
+  "console.prefs.autoClose.seconds": "{seconds} ث",
+  "console.prefs.singleKey": "اختصارات المفتاح الواحد",
+  "console.prefs.singleKey.hint": "اختصارات تستخدم مفتاحًا واحدًا دون ⌘ أو Ctrl، مثل J وK للتنقل بين السجلات، و/ للبحث، و? لقائمة الاختصارات. أوقفها إذا كنت تستخدم الإدخال الصوتي أو تضغط المفاتيح عن غير قصد؛ تبقى اختصارات ⌘ وCtrl تعمل. يُحفظ في هذا المتصفح فقط.",
+  "console.shortcuts.offTag": "متوقف",
+  "console.shortcuts.singleKeyOff.title": "اختصارات المفتاح الواحد متوقفة",
+  "console.shortcuts.singleKeyOff.body": "المفاتيح المعلَّمة بـ«متوقف» لا تعمل حتى تعيد تشغيل اختصارات المفتاح الواحد من التفضيلات. تبقى الاختصارات التي تستخدم ⌘ أو Ctrl تعمل.",
+  "console.shortcuts.singleKeyOff.open": "فتح التفضيلات"
 }

@@ -12,6 +12,9 @@ export type TimeFormat = "locale" | "h12" | "h24";
 /** How long a finished drawer / wizard step waits before closing itself (seconds), or never. */
 export type AutoClose = "off" | "5" | "10" | "20";
 
+/** Single-key shortcuts (WCAG 2.1.4 Character Key Shortcuts): J / K, `/`, `?`, G then a letter … */
+export type SingleKeyShortcuts = "on" | "off";
+
 export const AUTO_CLOSE_OPTIONS = ["off", "5", "10", "20"] as const satisfies readonly AutoClose[];
 
 export interface Preferences {
@@ -23,6 +26,8 @@ export interface Preferences {
   timezone: string;
   /** "Close finished steps automatically" (owner decision 2026-11-11): 10 s unless changed. */
   autoClose: AutoClose;
+  /** Shortcuts with no ⌘ / Ctrl fire only while this is "on" (owner decision 2026-11-11). */
+  singleKeyShortcuts: SingleKeyShortcuts;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -32,6 +37,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   timeFormat: "locale",
   timezone: "academy",
   autoClose: "10",
+  singleKeyShortcuts: "on",
 };
 
 /**
@@ -58,6 +64,7 @@ const ALLOWED: { [K in keyof Preferences]?: readonly string[] } = {
   dateFormat: ["locale", "dmy", "mdy", "ymd"],
   timeFormat: ["locale", "h12", "h24"],
   autoClose: AUTO_CLOSE_OPTIONS,
+  singleKeyShortcuts: ["on", "off"],
 };
 
 export const PREFS_STORAGE_KEY = "academorix.console.prefs";

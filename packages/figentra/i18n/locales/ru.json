@@ -19625,5 +19625,11 @@
   "console.prefs.autoClose": "Закрывать завершённые шаги автоматически",
   "console.prefs.autoClose.hint": "Когда панель или мастер завершены без ошибок, они закрываются сами через это время. Любое нажатие внутри оставляет их открытыми. Сохраняется только в этом браузере.",
   "console.prefs.autoClose.off": "Выкл.",
-  "console.prefs.autoClose.seconds": "{seconds} с"
+  "console.prefs.autoClose.seconds": "{seconds} с",
+  "console.prefs.singleKey": "Сочетания из одной клавиши",
+  "console.prefs.singleKey.hint": "Сочетания из одной клавиши без ⌘ или Ctrl: J и K для перехода между записями, / для поиска, ? для списка сочетаний. Отключите их, если пользуетесь голосовым вводом или случайно нажимаете клавиши; сочетания с ⌘ и Ctrl продолжат работать. Сохраняется только в этом браузере.",
+  "console.shortcuts.offTag": "Выкл.",
+  "console.shortcuts.singleKeyOff.title": "Сочетания из одной клавиши отключены",
+  "console.shortcuts.singleKeyOff.body": "Клавиши с пометкой «Выкл.» не работают, пока вы снова не включите сочетания из одной клавиши в настройках. Сочетания с ⌘ или Ctrl работают.",
+  "console.shortcuts.singleKeyOff.open": "Открыть настройки"
 }

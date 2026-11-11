@@ -56,6 +56,14 @@ test("auto-close has no server key yet: it stays local and is never read from en
   assert.equal(fromEntries([{ key: "ui.autoClose", value: "off" }]).autoClose, "10");
 });
 
+test("single-key shortcuts default on, keep only on / off, and stay local", () => {
+  assert.equal(DEFAULT_PREFERENCES.singleKeyShortcuts, "on");
+  assert.equal(sanitizePreferences({ singleKeyShortcuts: "off" }).singleKeyShortcuts, "off");
+  assert.equal(sanitizePreferences({ singleKeyShortcuts: "no" }).singleKeyShortcuts, "on");
+  assert.ok(LOCAL_PREFERENCES.includes("singleKeyShortcuts"));
+  assert.equal(PREFERENCE_KEYS.singleKeyShortcuts, undefined);
+});
+
 test("date format preference changes how calendar dates are written", () => {
   configureFormats({ dateFormat: "locale", timeFormat: "locale", timezone: "academy" });
   assert.equal(formatDate("2026-12-31"), "Dec 31, 2026");

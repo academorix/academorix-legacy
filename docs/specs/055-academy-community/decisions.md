@@ -1,18 +1,44 @@
 # Spec 055 — Owner and architecture decisions
 
 The owner's 2026-10-10 idea (retired TASKLIST item 5.15; `REMAINING-TASKS.md` 15.41) sets the
-scope in `requirements.md`. These questions are open. `design.md` is not written until CD-1…CD-4
-are decided and their ADRs (next numbers in `docs/adr`) are accepted by `architecture-guardian`.
-Record the answer in **Decision** with the date.
+scope in `requirements.md`. On **2026-11-11** the owner asked for the build to start now, on its
+own branch, and widened the scope: "the next Facebook or Instagram, but for sports" — feed,
+24-hour stories, comments and sub-comments, likes and emoji reactions with an emoji picker, sharing
+inside the academy, status posts and live match streaming with live comments and reactions. The
+owner's standing rule applies: start on the recommendation, ask only for small approvals, skip
+nothing.
 
-| # | Question | Options | Recommendation | Needs | Decision |
-| --- | --- | --- | --- | --- | --- |
-| CD-1 | Where the community lives | (a) a new academorix service `services/comms/community` with its own `db.ts` · (b) inside `services/comms/messaging` | **(a)**. Feed content has different retention, audience and moderation from DMs; messaging stays the only DM path. A new service needs an ADR (placement test: product-specific, so academorix). | ADR | |
-| CD-2 | Live streaming provider | (a) AWS IVS (low-latency, in-region with S3) · (b) Mux · (c) Cloudflare Stream | **(a) AWS IVS**: stays on AWS next to Encore's S3, signed playback tokens, sub-5 s latency. (c) is off the list (Cloudflare only for DNS/static/WAF). Provider keys are `secret("…")`, values set by a human. | ADR, owner account | |
-| CD-3 | Clip and replay storage / transcoding | (a) Encore object storage (S3) + AWS MediaConvert · (b) the streaming provider's VOD | **(a) for clips, (b) for live replays** (deleted after the replay window). No R2, no storage SDK (`not-built-yet.md`). | ADR | |
-| CD-4 | Client dependencies not in HeroUI Native Pro | emoji: (a) fixed reaction set, no picker · (b) a picker dependency; video: `expo-video` | **(a) fixed set of 6 reactions** for v1 (no dependency); `expo-video` (Expo first-party) for playback. | ADR (expo-video) | |
-| CD-5 | Live replay window | none · 7 days · 30 days | **7 days**. | — | |
-| CD-6 | Can athletes under 18 comment or react? | (a) no, view only · (b) react only · (c) react and comment | **(b) react only**. Comments from minors to an adult audience widen safeguarding exposure; reactions don't carry text. | DSL view | |
-| CD-7 | Pre-moderation default | off · on for new academies | **Off**, with the blocked-words filter and report threshold on; each academy may switch on. | — | |
-| CD-8 | Who may post | staff with `community.post` (coach, head coach, admin, owner) · also guardians | **Staff only** for v1 (owner note: "staff posts, guardians / adult athletes comment"). | — | |
-| CD-9 | Release gate | ship with the module flag off until App Store 1.2 and Play UGC answers are submitted | **Yes**; flag `community` stays `pilot: false` until the store answers are filed. | Owner (store consoles) | |
+So every question below is **answered with the safest sensible option and built that way**. The
+ones marked **Owner to confirm** are listed at the top of the pull request; changing one later is
+a setting or a small change, not a rebuild. Where the 2026-11-11 request overrides an earlier
+recommendation in this file, the row says so.
+
+| # | Question | Decision taken (2026-11-11) | Why | Owner to confirm |
+| --- | --- | --- | --- | --- |
+| CD-1 | Where the community lives | **A new service `services/comms/community`** with its own database (ADR 0033). | Feed content has different retention, audience and moderation from direct messages; messaging stays the only private channel. | — |
+| CD-2 | Live streaming provider | **None chosen. A provider interface with a fake provider only** (ADR 0034). Shortlist: AWS IVS, Mux, Cloudflare Stream. | The owner asked not to pick or call a real video provider. The interface keeps the choice open and the code testable. | **Yes** — pick one (see `design.md` §9 for what each needs). |
+| CD-3 | Clip and replay storage | **Photos: the existing files service** (private bucket, virus scan, signed URLs, EXIF stripped). **Video clips and live replays: the video provider's own storage**, behind the same interface (ADR 0034). | The files service takes files up to 10 MB through our own API and has no transcoding; video needs direct upload and adaptive playback, which every shortlisted provider includes. No R2, no storage SDK. | With CD-2. |
+| CD-4 | Client dependencies | **An emoji picker built in the app from HeroUI components and a data list in `@academorix/domain`** (no new dependency). **`expo-video` for playback** on mobile (ADR 0035), the browser's `<video>` on the console. Any single emoji is a valid reaction; the picker shows six quick reactions first. | The 2026-11-11 request asks for an emoji picker (overrides "fixed set of 6"). Building it from our own components keeps the UI standard and adds no package. | — |
+| CD-5 | Live replay window | **7 days**, an academy setting (`community.live.replayDays`, 0–30; 0 = no replay). | Earlier recommendation, unchanged. | Yes (the number). |
+| CD-6 | Athletes under 18 | **They can view and react. They can post or comment only if the academy switches that on, and then each post or comment is held for a moderator's approval** unless the academy also turns the hold off. | 2026-11-11 brief: "posts by under-18s held for approval unless the academy turns that off". Reactions carry no text. | Yes. |
+| CD-7 | Pre-moderation default | **Off for staff posts**; the blocked-words filter, the report threshold (3) and the under-18 hold are on. Each academy may switch full pre-moderation on. | Earlier recommendation, unchanged. | — |
+| CD-8 | Who may post | **Staff and coaches by default. Guardians and athletes only when the academy switches each on** (`community.posting.guardians`, `community.posting.athletes`, both off by default). | 2026-11-11 brief (overrides "staff only"). | Yes (the defaults). |
+| CD-9 | Release gate | **The module flag `community` is off in production** (`pilot: false`) and the server refuses every call while it is off. It is turned on per academy by a Platform Operator only after the four conditions in `design.md` §12 are true. | Critical risk class. | Yes — the owner turns it on. |
+| CD-10 | Sharing | **Inside the academy only**: a share is a new post that points at the original and can never reach a wider audience than the original. No share to other apps, no public link. | "Nothing public, no cross-academy content". | — |
+| CD-11 | Private replies | **None.** Replies are one level deep and visible to the same audience. Direct contact stays in messaging with its guardian-copy rule. | An adult must never reach a child privately through this feature. | — |
+| CD-12 | Names of children | **Members see media and captions only.** The list of tagged athletes is shown to staff and to that child's own guardians. An under-18 author is shown by first name and last initial. | Requirement 3.4. | Yes (the under-18 author name format). |
+| CD-13 | Removed media | **Media of a removed post is deleted after 30 days; the text record is kept 7 years when a minor is involved, 2 years otherwise.** An open report or safeguarding escalation keeps the media until it is closed. | Balances "withdrawing consent takes the media down" with safeguarding evidence. | Yes. |
+| CD-14 | Notifications | **Opt-in by following** a team, branch or the academy. Titles and previews are fixed sentences: no caption, no child's name, no media. | Requirement 8; no child's name in push previews. | — |
+| CD-15 | Live comments transport | **Short polling (3 s) in v1**; a realtime stream like messaging's is a follow-up. | Ships now with no new infrastructure; the latency target in 7.3 is about video, which the provider owns. | — |
+
+## What must be true before the flag is turned on (CD-9)
+
+1. App Store Connect and Google Play answers updated: user-generated content = yes, with the
+   report, block, filter and moderation-contact controls described, and a demo account with sample
+   community content.
+2. A moderation process named: who reviews the queue, in what time, and the published contact
+   (`community.moderationContact`) filled in.
+3. The DPIA updated for this feature and signed off (`docs/policies/dpia-academy-community.md`
+   holds the draft).
+4. A video provider chosen and its ADR accepted — or live and video clips left off (the feed,
+   stories with photos, comments and reactions do not need one).

@@ -1,0 +1,71 @@
+# Implementation Plan — Spec 055 Academy community
+
+Design: `design.md`. Decisions: `decisions.md`. Each task names the requirement it serves. A box is
+ticked only when the code is in this branch; "not run" means the test exists but needs the Encore
+test runner with Postgres (Docker), which was off on the build machine.
+
+## Slice 1 — Spec
+
+- [x] 1.1 `decisions.md`: every question answered, owner-to-confirm marked.
+- [x] 1.2 `design.md`, this file.
+- [x] 1.3 ADR 0033 (service), 0034 (video provider interface), 0035 (client dependencies).
+- [x] 1.4 DPIA draft `docs/policies/dpia-academy-community.md`.
+
+## Slice 2 — Rules and backend
+
+- [ ] 2.1 `@academorix/domain` `community/`: visibility, posting, hold, media + consent gate,
+      comments and replies, reactions and emoji, share, report threshold, retention, name
+      masking, notification text, text filter. Unit tests. (Req 1–6, 8, 9)
+- [ ] 2.2 Ids, permissions (`community.view · post · participate · moderate · live · oversee`),
+      role bundles, support Stripping List, module flag `community` (`pilot: false`),
+      notification category `community`. (Req 2.5, 6, 8)
+- [ ] 2.3 `services/comms/community`: database, migration (RLS ENABLE + FORCE), entities, ORM,
+      cache (idempotency, rate limits), settings definitions and reader, flag gate. (Req 9.3)
+- [ ] 2.4 Posts, stories, shares, feed, post detail, taggable athletes with consent. (Req 1–4)
+- [ ] 2.5 Comments with one level of replies, reactions, follows, blocks, rules acceptance.
+      (Req 5, 6.2, 6.5)
+- [ ] 2.6 Reports, hold on threshold and `child_safety`, safeguarding hand-off, moderation queue
+      and decisions, DSL oversight with logged reads. (Req 3.5, 6)
+- [ ] 2.7 Consent withdrawal (`people.athlete-updated`), leavers (`iam.grant-changed`), story
+      and retention purges (crons), tenant erasure, account erasure. (Req 3.2, 4.2, 9)
+- [ ] 2.8 Files: purpose `community_media`, derived EXIF-free variant, variant-only signed URL.
+      Safety: `photoConsent` on the care read model. Config: `moduleFlag`. (Req 1.4, 2.3, 3)
+- [ ] 2.9 Service tests: isolation, migrations, community rules, consent, erasure. (Req 9.3)
+- [ ] 2.10 `AGENTS.md` PII table (root + service), service README.
+
+## Slice 3 — Client contract
+
+- [ ] 3.1 `@academorix/api`: `community.ts` contract, `http/routes-community.ts`,
+      `react/community.tsx` hooks, generated client, route fit check.
+- [ ] 3.2 Analytics events (`community_post_created`, `community_story_viewed`,
+      `community_live_joined`, `community_reported`), enums only. (Req 9.4)
+- [ ] 3.3 i18n keys en / ar / ru.
+
+## Slice 4 — Mobile (`apps/mobile`)
+
+- [ ] 4.1 Community tab behind the flag: feed, story tray, pull-to-refresh, empty / error states.
+- [ ] 4.2 Story viewer; composer (audience, photos, tag athletes with consent state, "no athletes
+      shown"); share sheet.
+- [ ] 4.3 Post detail, comment sheet with replies, reaction bar, emoji picker.
+- [ ] 4.4 Report, block, hide; rules gate; moderation contact.
+- [ ] 4.5 Staff: moderation list (approve / remove / escalate).
+
+## Slice 5 — Console (`apps/console`)
+
+- [ ] 5.1 Community page behind the flag: feed, composer.
+- [ ] 5.2 Moderation queue; DSL oversight view.
+- [ ] 5.3 Community settings rows.
+
+## Slice 6 — Live
+
+- [ ] 6.1 `VideoProvider` interface, fake provider, environment guard. (Req 7.1, 7.2)
+- [ ] 6.2 Live sessions: create, start (consent confirmation), end, replay window, purge.
+      Live comments and reactions. (Req 7.4–7.6)
+- [ ] 6.3 Clients: live list, viewer, "Go live" for staff — shown only when a provider is set.
+- [ ] 6.4 Tests with the fake provider.
+
+## Not in this spec's build (stated in the pull request)
+
+- A real video provider (CD-2); realtime stream for live comments (CD-15, polling in v1).
+- Store questionnaire answers and the demo account content (owner, store consoles). (Req 10)
+- Automated image moderation (the hook exists; no provider).

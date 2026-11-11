@@ -15,9 +15,11 @@ minors, comments from adults, live video. It changes the App Store answer on use
 content (Guideline 1.2: report, block, filter, moderation contact) and the Google Play content
 rating and Families policy answers (UGC = yes). It adds a video provider and video storage.
 
-**Lifecycle path:** full spec. This document is requirements only; `design.md` and `tasks.md`
-follow once the owner answers `decisions.md` and the ADRs listed there are accepted. Nothing is
-built from this spec before then (row 15.41: "write the spec before any build").
+**Lifecycle path:** full spec. `design.md` and `tasks.md` were written on 2026-11-11, when the
+owner asked for the build to start on its own branch; `decisions.md` records the option taken for
+each question and which ones the owner still confirms. Where the 2026-11-11 request widens a
+requirement below (replies, emoji picker, guardian / athlete posting, sharing, following),
+`design.md` says so and wins.
 
 ## Discovery
 

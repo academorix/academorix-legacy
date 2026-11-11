@@ -1,0 +1,48 @@
+# DPIA note: academy community (spec 055, row 15.41)
+
+Status: **draft, needs owner sign-off before the `community` module is turned on for any academy
+in production.** The feature is built behind a flag that is off; only a fake video provider exists
+(`services/comms/community/video/fake.ts`).
+
+## Processing
+
+| Item | Answer |
+| --- | --- |
+| Purpose | A members-only space for one academy: posts, 24-hour stories, comments, reactions, shares and live match streams |
+| Data in | Text, photos and (once a provider is chosen) video posted by staff, and by guardians / athletes where the academy allows it; comments; reactions; reports; who follows which team; who blocked whom |
+| Subjects | Athletes (mostly minors), guardians, staff |
+| Special risk | Images and video of children; comments from adults on content showing children; live video |
+| Recipients | Members of the same academy inside the post's audience (team, branch or academy); the child's guardians; moderators; the DSL rota (oversight). A video provider as processor once chosen (ADR 0034) |
+| Lawful basis | Photo consent of every linked guardian (adult athlete: their own) for any media showing an athlete; legitimate interest of the academy for text-only posts |
+| Retention | Stories: 24 hours, media deleted within a day. Removed items: media 30 days, text record 7 years with a minor involved, 2 years otherwise. Live replay: 7 days (academy setting, 0–30) |
+
+## Risks and controls
+
+- **A child shown without consent.** Publishing media requires tagging the athletes shown or
+  confirming none are; each tagged athlete must have photo consent (one guardian refusing wins).
+  Withdrawing consent holds every post and story tagging the child within minutes and tells the
+  poster. The check runs again on every read.
+- **An adult contacting a child privately.** There is no direct message or private reply in the
+  community; replies are public to the post's audience, and the child's guardians can always read
+  comments on posts featuring their child. Direct contact stays in messaging, where a guardian is
+  copied.
+- **Harmful content.** Report, block and a published moderation contact on every item; a
+  blocked-words filter; an automatic hold at the report threshold and at any child-safety report,
+  which also reaches the DSL rota through the safeguarding service; per-member rate limits; rules
+  accepted before the first post or comment.
+- **Under-18 authors.** Off unless the academy allows athlete posting; then held for a moderator's
+  approval by default. Under-18 authors are shown by first name and last initial.
+- **Exposure outside the academy.** No public page, no share link, no cross-academy feed. Photos
+  are private objects served only as EXIF-free derived copies through 5-minute signed URLs.
+- **Names leaking.** Push previews, analytics and logs carry fixed sentences, enums and ids only.
+  Tagged athletes' names are shown to staff and to that child's own guardians only.
+- **Oversight.** The DSL rota can read any item in any state; each read is written to the audit log.
+- **Erasure.** Academy erasure deletes everything. Account erasure removes the member's posts and
+  media, anonymises their comments and deletes their reactions, follows and blocks.
+
+## Owner decisions still open
+
+1. The video provider, its region and data-processing agreement (ADR 0034) — or leave video off.
+2. Who moderates, in what time, and the published contact.
+3. Whether guardians and athletes may post at launch (default: staff only).
+4. The retention numbers above.

@@ -1,6 +1,7 @@
 import {
   communityConsentHolds,
   communityDecisionRefusal,
+  communityModerationChoices,
   communityRetention,
   communityReportOutcome,
   validateCommunityReport,
@@ -35,7 +36,8 @@ import {
 } from "./entities";
 import { announce } from "./fanout";
 import type { CommunityEvent } from "./hub";
-import { moderatorIds, overseerIds, sendNotices, type Notice } from "./notify";
+import { moderatorIds, safetyRecipients, sendNotices, type Notice } from "./notify";
+import { openEscalations, reviewOf, underReview } from "./review";
 import { liveEvent, onItemEvent, postEvent } from "./signals";
 import { countWrite } from "./rate";
 import { memberTarget } from "./targets";
@@ -78,11 +80,12 @@ const safetyReview = (
   recipientUserIds: string[],
   targetType: string,
   targetId: string,
-  why: "reported" | "escalated",
+  /** The report or the request that raised it: every report notifies again (finding E). */
+  key: string,
 ): Notice => ({
   kind: "safety_review",
   recipientUserIds,
-  dedupe: `${targetId}:${why}`,
+  dedupe: `${targetId}:${key}`,
   data: { targetType, targetId },
 });
 
@@ -244,7 +247,14 @@ export const reportContent = api(
             // Finding 3: every child-safety report reaches the safeguarding lead rota, whether or
             // not a safeguarding case could be opened (no tagged child, a comment, a live stream).
             if (reason === "child_safety")
-              notices.push(safetyReview(await overseerIds(a.userID), t.type, t.id, "reported"));
+              notices.push(
+                safetyReview(
+                  await safetyRecipients(a.userID),
+                  t.type,
+                  t.id,
+                  `reported:${req.idempotencyKey}`,
+                ),
+              );
             return {
               reported: true as const,
               held,
@@ -279,6 +289,8 @@ export interface ModerationItemWire {
   reportCount: number;
   /** A child-safety report or a moderator escalated it to the safeguarding lead. */
   escalated: boolean;
+  /** The decisions this caller can make on it now (the server's answer; show only these). */
+  actions: string[];
   /** Posts and stories: the post as the moderator sees it. */
   post: PostWire | null;
   /** Comments: the post or live session they sit on. */
@@ -300,19 +312,54 @@ const reportsOf = (rows: readonly Report[], type: string, uuid: string) => {
 /** Whether the caller may review an item on this node: a moderator there, or the DSL anywhere. */
 const reviews = (c: Ctx, scopePath: string) => c.canOversee || canModerate(c.a, scopePath);
 
+/** What this caller may decide on one queue item (`communityModerationChoices`). */
+function choices(
+  c: Ctx,
+  x: {
+    state: string;
+    review: boolean;
+    live: boolean;
+    authorUserId: string;
+    childSafety: boolean;
+    deletedByAuthor: boolean;
+    scopePath: string;
+  },
+): string[] {
+  const moderates = canModerate(c.a, x.scopePath);
+  const paused = x.live && x.state === "held";
+  // A paused stream is the safeguarding lead's alone.
+  if (paused && !c.canOversee) return [];
+  return communityModerationChoices({
+    state: x.state as CommunityState,
+    underReview: x.review || x.childSafety,
+    live: x.live,
+    actorUserId: c.a.userID,
+    canModerate: moderates,
+    canOversee: c.canOversee,
+    item: {
+      authorUserId: x.authorUserId,
+      childSafety: x.childSafety,
+      deletedByAuthor: x.deletedByAuthor,
+    },
+  });
+}
+
 async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
   const open = await em.find(ReportRow, { state: "open" }, { limit: 2000 });
   const idsOf = (type: string) => [
     ...new Set(open.filter((r) => r.targetType === type).map((r) => r.targetId)),
   ];
+  // Findings C and D: an item stays in the queue while its review is open — an open report or
+  // an open escalation — even once removed, until the decision that closes it.
+  const [openPostEsc, openCommentEsc] = await Promise.all([
+    openEscalations(em, "post"),
+    openEscalations(em, "comment"),
+  ]);
   const [posts, comments, lives, escalations] = await Promise.all([
     em.find(
       PostRow,
       {
-        $or: [
-          { state: "held" },
-          { id: { $in: idsOf("post") as never[] }, state: { $ne: "removed" } },
-        ],
+        $or: [{ state: "held" }, { id: { $in: [...idsOf("post"), ...openPostEsc] as never[] } }],
       },
       { orderBy: { createdAt: "desc" }, limit: 300 },
     ),
@@ -321,7 +368,7 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
       {
         $or: [
           { state: "held" },
-          { id: { $in: idsOf("comment") as never[] }, state: { $ne: "removed" } },
+          { id: { $in: [...idsOf("comment"), ...openCommentEsc] as never[] } },
         ],
       },
       { orderBy: { createdAt: "desc" }, limit: 300 },
@@ -368,6 +415,15 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
       reports: r.list,
       reportCount: r.count,
       escalated: r.safety || escalated.has(`post:${uuid}`),
+      actions: choices(c, {
+        state: p.state,
+        review: r.count > 0 || openPostEsc.includes(uuid),
+        live: false,
+        authorUserId: p.authorUserId as string,
+        childSafety: r.safety || escalated.has(`post:${uuid}`) || p.holdReason === "child_safety",
+        deletedByAuthor: p.state === "removed" && p.removedBy === p.authorUserId,
+        scopePath: p.scopePath,
+      }),
       post: views.get(p.id) ?? null,
       parent: null,
     });
@@ -389,6 +445,16 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
       reports: r.list,
       reportCount: r.count,
       escalated: r.safety || escalated.has(`comment:${uuid}`),
+      actions: choices(c, {
+        state: m.state,
+        review: r.count > 0 || openCommentEsc.includes(uuid),
+        live: false,
+        authorUserId: m.authorUserId as string,
+        childSafety:
+          r.safety || escalated.has(`comment:${uuid}`) || m.holdReason === "child_safety",
+        deletedByAuthor: m.state === "removed" && m.removedBy === m.authorUserId,
+        scopePath: on.scopePath,
+      }),
       post: null,
       parent: { targetType: m.targetType, targetId: on.id },
     });
@@ -409,6 +475,15 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
       reports: r.list,
       reportCount: r.count,
       escalated: r.safety || escalated.has(`live:${uuid}`),
+      actions: choices(c, {
+        state: l.pausedAt ? "held" : l.state === "removed" ? "removed" : "published",
+        review: r.count > 0 || !!l.pausedAt,
+        live: true,
+        authorUserId: l.startedBy as string,
+        childSafety: r.safety || escalated.has(`live:${uuid}`) || !!l.pausedAt,
+        deletedByAuthor: false,
+        scopePath: l.scopePath,
+      }),
       post: null,
       parent: null,
     });
@@ -447,8 +522,24 @@ export const moderationQueue = api(
 
 // --- decisions ----------------------------------------------------------------------------------------
 
-async function resolveReports(em: Em, type: string, uuid: string, by: string, post?: Post | null) {
+async function resolveReports(
+  em: Em,
+  type: string,
+  uuid: string,
+  by: string,
+  post?: Post | null,
+  /** A moderator's decision leaves child-safety reports open for the lead (finding D). */
+  keepChildSafety = false,
+) {
   const open = await em.find(ReportRow, { targetType: type, targetId: uuid, state: "open" });
+  if (keepChildSafety && open.some((r) => r.reason === "child_safety")) {
+    for (const r of open.filter((x) => x.reason !== "child_safety")) {
+      r.state = "resolved";
+      r.resolvedAt = new Date();
+      r.resolvedBy = by as never;
+    }
+    return;
+  }
   for (const r of open) {
     r.state = "resolved";
     r.resolvedAt = new Date();
@@ -524,10 +615,35 @@ export const decideModeration = api(
                 : live!.pausedAt
                   ? "held"
                   : "published";
-            const bad = validateModeration({ action: req.action, reason, state });
+            const review = await reviewOf(em, req.targetType, uuid);
+            // Before the decision: was the post ever shown to its audience?
+            const wasEverPublished = !!post?.publishedAt;
+            const open = underReview(review, item?.holdReason ?? null) || !!live?.pausedAt;
+            const bad = validateModeration({
+              action: req.action,
+              reason,
+              state,
+              underReview: open,
+              live: !!live,
+            });
             if (bad) throw APIError.invalidArgument(bad);
             const action = req.action as CommunityModerationAction;
             // Finding 3: who may clear what. Never the author; a child-safety item only by the DSL.
+            const childSafety = await childSafetyItem(
+              em,
+              req.targetType,
+              uuid,
+              item?.holdReason ?? (live?.pausedAt ? "child_safety" : null),
+            );
+            // Finding D: only the lead's decision closes a child-safety review; a moderator's
+            // removal hides the item and leaves the review open for the lead.
+            const closesReview =
+              (action === "approve" ||
+                action === "remove" ||
+                action === "close" ||
+                action === "restore") &&
+              (c.canOversee || !childSafety);
+            const keepChildSafety = !c.canOversee;
             const authorUserId = (item ? item.authorUserId : (live?.startedBy ?? "")) as string;
             const refusal = communityDecisionRefusal({
               action,
@@ -536,20 +652,13 @@ export const decideModeration = api(
               canOversee: c.canOversee,
               item: {
                 authorUserId,
-                childSafety: await childSafetyItem(
-                  em,
-                  req.targetType,
-                  uuid,
-                  item?.holdReason ?? (live?.pausedAt ? "child_safety" : null),
-                ),
+                childSafety,
                 deletedByAuthor:
                   !!item && item.state === "removed" && item.removedBy === item.authorUserId,
               },
             });
             if (refusal === "not_found") throw APIError.notFound("not found");
             if (refusal) throw APIError.permissionDenied(refusal);
-            if (live && (action === "restore" || (action === "approve" && !live.pausedAt)))
-              throw APIError.invalidArgument("A live stream can be removed or escalated");
             // A paused stream is the safeguarding lead's: nobody else resumes, ends or removes it.
             if (live?.pausedAt && !c.canOversee)
               throw APIError.permissionDenied(
@@ -557,7 +666,11 @@ export const decideModeration = api(
               );
             if (action === "approve" && live) {
               live.pausedAt = null;
-              await resolveReports(em, req.targetType, uuid, a.userID);
+              await resolveReports(em, req.targetType, uuid, a.userID, null, keepChildSafety);
+            }
+            if (action === "close") {
+              // The review of a removed item ends: its reports close and the media window starts.
+              await resolveReports(em, req.targetType, uuid, a.userID, post, keepChildSafety);
             }
 
             if ((action === "approve" || action === "restore") && post) {
@@ -579,7 +692,7 @@ export const decideModeration = api(
                 if (post.kind === "story" && post.expiresAt && post.expiresAt <= new Date())
                   post.retainUntil = null;
               }
-              await resolveReports(em, req.targetType, uuid, a.userID, post);
+              await resolveReports(em, req.targetType, uuid, a.userID, post, keepChildSafety);
               if (post)
                 notices.push({
                   kind: "post_approved",
@@ -603,7 +716,7 @@ export const decideModeration = api(
                 live.replayAssetRef = null;
                 live.replayUntil = null;
               }
-              await resolveReports(em, req.targetType, uuid, a.userID, post);
+              await resolveReports(em, req.targetType, uuid, a.userID, post, keepChildSafety);
               if (post)
                 notices.push({
                   kind: "post_removed",
@@ -629,10 +742,10 @@ export const decideModeration = api(
               }
               notices.push(
                 safetyReview(
-                  await overseerIds(a.userID),
+                  await safetyRecipients(a.userID),
                   req.targetType,
                   req.targetId,
-                  "escalated",
+                  `escalated:${req.idempotencyKey}`,
                 ),
               );
               const tagged = post?.taggedAthleteIds ?? [];
@@ -652,6 +765,7 @@ export const decideModeration = api(
               actorUserId: a.userID as never,
               actorName: a.displayName,
               at: new Date(),
+              closesReview,
             });
             const after = item ? item.state : live!.state;
             await recordAudit(a, a.tenantID, {
@@ -668,7 +782,18 @@ export const decideModeration = api(
             });
             await em.flush();
             // Out to everyone who could see the item: a decision changes what their screens show.
-            if (post) events.push(postEvent(post, a.userID));
+            // A post nobody but its author has ever seen (held since it was made, finding H) is
+            // announced to its author only.
+            if (post)
+              events.push(
+                postEvent(
+                  post,
+                  a.userID,
+                  state !== "published" && after !== "published" && !wasEverPublished
+                    ? [post.authorUserId as string]
+                    : undefined,
+                ),
+              );
             if (live) events.push(liveEvent(live, a.userID));
             if (comment && parentOfComment) {
               const on = parentOfComment;

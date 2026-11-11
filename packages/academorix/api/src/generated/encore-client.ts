@@ -14713,6 +14713,11 @@ export namespace community {
         escalated: boolean
 
         /**
+         * The decisions this caller can make on it now (the server's answer; show only these).
+         */
+        actions: string[]
+
+        /**
          * Posts and stories: the post as the moderator sees it.
          */
         post: PostWire | null

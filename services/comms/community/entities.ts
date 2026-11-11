@@ -129,6 +129,8 @@ export const ModerationRow = defineEntity({
     actorUserId: publicIdRef("user"),
     actorName: p.text(),
     at: ts(),
+    /** This decision closed the item's review (findings C and D). */
+    closesReview: p.boolean().default(false).fieldName("closes_review"),
   },
 });
 
@@ -270,6 +272,12 @@ export const AthleteFactRow = defineEntity({
     updatedAt: ts(),
     /** The athlete's active team nodes (enrolments): finding 6. */
     teamPaths: p.array().columnType("text[]").defaultRaw("'{}'").fieldName("team_paths"),
+    /** Enrolment id → team node and whether it ended (finding F: order-proof, ended is final). */
+    teamEnrolments: p
+      .json<Record<string, { path: string; ended: boolean }>>()
+      .columnType("jsonb")
+      .defaultRaw("'{}'")
+      .fieldName("team_enrolments"),
     /** The Consent Centre's latest explicit answers (safety.consent-changed); null = none. */
     ccPhoto: p.boolean().nullable().fieldName("cc_photo"),
     ccPhotoAt: ts().nullable().fieldName("cc_photo_at"),

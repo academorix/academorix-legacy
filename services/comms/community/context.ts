@@ -252,7 +252,19 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<void> {
     if (cur) {
       applyCentre(cur, centre);
       // People's enrolments are the truth for teams (enrollment-changed keeps them current).
-      cur.teamPaths = x.teamPaths;
+      // An enrolment id the facts already hold as ended stays ended (finding F).
+      const ended = Object.entries(cur.teamEnrolments ?? {}).filter(([, e]) => e.ended);
+      cur.teamEnrolments = {
+        ...Object.fromEntries(x.enrolments.map((e) => [e.id, { path: e.path, ended: false }])),
+        ...Object.fromEntries(ended),
+      };
+      cur.teamPaths = [
+        ...new Set(
+          Object.values(cur.teamEnrolments)
+            .filter((e) => !e.ended)
+            .map((e) => e.path),
+        ),
+      ];
     }
     if (cur && cur.updatedAt >= at) continue;
     const facts = {
@@ -273,6 +285,9 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<void> {
         ...facts,
         ...centre,
         teamPaths: x.teamPaths,
+        teamEnrolments: Object.fromEntries(
+          x.enrolments.map((e) => [e.id, { path: e.path, ended: false }]),
+        ),
       });
   }
   await em.flush();

@@ -195,6 +195,8 @@ export interface CommunityModerationItem {
   reportCount: number;
   /** A child-safety report, or a moderator escalated it to the safeguarding lead. */
   escalated: boolean;
+  /** The decisions the caller can make on it now (the server's answer; show only these). */
+  actions: readonly CommunityModerationAction[];
   post: CommunityPostView | null;
   parent: { targetType: "post" | "live"; targetId: string } | null;
 }

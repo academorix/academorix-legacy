@@ -20,15 +20,7 @@ import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { resolveAudience, run, type Ctx, type Em } from "./context";
-import {
-  BlockRow,
-  CommentRow,
-  FollowRow,
-  ReactionRow,
-  ReportRow,
-  RulesRow,
-  type Comment,
-} from "./entities";
+import { BlockRow, CommentRow, FollowRow, ReactionRow, RulesRow, type Comment } from "./entities";
 import { announce } from "./fanout";
 import type { CommunityEvent } from "./hub";
 import { moderatorIds, sendNotices, type Notice } from "./notify";
@@ -44,6 +36,7 @@ import {
   type ReactionWire,
 } from "./views";
 import { gatedCaller } from "./gate";
+import { reviewOf, underReview } from "./review";
 
 /*
  * Comments with one level of replies, emoji reactions, follows, blocks and the rules
@@ -214,11 +207,8 @@ export const addComment = api(
 
 export async function removeComment(em: Em, m: Comment, by: string, reason: string | null) {
   const at = new Date();
-  const open = await em.count(ReportRow, {
-    targetType: "comment",
-    targetId: fromPublicId("communityComment", m.id),
-    state: "open",
-  });
+  const review = await reviewOf(em, "comment", fromPublicId("communityComment", m.id));
+  const open = underReview(review, m.holdReason ?? null) ? 1 : 0;
   m.state = "removed";
   m.removedAt = at;
   m.removedBy = by as never;
@@ -250,6 +240,11 @@ export const deleteComment = api(
             if (!m || m.authorUserId !== a.userID || m.state === "removed")
               throw APIError.notFound("comment not found");
             const t = await parentOf(em, c, m);
+            const review = await reviewOf(em, "comment", fromPublicId("communityComment", m.id));
+            if (underReview(review, m.holdReason ?? null))
+              throw APIError.failedPrecondition(
+                "This is being reviewed, so it can't be deleted now. A moderator or the safeguarding lead will decide.",
+              );
             await removeComment(em, m, a.userID, null);
             await recordAudit(a, a.tenantID, {
               action: "community_comment.deleted",

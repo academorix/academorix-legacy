@@ -112,11 +112,18 @@ describe("family invites", () => {
       { authData: A.owner },
     );
     expect(await sees(userId, r.athlete.id)).toBe(false);
+    // Community reads this to drop a link safety's copy still holds (PR 874 finding 11).
+    const rel = await people.relationships({ authData: A.guardianAuth(userId) });
+    expect(rel.childIds).not.toContain(r.athlete.id);
+    expect(rel.inactiveChildIds).toContain(r.athlete.id);
     await people.reactivateGuardianLink(
       { idempotencyKey: idem(), athleteId: r.athlete.id, userId },
       { authData: A.owner },
     );
     expect(await sees(userId, r.athlete.id)).toBe(true);
+    const back = await people.relationships({ authData: A.guardianAuth(userId) });
+    expect(back.childIds).toContain(r.athlete.id);
+    expect(back.inactiveChildIds).not.toContain(r.athlete.id);
   });
 
   it("decline revokes the invite and removes the pending link", async () => {

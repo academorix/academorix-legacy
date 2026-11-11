@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { fromPublicId, withTenant } from "@academorix/db";
@@ -110,27 +110,28 @@ function everyEndpoint(
   };
 }
 
-/** The exposed endpoints declared in the service's source (`expose: true`). */
-function declaredEndpoints(): string[] {
-  const dir = __dirname;
-  const names: string[] = [];
-  for (const f of [
-    "api-posts.ts",
-    "api-social.ts",
-    "api-moderation.ts",
-    "api-live.ts",
-    "stream.ts",
-  ]) {
-    let src: string;
-    try {
-      src = readFileSync(join(dir, f), "utf8");
-    } catch {
-      continue;
+/** Every source file of the service (the handlers can live in any of them). */
+function sourceFiles(): string[] {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) {
+        if (e.name !== "migrations" && e.name !== "node_modules") walk(join(dir, e.name));
+      } else if (e.name.endsWith(".ts") && !e.name.endsWith(".test.ts"))
+        out.push(join(dir, e.name));
     }
-    const re = /export const (\w+) = api(?:\.\w+)?(?:<[^>]*>)?\(\s*\{[^}]*expose:\s*true/g;
-    for (const m of src.matchAll(re)) names.push(m[1]!);
-  }
-  return names.sort();
+  };
+  walk(__dirname);
+  return out;
+}
+
+/** The exposed endpoints declared anywhere in the service's source (`expose: true`). */
+function declaredEndpoints(): { name: string; file: string }[] {
+  const out: { name: string; file: string }[] = [];
+  const re = /export const (\w+) = api(?:\.\w+)?(?:<[^>]*>)?\(\s*\{[^}]*expose:\s*true/g;
+  for (const file of sourceFiles())
+    for (const m of readFileSync(file, "utf8").matchAll(re)) out.push({ name: m[1]!, file });
+  return out.sort((x, y) => x.name.localeCompare(y.name));
 }
 
 describe("community gate: the module flag", () => {
@@ -150,7 +151,11 @@ describe("community gate: the module flag", () => {
   it("every exposed endpoint is in this test (a new one must be added here)", () => {
     const tested = Object.keys(everyEndpoint(W, postId));
     // The stream is checked below: it can't be called like a request.
-    expect(declaredEndpoints().filter((n) => n !== "stream")).toEqual([...tested].sort());
+    expect(
+      declaredEndpoints()
+        .map((e) => e.name)
+        .filter((n) => n !== "stream"),
+    ).toEqual([...tested].sort());
   });
 
   it("refuses every exposed endpoint with failed_precondition while off, for every role", async () => {
@@ -164,14 +169,10 @@ describe("community gate: the module flag", () => {
   });
 
   it("every exposed handler (the stream too) starts at the gate, before any other work", () => {
-    for (const f of [
-      "api-posts.ts",
-      "api-social.ts",
-      "api-moderation.ts",
-      "api-live.ts",
-      "stream.ts",
-    ]) {
-      const src = readFileSync(join(__dirname, f), "utf8");
+    const files = [...new Set(declaredEndpoints().map((e) => e.file))];
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) {
+      const src = readFileSync(f, "utf8");
       const handlers = src.split(/export const \w+ = api/).slice(1);
       for (const h of handlers) {
         if (!/expose:\s*true/.test(h.slice(0, 200))) continue;

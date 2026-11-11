@@ -68,6 +68,7 @@ import {
 } from "./views";
 import { VIDEO_OFF, videoProvider } from "./video/registry";
 import { gatedCaller } from "./gate";
+import { reviewOf, underReview } from "./review";
 
 /*
  * Posts, status posts, shares, stories, the feed and the story rail. Tenant, user and reach come
@@ -559,6 +560,12 @@ export const createPost = api(
               mediaPurgeAt: null,
               mediaPurgedAt: null,
             });
+            if (req.clipAssetRef && !original)
+              await em.nativeUpdate(
+                ClipUploadRow,
+                { assetRef: req.clipAssetRef },
+                { postId: p.id as never },
+              );
             await em.flush();
             const fileIds = media.filter((m) => m.fileId).map((m) => m.fileId!);
             // The post owns its photos from here; nobody is granted as a reader — members only
@@ -791,15 +798,12 @@ export async function removePost(
   reason: string | null,
 ): Promise<void> {
   const at = new Date();
-  const open = await em.count(ReportRow, {
-    targetType: "post",
-    targetId: fromPublicId("communityPost", p.id),
-    state: "open",
-  });
+  // An open report, an open escalation or a child-safety hold keeps the media (finding C).
+  const review = await reviewOf(em, "post", fromPublicId("communityPost", p.id));
   const keep = communityRetention({
     removedAt: at,
     involvesMinor: p.involvesMinor,
-    hasOpenReport: open > 0,
+    hasOpenReport: underReview(review, p.holdReason ?? null),
   });
   p.state = "removed";
   p.removedAt = at;
@@ -825,6 +829,12 @@ export const deletePost = api(
         async () =>
           run(a, async (em, c) => {
             const p = await ownPost(em, c, req.postId);
+            // Finding C: an author can't take an item under review out of the queue.
+            const review = await reviewOf(em, "post", fromPublicId("communityPost", p.id));
+            if (underReview(review, p.holdReason ?? null))
+              throw APIError.failedPrecondition(
+                "This is being reviewed, so it can't be deleted now. A moderator or the safeguarding lead will decide.",
+              );
             await removePost(em, p, a.userID, null);
             await recordAudit(a, a.tenantID, {
               action: "community_post.deleted",

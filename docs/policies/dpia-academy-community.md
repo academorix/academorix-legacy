@@ -46,6 +46,12 @@ processed by Cloudflare Stream (ADR 0034) and stays off until the `CloudflareStr
   when, and cannot check a picture. A playback link for a clip or stream works for anyone who has
   it until it expires (15 minutes): the video provider cannot bind a link to one viewer. Both are
   covered by report, removal and the safeguarding lead's oversight.
+- **Consent withdrawn while a stream is live.** The stream is not cut automatically: the broadcaster
+  already confirmed the camera keeps away from athletes without video consent, and the replay is
+  deleted when the stream ends (the withdrawal deletes the team's replays). A child-safety report
+  pauses it at once (CD-18).
+- **Very large academies.** The first-use copy of athlete facts reads up to 5,000 athletes; above
+  that, athletes enter as people's update events arrive.
 
 ## Owner decisions still open
 

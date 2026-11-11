@@ -175,6 +175,10 @@ describe("waitlist + auto-offers", () => {
     expect(r.state).toBe("accepted");
     expect(r.athleteId).toMatch(/^ath_/);
     expect(r.enrollmentId).toMatch(/^enr_/);
+    // Community's backfill sees the enrolment by id and its team node (PR 874 findings 6 and F).
+    const facts = await people.athleteFacts({ authData: W.owner });
+    const mine = facts.athletes.find((x) => x.enrolments.some((e) => e.id === r.enrollmentId));
+    expect(mine?.teamPaths).toEqual(mine?.enrolments.map((e) => e.path));
     // The first invoice comes from commerce (athlete-registered); the pay link follows it.
     expect(r.payLink).toBeNull();
     const again = await people.respondOffer(

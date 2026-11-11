@@ -41,7 +41,18 @@ export const COMMUNITY_REPORT_REASONS = [
 ] as const;
 export type CommunityReportReason = (typeof COMMUNITY_REPORT_REASONS)[number];
 
-export const COMMUNITY_MODERATION_ACTIONS = ["approve", "remove", "restore", "escalate"] as const;
+/**
+ * approve — publish a held item, keep a reported one up (closing its reports), or resume a stream
+ *           paused for review; remove; restore a removed item; escalate to the safeguarding lead;
+ * close   — close the review of an item that is already removed (PR 874 re-review, finding C).
+ */
+export const COMMUNITY_MODERATION_ACTIONS = [
+  "approve",
+  "remove",
+  "restore",
+  "escalate",
+  "close",
+] as const;
 export type CommunityModerationAction = (typeof COMMUNITY_MODERATION_ACTIONS)[number];
 
 export const COMMUNITY_LIMITS = {
@@ -538,6 +549,10 @@ export function validateModeration(input: {
   action: string;
   reason: string;
   state: CommunityState;
+  /** An open report, an open escalation, a child-safety hold or a paused stream. */
+  underReview?: boolean;
+  /** The item is a live session (no approve unless paused, no restore). */
+  live?: boolean;
 }): string | null {
   if (!(COMMUNITY_MODERATION_ACTIONS as readonly string[]).includes(input.action))
     return "Choose an action";
@@ -546,7 +561,15 @@ export function validateModeration(input: {
     return `Keep the reason under ${COMMUNITY_LIMITS.reasonChars} characters`;
   if ((input.action === "remove" || input.action === "escalate") && !reason)
     return "Say why, so the record is clear";
-  if (input.action === "approve" && input.state !== "held") return "This item isn't waiting";
+  if (
+    input.action === "approve" &&
+    input.state !== "held" &&
+    !(input.state === "published" && input.underReview && !input.live)
+  )
+    return "This item isn't waiting";
+  if (input.action === "close" && !(input.state === "removed" && input.underReview))
+    return "There is no open review on this item";
+  if (input.action === "restore" && input.live) return "A live stream can't be restored";
   if (input.action === "restore" && input.state !== "removed") return "This item wasn't removed";
   if (input.action === "remove" && input.state === "removed") return "This item is already removed";
   return null;
@@ -577,6 +600,8 @@ export function communityDecisionRefusal(input: {
   };
 }): string | null {
   if (!input.canModerate && !input.canOversee) return "not_found";
+  if (input.action === "close" && input.item.childSafety && !input.canOversee)
+    return "Only the safeguarding lead can close a child-safety review.";
   if (input.action !== "approve" && input.action !== "restore") return null;
   if (input.item.authorUserId === input.actorUserId)
     return "You can't approve or restore your own item. Another moderator will decide.";
@@ -631,6 +656,40 @@ export function communityStateAfterEdit(input: {
   if (input.holdReason === "consent_withdrawn" && !input.hasMedia && input.consentOk)
     return input.fresh;
   return { state: "held", holdReason: input.holdReason };
+}
+
+/**
+ * The decisions this caller can make on this item now — the server's answer, so a client shows
+ * only what will be accepted (`validateModeration` and `communityDecisionRefusal` together).
+ */
+export function communityModerationChoices(input: {
+  state: CommunityState;
+  underReview: boolean;
+  live: boolean;
+  actorUserId: string;
+  canModerate: boolean;
+  canOversee: boolean;
+  item: { authorUserId: string; childSafety: boolean; deletedByAuthor: boolean };
+}): CommunityModerationAction[] {
+  return COMMUNITY_MODERATION_ACTIONS.filter(
+    (action) =>
+      // Already with the safeguarding lead: escalating again adds nothing.
+      !(action === "escalate" && input.item.childSafety) &&
+      validateModeration({
+        action,
+        reason: "x",
+        state: input.state,
+        underReview: input.underReview,
+        live: input.live,
+      }) === null &&
+      communityDecisionRefusal({
+        action,
+        actorUserId: input.actorUserId,
+        canModerate: input.canModerate,
+        canOversee: input.canOversee,
+        item: input.item,
+      }) === null,
+  );
 }
 
 // --- retention -----------------------------------------------------------------------------------------------

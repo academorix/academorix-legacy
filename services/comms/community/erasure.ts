@@ -7,7 +7,7 @@ import {
 } from "../../platform/tenancy/events";
 import { withTenant } from "@academorix/db";
 
-import { LiveRow, PostRow } from "./entities";
+import { LiveRow, PostRow, ClipUploadRow } from "./entities";
 import { getOrm } from "./orm";
 import { videoProvider } from "./video/registry";
 
@@ -31,12 +31,15 @@ export async function onTenantErasure(
     const refs = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => ({
       posts: await em.find(PostRow, { mediaPurgedAt: null }),
       lives: await em.find(LiveRow, { streamRef: { $ne: null } }),
+      // Uploaded clips never posted (finding G).
+      unposted: await em.find(ClipUploadRow, { usedAt: null }),
     }));
     if (provider) {
       for (const p of refs.posts)
         for (const m of p.media)
           if (m.kind === "video" && m.assetRef) await provider.deleteAsset(m.assetRef);
       for (const l of refs.lives) if (l.streamRef) await provider.deleteStream(l.streamRef);
+      for (const c of refs.unposted) await provider.deleteAsset(c.assetRef);
     }
   }
   return handleTenantErasure("community", await getOrm(), msg, {

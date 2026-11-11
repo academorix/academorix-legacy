@@ -38,5 +38,7 @@
 | Reports (reporter, reason, note, safety concern reference) | `reports` | **special** (safeguarding) | moderators see reasons and notes, never the reporter; the reporter can't read the outcome |
 | Moderation trail (actor, action, reason) | `moderation_actions` | internal | moderators and the DSL |
 | Blocks, follows, story views, rules acceptance | `blocks`, `follows`, `story_views`, `rules_acceptances` | internal | the member's own; a story's view count to its poster only |
-| Athlete facts (name, date of birth, node, photo consent, own login, Consent Centre photo / video answers) | `athlete_facts` | pii | from `people.athlete-updated` and `safety.consent-changed` (backfill `safety.mediaConsents`); the strictest answer wins (`communityMediaConsent`); names shown to staff tagging and to the child's own family only |
+| Athlete facts (name, date of birth, node, team enrolments, photo consent, own login, Consent Centre photo / video answers) | `athlete_facts` | pii | from `people.athlete-updated` and `safety.consent-changed` (backfill `safety.mediaConsents`); the strictest answer wins (`communityMediaConsent`); names shown to staff tagging and to the child's own family only |
 | Live session (title, starter, camera confirmation: who + when + count) | `live_sessions` | pii | no stream key is ever stored |
+| Previous versions of an edited post (text, tagged athlete ids, state, who replaced it, when) | `post_versions` | pii / **safeguarding evidence** | the safeguarding lead only (oversight); deleted with the post, never before |
+| Issued clip uploads (provider video id, uploader, issued / used, post) | `clip_uploads` | internal | binds a clip to its uploader and academy, once; unposted uploads deleted at the provider after a day and on erasure |

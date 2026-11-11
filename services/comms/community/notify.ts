@@ -1,5 +1,5 @@
 import { communityNotice, type CommunityNoticeKind } from "@academorix/domain";
-import { warn } from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { iam, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -40,13 +40,19 @@ export async function sendNotices(
     }));
   });
   if (intents.length === 0) return;
-  try {
-    for (let i = 0; i < intents.length; i += 500)
-      await notifications.emitIntents({ intents: intents.slice(i, i + 500) }, as);
-  } catch (e) {
-    warn("community: notification hand-off failed", {
-      error: e instanceof Error ? e.message : String(e),
-    });
+  // A child-safety notice is retried once and its failure logged as an error (finding E).
+  const urgent = notices.some((n) => n.kind === "safety_review");
+  for (let attempt = 0; attempt < (urgent ? 2 : 1); attempt++) {
+    try {
+      for (let i = 0; i < intents.length; i += 500)
+        await notifications.emitIntents({ intents: intents.slice(i, i + 500) }, as);
+      return;
+    } catch (e) {
+      (urgent && attempt === 1 ? error : warn)("community: notification hand-off failed", {
+        attempt,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
   }
 }
 
@@ -69,15 +75,35 @@ export async function moderatorIds(except: string): Promise<string[]> {
   }
 }
 
-/** The safeguarding lead rota (restricted `community.oversee`), minus `except`. */
-export async function overseerIds(except: string): Promise<string[]> {
-  try {
-    const r = await iam.permissionHolders({ permission: "community.oversee" });
-    return r.holders.map((h) => h.userId).filter((u) => u !== except);
-  } catch (e) {
-    warn("community: safeguarding lead lookup failed", {
-      error: e instanceof Error ? e.message : String(e),
-    });
-    return [];
+/**
+ * The safeguarding lead rota (restricted `community.oversee`), minus `except`. Asked twice
+ * before giving up; `null` = the lookup failed.
+ */
+export async function overseerIds(except: string): Promise<string[] | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await iam.permissionHolders({ permission: "community.oversee" });
+      return r.holders.map((h) => h.userId).filter((u) => u !== except);
+    } catch (e) {
+      warn("community: safeguarding lead lookup failed", {
+        attempt,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
   }
+  return null;
+}
+
+/**
+ * Who hears a child-safety report (finding E): the lead rota. An academy with nobody on it, or a
+ * lookup that failed, falls back to its moderators — a child-safety report never reaches nobody
+ * — and is logged as an error so operations can name a lead (the flag's release gate needs one).
+ */
+export async function safetyRecipients(except: string): Promise<string[]> {
+  const lead = await overseerIds(except);
+  if (lead && lead.length) return lead;
+  error("community: no safeguarding lead to tell; moderators told instead", {
+    reason: lead === null ? "lookup_failed" : "no_rota",
+  });
+  return moderatorIds(except);
 }

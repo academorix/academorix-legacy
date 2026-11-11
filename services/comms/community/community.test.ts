@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { community } from "~encore/clients";
 
@@ -220,6 +220,44 @@ describe("the photo-consent gate", () => {
     });
     const after = await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach));
     expect(after.athletes.map((x) => x.athleteId)).not.toContain(left);
+  });
+
+  it("enrolment messages out of order or repeated can't drift a team (finding F)", async () => {
+    const kid = newPublicId("athlete");
+    await setFacts(W, kid, { firstName: "Drift", scopePath: W.u12.path });
+    const msg = (kind: "started" | "ended", enrollmentId: string) => ({
+      version: 1 as const,
+      dedupeKey: `enrollment.${kind}:${enrollmentId}:${Math.random()}`,
+      tenantId: W.tenantId,
+      scopePath: W.u10.path,
+      kind,
+      enrollmentId,
+      athleteId: kid,
+      teamId: "tem_test",
+      seasonId: "sea_test",
+      sportKey: "football",
+      on: "2026-11-11",
+      endReason: null,
+      transferId: null,
+      occurredAt: new Date().toISOString(),
+    });
+    const on = async () =>
+      (await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach))).athletes
+        .map((x) => x.athleteId)
+        .includes(kid);
+    // "ended" arrives before its "started": the enrolment stays ended.
+    await onEnrollmentChanged(msg("ended", "enr_one"));
+    await onEnrollmentChanged(msg("started", "enr_one"));
+    expect(await on()).toBe(false);
+    // Two enrolments on the same team: one ending keeps the athlete on it.
+    await onEnrollmentChanged(msg("started", "enr_two"));
+    await onEnrollmentChanged(msg("started", "enr_three"));
+    await onEnrollmentChanged(msg("ended", "enr_two"));
+    expect(await on()).toBe(true);
+    // A redelivered "started" for an ended enrolment changes nothing.
+    await onEnrollmentChanged(msg("ended", "enr_three"));
+    await onEnrollmentChanged(msg("started", "enr_three"));
+    expect(await on()).toBe(false);
   });
 
   it("tagged names are shown to staff and to that child's guardian only", async () => {

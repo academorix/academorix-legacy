@@ -117,9 +117,9 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<{ held: n
     }
     await em.flush();
   });
-  if (withdrawnFor) await dropReplaysShowing(msg.tenantId, withdrawnFor);
   if (posters.length)
     await consentHeld(msg.tenantId, msg.scopePath, msg.athleteId, posters, msg.dedupeKey);
+  if (withdrawnFor) await dropReplaysSafely(msg.tenantId, withdrawnFor);
   return { held: posters.length };
 }
 
@@ -151,6 +151,25 @@ async function dropReplaysShowing(
     n++;
   }
   return n;
+}
+
+/**
+ * After the posts are held and their posters told (finding I): a provider error deleting a
+ * replay never loses the notice or the audit. It is logged; the replay window purge and the
+ * next withdrawal or reconciliation try again.
+ */
+async function dropReplaysSafely(
+  tenantId: string,
+  athlete: { scopePath: string; teamPaths: readonly string[] },
+): Promise<void> {
+  try {
+    await dropReplaysShowing(tenantId, athlete);
+  } catch (e) {
+    error("community: replay deletion after consent withdrawal failed", {
+      tenant: tenantId,
+      error: e instanceof Error ? e.message : "unknown",
+    });
+  }
 }
 
 /** Posts held for withdrawn consent: one audit record (counts) and a notice to each poster. */
@@ -204,10 +223,21 @@ export async function onEnrollmentChanged(msg: EnrollmentChangedV1): Promise<voi
       ]);
       return;
     }
-    const paths = new Set(cur.teamPaths);
-    if (msg.kind === "started") paths.add(msg.scopePath);
-    else paths.delete(msg.scopePath);
-    cur.teamPaths = [...paths];
+    // Finding F: each enrolment is kept by its id, and an ended one is final. So an "ended"
+    // that arrives before its "started" still wins, a redelivery changes nothing, and an athlete
+    // enrolled on a team twice stays on it until both end.
+    const enrolments = { ...cur.teamEnrolments };
+    const known = enrolments[msg.enrollmentId];
+    if (msg.kind === "ended") enrolments[msg.enrollmentId] = { path: msg.scopePath, ended: true };
+    else if (!known) enrolments[msg.enrollmentId] = { path: msg.scopePath, ended: false };
+    cur.teamEnrolments = enrolments;
+    cur.teamPaths = [
+      ...new Set(
+        Object.values(enrolments)
+          .filter((e) => !e.ended)
+          .map((e) => e.path),
+      ),
+    ];
     await em.flush();
   });
 }
@@ -277,9 +307,9 @@ async function applyConsentDecision(msg: {
     }
     await em.flush();
   });
-  if (withdrawnFor) await dropReplaysShowing(msg.tenantId, withdrawnFor);
   if (posters.length)
     await consentHeld(msg.tenantId, scopePath, msg.athleteId, posters, msg.dedupeKey);
+  if (withdrawnFor) await dropReplaysSafely(msg.tenantId, withdrawnFor);
   return { held: posters.length };
 }
 
@@ -611,15 +641,27 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
     ),
   );
   for (const u of unused) {
-    await videoProvider()?.deleteAsset(u.asset_ref);
-    await withTenant(orm, { tenantID: tenantId }, (em) =>
-      em.execute("DELETE FROM clip_uploads WHERE tenant_id = ?::uuid AND asset_ref = ?", [
-        t,
-        u.asset_ref,
-      ]),
+    // The row goes first, and only if still unused (finding G): a post that took the clip in the
+    // meantime keeps it.
+    const gone = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.execute<{ asset_ref: string }[]>(
+        `DELETE FROM clip_uploads WHERE tenant_id = ?::uuid AND asset_ref = ? AND used_at IS NULL
+         RETURNING asset_ref`,
+        [t, u.asset_ref],
+      ),
     );
+    if (!gone.length) continue;
+    await videoProvider()?.deleteAsset(u.asset_ref);
     out.media++;
   }
+  // Used uploads whose post no longer exists: the record has nothing left to bind.
+  await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute(
+      `DELETE FROM clip_uploads c WHERE c.tenant_id = ?::uuid AND c.used_at IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM posts p WHERE p.id = c.post_id)`,
+      [t],
+    ),
+  );
 
   // 4. Live sessions nobody ended (finding 8): the stream is ended at the provider.
   const stale = await withTenant(orm, { tenantID: tenantId }, (em) =>
@@ -793,6 +835,16 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
     );
     for (const p of posts)
       if (!p.mediaPurgedAt && !evidence.has(p.id)) await dropMedia(tenantId, p);
+    // Clips this member uploaded but never posted: deleted at the provider before the rows go
+    // (finding G).
+    const unposted = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.execute<{ asset_ref: string }[]>(
+        `SELECT asset_ref FROM clip_uploads
+          WHERE tenant_id = ?::uuid AND user_id = ?::uuid AND used_at IS NULL`,
+        [t, u],
+      ),
+    );
+    for (const x of unposted) await videoProvider()?.deleteAsset(x.asset_ref);
     const touched = await withTenant(orm, { tenantID: tenantId }, async (em) => {
       await em.execute("select set_config('app.erasing', 'on', true)");
       const [{ n: kept } = { n: 0 }] = await em.execute<{ n: number }[]>(

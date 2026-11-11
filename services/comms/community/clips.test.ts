@@ -6,7 +6,8 @@ import { code } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
 import { ClipUploadRow } from "./entities";
-import { purgeTenant } from "./lifecycle";
+import { onTenantErasure } from "./erasure";
+import { onAccountErased, purgeTenant } from "./lifecycle";
 import { getOrm } from "./orm";
 import { communityWorld, type CommunityWorld } from "./test-world";
 import { fakeVideo } from "./video/registry";
@@ -91,5 +92,44 @@ describe("clip references", () => {
       em.count(ClipUploadRow, { assetRef: ref }),
     );
     expect(left).toBe(0);
+  });
+});
+
+describe("uploaded clips never orphaned at the provider (finding G)", () => {
+  it("the post that takes a clip is recorded on its upload", async () => {
+    const ref = await upload(A.headCoach);
+    const p = await clipPost(A.headCoach, A.u10.path, ref);
+    const rowOf = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.findOneOrFail(ClipUploadRow, { assetRef: ref }),
+    );
+    expect(rowOf.postId).toBe(p.id);
+    expect(rowOf.usedAt).not.toBeNull();
+  });
+
+  it("the orphan purge never deletes a clip a post took in the meantime", async () => {
+    const ref = await upload(A.headCoach);
+    await clipPost(A.headCoach, A.u10.path, ref);
+    await purgeTenant(A.tenantId, new Date(Date.now() + 2 * 86_400_000));
+    expect(fakeVideo.wasDeleted(ref)).toBe(false);
+  });
+
+  it("account erasure deletes the member's unposted clips at the provider", async () => {
+    const ref = await upload(B.coach);
+    await onAccountErased({ version: 1, userId: B.coach.userID });
+    expect(fakeVideo.wasDeleted(ref)).toBe(true);
+  });
+
+  it("academy erasure deletes unposted clips at the provider", async () => {
+    const ref = await upload(B.headCoach);
+    await onTenantErasure({
+      version: 1,
+      dedupeKey: `erasure:${B.tenantId}`,
+      tenantId: B.tenantId,
+      kind: "due",
+      source: "owner",
+      eraseAfter: new Date().toISOString(),
+      occurredAt: new Date().toISOString(),
+    });
+    expect(fakeVideo.wasDeleted(ref)).toBe(true);
   });
 });

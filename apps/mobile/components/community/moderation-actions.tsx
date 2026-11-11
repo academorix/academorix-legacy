@@ -10,16 +10,20 @@ import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
 /**
- * Approve, remove (reason required) or escalate to the safeguarding lead (reason required). The
+ * Approve, close a review, remove (reason required) or escalate to the safeguarding lead (reason
+ * required) — only the decisions the server says this member can make. The
  * two that change what people see are confirmed in a dialog that asks for the reason.
  */
 export function ModerationActions({
   targetType,
   targetId,
+  actions,
   onDone,
 }: {
   targetType: "post" | "comment" | "live";
   targetId: string;
+  /** The server's answer for this item; absent (opened from a post) = approve, remove, escalate. */
+  actions?: readonly string[];
   onDone?: () => void;
 }) {
   const { t } = useI18n();
@@ -28,7 +32,8 @@ export function ModerationActions({
   const [asking, setAsking] = useState<"remove" | "escalate" | null>(null);
   const id = `community.moderate.${targetId}`;
 
-  const run = (action: "approve" | "remove" | "escalate", reason?: string) =>
+  const can = (a: string) => (actions ? actions.includes(a) : a !== "close" && a !== "restore");
+  const run = (action: "approve" | "remove" | "escalate" | "close", reason?: string) =>
     decide
       .mutateAsync({ targetType, targetId, action, ...(reason ? { reason } : {}) })
       .then(() => {
@@ -41,47 +46,68 @@ export function ModerationActions({
         toast.show({ variant: "danger", label: errorText(t, e) });
       });
 
+  if (actions && actions.length === 0) return null;
   return (
     <View className="gap-2">
       <View className="flex-row gap-2">
-        <Button
-          className="flex-1"
-          size="sm"
-          isDisabled={decide.isPending}
-          testID={`${id}.approve`}
-          accessibilityLabel={t("mobile.community.moderation.approve")}
-          onPress={() => void run("approve")}
-        >
-          <Button.Label className="font-body-semibold">
-            {t("mobile.community.moderation.approve")}
-          </Button.Label>
-        </Button>
-        <Button
-          className="flex-1"
-          size="sm"
-          variant="danger"
-          isDisabled={decide.isPending}
-          testID={`${id}.remove`}
-          accessibilityLabel={t("mobile.community.moderation.remove")}
-          onPress={() => setAsking("remove")}
-        >
-          <Button.Label className="font-body-semibold">
-            {t("mobile.community.moderation.remove")}
-          </Button.Label>
-        </Button>
+        {can("approve") ? (
+          <Button
+            className="flex-1"
+            size="sm"
+            isDisabled={decide.isPending}
+            testID={`${id}.approve`}
+            accessibilityLabel={t("mobile.community.moderation.approve")}
+            onPress={() => void run("approve")}
+          >
+            <Button.Label className="font-body-semibold">
+              {t("mobile.community.moderation.approve")}
+            </Button.Label>
+          </Button>
+        ) : null}
+        {can("close") ? (
+          <Button
+            className="flex-1"
+            size="sm"
+            isDisabled={decide.isPending}
+            testID={`${id}.close`}
+            accessibilityLabel={t("mobile.community.moderation.close")}
+            onPress={() => void run("close")}
+          >
+            <Button.Label className="font-body-semibold">
+              {t("mobile.community.moderation.close")}
+            </Button.Label>
+          </Button>
+        ) : null}
+        {can("remove") ? (
+          <Button
+            className="flex-1"
+            size="sm"
+            variant="danger"
+            isDisabled={decide.isPending}
+            testID={`${id}.remove`}
+            accessibilityLabel={t("mobile.community.moderation.remove")}
+            onPress={() => setAsking("remove")}
+          >
+            <Button.Label className="font-body-semibold">
+              {t("mobile.community.moderation.remove")}
+            </Button.Label>
+          </Button>
+        ) : null}
       </View>
-      <Button
-        size="sm"
-        variant="secondary"
-        isDisabled={decide.isPending}
-        testID={`${id}.escalate`}
-        accessibilityLabel={t("mobile.community.moderation.escalate")}
-        onPress={() => setAsking("escalate")}
-      >
-        <Button.Label className="font-body-semibold">
-          {t("mobile.community.moderation.escalate")}
-        </Button.Label>
-      </Button>
+      {can("escalate") ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          isDisabled={decide.isPending}
+          testID={`${id}.escalate`}
+          accessibilityLabel={t("mobile.community.moderation.escalate")}
+          onPress={() => setAsking("escalate")}
+        >
+          <Button.Label className="font-body-semibold">
+            {t("mobile.community.moderation.escalate")}
+          </Button.Label>
+        </Button>
+      ) : null}
       <ReasonPrompt
         open={asking !== null}
         title={

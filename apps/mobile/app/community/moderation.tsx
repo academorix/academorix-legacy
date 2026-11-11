@@ -112,7 +112,11 @@ function Item({ item }: { item: CommunityModerationItem }) {
           ))}
         </View>
       ) : null}
-      <ModerationActions targetType={item.targetType} targetId={item.targetId} />
+      <ModerationActions
+        targetType={item.targetType}
+        targetId={item.targetId}
+        actions={item.actions}
+      />
     </View>
   );
 }

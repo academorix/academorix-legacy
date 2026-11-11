@@ -168,7 +168,7 @@ function ReportsCell({ item }: { item: CommunityModerationItem }) {
 
 /** What can be done to an item in this state. */
 export function moderationActions(state: string, reportCount: number): CommunityModerationAction[] {
-  if (state === "removed") return ["restore"];
+  if (state === "removed") return reportCount > 0 ? ["close"] : ["restore"];
   if (state === "held") return ["approve", "remove", "escalate"];
   return reportCount > 0 ? ["approve", "remove", "escalate"] : ["remove", "escalate"];
 }
@@ -213,7 +213,9 @@ function ModerationBody({ target, onClose }: { target: ModerateTarget; onClose: 
   const [asking, setAsking] = useState<"remove" | "escalate" | null>(null);
 
   const state = item?.state ?? post?.state ?? "published";
-  const actions = moderationActions(state, item?.reportCount ?? 0);
+  // The queue row carries the server's answer; a post opened from the feed falls back to the
+  // state-based list and the server still decides.
+  const actions = item ? [...item.actions] : moderationActions(state, 0);
   const run = (action: CommunityModerationAction, reason?: string) =>
     decide
       .mutateAsync({
@@ -231,9 +233,11 @@ function ModerationBody({ target, onClose }: { target: ModerateTarget; onClose: 
 
   const primaryAction = actions.includes("approve")
     ? "approve"
-    : actions.includes("restore")
-      ? "restore"
-      : null;
+    : actions.includes("close")
+      ? "close"
+      : actions.includes("restore")
+        ? "restore"
+        : null;
   const primary: DrawerAction | undefined = primaryAction
     ? {
         label: t(`console.community.moderation.${primaryAction}`),

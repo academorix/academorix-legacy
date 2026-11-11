@@ -13,6 +13,7 @@ import marketing from "../../comms/marketing/settings-definitions";
 import messaging from "../../comms/messaging/settings-definitions";
 import notifications from "../notifications/settings-definitions";
 import people from "../../academy/people/settings-definitions";
+import safety from "../../care/safety/settings-definitions";
 import scheduling from "../../academy/scheduling/settings-definitions";
 import studio from "../../coaching/studio/settings-definitions";
 import support from "../support/settings";
@@ -44,4 +45,5 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   development,
   ai,
   finance,
+  safety,
 ];

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "vf10vq";
+export const SETTINGS_REGISTRY_FINGERPRINT = "fjeyf4";
 
 export type SettingKey =
   | "ai.enabled"
@@ -209,6 +209,10 @@ export type SettingKey =
   | "retention.safeguarding.yearsAfterClose"
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
+  | "safety.autonomy"
+  | "safety.pickupPolicy"
+  | "safety.ratioRules"
+  | "safety.region"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
   | "security.password.breachCheck"
@@ -439,6 +443,10 @@ export interface SettingValues {
   "retention.safeguarding.yearsAfterClose": number;
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
+  "safety.autonomy": unknown;
+  "safety.pickupPolicy": unknown;
+  "safety.ratioRules": unknown;
+  "safety.region": string;
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
   "security.password.breachCheck": boolean;
@@ -8172,6 +8180,177 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "safety.autonomy": {
+    "key": "safety.autonomy",
+    "module": "safety",
+    "type": "json",
+    "default": [
+      {
+        "region": "default",
+        "bands": [
+          {
+            "fromAge": 0,
+            "level": "guardian_managed"
+          },
+          {
+            "fromAge": 13,
+            "level": "sees_progress"
+          },
+          {
+            "fromAge": 16,
+            "level": "self_rsvp"
+          }
+        ]
+      }
+    ],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safety.autonomy",
+    "description": null,
+    "keywords": [],
+    "page": "safety",
+    "group": "autonomy",
+    "order": 0,
+    "control": "custom",
+    "customPage": "safety",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "safety.pickupPolicy": {
+    "key": "safety.pickupPolicy",
+    "module": "safety",
+    "type": "json",
+    "default": {
+      "requireCodeForNonGuardians": true,
+      "codeTtlMinutes": 240,
+      "alertUserId": null
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safety.pickupPolicy",
+    "description": null,
+    "keywords": [],
+    "page": "safety",
+    "group": "pickup",
+    "order": 0,
+    "control": "custom",
+    "customPage": "safety",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "safety.ratioRules": {
+    "key": "safety.ratioRules",
+    "module": "safety",
+    "type": "json",
+    "default": [
+      {
+        "id": "rto_u8",
+        "label": "Under 8",
+        "underAge": 8,
+        "athletesPerStaff": 8,
+        "minStaff": 2
+      },
+      {
+        "id": "rto_u12",
+        "label": "8–11",
+        "underAge": 12,
+        "athletesPerStaff": 10,
+        "minStaff": 1
+      },
+      {
+        "id": "rto_u16",
+        "label": "12–15",
+        "underAge": 16,
+        "athletesPerStaff": 12,
+        "minStaff": 1
+      },
+      {
+        "id": "rto_open",
+        "label": "16+",
+        "underAge": null,
+        "athletesPerStaff": 16,
+        "minStaff": 1
+      }
+    ],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safety.ratioRules",
+    "description": null,
+    "keywords": [],
+    "page": "safety",
+    "group": "ratios",
+    "order": 0,
+    "control": "custom",
+    "customPage": "safety",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "safety.region": {
+    "key": "safety.region",
+    "module": "safety",
+    "type": "string",
+    "default": "default",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safety.region",
+    "description": null,
+    "keywords": [],
+    "page": "safety",
+    "group": "autonomy",
+    "order": 0,
+    "control": "custom",
+    "customPage": "safety",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "security.factor.graceDays": {
     "key": "security.factor.graceDays",
     "module": "identity",
@@ -9898,6 +10077,30 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "safety",
+    "groups": [
+      {
+        "id": "autonomy",
+        "keys": [
+          "safety.autonomy",
+          "safety.region"
+        ]
+      },
+      {
+        "id": "pickup",
+        "keys": [
+          "safety.pickupPolicy"
+        ]
+      },
+      {
+        "id": "ratios",
+        "keys": [
+          "safety.ratioRules"
+        ]
+      }
+    ]
+  },
+  {
     "id": "security",
     "groups": [
       {
@@ -10448,6 +10651,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.revenue.recognition.description",
   "setting.rsvp.smartReminder.hoursBefore",
   "setting.rsvp.smartReminder.hoursBefore.description",
+  "setting.safety.autonomy",
+  "setting.safety.pickupPolicy",
+  "setting.safety.ratioRules",
+  "setting.safety.region",
   "setting.security.factor.graceDays",
   "setting.security.factor.graceDays.description",
   "setting.security.factor.requireFor",

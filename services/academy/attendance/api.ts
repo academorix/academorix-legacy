@@ -1,6 +1,6 @@
 import { fromPublicId, toPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { people, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";

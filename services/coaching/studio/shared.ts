@@ -8,7 +8,6 @@ import {
   type PlanContent,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { development, scheduling } from "~encore/clients";
 

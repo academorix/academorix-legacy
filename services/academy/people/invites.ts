@@ -5,7 +5,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { emailLocale, renderEmail } from "@academorix/emails";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
 import { identity, notifications, tenancy } from "~encore/clients";
 

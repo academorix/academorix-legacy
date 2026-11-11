@@ -4636,6 +4636,8 @@
   "console.facilities.facilityDrawer.openDay": "Открыть",
   "console.facilities.facilityDrawer.openingHours": "Часы работы",
   "console.facilities.facilityDrawer.opens": "{day}: открытие",
+  "console.facilities.facilityDrawer.peakFrom": "Пиковое время с",
+  "console.facilities.facilityDrawer.peakUntil": "Пиковое время до",
   "console.facilities.facilityDrawer.parts": "Части",
   "console.facilities.facilityDrawer.peakPerHour": "В час в пик ({currency})",
   "console.facilities.facilityDrawer.peakPricing": "Цена в часы пик",

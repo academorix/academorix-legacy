@@ -4636,6 +4636,8 @@
   "console.facilities.facilityDrawer.openDay": "Open",
   "console.facilities.facilityDrawer.openingHours": "Opening hours",
   "console.facilities.facilityDrawer.opens": "{day} opens",
+  "console.facilities.facilityDrawer.peakFrom": "Peak from",
+  "console.facilities.facilityDrawer.peakUntil": "Peak until",
   "console.facilities.facilityDrawer.parts": "Parts",
   "console.facilities.facilityDrawer.peakPerHour": "Peak per hour ({currency})",
   "console.facilities.facilityDrawer.peakPricing": "Peak pricing",

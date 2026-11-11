@@ -4636,6 +4636,8 @@
   "console.facilities.facilityDrawer.openDay": "فتح",
   "console.facilities.facilityDrawer.openingHours": "ساعات العمل",
   "console.facilities.facilityDrawer.opens": "يفتح {day}",
+  "console.facilities.facilityDrawer.peakFrom": "بداية وقت الذروة",
+  "console.facilities.facilityDrawer.peakUntil": "نهاية وقت الذروة",
   "console.facilities.facilityDrawer.parts": "الأجزاء",
   "console.facilities.facilityDrawer.peakPerHour": "للساعة في الذروة ({currency})",
   "console.facilities.facilityDrawer.peakPricing": "أسعار أوقات الذروة",

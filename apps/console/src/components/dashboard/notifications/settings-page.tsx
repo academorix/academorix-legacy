@@ -1,4 +1,5 @@
 import { AudienceNote } from "@/components/platform/audience-note";
+import { ClockField } from "@/components/platform/clock-field";
 import { LockedReason } from "@/components/platform/inline-help";
 import { notify } from "@/components/platform/notify";
 import { isApiError, type AdminNotificationSettings, type FallbackChannel } from "@academorix/api";
@@ -9,7 +10,7 @@ import {
   type NotificationCategory,
   type NotificationChannel,
 } from "@academorix/domain";
-import { Checkbox, Input, Label, Switch, TextField } from "@heroui/react";
+import { Checkbox, Label, Switch } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -306,20 +307,14 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                 ],
               ] as const
             ).map(([label, value, onChange]) => (
-              <TextField
+              <ClockField
                 key={label}
                 isDisabled={readOnly}
                 isInvalid={!validClock(value)}
+                label={label}
                 value={value}
                 onChange={onChange}
-              >
-                <Label>{label}</Label>
-                <Input
-                  inputMode="numeric"
-                  maxLength={5}
-                  placeholder={t("console.ops.notifications.settings.clockPlaceholder")}
-                />
-              </TextField>
+              />
             ))}
           </div>
         </div>

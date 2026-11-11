@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/platform/empty-state";
+import { ClockField } from "@/components/platform/clock-field";
 import { notify } from "@/components/platform/notify";
 import {
   privateSessionPrice,
@@ -923,28 +924,20 @@ function CoachEditor({ coach }: { coach: PrivateCoachView }) {
                     {rows.length ? (
                       rows.map(({ w, index }) => (
                         <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
-                          <TextField
+                          <ClockField
+                            hideLabel
                             isInvalid={tried && problems.windows}
-                            type="time"
+                            label={t("console.enrollment.privateSessions.windowFrom", { day })}
                             value={w.from}
                             onChange={(from) => setWindow(index, { from })}
-                          >
-                            <Label className="sr-only">
-                              {t("console.enrollment.privateSessions.windowFrom", { day })}
-                            </Label>
-                            <Input />
-                          </TextField>
-                          <TextField
+                          />
+                          <ClockField
+                            hideLabel
                             isInvalid={tried && problems.windows}
-                            type="time"
+                            label={t("console.enrollment.privateSessions.windowTo", { day })}
                             value={w.to}
                             onChange={(to) => setWindow(index, { to })}
-                          >
-                            <Label className="sr-only">
-                              {t("console.enrollment.privateSessions.windowTo", { day })}
-                            </Label>
-                            <Input />
-                          </TextField>
+                          />
                           <Button
                             isIconOnly
                             aria-label={t("console.enrollment.privateSessions.removeWindow", {

@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { ClockField } from "@/components/platform/clock-field";
 import { ConfirmPressButton } from "@/components/platform/confirm-press-button";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
@@ -249,26 +250,22 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
         title={t("marketing.settings.policy")}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField
+          <ClockField
+            errorMessage={errors.quietStart || fe.errorOf("quietHours.start")}
             isDisabled={readOnly}
             isInvalid={!!errors.quietStart || !!fe.errorOf("quietHours.start")}
+            label={t("marketing.settings.quietStart")}
             value={d.quietStart}
             onChange={set("quietStart")}
-          >
-            <Label>{t("marketing.settings.quietStart")}</Label>
-            <Input inputMode="numeric" maxLength={5} placeholder="21:00" />
-            <FieldError>{errors.quietStart || fe.errorOf("quietHours.start")}</FieldError>
-          </TextField>
-          <TextField
+          />
+          <ClockField
+            errorMessage={errors.quietEnd || fe.errorOf("quietHours.end")}
             isDisabled={readOnly}
             isInvalid={!!errors.quietEnd || !!fe.errorOf("quietHours.end")}
+            label={t("marketing.settings.quietEnd")}
             value={d.quietEnd}
             onChange={set("quietEnd")}
-          >
-            <Label>{t("marketing.settings.quietEnd")}</Label>
-            <Input inputMode="numeric" maxLength={5} placeholder="08:00" />
-            <FieldError>{errors.quietEnd || fe.errorOf("quietHours.end")}</FieldError>
-          </TextField>
+          />
           <TextField
             isDisabled={readOnly}
             isInvalid={!!errors.frequencyCap || !!fe.errorOf("frequencyCap")}

@@ -41,6 +41,8 @@ import {
   zonedWallToIso,
 } from "../shared";
 import type { CampaignCheck, CheckLevel } from "./validation";
+import { ClockField } from "@/components/platform/clock-field";
+import { DayField } from "@/components/platform/day-field";
 import { Notice } from "@/components/platform";
 
 /*
@@ -307,23 +309,19 @@ export function ScheduleStep({
               }
             />
             <div className="grid gap-3 sm:grid-cols-2">
-              <TextField
+              <ClockField
+                description={t("marketing.schedule.inTimezone", { timezone: tz })}
                 isInvalid={!validClock(value.time)}
+                label={t("marketing.schedule.time")}
                 value={value.time}
                 onChange={(v) => onChange({ ...value, time: v })}
-              >
-                <Label>{t("marketing.schedule.time")}</Label>
-                <Input type="time" />
-                <Description>{t("marketing.schedule.inTimezone", { timezone: tz })}</Description>
-              </TextField>
-              <TextField
+              />
+              <DayField
+                description={t("marketing.schedule.untilHint")}
+                label={t("marketing.schedule.until")}
                 value={value.until ?? ""}
                 onChange={(v) => onChange({ ...value, until: v || null })}
-              >
-                <Label>{t("marketing.schedule.until")}</Label>
-                <Input type="date" />
-                <Description>{t("marketing.schedule.untilHint")}</Description>
-              </TextField>
+              />
             </div>
           </div>
         ) : null}

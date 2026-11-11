@@ -129,5 +129,6 @@
   "console.desktop.signIn.failed": "Вход не завершился. Возможно, время истекло. Попробуйте ещё раз.",
   "console.desktop.signIn.timedOut": "Браузер не вернулся. Попробуйте ещё раз.",
   "console.desktop.signIn.network": "Сейчас не удаётся связаться с Academorix. Проверьте подключение и попробуйте ещё раз.",
+  "console.desktop.security.passkeyInBrowser": "Ключ доступа создаётся в веб-браузере. Чтобы добавить ключ, откройте консоль Academorix в браузере и перейдите в раздел «Вход и безопасность».",
   "console.prefs.desktop.sounds": "Воспроизводить звуки"
 }

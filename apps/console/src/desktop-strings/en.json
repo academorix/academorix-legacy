@@ -129,5 +129,6 @@
   "console.desktop.signIn.failed": "That sign-in didn't finish. It may have expired. Try again.",
   "console.desktop.signIn.timedOut": "Your browser didn't come back. Try again.",
   "console.desktop.signIn.network": "We can't reach Academorix right now. Check your connection and try again.",
+  "console.desktop.security.passkeyInBrowser": "A passkey is made in a web browser. To add one, open the Academorix console in your browser and go to Sign-in & security.",
   "console.prefs.desktop.sounds": "Play sounds"
 }

@@ -129,5 +129,6 @@
   "console.desktop.signIn.failed": "لم يكتمل تسجيل الدخول. ربما انتهت صلاحيته. حاول مرة أخرى.",
   "console.desktop.signIn.timedOut": "لم يعد المتصفح. حاول مرة أخرى.",
   "console.desktop.signIn.network": "يتعذّر الوصول إلى Academorix الآن. تحقق من اتصالك وحاول مرة أخرى.",
+  "console.desktop.security.passkeyInBrowser": "يُنشأ مفتاح المرور في متصفح الويب. لإضافة مفتاح، افتح لوحة Academorix في متصفحك وانتقل إلى «تسجيل الدخول والأمان».",
   "console.prefs.desktop.sounds": "تشغيل الأصوات"
 }

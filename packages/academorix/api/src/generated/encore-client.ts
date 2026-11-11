@@ -17103,6 +17103,16 @@ export namespace assistant {
         amountDue: src.Money
     }
 
+    /**
+     * Whether Academorix AI is available to the caller, and why not (DPIA C10): an athlete under 18
+     * never gets it; otherwise the platform kill switch and the academy's switch decide. The apps
+     * hide their AI entry points from this answer; every AI endpoint still checks on its own.
+     */
+    export interface AssistantAvailabilityWire {
+        available: boolean
+        reason: "minor_athlete" | "platform_off" | "academy_off" | null
+    }
+
     export interface AssistantInterestWire {
         id: string
         savedAt: string
@@ -17299,6 +17309,7 @@ export namespace assistant {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.assistantAvailability = this.assistantAvailability.bind(this)
             this.assistantChat = this.assistantChat.bind(this)
             this.assistantDraft = this.assistantDraft.bind(this)
             this.assistantDraftFeedback = this.assistantDraftFeedback.bind(this)
@@ -17307,6 +17318,12 @@ export namespace assistant {
             this.assistantRun = this.assistantRun.bind(this)
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
             this.mcp = this.mcp.bind(this)
+        }
+
+        public async assistantAvailability(): Promise<AssistantAvailabilityWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/availability`)
+            return await resp.json() as AssistantAvailabilityWire
         }
 
         public async assistantChat(): Promise<StreamInOut<ChatInFrame, ChatOutFrame>> {

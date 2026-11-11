@@ -11,6 +11,7 @@ import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
+import { assertNotMinorAthlete } from "./minors";
 import { checkDraft } from "./checks";
 import type { AssistantActionWire } from "./context";
 import { saveDraft } from "./drafts";
@@ -91,6 +92,7 @@ export const assistantRun = api(
     guard(async () => {
       const a = tenantCaller();
       if (!isCapability(req.capability)) throw APIError.invalidArgument("unknown capability");
+      await assertNotMinorAthlete(); // DPIA C10: no AI for athletes under 18
       const capability = req.capability;
       const locale = asLocale(req.locale, "locale");
       const target =

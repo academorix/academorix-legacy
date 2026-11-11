@@ -1,0 +1,73 @@
+import { newPublicId } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { ai, assistant, people } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, idem } from "../../lib/testing";
+import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
+import { MINOR_AI_OFF } from "./minors";
+
+/*
+ * DPIA C10: an athlete under 18 gets no Academorix AI, decided from the server's own date of
+ * birth. Adults and staff are unaffected. The chat socket can't be opened with auth from
+ * `encore test` (see chat.test.ts); it calls the same assertNotMinorAthlete as assistantRun.
+ */
+
+let W: TestWorld;
+let teen: AuthData;
+let adult: AuthData;
+
+const login = async (dateOfBirth: string, first: string): Promise<AuthData> => {
+  const r = await people.createAthlete(
+    draft(null, {
+      athlete: { firstName: first, lastName: "Test", dateOfBirth, gender: "male" },
+      guardians: [],
+    }) as never,
+    { authData: W.frontDesk },
+  );
+  const userId = newPublicId("user");
+  await people.linkAthleteLogin({ athleteId: r.athlete.id, userId }, { authData: W.owner });
+  return authAs({ tenantID: W.tenantId, userID: userId, grants: [] });
+};
+
+beforeAll(async () => {
+  W = await buildTestWorld("aimin");
+  await ai.updateAiSettings(
+    { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: null },
+    { authData: W.owner },
+  );
+  const year = new Date().getUTCFullYear();
+  teen = await login(`${year - 15}-01-01`, "Teen");
+  adult = await login(`${year - 30}-01-01`, "Grown");
+});
+
+describe("athletes under 18 get no AI (DPIA C10)", () => {
+  it("the server knows the caller's own athlete age; staff have none", async () => {
+    expect((await people.selfAthleteAge({ authData: teen })).age).toBe(15);
+    expect((await people.selfAthleteAge({ authData: W.owner })).age).toBeNull();
+  });
+
+  it("an athlete under 18: availability says so and every capability is refused", async () => {
+    expect(await assistant.assistantAvailability({ authData: teen })).toEqual({
+      available: false,
+      reason: "minor_athlete",
+    });
+    await expect(
+      assistant.assistantRun(
+        { idempotencyKey: idem(), capability: "athlete.progress", locale: "en" },
+        { authData: teen },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied", message: MINOR_AI_OFF });
+  });
+
+  it("an adult athlete and staff are unaffected", async () => {
+    expect(await assistant.assistantAvailability({ authData: adult })).toEqual({
+      available: true,
+      reason: null,
+    });
+    expect(await assistant.assistantAvailability({ authData: W.owner })).toEqual({
+      available: true,
+      reason: null,
+    });
+  });
+});

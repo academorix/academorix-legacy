@@ -328,6 +328,22 @@ export const athleteSummaries = api(
     }),
 );
 
+/**
+ * The caller's own athlete record's age (the server's date of birth), or null when the caller has
+ * no athlete record here. For the assistant's minors rule (DPIA C10); no other field leaves.
+ */
+export const selfAthleteAge = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/people/self-athlete-age" },
+  async (): Promise<{ age: number | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const self = await em.findOne(AthleteRow, { userId: a.userID as never });
+        return { age: self ? ageOn(String(self.dateOfBirth).slice(0, 10), new Date()) : null };
+      });
+    }),
+);
+
 /** The caller's relationships in the active tenant (for iam conditions elsewhere). */
 export const relationships = api(
   { expose: false, auth: true, method: "GET", path: "/internal/people/relationships" },

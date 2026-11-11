@@ -14,7 +14,22 @@ import { useRealtime } from "./collaboration";
 
 export const assistantKeys = {
   aiSettings: ["assistant", "ai-settings"] as const,
+  availability: ["assistant", "availability"] as const,
 };
+
+/**
+ * Whether Academorix AI is available to the signed-in person (DPIA C10: never for an athlete
+ * under 18). The apps hide their AI entry points from this answer; the server still refuses.
+ */
+export function useAssistantAvailability(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.availability,
+    queryFn: () => api.assistantAvailability(),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
 
 /** Whether AI is on for this academy (and, for staff, provider, secrets and usage). */
 export function useAiSettings(enabled = true) {

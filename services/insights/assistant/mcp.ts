@@ -8,6 +8,7 @@ import { getAuthData } from "~encore/auth";
 
 import type { AuthData } from "../../lib/auth-data";
 import { mcpConfirmations } from "./cache";
+import { callerIsMinorAthlete, MINOR_AI_OFF } from "./minors";
 import { billingFacts } from "./context";
 
 /*
@@ -325,6 +326,8 @@ export async function handleMcp(a: AuthData, msg: RpcRequest): Promise<RpcRespon
     if (msg.method !== "ping" && !msg.method.startsWith("notifications/")) {
       const on = await ai.availability({ authData: a });
       if (!on.on) throw new RpcError(MCP_AI_OFF, on.message ?? "Academorix AI is turned off");
+      // DPIA C10: no AI for athletes under 18, whatever the switches say.
+      if (await callerIsMinorAthlete(a)) throw new RpcError(MCP_AI_OFF, MINOR_AI_OFF);
     }
     let result: unknown;
     switch (msg.method) {

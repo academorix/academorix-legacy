@@ -6,6 +6,7 @@ import {
   type AssistantContext,
   type AssistantRecordKind,
 } from "@/lib/assistant-context";
+import { useAssistantAvailability } from "@academorix/api/react";
 import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 
@@ -58,11 +59,14 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, []);
   const close = useCallback(() => setOpen(false), []);
 
+  // DPIA C10: an athlete under 18 gets no AI; the server says so and refuses every call too.
+  const availability = useAssistantAvailability(!!persona && persona !== "staff");
+  const minor = availability.data?.reason === "minor_athlete";
   // Built fresh from the route each time; the raw params/record never leave this call.
   const context: AssistantContext | null = useMemo(
     () =>
       // The assistant has no staff context yet (spec 054 wave 1 adds the staff tabs).
-      persona && persona !== "staff"
+      persona && persona !== "staff" && !minor
         ? buildAssistantContext(t, {
             persona,
             pathname,
@@ -71,10 +75,13 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             topic: request.topic,
           })
         : null,
-    [t, persona, pathname, params, request],
+    [t, persona, pathname, params, request, minor],
   );
 
-  const value = useMemo(() => ({ open, close, available: !!persona }), [open, close, persona]);
+  const value = useMemo(
+    () => ({ open, close, available: !!persona && !minor }),
+    [open, close, persona, minor],
+  );
 
   return (
     <AssistantCtx.Provider value={value}>

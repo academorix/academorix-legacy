@@ -2,12 +2,14 @@ import { ASSISTANT_KINDS, ASSISTANT_MAX_PROMPT, isDeniedAssistantKind } from "@a
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
+import { ai } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { AssistantRequestRow, AssistantWaitlistRow } from "./entities";
+import { callerIsMinorAthlete } from "./minors";
 import { getOrm } from "./orm";
 
 /*
@@ -141,5 +143,26 @@ export const assistantRequests = api(
           kind: r.kind ?? null,
         })),
       }));
+    }),
+);
+
+/**
+ * Whether Academorix AI is available to the caller, and why not (DPIA C10): an athlete under 18
+ * never gets it; otherwise the platform kill switch and the academy's switch decide. The apps
+ * hide their AI entry points from this answer; every AI endpoint still checks on its own.
+ */
+export interface AssistantAvailabilityWire {
+  available: boolean;
+  reason: "minor_athlete" | "platform_off" | "academy_off" | null;
+}
+
+export const assistantAvailability = api(
+  { expose: true, auth: true, method: "GET", path: "/assistant/availability" },
+  async (): Promise<AssistantAvailabilityWire> =>
+    guard(async () => {
+      tenantCaller();
+      if (await callerIsMinorAthlete()) return { available: false, reason: "minor_athlete" };
+      const on = await ai.availability();
+      return { available: on.on, reason: on.reason };
     }),
 );

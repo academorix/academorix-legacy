@@ -216,6 +216,7 @@ describe("platform kill switch (ai.engine)", () => {
       // Surfaces without a model call (MCP, C11) read the same answer.
       expect(await ai.availability({ authData: K.coach })).toEqual({
         on: false,
+        reason: "platform_off",
         message: AI_PLATFORM_OFF,
       });
       // No provider call reached metering: no usage row at all.
@@ -224,9 +225,17 @@ describe("platform kill switch (ai.engine)", () => {
       await flag(null); // back to the default (on), so other tests are unaffected
     }
     expect((await gen(K.coach)).aiGenerated).toBe(true);
-    expect(await ai.availability({ authData: K.coach })).toEqual({ on: true, message: null });
+    expect(await ai.availability({ authData: K.coach })).toEqual({
+      on: true,
+      reason: null,
+      message: null,
+    });
     await set(K.owner, { enabled: false });
-    expect(await ai.availability({ authData: K.coach })).toEqual({ on: false, message: AI_OFF });
+    expect(await ai.availability({ authData: K.coach })).toEqual({
+      on: false,
+      reason: "academy_off",
+      message: AI_OFF,
+    });
   });
 });
 

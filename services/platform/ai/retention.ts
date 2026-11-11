@@ -69,7 +69,7 @@ export const foldOldUsage = api(
       const batch = ids.slice(i, i + 50);
       // If the academies' periods can't be read, keep their detail and try again tomorrow:
       // folding at the default could delete detail an academy chose to keep longer.
-      let values: Awaited<ReturnType<typeof settings.tenantValues>>;
+      let values: { tenants: { tenantId: string; values: Record<string, unknown> }[] };
       try {
         values = await settings.tenantValues({ tenantIds: batch, keys: [SETTING] });
       } catch (e) {

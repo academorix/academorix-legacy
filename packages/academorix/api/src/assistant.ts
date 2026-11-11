@@ -191,7 +191,15 @@ export function assistantLocale(locale: string): AssistantLocale {
   return l === "ar" || l === "ru" ? l : "en";
 }
 
+/** Whether Academorix AI is available to the caller (DPIA C10), and why not. */
+export interface AssistantAvailability {
+  available: boolean;
+  reason: "minor_athlete" | "platform_off" | "academy_off" | null;
+}
+
 export interface AssistantApi {
+  /** Whether AI is available to the caller: never for an athlete under 18; else the switches. */
+  assistantAvailability(): Promise<AssistantAvailability>;
   /** Runs one AI capability; the answer is a draft the person reviews (never saved here). */
   assistantRun(input: AssistantRunInput): Promise<AssistantRunResult>;
   /** Whether AI is on for this academy, and (staff) provider, secrets and usage. */

@@ -106,6 +106,8 @@ export const OPS2_ROUTE_SERVES = {
       Serves<Wire<"scheduling", "removeAvailabilityException">, Out<"removeAvailabilityException">>
     >(true),
   assistantRun: fits<Serves<Wire<"assistant", "assistantRun">, Out<"assistantRun">>>(true),
+  assistantAvailability:
+    fits<Serves<Wire<"assistant", "assistantAvailability">, Out<"assistantAvailability">>>(true),
   aiSettings: fits<Serves<Wire<"ai", "aiSettings">, Out<"aiSettings">>>(true),
   updateAiSettings: fits<Serves<Wire<"ai", "updateAiSettings">, Out<"updateAiSettings">>>(true),
   assistantInterest:

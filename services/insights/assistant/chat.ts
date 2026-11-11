@@ -4,6 +4,7 @@ import { ai } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { checkDraft } from "./checks";
+import { assertNotMinorAthlete } from "./minors";
 import { guard } from "../../lib/errors";
 import {
   ASK_TASK,
@@ -118,6 +119,7 @@ export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
           if (!ASSISTANT_LOCALES.includes(locale))
             throw APIError.invalidArgument("locale must be en, ar or ru");
           const ask = transcript(f);
+          await assertNotMinorAthlete(); // DPIA C10: no AI for athletes under 18
           const ctx = await guard(() =>
             chatContext(f.context?.kind?.trim() || null, f.context?.recordId?.trim() || null),
           );

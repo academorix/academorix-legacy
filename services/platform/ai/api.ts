@@ -360,12 +360,19 @@ export const generate = api(
  */
 export const availability = api(
   { expose: false, auth: true, method: "POST", path: "/internal/ai/availability" },
-  async (): Promise<{ on: boolean; message: string | null }> =>
+  async (): Promise<{
+    on: boolean;
+    reason: "platform_off" | "academy_off" | null;
+    message: string | null;
+  }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!(await platformAiOn())) return { on: false, message: AI_PLATFORM_OFF };
+      if (!(await platformAiOn()))
+        return { on: false, reason: "platform_off", message: AI_PLATFORM_OFF };
       const settings = await withTenant(await getOrm(), a, (em) => em.findOne(AiSettingsRow, {}));
-      return settings?.enabled ? { on: true, message: null } : { on: false, message: AI_OFF };
+      return settings?.enabled
+        ? { on: true, reason: null, message: null }
+        : { on: false, reason: "academy_off", message: AI_OFF };
     }),
 );
 

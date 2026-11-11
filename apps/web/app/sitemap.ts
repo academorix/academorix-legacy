@@ -15,6 +15,7 @@ import {
   type LibraryDoc,
   type PostDoc,
 } from "@/lib/marketing/content";
+import { FACTS_DRAFT_LOCALES, FACTS_PATH } from "@/lib/marketing/facts-labels";
 import { indexableLocales, lastModifiedOf } from "@/lib/marketing/indexing";
 import { languageAlternates } from "@/lib/marketing/seo";
 import { absoluteUrl } from "@/lib/marketing/site";
@@ -73,7 +74,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  return [...entries.values()].flatMap((e) => {
+  // The facts page (`/about/facts`) is built from the documents above, not a document itself:
+  // listed in the locales whose headings are final, without a date of its own.
+  const factsLocales = LOCALES.filter((l) => !FACTS_DRAFT_LOCALES.includes(l));
+  const factsEntries = factsLocales.map((locale) => ({
+    url: absoluteUrl(localePath(FACTS_PATH, locale)),
+    changeFrequency: "monthly" as const,
+    priority: locale === "en" ? 0.6 : 0.5,
+    alternates: { languages: languageAlternates(FACTS_PATH, factsLocales) },
+  }));
+
+  const docEntries = [...entries.values()].flatMap((e) => {
     const locales = indexableLocales(e.docs, LOCALES);
     const languages = languageAlternates(e.path, locales);
     return locales.map((locale) => {
@@ -87,4 +98,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       };
     });
   });
+  return [...docEntries, ...factsEntries];
 }

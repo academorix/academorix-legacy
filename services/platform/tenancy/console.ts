@@ -25,10 +25,11 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { files, iam, people, safety, tenancy } from "~encore/clients";
+import { files, iam, identity, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
@@ -2061,6 +2062,8 @@ export const adminStaff = api(
   async (): Promise<{
     staff: {
       staff: StaffWire;
+      /** The member's character avatar (preset ids); absent / null = their default. */
+      avatar?: MemberAvatar | null;
       email: string;
       phone: string | null;
       teams: {
@@ -2077,12 +2080,17 @@ export const adminStaff = api(
       const a = tenantCaller();
       needView(a);
       const x = await read(a, (_em, x) => x);
+      const active = x.staff.filter((s) => s.status === "active");
+      const avatars = await memberAvatarMap(
+        active.map((s) => s.userId),
+        (req) => identity.memberAvatars(req),
+      );
       return {
-        staff: x.staff
-          .filter((s) => s.status === "active")
+        staff: active
           .sort((p, q) => p.name.localeCompare(q.name))
           .map((s) => ({
             staff: staffWire(s, x),
+            avatar: (s.userId && avatars.get(s.userId)) || null,
             email: s.email ?? "",
             phone: null,
             teams: x.teams

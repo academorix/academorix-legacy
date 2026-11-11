@@ -38,6 +38,8 @@ export interface ThreadMemberView {
   copied: boolean;
   /** "Adam's guardian", "Head coach · U10 Boys". */
   detail: string;
+  /** The member's character avatar (preset ids); absent / null = their default. */
+  avatar?: import("@academorix/domain").AvatarConfigWire | null;
 }
 
 export interface ThreadSummary {

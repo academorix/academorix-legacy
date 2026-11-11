@@ -3014,6 +3014,23 @@ export namespace people {
         }[]
     }
 
+    /**
+     * What a client may send: every key optional; the values are checked against the allow-list.
+     */
+    export interface AthleteAvatarInput {
+        style?: string | null
+        head?: string | null
+        skin?: string | null
+        hair?: string | null
+        expression?: string | null
+        background?: string | null
+        extras?: string[] | null
+    }
+
+    export interface AthleteAvatarResponse {
+        avatar: AvatarWire | null
+    }
+
     export interface AthleteDataExportWire {
         generatedAt: string
         athlete: AthleteWire
@@ -3128,9 +3145,32 @@ export namespace people {
         dateOfBirth: string
         gender: string
         photoUrl: string | null
+        /**
+         * The chosen character avatar; null = the athlete's default. Shown wherever they are.
+         */
+        avatar?: AvatarWire | null
+
+        /**
+         * The day the athlete joined the academy (drives the "new joiner" badge).
+         */
+        joinedOn?: string
+
         status: string
         personId: string | null
         medicalNotes: string | null
+    }
+
+    /**
+     * A character avatar: preset ids only (`AvatarConfigWire` in @academorix/domain).
+     */
+    export interface AvatarWire {
+        style: string | null
+        head: string | null
+        skin: string | null
+        hair: string | null
+        expression: string | null
+        background: string | null
+        extras: string[]
     }
 
     export interface BulkRequest {
@@ -4052,6 +4092,14 @@ export namespace people {
         alert: string | null
     }
 
+    export interface SaveAthleteAvatarRequest {
+        idempotencyKey: string
+        /**
+         * The athlete's choices; null goes back to the avatar picked from their id.
+         */
+        avatar: AthleteAvatarInput | null
+    }
+
     export type SearchHitKind = "athlete" | "guardian" | "team" | "document"
 
     export interface SearchHitWire {
@@ -4486,6 +4534,7 @@ export namespace people {
             this.respondOffer = this.respondOffer.bind(this)
             this.revokeFamilyInvite = this.revokeFamilyInvite.bind(this)
             this.runWaitlist = this.runWaitlist.bind(this)
+            this.saveAthleteAvatar = this.saveAthleteAvatar.bind(this)
             this.search = this.search.bind(this)
             this.searchLeads = this.searchLeads.bind(this)
             this.sendOffer = this.sendOffer.bind(this)
@@ -5742,6 +5791,25 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/people/waitlist/run`, JSON.stringify(body), {headers})
             return await resp.json() as WaitlistRunResultWire
+        }
+
+        /**
+         * `PATCH /people/athletes/:id/avatar`
+         */
+        public async saveAthleteAvatar(id: string, params: SaveAthleteAvatarRequest): Promise<AthleteAvatarResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                avatar: params.avatar,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/people/athletes/${encodeURIComponent(id)}/avatar`, JSON.stringify(body), {headers})
+            return await resp.json() as AthleteAvatarResponse
         }
 
         /**
@@ -16001,6 +16069,10 @@ export namespace messaging {
         kind: string
         copied: boolean
         detail: string
+        /**
+         * The member's character avatar (preset ids); absent / null = their default.
+         */
+        avatar?: lib.MemberAvatar | null
     }
 
     export interface MessageSearchResponse {
@@ -25146,9 +25218,9 @@ export namespace identity {
             preferredName: string | null
 
             /**
-             * The character face the member chose (a face id); null = the one picked from their id.
+             * The character avatar the member built (preset ids); null = the one picked from their id.
              */
-            avatarChoice: string | null
+            avatar: MemberAvatarWire | null
 
             avatarUrl: string | null
             locale: "en" | "ar" | "ru"
@@ -25204,12 +25276,34 @@ export namespace identity {
         academySuspended: boolean
     }
 
+    /**
+     * What a client may send: every key optional; the values are checked against the allow-list.
+     */
+    export interface MemberAvatarInput {
+        style?: string | null
+        head?: string | null
+        skin?: string | null
+        hair?: string | null
+        expression?: string | null
+        extras?: string[] | null
+    }
+
+    export interface MemberAvatarWire {
+        style: string | null
+        head: string | null
+        skin: string | null
+        hair: string | null
+        expression: string | null
+        background: string | null
+        extras: string[]
+    }
+
     export interface MyAppearanceResponse {
         appearance: UserAppearanceWire | null
     }
 
     export interface MyAvatarResponse {
-        avatarChoice: string | null
+        avatar: MemberAvatarWire | null
     }
 
     export interface MyProfileResponse {
@@ -25448,9 +25542,9 @@ export namespace identity {
     export interface SaveMyAvatarRequest {
         idempotencyKey: string
         /**
-         * A face id from `avatarChoices()`; null goes back to the face picked from the member's id.
+         * The member's choices; null goes back to the character picked from their id.
          */
-        avatarChoice: string | null
+        avatar: MemberAvatarInput | null
     }
 
     export interface SaveMyProfileRequest {
@@ -25931,7 +26025,7 @@ export namespace identity {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                avatarChoice: params.avatarChoice,
+                avatar: params.avatar,
             }
 
             // Now make the actual call to the API
@@ -31919,6 +32013,11 @@ export namespace tenancy {
         public async adminStaff(): Promise<{
     staff: {
         staff: StaffWire
+        /**
+         * The member's character avatar (preset ids); absent / null = their default.
+         */
+        avatar?: lib.MemberAvatar | null
+
         email: string
         phone: string | null
         teams: {
@@ -31936,6 +32035,11 @@ export namespace tenancy {
             return await resp.json() as {
     staff: {
         staff: StaffWire
+        /**
+         * The member's character avatar (preset ids); absent / null = their default.
+         */
+        avatar?: lib.MemberAvatar | null
+
         email: string
         phone: string | null
         teams: {
@@ -35694,6 +35798,18 @@ export namespace front_desk {
         }[]
         openInvoices: number
         amountDue: MoneyWire | null
+    }
+}
+
+export namespace lib {
+    export interface MemberAvatar {
+        style: string | null
+        head: string | null
+        skin: string | null
+        hair: string | null
+        expression: string | null
+        background: string | null
+        extras: string[]
     }
 }
 

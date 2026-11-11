@@ -38,6 +38,8 @@ export const AthleteRow = defineEntity({
     dateOfBirth: p.date(),
     gender: p.text(),
     photoUrl: p.text().nullable(),
+    /** The chosen character avatar: preset ids only (`parseAvatarConfig`); null = default. */
+    avatar: p.json<Record<string, unknown>>().nullable(),
     status: p.text(),
     personId: publicIdRef("person").nullable(),
     medicalNotes: p.text().nullable(),

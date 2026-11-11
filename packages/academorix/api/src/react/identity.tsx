@@ -57,8 +57,7 @@ export const useSaveMyProfile = () =>
   );
 
 /**
- * Save the caller's character avatar: a face id from `avatarChoices()`, or null for the default
- * face. `me` is refetched so every screen that draws the member shows it.
+ * Save the caller's character avatar: preset ids (`AvatarConfig`), or null for their default. `me` is refetched so every screen that draws the member shows it.
  */
 export const useSaveMyAvatar = () =>
   useEndpointMutation(saveMyAvatar, (api, input: Parameters<typeof api.saveMyAvatar>[0]) =>

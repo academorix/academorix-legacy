@@ -10,6 +10,17 @@ export interface MoneyWire {
   currency: string;
 }
 
+/** A character avatar: preset ids only (`AvatarConfigWire` in @academorix/domain). */
+export interface AvatarWire {
+  style: string | null;
+  head: string | null;
+  skin: string | null;
+  hair: string | null;
+  expression: string | null;
+  background: string | null;
+  extras: string[];
+}
+
 export interface AthleteWire {
   id: string;
   firstName: string;
@@ -17,6 +28,10 @@ export interface AthleteWire {
   dateOfBirth: string;
   gender: string;
   photoUrl: string | null;
+  /** The chosen character avatar; null = the athlete's default. Shown wherever they are. */
+  avatar?: AvatarWire | null;
+  /** The day the athlete joined the academy (drives the "new joiner" badge). */
+  joinedOn?: string;
   status: string;
   personId: string | null;
   medicalNotes: string | null;

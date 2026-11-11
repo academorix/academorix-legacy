@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "muii53";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1s5j0l0";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -24,6 +24,9 @@ export type SettingKey =
   | "attendance.defaultStatus"
   | "attendance.lateAfterMinutes"
   | "attendance.offline"
+  | "avatars.seasonal.anniversary"
+  | "avatars.seasonal.enabled"
+  | "avatars.seasonal.themes"
   | "billing.credits.ai.academyCap"
   | "billing.credits.sms.academyCap"
   | "billing.credits.whatsapp.academyCap"
@@ -231,6 +234,9 @@ export interface SettingValues {
   "attendance.defaultStatus": "rsvp" | "present" | "absent";
   "attendance.lateAfterMinutes": number;
   "attendance.offline": boolean;
+  "avatars.seasonal.anniversary": string;
+  "avatars.seasonal.enabled": boolean;
+  "avatars.seasonal.themes": ("new-year" | "national-day" | "season-kickoff" | "anniversary" | "ramadan" | "eid" | "halloween" | "winter-holidays")[];
   "billing.credits.ai.academyCap": number;
   "billing.credits.sms.academyCap": number;
   "billing.credits.whatsapp.academyCap": number;
@@ -1068,6 +1074,151 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "avatars.seasonal.anniversary": {
+    "key": "avatars.seasonal.anniversary",
+    "module": "people",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.avatars.seasonal.anniversary",
+    "description": "setting.avatars.seasonal.anniversary.description",
+    "keywords": [
+      "avatar",
+      "anniversary",
+      "founding day",
+      "birthday"
+    ],
+    "page": "general",
+    "group": "avatars",
+    "order": 3,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "avatars.seasonal.enabled": {
+    "key": "avatars.seasonal.enabled",
+    "module": "people",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.avatars.seasonal.enabled",
+    "description": "setting.avatars.seasonal.enabled.description",
+    "keywords": [
+      "avatar",
+      "seasonal",
+      "theme",
+      "holiday"
+    ],
+    "page": "general",
+    "group": "avatars",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "avatars.seasonal.themes": {
+    "key": "avatars.seasonal.themes",
+    "module": "people",
+    "type": "string[]",
+    "default": [
+      "new-year",
+      "national-day",
+      "season-kickoff"
+    ],
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.avatars.seasonal.themes",
+    "description": "setting.avatars.seasonal.themes.description",
+    "keywords": [
+      "avatar",
+      "seasonal",
+      "theme",
+      "ramadan",
+      "eid",
+      "national day",
+      "new year"
+    ],
+    "page": "general",
+    "group": "avatars",
+    "order": 2,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "new-year",
+        "i18n": "setting.option.avatarSeason.new-year"
+      },
+      {
+        "id": "national-day",
+        "i18n": "setting.option.avatarSeason.national-day"
+      },
+      {
+        "id": "season-kickoff",
+        "i18n": "setting.option.avatarSeason.season-kickoff"
+      },
+      {
+        "id": "anniversary",
+        "i18n": "setting.option.avatarSeason.anniversary"
+      },
+      {
+        "id": "ramadan",
+        "i18n": "setting.option.avatarSeason.ramadan"
+      },
+      {
+        "id": "eid",
+        "i18n": "setting.option.avatarSeason.eid"
+      },
+      {
+        "id": "halloween",
+        "i18n": "setting.option.avatarSeason.halloween"
+      },
+      {
+        "id": "winter-holidays",
+        "i18n": "setting.option.avatarSeason.winter-holidays"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": false
   },
   "billing.credits.ai.academyCap": {
@@ -8520,6 +8671,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "avatars",
+        "keys": [
+          "avatars.seasonal.enabled",
+          "avatars.seasonal.themes",
+          "avatars.seasonal.anniversary"
+        ]
+      },
+      {
         "id": "coaching",
         "keys": [
           "coach.session.defaultMinutes",
@@ -9006,6 +9165,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.attendance.lateAfterMinutes.description",
   "setting.attendance.offline",
   "setting.attendance.offline.description",
+  "setting.avatars.seasonal.anniversary",
+  "setting.avatars.seasonal.anniversary.description",
+  "setting.avatars.seasonal.enabled",
+  "setting.avatars.seasonal.enabled.description",
+  "setting.avatars.seasonal.themes",
+  "setting.avatars.seasonal.themes.description",
   "setting.billing.credits.academyCap.description",
   "setting.billing.credits.ai.academyCap",
   "setting.billing.credits.sms.academyCap",
@@ -9217,6 +9382,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.attendanceDefault.absent",
   "setting.option.attendanceDefault.present",
   "setting.option.attendanceDefault.rsvp",
+  "setting.option.avatarSeason.anniversary",
+  "setting.option.avatarSeason.eid",
+  "setting.option.avatarSeason.halloween",
+  "setting.option.avatarSeason.national-day",
+  "setting.option.avatarSeason.new-year",
+  "setting.option.avatarSeason.ramadan",
+  "setting.option.avatarSeason.season-kickoff",
+  "setting.option.avatarSeason.winter-holidays",
   "setting.option.bookingFunding.entitlements",
   "setting.option.bookingFunding.off",
   "setting.option.calendar.gregory",

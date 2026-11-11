@@ -4,9 +4,8 @@ import { identity } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "../../lib/testing";
 import { db } from "./db";
-import { AVATAR_FACE_IDS } from "@academorix/domain";
 
-import { cleanAvatarChoice, cleanPreferredName } from "./profile";
+import { cleanAvatar, cleanPreferredName } from "./profile";
 
 /*
  * Spec 057 V.35: the member sets their own preferred name; it shows on `me`, only the caller's
@@ -102,81 +101,108 @@ describe("PATCH /identity/me/profile", () => {
   });
 });
 
-describe("cleanAvatarChoice", () => {
-  it("accepts every face on the allow-list and null", () => {
-    for (const face of AVATAR_FACE_IDS) expect(cleanAvatarChoice(face)).toBe(face);
-    expect(cleanAvatarChoice(null)).toBeNull();
+describe("cleanAvatar", () => {
+  it("accepts a member's choices and null, in one stored shape", () => {
+    expect(cleanAvatar(null)).toBeNull();
+    expect(cleanAvatar({})).toBeNull();
+    expect(
+      cleanAvatar({ style: "flat", hair: "hijab", extras: ["season-off", "glasses-round"] }),
+    ).toEqual({
+      style: "flat",
+      head: null,
+      skin: null,
+      hair: "hijab",
+      expression: null,
+      background: null,
+      extras: ["glasses-round", "season-off"],
+    });
   });
 
-  it("refuses anything off the allow-list", () => {
+  it("refuses anything off the allow-list, and the athlete-only parts", () => {
     for (const bad of [
-      "",
-      "f00",
-      "f99",
-      "F01",
-      " f01",
-      "f01 ",
-      "coach-f01",
-      "../f01",
-      "x".repeat(500),
+      "f01",
+      { hair: "mohawk" },
+      { skin: "s9" },
+      { style: "photoreal" },
+      { photo: "https://example.com/me.png" },
+      { background: "coral" },
+      { extras: ["kit-away"] },
+      { extras: ["tone-brown", "tone-grey"] },
+      { hair: "x".repeat(500) },
     ])
-      expect(() => cleanAvatarChoice(bad), bad).toThrow();
+      expect(() => cleanAvatar(bad), JSON.stringify(bad)).toThrow();
   });
 });
+
+const FLAT = { style: "flat" } as const;
+const BOB = { hair: "bob", extras: ["tone-auburn"] };
 
 describe("PATCH /identity/me/avatar", () => {
   it("sets, shows on me, and clears the choice", async () => {
     const u = await user("ava");
-    expect((await identity.me(u.as)).user.avatarChoice).toBeNull();
-    const r = await identity.saveMyAvatar({ idempotencyKey: idem(), avatarChoice: "f07" }, u.as);
-    expect(r.avatarChoice).toBe("f07");
-    expect((await identity.me(u.as)).user.avatarChoice).toBe("f07");
-    await identity.saveMyAvatar({ idempotencyKey: idem(), avatarChoice: null }, u.as);
-    expect((await identity.me(u.as)).user.avatarChoice).toBeNull();
+    expect((await identity.me(u.as)).user.avatar).toBeNull();
+    const r = await identity.saveMyAvatar({ idempotencyKey: idem(), avatar: BOB }, u.as);
+    expect(r.avatar).toMatchObject({ hair: "bob", extras: ["tone-auburn"], style: null });
+    expect((await identity.me(u.as)).user.avatar).toEqual(r.avatar);
+    await identity.saveMyAvatar({ idempotencyKey: idem(), avatar: null }, u.as);
+    expect((await identity.me(u.as)).user.avatar).toBeNull();
   });
 
   it("writes only the caller's row, and leaves the preferred name alone", async () => {
     const a = await user("avb");
     const b = await user("avc");
     await identity.saveMyProfile({ idempotencyKey: idem(), preferredName: "Alpha" }, a.as);
-    await identity.saveMyAvatar({ idempotencyKey: idem(), avatarChoice: "f03" }, a.as);
-    expect((await identity.me(b.as)).user.avatarChoice).toBeNull();
+    await identity.saveMyAvatar({ idempotencyKey: idem(), avatar: FLAT }, a.as);
+    expect((await identity.me(b.as)).user.avatar).toBeNull();
     expect((await identity.me(a.as)).user).toMatchObject({
-      avatarChoice: "f03",
+      avatar: { style: "flat" },
       preferredName: "Alpha",
     });
   });
 
   it("is the same for a member whatever academy they are in: no tenant in the write", async () => {
     const u = await user("avd");
-    await identity.saveMyAvatar({ idempotencyKey: idem(), avatarChoice: "f05" }, u.as);
-    const row = await db.queryRow<{ avatarChoice: string | null }>`
-      SELECT "avatarChoice" FROM "user" WHERE id = ${fromPublicId("user", u.id)}`;
-    expect(row?.avatarChoice).toBe("f05");
+    await identity.saveMyAvatar({ idempotencyKey: idem(), avatar: FLAT }, u.as);
+    const row = await db.queryRow<{ avatar: { style: string } | null }>`
+      SELECT "avatar" FROM "user" WHERE id = ${fromPublicId("user", u.id)}`;
+    expect(row?.avatar?.style).toBe("flat");
   });
 
   it("a replayed key returns the first answer and writes once", async () => {
     const u = await user("ave");
     const key = idem();
-    await identity.saveMyAvatar({ idempotencyKey: key, avatarChoice: "f01" }, u.as);
-    const replay = await identity.saveMyAvatar({ idempotencyKey: key, avatarChoice: "f02" }, u.as);
-    expect(replay.avatarChoice).toBe("f01");
-    expect((await identity.me(u.as)).user.avatarChoice).toBe("f01");
+    await identity.saveMyAvatar({ idempotencyKey: key, avatar: FLAT }, u.as);
+    const replay = await identity.saveMyAvatar({ idempotencyKey: key, avatar: BOB }, u.as);
+    expect(replay.avatar?.style).toBe("flat");
+    expect((await identity.me(u.as)).user.avatar?.style).toBe("flat");
   });
 
-  it("refuses an id off the allow-list and leaves the stored one", async () => {
+  it("refuses values off the allow-list and leaves the stored one", async () => {
     const u = await user("avf");
-    await identity.saveMyAvatar({ idempotencyKey: idem(), avatarChoice: "f04" }, u.as);
-    for (const bad of ["f99", "coach-f01", "<svg>", ""])
-      expect(
-        await code(identity.saveMyAvatar({ idempotencyKey: idem(), avatarChoice: bad }, u.as)),
-      ).toBe("invalid_argument");
-    expect((await identity.me(u.as)).user.avatarChoice).toBe("f04");
+    await identity.saveMyAvatar({ idempotencyKey: idem(), avatar: BOB }, u.as);
+    for (const bad of [{ hair: "mohawk" }, { skin: "<svg>" }, { extras: ["beard-huge"] }])
+      expect(await code(identity.saveMyAvatar({ idempotencyKey: idem(), avatar: bad }, u.as))).toBe(
+        "invalid_argument",
+      );
+    expect((await identity.me(u.as)).user.avatar?.hair).toBe("bob");
   });
 
-  it("reads a stored id that left the allow-list as no choice", async () => {
+  it("reads an old face id as its parts, and replaces it on the first save", async () => {
     const u = await user("avg");
-    await db.exec`UPDATE "user" SET "avatarChoice" = 'f98' WHERE id = ${fromPublicId("user", u.id)}`;
-    expect((await identity.me(u.as)).user.avatarChoice).toBeNull();
+    const id = fromPublicId("user", u.id);
+    await db.exec`UPDATE "user" SET "avatarChoice" = 'f04' WHERE id = ${id}`;
+    expect((await identity.me(u.as)).user.avatar).toMatchObject({ head: "taper", hair: "hijab" });
+    await identity.saveMyAvatar({ idempotencyKey: idem(), avatar: FLAT }, u.as);
+    const row = await db.queryRow<{ avatarChoice: string | null }>`
+      SELECT "avatarChoice" FROM "user" WHERE id = ${id}`;
+    expect(row?.avatarChoice).toBeNull();
+    expect((await identity.me(u.as)).user.avatar).toMatchObject({ style: "flat", hair: null });
+  });
+
+  it("reads a stored value that left the allow-list as no choice", async () => {
+    const u = await user("avh");
+    await db.exec`UPDATE "user" SET "avatar" = '{"hair":"retired-style"}'::jsonb
+                   WHERE id = ${fromPublicId("user", u.id)}`;
+    expect((await identity.me(u.as)).user.avatar).toBeNull();
   });
 });

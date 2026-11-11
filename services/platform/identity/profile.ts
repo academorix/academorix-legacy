@@ -1,5 +1,5 @@
 import { fromPublicId } from "@academorix/db";
-import { isAvatarFaceId, type AvatarFaceId } from "@academorix/domain";
+import { avatarConfigWire, parseAvatarConfig, type AvatarConfigWire } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { caller } from "../../lib/authz";
@@ -15,11 +15,13 @@ import { db } from "./db";
  * `user.preferredName`.
  *
  *   PATCH /identity/me/profile   idempotent; `preferredName: null` (or blank) clears it
- *   PATCH /identity/me/avatar    idempotent; `avatarChoice: null` goes back to the default face
+ *   PATCH /identity/me/avatar    idempotent; `avatar: null` goes back to the default character
  *
- * The avatar choice is the face of the member's character avatar (docs/standards/ui.md,
- * "Avatars"): a short id from the allow-list in `@academorix/domain`, nothing else is stored.
- * Read back on `GET /identity/me` as `user.avatarChoice`.
+ * The avatar is the member's character (docs/standards/ui.md, "Avatars"): a small object of
+ * preset ids checked by `parseAvatarConfig(…, "member")` in `@academorix/domain` before the write
+ * (members choose look, face, skin, hair and the adult parts; never an outfit, a background or
+ * free text). Read back on `GET /identity/me` as `user.avatar`. The first set's face id
+ * (`avatarChoice`, migration 24) is cleared on the first save and read as parts until then.
  */
 
 export const PREFERRED_NAME_MAX = 60;
@@ -70,21 +72,41 @@ export const saveMyProfile = api(
     }),
 );
 
-/** The face id when it is on the allow-list, null to clear. Throws on anything else. */
-export function cleanAvatarChoice(v: string | null): AvatarFaceId | null {
-  if (v === null) return null;
-  if (!isAvatarFaceId(v)) throw APIError.invalidArgument("That avatar is not one of the choices");
-  return v;
+/** The member's choices when every value is on the allow-list, null to clear. Throws otherwise. */
+export function cleanAvatar(v: unknown): AvatarConfigWire | null {
+  const parsed = parseAvatarConfig(v, "member");
+  if (!parsed.ok) throw APIError.invalidArgument(parsed.reason);
+  return avatarConfigWire(parsed.config);
+}
+
+/** What a client may send: every key optional; the values are checked against the allow-list. */
+export interface MemberAvatarInput {
+  style?: string | null;
+  head?: string | null;
+  skin?: string | null;
+  hair?: string | null;
+  expression?: string | null;
+  extras?: string[] | null;
+}
+
+export interface MemberAvatarWire {
+  style: string | null;
+  head: string | null;
+  skin: string | null;
+  hair: string | null;
+  expression: string | null;
+  background: string | null;
+  extras: string[];
 }
 
 export interface SaveMyAvatarRequest {
   idempotencyKey: Header<"Idempotency-Key">;
-  /** A face id from `avatarChoices()`; null goes back to the face picked from the member's id. */
-  avatarChoice: string | null;
+  /** The member's choices; null goes back to the character picked from their id. */
+  avatar: MemberAvatarInput | null;
 }
 
 export interface MyAvatarResponse {
-  avatarChoice: string | null;
+  avatar: MemberAvatarWire | null;
 }
 
 /** `PATCH /identity/me/avatar` */
@@ -94,15 +116,17 @@ export const saveMyAvatar = api(
     guard(async () => {
       const a = caller();
       // Checked before any write, so a refusal changes nothing.
-      const avatarChoice = cleanAvatarChoice(req.avatarChoice);
+      const avatar = cleanAvatar(req.avatar);
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `saveMyAvatar:${a.userID}`, key: req.idempotencyKey },
         async () => {
+          const json = avatar ? JSON.stringify(avatar) : null;
           await db.exec`
-            UPDATE "user" SET "avatarChoice" = ${avatarChoice}, "updatedAt" = now()
-            WHERE id = ${fromPublicId("user", a.userID)}`;
-          return { avatarChoice };
+            UPDATE "user"
+               SET "avatar" = ${json}::jsonb, "avatarChoice" = NULL, "updatedAt" = now()
+             WHERE id = ${fromPublicId("user", a.userID)}`;
+          return { avatar };
         },
       );
     }),

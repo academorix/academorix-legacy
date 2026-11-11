@@ -11,13 +11,13 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { people, safety, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { pendingApprovalCount } from "./approvals";
 import { checkInNeedsCode } from "./settings-read";
@@ -176,7 +176,11 @@ export async function buildBoard(
   date: string | undefined,
   branchId?: string,
 ): Promise<ReceptionBoardWire> {
-  if (!deskOrHeadCoach(a)) throw APIError.permissionDenied("your role can't use the front desk");
+  if (!deskOrHeadCoach(a))
+    throw coded.permissionDenied(
+      "front_desk_your_role_cannot_use",
+      "your role can't use the front desk",
+    );
   const day = await deskDay(date);
   const { sessions } = await scheduling.sessionsBetween({
     from: day.start.toISOString(),
@@ -237,7 +241,8 @@ export async function buildBoard(
 
 async function visibleSession(a: AuthData, eventId: string): Promise<SessionInfo> {
   const s = await scheduling.sessionInfo({ eventId });
-  if (!canSeeSession(a, s.scopePath)) throw APIError.notFound("session not found");
+  if (!canSeeSession(a, s.scopePath))
+    throw coded.notFound("front_desk_session_not_found", "session not found");
   return s;
 }
 
@@ -249,7 +254,10 @@ export function observedAtOrNow(iso: string | undefined, now = Date.now()): Date
   if (iso === undefined) return new Date(now);
   const t = Date.parse(iso);
   if (Number.isNaN(t) || t < now - OBSERVED_PAST_MS || t > now + OBSERVED_FUTURE_MS)
-    throw APIError.invalidArgument("observedAt must be within the last 12 hours");
+    throw coded.invalidArgument(
+      "front_desk_observedat_must_be_within_last",
+      "observedAt must be within the last 12 hours",
+    );
   return new Date(t);
 }
 
@@ -268,26 +276,40 @@ export const deskCheckIn = api(
       const a = tenantCaller();
       const observed = observedAtOrNow(req.observedAt);
       if (!isDeskStage(req.stage))
-        throw APIError.invalidArgument("the desk records Arrived and Checked in only");
-      if (!req.athleteIds.length) throw APIError.invalidArgument("choose who's here");
+        throw coded.invalidArgument(
+          "front_desk_desk_records_arrived_and_checked",
+          "the desk records Arrived and Checked in only",
+        );
+      if (!req.athleteIds.length)
+        throw coded.invalidArgument("front_desk_choose_who_s_here", "choose who's here");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "deskCheckIn", key: req.idempotencyKey },
         async () => {
           const s = await visibleSession(a, req.eventId);
           if (!canCheckInAt(a, s.scopePath))
-            throw APIError.permissionDenied("your role can't check athletes in");
+            throw coded.permissionDenied(
+              "front_desk_your_role_cannot_check_athletes",
+              "your role can't check athletes in",
+            );
           if (s.event.status === "cancelled")
-            throw APIError.failedPrecondition("this session was cancelled");
+            throw coded.failedPrecondition(
+              "front_desk_this_session_was_cancelled",
+              "this session was cancelled",
+            );
           // The academy (or this branch) checks members in by their card or band code only.
           if (await checkInNeedsCode(a.tenantID, s.team.id))
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "front_desk_this_branch_checks_members",
               "This branch checks members in with their card or band code: use Gate check-in",
             );
           const onRoster = new Set(s.roster.map((r) => r.athleteId));
           const stranger = req.athleteIds.find((id) => !onRoster.has(id));
           if (stranger)
-            throw APIError.invalidArgument("that athlete isn't on this session's roster");
+            throw coded.invalidArgument(
+              "front_desk_that_athlete_is_not_on_this",
+              "that athlete isn't on this session's roster",
+            );
           // Safety's own write: its timeline rules, its notifications to guardians, its audit.
           const view = await safety.advanceSession({
             idempotencyKey: `desk:${req.idempotencyKey}`,
@@ -344,7 +366,10 @@ export const deskVerifyPickup = api(
       const a = tenantCaller();
       const s = await visibleSession(a, req.eventId);
       if (!canCheckInAt(a, s.scopePath))
-        throw APIError.permissionDenied("your role can't release athletes at pickup");
+        throw coded.permissionDenied(
+          "front_desk_your_role_cannot_release_athletes",
+          "your role can't release athletes at pickup",
+        );
       return safety.verifyPickup({ ...req, idempotencyKey: `desk:${req.idempotencyKey}` });
     }),
 );

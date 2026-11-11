@@ -52,3 +52,24 @@ describe("validateTeamImport", () => {
     expect(r.rows.map((x) => !!x.row)).toEqual([false, true, false]);
   });
 });
+
+describe("defaultImportSeasonId", () => {
+  it("uses the active season, else the only upcoming one, else none", async () => {
+    const { defaultImportSeasonId } = await import("./team-import");
+    expect(defaultImportSeasonId([])).toBeNull();
+    expect(defaultImportSeasonId([{ id: "a", status: "upcoming" }])).toBe("a");
+    expect(
+      defaultImportSeasonId([
+        { id: "a", status: "upcoming" },
+        { id: "b", status: "active" },
+      ]),
+    ).toBe("b");
+    expect(
+      defaultImportSeasonId([
+        { id: "a", status: "upcoming" },
+        { id: "b", status: "upcoming" },
+      ]),
+    ).toBeNull();
+    expect(defaultImportSeasonId([{ id: "a", status: "closed" }])).toBeNull();
+  });
+});

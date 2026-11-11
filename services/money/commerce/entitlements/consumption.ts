@@ -13,7 +13,7 @@ import {
   type EntitlementTxnKind,
   type UnitEntry,
 } from "@academorix/domain";
-import { tryFromPublicId } from "@academorix/db";
+import { toPublicId, tryFromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 
@@ -516,8 +516,15 @@ export const _sessionCancelled = new Subscription(sessionChanged, "commerce-sess
  * (paused without `pausedAt`). Booking row uuids, for scheduling to say which are still ahead.
  */
 export async function suspendedReservations(em: EntityManager): Promise<string[]> {
-  const rows = await em.execute<{ booking_id: string }[]>(
-    `SELECT DISTINCT f.booking_id::text AS booking_id
+  return [...new Set((await suspendedBookingOwners(em)).map((r) => r.bookingId))];
+}
+
+/** The same bookings with the suspended membership each one draws on (uuids), for the payer's notice. */
+export async function suspendedBookingOwners(
+  em: EntityManager,
+): Promise<{ bookingId: string; membershipId: string }[]> {
+  const rows = await em.execute<{ booking_id: string; membership_id: string }[]>(
+    `SELECT DISTINCT f.booking_id::text AS booking_id, m.id::text AS membership_id
        FROM booking_fundings f
        CROSS JOIN LATERAL jsonb_array_elements(f.draws) d
        JOIN entitlement_grants g ON g.tenant_id = f.tenant_id AND g.id = (d->>'grantId')::uuid
@@ -525,7 +532,46 @@ export async function suspendedReservations(em: EntityManager): Promise<string[]
       WHERE f.tenant_id = ${TENANT} AND f.status IN ('held', 'reserved')
         AND m.status = 'paused' AND m.paused_at IS NULL`,
   );
-  return rows.map((r) => r.booking_id);
+  return rows.map((r) => ({ bookingId: r.booking_id, membershipId: r.membership_id }));
+}
+
+/**
+ * The memberships dunning suspended in the last 3 days (a `suspend` step on one of their invoices,
+ * still paused without `pausedAt`) and that invoice — who to tell, once each (the notice's write
+ * op is keyed by membership + invoice). Public ids.
+ */
+export async function recentSuspensions(
+  em: EntityManager,
+  day: string,
+): Promise<{ membershipId: string; athleteId: string; payerUserId: string; invoiceId: string }[]> {
+  const rows = await em.execute<
+    { membership_id: string; athlete_id: string; payer_user_id: string; invoice_id: string }[]
+  >(
+    `SELECT m.id::text AS membership_id, m.athlete_id::text AS athlete_id,
+            m.payer_user_id::text AS payer_user_id,
+            (SELECT i.id::text
+               FROM dunning_steps ds
+               JOIN invoices i ON i.tenant_id = ds.tenant_id AND i.id = ds.invoice_id
+              WHERE ds.tenant_id = m.tenant_id AND ds.action = 'suspend'
+                AND ds.taken_on >= ?::date - 2
+                AND (i.membership_id = m.id
+                     OR EXISTS (SELECT 1 FROM invoice_memberships im
+                                 WHERE im.tenant_id = i.tenant_id AND im.invoice_id = i.id
+                                   AND im.membership_id = m.id))
+              ORDER BY ds.taken_on DESC
+              LIMIT 1) AS invoice_id
+       FROM memberships m
+      WHERE m.tenant_id = ${TENANT} AND m.status = 'paused' AND m.paused_at IS NULL`,
+    [day],
+  );
+  return rows
+    .filter((r) => r.invoice_id)
+    .map((r) => ({
+      membershipId: toPublicId("membership", r.membership_id),
+      athleteId: toPublicId("athlete", r.athlete_id),
+      payerUserId: toPublicId("user", r.payer_user_id),
+      invoiceId: toPublicId("invoice", r.invoice_id),
+    }));
 }
 
 /**

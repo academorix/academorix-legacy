@@ -81,7 +81,7 @@
   "packages/academorix/api/src/react/studio.tsx": 2,
   "packages/academorix/api/src/react/support.tsx": 12,
   "packages/academorix/api/src/react/tenancy.tsx": 6,
-  "packages/academorix/api/src/react/theming.tsx": 5,
+  "packages/academorix/api/src/react/theming.tsx": 4,
   "packages/academorix/api/src/react/tours-device.tsx": 4,
   "packages/academorix/api/src/react/tours.ts": 3,
   "packages/academorix/api/src/react/wearables.tsx": 2

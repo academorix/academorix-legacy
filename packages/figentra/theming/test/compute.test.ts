@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   baselineTokens,
+  collidingStatuses,
   computeTheme,
   contrastRatio,
   EMPTY_TENANT_THEME,
@@ -43,33 +44,22 @@ describe("input (requirement 1)", () => {
     );
   });
 
-  it("Property 4: semantic separation — reject iff within 25° and 0.10 L, naming the colour (1.3)", () => {
+  it("Property 4: a brand colour is never refused for sitting near a status colour (1.3)", () => {
     const r = rng(4);
-    const danger = toOklch("oklch(0.53 0.2 25)");
-    // Near danger: rejected, finding names it.
-    const near = formatOklch({ ...danger, h: danger.h + 10, l: danger.l + 0.05 });
-    const f = validateTenantTheme({ ...EMPTY_TENANT_THEME, primary: near }, defs);
-    expect(f[0]).toMatchObject({
-      code: "BRAND_TENANT_SEMANTIC_CONFLICT",
-      expected: "danger",
-      subject: "primary",
-    });
-    // Sampled around every semantic colour, both modes.
-    const semantic = MODES.flatMap((m) =>
-      (["danger", "success", "warning"] as const).map((n) => toOklch(baselineTokens(m)[n])),
-    );
     for (let i = 0; i < 400; i++) {
-      const s = semantic[i % semantic.length]!;
-      const c = {
-        l: Math.min(0.99, Math.max(0.05, s.l + (r() - 0.5) * 0.4)),
-        c: 0.05 + r() * 0.2,
-        h: (s.h + (r() - 0.5) * 80 + 360) % 360,
-        alpha: 1,
-      };
-      const within = semantic.some((x) => hueDistance(c.h, x.h) < 25 && Math.abs(c.l - x.l) < 0.1);
-      const res = validateTenantTheme({ ...EMPTY_TENANT_THEME, accent: formatOklch(c) }, defs);
-      expect(res.some((x) => x.code === "BRAND_TENANT_SEMANTIC_CONFLICT")).toBe(within);
+      const c = formatOklch({ ...randomColor(r), c: 0.05 + r() * 0.2 });
+      const res = validateTenantTheme({ ...EMPTY_TENANT_THEME, accent: c }, defs);
+      expect(res.filter((x) => x.severity === "error")).toEqual([]);
     }
+    const note = validateTenantTheme({ ...EMPTY_TENANT_THEME, primary: "#E1AF34" }, defs);
+    expect(note).toMatchObject([
+      {
+        code: "BRAND_TENANT_STATUS_SHIFTED",
+        expected: "warning",
+        severity: "info",
+        resolved: true,
+      },
+    ]);
   });
 
   it("radius-steps: each step maps to one --radius and one --field-radius (1.4)", () => {
@@ -151,13 +141,26 @@ describe("compute (requirements 2, 3, 8)", () => {
   it("Property 1: locked semantics equal the baseline for every input × preset × mode", () => {
     const r = rng(1);
     for (let i = 0; i < 150; i++) {
+      const input = randomInput(r);
       const o = computeTheme(
-        randomInput(r),
+        input,
         { mode: "dark", preset: PRESET_IDS[i % 11]!, textSize: "lg" },
         defs,
       );
+      // A status colour changes only when the academy's own colours collide with it
+      // (status.ts); a preset or anything else never moves it.
+      const hit = new Set(
+        [input.primary, input.accent].flatMap((v) => {
+          const n = normaliseColor(v);
+          return n ? collidingStatuses(toOklch(n)) : [];
+        }),
+      );
       for (const m of MODES)
-        for (const n of SEMANTIC_TOKENS) expect(o[m][n]).toBe(baselineTokens(m)[n]);
+        for (const n of SEMANTIC_TOKENS) {
+          const status = n.split("-")[0] as "warning" | "danger" | "success";
+          if (hit.has(status) && n !== `${status}-foreground`) continue;
+          expect(o[m][n]).toBe(baselineTokens(m)[n]);
+        }
     }
   });
 
@@ -177,7 +180,7 @@ describe("compute (requirements 2, 3, 8)", () => {
           defs,
         );
       } catch {
-        continue; // semantic conflict: covered by Property 4
+        continue; // an invalid input (not a status collision, which never throws)
       }
       for (const m of MODES)
         for (const pair of PAIRS) {

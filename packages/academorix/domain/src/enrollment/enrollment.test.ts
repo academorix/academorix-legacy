@@ -302,12 +302,46 @@ describe("registrations and trials", () => {
       marketingConsent: false,
     };
     expect(validateRegistrationRequest(d, "2026-09-28", "family_app")).toEqual([]);
+    // The family app's placeholder guardian ("-") is replaced server-side: it must pass here.
+    expect(
+      validateRegistrationRequest(
+        { ...d, guardian: { ...d.guardian, firstName: "-", lastName: "-" } },
+        "2026-09-28",
+        "family_app",
+      ),
+    ).toEqual([]);
+    // The same placeholder typed on the public form is refused.
+    expect(
+      validateRegistrationRequest(
+        { ...d, guardian: { ...d.guardian, firstName: "-", lastName: "-" }, acceptTerms: true },
+        "2026-09-28",
+        "public_link",
+      ).map((x) => x.field),
+    ).toEqual(["guardian.firstName", "guardian.lastName"]);
     expect(validateRegistrationRequest(d, "2026-09-28", "public_link").map((e) => e.field)).toEqual(
       ["acceptTerms"],
     );
     expect(
       validateRegistrationRequest({ ...d, sportKey: "" }, "2026-09-28", "family_app")[0]!.field,
     ).toBe("sportKey");
+    // A name typed on the form is a name: no sentence, no address, no digits.
+    const hostile = (firstName: string) =>
+      validateRegistrationRequest(
+        { ...d, guardian: { ...d.guardian, firstName }, acceptTerms: true },
+        "2026-09-28",
+        "public_link",
+      ).map((e) => e.field);
+    for (const bad of [
+      "Click evil.com to verify your account now please",
+      "visit evil.com",
+      "http://evil.example/login",
+      "me@evil.test",
+      "Nadia2",
+      "A".repeat(61),
+    ])
+      expect(hostile(bad), bad).toEqual(["guardian.firstName"]);
+    for (const ok of ["Nadia", "Mary-Anne", "O'Neil", "O’Brien", "محمد", "Анна", "Jr."])
+      expect(hostile(ok), ok).toEqual([]);
   });
 
   it("books trials only on future, open trial sessions", () => {

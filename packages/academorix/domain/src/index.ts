@@ -15,6 +15,7 @@ export * from "./staff-import";
 export * from "./guardian-import";
 export * from "./entities";
 export * from "./notifications";
+export * from "./pilot-intents";
 export * from "./background-jobs";
 export * from "./channel-router";
 export * from "./integrations";

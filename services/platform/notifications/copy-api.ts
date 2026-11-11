@@ -19,7 +19,7 @@ import {
   variablesOf,
   type CopyChannel,
 } from "./copy";
-import { rememberTenant } from "./core";
+import { NO_EMAIL_OVERRIDE, rememberTenant } from "./core";
 import { getOrm } from "./orm";
 
 /*
@@ -82,6 +82,10 @@ export function checkSave(req: Omit<SaveTemplateCopyRequest, "idempotencyKey">):
   if (!(COPY_CHANNELS as readonly string[]).includes(req.channel))
     throw APIError.invalidArgument("unsupported channel");
   if (req.status === "removed") return { subject: null, body: "" };
+  if (req.channel === "email" && NO_EMAIL_OVERRIDE.has(req.key))
+    throw APIError.invalidArgument(
+      "The email for this notice is fixed: it never carries message text or incident detail. You can still change its push wording.",
+    );
   if (req.status !== "draft" && req.status !== "published")
     throw APIError.invalidArgument("status must be draft, published or removed");
   const body = (req.body ?? "").trim();

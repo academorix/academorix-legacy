@@ -5,6 +5,7 @@ import { newIdempotencyKey } from "../idempotency";
 import {
   selectAcademyTheme,
   selectAppearance,
+  withAcademyTheme,
   type TenantThemeInputWire,
   type TenantThemeView,
   type UserAppearanceWire,
@@ -60,8 +61,11 @@ export const useSaveTenantTheme = () => {
       qc.setQueryData(themingKeys.tenant, view);
       // The tenancy snapshot carries the logo / brand colour the switchers show.
       void qc.invalidateQueries({ queryKey: ["tenant"] });
-      // The Member Config carries the academy theme too (spec 042).
-      void qc.invalidateQueries({ queryKey: ["config", "member"] });
+      // The Member Config carries the academy theme too (spec 042). Nothing refetches it (its
+      // query is read-only, `useLoadedMemberConfig`), so an invalidation alone leaves the shell
+      // on the old theme until a reload: write the saved theme into the cached config now.
+      qc.setQueryData<MemberConfig>(configKeys.member, (m) => withAcademyTheme(m, view.theme));
+      void qc.invalidateQueries({ queryKey: configKeys.member });
     },
   });
 };

@@ -18,6 +18,26 @@ import AcademyInviteEmail, {
   subject as academyInviteSubject,
   type AcademyInviteEmailProps,
 } from "./emails/academy-invite";
+import AcademyWelcomeEmail, {
+  subject as academyWelcomeSubject,
+  type AcademyWelcomeEmailProps,
+} from "./emails/academy-welcome";
+import MembershipSuspendedEmail, {
+  subject as membershipSuspendedSubject,
+  type MembershipSuspendedEmailProps,
+} from "./emails/membership-suspended";
+import NewMessageEmail, {
+  subject as newMessageSubject,
+  type NewMessageEmailProps,
+} from "./emails/new-message";
+import RegistrationNoticeEmail, {
+  subject as registrationNoticeSubject,
+  type RegistrationNoticeEmailProps,
+} from "./emails/registration-notice";
+import StaffNoticeEmail, {
+  subject as staffNoticeSubject,
+  type StaffNoticeEmailProps,
+} from "./emails/staff-notice";
 import AccountExistsEmail, {
   subject as accountExistsSubject,
   type AccountExistsEmailProps,
@@ -134,6 +154,7 @@ export type { Academy, AcademyContact } from "./components/layout";
 export { brandOf, type EmailBrand } from "./components/brand";
 export type {
   AcademyInviteEmailProps,
+  AcademyWelcomeEmailProps,
   AccountExistsEmailProps,
   AnnouncementEmailProps,
   DigestEmailProps,
@@ -145,6 +166,8 @@ export type {
   LeadReceivedEmailProps,
   MagicLinkEmailProps,
   MarketingCampaignEmailProps,
+  MembershipSuspendedEmailProps,
+  NewMessageEmailProps,
   NewSignInEmailProps,
   PasswordBreachedEmailProps,
   PasswordChangedEmailProps,
@@ -152,17 +175,20 @@ export type {
   PaymentFailedEmailProps,
   PaymentReceiptEmailProps,
   PickupNoticeEmailProps,
+  RegistrationNoticeEmailProps,
   ReportDigestEmailProps,
   ResetPasswordEmailProps,
   SessionChangeEmailProps,
   SignInAttemptsEmailProps,
   StaffInviteEmailProps,
   StaffInviteRole,
+  StaffNoticeEmailProps,
   TrialReminderEmailProps,
   VerifyEmailProps,
 };
 export {
   AcademyInviteEmail,
+  AcademyWelcomeEmail,
   AccountExistsEmail,
   AnnouncementEmail,
   DigestEmail,
@@ -174,6 +200,8 @@ export {
   LeadReceivedEmail,
   MagicLinkEmail,
   MarketingCampaignEmail,
+  MembershipSuspendedEmail,
+  NewMessageEmail,
   NewSignInEmail,
   PasswordBreachedEmail,
   PasswordChangedEmail,
@@ -181,11 +209,13 @@ export {
   PaymentFailedEmail,
   PaymentReceiptEmail,
   PickupNoticeEmail,
+  RegistrationNoticeEmail,
   ReportDigestEmail,
   ResetPasswordEmail,
   SessionChangeEmail,
   SignInAttemptsEmail,
   StaffInviteEmail,
+  StaffNoticeEmail,
   TrialReminderEmail,
   VerifyEmail,
 };
@@ -206,6 +236,10 @@ export interface EmailTemplates {
   "family-invite": FamilyInviteEmailProps;
   "lead-message": LeadMessageEmailProps;
   "marketing-campaign": MarketingCampaignEmailProps;
+  "membership-suspended": MembershipSuspendedEmailProps;
+  "new-message": NewMessageEmailProps;
+  "registration-notice": RegistrationNoticeEmailProps;
+  "staff-notice": StaffNoticeEmailProps;
   // Academorix's own (account, security, plan)
   "verify-email": VerifyEmailProps;
   "magic-link": MagicLinkEmailProps;
@@ -218,6 +252,7 @@ export interface EmailTemplates {
   "factor-changed": FactorChangedEmailProps;
   "password-breached": PasswordBreachedEmailProps;
   "password-changed": PasswordChangedEmailProps;
+  "academy-welcome": AcademyWelcomeEmailProps;
   "trial-reminder": TrialReminderEmailProps;
   "data-export-ready": DataExportReadyEmailProps;
   // Website → the Academorix team inbox
@@ -243,6 +278,10 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "family-invite": FamilyInviteEmail,
   "lead-message": LeadMessageEmail,
   "marketing-campaign": MarketingCampaignEmail,
+  "membership-suspended": MembershipSuspendedEmail,
+  "new-message": NewMessageEmail,
+  "registration-notice": RegistrationNoticeEmail,
+  "staff-notice": StaffNoticeEmail,
   "verify-email": VerifyEmail,
   "magic-link": MagicLinkEmail,
   "one-time-code": OneTimeCodeEmail,
@@ -254,6 +293,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "factor-changed": FactorChangedEmail,
   "password-breached": PasswordBreachedEmail,
   "password-changed": PasswordChangedEmail,
+  "academy-welcome": AcademyWelcomeEmail,
   "trial-reminder": TrialReminderEmail,
   "data-export-ready": DataExportReadyEmail,
   "lead-received": LeadReceivedEmail,
@@ -275,6 +315,10 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "family-invite": familyInviteSubject,
   "lead-message": leadMessageSubject,
   "marketing-campaign": marketingCampaignSubject,
+  "membership-suspended": membershipSuspendedSubject,
+  "new-message": newMessageSubject,
+  "registration-notice": registrationNoticeSubject,
+  "staff-notice": staffNoticeSubject,
   "verify-email": verifyEmailSubject,
   "magic-link": magicLinkSubject,
   "one-time-code": oneTimeCodeSubject,
@@ -286,6 +330,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "factor-changed": factorChangedSubject,
   "password-breached": passwordBreachedSubject,
   "password-changed": passwordChangedSubject,
+  "academy-welcome": academyWelcomeSubject,
   "trial-reminder": trialReminderSubject,
   "data-export-ready": dataExportReadySubject,
   "lead-received": leadReceivedSubject,

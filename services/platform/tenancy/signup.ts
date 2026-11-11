@@ -12,13 +12,15 @@ import {
 import { withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import log from "encore.dev/log";
-import { iam, identity } from "~encore/clients";
+import { emailLocale, renderEmail } from "@academorix/emails";
+import { iam, identity, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
+import { firstNameOf } from "../../lib/academy-mail";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
@@ -333,6 +335,65 @@ export async function foundAcademy(
       .publish(conversion)
       .catch(() => log.warn("academy-signed-up not published"));
 
+  await sendWelcome({
+    tenantId: t.tenantId,
+    academyName: name,
+    to: account.email,
+    founderName: a.displayName,
+    language: req.language,
+  });
+
   const plan = await withTenant(orm, { tenantID: t.tenantId }, (em) => planView(em));
   return { tenantId: t.tenantId, slug, name, plan };
+}
+
+export type WelcomeSend = (req: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  idempotencyKey: string;
+}) => Promise<{ status: string }>;
+
+/**
+ * The founder's welcome email: next steps (finish setup, import, invite staff) and the console
+ * link, which comes from server config (never the request). Academorix-framed: the academy has
+ * no members yet. Best effort: a failed send is logged (tenant id and provider status only, never
+ * the address) and never fails the sign-up that has already happened.
+ */
+export async function sendWelcome(
+  input: {
+    tenantId: string;
+    academyName: string;
+    to: string;
+    founderName: string;
+    language: string;
+  },
+  send: WelcomeSend = (r) => notifications.sendTransactionalEmail(r),
+): Promise<boolean> {
+  try {
+    const base = envConfig().consoleUrl;
+    const mail = await renderEmail("academy-welcome", {
+      academyName: input.academyName,
+      founderFirstName: firstNameOf(input.founderName),
+      consoleUrl: base,
+      setupUrl: `${base}/setup/go-live`,
+      importUrl: `${base}/people/athletes/import`,
+      inviteStaffUrl: `${base}/people/staff/invite`,
+      locale: emailLocale(input.language),
+    });
+    const r = await send({
+      to: input.to,
+      ...mail,
+      idempotencyKey: `academy-welcome-${input.tenantId}`,
+    });
+    if (r.status === "sent") return true;
+    log.warn("academy welcome email not sent", { tenant: input.tenantId, status: r.status });
+  } catch (e) {
+    log.warn("academy welcome email failed", {
+      tenant: input.tenantId,
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
+  return false;
 }

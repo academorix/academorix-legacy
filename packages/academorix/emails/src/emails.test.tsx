@@ -51,6 +51,7 @@ const PLATFORM: EmailTemplateName[] = [
   "password-breached",
   "password-changed",
   "trial-reminder",
+  "academy-welcome",
   "data-export-ready",
   "lead-received",
 ];
@@ -266,6 +267,78 @@ describe("templates", () => {
     const out = await renderEmail("incident-report", preview("incident-report"));
     expect(Object.keys(preview("incident-report"))).not.toContain("athleteName");
     expect(out.text).toContain("details are only in the app");
+  });
+
+  it("the staff incident notice says only that an incident was reported, in every language", async () => {
+    const base = preview("staff-notice");
+    for (const locale of EMAIL_LOCALES) {
+      const out = await renderEmail("staff-notice", {
+        ...base,
+        kind: "incident_reported_staff",
+        locale,
+      });
+      // No child, athlete, session title, venue or detail: the props have nowhere to carry one.
+      expect(out.html + out.text + out.subject).not.toMatch(
+        /athlete|child|ath_|first aid|concussion/i,
+      );
+      expect(out.text).toContain(base.url);
+      // Mandatory: no "manage notifications" link on a notice that can't be turned off.
+      expect(out.html).not.toContain("/notifications/preferences");
+    }
+    const en = await renderEmail("staff-notice", { ...base, kind: "incident_reported_staff" });
+    expect(en.subject).toBe("An incident was reported for a session");
+  });
+
+  it("the new-message email carries no sender, subject, text or attachment name", async () => {
+    const base = preview("new-message");
+    expect(Object.keys(base).sort()).toEqual(
+      ["academy", "preferencesUrl", "recipientFirstName", "url"].sort(),
+    );
+    for (const locale of EMAIL_LOCALES) {
+      const out = await renderEmail("new-message", { ...base, locale });
+      expect(out.subject).toContain(base.academy.name);
+      expect(out.text).toContain(base.url);
+    }
+  });
+
+  it("the registration notice names no child, gives no reason and links nowhere (the guardian may have no account)", async () => {
+    const base = preview("registration-notice");
+    expect(Object.keys(base).sort()).toEqual(["academy", "kind", "recipientFirstName"]);
+    for (const kind of ["received", "declined"] as const)
+      for (const locale of EMAIL_LOCALES) {
+        const out = await renderEmail("registration-notice", { ...base, kind, locale });
+        expect(out.html).not.toContain("console.academorix.com");
+        expect(out.subject).toContain(base.academy.name);
+        expect(out.text).toContain(base.recipientFirstName);
+        // Without a name (an unverified address) the greeting is generic and nothing is blank.
+        const plain = await renderEmail("registration-notice", {
+          ...base,
+          kind,
+          locale,
+          recipientFirstName: null,
+        });
+        expect(plain.text).not.toContain(base.recipientFirstName);
+        expect(plain.text).not.toMatch(/undefined|null|, ,/);
+      }
+  });
+
+  it("the suspension notice shows the cancelled count only when there is one", async () => {
+    const base = preview("membership-suspended");
+    const some = await renderEmail("membership-suspended", { ...base, bookingsCancelled: 3 });
+    expect(some.text).toMatch(/Booked sessions cancelled/);
+    const none = await renderEmail("membership-suspended", { ...base, bookingsCancelled: 0 });
+    expect(none.text).not.toMatch(/Booked sessions cancelled/);
+    expect(some.html).not.toContain("/notifications/preferences");
+  });
+
+  it("the academy welcome links the three next steps and the console", async () => {
+    const base = preview("academy-welcome");
+    for (const locale of EMAIL_LOCALES) {
+      const out = await renderEmail("academy-welcome", { ...base, locale });
+      for (const url of [base.consoleUrl, base.setupUrl, base.importUrl, base.inviteStaffUrl])
+        expect(out.html).toContain(url);
+      expect(out.subject).toContain(base.academyName);
+    }
   });
 });
 

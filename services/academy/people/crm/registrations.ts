@@ -55,6 +55,7 @@ import type {
   RegistrationViewWire,
 } from "../wire";
 import { placeFor } from "./placing";
+import { notifyDeclined, notifySubmitted } from "./registration-notices";
 import {
   advanceLead,
   closeOffer,
@@ -411,6 +412,7 @@ export const submitRegistration = api(
             ...submittedAudit(r),
             idempotencyKey: req.idempotencyKey,
           });
+          await notifySubmitted(a.tenantID, r);
           return view;
         },
       );
@@ -450,6 +452,7 @@ export const submitPublicRegistration = api(
             ...submittedAudit(r),
             idempotencyKey: req.idempotencyKey,
           });
+          await notifySubmitted(req.tenantId, r);
           return { id: r.id };
         },
       );
@@ -829,6 +832,8 @@ export const decideRegistration = api(
               childFirstName: r.child.firstName,
               occurredAt: new Date().toISOString(),
             });
+          // A guardian from the public link has no account to notify: they get an email.
+          if (decided === "declined") await notifyDeclined(a.tenantID, r);
           await recordAudit(a, a.tenantID, {
             action: "registration.decided",
             scopePath: r.scopePath,

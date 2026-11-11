@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "j93pd5";
+export const SETTINGS_REGISTRY_FINGERPRINT = "hls2y9";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -6394,7 +6394,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "messages": {
         "in_app": true,
         "push": true,
-        "email": false,
+        "email": true,
         "sms": false,
         "whatsapp": false
       },
@@ -6408,7 +6408,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "staff": {
         "in_app": true,
         "push": true,
-        "email": false,
+        "email": true,
         "sms": false,
         "whatsapp": false
       },

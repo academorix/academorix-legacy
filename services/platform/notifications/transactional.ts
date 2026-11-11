@@ -1,7 +1,11 @@
+import { withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { tenancy } from "~encore/clients";
 
 import { sendEmail } from "./channels";
+import { getOrm } from "./orm";
+import { emailSuppressed } from "./suppressions";
 
 /*
  * Transactional email for other services (identity's verification + magic-link emails).
@@ -38,6 +42,45 @@ export const sendTransactionalEmail = api(
     // The provider code only (e.g. "resend:validation_error"), never the address or the body.
     if (r.status !== "sent")
       warn("transactional email not sent", { status: r.status, error: r.error });
+    return { status: r.status };
+  },
+);
+
+interface FamilyEmailRequest extends TransactionalEmailRequest {
+  /** The academy the family member belongs to (the hold and the suppression list are per academy). */
+  tenantId: string;
+}
+
+/**
+ * Email to a family member (guardian, athlete) that has no inbox intent behind it, e.g. a
+ * registration confirmation to an address typed on a public form. The one door for such mail:
+ * it applies the same two holds as intent-based family notices (`deliverIntent`), so a caller
+ * cannot forget them.
+ *
+ *   hold          the academy is in sandbox or setup mode (not live): nothing reaches a family
+ *   suppression   the address hard-bounced (or complained): never emailed again
+ *
+ * Both answer `skipped`. Staff and founder emails use `sendTransactionalEmail`, which is not held.
+ */
+export const sendFamilyEmail = api(
+  {
+    expose: false,
+    method: "POST",
+    path: "/internal/notifications/family-email",
+    sensitive: true,
+  },
+  async (req: FamilyEmailRequest): Promise<TransactionalEmailResult> => {
+    const { tenantId, ...mail } = req;
+    const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+    // An unknown academy is held too: nothing to say it is live.
+    if (!t || t.sandbox || t.setupMode) return { status: "skipped" };
+    const orm = await getOrm();
+    const reason = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      emailSuppressed(em, mail.to, "registration"),
+    );
+    if (reason) return { status: "skipped" };
+    const r = await sendEmail(mail);
+    if (r.status !== "sent") warn("family email not sent", { status: r.status, error: r.error });
     return { status: r.status };
   },
 );

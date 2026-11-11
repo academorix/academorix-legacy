@@ -18727,5 +18727,10 @@
   "console.palette.payHint": "Online payments, wallet and payouts",
   "console.palette.payKeywords": "payments academorix pay stripe payouts wallet balance cards",
   "console.onboarding.importData.title": "Import your data",
-  "console.onboarding.importData.body": "Moving from a spreadsheet or another system? Bring your records in, starting with teams."
+  "console.onboarding.importData.body": "Moving from a spreadsheet or another system? Bring your records in, starting with teams.",
+  "console.setup.held.title": "Family invites waiting",
+  "console.setup.held.body": "{count, plural, one {# family invite is held} other {# family invites are held}} until you go live. Going live sends them. You can also send them now.",
+  "console.setup.held.bodyLive": "{count, plural, one {# family invite is still held.} other {# family invites are still held.}} Send them now.",
+  "console.setup.held.send": "Send invites now",
+  "console.setup.held.sent": "{count, plural, one {# invite sent} other {# invites sent}}"
 }

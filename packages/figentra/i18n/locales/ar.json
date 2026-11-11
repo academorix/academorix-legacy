@@ -18727,5 +18727,10 @@
   "console.palette.payHint": "المدفوعات عبر الإنترنت والمحفظة والتحويلات",
   "console.palette.payKeywords": "المدفوعات الدفع المحفظة الرصيد البطاقات التحويلات academorix pay stripe",
   "console.onboarding.importData.title": "استورد بياناتك",
-  "console.onboarding.importData.body": "هل تنتقل من جدول بيانات أو من نظام آخر؟ أضف سجلاتك، وابدأ بالفرق."
+  "console.onboarding.importData.body": "هل تنتقل من جدول بيانات أو من نظام آخر؟ أضف سجلاتك، وابدأ بالفرق.",
+  "console.setup.held.title": "دعوات العائلات المنتظرة",
+  "console.setup.held.body": "{count, plural, zero {لا توجد دعوات عائلات محتجزة} one {دعوة عائلة واحدة محتجزة} two {دعوتا عائلتين محتجزتان} few {# دعوات عائلات محتجزة} many {# دعوة عائلة محتجزة} other {# دعوة عائلة محتجزة}} حتى تبدأ العمل. ستُرسل عند بدء العمل، ويمكنك إرسالها الآن أيضًا.",
+  "console.setup.held.bodyLive": "{count, plural, zero {لا توجد دعوات محتجزة.} one {ما زالت دعوة عائلة واحدة محتجزة.} two {ما زالت دعوتا عائلتين محتجزتين.} few {ما زالت # دعوات عائلات محتجزة.} many {ما زالت # دعوة عائلة محتجزة.} other {ما زالت # دعوة عائلة محتجزة.}} أرسلها الآن.",
+  "console.setup.held.send": "أرسل الدعوات الآن",
+  "console.setup.held.sent": "{count, plural, zero {لم تُرسل أي دعوة} one {أُرسلت دعوة واحدة} two {أُرسلت دعوتان} few {أُرسلت # دعوات} many {أُرسلت # دعوة} other {أُرسلت # دعوة}}"
 }

@@ -618,6 +618,8 @@ export async function uploadFile(
     sizeBytes: file.sizeBytes,
     sha256: file.sha256 ?? null,
   });
+  // M11: the caller's identical recent upload was reused; nothing to send or confirm.
+  if (slot.reused || slot.uploadUrl === null) return slot.file.id;
   const bytes = await (await fetch(file.url)).blob();
   const put = await fetch(slot.uploadUrl, {
     method: "PUT",

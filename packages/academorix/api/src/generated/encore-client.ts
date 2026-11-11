@@ -24299,6 +24299,7 @@ export namespace files {
             this.baseClient = baseClient
             this.completeUpload = this.completeUpload.bind(this)
             this.downloadUrl = this.downloadUrl.bind(this)
+            this.fileStatus = this.fileStatus.bind(this)
             this.requestUpload = this.requestUpload.bind(this)
             this.uploadContent = this.uploadContent.bind(this)
         }
@@ -24341,6 +24342,17 @@ export namespace files {
 }
         }
 
+        /**
+         * `GET /files/:fileId/status` (backlog M10): where a file stands (pending, scanning, clean,
+         * infected, unscannable) for whoever may read it, without signing a download. The console polls
+         * this while a file is checked, so a file still scanning is an answer, not an error.
+         */
+        public async fileStatus(fileId: string): Promise<StoredFileWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/files/${encodeURIComponent(fileId)}/status`)
+            return await resp.json() as StoredFileWire
+        }
+
         public async requestUpload(params: {
     idempotencyKey: string
     purpose: string
@@ -24350,8 +24362,16 @@ export namespace files {
     sha256?: string | null
 }): Promise<{
     file: StoredFileWire
-    uploadUrl: string
+    /**
+     * Null when `reused`: nothing to upload or confirm.
+     */
+    uploadUrl: string | null
+
     expiresAt: string
+    /**
+     * M11: the caller's identical earlier upload was reused; the file is already `clean`.
+     */
+    reused?: boolean
 }> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -24371,8 +24391,16 @@ export namespace files {
             const resp = await this.baseClient.callTypedAPI("POST", `/files/uploads`, JSON.stringify(body), {headers})
             return await resp.json() as {
     file: StoredFileWire
-    uploadUrl: string
+    /**
+     * Null when `reused`: nothing to upload or confirm.
+     */
+    uploadUrl: string | null
+
     expiresAt: string
+    /**
+     * M11: the caller's identical earlier upload was reused; the file is already `clean`.
+     */
+    reused?: boolean
 }
         }
 

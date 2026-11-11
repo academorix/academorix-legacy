@@ -10,7 +10,6 @@ import {
   Xmark,
 } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
-import QRCode from "qrcode";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
@@ -47,12 +46,17 @@ function useAppQrCodes(): Partial<Record<PhonePlatform, string>> {
   const [codes, setCodes] = useState<Partial<Record<PhonePlatform, string>>>({});
   useEffect(() => {
     let live = true;
-    void Promise.all(
-      PHONE_PLATFORMS.map(
-        async (p) =>
-          [p, await QRCode.toDataURL(phoneAppUrl(p), { margin: 1, width: 160 })] as const,
-      ),
-    )
+    // The QR library loads only when the codes are drawn: the shell imports this file for the
+    // phone banner, and the console's first load must not carry it.
+    void import("qrcode")
+      .then(({ default: QRCode }) =>
+        Promise.all(
+          PHONE_PLATFORMS.map(
+            async (p) =>
+              [p, await QRCode.toDataURL(phoneAppUrl(p), { margin: 1, width: 160 })] as const,
+          ),
+        ),
+      )
       .then((r) => live && setCodes(Object.fromEntries(r)))
       .catch(() => live && setCodes({}));
     return () => {

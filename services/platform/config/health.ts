@@ -1,9 +1,12 @@
+import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 
 import { db } from "./db";
 
 export interface HealthResponse {
   ok: true;
+  /** Commit of the running build; the deploy job compares it to the commit it rolled out. */
+  revision: string;
 }
 
 /**
@@ -15,6 +18,6 @@ export const health = api(
   { expose: true, auth: false, method: "GET", path: "/health" },
   async (): Promise<HealthResponse> => {
     await db.queryRow`SELECT 1`;
-    return { ok: true };
+    return { ok: true, revision: appMeta().build.revision };
   },
 );

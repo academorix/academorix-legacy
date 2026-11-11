@@ -14852,6 +14852,8 @@
   "mobile.safety.session.clear": "مسح",
   "mobile.picker.search": "اكتب للبحث…",
   "mobile.picker.noMatches": "لا توجد نتائج مطابقة",
+  "mobile.picker.noneChosen": "لم يُختر شيء",
+  "mobile.picker.team": "الفريق",
   "mobile.safety.session.concerned": "لدي قلق",
   "mobile.safety.session.emergencyTitle": "طوارئ: {title}",
   "mobile.safety.session.endSession": "إنهاء الحصة",

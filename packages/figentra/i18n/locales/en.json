@@ -14852,6 +14852,8 @@
   "mobile.safety.session.clear": "Clear",
   "mobile.picker.search": "Type to search…",
   "mobile.picker.noMatches": "No matches",
+  "mobile.picker.noneChosen": "None chosen",
+  "mobile.picker.team": "Team",
   "mobile.safety.session.concerned": "I'm concerned",
   "mobile.safety.session.emergencyTitle": "Emergency: {title}",
   "mobile.safety.session.endSession": "End session",

@@ -14852,6 +14852,8 @@
   "mobile.safety.session.clear": "Сбросить",
   "mobile.picker.search": "Введите для поиска…",
   "mobile.picker.noMatches": "Совпадений нет",
+  "mobile.picker.noneChosen": "Ничего не выбрано",
+  "mobile.picker.team": "Команда",
   "mobile.safety.session.concerned": "Меня тревожит ситуация",
   "mobile.safety.session.emergencyTitle": "Экстренная ситуация: {title}",
   "mobile.safety.session.endSession": "Завершить занятие",

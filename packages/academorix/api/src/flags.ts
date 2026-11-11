@@ -300,6 +300,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * SVG academy logos (backlog V10). With it on, the logo slots accept an SVG; the files service
+   * stores a sanitised copy (never the bytes sent) and PNG copies for favicons, app icons and
+   * email. OFF everywhere, development included: the sanitiser needs an independent security
+   * review first (`services/platform/files/README.md`, "SVG logos"). A Platform Operator can then
+   * turn it on for one academy or for all. With it off an SVG is refused exactly as before.
+   */
+  "branding.svgLogo": {
+    label: "SVG academy logos",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Early-access previews for a pilot academy or one user (support turns it on without a
    * release). Off by default everywhere; a screen behind it still relies on the API to allow
    * each action.

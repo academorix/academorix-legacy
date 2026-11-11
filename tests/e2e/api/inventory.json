@@ -66852,7 +66852,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/files/upload.ts:70"
+   "source": "services/platform/files/upload.ts:82"
   },
   {
    "service": "files",
@@ -66944,7 +66944,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:197"
+   "source": "services/platform/files/api.ts:208"
   },
   {
    "service": "files",
@@ -67052,7 +67052,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:251"
+   "source": "services/platform/files/api.ts:272"
   },
   {
    "service": "files",
@@ -67195,7 +67195,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:112"
+   "source": "services/platform/files/api.ts:120"
   },
   {
    "service": "files",
@@ -67311,7 +67311,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:348"
+   "source": "services/platform/files/api.ts:371"
   },
   {
    "service": "files",
@@ -67362,7 +67362,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/api.ts:454"
+   "source": "services/platform/files/api.ts:477"
   },
   {
    "service": "files",
@@ -67802,7 +67802,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:481"
+   "source": "services/platform/files/api.ts:504"
   },
   {
    "service": "files",
@@ -67897,7 +67897,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:434"
+   "source": "services/platform/files/api.ts:457"
   },
   {
    "service": "files",
@@ -67957,7 +67957,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:550"
+   "source": "services/platform/files/api.ts:573"
   },
   {
    "service": "files",
@@ -68007,7 +68007,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:384"
+   "source": "services/platform/files/api.ts:407"
   },
   {
    "service": "files",
@@ -68066,7 +68066,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/api.ts:403"
+   "source": "services/platform/files/api.ts:426"
   },
   {
    "service": "files",
@@ -199100,7 +199100,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:643"
+   "source": "services/platform/support/operator-console.ts:648"
   },
   {
    "service": "support",
@@ -199186,7 +199186,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:656"
+   "source": "services/platform/support/operator-console.ts:661"
   },
   {
    "service": "support",
@@ -199301,7 +199301,7 @@
      "environment"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:556"
+   "source": "services/platform/support/operator-console.ts:561"
   },
   {
    "service": "support",
@@ -199410,7 +199410,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:616"
+   "source": "services/platform/support/operator-console.ts:621"
   },
   {
    "service": "support",
@@ -199737,7 +199737,7 @@
     ],
     "name": "OperatorHealthWire"
    },
-   "source": "services/platform/support/operator-console.ts:683"
+   "source": "services/platform/support/operator-console.ts:688"
   },
   {
    "service": "support",
@@ -200055,7 +200055,7 @@
      "leads"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:517"
+   "source": "services/platform/support/operator-console.ts:522"
   },
   {
    "service": "support",
@@ -200878,7 +200878,7 @@
      "notified"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:421"
+   "source": "services/platform/support/operator-console.ts:426"
   },
   {
    "service": "support",
@@ -201031,7 +201031,7 @@
      "currency"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:342"
+   "source": "services/platform/support/operator-console.ts:347"
   },
   {
    "service": "support",
@@ -201225,7 +201225,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:622"
+   "source": "services/platform/support/operator-console.ts:627"
   },
   {
    "service": "support",
@@ -201287,7 +201287,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:295"
+   "source": "services/platform/support/operator-console.ts:300"
   },
   {
    "service": "support",
@@ -201371,7 +201371,7 @@
     ],
     "name": "OperatorLogEntryWire"
    },
-   "source": "services/platform/support/operator-console.ts:223"
+   "source": "services/platform/support/operator-console.ts:228"
   },
   {
    "service": "support",
@@ -201438,7 +201438,7 @@
      "sent"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:373"
+   "source": "services/platform/support/operator-console.ts:378"
   },
   {
    "service": "support",
@@ -201505,7 +201505,7 @@
      "plan"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:319"
+   "source": "services/platform/support/operator-console.ts:324"
   },
   {
    "service": "support",
@@ -201688,7 +201688,7 @@
      "trialEndsAt"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:266"
+   "source": "services/platform/support/operator-console.ts:271"
   },
   {
    "service": "support",

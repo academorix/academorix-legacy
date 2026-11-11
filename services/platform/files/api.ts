@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
+
 import { storageAllowance, validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { tenancy } from "~encore/clients";
+import { config, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -18,6 +20,7 @@ import { FileRow, type FileEntity } from "./entities";
 import { fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
 import { dequeueScan, enqueueScan } from "./scan";
+import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
 
 /*
@@ -35,6 +38,11 @@ import { issueUploadUrl } from "./upload";
  * Storage (row 20.40): a new upload must fit the academy plan's `storageBytes` with every file the
  * academy keeps (quarantined files are gone from the bucket and don't count); over it the request
  * is `failed_precondition` with the `plan_limit` / `storage` field error (the upgrade prompt).
+ *
+ * SVG (backlog V10): accepted for `brand_logo` only, and only while the `branding.svgLogo`
+ * capability flag is on (OFF everywhere by default, pending a security review). The upload PUT
+ * stores the sanitiser's rebuilt copy, never the bytes as sent (`upload.ts`, `svg-sanitize.ts`);
+ * `completeUpload` proves the stored object is that copy before the file can be scanned.
  */
 
 const PURPOSES = [
@@ -123,12 +131,15 @@ export const requestUpload = api(
       const a = tenantCaller();
       if (!(PURPOSES as readonly string[]).includes(req.purpose))
         throw APIError.invalidArgument("unknown purpose");
-      const why = validateFile({
-        name: req.name,
-        mime: req.mime,
-        sizeBytes: req.sizeBytes,
-        sha256: req.sha256 ?? null,
-      });
+      // With the flag off (or for any other purpose) an SVG is refused exactly as before.
+      const allowSvg =
+        req.mime === SVG_MIME &&
+        req.purpose === "brand_logo" &&
+        (await config.capabilityFlag({ key: "branding.svgLogo" })).on;
+      const why = validateFile(
+        { name: req.name, mime: req.mime, sizeBytes: req.sizeBytes, sha256: req.sha256 ?? null },
+        { allowSvg },
+      );
       if (why) throw APIError.invalidArgument(why);
       return idempotent(
         idempotencyStore,
@@ -211,7 +222,17 @@ export const completeUpload = api(
         if (!(await careFiles.exists(f.objectKey)))
           throw APIError.failedPrecondition("The file hasn't been uploaded yet");
         const attrs = await careFiles.attrs(f.objectKey);
-        if (attrs.size !== f.sizeBytes || attrs.size > 10 * 1024 * 1024) {
+        if (f.mime === SVG_MIME) {
+          // The stored object is the sanitised copy, so its size differs from the declared one.
+          // Prove it: sanitising it again must change nothing. Anything else is removed.
+          const stored = attrs.size <= MAX_SVG_BYTES ? await careFiles.download(f.objectKey) : null;
+          if (f.purpose !== "brand_logo" || !stored || !isSanitizedSvg(stored)) {
+            await careFiles.remove(f.objectKey).catch(() => undefined);
+            throw APIError.invalidArgument("This SVG couldn't be made safe to use");
+          }
+          f.sizeBytes = stored.length;
+          f.sha256 = createHash("sha256").update(stored).digest("hex");
+        } else if (attrs.size !== f.sizeBytes || attrs.size > 10 * 1024 * 1024) {
           await careFiles.remove(f.objectKey).catch(() => undefined);
           throw APIError.invalidArgument("The uploaded file doesn't match what was declared");
         }
@@ -257,7 +278,9 @@ export const downloadUrl = api(
     fileId: string;
     /**
      * A derived size ("256" | "1024": WebP, EXIF stripped) for a photo / logo / activity image;
-     * the original is signed while it has none (not derived yet, or not an image).
+     * the original is signed while it has none (not derived yet, or not an image). An SVG logo
+     * also has PNG copies: "favicon-16" | "favicon-32" | "favicon-48" | "apple-180" |
+     * "maskable-192" | "maskable-512" | "email".
      */
     variant?: Query<"variant">;
   }): Promise<{ url: string; expiresAt: string; file: StoredFileWire }> =>

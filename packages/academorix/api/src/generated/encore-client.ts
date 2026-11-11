@@ -24253,7 +24253,9 @@ export namespace files {
         public async downloadUrl(fileId: string, params: {
     /**
      * A derived size ("256" | "1024": WebP, EXIF stripped) for a photo / logo / activity image;
-     * the original is signed while it has none (not derived yet, or not an image).
+     * the original is signed while it has none (not derived yet, or not an image). An SVG logo
+     * also has PNG copies: "favicon-16" | "favicon-32" | "favicon-48" | "apple-180" |
+     * "maskable-192" | "maskable-512" | "email".
      */
     variant?: string
 }): Promise<{

@@ -51,8 +51,7 @@ import { PlanSuggestionSection } from "./plan-suggestion";
 
 /** Placeholders the description's links are spliced into. */
 const FINANCE_SLOT = "⟪finance⟫";
-const SETTINGS_SLOT = "⟪settings⟫";
-const SLOT_SPLIT = /(⟪finance⟫|⟪settings⟫)/;
+const SLOT_SPLIT = /(⟪finance⟫)/;
 
 type Pending =
   | { kind: "pause"; row: MembershipRow }
@@ -527,17 +526,12 @@ export function MembershipsView() {
           <>
             {t("console.finance.memberships.description", {
               finance: FINANCE_SLOT,
-              settings: SETTINGS_SLOT,
             })
               .split(SLOT_SPLIT)
               .map((part, i) =>
                 part === FINANCE_SLOT ? (
                   <Link key={i} className="text-link" to="/finance/invoices">
                     {t("console.finance.memberships.descriptionFinance")}
-                  </Link>
-                ) : part === SETTINGS_SLOT ? (
-                  <Link key={i} className="text-link" to="/finance/memberships/plans">
-                    {t("console.finance.memberships.descriptionSettings")}
                   </Link>
                 ) : (
                   part

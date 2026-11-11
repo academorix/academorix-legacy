@@ -203944,7 +203944,7 @@
      "released"
     ]
    },
-   "source": "services/platform/support/academy-invites.ts:205"
+   "source": "services/platform/support/academy-invites.ts:206"
   },
   {
    "service": "support",
@@ -204231,7 +204231,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:748"
+   "source": "services/platform/support/operator-console.ts:763"
   },
   {
    "service": "support",
@@ -204317,7 +204317,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:761"
+   "source": "services/platform/support/operator-console.ts:776"
   },
   {
    "service": "support",
@@ -204432,7 +204432,7 @@
      "environment"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:661"
+   "source": "services/platform/support/operator-console.ts:676"
   },
   {
    "service": "support",
@@ -204541,7 +204541,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:721"
+   "source": "services/platform/support/operator-console.ts:736"
   },
   {
    "service": "support",
@@ -204868,7 +204868,7 @@
     ],
     "name": "OperatorHealthWire"
    },
-   "source": "services/platform/support/operator-console.ts:788"
+   "source": "services/platform/support/operator-console.ts:803"
   },
   {
    "service": "support",
@@ -205186,7 +205186,7 @@
      "leads"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:622"
+   "source": "services/platform/support/operator-console.ts:637"
   },
   {
    "service": "support",
@@ -206009,7 +206009,7 @@
      "notified"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:526"
+   "source": "services/platform/support/operator-console.ts:541"
   },
   {
    "service": "support",
@@ -206162,7 +206162,7 @@
      "currency"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:447"
+   "source": "services/platform/support/operator-console.ts:462"
   },
   {
    "service": "support",
@@ -206356,7 +206356,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:727"
+   "source": "services/platform/support/operator-console.ts:742"
   },
   {
    "service": "support",
@@ -206477,7 +206477,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:400"
+   "source": "services/platform/support/operator-console.ts:404"
   },
   {
    "service": "support",
@@ -206539,7 +206539,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:345"
+   "source": "services/platform/support/operator-console.ts:349"
   },
   {
    "service": "support",
@@ -206623,7 +206623,7 @@
     ],
     "name": "OperatorLogEntryWire"
    },
-   "source": "services/platform/support/operator-console.ts:273"
+   "source": "services/platform/support/operator-console.ts:277"
   },
   {
    "service": "support",
@@ -206690,7 +206690,7 @@
      "sent"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:478"
+   "source": "services/platform/support/operator-console.ts:493"
   },
   {
    "service": "support",
@@ -206818,7 +206818,7 @@
     ],
     "name": "OperatorTenantPaymentsWire"
    },
-   "source": "services/platform/support/operator-console.ts:241"
+   "source": "services/platform/support/operator-console.ts:245"
   },
   {
    "service": "support",
@@ -206885,7 +206885,7 @@
      "plan"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:369"
+   "source": "services/platform/support/operator-console.ts:373"
   },
   {
    "service": "support",
@@ -207068,7 +207068,7 @@
      "trialEndsAt"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:316"
+   "source": "services/platform/support/operator-console.ts:320"
   },
   {
    "service": "support",
@@ -207654,7 +207654,7 @@
     ],
     "name": "OperatorTenantDetailWire"
    },
-   "source": "services/platform/support/operator-console.ts:140"
+   "source": "services/platform/support/operator-console.ts:144"
   },
   {
    "service": "support",
@@ -211624,7 +211624,7 @@
     ],
     "name": "SetFoundingOfferResponse"
    },
-   "source": "services/platform/tenancy/founding-offer-ops.ts:129"
+   "source": "services/platform/tenancy/founding-offer-ops.ts:147"
   },
   {
    "service": "tenancy",
@@ -212049,7 +212049,7 @@
      "invites"
     ]
    },
-   "source": "services/platform/tenancy/academy-invites.ts:226"
+   "source": "services/platform/tenancy/academy-invites.ts:229"
   },
   {
    "service": "tenancy",
@@ -212087,7 +212087,7 @@
      "released"
     ]
    },
-   "source": "services/platform/tenancy/academy-invites.ts:252"
+   "source": "services/platform/tenancy/academy-invites.ts:255"
   },
   {
    "service": "tenancy",
@@ -212130,7 +212130,7 @@
      "offer"
     ]
    },
-   "source": "services/platform/tenancy/academy-invites.ts:239"
+   "source": "services/platform/tenancy/academy-invites.ts:242"
   },
   {
    "service": "tenancy",
@@ -213649,7 +213649,7 @@
      "targets"
     ]
    },
-   "source": "services/platform/tenancy/erasure.ts:424"
+   "source": "services/platform/tenancy/erasure.ts:425"
   },
   {
    "service": "tenancy",
@@ -220032,7 +220032,7 @@
     ],
     "name": "CreatedAcademyWire"
    },
-   "source": "services/platform/tenancy/signup.ts:146"
+   "source": "services/platform/tenancy/signup.ts:149"
   },
   {
    "service": "tenancy",
@@ -220090,7 +220090,7 @@
     ],
     "name": "SlugAvailabilityWire"
    },
-   "source": "services/platform/tenancy/signup.ts:108"
+   "source": "services/platform/tenancy/signup.ts:111"
   },
   {
    "service": "tenancy",
@@ -220759,7 +220759,7 @@
      "url"
     ]
    },
-   "source": "services/platform/tenancy/billing.ts:485"
+   "source": "services/platform/tenancy/billing.ts:505"
   },
   {
    "service": "tenancy",
@@ -231036,7 +231036,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/tenancy/billing.ts:738"
+   "source": "services/platform/tenancy/billing.ts:758"
   },
   {
    "service": "verification",

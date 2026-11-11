@@ -3,6 +3,7 @@ import {
   publicIdRef,
   scopedColumns,
   scopedFilters,
+  tenantColumns,
   tenantFilters,
 } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
@@ -44,4 +45,27 @@ export const GrantVersion = defineEntity({
   },
 });
 
+/** An academy-defined role (ADR 0032): a named set of permissions from the key permission groups. */
+export const CustomRoleRow = defineEntity({
+  name: "CustomRoleRow",
+  tableName: "custom_roles",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("customRole"),
+    ...tenantColumns(),
+    name: p.text(),
+    description: p.text().nullable(),
+    /** Permission-group id -> "full" | "read". */
+    groups: p.json<Record<string, string>>(),
+    /** The permission keys expanded at the last save. */
+    permissions: p.array().columnType("text[]").defaultRaw("'{}'"),
+    createdBy: publicIdRef("user").nullable(),
+    updatedBy: publicIdRef("user").nullable(),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
 export type Grant = InferEntity<typeof GrantRow>;
+
+export type CustomRole = InferEntity<typeof CustomRoleRow>;

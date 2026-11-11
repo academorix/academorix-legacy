@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { useRoleLabel } from "./custom-roles-card";
 import { SettingsCard, SettingsRow, SettingsRows } from "./kit";
 
 /*
@@ -22,6 +23,7 @@ export function InvitesCard() {
   const { t, formatLocale } = useI18n();
   const navigate = useNavigate();
   const invites = useStaffInvites();
+  const roleLabel = useRoleLabel();
   const revoke = useRevokeStaffInvite();
   const [confirm, setConfirm] = useState<StaffInviteView | null>(null);
   const date = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" });
@@ -65,7 +67,9 @@ export function InvitesCard() {
               key={i.id}
               description={t("console.users.invite.row", {
                 email: i.email,
-                role: t.dynamic(`console.onb.staff.role.${i.role}`, i.role),
+                role: i.role.startsWith("custom:")
+                  ? roleLabel(i.role)
+                  : t.dynamic(`console.onb.staff.role.${i.role}`, i.role),
                 date: date.format(new Date(i.expiresAt)),
               })}
               label={i.name || i.email}

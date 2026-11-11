@@ -20,6 +20,8 @@ export interface StaffInviteEmailProps {
   inviterName: string | null;
   inviteeFirstName: string;
   role: StaffInviteRole;
+  /** A custom role's own name (ADR 0032): shown instead of a built-in role word. */
+  roleName?: string;
   /** The accept link — carries the invite token: never logged. */
   acceptUrl: string;
   expiresInDays: number;
@@ -41,17 +43,17 @@ const copy = bilingual({
     subject: (p: StaffInviteEmailProps) =>
       `${inviter(p)} invited you to join ${p.academy.name} on Academorix`,
     preview: (p: StaffInviteEmailProps) =>
-      `Join ${p.academy.name} as ${roleWord.en[p.role]}. The invite works for ${p.expiresInDays} days.`,
+      `Join ${p.academy.name} as ${word("en", p)}. The invite works for ${p.expiresInDays} days.`,
     eyebrow: "Staff invite",
     title: (academy: string) => `Join ${academy}`,
     greeting: (n: string) => (n ? `Hi ${n},` : "Hi,"),
     body: (p: StaffInviteEmailProps) =>
-      `${inviter(p)} invited you to join ${p.academy.name} on Academorix as ${roleWord.en[p.role]}.`,
+      `${inviter(p)} invited you to join ${p.academy.name} on Academorix as ${word("en", p)}.`,
     invitedYou: "Invited you",
     steps: (p: StaffInviteEmailProps) => [
       `Accept the invite within ${p.expiresInDays} days.`,
       "Sign in, or create your account, with this email address.",
-      `You join ${p.academy.name} as ${roleWord.en[p.role]}.`,
+      `You join ${p.academy.name} as ${word("en", p)}.`,
     ],
     cta: "Accept the invite",
     note: "Not expecting this? You can ignore it — nothing happens unless you accept.",
@@ -62,17 +64,17 @@ const copy = bilingual({
     subject: (p: StaffInviteEmailProps) =>
       `دعاك ${inviter(p)} للانضمام إلى ${p.academy.name} على Academorix`,
     preview: (p: StaffInviteEmailProps) =>
-      `انضم إلى ${p.academy.name} بصفة ${roleWord.ar[p.role]}. تعمل الدعوة لمدة ${p.expiresInDays} أيام.`,
+      `انضم إلى ${p.academy.name} بصفة ${word("ar", p)}. تعمل الدعوة لمدة ${p.expiresInDays} أيام.`,
     eyebrow: "دعوة فريق العمل",
     title: (academy: string) => `انضم إلى ${academy}`,
     greeting: (n: string) => (n ? `مرحباً ${n}،` : "مرحباً،"),
     body: (p: StaffInviteEmailProps) =>
-      `دعاك ${inviter(p)} للانضمام إلى ${p.academy.name} على Academorix بصفة ${roleWord.ar[p.role]}.`,
+      `دعاك ${inviter(p)} للانضمام إلى ${p.academy.name} على Academorix بصفة ${word("ar", p)}.`,
     invitedYou: "صاحب الدعوة",
     steps: (p: StaffInviteEmailProps) => [
       `اقبل الدعوة خلال ${p.expiresInDays} أيام.`,
       "سجّل الدخول، أو أنشئ حسابك، بعنوان البريد الإلكتروني هذا.",
-      `تنضم إلى ${p.academy.name} بصفة ${roleWord.ar[p.role]}.`,
+      `تنضم إلى ${p.academy.name} بصفة ${word("ar", p)}.`,
     ],
     cta: "قبول الدعوة",
     note: "لا تتوقع هذه الدعوة؟ يمكنك تجاهلها — لن يحدث شيء ما لم تقبلها.",
@@ -83,17 +85,17 @@ const copy = bilingual({
     subject: (p: StaffInviteEmailProps) =>
       `${inviter(p)} пригласил вас присоединиться к ${p.academy.name} в Academorix`,
     preview: (p: StaffInviteEmailProps) =>
-      `Присоединитесь к ${p.academy.name} как ${roleWord.ru[p.role]}. Приглашение действительно ${p.expiresInDays} дней.`,
+      `Присоединитесь к ${p.academy.name} как ${word("ru", p)}. Приглашение действительно ${p.expiresInDays} дней.`,
     eyebrow: "Приглашение персонала",
     title: (academy: string) => `Присоединиться к ${academy}`,
     greeting: (n: string) => (n ? `Привет, ${n}!` : "Здравствуйте!"),
     body: (p: StaffInviteEmailProps) =>
-      `${inviter(p)} пригласил вас присоединиться к ${p.academy.name} в Academorix как ${roleWord.ru[p.role]}.`,
+      `${inviter(p)} пригласил вас присоединиться к ${p.academy.name} в Academorix как ${word("ru", p)}.`,
     invitedYou: "Приглашает вас",
     steps: (p: StaffInviteEmailProps) => [
       `Примите приглашение в течение ${p.expiresInDays} дней.`,
       "Войдите или создайте учётную запись с этим адресом электронной почты.",
-      `Вы присоединитесь к ${p.academy.name} как ${roleWord.ru[p.role]}.`,
+      `Вы присоединитесь к ${p.academy.name} как ${word("ru", p)}.`,
     ],
     cta: "Принять приглашение",
     note: "Не ожидали приглашения? Вы можете его проигнорировать — ничего не произойдёт, пока вы не примете его.",
@@ -131,6 +133,9 @@ const roleWord: Record<EmailLocale, Record<StaffInviteRole, string>> = {
     medical: "медицинский сотрудник",
   },
 };
+
+const word = (l: EmailLocale, p: StaffInviteEmailProps): string =>
+  p.roleName ? (l === "en" ? `a ${p.roleName}` : p.roleName) : (roleWord[l][p.role] ?? p.role);
 
 export const subject = (p: StaffInviteEmailProps) => copy(p.locale).subject(p);
 

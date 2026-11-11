@@ -1,5 +1,10 @@
 import { type AdminTeamRow, type StaffInviteRole, type StructureBranch } from "@academorix/api";
-import { useAdminStructure, useAdminTeams, useCreateStaffInvite } from "@academorix/api/react";
+import {
+  useAdminStructure,
+  useAdminTeams,
+  useCreateStaffInvite,
+  useCustomRoles,
+} from "@academorix/api/react";
 import { roleAllowedFor, type Id } from "@academorix/domain";
 import { useMemo } from "react";
 
@@ -37,13 +42,16 @@ interface InviteValues extends Record<string, unknown> {
   idempotencyKey: string;
 }
 
-const ROLE_IDS: readonly StaffInviteRole[] = [
+const ROLE_IDS: readonly Exclude<StaffInviteRole, `custom:${string}`>[] = [
   "coach",
   "head_coach",
   "front_desk",
   "branch_manager",
 ];
-const asRole = (v: string): StaffInviteRole | undefined => ROLE_IDS.find((r) => r === v);
+const asRole = (v: string): StaffInviteRole | undefined =>
+  v.startsWith("custom:") && v.length > "custom:".length
+    ? (v as StaffInviteRole)
+    : ROLE_IDS.find((r) => r === v);
 const coachRole = (v: string) => v === "coach" || v === "head_coach";
 
 function inviteFlow(
@@ -51,12 +59,16 @@ function inviteFlow(
   businessType: string,
   branches: readonly StructureBranch[],
   t: Translate,
+  custom: readonly { id: string; name: string }[],
 ) {
   // The business type's roles only (row 2.49: a gym has no head coach); the server enforces it.
   const roles = ROLE_IDS.filter((id) => roleAllowedFor(businessType, id)).map((id) => ({
     id,
     label: t(`console.staff.title.${id}`),
   }));
+  // The academy's own roles (ADR 0032), offered to anyone who can invite; the server checks the
+  // inviter holds every permission in the role.
+  const customRoles = custom.map((r) => ({ id: `custom:${r.id}`, label: r.name }));
   return defineCreateFlow<InviteValues, readonly AdminTeamRow[]>({
     id: coaches ? "m8.coach-invite" : "m8.staff-invite",
     // Access: `iam.grants.manage` (an invite gives a role) — `staff` has no write policy yet.
@@ -94,7 +106,7 @@ function inviteFlow(
             label: t("console.staff.invite.role"),
             kind: "select",
             required: true,
-            options: coaches ? roles.filter((r) => coachRole(r.id)) : roles,
+            options: coaches ? roles.filter((r) => coachRole(r.id)) : [...roles, ...customRoles],
           },
           {
             name: "teamIds",
@@ -161,9 +173,10 @@ export function StaffInviteRoute({
     () => structure?.organizations.flatMap((o) => o.branches) ?? [],
     [structure],
   );
+  const customRoles = useCustomRoles().data;
   const flow = useMemo(
-    () => inviteFlow(coaches, businessType, branches, t),
-    [coaches, businessType, branches, t],
+    () => inviteFlow(coaches, businessType, branches, t, customRoles ?? []),
+    [coaches, businessType, branches, t, customRoles],
   );
   const teams = useAdminTeams();
   const invite = useCreateStaffInvite();

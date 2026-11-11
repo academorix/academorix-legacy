@@ -24964,6 +24964,28 @@ export namespace iam {
         note?: string | null
     }
 
+    export interface CreateRequest {
+        idempotencyKey: string
+        name: string
+        description?: string | null
+        groups: { [key: string]: string }
+    }
+
+    export interface CustomRoleWire {
+        id: string
+        name: string
+        description: string | null
+        groups: { [key: string]: string }
+        permissions: string[]
+        /**
+         * People holding it now (active grants).
+         */
+        memberCount: number
+
+        createdAt: string
+        updatedAt: string
+    }
+
     export interface GrantWire {
         id: string
         subjectUserId: string
@@ -25057,6 +25079,13 @@ export namespace iam {
         conditions?: string[]
     }
 
+    export interface UpdateRequest {
+        idempotencyKey: string
+        name?: string
+        description?: string | null
+        groups?: { [key: string]: string }
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -25064,14 +25093,18 @@ export namespace iam {
             this.baseClient = baseClient
             this.acceptStaffInvite = this.acceptStaffInvite.bind(this)
             this.check = this.check.bind(this)
+            this.createCustomRole = this.createCustomRole.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createStaffInvite = this.createStaffInvite.bind(this)
+            this.deleteCustomRole = this.deleteCustomRole.bind(this)
             this.getGrant = this.getGrant.bind(this)
             this.importStaffInvites = this.importStaffInvites.bind(this)
+            this.listCustomRoles = this.listCustomRoles.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
             this.staffInvites = this.staffInvites.bind(this)
+            this.updateCustomRole = this.updateCustomRole.bind(this)
             this.updateGrant = this.updateGrant.bind(this)
         }
 
@@ -25117,6 +25150,27 @@ export namespace iam {
             return await resp.json() as {
     allowed: boolean
 }
+        }
+
+        /**
+         * `POST /iam/custom-roles` — define a role. `iam.grants.manage` at the academy root.
+         */
+        public async createCustomRole(params: CreateRequest): Promise<CustomRoleWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                description: params.description,
+                groups:      params.groups,
+                name:        params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/custom-roles`, JSON.stringify(body), {headers})
+            return await resp.json() as CustomRoleWire
         }
 
         /**
@@ -25179,6 +25233,19 @@ export namespace iam {
         }
 
         /**
+         * `DELETE /iam/custom-roles/:id` — refused while anyone holds it or an invite carries it.
+         */
+        public async deleteCustomRole(id: string): Promise<{
+    deleted: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/iam/custom-roles/${encodeURIComponent(id)}`)
+            return await resp.json() as {
+    deleted: true
+}
+        }
+
+        /**
          * One grant. notFound outside the caller's tenant or granted paths.
          */
         public async getGrant(id: string): Promise<GrantWire> {
@@ -25202,6 +25269,19 @@ export namespace iam {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/import`, JSON.stringify(body), {headers})
             return await resp.json() as StaffImportResultWire
+        }
+
+        /**
+         * `GET /iam/custom-roles` — the academy's custom roles. `iam.grants.view`.
+         */
+        public async listCustomRoles(): Promise<{
+    items: CustomRoleWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/custom-roles`)
+            return await resp.json() as {
+    items: CustomRoleWire[]
+}
         }
 
         /**
@@ -25274,6 +25354,27 @@ export namespace iam {
     }
     canInvite: boolean
 }
+        }
+
+        /**
+         * `PATCH /iam/custom-roles/:id` — rename or change a role; holders get the change at once.
+         */
+        public async updateCustomRole(id: string, params: UpdateRequest): Promise<CustomRoleWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                description: params.description,
+                groups:      params.groups,
+                name:        params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/iam/custom-roles/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as CustomRoleWire
         }
 
         /**

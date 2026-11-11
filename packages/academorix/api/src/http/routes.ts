@@ -438,6 +438,29 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /iam/grants/:id/revoke",
     impl: (c) => (id) => wire(c.enc.iam.revokeGrant(id)),
   },
+  customRoles: {
+    service: "iam",
+    endpoint: "GET /iam/custom-roles",
+    impl: (c) => async () => wire((await c.enc.iam.listCustomRoles()).items),
+  },
+  createCustomRole: {
+    service: "iam",
+    endpoint: "POST /iam/custom-roles",
+    impl: (c) => (input) => wire(c.enc.iam.createCustomRole(w({ ...input }))),
+  },
+  updateCustomRole: {
+    service: "iam",
+    endpoint: "PATCH /iam/custom-roles/:id",
+    impl: (c) => (input) => {
+      const { id, ...rest } = input;
+      return wire(c.enc.iam.updateCustomRole(id, w(rest)));
+    },
+  },
+  deleteCustomRole: {
+    service: "iam",
+    endpoint: "DELETE /iam/custom-roles/:id",
+    impl: (c) => (id) => wire(c.enc.iam.deleteCustomRole(id)),
+  },
   // --- theming (spec 043: services/platform/tenancy/theme.ts, services/platform/identity/appearance.ts) -----
   tenantTheme: {
     service: "tenancy",

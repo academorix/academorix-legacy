@@ -9,7 +9,7 @@ import {
 import { Button, ButtonGroup, Popover, SearchField, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
-import { useLocation } from "react-router";
+import { useResolvedPath } from "react-router";
 
 import { useMediaQuery } from "../crud/use-media-query";
 import { RouteHelpButton, TitleWithHelp } from "../help/page-help";
@@ -444,7 +444,9 @@ function ChromeFor({ variant }: { variant: "document" | "list" }) {
 }
 
 export function PageShell(props: PageShellProps) {
-  const { pathname } = useLocation();
+  // The page's own route path, not the URL: a drawer open over the page (a child route) must
+  // not switch the page's remembered focus and filter rail (T16).
+  const { pathname } = useResolvedPath(".");
   if (props.variant === "canvas")
     return <CanvasLayout {...props} pageId={props.pageId ?? pathname} />;
   return (

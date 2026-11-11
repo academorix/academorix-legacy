@@ -693,6 +693,35 @@ export const ILLUSTRATION_ART = {
       rect(136, 118, 12, 12, "cutout"),
     ],
   },
+  // ── Academorix AI (the mark: speed bars trailing a ball; brand lime, never another hue) ─
+  "ai-sidekick": {
+    label: "The Academorix AI mark: a ball with three speed bars behind it",
+    shapes: [
+      rect(90, 82, 60, 18),
+      rect(78, 116, 60, 18),
+      rect(104, 150, 46, 18),
+      disc(166, 125, 40),
+    ],
+  },
+  "ai-credits": {
+    label: "A meter with three of its four bars full",
+    shapes: [
+      rect(102, 44, 80, 162, "shade-2", 12),
+      rect(114, 56, 56, 30, "cutout", 4),
+      rect(114, 94, 56, 30, "primary", 4),
+      rect(114, 132, 56, 30, "primary", 4),
+      rect(114, 170, 56, 24, "primary", 4),
+    ],
+  },
+  "ai-paused": {
+    label: "The Academorix AI mark at rest: a ball with a pause sign",
+    shapes: [
+      rect(96, 188, 92, 12, "shade-1", 6),
+      disc(142, 118, 62),
+      rect(118, 92, 18, 52, "cutout"),
+      rect(148, 92, 18, 52, "cutout"),
+    ],
+  },
 } as const satisfies Record<string, IllustrationArt>;
 
 export type BrandIllustrationName = keyof typeof ILLUSTRATION_ART;

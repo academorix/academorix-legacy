@@ -72,6 +72,8 @@ describe("POST /identity/me/step-up", () => {
       await code(identity.stepUp({ idempotencyKey: idem(), code: "000000" }, { authData: a })),
     ).toBe("permission_denied");
     expect(hasFreshSecondFactor(await auth())).toBe(false);
+    // A refused code leaves the session on no second factor (the operator gate stays closed).
+    expect((await auth()).secondFactor ?? null).toBeNull();
 
     const ok = await identity.stepUp(
       { idempotencyKey: idem(), code: backupCodes[0]! },
@@ -81,6 +83,8 @@ describe("POST /identity/me/step-up", () => {
     const after = await auth();
     expect(after.secondFactorAt).toBe(ok.confirmedAt);
     expect(hasFreshSecondFactor(after)).toBe(true);
+    // The session now counts as signed in with a backup code (upgraded in place).
+    expect(after.secondFactor).toBe("backup_code");
 
     expect(
       await code(

@@ -18358,5 +18358,19 @@
   "ops.enrol.donePasskeyTitle": "Passkey added",
   "ops.enrol.donePasskeyBody": "Ops counts a second factor only when you use it to sign in. Sign out, then sign in with your passkey. You will land on the dashboard.",
   "ops.enrol.signInAgain": "Sign out and sign in",
-  "ops.enrol.haveOne": "Already have a passkey or two-step verification? Sign out and sign in with it."
+  "ops.enrol.haveOne": "Already have a passkey or two-step verification? Sign out and sign in with it.",
+  "ops.confirm.title": "Confirm it's you",
+  "ops.confirm.body": "You already have a second factor. Prove it now to open Ops; you stay signed in.",
+  "ops.confirm.passkey": "Use your passkey",
+  "ops.confirm.passkeyHint": "Use your fingerprint, face or device PIN.",
+  "ops.confirm.passkeyUnavailable": "This browser can't use a passkey here. Enter a code from your authenticator app instead.",
+  "ops.confirm.code": "Enter a code from your authenticator app",
+  "ops.confirm.backup": "Use a backup code instead",
+  "ops.confirm.backupLabel": "Backup code",
+  "ops.confirm.useAppCode": "Use an authenticator code instead",
+  "ops.confirm.submit": "Confirm",
+  "ops.confirm.loading": "Checking your sign-in options",
+  "ops.confirm.loadError": "We couldn't check which second factors your account has. Try again.",
+  "ops.confirm.retry": "Try again",
+  "ops.enrol.passkeyExists": "This device already has a passkey for your account. Choose “Use your passkey” instead of adding a new one."
 }

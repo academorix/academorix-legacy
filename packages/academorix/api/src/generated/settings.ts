@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "hpnq4w";
+export const SETTINGS_REGISTRY_FINGERPRINT = "n0s1bh";
 
 export type SettingKey =
   | "ai.enabled"
@@ -181,6 +181,7 @@ export type SettingKey =
   | "payments.cash.roundingMinor"
   | "payments.methods"
   | "payments.receipts.email"
+  | "platform.legacySettings.delete.enabled"
   | "platform.release.policy"
   | "platform.status"
   | "platform.status.message"
@@ -406,6 +407,7 @@ export interface SettingValues {
   "payments.cash.roundingMinor": number;
   "payments.methods": ("card" | "applePay" | "cash" | "terminal" | "payLink" | "bankTransfer" | "wallet")[];
   "payments.receipts.email": boolean;
+  "platform.legacySettings.delete.enabled": boolean;
   "platform.release.policy": unknown;
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
@@ -7114,6 +7116,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": false
   },
+  "platform.legacySettings.delete.enabled": {
+    "key": "platform.legacySettings.delete.enabled",
+    "module": "config",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.platform.legacySettings.delete.enabled",
+    "description": "setting.platform.legacySettings.delete.enabled.description",
+    "keywords": [
+      "legacy",
+      "settings",
+      "move",
+      "delete",
+      "kill switch"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "platform.release.policy": {
     "key": "platform.release.policy",
     "module": "config",
@@ -9593,6 +9631,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "retention",
         "keys": [
+          "platform.legacySettings.delete.enabled",
           "retention.purge.enabled",
           "studio.eventMaps.purge.enabled"
         ]
@@ -10189,6 +10228,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.payments.methods.description",
   "setting.payments.receipts.email",
   "setting.payments.receipts.email.description",
+  "setting.platform.legacySettings.delete.enabled",
+  "setting.platform.legacySettings.delete.enabled.description",
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",

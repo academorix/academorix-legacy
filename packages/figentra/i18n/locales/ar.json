@@ -16229,6 +16229,8 @@
   "setting.option.revenueRecognition.invoice": "عند إصدار الفاتورة",
   "setting.platform.release.policy": "الحد الأدنى لإصدارات التطبيق",
   "setting.platform.status": "حالة المنصة",
+  "setting.platform.legacySettings.delete.enabled": "حذف صفوف الإعدادات السابقة بعد النقل",
+  "setting.platform.legacySettings.delete.enabled.description": "يسمح للوحدة بحذف صف الإعدادات السابق للأكاديمية بعد نسخ قيمه إلى خدمة الإعدادات. متوقف افتراضيًا: ما دام متوقفًا لا يُحذف شيء.",
   "setting.platform.status.message": "رسالة الحالة",
   "setting.privacy.analytics": "التحليلات في التطبيق",
   "setting.privacy.analytics.description": "شارك بيانات استخدام مجهولة الهوية من تطبيق Academorix لمساعدتنا على تحسينه. ينطبق اختيارك على كل جهاز تسجّل الدخول منه.",

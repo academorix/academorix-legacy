@@ -16229,6 +16229,8 @@
   "setting.option.revenueRecognition.invoice": "When the invoice is issued",
   "setting.platform.release.policy": "Minimum app versions",
   "setting.platform.status": "Platform status",
+  "setting.platform.legacySettings.delete.enabled": "Delete former settings rows after the move",
+  "setting.platform.legacySettings.delete.enabled.description": "Lets a module delete an academy's former settings row once its values are copied into the Settings Service. Off by default: while it is off nothing is deleted.",
   "setting.platform.status.message": "Status message",
   "setting.privacy.analytics": "Analytics in the app",
   "setting.privacy.analytics.description": "Share anonymous usage data from the Academorix app to help us improve it. Your choice applies on every device you sign in on.",

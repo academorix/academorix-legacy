@@ -16229,6 +16229,8 @@
   "setting.option.revenueRecognition.invoice": "Когда выставлен счёт",
   "setting.platform.release.policy": "Минимальные версии приложений",
   "setting.platform.status": "Состояние платформы",
+  "setting.platform.legacySettings.delete.enabled": "Удалять прежние строки настроек после переноса",
+  "setting.platform.legacySettings.delete.enabled.description": "Позволяет модулю удалить прежнюю строку настроек академии после копирования значений в сервис настроек. По умолчанию выключено: пока выключено, ничего не удаляется.",
   "setting.platform.status.message": "Сообщение о состоянии",
   "setting.privacy.analytics": "Аналитика в приложении",
   "setting.privacy.analytics.description": "Делитесь анонимными данными об использовании приложения Academorix, чтобы помочь нам его улучшить. Ваш выбор действует на всех устройствах, где вы входите в аккаунт.",

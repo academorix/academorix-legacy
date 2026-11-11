@@ -326,7 +326,7 @@ function ReviewBody({ review: r }: { review: TermReview }) {
   return (
     <>
       <div className="print:hidden">
-        <h2 className="text-lg font-semibold">
+        <h2 className="type-heading-sm">
           <bdi>{r.athlete.name}</bdi>
         </h2>
         <p className="type-small text-muted">

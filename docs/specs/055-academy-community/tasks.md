@@ -46,12 +46,12 @@ test runner with Postgres (Docker), which was off on the build machine.
 
 ## Slice 4 — Mobile (`apps/mobile`)
 
-- [ ] 4.1 Community tab behind the flag: feed, story tray, pull-to-refresh, empty / error states.
-- [ ] 4.2 Story viewer; composer (audience, photos, tag athletes with consent state, "no athletes
+- [x] 4.1 Community tab behind the flag: feed, story tray, pull-to-refresh, empty / error states.
+- [x] 4.2 Story viewer; composer (audience, photos, tag athletes with consent state, "no athletes
       shown"); share sheet.
-- [ ] 4.3 Post detail, comment sheet with replies, reaction bar, emoji picker.
-- [ ] 4.4 Report, block, hide; rules gate; moderation contact.
-- [ ] 4.5 Staff: moderation list (approve / remove / escalate).
+- [x] 4.3 Post detail, comment sheet with replies, reaction bar, emoji picker.
+- [x] 4.4 Report, block, hide; rules gate; moderation contact.
+- [x] 4.5 Staff: moderation list (approve / remove / escalate).
 
 ## Slice 5 — Console (`apps/console`)
 
@@ -65,7 +65,7 @@ test runner with Postgres (Docker), which was off on the build machine.
       live inputs, recording deletion), fake provider, environment guard. (Req 7.1, 7.2)
 - [x] 6.2 Live sessions: create, start (consent confirmation), end, replay window, purge.
       Live comments and reactions. (Req 7.4–7.6)
-- [ ] 6.3 Clients: live list, viewer, "Go live" for staff — shown only when a provider is set.
+- [x] 6.3 Clients: live list, viewer, "Go live" for staff — shown only when a provider is set.
 - [x] 6.4 Tests with the fake provider (`live.test.ts`, passing).
 
 ## Not in this spec's build (stated in the pull request)

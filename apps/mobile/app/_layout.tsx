@@ -351,6 +351,120 @@ function RootStack() {
               headerShown: false,
             }}
           />
+          {/* Academy community (spec 055): module flag `community`; hidden routes land on Coming soon. */}
+          <Stack.Screen
+            name="community/index"
+            options={{
+              title: t("mobile.community.title"),
+              headerLargeTitle: false,
+              headerTransparent: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/[id]"
+            options={{ title: t("mobile.community.post.title") }}
+          />
+          <Stack.Screen
+            name="community/comments"
+            options={{
+              title: t("mobile.community.comments.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.55, 0.92],
+              sheetGrabberVisible: true,
+              headerShown: false,
+              sheetLargestUndimmedDetentIndex: 0,
+            }}
+          />
+          <Stack.Screen
+            name="community/compose"
+            options={{
+              title: t("mobile.community.compose.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.92],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/share"
+            options={{
+              title: t("mobile.community.share.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.6, 0.92],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/emoji"
+            options={{
+              title: t("mobile.community.emoji.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.55, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/report"
+            options={{
+              title: t("mobile.community.report.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/rules"
+            options={{
+              title: t("mobile.community.rules.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.8, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/decide"
+            options={{
+              title: t("mobile.community.moderation.decide"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.6, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="community/story"
+            options={{ headerShown: false, presentation: "fullScreenModal", animation: "fade" }}
+          />
+          <Stack.Screen
+            name="community/blocked"
+            options={{ title: t("mobile.community.blocked.title") }}
+          />
+          <Stack.Screen
+            name="community/moderation"
+            options={{ title: t("mobile.community.moderation.title") }}
+          />
+          <Stack.Screen
+            name="community/live/index"
+            options={{ title: t("mobile.community.live.title") }}
+          />
+          <Stack.Screen
+            name="community/live/[id]"
+            options={{ title: "", headerTransparent: true }}
+          />
+          <Stack.Screen
+            name="community/live/go"
+            options={{
+              title: t("mobile.community.live.goLive"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           <Stack.Screen name="documents/index" options={{ title: t("mobile.header.documents") }} />
           <Stack.Screen
             name="documents/sign/[id]"

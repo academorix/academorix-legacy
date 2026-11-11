@@ -48,6 +48,10 @@ not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit →
 inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
 token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
 
+Emoji picker (community reactions): built from HeroUI components (search field + grid) over the domain list
+(`COMMUNITY_EMOJI_GROUPS`, `searchCommunityEmoji`); no third-party picker. Console: a popover; mobile: a bottom sheet
+(`app/community/emoji.tsx`).
+
 ## 4. Visual rules
 
 - **Tokens only.** `bg-surface`, `text-muted`, `bg-accent`, `border-default` … No hex, rgb or arbitrary

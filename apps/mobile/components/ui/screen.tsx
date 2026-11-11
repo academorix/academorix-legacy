@@ -77,6 +77,7 @@ export function ListScreen<T>({
   grouped = false,
   wideGap = false,
   onRefresh,
+  onEndReached,
   testID,
   contentClassName = "",
 }: {
@@ -91,6 +92,8 @@ export function ListScreen<T>({
   /** Section-sized spacing between rows (24 px instead of 12). */
   wideGap?: boolean;
   onRefresh?: () => Promise<unknown>;
+  /** Infinite lists: called when the end is near (the screen fetches its next page). */
+  onEndReached?: () => void;
   testID?: string;
   contentClassName?: string;
 }) {
@@ -108,6 +111,8 @@ export function ListScreen<T>({
           renderItem(item, index)
         )
       }
+      onEndReached={onEndReached}
+      onEndReachedThreshold={0.6}
       ItemSeparatorComponent={grouped ? undefined : wideGap ? ListGapWide : ListGap}
       ListHeaderComponent={header ? <View className="gap-6 pb-3">{header}</View> : null}
       ListFooterComponent={footer ? <View className="gap-6 pt-6">{footer}</View> : null}

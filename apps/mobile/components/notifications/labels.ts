@@ -14,6 +14,7 @@ import {
   Sparkles,
   TrendingUp,
   UserCheck,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react-native";
 
@@ -26,6 +27,7 @@ export const CATEGORY_ICON: Record<NotificationCategory, LucideIcon> = {
   announcements: Megaphone,
   documents: FileText,
   messages: MessageCircle,
+  community: UsersRound,
   staff: ClipboardList,
   safeguarding: ShieldCheck,
   account: ClipboardCheck,
@@ -42,6 +44,7 @@ export const CATEGORY_SHORT: Record<NotificationCategory, AcademorixMessageKey> 
   announcements: "mobile.notifications.categoryShort.announcements",
   documents: "mobile.notifications.categoryShort.documents",
   messages: "mobile.notifications.categoryShort.messages",
+  community: "mobile.notifications.categoryShort.community",
   staff: "mobile.notifications.categoryShort.staff",
   safeguarding: "mobile.notifications.categoryShort.safeguarding",
   account: "mobile.notifications.categoryShort.account",

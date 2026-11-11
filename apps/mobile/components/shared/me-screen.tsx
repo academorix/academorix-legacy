@@ -10,6 +10,7 @@ import {
   LogOut,
   Megaphone,
   Settings,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react-native";
 import type { ReactNode } from "react";
@@ -28,6 +29,7 @@ import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { useT } from "@/lib/i18n";
 import { useLeaveGuard } from "@/lib/leave-guard";
+import { useModuleOn } from "@/lib/modules";
 import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
 
@@ -42,6 +44,8 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
   const t = useT();
   const pathname = usePathname();
   const leaveGuard = useLeaveGuard();
+  // Community is off in production until the module is switched on: with the flag off, no entry.
+  const communityOn = useModuleOn("community");
   const membership = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
   const academy = tenant.data?.tenant ?? membership?.tenant ?? null;
 
@@ -160,6 +164,14 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           href="/settings"
         />
         <Row icon={Megaphone} title={t("mobile.header.announcements")} href="/announcements" />
+        {communityOn ? (
+          <Row
+            testID="me.community"
+            icon={UsersRound}
+            title={t("mobile.community.title")}
+            href="/community"
+          />
+        ) : null}
         {/* Help & support (spec 046, 6.1): help for this profile screen. */}
         <Row
           icon={LifeBuoy}

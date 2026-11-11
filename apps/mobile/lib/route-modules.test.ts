@@ -42,6 +42,7 @@ describe("ROUTE_MODULES", () => {
       "globalIds",
       "wearables",
       "medicalRecords",
+      "community",
       "raiseConcern",
     ]);
   });

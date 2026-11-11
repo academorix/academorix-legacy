@@ -1,0 +1,114 @@
+import { COMMUNITY_EMOJI_GROUPS, searchCommunityEmoji } from "@academorix/domain";
+import { useSetReaction } from "@academorix/api/react";
+import { router, useLocalSearchParams } from "expo-router";
+import { Input, TextField } from "heroui-native";
+import { useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+
+import { errorText } from "@/components/safety/labels";
+import { Eyebrow, Title } from "@/components/ui/typography";
+import { playCommunitySound } from "@/lib/community-sound";
+import * as Haptics from "@/lib/haptics";
+import { useI18n } from "@/lib/i18n";
+import { verticalScrollProps } from "@/lib/scroll";
+import { useToast } from "@/lib/toast";
+
+import type { AcademorixMessageKey } from "@/lib/message";
+
+const GROUP_LABEL: Record<(typeof COMMUNITY_EMOJI_GROUPS)[number]["key"], AcademorixMessageKey> = {
+  cheer: "mobile.community.emoji.group.cheer",
+  faces: "mobile.community.emoji.group.faces",
+  sport: "mobile.community.emoji.group.sport",
+  awards: "mobile.community.emoji.group.awards",
+  hands: "mobile.community.emoji.group.hands",
+  hearts: "mobile.community.emoji.group.hearts",
+};
+
+/*
+ * Emoji picker (a bottom sheet): a search field and the domain's emoji groups in a grid. Tapping
+ * sets my reaction; tapping my current one removes it. Built from HeroUI parts, no third-party
+ * picker (docs/standards/ui.md).
+ */
+export default function EmojiPicker() {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const { targetType, targetId, current } = useLocalSearchParams<{
+    targetType: "post" | "comment" | "live";
+    targetId: string;
+    current?: string;
+  }>();
+  const set = useSetReaction();
+  const [q, setQ] = useState("");
+  const searching = q.trim().length > 0;
+  const results = searching ? searchCommunityEmoji(q) : [];
+
+  const pick = (emoji: string) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (current !== emoji) playCommunitySound("react");
+    set
+      .mutateAsync({ targetType, targetId, emoji: current === emoji ? null : emoji })
+      .then(() => router.back())
+      .catch((e: unknown) => {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        toast.show({ variant: "danger", label: errorText(t, e) });
+      });
+  };
+
+  const grid = (list: readonly { emoji: string }[]) => (
+    <View className="flex-row flex-wrap gap-1">
+      {list.map((x) => (
+        <Pressable
+          key={x.emoji}
+          testID={`community.emoji.${x.emoji}`}
+          accessibilityRole="button"
+          accessibilityState={{ selected: current === x.emoji }}
+          accessibilityLabel={
+            current === x.emoji
+              ? t("mobile.community.emoji.remove", { emoji: x.emoji })
+              : t("mobile.community.emoji.set", { emoji: x.emoji })
+          }
+          onPress={() => pick(x.emoji)}
+          className={`size-12 items-center justify-center rounded-md ${
+            current === x.emoji ? "border-2 border-foreground bg-surface-secondary" : ""
+          }`}
+        >
+          <Text className="text-3xl">{x.emoji}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
+  return (
+    <ScrollView
+      {...verticalScrollProps()}
+      keyboardShouldPersistTaps="handled"
+      contentContainerClassName="gap-4 px-5 pb-10 pt-6"
+    >
+      <Title>{t("mobile.community.emoji.title")}</Title>
+      <TextField>
+        <Input
+          value={q}
+          onChangeText={setQ}
+          testID="community.emoji.search"
+          placeholder={t("mobile.community.emoji.search")}
+          accessibilityLabel={t("mobile.community.emoji.search")}
+          className="font-body"
+        />
+      </TextField>
+      {searching ? (
+        results.length ? (
+          grid(results)
+        ) : (
+          <Text className="font-body text-sm text-muted">{t("mobile.community.emoji.none")}</Text>
+        )
+      ) : (
+        COMMUNITY_EMOJI_GROUPS.map((g) => (
+          <View key={g.key} className="gap-2">
+            <Eyebrow>{t(GROUP_LABEL[g.key])}</Eyebrow>
+            {grid(g.emoji)}
+          </View>
+        ))
+      )}
+    </ScrollView>
+  );
+}

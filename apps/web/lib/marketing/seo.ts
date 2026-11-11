@@ -1,3 +1,4 @@
+import { PRICE_BOOK_MARKETS } from "@academorix/domain";
 import type { Metadata, Viewport } from "next";
 import { stegaClean } from "next-sanity";
 
@@ -14,9 +15,16 @@ import type {
 } from "./content";
 import { getLibraryEntry, getPage, getSiteSettings, pathOf } from "./content";
 import { docIndexing, indexableLocales, type IndexDoc } from "./indexing";
-import { mobileAppLd, offersLd, organizationLd as orgLd, softwareAppLd } from "./ld";
+import {
+  mobileAppLd,
+  offersLd,
+  organizationId,
+  organizationLd as orgLd,
+  softwareAppLd,
+} from "./ld";
 import { defineShareMeta } from "./share-meta";
-import { INDEXABLE, SITE_NAME, SITE_URL, STORE_URLS, absoluteUrl } from "./site";
+import { INDEXABLE, LEGAL_ENTITY, SITE_NAME, SITE_URL, STORE_URLS, absoluteUrl } from "./site";
+import { verificationMeta } from "./verification";
 import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
 
 /** A Sanity share image as Open Graph image metadata (1200×630, hotspot-aware). */
@@ -62,6 +70,11 @@ const APP_STORE_ID = "6818081943";
 export async function siteMetadata(locale: Locale): Promise<Metadata> {
   const settings = await getSiteSettings(locale);
   const image = shareImage(settings.ogImage);
+  // Literal `process.env.NEXT_PUBLIC_*` reads: Next inlines them at build time.
+  const verification = verificationMeta({
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+    bing: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION,
+  });
   return {
     metadataBase: new URL(SITE_URL),
     title: { default: stegaClean(settings.seoDefaults.title), template: `%s | ${SITE_NAME}` },
@@ -73,6 +86,8 @@ export async function siteMetadata(locale: Locale): Promise<Metadata> {
     // Smart App Banner (backlog 11.6): iOS Safari offers to open/install the app; the numeric
     // App Store Connect Apple ID is public (apps/mobile/eas.json submit.production.ios.ascAppId).
     itunes: { appId: APP_STORE_ID },
+    // Search Console / Bing Webmaster ownership tags (audit L10); nothing when unset.
+    ...(verification ? { verification } : {}),
     ...(INDEXABLE ? {} : { robots: { index: false, follow: false } }),
   };
 }
@@ -143,15 +158,27 @@ export function pathMetadata(
   };
 }
 
-/** Organization JSON-LD; the description is `siteSettings.seoDefaults`. */
+/**
+ * Organization JSON-LD (audit L13): one node with a stable `@id`, the registered company and its
+ * seat, the countries the price books cover as `areaServed`, and `sameAs` only from the social
+ * profiles configured in `siteSettings` (none configured: no `sameAs`). The description is
+ * `siteSettings.seoDefaults`.
+ */
 export function organizationLd(settings: SiteSettingsDoc) {
   return orgLd({
+    id: organizationId(SITE_URL),
     name: SITE_NAME,
+    legalName: LEGAL_ENTITY.legalName,
     url: SITE_URL,
     logo: absoluteUrl("/brand/wordmark.light.svg"),
     description: stegaClean(settings.seoDefaults.organizationDescription),
     email: settings.contact.email,
-    sameAs: (settings.social ?? []).map((s) => s.url),
+    address: {
+      addressLocality: LEGAL_ENTITY.addressLocality,
+      addressCountry: LEGAL_ENTITY.addressCountry,
+    },
+    areaServed: Object.keys(PRICE_BOOK_MARKETS),
+    sameAs: (settings.social ?? []).map((s) => stegaClean(s.url)),
   });
 }
 
@@ -181,6 +208,7 @@ export async function softwareLd(settings: SiteSettingsDoc, locale: Locale) {
     url: SITE_URL,
     description: stegaClean(settings.seoDefaults.softwareDescription),
     offers: await pricingOffers(locale),
+    publisherId: organizationId(SITE_URL),
   });
 }
 

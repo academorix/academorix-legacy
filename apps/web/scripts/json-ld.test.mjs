@@ -1,5 +1,6 @@
 /** JSON-LD builders emit well-formed schema.org nodes. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -8,6 +9,7 @@ import {
   ldPrice,
   mobileAppLd,
   offersLd,
+  organizationId,
   organizationLd,
   softwareAppLd,
   websiteLd,
@@ -58,6 +60,53 @@ test("organization drops an empty sameAs", () => {
   assert.deepEqual(organizationLd({ ...ORG, sameAs: ["https://x.test/a"] }).sameAs, [
     "https://x.test/a",
   ]);
+});
+
+test("organization: stable @id, company, seat and area served; nothing invented (L13)", () => {
+  const bare = organizationLd({ ...ORG, sameAs: [] });
+  for (const key of ["@id", "legalName", "address", "areaServed", "sameAs"])
+    assert.equal(key in bare, false, key);
+  const full = organizationLd({
+    ...ORG,
+    id: organizationId("https://a.test"),
+    legalName: "Figentra Technologies FZ-LLC",
+    address: { addressLocality: "Ras Al Khaimah", addressCountry: "AE" },
+    areaServed: ["AE", "SA", "not-a-country"],
+    sameAs: ["https://x.test/a", "http://insecure.test", "javascript:alert(1)"],
+  });
+  assert.equal(full["@id"], "https://a.test/#organization");
+  assert.equal(full.legalName, "Figentra Technologies FZ-LLC");
+  assert.deepEqual(full.address, {
+    "@type": "PostalAddress",
+    addressLocality: "Ras Al Khaimah",
+    addressCountry: "AE",
+  });
+  assert.deepEqual(full.areaServed, ["AE", "SA"]);
+  assert.deepEqual(full.sameAs, ["https://x.test/a"]);
+  // No ratings or reviews, ever.
+  assert.equal(/aggregateRating|review/i.test(JSON.stringify(full)), false);
+});
+
+test("website and software application point at the organization by @id", () => {
+  const id = organizationId("https://a.test");
+  const site = websiteLd({ name: "A", url: "https://a.test", inLanguage: "en", publisherId: id });
+  assert.deepEqual(site.publisher, { "@id": id });
+  assert.equal("publisherId" in site, false);
+  assert.equal(
+    "publisher" in websiteLd({ name: "A", url: "https://a.test", inLanguage: "en" }),
+    false,
+  );
+});
+
+test("the site's organization node uses the price-book countries and configured profiles only", () => {
+  const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");
+  assert.match(seo, /areaServed: Object\.keys\(PRICE_BOOK_MARKETS\)/);
+  assert.match(seo, /sameAs: \(settings\.social \?\? \[\]\)\.map/);
+  assert.match(seo, /legalName: LEGAL_ENTITY\.legalName/);
+  const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
+  assert.match(site, /legalName: "Figentra Technologies FZ-LLC"/);
+  assert.match(site, /addressLocality: "Ras Al Khaimah"/);
+  assert.match(site, /addressCountry: "AE"/);
 });
 
 test("prices are decimal strings from minor units", () => {

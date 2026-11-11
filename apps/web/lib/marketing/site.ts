@@ -33,6 +33,16 @@ export const INDEXABLE = /^https:\/\/(www\.)?academorix\.com$/.test(SITE_URL);
 
 export const SITE_NAME = "Academorix";
 
+/**
+ * The registered company behind the brand, as the footer's legal notice and the legal pages
+ * state it. Used for the Organization JSON-LD (SEO audit L13); change it only with those.
+ */
+export const LEGAL_ENTITY = {
+  legalName: "Figentra Technologies FZ-LLC",
+  addressLocality: "Ras Al Khaimah",
+  addressCountry: "AE",
+} as const;
+
 /** An https store listing URL from the build environment, else `undefined`. */
 function storeUrl(value: string | undefined): string | undefined {
   return value && /^https:\/\/\S+$/.test(value) ? value : undefined;

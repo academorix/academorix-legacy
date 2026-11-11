@@ -2,9 +2,26 @@
 
 const CONTEXT = "https://schema.org";
 
-/** WebSite node. No `SearchAction`: the site has no search endpoint yet (add it with one). */
-export function websiteLd(o: { name: string; url: string; inLanguage: string }) {
-  return { "@context": CONTEXT, "@type": "WebSite", ...o };
+/** The one Organization node's id: stable, the same on every page and in every locale. */
+export const organizationId = (siteUrl: string): string => `${siteUrl}/#organization`;
+
+/**
+ * WebSite node. No `SearchAction`: the site has no search endpoint yet (add it with one).
+ * `publisherId` links it to the Organization node by `@id`.
+ */
+export function websiteLd(o: {
+  name: string;
+  url: string;
+  inLanguage: string;
+  publisherId?: string;
+}) {
+  const { publisherId, ...rest } = o;
+  return {
+    "@context": CONTEXT,
+    "@type": "WebSite",
+    ...rest,
+    ...(publisherId ? { publisher: { "@id": publisherId } } : {}),
+  };
 }
 
 /** BreadcrumbList; `items` run from the home page to the current page, positions are 1-based. */
@@ -52,7 +69,11 @@ export function faqLd(items: { q: string; a: string }[]) {
   };
 }
 
-/** Organization node; `sameAs` is left out when there are no social profiles. */
+/**
+ * Organization node. Optional facts are left out when unknown, never guessed: `sameAs` without
+ * a configured social profile, `areaServed` without a country, the address without a locality.
+ * Only https profile URLs are kept.
+ */
 export function organizationLd(o: {
   name: string;
   url: string;
@@ -60,13 +81,26 @@ export function organizationLd(o: {
   description: string;
   email: string;
   sameAs: string[];
+  /** Stable node id (`organizationId`). */
+  id?: string;
+  /** The registered company behind the brand. */
+  legalName?: string;
+  address?: { addressLocality: string; addressCountry: string };
+  /** ISO 3166-1 alpha-2 countries the product is sold in. */
+  areaServed?: readonly string[];
 }) {
-  const { sameAs, ...rest } = o;
+  const { sameAs, id, legalName, address, areaServed, ...rest } = o;
+  const profiles = sameAs.filter((u) => /^https:\/\/[^\s<>"']+$/.test(u));
+  const countries = (areaServed ?? []).filter((c) => /^[A-Z]{2}$/.test(c));
   return {
     "@context": CONTEXT,
     "@type": "Organization",
+    ...(id ? { "@id": id } : {}),
     ...rest,
-    ...(sameAs.length ? { sameAs } : {}),
+    ...(legalName ? { legalName } : {}),
+    ...(address ? { address: { "@type": "PostalAddress", ...address } } : {}),
+    ...(countries.length ? { areaServed: countries } : {}),
+    ...(profiles.length ? { sameAs: profiles } : {}),
   };
 }
 
@@ -130,6 +164,8 @@ export function softwareAppLd(o: {
   url: string;
   description: string;
   offers: ReturnType<typeof offersLd>;
+  /** The Organization node's `@id` (`organizationId`). */
+  publisherId?: string;
 }) {
   return {
     "@context": CONTEXT,
@@ -140,5 +176,6 @@ export function softwareAppLd(o: {
     url: o.url,
     description: o.description,
     offers: o.offers,
+    ...(o.publisherId ? { publisher: { "@id": o.publisherId } } : {}),
   };
 }

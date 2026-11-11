@@ -15278,6 +15278,11 @@ export namespace marketing {
             logoUrl: string | null
             brandColor: string
             defaultLocale: src.SiteLocale
+            /**
+             * ISO country of the academy (public: it picks `og:locale`, e.g. `en_AE`), or null.
+             */
+            country: string | null
+
             theme: contracts.TenantThemeInputWire | null
         }
         site: src.SiteDocument

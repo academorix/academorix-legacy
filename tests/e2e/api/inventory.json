@@ -121406,6 +121406,10 @@
          "ru"
         ]
        },
+       "country": {
+        "type": "string",
+        "nullable": true
+       },
        "theme": {
         "type": "object",
         "properties": {
@@ -121471,6 +121475,7 @@
        "logoUrl",
        "brandColor",
        "defaultLocale",
+       "country",
        "theme"
       ]
      },
@@ -121729,7 +121734,7 @@
     ],
     "name": "PublicSiteWire"
    },
-   "source": "services/comms/marketing/site.ts:273"
+   "source": "services/comms/marketing/site.ts:276"
   },
   {
    "service": "medical",
@@ -211533,6 +211538,10 @@
         "type": "string",
         "nullable": true
        },
+       "country": {
+        "type": "string",
+        "nullable": true
+       },
        "reportingCurrency": {
         "type": "string"
        },
@@ -211609,6 +211618,7 @@
        "logoUrl",
        "brandColor",
        "defaultLocale",
+       "country",
        "reportingCurrency",
        "businessType",
        "theme",
@@ -211622,7 +211632,7 @@
      "academy"
     ]
    },
-   "source": "services/platform/tenancy/internal.ts:162"
+   "source": "services/platform/tenancy/internal.ts:164"
   },
   {
    "service": "tenancy",
@@ -213579,7 +213589,7 @@
     ],
     "name": "ProvisionedTenant"
    },
-   "source": "services/platform/tenancy/internal.ts:275"
+   "source": "services/platform/tenancy/internal.ts:278"
   },
   {
    "service": "tenancy",
@@ -213607,7 +213617,7 @@
      "activated"
     ]
    },
-   "source": "services/platform/tenancy/internal.ts:353"
+   "source": "services/platform/tenancy/internal.ts:356"
   },
   {
    "service": "tenancy",
@@ -214294,7 +214304,7 @@
      "primary"
     ]
    },
-   "source": "services/platform/tenancy/internal.ts:394"
+   "source": "services/platform/tenancy/internal.ts:397"
   },
   {
    "service": "tenancy",

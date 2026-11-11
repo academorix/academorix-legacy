@@ -215,6 +215,8 @@ export interface PublicSiteWire {
     logoUrl: string | null;
     brandColor: string;
     defaultLocale: SiteLocale;
+    /** ISO country of the academy (public: it picks `og:locale`, e.g. `en_AE`), or null. */
+    country: string | null;
     theme: TenantThemeInputWire | null;
   };
   site: SiteDocument;
@@ -256,6 +258,7 @@ export async function publicSite(host: string): Promise<PublicSiteWire | null> {
       logoUrl: academy.logoUrl,
       brandColor: academy.brandColor,
       defaultLocale: published.defaultLocale,
+      country: academy.country,
       theme: academy.theme,
     },
     site: published,

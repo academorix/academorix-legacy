@@ -141,6 +141,8 @@ export interface AcademyProfile {
   logoUrl: string | null;
   brandColor: string;
   defaultLocale: string | null;
+  /** ISO 3166-1 alpha-2 country the academy registered in, or null. */
+  country: string | null;
   reportingCurrency: string;
   /** `BusinessType` key; drives the member payload's default modules (row 2.49). */
   businessType: string;
@@ -197,6 +199,7 @@ export const academyProfile = api(
           logoUrl: t.logoUrl ?? null,
           brandColor: brandColorOf(t),
           defaultLocale: t.defaultLocale ?? null,
+          country: t.country ?? null,
           reportingCurrency: t.reportingCurrency,
           businessType: t.businessType,
           theme: themeWire(t.theme),

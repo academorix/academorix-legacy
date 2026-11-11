@@ -124,6 +124,9 @@ describe("academy website", () => {
     // The answer still carries no tenant id and nothing about a person.
     const wire = await marketing.resolveSite({ host: hostA });
     expect(Object.keys(wire).sort()).toEqual(["academy", "primaryHost", "publishedAt", "site"]);
+    expect(Object.keys(wire.academy).sort()).toEqual(
+      ["brandColor", "country", "defaultLocale", "logoUrl", "name", "slug", "theme"].sort(),
+    );
     expect(wire.academy).not.toHaveProperty("id");
   });
 

@@ -250,6 +250,35 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
    A JS-only production fix: `eas update --channel production --environment production --message "..."`
    (add `--rollout-percentage 10`; roll back with `eas update:republish`). Testers see it after up to two cold launches.
 
+### 4a. Version 1.1.0: the first build with the community's native modules (2026-11-11)
+
+The academy community (spec 055, PR 874) added two native modules, `expo-video` and `expo-audio`.
+A binary built without them crashes if it loads the community's video code. Two guards keep that
+from happening:
+
+1. **Runtime version.** `app.json` `version` and `store.config.json` `apple.version` are **1.1.0**.
+   Under the `appVersion` policy every update published from this code carries runtime `1.1.0`, so
+   no 1.0.0 binary (TestFlight, internal testing or store) ever receives it.
+2. **Native check.** `apps/mobile/lib/community-native.ts` checks for the `ExpoVideo` native
+   module before `expo-video` is loaded. Without it the Home community strip is hidden and any
+   community video screen shows "Update the app to watch video" instead of loading.
+
+What the QA / release session does for the next store build:
+
+1. Build from the launch branch after `feat/community` is merged into it: version **1.1.0**, on the
+   usual production profile. The build picks up `expo-video` and `expo-audio` from
+   `apps/mobile/package.json` automatically; `app.json` adds no config plugin for them (playback
+   only, so no camera or microphone prompt).
+2. Before it ships, check on the TestFlight / internal build that a community clip plays and a
+   community sound plays with the ringer on (the community module must be switched on for the test
+   academy).
+3. **Never publish an over-the-air update to runtime `1.0.0`** from code that contains the
+   community. If a 1.0.0 fix is needed, publish it from a branch without the community (the
+   commit before the merge), or ship it in 1.1.0.
+4. After 1.1.0 is live in both stores, publish updates to runtime `1.1.0` as usual.
+5. `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails if `app.json` and
+   `store.config.json` disagree, so bump both together for any later native change.
+
 ## 5. Problems we hit and fixes
 
 | Problem | Cause | Fix |

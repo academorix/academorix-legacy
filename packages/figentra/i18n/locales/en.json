@@ -17460,6 +17460,7 @@
   "mobile.community.live.noIngest": "No stream details were returned.",
   "mobile.community.live.noPlayer": "The video isn't ready yet",
   "mobile.community.live.noPlayerBody": "There is no video to show right now. You can still follow the comments and react.",
+  "mobile.community.video.updateApp": "Update the app to watch video in the community.",
   "mobile.community.live.paused": "Paused for review",
   "mobile.community.live.pausedBody": "The academy's safeguarding lead is looking at this stream. It will resume or end once they have decided.",
   "mobile.community.live.open": "Open the live session",

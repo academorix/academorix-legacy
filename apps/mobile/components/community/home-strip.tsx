@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
 
 import { StoryTray } from "./story-tray";
+import { communityNativeReady } from "@/lib/community-native";
 
 /**
  * A compact Community strip for each Home: the title with "See all", the stories rail and a
@@ -20,7 +21,8 @@ export function CommunityStrip() {
   const home = useCommunityHome(on);
   const stories = useCommunityStories(on);
   const sessions = useLiveSessions(on);
-  if (!on || !home.data) return null;
+  // A binary without the community's native video module shows no entry (see lib/community-native).
+  if (!on || !communityNativeReady() || !home.data) return null;
   const canPost = home.data.postPaths.length > 0;
   const live = sessions.data?.sessions.find((s) => s.state === "live");
   return (

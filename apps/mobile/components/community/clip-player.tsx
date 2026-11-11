@@ -2,7 +2,7 @@ import { communityKeys } from "@academorix/api/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEvent } from "expo";
 import { router, useIsFocused } from "expo-router";
-import { VideoView, useVideoPlayer } from "expo-video";
+import { expoVideo } from "@/lib/community-native";
 import { Maximize2, Pause, Play, Volume2, VolumeX } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -12,6 +12,10 @@ import { setClipHandoff } from "@/lib/clip-handoff";
 import { pickPlaybackUrl, EXPIRY_MARGIN_MS, type SignedUrl } from "@/lib/clip-url";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
+
+// Read only on a binary that has the native module (callers check `expoVideo` first).
+const VideoView = expoVideo?.VideoView as typeof import("expo-video").VideoView;
+const useVideoPlayer = expoVideo?.useVideoPlayer as typeof import("expo-video").useVideoPlayer;
 
 /**
  * Plays a signed HLS URL (Cloudflare Stream, ADR 0035) with `expo-video`. Autoplays muted while
@@ -25,7 +29,7 @@ import { useReducedMotion } from "@/lib/motion";
  * clip keeps its position across the switch, a live stream just reloads. When playback fails (or
  * expiry is near) the owner of the URL is asked to refetch once.
  */
-export function ClipPlayer({
+function NativeClipPlayer({
   url,
   active,
   loop = true,
@@ -254,6 +258,31 @@ export function ClipPlayer({
           <Icon as={playing ? Pause : Play} size={20} rawColor="white" />
         </Pressable>
       </View>
+    </View>
+  );
+}
+
+/**
+ * The clip, or — on a binary built before `expo-video` — a card asking to update the app (never a
+ * crash: the native module is checked before `expo-video` is loaded).
+ */
+export function ClipPlayer(props: Parameters<typeof NativeClipPlayer>[0]) {
+  if (!expoVideo) return <UpdateForVideo testID={props.testID} />;
+  return <NativeClipPlayer {...props} />;
+}
+
+export function UpdateForVideo({ testID }: { testID?: string }) {
+  const { t } = useI18n();
+  return (
+    <View
+      className="flex-1 items-center justify-center gap-2 bg-surface-secondary p-6"
+      testID={testID ? `${testID}.update` : "community.video.update"}
+      accessible
+      accessibilityLabel={t("mobile.community.video.updateApp")}
+    >
+      <Text className="text-center font-body text-sm text-muted">
+        {t("mobile.community.video.updateApp")}
+      </Text>
     </View>
   );
 }

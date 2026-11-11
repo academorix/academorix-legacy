@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { VideoView, useVideoPlayer } from "expo-video";
+import { expoVideo } from "@/lib/community-native";
 import { Pause, Play, Volume2, VolumeX, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { BackHandler, Pressable, View, useWindowDimensions } from "react-native";
@@ -9,6 +9,11 @@ import { clearClipHandoff, peekClipHandoff } from "@/lib/clip-handoff";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
+import { UpdateForVideo } from "@/components/community/clip-player";
+
+// Read only on a binary that has the native module (callers check `expoVideo` first).
+const VideoView = expoVideo?.VideoView as typeof import("expo-video").VideoView;
+const useVideoPlayer = expoVideo?.useVideoPlayer as typeof import("expo-video").useVideoPlayer;
 
 /*
  * Full-screen player for a landscape clip (spec 055). `expo-screen-orientation` is not a
@@ -20,7 +25,7 @@ import { useReducedMotion } from "@/lib/motion";
  */
 const SKIP_SECONDS = 10;
 
-export default function ClipFullScreen() {
+function NativeClipFullScreen() {
   const { t } = useI18n();
   const reduce = useReducedMotion();
   const { width: W, height: H } = useWindowDimensions();
@@ -155,4 +160,9 @@ export default function ClipFullScreen() {
       </View>
     </View>
   );
+}
+
+export default function ClipFullScreen() {
+  if (!expoVideo) return <UpdateForVideo />;
+  return <NativeClipFullScreen />;
 }

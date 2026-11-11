@@ -17460,6 +17460,7 @@
   "mobile.community.live.noIngest": "Данные для трансляции не получены.",
   "mobile.community.live.noPlayer": "Видео ещё не готово",
   "mobile.community.live.noPlayerBody": "Сейчас показывать нечего. Вы по-прежнему можете читать комментарии и ставить реакции.",
+  "mobile.community.video.updateApp": "Обновите приложение, чтобы смотреть видео в сообществе.",
   "mobile.community.live.paused": "Приостановлено на проверку",
   "mobile.community.live.pausedBody": "Ответственный за защиту детей в академии проверяет эту трансляцию. Она продолжится или завершится после его решения.",
   "mobile.community.live.open": "Открыть эфир",

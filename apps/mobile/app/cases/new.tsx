@@ -121,21 +121,20 @@ export default function NewCase() {
         ) : null}
 
         {orderChoices.length > 0 ? (
-          <ChoiceGroup label={t("mobile.cases.new.whichOrder")}>
-            <ChoiceChip
-              label={t("mobile.cases.new.none")}
-              selected={orderId === null}
-              onPress={() => setOrderId(null)}
-            />
-            {orderChoices.map((o) => (
-              <ChoiceChip
-                key={o.id}
-                label={`${o.number} · ${o.summary}`}
-                selected={orderId === o.id}
-                onPress={() => setOrderId(o.id)}
-              />
-            ))}
-          </ChoiceGroup>
+          // Recent orders (and the one the sheet was opened from) in a searchable picker; "None"
+          // stays an explicit first choice, as the chip was. It sits low on the sheet, so the list
+          // opens upwards, clear of the keyboard.
+          <SearchableSelect
+            clearable={false}
+            placement="top"
+            label={t("mobile.cases.new.whichOrder")}
+            options={[
+              { value: NONE, label: t("mobile.cases.new.none") },
+              ...orderChoices.map((o) => ({ value: o.id, label: `${o.number} · ${o.summary}` })),
+            ]}
+            value={orderId ?? NONE}
+            onChange={(id) => setOrderId(id && id !== NONE ? (id as OrderId) : null)}
+          />
         ) : null}
 
         <TextField isRequired isInvalid={submitted && subject.trim().length < 4}>

@@ -85,4 +85,4 @@ with Playwright) are row 14.25 in `REMAINING-TASKS.md`.
 ## Open questions
 
 - Do Encore preview environments per PR fit the plan and its cost? (Encore partnership 14.9.)
-- Preview environments need GitHub Actions working (13.14) or the self-hosted runner (13.13).
+- Preview environments need GitHub Actions working (13.14).

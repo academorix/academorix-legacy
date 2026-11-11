@@ -1,6 +1,7 @@
 # Academorix: handover for the next agent
 
-Written 2026-10-18 by the coordinator session; §1 refreshed 2026-10-18 (evening, wave-0 prep). **Read it first, then
+Written 2026-10-18 by the coordinator session; §1 refreshed 2026-10-18 (evening, wave-0 prep); §5.1 rewritten
+2026-11-10 (CI on GitHub-hosted runners only, the EC2 test boxes are retired). **Read it first, then
 REMAINING-TASKS.md and the Linear projects.**
 
 This file holds **no secret values**, only names and where each one lives.
@@ -16,7 +17,7 @@ Claude stopped all its background work so OpenCode can take over, to save credit
 
 **Always delegate:** the main OpenCode session never does the work itself. Every task goes to a subagent with a self-contained brief, and the main session only plans, reviews and reports. See `.opencode/rules/coordination.md`.
 
-**Work this queue in order, one item at a time.** Use `/state` first, then `/implement-row` or a plain task. Tests go through `/ci-test`, which runs on ci-box.
+**Work this queue in order, one item at a time.** Use `/state` first, then `/implement-row` or a plain task. Tests run in CI on the pull request (GitHub-hosted runners).
 
 1. **Staging seed crash.** Branch `fix/seed-staging-oom` (WIP commit `4220179f`, unreviewed).
    - **Symptom:** `seed-env.sh staging --reset` failed twice. About 70–126 s in, every internal RPC from the tenancy `demo-seed-worker` got `tcp connect error 127.0.0.1:<port>`, meaning the staging App Run instance restarted mid-seed (likely memory or CPU under the parallel RPC burst). The run status lived in the cache and was lost, hence the CLI's 404s.
@@ -26,13 +27,13 @@ Claude stopped all its background work so OpenCode can take over, to save credit
      - the run status read from the DB;
      - renumber the migration if 23 is taken;
      - typecheck;
-     - `encore test` for tenancy and seed on ci-box;
+     - `encore test` for tenancy and seed in CI (`backend.yml`);
      - open a PR and merge it.
    - **Then the owner** redeploys staging and runs `bash tools/scripts/seed-env.sh staging --reset` once more, which must end `coverage: N/N`. Check Encore metrics for memory: if the instance is the cause, recommend a bigger staging instance to the owner.
 2. **API e2e fixes: PR #627** (`fix/phase2-api-e2e-2`, ready, not merged).
    - **The fixes:** coach enrolments are stored under the coach's team; dev-seed coaches get credentials; the series test moves to 05:30.
-   - **To finish:** run the API e2e on ci-box. If green, merge with `--admin`. Then fix the remaining scenario drift among the 21 failures.
-3. **Console e2e:** re-run with the tours-off fix (#617) on ci-box (the HeroUI token is on the boxes). Fix the failures.
+   - **To finish:** run the API e2e in CI (`api-e2e.yml`). If green, merge with `--admin`. Then fix the remaining scenario drift among the 21 failures.
+3. **Console e2e:** re-run with the tours-off fix (#617) in CI (`ci.yml`; the HeroUI token is a GitHub Actions secret). Fix the failures.
 4. **`act`:** re-run the API e2e job. The backend-tests job can't run Encore inside act; it's documented as covered by the direct `encore test`. Once at least 95% is green, re-enable the GitHub workflows (§5.3).
 5. **Store screenshots.** These need the staging seed (item 1).
    - **The command** (owner-run; the demo passwords stay in their shell): `export EMAIL_SARA=… EMAIL_LINA=… DEMO_PASSWORD=…` then `~/.local/bin/exclusive.sh "academorix screenshots" bash apps/mobile/scripts/store-screenshots-all.sh`, from `~/Projects/academorix/.claude/worktrees/mobile-release`.
@@ -149,23 +150,14 @@ Agent budget: up to 5 builder agents per session (owner, 2026-10-18; 10 later), 
 
 ## 5. How CI/CD and testing work now
 
-### 5.1 Heavy tests run on EC2 (`ci-box`), never on the Mac
-- `~/.local/bin/ci-box` drives **4 boxes**, all c7i.2xlarge (8 vCPU, 16 GB, 150 GB, Ubuntu 24.04). AWS profile `academorix`, SSH key `~/.ssh/academorix-ci.pem`, security group `academorix-ci` (SSH from the owner's IP only):
-
-  | Box | Instance | Region | Type |
-  | --- | --- | --- | --- |
-  | 1 | i-0e232f3031626f61d | eu-west-1 | on-demand |
-  | 2 | i-0a566169224b42f29 | eu-west-1 | Spot |
-  | 3 | i-00c057396032e0899 | eu-central-1 | on-demand |
-  | 4 | i-040200554fcf1ba73 | eu-central-1 | Spot |
-- Commands:
-  - `ci-box run "<session> <what>" <project-dir> "<command>"` picks a free box, rsyncs the dir (never node_modules, worktrees, `.agents`, `.env*`, `*.secrets.local.cue` or `.mcp.json`), runs `pnpm install` if needed, loads `~/.ci-env`, and runs the command under the box's lock;
-  - `ci-box status` shows each box's state, lock holder and load;
-  - `ci-box -b N ssh|ip|sync <dir>` works on one box;
-  - `ci-box put-env <NAME> <infisical-path> [infisical-env] [box-NAME]` is **owner-run only**: it copies one build token into every box's `~/.ci-env` without printing it.
-- Boxes **stop themselves after 60 idle minutes** (`/usr/local/bin/idle-stop`, cron every 5 min); `ci-box` starts them again. Busy means: lock held, any SSH session or command connected, or load ≥ 1. Before 18 Oct evening it only checked `who`, which missed non-interactive ssh, so boxes stopped mid-job. Patched on all 4.
-- `HEROUI_AUTH_TOKEN` is on all 4 boxes. Boxes 1–3 got it from Infisical `/agents` `HEROUI_PERSONAL_TOKEN`; box 4 from `/ci` staging.
-- vCPU quota: 8 on-demand plus 8 Spot per region. **An increase to 32 is requested** (AWS case open). When it's approved, upgrade the boxes to c7i.4xlarge.
+### 5.1 Heavy tests run in CI, never on the Mac
+- Every workflow in `.github/workflows` runs on **GitHub-hosted runners** (`ubuntu-latest`; `macos-15` for the mobile e2e). There is no self-hosted test box: the EC2 `ci-box` fleet, its runner setup script and its runbook were removed on 2026-11-10 (backlog K3).
+- The backend deploys **only to Encore Cloud** (`backend.yml`, or `tools/scripts/deploy-backend.sh staging|prod` when Actions can't run). There are no `staging-aws` / `prod-aws` environments.
+- To run the heavy suites, push the branch and open a pull request:
+  - `ci.yml` runs verify (format, lint, typecheck, build, unit tests, console e2e);
+  - `backend.yml` runs `encore test` for changes under `services/` or `packages/`;
+  - `api-e2e.yml` runs the API e2e.
+- The licensed installs read `HEROUI_AUTH_TOKEN` and `UNIWIND_AUTH_TOKEN` from GitHub Actions secrets (names only here; the owner sets the values).
 
 ### 5.2 On the Mac
 - **`~/.local/bin/exclusive.sh "<who> <what>" <cmd>`** is the machine-wide lock for the iOS simulator, Maestro, Remotion and Tauri. `--status` shows who holds it.
@@ -232,7 +224,6 @@ Rule (owner's `secrets.md`): **setting, copying or reading a secret value is a h
 
 ### 6.4 Other places
 - **GitHub repo variables:** `VITE_SENTRY_DSN`, `ACADEMORIX_DESKTOP_SENTRY_DSN` (desktop release).
-- **EC2 boxes:** `~/.ci-env`, mode 0600 (HEROUI_AUTH_TOKEN only).
 - **Sentry:** `~/.sentryclirc` holds the CLI token. Use it inside commands only; never print it.
 - **Local Encore dev overrides:** `services/.secrets.local.cue` (gitignored; never stage it).
 
@@ -242,7 +233,7 @@ Rule (owner's `secrets.md`): **setting, copying or reading a secret value is a h
 1. Create a fresh worktree `integration/landing-N` from origin/main, and merge the PRs in PR-number order.
 2. Renumber colliding migrations (next free number per service) and ADRs. Keep i18n en, ar and ru complete; the i18n test requires `ru`.
 3. Regenerate: settings registry (`pnpm settings:gen`), Encore client, route inventories, query-key baseline.
-4. Typecheck and lint each touched package via `heavy.sh`. Tests go on `ci-box`.
+4. Typecheck and lint each touched package via `heavy.sh`. Tests run in CI on the pull request.
 5. Open the landing PR and merge it with `gh pr merge --admin --merge`. Then a tasks PR marks the rows "Landed (#N)" in REMAINING-TASKS.md.
 6. Post `academorix train X landed: <url>, main=<sha>` to Slack #claude-coord (C0C9WPEK0TX).
 7. Never stage `.agents/`, `.mcp.json`, `services/encore.app`, `services/.secrets.local.cue`, `apps/web/next-env.d.ts` or `apps/mobile/uniwind-types.d.ts`. Never touch `mkt/*`, `backup/*` or `parked/*`.

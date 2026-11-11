@@ -1,5 +1,6 @@
 import type { TenancySnapshot } from "@academorix/api";
 import { levelLabel, type ScopeNode, type ScopeTypeSet } from "@academorix/domain";
+import { useI18n } from "@academorix/i18n/react";
 import {
   createContext,
   useCallback,
@@ -10,7 +11,13 @@ import {
   type ReactNode,
 } from "react";
 
-import { buildTenancyModel, resolveActiveScope, type TenancyModel } from "./model";
+import { localizeScopeOptions } from "./labels";
+import {
+  buildTenancyModel,
+  resolveActiveScope,
+  type ScopeOption,
+  type TenancyModel,
+} from "./model";
 
 /*
  * TenantProvider — the active tenant, the active scope, the tenant's scope levels, branding
@@ -180,14 +187,26 @@ export function useTenant() {
   };
 }
 
-/** The scope lists are filtered to (null = everything the caller may see) and its options. */
+const NO_OPTIONS: readonly ScopeOption[] = [];
+
+/**
+ * The scope lists are filtered to (null = everything the caller may see) and its options, in the
+ * reader's language ("All branches" / "Все: филиалы"). Needs the app's `I18nProvider` above it.
+ */
 export function useActiveScope() {
   const { model, activeScope, setActiveScope } = useTenancyContext();
+  const { t, definition } = useI18n();
+  const language = definition.catalog;
+  const options = useMemo(
+    () =>
+      model ? localizeScopeOptions(model.scopeOptions, model.levels, { t, language }) : NO_OPTIONS,
+    [model, t, language],
+  );
   return {
     scope: activeScope,
     path: activeScope?.path ?? null,
     setScope: setActiveScope,
-    options: model?.scopeOptions ?? [],
+    options,
     /** Grants on more than one scope (the mobile chip's rule). */
     multiScope: model?.multiScope ?? false,
     selectable: model?.selectable ?? [],

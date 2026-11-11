@@ -22,7 +22,7 @@ Read `README.md` and `REMAINING-TASKS.md` first.
    `secret()` only through `readAppSecret()` (`services/lib/secrets.ts`): tests never call real
    providers; local secrets are ignored under `encore test`.
 9. **Git:** agents are authorised by the owner to commit, push their branch and open PRs as part of
-   any task; merges follow the risk policy (normal risk after an independent review and green ci-box
+   any task; merges follow the risk policy (normal risk after an independent review and green CI
    tests; high risk gets the `ready-to-merge` label). Stage explicit paths. Never force-push, never
    push to `encore`. Agents deploy dev and staging through CI (`backend.yml`, `frontends.yml`) without
    asking; production only via the GitHub Environment approval (the owner approves). Secret values stay

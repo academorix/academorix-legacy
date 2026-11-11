@@ -10,22 +10,30 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
 });
 
 /**
- * Spec 058 E.42: a write the MCP billing tools previewed, waiting for the person's yes. Single
- * use (deleted when used), the person's own (keyed by tenant + user), and it expires.
+ * A write the assistant previewed (MCP billing tools, spec 058 E.42; the chat agent's approval
+ * card), waiting for the person's yes (confirmations.ts). Single use (deleted when used), the
+ * person's own (keyed by tenant + user), bound to its channel, tool and arguments, and it expires.
  */
-export interface McpConfirmKey {
+export interface ConfirmKey {
   tenant: string;
   user: string;
   token: string;
 }
-export interface McpConfirmation {
+export interface Confirmation {
+  /** mcp | chat */
+  channel: string;
   tool: string;
   /** The exact arguments that were previewed (canonical JSON). */
   args: string;
+  /** The resolved write (record ids, canonical JSON), re-checked inside the write. */
+  subject: string;
+  /** chat only: the question and the model's tool call. */
+  turnId: string | null;
+  toolCallId: string | null;
   /** Epoch ms after which the yes no longer counts. */
   expiresAt: number;
 }
-export const mcpConfirmations = new StructKeyspace<McpConfirmKey, McpConfirmation>(cluster, {
-  keyPattern: "assistant/mcp-confirm/:tenant/:user/:token",
+export const confirmations = new StructKeyspace<ConfirmKey, Confirmation>(cluster, {
+  keyPattern: "assistant/confirm/:tenant/:user/:token",
   defaultExpiry: expireInMinutes(15),
 });

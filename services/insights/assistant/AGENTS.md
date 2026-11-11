@@ -19,6 +19,11 @@
   outside it. Only the asker reads a draft or leaves feedback (`drafts.ts`); drafts are purged
   after 90 days (`jobs.ts`). `ai` (os tier) never stores an output — drafts live here.
 - Prompts are capped at `ASSISTANT_MAX_PROMPT` (2000) characters.
+- Writes on a person's behalf (MCP `book_session` / `cancel_booking`, the chat agent's write tools)
+  live in `agent/tools/billing.ts` and take a `ConfirmedWrite` only: `consumeConfirmation`
+  (`confirmations.ts`) makes one from the person's single-use token, and the write re-checks the
+  tool + resolved arguments before it calls scheduling (`confirm-rule.ts`). Never add a write
+  that takes a bare token or a boolean "approved".
 
 ## PII
 
@@ -31,7 +36,7 @@
 | Capability context (first names, ages, teams, attendance, attributes, sessions, thread bodies) | memory only | personal | allow-listed per capability; sent to `ai` (redacted there); never stored |
 | Billing context (`family.billing`: children's first names, unit balances, reservations, invoice lines and amounts) | memory only | personal | the caller's own wallet + invoices via commerce as the caller (`billingFacts` allow-list: no payer / lot / booking ids, no card details); never stored |
 | Chat history                                  | the client           | personal | sent per question; never stored server-side                 |
-| MCP billing tools (`POST /assistant/mcp`, spec 058 E.42): pending write confirmations (tool + arguments, token) | cache `assistant/mcp-confirm` | internal | the caller's own, single-use, 15 minutes; reads reuse the `billingFacts` allow-list; writes run through scheduling's endpoints as the person, only after the confirmation token comes back |
+| Pending write confirmations (MCP billing tools, spec 058 E.42; the chat agent's approval card): channel, tool, canonical arguments, the resolved write (record ids), chat question + tool call ids, token | cache `assistant/confirm` (`confirmations.ts`) | internal | the caller's own, single-use (taken atomically), 15 minutes; reads reuse the `billingFacts` allow-list; writes run through scheduling's endpoints as the person only with a `ConfirmedWrite`, re-checked inside the write (`assertConfirmed`); audited `assistant.tool_executed` with tool, channel and record ids only |
 | Onboarding guide message (`onboarding.guide`, row 20.20) | memory only | internal | founder's description of the academy; context is the step's field allow-list only (no tenant records); proposals validated by `parseGuideAnswer`; owner / `settings.tenant.edit` only; never stored |
 | AI draft text (may name a child) + check results | `ai_drafts`       | personal | the asker only; empty when held; purged after 90 days; never in logs, audit or events |
 | Draft feedback (verdict, note)                | `ai_feedback`        | personal | the asker only; deleted with its draft                      |

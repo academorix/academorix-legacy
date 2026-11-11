@@ -792,6 +792,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "ocr_job.retried": a("Document scan retried", "settings", "ocr_job", "transition"),
   "ai.generated": a("AI draft generated", "settings", "ai_call", "create"),
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
+  // The assistant ran a write the person approved (book / cancel through MCP or the chat agent):
+  // tool, channel and the record's id only, never text or arguments
+  "assistant.tool_executed": a(
+    "AI assistant action approved and run",
+    "settings",
+    "session_booking",
+    "create",
+  ),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),

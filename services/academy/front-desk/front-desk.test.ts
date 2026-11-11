@@ -50,6 +50,26 @@ describe("reception board", () => {
     expect(b.can).toMatchObject({ checkIn: true, visitors: true });
   });
 
+  it("narrows to the desk's branch; an unknown branch is no filter, never more access", async () => {
+    const all = await frontdesk.receptionBoard({}, { authData: w.frontDesk });
+    expect(all.branchId).toBeNull();
+    const ids = new Set(all.sessions.map((s) => s.eventId));
+
+    const mine = await frontdesk.receptionBoard(
+      { branchScopeId: w.branch.id },
+      { authData: w.frontDesk },
+    );
+    expect(mine.branchId).toBe(w.branch.id);
+    expect(mine.sessions.every((s) => ids.has(s.eventId))).toBe(true);
+
+    const stale = await frontdesk.receptionBoard(
+      { branchScopeId: "scp_00000000000000000000000000" },
+      { authData: w.frontDesk },
+    );
+    expect(stale.branchId).toBeNull();
+    expect(stale.sessions.map((s) => s.eventId).sort()).toEqual([...ids].sort());
+  });
+
   it("gives a head coach their own teams only; families nothing", async () => {
     const coachBoard = await frontdesk.receptionBoard({}, { authData: w.headCoach });
     expect(coachBoard.sessions.map((s) => s.eventId)).toContain(session);

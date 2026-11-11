@@ -206,6 +206,11 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /notifications/announcements",
     impl: (c) => async () => wire((await c.enc.notifications.announcements()).items),
   },
+  markAnnouncementRead: {
+    service: "notifications",
+    endpoint: "POST /notifications/announcements/:announcementId/read",
+    impl: (c) => (id) => wire(c.enc.notifications.markAnnouncementRead(id)),
+  },
 
   // --- safety core (services/care/safety): pickup, incidents, ratios, policies, consents, emergency ---
   familySafety: {

@@ -85,7 +85,7 @@ export function GoalsView() {
         </div>
 
         {!o && !q.isError ? (
-          <KpiStripSkeleton count={kpis.length} label={t("console.goals.team.counts")} />
+          <KpiStripSkeleton count={kpis.length + 1} label={t("console.goals.team.counts")} />
         ) : o ? (
           <KpiStrip label={t("console.goals.team.counts")}>
             {kpis.map((k) => (
@@ -99,6 +99,13 @@ export function GoalsView() {
                   : toggle(k.id))}
               />
             ))}
+            <MetricKpi
+              comparison={t("console.analytics.vsPrev30d")}
+              goodWhen="down"
+              label={t("console.goals.team.missed30d")}
+              previous={o.settled.missed.previous}
+              value={o.settled.missed.value}
+            />
           </KpiStrip>
         ) : null}
 

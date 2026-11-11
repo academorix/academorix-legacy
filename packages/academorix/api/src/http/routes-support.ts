@@ -97,6 +97,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/tenants/:id",
     impl: (c) => (id) => wire(c.enc.support.operatorTenant(id)),
   },
+  operatorTenantPayments: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/payments",
+    impl: (c) => (id) => wire(c.enc.support.operatorTenantPayments(id)),
+  },
   addOperatorNote: {
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/notes",
@@ -136,6 +141,19 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           idempotencyKey: i.idempotencyKey,
           reason: i.reason,
           amountMinor: i.amountMinor,
+        }),
+      ),
+  },
+  resolveCountryReview: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/billing-review",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.resolveCountryReview(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          action: i.action,
+          reason: i.reason,
+          ...(i.country !== undefined ? { country: i.country } : {}),
         }),
       ),
   },

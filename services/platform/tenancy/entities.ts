@@ -89,7 +89,7 @@ export const TenantRow = defineEntity({
     dataRegion: p.text().default("primary"),
     /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts); null = live. */
     sandboxOf: publicIdRef("tenant").nullable(),
-    /** active | setup | suspended | closing | erasing (docs/policies/tenant-erasure.md). */
+    /** active | setup | suspended | closing | erasing | erased (docs/policies/tenant-erasure.md). */
     status: p.text(),
     /** Closure requested at (status `closing` only); erasure starts no earlier than `eraseAfter`. */
     closingAt: p.datetime().columnType("timestamptz").nullable(),
@@ -98,6 +98,14 @@ export const TenantRow = defineEntity({
     closureReason: p.text().nullable(),
     /** owner | operator. */
     closureSource: p.text().nullable(),
+    /** When every service had reported its erasure (status `erased`). */
+    erasedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** Retention periods in force when erasure began (the academy's settings are erased with it). */
+    retentionFinancialYears: p.integer().nullable(),
+    /** tax.vat.period at erasure start: quarterly (default) or monthly. */
+    retentionVatPeriod: p.text().nullable(),
+    retentionSafeguardingYears: p.integer().nullable(),
+    retentionAuditYears: p.integer().nullable(),
     /** Where a self-served academy is based (ISO 3166-1 alpha-2); null when we provisioned it. */
     country: p.text().nullable(),
     /** The language a self-served academy started in (en | ar). */

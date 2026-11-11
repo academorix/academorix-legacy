@@ -325,6 +325,30 @@ export const tenantErasureRequested = new Topic<TenantErasureRequestedV1>(
   { deliveryGuarantee: "at-least-once" },
 );
 
+/**
+ * `tenancy.tenant-erasure-handled` v1: one service finished its part of an academy's erasure
+ * (published by `handleTenantErasure` in services/lib/tenant-erasure.ts, or by the services with
+ * a custom handler). Tenancy records a receipt per service and flips the academy `erasing` ->
+ * `erased` once every expected service (erasure-services.ts) has reported. Counts only.
+ */
+export interface TenantErasureHandledV1 {
+  version: 1;
+  /** `erasure-handled:<tenantId>:<service>` — a redelivery records the same receipt. */
+  dedupeKey: string;
+  tenantId: string;
+  /** The reporting service's name (erasure-services.ts). */
+  service: string;
+  deleted: number;
+  anonymised: number;
+  /** Tables left with rows (statutory carve-outs), names only. */
+  retained: string[];
+  occurredAt: string;
+}
+
+export const tenantErasureHandled = new Topic<TenantErasureHandledV1>("tenant-erasure-handled", {
+  deliveryGuarantee: "at-least-once",
+});
+
 // --- custom domains (domains.ts, ADR-0014 §4 / §7) ----------------------------------------------
 
 /**

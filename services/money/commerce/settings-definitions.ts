@@ -186,6 +186,16 @@ export default defineSettings("commerce", {
     keywords: ["VAT", "tax", "rounding"],
     ui: { options: opts("taxRounding", ["line", "document"]) },
   },
+  // Owner decision P-7: which VAT period an erased academy's financial records belong to when
+  // the retention sweeps purge them (tenancy snapshots it, `lib/vat-period.ts`). UAE default.
+  "tax.vat.period": {
+    ...sales("tax", "tax", 5, false),
+    type: "enum",
+    default: "quarterly",
+    i18n: label("tax.vat.period"),
+    keywords: ["VAT", "tax", "period", "quarterly", "monthly", "return", "filing"],
+    ui: { options: opts("taxVatPeriod", ["quarterly", "monthly"]) },
+  },
   "currency.default": {
     ...sales("currency", "currency", 1),
     type: "string",

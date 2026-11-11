@@ -13,7 +13,7 @@ import { publicEmailAllowed } from "../rate-limit";
  * never fails the request or the decision it follows.
  *
  *   arrives    the staff who can review it in its scope (`registrations.review` holders whose grant
- *              covers the request's scope) → in-app + email (`staff.registration_submitted`, kind
+ *              covers the request's scope) → in-app + push + email (`staff.registration_submitted`, kind
  *              only); the guardian → a confirmation email, from the public link as well (no account).
  *   declined   a guardian WITH an account is told by `registration-decided` (notifications); one
  *              without an account (public link) gets the email here, the only way to reach them.
@@ -42,7 +42,7 @@ const system = (tenantId: string) => ({
   authData: authAs({ tenantID: tenantId, name: "Registrations" }),
 });
 
-/** The reviewing staff: in-app + email, kind only (no child, no guardian). */
+/** The reviewing staff: in-app + push + email, kind only (no child, no guardian). */
 export async function notifyReviewers(tenantId: string, r: NoticeRegistration): Promise<number> {
   try {
     const as = system(tenantId);
@@ -69,7 +69,8 @@ export async function notifyReviewers(tenantId: string, r: NoticeRegistration): 
           title: i.title,
           body: i.body,
           createdAt: i.createdAt,
-          channels: ["in_app", "email"],
+          // Push as well (row 15.12): a tap opens the request under the staff persona.
+          channels: ["in_app", "push", "email"],
           data: i.data as unknown as Record<string, string | number | boolean | null>,
         })),
       },

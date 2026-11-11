@@ -8,6 +8,7 @@ import { BrandingEditor } from "./branding-editor/editor";
 import { FrameworkCards } from "./framework/framework-page";
 import { BrandingAreaNav } from "./branding-area-nav";
 import { SettingsPage } from "./kit";
+import { ReplyToVerificationCard } from "./reply-to-card";
 
 /*
  * Settings → Branding (spec 043, requirement 7): the academy's Tenant Theme Input — logo pair,
@@ -48,8 +49,11 @@ export function BrandingSettingsPage() {
       <div className="max-w-[1024px] space-y-5">
         {/* spec 057 V.12: the academy home-screen icon and its "members can change it" lock. */}
         <FrameworkCards groups={["icon"]} page="appearance" scope="tenant" />
-        {/* spec 057 V.7 / V.18: email sender, reply-to, the push short name and its switch. */}
-        <FrameworkCards page="branding" scope="tenant" />
+        {/* spec 057 V.7: email sender and reply-to, then the code that confirms the reply-to. */}
+        <FrameworkCards groups={["email"]} page="branding" scope="tenant" />
+        <ReplyToVerificationCard />
+        {/* spec 057 V.18: the push short name and its switch (and the operator's fallback). */}
+        <FrameworkCards groups={["platform", "push"]} page="branding" scope="tenant" />
       </div>
     </SettingsPage>
   );

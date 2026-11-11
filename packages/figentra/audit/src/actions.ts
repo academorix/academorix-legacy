@@ -784,6 +784,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
   // Settings → Domains: the workspace address (<slug>.) changed; the old one redirects 90 days
   "workspace.slug_changed": a("Workspace address changed", "settings", "settings", "update"),
+  // Settings → Branding: the Reply-To address is proved by a mailed code (spec 057 V.7)
+  "branding_reply_to.code_sent": a("Reply-To code sent", "settings", "settings", "update"),
+  "branding_reply_to.verified": a(
+    "Reply-To address verified",
+    "settings",
+    "settings",
+    "transition",
+  ),
   // AI engine (services/platform/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text
   // OCR (services/platform/ocr): ids, kind and field counts only, never an extracted value
   "ocr_job.submitted": a("Document scan submitted", "settings", "ocr_job", "create"),
@@ -808,6 +816,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // tenant erasure (docs/policies/tenant-erasure.md): closing an academy and cancelling it
   "tenant.closure_requested": a("Academy closure requested", "settings", "settings", "transition"),
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
+  // every service reported its erasure: erasing -> erased
+  "tenant.erased": a("Academy erased", "settings", "settings", "transition"),
   // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
   "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),

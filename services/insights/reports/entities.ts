@@ -165,6 +165,23 @@ export const RptRefundRow = defineEntity({
   },
 });
 
+/** One provider outcome for a payment intent (commerce `payment-attempt-recorded`), row 2.20. */
+export const RptPaymentAttemptRow = defineEntity({
+  name: "RptPaymentAttemptRow",
+  tableName: "rpt_payment_attempts",
+  filters: tenantFilters(),
+  properties: {
+    attemptId: publicIdPk("paymentAttempt").fieldName("attempt_id"),
+    ...tenantColumns(),
+    invoiceId: publicIdRef("invoice"),
+    outcome: p.text(),
+    declineCode: p.text().nullable(),
+    amountMinor: p.bigint("number"),
+    currency: p.text(),
+    attemptedAt: ts(),
+  },
+});
+
 export const RptLeadRow = defineEntity({
   name: "RptLeadRow",
   tableName: "rpt_leads",
@@ -270,6 +287,7 @@ export const ENTITIES = [
   RptInvoiceRow,
   RptCollectionRow,
   RptRefundRow,
+  RptPaymentAttemptRow,
   RptLeadRow,
   RptPersonRow,
   RptSettingsRow,

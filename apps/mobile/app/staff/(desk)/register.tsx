@@ -137,7 +137,7 @@ export default function DeskRegisterScreen() {
               error={has("dateOfBirth")}
               testID="desk.register.dateOfBirth"
               keyboardType="numbers-and-punctuation"
-              placeholder="YYYY-MM-DD"
+              placeholder={t("mobile.staff.clearance.datePlaceholder")}
             />
             <View className="gap-2">
               <Eyebrow className="px-1">{t("mobile.desk.register.gender")}</Eyebrow>

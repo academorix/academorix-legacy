@@ -263,6 +263,7 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 | `registration-notice` | academy | `people/crm/registrations.ts` (transactional, best effort) | the guardian: request received (also from the public link, no account); declined when the guardian has no account — **no child name, no reason** |
 | `new-message` | academy | `emailFor()` ← `messages.message` / `messages.mention` | a member with no push device: "you have a new message" + link — **never the sender, subject, text or an attachment name**; at most one per thread per hour |
 | `membership-suspended` | academy | `emailFor()` ← `payments.membership_suspended` (commerce `suspension.ts`) | the payer: membership on hold for an unpaid invoice, sessions cancelled (mandatory, no child name) |
+| `staff-task` | academy | `emailFor()` ← `staff.clearance_due` (spec 054 B5; the template also knows approval, expense, registration and incident, which `staff-notice` sends) | kind-only staff task — **no child name, amount or detail** |
 | `digest` | academy | `notifications/core.ts` `sendDigests()` | daily digest |
 | `report-digest` | academy | `notifications/wiring.ts` | scheduled report |
 | `lead-message` | academy | `notifications/lead-messages.ts` ← `people.lead-message-requested` | CRM "Message leads" (email channel) |

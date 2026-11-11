@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { disputeEvidenceFields, disputeEvidenceFileSlots, stripeProvider } from "./stripe";
+import {
+  disputeEvidenceFields,
+  disputeEvidenceFileSlots,
+  stripeKeyFor,
+  stripeProvider,
+} from "./stripe";
 
 /*
  * Request shapes of the REST provider for direct charges (ADR 0006), with `fetch` stubbed — no
@@ -247,5 +252,37 @@ describe("dispute evidence (row 2.2)", () => {
     const body = seen!.init.body as FormData;
     expect(body.get("purpose")).toBe("dispute_evidence");
     expect((body.get("file") as File).size).toBe(3);
+  });
+});
+
+describe("Stripe key choice: sandbox academies run in test mode (row 20.28)", () => {
+  const liveKey = "sk_live_placeholder";
+  const testKey = "sk_test_placeholder";
+
+  it("a sandbox takes the test key, even in production, and never the live one", () => {
+    expect(stripeKeyFor({ sandbox: true, liveKey, testKey, production: true })).toEqual({
+      key: testKey,
+    });
+    expect(stripeKeyFor({ sandbox: true, liveKey, testKey: undefined, production: true })).toEqual({
+      fake: true,
+    });
+  });
+
+  it("a sandbox refuses a live key set as its test key", () => {
+    expect(
+      stripeKeyFor({ sandbox: true, liveKey: undefined, testKey: liveKey, production: true }),
+    ).toHaveProperty("refusal");
+  });
+
+  it("a live academy never uses the test secret and keeps the live-key guard", () => {
+    expect(stripeKeyFor({ sandbox: false, liveKey, testKey, production: true })).toEqual({
+      key: liveKey,
+    });
+    expect(stripeKeyFor({ sandbox: false, liveKey, testKey, production: false })).toHaveProperty(
+      "refusal",
+    );
+    expect(stripeKeyFor({ sandbox: false, liveKey: undefined, testKey, production: true })).toEqual(
+      { fake: true },
+    );
   });
 });

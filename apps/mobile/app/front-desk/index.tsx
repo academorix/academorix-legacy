@@ -1,7 +1,7 @@
 import type { ArrivalRow, ReceptionSession } from "@academorix/api";
-import { useDeskCheckIn, useReceptionBoard } from "@academorix/api/react";
+import { useDeskBranch, useDeskCheckIn, useReceptionBoard } from "@academorix/api/react";
 import type { ArrivalState, Id } from "@academorix/domain";
-import { useCan } from "@academorix/tenancy";
+import { useActiveScope, useCan } from "@academorix/tenancy";
 import * as Haptics from "@/lib/haptics";
 import { PressableFeedback } from "heroui-native";
 import { Check, DoorOpen } from "lucide-react-native";
@@ -9,6 +9,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
@@ -53,7 +54,10 @@ export default function FrontDeskScreen() {
   // A shared desk offers only the academy's allowed desk actions (row 4.40).
   const deskAllows = deskActionAllowed(useSharedDesk(), "checkIn");
   const allowed = useCan("reception.checkin") && deskAllows;
-  const board = useReceptionBoard(undefined, allowed);
+  // The desk opens on the member's default branch (spec 057 V.28); the picker saves a change.
+  const { selectable } = useActiveScope();
+  const desk = useDeskBranch(selectable, allowed);
+  const board = useReceptionBoard(undefined, allowed && desk.ready, desk.branchId);
   const [picked, setPicked] = useState<string | null>(null);
 
   if (!deskAllows)
@@ -75,6 +79,7 @@ export default function FrontDeskScreen() {
 
   return (
     <Screen onRefresh={() => board.refetch()}>
+      <DeskBranchPicker desk={desk} />
       <QueryState query={board}>
         {(b) => {
           const sessions = b.sessions.filter((s) => s.canCheckIn && !s.cancelled);

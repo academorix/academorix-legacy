@@ -24,6 +24,8 @@ import { TenantRow } from "./entities";
 import { tenantUpdated } from "./events";
 import { getOrm } from "./orm";
 import { planOf } from "./plans";
+import { verifiedReplyTo } from "./reply-to-rules";
+import { replyToRow } from "./reply-to-store";
 import { themeWire } from "./theme";
 
 export { sanitiseFromName, sanitiseReplyTo, shortNameOf };
@@ -39,8 +41,9 @@ export { sanitiseFromName, sanitiseReplyTo, shortNameOf };
  * every academy. Answers are cached in `tenancy-runtime` for 5 min, cleared per academy on
  * `tenant-updated` and on a `branding.*` settings change.
  *
- * `branding.email.replyTo` (sanitised again here) is the Reply-To on academy mail (row 2.36);
- * empty or unusable = no Reply-To.
+ * `branding.email.replyTo` (sanitised again here) is the Reply-To on academy mail (row 2.36),
+ * but only once the academy entered the code mailed to it (V.7, reply-to.ts): empty, unusable
+ * or not verified yet = no Reply-To.
  */
 
 export interface AcademyBranding {
@@ -87,6 +90,11 @@ export interface BrandingPrefs {
   fromName: string;
   /** `branding.email.replyTo`; "" = no Reply-To. */
   replyTo: string;
+  /**
+   * The address the academy proved by code (`reply_to_verifications`); null = none. `replyTo`
+   * reaches mail only when it equals this.
+   */
+  replyToVerified: string | null;
   /** `branding.push.academyName`. */
   pushAcademyName: boolean;
   /** `branding.shortName`; "" = none (push uses the academy name). */
@@ -108,6 +116,7 @@ export const NO_CONTACT: AcademyContact = {
 export const DEFAULT_PREFS: BrandingPrefs = {
   fromName: "",
   replyTo: "",
+  replyToVerified: null,
   pushAcademyName: true,
   forceFallback: false,
   shortName: "",
@@ -158,7 +167,10 @@ export function resolveBranding(
     theme: themeWire(t.theme),
     email: {
       fromName: sanitiseFromName(prefs.fromName) ?? sanitiseFromName(t.name),
-      replyTo: sanitiseReplyTo(prefs.replyTo),
+      replyTo: verifiedReplyTo(
+        sanitiseReplyTo(prefs.replyTo),
+        prefs.replyToVerified ? { address: prefs.replyToVerified, status: "verified" } : null,
+      ),
     },
     source: "academy",
   };
@@ -203,6 +215,8 @@ export function prefsFrom(entries: { key: string; value: unknown }[]): BrandingP
     shortName: typeof short === "string" ? short : DEFAULT_PREFS.shortName,
     fromName: typeof fromName === "string" ? fromName : DEFAULT_PREFS.fromName,
     replyTo: typeof replyTo === "string" ? replyTo : DEFAULT_PREFS.replyTo,
+    // Not a setting: `prefsOf` fills it from the academy's verification row.
+    replyToVerified: DEFAULT_PREFS.replyToVerified,
     pushAcademyName: typeof push === "boolean" ? push : DEFAULT_PREFS.pushAcademyName,
     forceFallback: typeof fallback === "boolean" ? fallback : DEFAULT_PREFS.forceFallback,
   };
@@ -218,7 +232,11 @@ async function isEntitled(tenantId: string): Promise<boolean> {
 
 async function prefsOf(tenantId: string): Promise<BrandingPrefs> {
   const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "branding." });
-  return prefsFrom(entries);
+  const prefs = prefsFrom(entries);
+  if (!sanitiseReplyTo(prefs.replyTo)) return prefs;
+  // An unreadable verification gives no Reply-To; the rest of the branding still applies.
+  const row = await replyToRow(tenantId).catch(() => null);
+  return { ...prefs, replyToVerified: row?.status === "verified" ? row.address : null };
 }
 
 async function compute(tenantId: string): Promise<AcademyBranding | null> {
@@ -276,12 +294,13 @@ export const brandingFor = api(
     }),
 );
 
-async function forget(tenantId: string) {
+/** Drop the academy's cached `brandingFor` answer (theme, settings or Reply-To proof changed). */
+export async function forgetBranding(tenantId: string) {
   await brandingCache.delete({ tenant: tenantId }).catch(() => undefined);
 }
 
 export const _brandingOnTenantUpdated = new Subscription(tenantUpdated, "branding-cache-tenant", {
-  handler: async (msg) => forget(msg.tenantId),
+  handler: async (msg) => forgetBranding(msg.tenantId),
 });
 
 // shortcut: a platform-scope `branding.fallback` change can't clear every academy's entry, so it
@@ -291,7 +310,7 @@ export const _brandingOnSettingsChanged = new Subscription(
   "branding-cache-settings",
   {
     handler: async (msg) => {
-      if (msg.tenantId && msg.key.startsWith("branding.")) await forget(msg.tenantId);
+      if (msg.tenantId && msg.key.startsWith("branding.")) await forgetBranding(msg.tenantId);
     },
   },
 );

@@ -1,3 +1,4 @@
+import type { Me, Persona } from "@academorix/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -6,10 +7,132 @@ import {
   needsPrivacyCover,
   needsSession,
   notificationPath,
+  notificationTarget,
   peekPendingLink,
+  personaOfPath,
+  planNotificationTap,
   rememberLink,
+  rememberTap,
   routeFor,
+  takePendingTap,
 } from "./deep-link";
+
+/* Row 15.12 (spec 054 Requirement 10.2): a staff push names its academy and persona. */
+
+const membership = (id: string, personas: Persona[]) => ({
+  tenant: { id, name: id, slug: id, logoUrl: null, brandColor: "#123456" },
+  personas,
+});
+
+const me = {
+  activeTenantId: "ten_a",
+  personas: ["coach", "staff"] as Persona[],
+  memberships: [
+    membership("ten_a", ["coach", "staff"]),
+    membership("ten_b", ["staff"]),
+    membership("ten_c", ["family"]),
+  ],
+} as unknown as Pick<Me, "activeTenantId" | "personas" | "memberships">;
+
+describe("notificationTarget", () => {
+  it("reads the path, academy and persona a staff push sends", () => {
+    expect(
+      notificationTarget({
+        notificationId: "ntf_1",
+        deepLink: "/staff/expense/exp_1",
+        tenantId: "ten_b",
+        persona: "staff",
+      }),
+    ).toEqual({ path: "/staff/expense/exp_1", tenantId: "ten_b", persona: "staff" });
+  });
+  it("reads the persona off the path when the push names none", () => {
+    expect(notificationTarget({ deepLink: "/staff/approval/refund%3Arfd_1" }).persona).toBe(
+      "staff",
+    );
+    expect(notificationTarget({ deepLink: "/events/evt_1" }).persona).toBeNull();
+  });
+  it("drops an unknown persona and a malformed academy id", () => {
+    const t = notificationTarget({ deepLink: "/events/evt_1", tenantId: "../x", persona: "root" });
+    expect(t).toEqual({ path: "/events/evt_1", tenantId: null, persona: null });
+  });
+  it("opens the inbox for an off-site link whatever else the push says", () => {
+    expect(notificationTarget({ deepLink: "https://evil.example", persona: "staff" })).toEqual({
+      path: "/notifications",
+      tenantId: null,
+      persona: null,
+    });
+  });
+});
+
+describe("personaOfPath", () => {
+  it("knows each persona's root, not a lookalike prefix", () => {
+    expect(personaOfPath("/staff")).toBe("staff");
+    expect(personaOfPath("/staff/clearance/ath_1?x=1")).toBe("staff");
+    expect(personaOfPath("/coach/today")).toBe("coach");
+    expect(personaOfPath("/staffing")).toBeNull();
+  });
+});
+
+describe("planNotificationTap", () => {
+  const target = (over: Partial<Parameters<typeof planNotificationTap>[0]> = {}) => ({
+    path: "/staff/expense/exp_1",
+    tenantId: "ten_a",
+    persona: "staff" as Persona,
+    ...over,
+  });
+
+  it("switches persona only, in the same academy", () => {
+    expect(planNotificationTap(target(), me, "coach")).toEqual({
+      tenantId: null,
+      persona: "staff",
+      path: "/staff/expense/exp_1",
+    });
+  });
+  it("changes nothing when the member is already there", () => {
+    expect(planNotificationTap(target(), me, "staff")).toEqual({
+      tenantId: null,
+      persona: null,
+      path: "/staff/expense/exp_1",
+    });
+  });
+  it("switches academy and persona when the push names another academy the member is staff at", () => {
+    expect(planNotificationTap(target({ tenantId: "ten_b" }), me, "staff")).toEqual({
+      tenantId: "ten_b",
+      persona: "staff",
+      path: "/staff/expense/exp_1",
+    });
+  });
+  it("opens the inbox for an academy the member left (no switch, no detail)", () => {
+    expect(planNotificationTap(target({ tenantId: "ten_gone" }), me, "coach")).toEqual({
+      tenantId: null,
+      persona: null,
+      path: "/notifications",
+    });
+  });
+  it("opens the inbox when the member isn't staff in that academy", () => {
+    expect(planNotificationTap(target({ tenantId: "ten_c" }), me, "coach").path).toBe(
+      "/notifications",
+    );
+    const familyOnly = { ...me, personas: ["family"] as Persona[] };
+    expect(planNotificationTap(target(), familyOnly, "family").path).toBe("/notifications");
+  });
+  it("switches academy without a persona for a push that names none", () => {
+    expect(
+      planNotificationTap({ path: "/events/evt_1", tenantId: "ten_c", persona: null }, me, "coach"),
+    ).toEqual({ tenantId: "ten_c", persona: null, path: "/events/evt_1" });
+  });
+});
+
+describe("pending taps", () => {
+  it("keeps a signed-out tap once, and drops a stale one", () => {
+    const t = { path: "/staff/expense/exp_1", tenantId: "ten_b", persona: "staff" as Persona };
+    rememberTap(t, 1_000);
+    expect(takePendingTap(2_000)).toEqual(t);
+    expect(takePendingTap(2_000)).toBeNull();
+    rememberTap(t, 0);
+    expect(takePendingTap(11 * 60_000)).toBeNull();
+  });
+});
 
 describe("notificationPath", () => {
   it("opens the in-app path a push names", () => {
@@ -93,6 +216,8 @@ describe("needsPrivacyCover", () => {
       "/safety/incident/inc_1",
       "/safety/incidents",
       "/staff/incidents",
+      "/staff/incident/inc_1",
+      "/staff/clearance/ath_1",
       "/safety/concern",
       "/safety/session/evt_1",
     ])

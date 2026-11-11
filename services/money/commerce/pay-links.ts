@@ -15,7 +15,7 @@ import { chargeAccount } from "./api-connect";
 import { systemActor, userActor, writeOp } from "./op";
 import { getOrm } from "./orm";
 import { holds, me } from "./shared";
-import { paymentProvider } from "./stripe";
+import { paymentProviderFor } from "./stripe";
 import type { Money } from "./wire";
 
 /*
@@ -370,7 +370,9 @@ export const payLinkIntent = api(
             updatedAt: tx.now,
           });
           // Last step inside the transaction (as payWithSplit): the webhook reconciles by intent.
-          const created = await paymentProvider().createPaymentIntent({
+          const created = await (
+            await paymentProviderFor(tx.tenantID)
+          ).createPaymentIntent({
             amountMinor: due,
             currency: inv.currency,
             paymentMethodRef: null,

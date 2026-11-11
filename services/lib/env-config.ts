@@ -112,8 +112,14 @@ export interface EnvConfig {
   /**
    * Academy websites (ADR-0021): `<slug>.<sites.apex>` serves an academy's public site, and a
    * website custom domain CNAMEs to `sites.domainTarget`. `apex: ""` = slug hosts off (row 3.14).
+   * `purgeOrigin` is the `apps/sites` Worker's own origin (ours, never an academy's domain):
+   * marketing posts a publish purge to `<purgeOrigin>/api/revalidate`. "" = no purge call.
    */
-  readonly sites: { readonly apex: string; readonly domainTarget: string };
+  readonly sites: {
+    readonly apex: string;
+    readonly domainTarget: string;
+    readonly purgeOrigin: string;
+  };
   /**
    * #15: the one branded short-link origin for every public link (SMS / WhatsApp / push, QR,
    * marketing), e.g. `https://go.academorix.com`. A Cloudflare rewrite sends
@@ -126,6 +132,13 @@ export interface EnvConfig {
    * `Ga4MeasurementProtocolSecret`. "" = that provider off.
    */
   readonly adConversions: { readonly metaPixelId: string; readonly ga4MeasurementId: string };
+  /**
+   * Row 20.28: sandbox academies take card payments on Stripe TEST mode (`paymentProviderFor`,
+   * secrets `StripeTestSecretKey`, `StripeTestWebhookSecret`, `StripeTestConnectWebhookSecret`).
+   * false = off: a sandbox academy takes no card payments and cannot connect Stripe, and the
+   * test-mode webhook secrets are ignored. On locally and in tests (the fake provider).
+   */
+  readonly stripeSandboxRouting: boolean;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -242,9 +255,15 @@ const CLOUDFLARE_ZONE_ID = {
  * then, so only verified website custom domains resolve outside local.
  */
 const SITES = {
-  local: { apex: "sites.academorix.test", domainTarget: "sites.academorix.test" },
-  staging: { apex: "", domainTarget: "" },
-  production: { apex: "", domainTarget: "" },
+  local: {
+    apex: "sites.academorix.test",
+    domainTarget: "sites.academorix.test",
+    purgeOrigin: "http://localhost:3010",
+  },
+  // purgeOrigin: the Worker's address on a host we own — its workers.dev URL, or
+  // `https://<domainTarget>` once the fallback origin exists. "" = a publish shows within 60 s.
+  staging: { apex: "", domainTarget: "", purgeOrigin: "" },
+  production: { apex: "", domainTarget: "", purgeOrigin: "" },
 } as const;
 
 /**
@@ -259,6 +278,12 @@ const AD_CONVERSIONS = {
   staging: { metaPixelId: "", ga4MeasurementId: "" },
   production: { metaPixelId: "", ga4MeasurementId: "" },
 } as const;
+
+/**
+ * Stripe test-mode routing for sandbox academies (row 20.28). OFF in staging and production
+ * until the owner has set the three test-mode secrets and turns it on here.
+ */
+const STRIPE_SANDBOX_ROUTING = { staging: false, production: false } as const;
 
 const ORIGINS = {
   local: {
@@ -376,6 +401,8 @@ export function configFor(name: EnvName, apiBaseUrl: string, encoreEnvName = "")
     shortLinkOrigin: sandbox
       ? ""
       : SHORT_LINK_ORIGIN[name === "production" ? "production" : "staging"],
+    stripeSandboxRouting:
+      sandbox || STRIPE_SANDBOX_ROUTING[name === "production" ? "production" : "staging"],
     // Never from a developer machine or a test run.
     adConversions: sandbox
       ? { metaPixelId: "", ga4MeasurementId: "" }

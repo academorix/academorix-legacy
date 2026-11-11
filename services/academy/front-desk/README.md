@@ -8,7 +8,7 @@ maps them onto rows and onto the owning services. It owns no one else's data.
 
 | Endpoint               | Method | Path                                        | Permission                                       | Notes                                                           |
 | ---------------------- | ------ | ------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------- |
-| `receptionBoard`       | GET    | `/front-desk/board`                         | `reception.use`, or head coach (own teams)       | sessions from scheduling `sessionsBetween`                      |
+| `receptionBoard`       | GET    | `/front-desk/board`                         | `reception.use`, or head coach (own teams)       | sessions from scheduling `sessionsBetween`; `?branchScopeId=` (the member's `frontDesk.defaultBranch`) narrows them to one branch inside the grants, an unknown id is no filter |
 | `frontDeskToday`       | GET    | `/front-desk/today`                         | as the board                                     | board totals + open invoices due today / overdue (`orders.manage`) |
 | `deskCheckIn`          | POST   | `/front-desk/check-in`                      | `reception.checkin` / head coach on the team     | Arrived / Checked in only; safety `advanceSession`              |
 | `deskVerifyPickup`     | POST   | `/front-desk/pickup`                        | as check-in                                      | relayed to safety `verifyPickup`                                |

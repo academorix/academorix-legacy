@@ -134,6 +134,20 @@ export const ReactionRow = defineEntity({
   },
 });
 
+/** Row 2.20: the first time a member read a message (never the sender); see migration 6. */
+export const MessageReadRow = defineEntity({
+  name: "MessageReadRow",
+  tableName: "message_reads",
+  filters: tenantFilters(),
+  properties: {
+    messageId: publicIdPk("message").fieldName("message_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    ...tenantColumns(),
+    readAt: ts(),
+    retainUntil: ts(),
+  },
+});
+
 export const ENTITIES = [
   ThreadRow,
   MemberRow,
@@ -142,6 +156,7 @@ export const ENTITIES = [
   ReportRow,
   EditRow,
   ReactionRow,
+  MessageReadRow,
 ];
 export type Thread = InferEntity<typeof ThreadRow>;
 export type Member = InferEntity<typeof MemberRow>;

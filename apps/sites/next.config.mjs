@@ -9,7 +9,8 @@ const nextConfig = {
         // "/" has no :path segment (an optional param compiles to "" and OpenNext's matcher throws).
         { source: "/", destination: "/_" },
         {
-          source: "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|_(?:/|$)|_next/)[^.]+)",
+          // `api/revalidate` is the publish purge route (app/api/revalidate), not an academy page.
+          source: "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|_(?:/|$)|_next/|api/revalidate$)[^.]+)",
           destination: "/_/:path",
         },
       ],

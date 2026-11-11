@@ -1,4 +1,4 @@
-import { useMarketingSettings } from "@academorix/api/react";
+import { useMarketingSettings, useReplyToVerification } from "@academorix/api/react";
 import type { TenantThemeInputWire } from "@academorix/api";
 import {
   parseColor as parseThemeColor,
@@ -66,12 +66,15 @@ export function BrandingHealthCard({
   const { t } = useI18n();
   // The email identity lives in marketing settings; without access the email checks are skipped.
   const marketing = useMarketingSettings();
+  // The reply-to on academy email is the branding address, used only once confirmed by code.
+  const replyTo = useReplyToVerification();
   const checks = brandingHealth({
     logo,
     findingCodes,
     email: marketing.data
       ? { fromName: marketing.data.emailFromName, replyTo: marketing.data.emailReplyTo }
       : null,
+    replyToStatus: replyTo.data?.status ?? null,
   });
   const open = checks.filter((c) => !c.ok).length;
   return (

@@ -26,6 +26,7 @@ A caller's reports cover the teams under their grants (a branch manager sees the
 | `attendanceStats`     | GET    | `/reports/analytics/attendance`           | yes      | `reports.view`, or a coach (own teams from grants)                       |
 | `financeStats`        | GET    | `/reports/analytics/finance`              | yes      | `reports.finance`; refunds from the `refund-changed` read model          |
 | `enrollmentStats`     | GET    | `/reports/analytics/enrollment`           | yes      | `reports.view` + `leads.manage`                                          |
+| `engagementStats`     | GET    | `/reports/analytics/engagement`           | yes      | `reports.view`; message response / read times, delivery by channel, announcement reads, app-active guardians — read from messaging, notifications, activity and people through `/internal/*/reports/*` (row 2.20) |
 | `runDueDigests`       | POST   | `/internal/reports/digests/cron`          | internal | cron `reports-digests`, every 15 min                                     |
 | `runDueDigestsAt`     | POST   | `/internal/reports/digests/run`           | internal | the same at a given instant (tests, catch-up)                            |
 | `sync*` / `ingest*`   | POST   | `/internal/reports/...`                   | internal | read-model backfill + the owners' event payloads (no auth; tenant named) |
@@ -41,7 +42,8 @@ recipient (CSV only when they may export); `lastOutcome` / `nextRunAt` updated.
 
 **Dashboard analytics** (`analytics.ts`, `AnalyticsApi`): `branchScopeId` / `teamId` are view
 filters inside the caller's grants (outside → `not_found`). Invoices carry no paid date, so "paid"
-uses the last collection; refunds come from commerce `refund-changed` (`rpt_refunds`, processed only).
+uses the last collection; refunds come from commerce `refund-changed` (`rpt_refunds`, processed only); the card payment success
+rate comes from commerce `payment-attempt-recorded` (`rpt_payment_attempts`, in scope through the invoice's athlete).
 
 **Known gaps (owners' events):** `attendance-submitted` v1 has counts + unexcused absentees
 only, so late / excused / RSVP need `syncRegister` (or a `marks` field in the event);

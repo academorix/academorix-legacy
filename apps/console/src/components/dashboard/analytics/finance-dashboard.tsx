@@ -125,7 +125,7 @@ function FinanceKpis() {
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </Panel>
     );
-  if (!s) return <KpiStripSkeleton count={5} label={t("console.analytics.finance.kpis")} />;
+  if (!s) return <KpiStripSkeleton count={6} label={t("console.analytics.finance.kpis")} />;
   return (
     <KpiStrip label={t("console.analytics.finance.kpis")}>
       <MetricKpi
@@ -165,6 +165,14 @@ function FinanceKpis() {
         label={t("console.analytics.finance.onTime")}
         previous={s.onTimeRate.previous}
         value={s.onTimeRate.value}
+      />
+      <MetricKpi
+        comparison={t("console.analytics.vsPrev30d")}
+        href="/finance/invoices"
+        kind="percent"
+        label={t("console.analytics.finance.cardSuccess")}
+        previous={s.cardSuccessRate.previous}
+        value={s.cardSuccessRate.value}
       />
       <MetricKpi
         comparison={t("console.analytics.vsPrev30d")}

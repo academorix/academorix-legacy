@@ -449,7 +449,7 @@ function EndShift() {
         ]);
       }}
     >
-      <Icon as={LogOut} size={16} />
+      <Icon as={LogOut} mirror size={16} />
       <Button.Label className="font-body-semibold">{t("mobile.desk.board.endShift")}</Button.Label>
     </Button>
   );

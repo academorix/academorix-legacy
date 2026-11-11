@@ -32,6 +32,7 @@ export function ResourceDetail({
   sections,
   actions,
   record,
+  headerActions,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -41,6 +42,8 @@ export function ResourceDetail({
   sections: readonly DetailSection[];
   actions?: ReactNode;
   record?: { type: RecordType; id: string; history?: AuditTargetType };
+  /** Header controls beside close (a record pager). */
+  headerActions?: ReactNode;
 }) {
   const t = useT();
   const sub = media ? (
@@ -61,6 +64,7 @@ export function ResourceDetail({
       <ResourceDrawer
         cancelLabel="Close"
         footerEnd={actions}
+        headerActions={headerActions}
         subtitle={
           record ? (
             <span className="flex flex-wrap items-center gap-2">

@@ -14,6 +14,7 @@ import type { FieldValue, FormField, FormValues } from "../crud/types";
 import {
   OverlayForm,
   ProgressTabs,
+  RecordPager,
   ResourceDrawer,
   RouteDrawer,
   RouteFocusSheet,
@@ -22,8 +23,10 @@ import {
   StackedFocusSheet,
   useOptionalRouteOverlay,
   useOverlayLayer,
+  useRecordPager,
   type DrawerAction,
   type ProgressStatus,
+  type RecordPagerSpec,
 } from "../drawer";
 import { formatDate } from "../format";
 import { FieldHelp } from "../help/field-help";
@@ -78,6 +81,13 @@ export interface CreateFlowProps<V extends FlowValues, D> {
   subtitle?: ReactNode;
   /** Route mode: where Cancel / close goes (default: the parent route). */
   prev?: string;
+  /**
+   * Edit drawers opened from a list (T18): previous / next in the list's order, and "Save and
+   * next" as the primary while there is a next record.
+   */
+  pager?: RecordPagerSpec;
+  /** The record being edited: a new record starts the form afresh in the same drawer. */
+  recordKey?: string;
 }
 
 // --- review formatting ---------------------------------------------------------------
@@ -137,7 +147,11 @@ function FlowBody<V extends FlowValues, D>({
   secondary,
   subtitle,
   owner,
+  pager,
 }: CreateFlowProps<V, D> & { mode: FlowMode; data: D; owner: string | null }) {
+  const pagerState = useRecordPager(pager);
+  /** Set by "Save and next"; Save, Enter in a field and a failed save leave it false. */
+  const andNext = useRef(false);
   const t = useT();
   const layer = useOverlayLayer();
   const routeOverlay = useOptionalRouteOverlay();
@@ -294,7 +308,8 @@ function FlowBody<V extends FlowValues, D>({
       pending.current = null;
       writeDraft(storage, draftKey, null);
       onDone?.(values);
-      if (route) route.handleSuccess(result?.to);
+      if (andNext.current && pagerState?.next) pagerState.move("next", { saved: true });
+      else if (route) route.handleSuccess(result?.to);
       else layer.forceClose();
     } catch (e) {
       const code =
@@ -320,6 +335,7 @@ function FlowBody<V extends FlowValues, D>({
       setPlanLimited(isPlanLimitFailure(e));
       setReadOnly(isReadOnlyFailure(e));
     } finally {
+      andNext.current = false;
       setBusy(false);
     }
   };
@@ -350,6 +366,7 @@ function FlowBody<V extends FlowValues, D>({
               ?.focus();
         }
         setStatus((s) => s.map((x, j) => (j === i ? "in-progress" : x)));
+        andNext.current = false;
         return;
       }
     }
@@ -364,16 +381,30 @@ function FlowBody<V extends FlowValues, D>({
   const focus = flow.tier === "focus";
 
   const primaryLabel = isLast ? flow.submitLabel : t("console.flow.continue");
-  const primary = isLast
-    ? onSubmit
-      ? {
-          label: primaryLabel,
-          form: formId,
-          isPending: busy,
-          access: { resource: flow.resource, action: "create" },
-        }
-      : undefined
-    : { label: primaryLabel, form: formId };
+  // Editing from a list with a record after this one: "Save and next" leads, Save stays beside it.
+  const saveAndNext = isLast && Boolean(onSubmit) && Boolean(pagerState?.next);
+  const primary: DrawerAction | undefined = saveAndNext
+    ? {
+        label: t("console.drawer.saveAndNext"),
+        isPending: busy,
+        access: { resource: flow.resource, action: "create" },
+        onPress: () => {
+          const form = document.getElementById(formId);
+          if (!(form instanceof HTMLFormElement)) return;
+          andNext.current = true;
+          form.requestSubmit();
+        },
+      }
+    : isLast
+      ? onSubmit
+        ? {
+            label: primaryLabel,
+            form: formId,
+            isPending: busy,
+            access: { resource: flow.resource, action: "create" },
+          }
+        : undefined
+      : { label: primaryLabel, form: formId };
 
   return (
     <ResourceDrawer
@@ -392,8 +423,13 @@ function FlowBody<V extends FlowValues, D>({
           </>
         ) : null
       }
+      headerActions={pagerState ? <RecordPager pager={pagerState} /> : undefined}
       primary={primary}
-      secondary={secondary}
+      secondary={
+        saveAndNext
+          ? [{ label: flow.submitLabel, form: formId, isDisabled: busy }, ...(secondary ?? [])]
+          : secondary
+      }
       subtitle={subtitle ?? flow.description}
       title={flow.title}
       toolbar={
@@ -583,7 +619,13 @@ export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>
     props.data === undefined || (me.isLoading && !me.data) ? (
       <FlowLoading title={props.flow.title} />
     ) : (
-      <FlowBody key={owner ?? ""} {...props} data={props.data} mode={mode} owner={owner} />
+      <FlowBody
+        key={`${owner ?? ""}|${props.recordKey ?? ""}`}
+        {...props}
+        data={props.data}
+        mode={mode}
+        owner={owner}
+      />
     );
   if (mode.kind === "stacked")
     return props.flow.tier === "focus" ? (

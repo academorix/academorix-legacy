@@ -19033,5 +19033,10 @@
   "console.teams.import.next": "The new teams have no season or coaches yet: open a team to add them.",
   "console.finance.openingBalances.next": "A positive balance is now an unpaid invoice for the athlete's payer; a negative one is wallet credit.",
   "console.schedule.history.sessions.next": "Nobody was notified. Import the attendance for these sessions next; it goes onto the sessions you just imported.",
-  "console.schedule.history.attendance.next": "The marks now show in the attendance reports. No absence alert went out and no session was deducted from a plan."
+  "console.schedule.history.attendance.next": "The marks now show in the attendance reports. No absence alert went out and no session was deducted from a plan.",
+  "console.drawer.pager.label": "Records in this list",
+  "console.drawer.pager.position": "{index} of {total}",
+  "console.drawer.pager.previous": "Previous record",
+  "console.drawer.pager.next": "Next record",
+  "console.drawer.saveAndNext": "Save and next"
 }

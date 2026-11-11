@@ -129,6 +129,8 @@ export interface Person360Props {
   secondary?: readonly DrawerAction[];
   footerStart?: ReactNode;
   cancelLabel?: string;
+  /** Previous / next through the list the drawer opened from (`RecordPagerControl`). */
+  pager?: ReactNode;
   /** `Tabs.Panel`s, one per tab. */
   children: ReactNode;
 }
@@ -154,6 +156,7 @@ export function Person360({
   secondary,
   footerStart,
   cancelLabel,
+  pager,
   children,
 }: Person360Props) {
   const t = useT();
@@ -174,8 +177,13 @@ export function Person360({
         closeLabel={t("console.athletes.common.close")}
         footerStart={footerStart}
         headerActions={
-          menu ? (
-            <Person360Actions actions={menu.actions} name={name} onAction={menu.onAction} />
+          pager || menu ? (
+            <>
+              {pager}
+              {menu ? (
+                <Person360Actions actions={menu.actions} name={name} onAction={menu.onAction} />
+              ) : null}
+            </>
           ) : null
         }
         hero={

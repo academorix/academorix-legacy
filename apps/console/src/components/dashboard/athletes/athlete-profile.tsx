@@ -55,8 +55,10 @@ import { BandChip, Sparkline, TrendMark } from "../development/kit";
 import {
   DrawerFacts,
   DrawerSection,
+  RecordPagerControl,
   ResourceDrawer,
   RouteDrawer,
+  useRouteRecordMove,
   useStackedOverlay,
 } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
@@ -138,6 +140,7 @@ export function AthleteProfileRoute() {
 
 function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const q = useAdminAthlete(id);
+  const move = useRouteRecordMove(id);
   const coach = useIsTeamScoped();
   const tr = useT();
   const navigate = useNavigate();
@@ -340,6 +343,13 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   return (
     <>
       <Person360
+        // Previous / next through the athletes list page as filtered and sorted (T18).
+        pager={
+          <RecordPagerControl
+            className="bg-background/70 backdrop-blur"
+            spec={{ list: "athletes", id, onMove: move }}
+          />
+        }
         menu={{
           actions: menuActions,
           onAction: (k) => {

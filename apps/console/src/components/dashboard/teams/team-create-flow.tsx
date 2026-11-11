@@ -13,6 +13,7 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { coachesOf, teamDraft, withCoach } from "../bulk/coach-assignment";
+import { useRouteRecordMove } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { LEVEL_KEY } from "../labels";
 import { isBranch } from "../tenancy/scope-picker";
@@ -228,11 +229,15 @@ export function TeamEditRoute() {
   const save = useSaveTeam();
   const row = teams.data?.find((r) => r.team.id === teamId);
   const data = useTeamFlowData(row);
+  const move = useRouteRecordMove(teamId);
   return (
     <CreateFlow
       data={row ? data : undefined}
       flow={makeTeamFlow(t, true)}
+      // Previous / next and "Save and next" through the Teams list as filtered and sorted (T18).
+      pager={{ list: "teams", id: teamId, onMove: move }}
       prev="/teams"
+      recordKey={teamId}
       subtitle={row?.team.name}
       onSubmit={async (v) => {
         if (!row || !data) return;

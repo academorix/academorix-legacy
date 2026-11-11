@@ -21,6 +21,7 @@ import { useAllowed } from "./athletes/use-allowed";
 import { AssignCoachSheet, type AssignCoachTarget } from "./bulk/assign-coach-sheet";
 import { BulkMessageSheet, type MessageTarget } from "./bulk/bulk-message-sheet";
 import { coachesOf, teamDraft } from "./bulk/coach-assignment";
+import { RecordPagerControl } from "./drawer";
 import {
   errorMessage,
   ResourceDetail,
@@ -492,6 +493,9 @@ export function TeamsView() {
               ),
             },
           ]}
+          headerActions={
+            <RecordPagerControl spec={{ list: "teams", id: selected.team.id, onMove: setOpenId }} />
+          }
           record={{ type: "team", id: selected.team.id, history: "team" }}
           subtitle={`${selected.team.ageGroup} · ${selected.branchName}`}
           title={selected.team.name}

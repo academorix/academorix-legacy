@@ -19033,5 +19033,10 @@
   "console.teams.import.next": "الفرق الجديدة بلا موسم أو مدربين بعد: افتح الفريق لإضافتهم.",
   "console.finance.openingBalances.next": "أصبح الرصيد الموجب فاتورة غير مدفوعة على دافع الرياضي، والرصيد السالب رصيدًا في المحفظة.",
   "console.schedule.history.sessions.next": "لم يُبلَّغ أحد. استورد الحضور لهذه الجلسات بعد ذلك؛ يُضاف إلى الجلسات التي استوردتها للتو.",
-  "console.schedule.history.attendance.next": "تظهر العلامات الآن في تقارير الحضور. لم يُرسل أي تنبيه غياب ولم تُخصم أي جلسة من أي خطة."
+  "console.schedule.history.attendance.next": "تظهر العلامات الآن في تقارير الحضور. لم يُرسل أي تنبيه غياب ولم تُخصم أي جلسة من أي خطة.",
+  "console.drawer.pager.label": "السجلات في هذه القائمة",
+  "console.drawer.pager.position": "{index} من {total}",
+  "console.drawer.pager.previous": "السجل السابق",
+  "console.drawer.pager.next": "السجل التالي",
+  "console.drawer.saveAndNext": "حفظ والانتقال للتالي"
 }

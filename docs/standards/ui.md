@@ -221,6 +221,17 @@ while the tab is hidden and stops for good as soon as the person presses or type
 No animation carries meaning, so reduced motion changes nothing. A step with failures never closes
 itself.
 
+### Record drawers: previous and next
+
+A record drawer opened from a list (view or edit) steps through that list as it is filtered and sorted
+right now: `RecordPager` (`apps/console/src/components/dashboard/drawer/record-pager.tsx`) in the
+drawer header shows "5 of 7" with previous / next buttons (up and down chevrons, named, with their
+shortcut in the tooltip) and binds the list's own `K` / `J` while the drawer is open. A `ResourceTable`
+publishes its order under its `tableId`; a list built another way calls `usePublishListOrder`. Moving
+asks first when the drawer has unsaved changes (the drawer's own `InlineConfirm`). An edit drawer with
+a next record makes "Save and next" the primary and keeps Save beside it. Nothing shows when the
+record is not in the list's current view.
+
 ### Confirming (one rule)
 
 Ask by what the mistake costs, not by how the button looks.

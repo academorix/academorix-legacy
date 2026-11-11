@@ -6,13 +6,13 @@ import {
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import {
   medicalAccessed,
   medicalStatusChanged,
@@ -346,7 +346,7 @@ export const syncPerson = api(
       const a = tenantCaller();
       fromPublicId("user", req.userId);
       if (!["staff", "guardian", "athlete"].includes(req.kind))
-        throw APIError.invalidArgument("unknown kind");
+        throw coded.invalidArgument("safety_unknown_kind", "unknown kind");
       return withTenant(await getOrm(), a, async (em) => {
         await upsertDirectory(em, a.tenantID, req.userId, req.name, req.kind, req.office ?? false);
         return { ok: true };

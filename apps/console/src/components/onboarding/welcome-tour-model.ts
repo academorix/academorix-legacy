@@ -5,9 +5,11 @@
  * step are the personal journey's (`/onboarding/personal`, run and resumed by the server); this
  * tour comes after it and never repeats them.
  *
- * "Seen" lives in the member's server-side dismissals (`ui.dismissals`, follows them to every
- * device), never in localStorage: one id per step seen (resume where they stopped) and one for the
- * whole tour (done or skipped, shown once).
+ * Whether the tour is done lives on the member's personal journey run: the `tour` step is
+ * completed (the member saw it) or skipped (`tourDone` in `@academorix/domain`), written through
+ * `useJourney`, so it follows them to every device. Never localStorage. The member's server-side
+ * dismissals keep one id per tour step seen (resume where they stopped) and the old whole-tour id
+ * (members who finished the tour before it was a journey step are not shown it again).
  */
 
 export type TourStep = "scope" | "search" | "help";
@@ -39,6 +41,8 @@ export function tourProgress(
 export function mayShowTour(s: {
   dismissalsReady: boolean;
   summaryReady: boolean;
+  /** The personal run exists and has loaded (the tour never starts a run itself). */
+  runReady: boolean;
   journeyPending: boolean;
   onOnboardingRoute: boolean;
   wide: boolean;
@@ -48,6 +52,7 @@ export function mayShowTour(s: {
   return (
     s.dismissalsReady &&
     s.summaryReady &&
+    s.runReady &&
     !s.journeyPending &&
     !s.onOnboardingRoute &&
     s.wide &&

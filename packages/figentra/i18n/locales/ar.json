@@ -18496,5 +18496,9 @@
   "console.welcome.search.try": "افتح البحث",
   "console.welcome.help.title": "المساعدة على بُعد نقرة",
   "console.welcome.help.body": "تفتح علامة الاستفهام المساعدة للصفحة الحالية وتتيح لك مراسلة الدعم. وزر النجوم يسأل المساعد.",
-  "console.welcome.help.try": "افتح المساعدة"
+  "console.welcome.help.try": "افتح المساعدة",
+  "console.onb.step.tour": "الجولة",
+  "console.onb.tour.title": "تعرّف على المكان",
+  "console.onb.tour.subtitle": "ثلاثة أزرار في الشريط العلوي ستستخدمها كل يوم.",
+  "console.onb.tour.items": "في الشريط العلوي"
 }

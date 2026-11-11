@@ -55,7 +55,7 @@ describe("personal journey", () => {
       status: "not_started",
       currentStep: "language",
       autoOpen: true,
-      steps: ["language", "appearance", "notifications", "preferences", "security"],
+      steps: ["language", "appearance", "notifications", "preferences", "security", "tour"],
     });
 
     let run = await onboarding.completeOnboardingStep(
@@ -72,6 +72,12 @@ describe("personal journey", () => {
       { idempotencyKey: idem(), runId: first.id, stepId: "security", answers: { later: true } },
       { authData: me },
     );
+    // The welcome tour is the last step: the run is open until it is seen or skipped.
+    expect(run).toMatchObject({ status: "in_progress", currentStep: "tour" });
+    run = await onboarding.completeOnboardingStep(
+      { idempotencyKey: idem(), runId: first.id, stepId: "tour", answers: { shown: true } },
+      { authData: me },
+    );
     expect(run).toMatchObject({ status: "complete", currentStep: null, autoOpen: false });
     expect(run.answers.language).toEqual({ locale: "ar" });
     expect(run.completedAt).not.toBeNull();
@@ -80,8 +86,8 @@ describe("personal journey", () => {
     expect(summary.personal).toMatchObject({
       runId: first.id,
       status: "complete",
-      done: 5,
-      total: 5,
+      done: 6,
+      total: 6,
       securityReminder: true,
     });
     expect(summary.academy).toBeNull(); // a coach doesn't set the academy up

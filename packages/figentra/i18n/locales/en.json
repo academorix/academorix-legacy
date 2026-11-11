@@ -18496,5 +18496,9 @@
   "console.welcome.search.try": "Open search",
   "console.welcome.help.title": "Help is one tap away",
   "console.welcome.help.body": "The question mark opens help for the page you are on and lets you write to support. The sparkles button asks the assistant.",
-  "console.welcome.help.try": "Open help"
+  "console.welcome.help.try": "Open help",
+  "console.onb.step.tour": "Tour",
+  "console.onb.tour.title": "Find your way around",
+  "console.onb.tour.subtitle": "Three controls in the top bar you will use every day.",
+  "console.onb.tour.items": "In the top bar"
 }

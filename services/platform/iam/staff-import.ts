@@ -1,12 +1,29 @@
-import { businessTypeOf, STAFF_IMPORT_ROLES, validateStaffImport } from "@academorix/domain";
+import {
+  businessTypeOf,
+  runsInBackground,
+  STAFF_IMPORT_ROLES,
+  validateStaffImport,
+} from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import { tenancy } from "~encore/clients";
+import { Subscription } from "encore.dev/pubsub";
+import { iam, tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, rowFailureReason } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { idempotencyStore } from "./cache";
+import {
+  failOnRowProblems,
+  JobFailure,
+  queueJob,
+  runInline,
+  runQueuedJob,
+  type JobOutcome,
+  type JobProgress,
+} from "../../lib/queued-jobs";
+import { jobs } from "./job-ports";
+import { idempotencyStore, jobInputs } from "./cache";
+import { iamJobRequested } from "./events";
 import { assertInviteRoom, escalationsOf, inviteStaffAs } from "./invites";
 import { getOrm } from "./orm";
 
@@ -17,6 +34,9 @@ import { getOrm } from "./orm";
  * file error when the plan has no room for that many staff logins; a commit sends every valid
  * row through the same path as "Invite staff". The whole commit is idempotent on its key, and a
  * retry after a partial failure is safe too: rows already invited now read as open invites.
+ * A commit is a background job (row 20.14; `lib/queued-jobs.ts`): a small file finishes inside
+ * the request; a larger one is queued, runs on the worker below as the same member and reports
+ * progress in the notification centre.
  */
 
 const MAX_CSV_BYTES = 200_000;
@@ -41,10 +61,102 @@ export interface StaffImportResultWire {
   fileErrors: string[];
   ignoredColumns: string[];
   rows: StaffImportRowWire[];
-  /** Public invite ids created by a commit (empty on a dry run). */
+  /** Public invite ids a commit created inside the request (empty on a dry run or when queued). */
   created: string[];
-  /** Rows not created, each with a reason safe to show (empty on a dry run). */
+  /** Rows not created, each with a reason safe to show (empty on a dry run or when queued). */
   failed: { line: number; reason: string }[];
+  /** The commit's background job (row 20.14), to follow in the notification centre; null on a dry run. */
+  jobId: string | null;
+  /** True when the commit runs in the background: `created` is empty and the job reports the rest. */
+  queued: boolean;
+}
+
+/** The staff page: where an import's invites end up. */
+const IMPORT_LINK = "/staff";
+const IMPORT_LABEL = "Staff import";
+
+type Caller = ReturnType<typeof tenantCaller>;
+
+/** The per-row report (roles the caller may give, open invites) and the plan-room error. */
+async function staffImportReport(a: Caller, csv: string) {
+  const root = await tenancy.rootScope();
+  requirePermission(a, "iam.grants.manage", root.path);
+  const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
+  const allowed = businessTypeOf(profile?.businessType ?? "academy").defaultRoles;
+  // Only roles the caller may give: one with a restricted permission they don't hold
+  // (medical staff) is not offered, so no row fails half-way through a commit.
+  const roles = STAFF_IMPORT_ROLES.filter(
+    (r) =>
+      // A branch manager needs a branch: invited one by one, not from a file.
+      r !== "branch_manager" && allowed.includes(r) && escalationsOf(a, r, root).length === 0,
+  );
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
+  return withTenant(await getOrm(), a, async (em) => {
+    const open = await em.execute<{ email: string }[]>(
+      `SELECT email FROM staff_invites
+        WHERE tenant_id = ?::uuid AND status = 'pending' AND expires_at > now()`,
+      [tenantUuid],
+    );
+    const r = validateStaffImport(csv, {
+      roles,
+      openInvites: open.map((x) => x.email),
+    });
+    // The plan-limit sentence ("Your plan includes 3 staff logins …") as a file error.
+    const room = r.valid
+      ? await assertInviteRoom(em, tenantUuid, r.valid).then(
+          () => null,
+          (e: unknown) => (e instanceof Error ? e.message : String(e)),
+        )
+      : null;
+    return { report: r, fileErrors: [...r.fileErrors, ...(room ? [room] : [])] };
+  });
+}
+
+type StaffReport = Awaited<ReturnType<typeof staffImportReport>>["report"];
+
+/**
+ * Send every valid row through the same path as "Invite staff", reporting progress. Each row
+ * stands alone: one that fails is reported with its line and the rest still run; an open invite
+ * for the address reads as a duplicate on a retry.
+ */
+async function commitStaffImport(
+  a: Caller,
+  report: StaffReport,
+  idempotencyKey: string,
+  progress: JobProgress,
+): Promise<{ created: string[]; failed: { line: number; reason: string }[] }> {
+  const created: string[] = [];
+  const failed: { line: number; reason: string }[] = [];
+  for (const r of report.rows) {
+    if (!r.row) continue;
+    try {
+      const invite = await inviteStaffAs(
+        a,
+        { email: r.row.email, name: r.row.name, role: r.row.role },
+        `${idempotencyKey}:${r.line}`,
+      );
+      created.push(invite.id);
+    } catch (e) {
+      failed.push({ line: r.line, reason: rowFailureReason(e, "importStaffInvites row") });
+    }
+    await progress.report(created.length + failed.length);
+  }
+  return { created, failed };
+}
+
+/** The background run of a queued staff import, as the member who started it. */
+export async function runStaffImportJob(
+  a: Caller,
+  input: { csv: string; idempotencyKey: string },
+  progress: JobProgress,
+): Promise<JobOutcome> {
+  // Validated (and the permission checked) again: invites and the plan may have changed.
+  const { report, fileErrors } = await staffImportReport(a, input.csv);
+  if (fileErrors.length) throw new JobFailure(fileErrors[0]!);
+  if (!report.valid) throw new JobFailure("No valid rows to import");
+  const { created, failed } = await commitStaffImport(a, report, input.idempotencyKey, progress);
+  failOnRowProblems(created.length, report.valid, failed);
+  return { link: IMPORT_LINK };
 }
 
 export const importStaffInvites = api(
@@ -55,42 +167,12 @@ export const importStaffInvites = api(
       if (req.csv.length > MAX_CSV_BYTES)
         throw APIError.invalidArgument("the file is too large (200 KB max)");
       const run = async (): Promise<StaffImportResultWire> => {
-        const root = await tenancy.rootScope();
-        requirePermission(a, "iam.grants.manage", root.path);
-        const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
-        const allowed = businessTypeOf(profile?.businessType ?? "academy").defaultRoles;
-        // Only roles the caller may give: one with a restricted permission they don't hold
-        // (medical staff) is not offered, so no row fails half-way through a commit.
-        const roles = STAFF_IMPORT_ROLES.filter(
-          (r) =>
-            // A branch manager needs a branch: invited one by one, not from a file.
-            r !== "branch_manager" && allowed.includes(r) && escalationsOf(a, r, root).length === 0,
-        );
-        const tenantUuid = fromPublicId("tenant", a.tenantID);
-        const { report, roomError } = await withTenant(await getOrm(), a, async (em) => {
-          const open = await em.execute<{ email: string }[]>(
-            `SELECT email FROM staff_invites
-              WHERE tenant_id = ?::uuid AND status = 'pending' AND expires_at > now()`,
-            [tenantUuid],
-          );
-          const r = validateStaffImport(req.csv, {
-            roles,
-            openInvites: open.map((x) => x.email),
-          });
-          // The plan-limit sentence ("Your plan includes 3 staff logins …") as a file error.
-          const room = r.valid
-            ? await assertInviteRoom(em, tenantUuid, r.valid).then(
-                () => null,
-                (e: unknown) => (e instanceof Error ? e.message : String(e)),
-              )
-            : null;
-          return { report: r, roomError: room };
-        });
+        const { report, fileErrors } = await staffImportReport(a, req.csv);
         const wire = {
           total: report.total,
           valid: report.valid,
           invalid: report.invalid,
-          fileErrors: [...report.fileErrors, ...(roomError ? [roomError] : [])],
+          fileErrors,
           ignoredColumns: [...report.ignoredColumns],
           rows: report.rows.map((r) => ({
             line: r.line,
@@ -98,26 +180,31 @@ export const importStaffInvites = api(
             errors: r.errors.map((e) => ({ field: e.field, message: e.message })),
           })),
         };
-        if (req.dryRun) return { ...wire, dryRun: true, created: [], failed: [] };
+        if (req.dryRun)
+          return { ...wire, dryRun: true, created: [], failed: [], jobId: null, queued: false };
         if (wire.fileErrors.length) throw APIError.failedPrecondition(wire.fileErrors[0]!);
         if (!report.valid) throw APIError.failedPrecondition("No valid rows to import");
-        const created: string[] = [];
-        const failed: { line: number; reason: string }[] = [];
-        // Each row stands alone; an open invite for the address reads as a duplicate on a retry.
-        for (const r of report.rows) {
-          if (!r.row) continue;
-          try {
-            const invite = await inviteStaffAs(
-              a,
-              { email: r.row.email, name: r.row.name, role: r.row.role },
-              `${req.idempotencyKey}:${r.line}`,
-            );
-            created.push(invite.id);
-          } catch (e) {
-            failed.push({ line: r.line, reason: rowFailureReason(e, "importStaffInvites row") });
-          }
+        if (runsInBackground(report.valid)) {
+          const jobId = await queueJob({
+            jobs,
+            store: jobInputs,
+            actor: a,
+            kind: "import",
+            label: IMPORT_LABEL,
+            total: report.valid,
+            link: IMPORT_LINK,
+            op: "importStaffInvites",
+            input: { csv: req.csv, idempotencyKey: req.idempotencyKey },
+            publish: (m) => iamJobRequested.publish(m),
+          });
+          return { ...wire, dryRun: false, created: [], failed: [], jobId, queued: true };
         }
-        return { ...wire, dryRun: false, created, failed };
+        const { jobId, value } = await runInline(
+          jobs,
+          { kind: "import", label: IMPORT_LABEL, total: report.valid, link: IMPORT_LINK },
+          (progress) => commitStaffImport(a, report, req.idempotencyKey, progress),
+        );
+        return { ...wire, dryRun: false, ...value, jobId, queued: false };
       };
       return req.dryRun
         ? run()
@@ -128,3 +215,31 @@ export const importStaffInvites = api(
           );
     }),
 );
+
+/** Run one queued iam job as its starter. Internal: only iam's own worker calls it. */
+export const runIamJob = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/iam/jobs/run" },
+  async (req: { jobId: string }): Promise<void> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await runQueuedJob({
+        jobs,
+        store: jobInputs,
+        actor: a,
+        jobId: req.jobId,
+        handlers: {
+          importStaffInvites: (body, progress) => runStaffImportJob(a, JSON.parse(body), progress),
+        },
+      });
+    }),
+);
+
+export const _jobWorker = new Subscription(iamJobRequested, "iam-jobs", {
+  handler: async (msg) => {
+    await iam.runIamJob({ jobId: msg.jobId }, { authData: msg.actor });
+  },
+  // Never retried blindly: a redelivery finds the input claimed and returns; a lost worker
+  // shows as a failed (stale) job the member retries (rows already invited read as open invites).
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});

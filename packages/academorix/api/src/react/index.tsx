@@ -439,9 +439,16 @@ export const useSaveAthleteAvatar = () =>
   useWrite("saveAthleteAvatar", () => [...PLACEMENT_ROOTS(), "messages"]);
 export const useSetAthleteStatus = () => useWrite("setAthleteStatus", PLACEMENT_ROOTS);
 export const useBulkUpdateAthletes = () => useWrite("bulkUpdateAthletes", PLACEMENT_ROOTS);
-export const useImportAthletes = () => useWrite("importAthletes", PLACEMENT_ROOTS);
+/**
+ * Athlete CSV import: dry run + commit. A commit is a background job (row 20.14) — "notifications"
+ * refreshes so the bell's "Running" group shows it at once (or its done notification, for a
+ * small file that finished inside the request).
+ */
+export const useImportAthletes = () =>
+  useWrite("importAthletes", () => [...PLACEMENT_ROOTS(), "notifications"]);
 /** Guardian CSV import (row 12.28): dry run + commit; a commit links guardians to athletes. */
-export const useImportGuardians = () => useWrite("importGuardians", ATHLETE_ROOTS);
+export const useImportGuardians = () =>
+  useWrite("importGuardians", () => [...ATHLETE_ROOTS(), "notifications"]);
 export const useUpsertGuardianLink = () => useWrite("upsertGuardianLink", ATHLETE_ROOTS);
 export const useSuspendGuardianLink = () => useWrite("suspendGuardianLink", ATHLETE_ROOTS);
 export const useReactivateGuardianLink = () => useWrite("reactivateGuardianLink", ATHLETE_ROOTS);

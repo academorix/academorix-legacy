@@ -100,6 +100,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/documents",
   },
   {
+    name: "files-export-purge",
+    title: "Remove export files a day after they were made",
+    schedule: "every 1h",
+    service: "platform/files",
+  },
+  {
     name: "files-scan-sweep",
     title: "Read virus-scan verdicts for queued uploads; alert when one is overdue",
     schedule: "every 1m",

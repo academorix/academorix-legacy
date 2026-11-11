@@ -1,5 +1,7 @@
 import { Topic } from "encore.dev/pubsub";
 
+import type { JobRequestedV1 } from "../../lib/queued-jobs";
+
 /*
  * commerce's domain events (v1). Staged in the write's transaction (outbox.ts) and published
  * after commit — at-least-once, so every subscriber dedupes on `dedupeKey`. Subscribers import
@@ -226,3 +228,15 @@ export const invoiceIssuedForRegistration = new Topic<InvoiceIssuedForRegistrati
   "invoice-issued-for-registration",
   { deliveryGuarantee: "at-least-once" },
 );
+
+/**
+ * `commerce-job-requested` v1 (row 20.14) — a member queued a large opening-balances import; the
+ * request returned at once and commerce's own worker (`api-opening-balances.ts`) runs it in the
+ * background as that member (their AuthData, captured server-side at request time — never
+ * request input), reporting on the notifications job. Not staged through the outbox: nothing is
+ * posted until the worker runs. The CSV is not in the message: it waits in commerce's cache
+ * until the worker claims it. Internal to commerce: no other subscriber.
+ */
+export const commerceJobRequested = new Topic<JobRequestedV1>("commerce-job-requested", {
+  deliveryGuarantee: "at-least-once",
+});

@@ -1,5 +1,6 @@
 import type {
   DeskPaymentMethod,
+  ImportJobFields,
   BusinessEntity,
   CardSetupResult,
   CaseCategory,
@@ -433,7 +434,7 @@ export interface OpeningBalanceRow {
   errors: readonly { code: string; message: string }[];
 }
 
-export interface OpeningBalancesResult {
+export interface OpeningBalancesResult extends ImportJobFields {
   dryRun: boolean;
   total: number;
   valid: number;
@@ -441,7 +442,7 @@ export interface OpeningBalancesResult {
   fileErrors: readonly string[];
   ignoredColumns: readonly string[];
   rows: readonly OpeningBalanceRow[];
-  /** Posted on a commit (0 on a dry run). */
+  /** Posted by a commit inside the request (0 on a dry run or when the commit was queued). */
   invoices: number;
   credits: number;
 }
@@ -972,7 +973,8 @@ export interface CommerceApi {
   issueInvoice(input: Idempotent & IssueInvoiceInput): Promise<AdminInvoiceRow>;
   /**
    * Import balances from another system (2.29): a dry run reports each row; a commit posts the
-   * valid rows in one transaction (opening invoices + wallet credit). Needs `finance.manage`.
+   * valid rows (opening invoices + wallet credit) as a background job (row 20.14) — a larger
+   * file answers `queued: true` at once. Needs `finance.manage`.
    */
   importOpeningBalances(
     input: Idempotent & { csv: string; dryRun: boolean },

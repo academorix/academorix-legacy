@@ -9,6 +9,7 @@ import type {
   Enrollment,
   EventKind,
   Id,
+  ImportJobFields,
   Invoice,
   InvoiceStatus,
   Me,
@@ -729,7 +730,9 @@ export interface AcademorixClient
     },
   ): Promise<BulkResult>;
   /**
-   * `dryRun: true` → the validation report only; `false` → creates every valid row.
+   * `dryRun: true` → the validation report only; `false` → creates every valid row as a
+   * background job (row 20.14): a small file finishes inside the request, a larger one answers
+   * `queued: true` at once and the job reports progress in the notification centre.
    * `holdInvites` (J6): the guardians' links are created pending but no invite email goes out
    * until `sendHeldFamilyInvites`.
    */
@@ -1275,10 +1278,10 @@ export interface BulkResult {
   failed: readonly { athleteId: Id<"athlete">; reason: string }[];
 }
 
-export interface ImportResult {
+export interface ImportResult extends ImportJobFields {
   report: ImportReport;
   dryRun: boolean;
-  /** Athletes created (empty on a dry run). */
+  /** Athletes created inside the request (empty on a dry run or when the commit was queued). */
   created: readonly Id<"athlete">[];
   /** Rows not created, each with a reason safe to show; running the import again retries them. */
   failed: readonly { line: number; reason: string }[];
@@ -1286,8 +1289,11 @@ export interface ImportResult {
   incomplete: readonly { line: number; reason: string }[];
 }
 
-/** Guardian CSV import (row 12.28): the per-row report; `created` is empty on a dry run. */
-export interface GuardianImportResult {
+/**
+ * Guardian CSV import (row 12.28): the per-row report; `created` is empty on a dry run or when
+ * the commit was queued (row 20.14).
+ */
+export interface GuardianImportResult extends ImportJobFields {
   dryRun: boolean;
   total: number;
   valid: number;

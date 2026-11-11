@@ -117,6 +117,8 @@ export const BackgroundJobRow = defineEntity({
     total: p.integer().nullable(),
     step: p.text().nullable(),
     link: p.text().nullable(),
+    /** The file an export made (a platform/files public id), or null. */
+    fileId: p.text().nullable(),
     error: p.text().nullable(),
     startedAt: ts(),
     updatedAt: ts(),

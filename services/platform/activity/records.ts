@@ -7,12 +7,12 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -46,7 +46,7 @@ export interface RecordRefWire {
 /** The record type of a public id, or invalid_argument (a malformed id never reaches a query). */
 export function recordOf(publicId: string): RecordType {
   const type = recordTypeOf(publicId);
-  if (!type) throw APIError.invalidArgument("not a record id");
+  if (!type) throw coded.invalidArgument("activity_not_record_id", "not a record id");
   fromPublicId(RECORD_TYPES[type].kind, publicId);
   return type;
 }
@@ -103,7 +103,8 @@ export const recordRefs = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "console.access", null);
-      if (req.publicIds.length > 100) throw APIError.invalidArgument("at most 100 records");
+      if (req.publicIds.length > 100)
+        throw coded.invalidArgument("activity_at_most_100_records", "at most 100 records");
       for (const id of req.publicIds) recordOf(id);
       const refs = await withTenant(await getOrm(), a, (em) =>
         ensureRefs(em, a.tenantID, req.publicIds),
@@ -119,11 +120,11 @@ export const resolveRecordRef = api(
       const a = tenantCaller();
       requirePermission(a, "console.access", null);
       const parsed = parseDisplayId(displayId);
-      if (!parsed) throw APIError.invalidArgument("not a display id");
+      if (!parsed) throw coded.invalidArgument("activity_not_display_id", "not a display id");
       const row = await withTenant(await getOrm(), a, (em) =>
         em.findOne(RecordRefRow, { recordType: parsed.type, seq: parsed.seq }),
       );
-      if (!row) throw APIError.notFound("record not found");
+      if (!row) throw coded.notFound("activity_record_not_found", "record not found");
       return {
         type: row.recordType,
         publicId: row.publicId,
@@ -141,7 +142,8 @@ export const lookupRecordRefs = api(
   async (req: { displayIds: string[] }): Promise<{ refs: RecordRefWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (req.displayIds.length > 1000) throw APIError.invalidArgument("at most 1000 ids");
+      if (req.displayIds.length > 1000)
+        throw coded.invalidArgument("activity_at_most_1000_ids", "at most 1000 ids");
       const parsed = req.displayIds.flatMap((d) => {
         const p = parseDisplayId(d);
         return p ? [p] : [];
@@ -261,7 +263,7 @@ export const revokeRecordQr = api(
         async () => {
           const { wire, changed } = await withTenant(await getOrm(), a, async (em) => {
             const row = await em.findOne(RecordQrRow, { id: req.id as never });
-            if (!row) throw APIError.notFound("QR code not found");
+            if (!row) throw coded.notFound("activity_qr_code_not_found", "QR code not found");
             const revoking = !row.revokedAt;
             if (revoking) {
               row.revokedAt = new Date();
@@ -296,10 +298,10 @@ export const resolveRecordQr = api(
       requirePermission(a, "console.access", null);
       // A forged, foreign-academy or revoked token answers the same: not found.
       const id = verifyQrToken(a.tenantID, req.token ?? "");
-      if (!id) throw APIError.notFound("QR code not recognised");
+      if (!id) throw coded.notFound("activity_qr_code_not_recognised", "QR code not recognised");
       return withTenant(await getOrm(), a, async (em) => {
         const row = await em.findOne(RecordQrRow, { id: id as never, revokedAt: null });
-        if (!row) throw APIError.notFound("QR code not recognised");
+        if (!row) throw coded.notFound("activity_qr_code_not_recognised", "QR code not recognised");
         return (await ensureRefs(em, a.tenantID, [row.publicId])).get(row.publicId)!;
       });
     }),

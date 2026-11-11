@@ -8,13 +8,13 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
 import { files, studio } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -102,7 +102,11 @@ const OWNER_CHECKED: ReadonlySet<RecordType> = new Set(["board"]);
 async function readerOf(a: AuthData, type: string, entityId: string): Promise<void> {
   if (isRecordType(type) && OWNER_CHECKED.has(type)) {
     const r = await studio.studioRecordAccess({ type, id: entityId });
-    if (!r.readable) throw APIError.permissionDenied("missing permission console.workspace");
+    if (!r.readable)
+      throw coded.permissionDenied(
+        "activity_missing_permission_console_workspace",
+        "missing permission console.workspace",
+      );
     return;
   }
   reader(a);
@@ -115,21 +119,36 @@ function cleanAnchor(
   parentId: string | null | undefined,
 ): AnchorJson | null {
   if (!anchor) return null;
-  if (type !== "board") throw APIError.invalidArgument("only board comments take a pin");
-  if (parentId) throw APIError.invalidArgument("pin the first comment, not a reply");
+  if (type !== "board")
+    throw coded.invalidArgument(
+      "activity_only_board_comments_take_pin",
+      "only board comments take a pin",
+    );
+  if (parentId)
+    throw coded.invalidArgument(
+      "activity_pin_first_comment_not_reply",
+      "pin the first comment, not a reply",
+    );
   const { x, y } = anchor;
   if (![x, y].every((v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 500))
-    throw APIError.invalidArgument("the pin is off the board");
+    throw coded.invalidArgument("activity_pin_is_off_board", "the pin is off the board");
   const elementId = anchor.elementId ?? null;
   if (elementId !== null && !/^[A-Za-z0-9_-]{1,40}$/.test(elementId))
-    throw APIError.invalidArgument("the pinned element id is invalid");
+    throw coded.invalidArgument(
+      "activity_pinned_element_id_is_invalid",
+      "the pinned element id is invalid",
+    );
   return { elementId, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
 }
 
 function entity(entityType: string, entityId: string): RecordType {
-  if (!isRecordType(entityType)) throw APIError.invalidArgument("unknown record type");
+  if (!isRecordType(entityType))
+    throw coded.invalidArgument("activity_unknown_record_type", "unknown record type");
   if (recordOf(entityId) !== entityType)
-    throw APIError.invalidArgument("the id is not of that record type");
+    throw coded.invalidArgument(
+      "activity_id_is_not_of_that_record",
+      "the id is not of that record type",
+    );
   return entityType;
 }
 
@@ -180,7 +199,8 @@ const encodeCursor = (r: Comment) =>
 function decodeCursor(c: string): { at: Date; id: string } {
   const [at, id] = Buffer.from(c, "base64url").toString("utf8").split("|");
   const d = new Date(at ?? "");
-  if (!id || Number.isNaN(d.getTime())) throw APIError.invalidArgument("invalid cursor");
+  if (!id || Number.isNaN(d.getTime()))
+    throw coded.invalidArgument("activity_invalid_cursor", "invalid cursor");
   fromPublicId("activityComment", id);
   return { at: d, id };
 }
@@ -269,9 +289,12 @@ export const mentionable = api(
 
 function cleanBody(body: string | undefined): string {
   const b = (body ?? "").trim();
-  if (!b) throw APIError.invalidArgument("Write a comment first");
+  if (!b) throw coded.invalidArgument("activity_write_comment_first", "Write a comment first");
   if (b.length > ACTIVITY_MAX_BODY)
-    throw APIError.invalidArgument(`Keep a comment under ${ACTIVITY_MAX_BODY} characters`);
+    throw coded.invalidArgument(
+      "activity_keep_comment_under_characters",
+      `Keep a comment under ${ACTIVITY_MAX_BODY} characters`,
+    );
   return b;
 }
 
@@ -282,7 +305,10 @@ async function resolveMentions(
 ): Promise<MentionablePerson[]> {
   const ids = mentionedUserIds(body).filter((id) => id !== authorId);
   if (ids.length > ACTIVITY_MAX_MENTIONS)
-    throw APIError.invalidArgument(`Mention at most ${ACTIVITY_MAX_MENTIONS} people`);
+    throw coded.invalidArgument(
+      "activity_mention_at_most_people",
+      `Mention at most ${ACTIVITY_MAX_MENTIONS} people`,
+    );
   if (!ids.length) return [];
   // Only members who can read the activity can be mentioned; anyone else is dropped.
   const people = new Map(
@@ -324,11 +350,15 @@ export const addComment = api(
       const body = cleanBody(req.body);
       const anchor = cleanAnchor(type, req.anchor, req.parentId);
       const fileIds = [...new Set(req.attachments ?? [])];
-      if (fileIds.length > 5) throw APIError.invalidArgument("Attach at most 5 files");
+      if (fileIds.length > 5)
+        throw coded.invalidArgument("activity_attach_at_most_5_files", "Attach at most 5 files");
       // Attachments are readable for `console.workspace` only (files decides by purpose), so a
       // coach on an owner-checked thread could not open them: those threads take no files.
       if (fileIds.length && OWNER_CHECKED.has(type))
-        throw APIError.invalidArgument("Board comments take no attachments");
+        throw coded.invalidArgument(
+          "activity_board_comments_take_no_attachments",
+          "Board comments take no attachments",
+        );
       for (const f of fileIds) fromPublicId("file", f);
       if (req.parentId) fromPublicId("activityComment", req.parentId);
       return idempotent(
@@ -343,8 +373,12 @@ export const addComment = api(
               em.findOne(CommentRow, { id: req.parentId as never }),
             );
             if (!parent || parent.entityId !== req.entityId)
-              throw APIError.notFound("comment not found");
-            if (parent.parentId) throw APIError.invalidArgument("Reply to the first comment");
+              throw coded.notFound("activity_comment_not_found", "comment not found");
+            if (parent.parentId)
+              throw coded.invalidArgument(
+                "activity_reply_to_first_comment",
+                "Reply to the first comment",
+              );
           }
           if (fileIds.length) {
             const info = (await files.fileInfo({ fileIds })).files;
@@ -352,7 +386,10 @@ export const addComment = api(
               info.length !== fileIds.length ||
               info.some((f) => f.purpose !== "activity_attachment")
             )
-              throw APIError.invalidArgument("Upload the file for this activity");
+              throw coded.invalidArgument(
+                "activity_upload_file_for_this_activity",
+                "Upload the file for this activity",
+              );
           }
           // Only the caller's own uploads attach (files checks); readers come from the purpose.
           const attached = fileIds.length
@@ -422,11 +459,11 @@ async function inComment<T>(
   const orm = await getOrm();
   // Read the thread's record first: the read check may ask the record's owner (a board).
   const record = await withTenant(orm, a, (em) => em.findOne(CommentRow, { id: id as never }));
-  if (!record) throw APIError.notFound("comment not found");
+  if (!record) throw coded.notFound("activity_comment_not_found", "comment not found");
   await readerOf(a, record.entityType, record.entityId);
   return withTenant(orm, a, async (em) => {
     const row = await em.findOne(CommentRow, { id: id as never });
-    if (!row) throw APIError.notFound("comment not found");
+    if (!row) throw coded.notFound("activity_comment_not_found", "comment not found");
     return fn(em, row);
   });
 }
@@ -447,8 +484,15 @@ export const editComment = api(
         async () => {
           const { wire, saved, added } = await inComment(a, req.id, async (em, row) => {
             if (row.authorUserId !== a.userID)
-              throw APIError.permissionDenied("Only the author can edit a comment");
-            if (row.deletedAt) throw APIError.failedPrecondition("This comment was deleted");
+              throw coded.permissionDenied(
+                "activity_only_author_can_edit_comment",
+                "Only the author can edit a comment",
+              );
+            if (row.deletedAt)
+              throw coded.failedPrecondition(
+                "activity_this_comment_was_deleted",
+                "This comment was deleted",
+              );
             const mentions = await resolveMentions(body, a.userID, {
               type: row.entityType,
               id: row.entityId,
@@ -505,20 +549,27 @@ export const setCommentState = api(
     guard(async () => {
       const a = tenantCaller();
       if (!(STATE_ACTIONS as readonly string[]).includes(req.action))
-        throw APIError.invalidArgument("unknown action");
+        throw coded.invalidArgument("activity_unknown_action", "unknown action");
       const action = req.action as StateAction;
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "setCommentState", key: req.idempotencyKey },
         async () => {
           const { wire, saved, changed, hadFiles } = await inComment(a, req.id, async (em, row) => {
-            if (row.deletedAt) throw APIError.failedPrecondition("This comment was deleted");
+            if (row.deletedAt)
+              throw coded.failedPrecondition(
+                "activity_this_comment_was_deleted",
+                "This comment was deleted",
+              );
             const withFiles = action === "delete" && row.attachments.length > 0;
             const now = new Date();
             let didChange = false;
             if (action === "delete") {
               if (row.authorUserId !== a.userID && !moderator(a))
-                throw APIError.permissionDenied("Only the author or an admin can delete it");
+                throw coded.permissionDenied(
+                  "activity_only_author_or_admin_can_delete",
+                  "Only the author or an admin can delete it",
+                );
               row.deletedAt = now;
               row.body = "";
               row.mentions = [];
@@ -527,12 +578,17 @@ export const setCommentState = api(
               row.pinnedBy = null;
               didChange = true;
             } else if (action === "resolve" || action === "reopen") {
-              if (row.parentId) throw APIError.invalidArgument("Resolve the first comment");
+              if (row.parentId)
+                throw coded.invalidArgument(
+                  "activity_resolve_first_comment",
+                  "Resolve the first comment",
+                );
               didChange = (action === "resolve") !== !!row.resolvedAt;
               row.resolvedAt = action === "resolve" ? (row.resolvedAt ?? now) : null;
               row.resolvedBy = action === "resolve" ? (row.resolvedBy ?? a.displayName) : null;
             } else {
-              if (row.parentId) throw APIError.invalidArgument("Pin the first comment");
+              if (row.parentId)
+                throw coded.invalidArgument("activity_pin_first_comment", "Pin the first comment");
               didChange = (action === "pin") !== !!row.pinnedAt;
               row.pinnedAt = action === "pin" ? (row.pinnedAt ?? now) : null;
               row.pinnedBy = action === "pin" ? (row.pinnedBy ?? a.displayName) : null;
@@ -572,11 +628,15 @@ export const setReaction = api(
     guard(async () => {
       const a = tenantCaller();
       if (!(ACTIVITY_REACTIONS as readonly string[]).includes(req.emoji))
-        throw APIError.invalidArgument("unknown reaction");
+        throw coded.invalidArgument("activity_unknown_reaction", "unknown reaction");
       // Setting a reaction on / off is idempotent by nature (one row per user × emoji); two
       // concurrent toggles meet at the unique index, so each is a single conflict-safe statement.
       return inComment(a, req.id, async (em, row) => {
-        if (row.deletedAt) throw APIError.failedPrecondition("This comment was deleted");
+        if (row.deletedAt)
+          throw coded.failedPrecondition(
+            "activity_this_comment_was_deleted",
+            "This comment was deleted",
+          );
         if (req.on)
           await em.execute(
             `INSERT INTO activity_reactions (id, tenant_id, comment_id, user_id, emoji, created_at)

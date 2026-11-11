@@ -468,12 +468,19 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
             businessType: type,
             reportingCurrency: SIGNUP_COUNTRY_CURRENCY[country],
           },
-          idempotencyKey: ctx.writeKey("profile"),
+          // The payload is part of the key: a save after Back with different values must be a
+          // new write, not a replay of the first one (the server replays by key alone).
+          idempotencyKey: ctx.writeKey(
+            `profile:${payloadDigest({ name: name.trim(), type, country })}`,
+          ),
         });
         // The founder's own language and mode (their personal preferences, folded in here).
         if (!ACADEMORIX_LOCALES.get(locale).qa)
           await saveSettings({ "appearance.locale": locale }, ctx.writeKey);
-        await saveAppearance({ mode: theme, preset: "academy" }, ctx.writeKey("appearance"));
+        await saveAppearance(
+          { mode: theme, preset: "academy" },
+          ctx.writeKey(`appearance:${payloadDigest({ theme })}`),
+        );
         await ctx.complete(answers());
       }}
     >
@@ -788,7 +795,9 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
             fontId: base.fontId,
             logo: { ...cur.logo, ...base.logo },
           }),
-          ctx.writeKey("theme"),
+          ctx.writeKey(
+            `theme:${payloadDigest({ brandColor, radius: base.radius, fontId: base.fontId, logo: base.logo })}`,
+          ),
         );
         // The console shell reads the academy theme from Member Config: drop the copy cached from
         // before this save so the next load shows the saved colours, not the old ones (#20).
@@ -1683,12 +1692,14 @@ function FeesStep({ ctx }: { ctx: StepContext }) {
         await save.mutateAsync({
           key: "tenant:payments",
           values: { methods: usedMethods, collectOffline: offline },
-          idempotencyKey: ctx.writeKey("payments"),
+          idempotencyKey: ctx.writeKey(
+            `payments:${payloadDigest({ methods: usedMethods, offline })}`,
+          ),
         });
         await save.mutateAsync({
           key: "tenant:memberships",
           values: { proration },
-          idempotencyKey: ctx.writeKey("memberships"),
+          idempotencyKey: ctx.writeKey(`memberships:${payloadDigest({ proration })}`),
         });
         if (!hasEntity && legalName.trim())
           await createEntity.mutateAsync({

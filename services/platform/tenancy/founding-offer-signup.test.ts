@@ -1,11 +1,21 @@
 import { FOUNDING_OFFERS } from "@academorix/domain";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import type * as EnvConfigModule from "../../lib/env-config";
 import { authAs, idem, testSlug } from "../../lib/testing";
 import { auditRecorded } from "../audit/events";
 import { db } from "./db";
+
+import { overrideOfferClock } from "./founding-grants";
+
+/*
+ * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here
+ * (L13 re-review): these tests run the same before and after 31 December 2026, never skip.
+ */
+const IN_OFFER_WINDOW = new Date("2026-11-20T09:00:00Z");
+beforeAll(() => overrideOfferClock(() => IN_OFFER_WINDOW));
+afterAll(() => overrideOfferClock(null));
 
 /*
  * Founding with an offer invite through the real path (L13 review, test gap 1): the operator
@@ -22,7 +32,6 @@ vi.mock("../../lib/env-config", async (importOriginal) => {
 
 const KEY = "founding_2026";
 const OFFER = FOUNDING_OFFERS[KEY];
-const GRANTABLE = Date.now() < Date.parse(OFFER.grantableUntil);
 
 async function freeAllOfferPlaces(): Promise<void> {
   await db.exec`UPDATE founding_offer_grants SET cleared_at = now() WHERE cleared_at IS NULL`;
@@ -82,7 +91,7 @@ afterEach(() => {
 });
 afterAll(freeAllOfferPlaces);
 
-describe.runIf(GRANTABLE)("founding with an offer invite (the real path)", () => {
+describe("founding with an offer invite (the real path)", () => {
   it("is invite-only here: no code is refused", async () => {
     const f = await invitedFounder("fnocode", null);
     await expect(found(f, "AE", "")).rejects.toMatchObject({ code: "failed_precondition" });
@@ -139,13 +148,12 @@ describe.runIf(GRANTABLE)("founding with an offer invite (the real path)", () =>
 
   it("redeemed after the deadline: founded at list price, and the founding audit says why", async () => {
     // The invite is issued in time; the founder signs up after 31 December 2026 (Gulf time). Only
-    // the clock in this process moves (the database's own now() does not), so the invite is
-    // still unexpired while the offer is closed.
+    // the offer clock moves (L13 re-review: never the process clock), so the invite keeps its
+    // normal expiry and the founder is founded, at list price, never refused.
     const f = await invitedFounder("flate", KEY);
     const publish = vi.spyOn(auditRecorded, "publish");
-    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse(OFFER.grantableUntil) + 60_000 });
-    const created = await found(f, "AE");
-    vi.useRealTimers();
+    overrideOfferClock(() => new Date(Date.parse(OFFER.grantableUntil) + 60_000));
+    const created = await found(f, "AE").finally(() => overrideOfferClock(() => IN_OFFER_WINDOW));
     expect(created.plan.offer).toBeNull();
     expect(foundingAudit(publish, created.tenantId)?.changes).toEqual(
       expect.arrayContaining([

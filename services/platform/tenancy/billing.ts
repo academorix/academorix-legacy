@@ -259,7 +259,7 @@ export const subscribeAcademyPlan = api(
         { tenant: a.tenantID, op: "subscribeAcademyPlan", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const { row, trialEnd, academyName, quote, offer } = await withTenant(
+          const { row, trialEnd, academyName, quote, offer, heldOffer } = await withTenant(
             orm,
             a,
             async (em) => {
@@ -286,6 +286,8 @@ export const subscribeAcademyPlan = api(
                     ? { key: planRow!.offer!, offer: o }
                     : null;
                 })(),
+                // The key the academy holds, active or not (for the audit when it falls to list).
+                heldOffer: planRow?.offer ?? null,
               };
             },
           );
@@ -356,6 +358,24 @@ export const subscribeAcademyPlan = api(
                 [quote.billingCountry, quote.book, quote.version, quote.currency],
               ),
             );
+            // L13 re-review: an operator may clear (or set) the offer between the read above and
+            // this point. Re-read it under a share lock now that the customer and price book are
+            // pinned: operator set / clear takes the plan row FOR UPDATE before checking for a
+            // pinned checkout, so either it sees the pin and refuses, or we see its change here
+            // and stop before Stripe is asked for a session at the old price.
+            const now = await withTenant(orm, a, async (em) => {
+              const rows = await em.execute<{ offer: string | null; granted: Date | null }[]>(
+                `SELECT offer, offer_granted_at AS granted FROM tenant_plans FOR SHARE`,
+              );
+              const o = foundingOffer(rows[0]?.offer ?? null);
+              return o && offerActive(o, rows[0]?.granted ?? null, new Date())
+                ? rows[0]!.offer
+                : null;
+            });
+            if ((now ?? null) !== (offer?.key ?? null))
+              throw APIError.aborted(
+                "The academy's founding offer changed while this checkout was being prepared. Reload and try again.",
+              );
             const out = await p.checkout({
               customerRef,
               priceRef,
@@ -385,6 +405,26 @@ export const subscribeAcademyPlan = api(
                 { field: "priceBook", after: quote.book, class: "public" },
                 ...(offered !== null && offer
                   ? [{ field: "offer", after: offer.key, class: "public" as const }]
+                  : []),
+                // L13 re-review: an academy holding an offer that did not price this checkout says
+                // why (a key no longer in the catalogue, the lock ended, another plan, or no
+                // founding price for its market), so a fall to list price is never silent.
+                ...(heldOffer && offered === null
+                  ? [
+                      {
+                        field: "offerNotApplied",
+                        after: `${heldOffer}: ${
+                          !foundingOffer(heldOffer)
+                            ? "not_in_catalogue"
+                            : !offer
+                              ? "lock_ended"
+                              : offer.offer.plan !== plan
+                                ? "other_plan"
+                                : "no_price_for_market"
+                        }`,
+                        class: "public" as const,
+                      },
+                    ]
                   : []),
               ],
               reason: `Checkout · ${plan} / ${interval}`,

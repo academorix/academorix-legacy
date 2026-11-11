@@ -1,12 +1,22 @@
 import { withGlobal } from "@academorix/db";
 import { FOUNDING_OFFERS } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { support, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { OperatorTenantLogRow } from "./entities";
 import { getOrm } from "./orm";
 import { supportWorld, type SupportWorld } from "./test-world";
+
+import { overrideOfferClock } from "../tenancy/founding-grants";
+
+/*
+ * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here
+ * (L13 re-review): these tests run the same before and after 31 December 2026, never skip.
+ */
+const IN_OFFER_WINDOW = new Date("2026-11-20T09:00:00Z");
+beforeAll(() => overrideOfferClock(() => IN_OFFER_WINDOW));
+afterAll(() => overrideOfferClock(null));
 
 /*
  * The founding offer in the ops console (L13 review, findings 3 and 5, item 7): an offer invite is
@@ -17,9 +27,8 @@ import { supportWorld, type SupportWorld } from "./test-world";
  */
 
 const KEY = "founding_2026";
-const GRANTABLE = Date.now() < Date.parse(FOUNDING_OFFERS[KEY].grantableUntil);
 
-describe.runIf(GRANTABLE)("founding offer in the ops console", () => {
+describe("founding offer in the ops console", () => {
   let W: SupportWorld;
   let tenantId: string;
 

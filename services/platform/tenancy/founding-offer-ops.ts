@@ -10,6 +10,7 @@ import {
   recordGrant,
   withOfferLock,
   type GrantTx,
+  offerNow,
 } from "./founding-grants";
 import { getOrm } from "./orm";
 import { offerWire, planOf, pricingQuoteOf } from "./plans";
@@ -155,6 +156,11 @@ async function setInLock(
   operatorId: string,
 ): Promise<{ before: string | null; after: string | null; changed: boolean }> {
   await enterTenant(tx, uuid);
+  // L13 re-review: the plan row is locked FIRST, then the checkout is checked. subscribeAcademyPlan
+  // re-reads the offer FOR SHARE after pinning its checkout, so the two can never both proceed.
+  const row = await tx.queryRow<{ offer: string | null }>`
+    SELECT offer FROM tenant_plans WHERE tenant_id = ${uuid}::uuid FOR UPDATE`;
+  if (!row) throw APIError.failedPrecondition("This academy has no plan record");
   // L13 review: refused from the first checkout opened, not only paid (an open Stripe Checkout keeps
   // the price it was created with for up to 24 hours).
   const sub = await tx.queryRow<{
@@ -166,9 +172,6 @@ async function setInLock(
      WHERE tenant_id = ${uuid}::uuid`;
   if (sub?.subscription_ref || sub?.customer_ref || sub?.price_book)
     throw APIError.failedPrecondition(OFFER_LOCKED_BY_CHECKOUT_MESSAGE);
-  const row = await tx.queryRow<{ offer: string | null }>`
-    SELECT offer FROM tenant_plans WHERE tenant_id = ${uuid}::uuid FOR UPDATE`;
-  if (!row) throw APIError.failedPrecondition("This academy has no plan record");
   const before = row.offer ?? null;
   // The same key again: nothing changes, and the grant time (the lock's start) is kept.
   if (before === key) return { before, after: key, changed: false };
@@ -181,7 +184,7 @@ async function setInLock(
   }
   if (!foundingOffer(key)) throw APIError.invalidArgument("unknown founding offer");
   // The cap counts every other holder and open offer invite; this academy's own grant is left out.
-  await assertGrantable(tx, key, new Date(), { tenantId });
+  await assertGrantable(tx, key, offerNow(), { tenantId });
   // Moving from another offer: its place is freed first (one live grant per academy).
   if (before !== null) await clearTenantGrant(tx, tenantId);
   // L13 review: clearing and setting the same offer again never restarts the 12-month lock; the

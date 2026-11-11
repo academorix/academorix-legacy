@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { ACADEMY_PLANS, FOUNDING_OFFERS, priceQuote, quotedPeriodMinor } from "@academorix/domain";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -11,6 +11,16 @@ import { fakeStripeBilling } from "./fake-stripe-billing";
 import { offersHeld, withOfferLock } from "./founding-grants";
 import { getOrm } from "./orm";
 import { offerWire } from "./plans";
+
+import { overrideOfferClock } from "./founding-grants";
+
+/*
+ * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here
+ * (L13 re-review): these tests run the same before and after 31 December 2026, never skip.
+ */
+const IN_OFFER_WINDOW = new Date("2026-11-20T09:00:00Z");
+beforeAll(() => overrideOfferClock(() => IN_OFFER_WINDOW));
+afterAll(() => overrideOfferClock(null));
 
 /*
  * Founding offers (backlog L13 and its review, findings 1 to 4): an operator attaches
@@ -26,7 +36,6 @@ import { offerWire } from "./plans";
 const KEY = "founding_2026";
 const OFFER = FOUNDING_OFFERS[KEY];
 /** Issuing and granting stop at the deadline; the tests that issue run only before it. */
-const GRANTABLE = Date.now() < Date.parse(OFFER.grantableUntil);
 const LIST_PRO_MONTH = ACADEMY_PLANS.pro.monthlyPriceMinor;
 
 const urls = {
@@ -105,7 +114,7 @@ afterEach(() => {
 });
 afterAll(freeAllOfferPlaces);
 
-describe.runIf(GRANTABLE)("founding offer on the invite", () => {
+describe("founding offer on the invite", () => {
   beforeEach(freeAllOfferPlaces);
 
   it("is stored with the invite, listed for operators, and handed back on redemption", async () => {
@@ -141,7 +150,7 @@ describe.runIf(GRANTABLE)("founding offer on the invite", () => {
   });
 });
 
-describe.runIf(GRANTABLE)("the cap (finding 2): 10 academies, open offer invites included", () => {
+describe("the cap (finding 2): 10 academies, open offer invites included", () => {
   beforeEach(freeAllOfferPlaces);
 
   it("the 11th offer invite is refused with the rule in words; revoking an open one frees a place", async () => {
@@ -192,7 +201,7 @@ describe.runIf(GRANTABLE)("the cap (finding 2): 10 academies, open offer invites
   });
 });
 
-describe.runIf(GRANTABLE)("the deadline (finding 2)", () => {
+describe("the deadline (finding 2)", () => {
   beforeEach(freeAllOfferPlaces);
 
   it("an invite issued in time but redeemed after grantableUntil is redeemed at list price", async () => {

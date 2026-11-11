@@ -51,6 +51,9 @@ describe("tenancy migrations", () => {
     // tenant-owned rows tenancy's own erasure deletes (tenancy/erasure.ts).
     // demo_seed_runs: operator tooling (run ids, counts, short error text), no tenant data
     // (tenancy/demo-run-store.ts); the full wipe keeps it (purge-all.ts keepGlobal).
+    // founding_offer_grants: who holds a founding offer place (L13): offer key, academy public id,
+    // invite id, granter's user id; global so the cap of 10 is counted across academies under one
+    // advisory lock (founding-grants.ts). Read and written by tenancy only, code-enforced.
     expect(global).toEqual(
       [
         "academy_invites",
@@ -58,6 +61,7 @@ describe("tenancy migrations", () => {
         "accounts",
         "custom_domain_index",
         "demo_seed_runs",
+        "founding_offer_grants",
         "staff_transfer_schedule",
         "tenant_erasure_receipts",
         "tenants",

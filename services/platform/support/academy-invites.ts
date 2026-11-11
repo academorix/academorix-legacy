@@ -46,8 +46,9 @@ async function gate(): Promise<AuthData> {
 /**
  * L13 review (finding 3): an invite that carries a founding offer is a price grant, so it lands in
  * the operator trail (platform-wide: no academy exists yet) with the operator as actor, the invite
- * id and the offer key. No email address, academy name or amount. The invite is already issued and
- * its code is shown only once, so a trail failure is logged loudly rather than losing the code.
+ * id and the offer key. No email address, academy name or amount. Not best effort (L13 re-review):
+ * the caller revokes the invite and fails the request when this throws, so no offer invite exists
+ * without its record.
  */
 export async function trailOfferInvite(
   a: AuthData,
@@ -55,23 +56,13 @@ export async function trailOfferInvite(
   write: typeof logOperatorAction = logOperatorAction,
 ): Promise<boolean> {
   if (!invite.offer) return false;
-  try {
-    await write(
-      a,
-      null,
-      "academy_invite.offer_granted",
-      `Academy invite ${invite.id} issued with the ${invite.offer} founding offer`,
-    );
-    return true;
-  } catch (e) {
-    warn("support: founding offer invite not recorded in the operator trail", {
-      operator: a.userID,
-      invite: invite.id,
-      offer: invite.offer,
-      error: e instanceof Error ? e.constructor.name : "error",
-    });
-    return false;
-  }
+  await write(
+    a,
+    null,
+    "academy_invite.offer_granted",
+    `Academy invite ${invite.id} issued with the ${invite.offer} founding offer`,
+  );
+  return true;
 }
 
 export const operatorAcademyInvites = api(
@@ -161,7 +152,20 @@ export const issueAcademyInvite = api(
         ttlDays: req.ttlDays,
         offer: req.offer ?? null,
       });
-      await trailOfferInvite(a, r.invite);
+      try {
+        await trailOfferInvite(a, r.invite);
+      } catch (e) {
+        // No offer invite without its record: take it back (its place is freed) and fail.
+        await tenancy.opsRevokeAcademyInvite({ id: r.invite.id }).catch(() => undefined);
+        warn("support: founding offer invite revoked, operator trail not written", {
+          operator: a.userID,
+          invite: r.invite.id,
+          error: e instanceof Error ? e.constructor.name : "error",
+        });
+        throw APIError.unavailable(
+          "The invitation could not be recorded, so it was not issued. Try again in a moment.",
+        );
+      }
       const emailSent = await emailAcademyInvite(r.invite, r.code, req.language);
       info("support: operator issued an academy invite", {
         operator: operatorId,
@@ -177,9 +181,48 @@ export const revokeAcademyInvite = api(
   { expose: true, auth: true, method: "DELETE", path: "/support/operator/academy-invites/:id" },
   async (req: { id: string }): Promise<{ revoked: boolean }> =>
     guard(async () => {
-      const operatorId = (await gate()).userID;
+      const a = await gate();
+      const operatorId = a.userID;
       const r = await tenancy.opsRevokeAcademyInvite({ id: req.id });
+      // L13 re-review: revoking an offer invite frees a founding place, so it is recorded too.
+      if (r.offer)
+        await logOperatorAction(
+          a,
+          null,
+          "academy_invite.offer_revoked",
+          `Academy invite ${req.id} with the ${r.offer} founding offer revoked`,
+        );
       info("support: operator revoked an academy invite", { operator: operatorId, invite: req.id });
+      return { revoked: r.revoked };
+    }),
+);
+
+/**
+ * L13 re-review: free a founding offer place held by a grant whose academy was never created
+ * (founding failed after the invite was redeemed). Operator + support capability, a reason,
+ * recorded in the operator trail. Answers whether a place was freed.
+ */
+export const releaseFoundingOfferPlace = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/academy-invites/:id/release-offer-place",
+  },
+  async (req: { id: string; reason: string }): Promise<{ released: boolean }> =>
+    guard(async () => {
+      const a = await gate();
+      const reason = (req.reason ?? "").trim();
+      if (reason.length < 10 || reason.length > 500)
+        throw APIError.invalidArgument("Give a reason of 10 to 500 characters");
+      const r = await tenancy.opsReleaseOrphanGrant({ inviteId: req.id });
+      if (r.released)
+        await logOperatorAction(
+          a,
+          null,
+          "academy_invite.offer_place_released",
+          `Founding offer place of invite ${req.id} released: ${reason}`,
+        );
       return r;
     }),
 );

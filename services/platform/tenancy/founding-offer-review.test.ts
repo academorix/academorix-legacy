@@ -1,16 +1,27 @@
 import { withTenant } from "@academorix/db";
 import { FOUNDING_OFFERS } from "@academorix/domain";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { auditRecorded } from "../audit/events";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
+import { applyCountryGuard } from "./country-guard";
 import { db } from "./db";
 import { fakeStripeBilling } from "./fake-stripe-billing";
 import { offersHeld, withOfferLock } from "./founding-grants";
 import { OFFER_LOCKED_BY_CHECKOUT_MESSAGE } from "./founding-offer-ops";
 import { getOrm } from "./orm";
+
+import { overrideOfferClock } from "./founding-grants";
+
+/*
+ * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here
+ * (L13 re-review): these tests run the same before and after 31 December 2026, never skip.
+ */
+const IN_OFFER_WINDOW = new Date("2026-11-20T09:00:00Z");
+beforeAll(() => overrideOfferClock(() => IN_OFFER_WINDOW));
+afterAll(() => overrideOfferClock(null));
 
 /*
  * The second money review of L13 (both reviewers BLOCK on the checkout audit) and its should-fix
@@ -24,7 +35,6 @@ import { getOrm } from "./orm";
 const KEY = "founding_2026";
 const OFFER = FOUNDING_OFFERS[KEY];
 const DEADLINE = Date.parse(OFFER.grantableUntil);
-const GRANTABLE = Date.now() < DEADLINE;
 const urls = {
   successUrl: "https://app.academorix.test/settings/billing?checkout=done",
   cancelUrl: "https://app.academorix.test/settings/billing?checkout=cancelled",
@@ -39,7 +49,7 @@ async function freeAllOfferPlaces(): Promise<void> {
 
 const held = () => withOfferLock(KEY, (tx) => offersHeld(tx, KEY));
 
-async function academy(label: string) {
+async function academy(label: string, country: string | null = null) {
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `Review ${label}`,
@@ -51,6 +61,7 @@ async function academy(label: string) {
     sports: [],
     flags: {},
     scopeConfig: { enabled: ["academy", "branch", "team"] },
+    country,
   });
   const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
   const coach = authAs({ tenantID: t.tenantId, grants: [grant("coach", t.rootPath)] });
@@ -79,7 +90,7 @@ afterEach(() => {
 beforeEach(freeAllOfferPlaces);
 afterAll(freeAllOfferPlaces);
 
-describe.skipIf(!GRANTABLE)("L13 second review", () => {
+describe("L13 second review", () => {
   it("audits the checkout itself with the offer, amount, currency and book (must-fix)", async () => {
     const A = await academy("rck");
     await set(A.tenantId, KEY);
@@ -138,16 +149,15 @@ describe.skipIf(!GRANTABLE)("L13 second review", () => {
     );
   });
 
-  it("an offer invite expires at the offer's deadline at the latest", async () => {
+  it("an offer invite keeps its normal expiry (the founder is never blocked by the offer)", async () => {
     const { invite } = await tenancy.opsIssueAcademyInvite({
       operatorId: "usr_op",
       email: `${testSlug("rexp")}@example.test`,
       offer: KEY,
       ttlDays: 90,
     });
-    const expect90 = Date.now() + 90 * 86_400_000;
-    expect(Date.parse(invite.expiresAt)).toBeLessThanOrEqual(Math.min(expect90, DEADLINE) + 1_000);
-    expect(Date.parse(invite.expiresAt)).toBeLessThanOrEqual(DEADLINE);
+    const want = Date.now() + 90 * 86_400_000;
+    expect(Math.abs(Date.parse(invite.expiresAt) - want)).toBeLessThan(60_000);
   });
 
   it("a released offer invite gives its place back and removes the unattached grant", async () => {
@@ -202,5 +212,133 @@ describe.skipIf(!GRANTABLE)("L13 second review", () => {
     });
     const priced = billing.calls("price").at(-1);
     expect(priced).toMatchObject({ book: "low", currency: "USD", amountMinor: 2_500 });
+  });
+  it.each([
+    ["BH", "BHD", 26_000],
+    ["OM", "OMR", 26_000],
+    ["EG", "EGP", 124_900],
+  ] as const)(
+    "a %s academy's checkout charges its %s founding price",
+    async (country, currency, amount) => {
+      const A = await academy(`rck${country.toLowerCase()}`, country);
+      await set(A.tenantId, KEY);
+      billing = fakeStripeBilling();
+      await tenancy.subscribeAcademyPlan(
+        { idempotencyKey: idem(), plan: "pro", interval: "month", ...urls },
+        { authData: A.owner },
+      );
+      expect(billing.calls("price")[0]).toMatchObject({ currency, amountMinor: amount });
+    },
+  );
+
+  it("aborts the checkout when the offer is cleared while it is being prepared", async () => {
+    const A = await academy("rrace");
+    await set(A.tenantId, KEY);
+    billing = fakeStripeBilling();
+    // The operator's clear lands between subscribe's first read of the offer and the pin: run it
+    // from inside the provider call that sits in that window (creating the Stripe customer).
+    const impl = billing.impl as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
+    const original = impl.createCustomer!.bind(impl);
+    vi.spyOn(impl, "createCustomer").mockImplementation(async (...args: unknown[]) => {
+      await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute(`UPDATE tenant_plans SET offer = NULL, offer_granted_at = NULL`),
+      );
+      return original(...args);
+    });
+    await expect(
+      tenancy.subscribeAcademyPlan(
+        { idempotencyKey: idem(), plan: "pro", interval: "month", ...urls },
+        { authData: A.owner },
+      ),
+    ).rejects.toMatchObject({ code: "aborted" });
+    expect(billing.calls("checkout")).toHaveLength(0);
+  });
+
+  it("audits why a held offer did not price the checkout (a key no longer in the catalogue)", async () => {
+    const A = await academy("rret");
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(`UPDATE tenant_plans SET offer = 'founding_2025', offer_granted_at = now()`),
+    );
+    const publish = vi.spyOn(auditRecorded, "publish");
+    billing = fakeStripeBilling();
+    await tenancy.subscribeAcademyPlan(
+      { idempotencyKey: idem(), plan: "pro", interval: "month", ...urls },
+      { authData: A.owner },
+    );
+    expect(billing.calls("price")[0]).toMatchObject({ amountMinor: 44_900 });
+    const msg = publish.mock.calls
+      .map(([m]) => m)
+      .find((m) => m.tenantId === A.tenantId && m.action === "plan.checkout_started");
+    expect(msg?.changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          field: "offerNotApplied",
+          after: "founding_2025: not_in_catalogue",
+        }),
+      ]),
+    );
+  });
+
+  it("revoking an offer invite answers its offer (the support side records it)", async () => {
+    const { invite } = await tenancy.opsIssueAcademyInvite({
+      operatorId: "usr_op",
+      email: `${testSlug("rrev")}@example.test`,
+      offer: KEY,
+    });
+    expect(await held()).toBe(1);
+    expect(await tenancy.opsRevokeAcademyInvite({ id: invite.id })).toEqual({
+      revoked: true,
+      offer: KEY,
+    });
+    expect(await held()).toBe(0);
+  });
+
+  it("an operator frees the place of a grant whose academy was never created", async () => {
+    const email = `${testSlug("rorph")}@example.test`;
+    const { invite, code } = await tenancy.opsIssueAcademyInvite({
+      operatorId: "usr_op",
+      email,
+      offer: KEY,
+    });
+    await redeemAcademyInvite(code, "usr_founder", email);
+    // Founding then failed for good: the grant names no academy and the invite stays redeemed.
+    expect(await held()).toBe(1);
+    expect(await tenancy.opsReleaseOrphanGrant({ inviteId: invite.id })).toEqual({
+      released: true,
+    });
+    expect(await held()).toBe(0);
+    // Nothing left to free; a grant that names an academy is never touched this way.
+    expect(await tenancy.opsReleaseOrphanGrant({ inviteId: invite.id })).toEqual({
+      released: false,
+    });
+  });
+
+  it("the country guard moving a founding academy to a dearer book keeps that book's founding price", async () => {
+    const A = await academy("rcg", "EG");
+    await set(A.tenantId, KEY);
+    billing = fakeStripeBilling();
+    await tenancy.subscribeAcademyPlan(
+      { idempotencyKey: idem(), plan: "pro", interval: "month", ...urls },
+      { authData: A.owner },
+    );
+    expect(billing.calls("price")[0]).toMatchObject({ currency: "EGP", amountMinor: 124_900 });
+    const sub = (
+      await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute<{ customer_ref: string }[]>(`SELECT customer_ref FROM tenant_subscriptions`),
+      )
+    )[0]!;
+    // The payer's card is Emirati: the academy moves to the high book, at its founding price.
+    const outcome = await applyCountryGuard(billing.impl, {
+      tenantId: A.tenantId,
+      customerRef: sub.customer_ref,
+      extraCountries: ["AE"],
+      eventId: `evt_${testSlug("cg")}`,
+    });
+    expect(outcome).toBe("moved");
+    expect(billing.calls("price").at(-1)).toMatchObject({
+      book: "high",
+      currency: "AED",
+      amountMinor: 24_900,
+    });
   });
 });

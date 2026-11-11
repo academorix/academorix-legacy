@@ -236,6 +236,9 @@ export async function foundAcademy(
       throw APIError.alreadyExists("that address is taken");
     throw e;
   }
+  // L13: the grant made at redemption names its academy at once (L13 re-review), before any other
+  // founding write can fail and leave a place held by no academy.
+  if (invite?.offer) await attachGrantToTenant(invite.id, t.tenantId);
 
   // The founder, bound to the new tenant by the server (never by a body).
   const founder = authAs({
@@ -262,8 +265,6 @@ export async function foundAcademy(
       });
       await em.flush();
     });
-  // L13: the grant made at redemption now names its academy (the cap counted it all along).
-  if (invite?.offer) await attachGrantToTenant(invite.id, t.tenantId);
   const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
     if (!(await em.findOne(TenantPlanRow, {})))
       em.create(TenantPlanRow, {

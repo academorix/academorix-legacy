@@ -251,7 +251,7 @@ export const erasureSweep = api(
     guard(async () => {
       const now = new Date();
       const orm = await getOrm();
-      const due = await withGlobal(orm, async (em) => {
+      const dueIds = await withGlobal(orm, async (em) => {
         const rows = (
           await em.find(
             TenantRow,
@@ -275,12 +275,14 @@ export const erasureSweep = api(
             occurredAt: now.toISOString(),
           });
           t.status = "erasing";
-          // L13 review: its founding offer place goes back to the cap (erasure has no way back).
-          await releaseErasedTenantGrant(t.id as string);
         }
         await em.flush();
-        return rows.length;
+        return rows.map((t) => t.id as string);
       });
+      // L13 review: their founding offer places go back to the cap only once `erasing` has
+      // committed (erasure has no way back); idempotent, so a lost run is redone next sweep.
+      for (const id of dueIds) await releaseErasedTenantGrant(id);
+      const due = dueIds.length;
       const erasing = await withGlobal(orm, (em) => em.find(TenantRow, { status: "erasing" }));
       let erased = 0;
       for (const t of erasing) if (await flipIfComplete(t.id as string)) erased++;

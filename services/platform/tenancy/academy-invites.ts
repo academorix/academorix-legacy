@@ -1,7 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import {
-  foundingOffer,
   isFoundingOfferKey,
   offerGrantRefusal,
   type FoundingOfferKey,
@@ -15,7 +14,14 @@ import { identity } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import { db } from "./db";
-import { assertGrantable, offersHeld, recordGrant, withOfferLock } from "./founding-grants";
+import {
+  assertGrantable,
+  offerNow,
+  offersHeld,
+  recordGrant,
+  releaseOrphanGrant,
+  withOfferLock,
+} from "./founding-grants";
 
 /*
  * Operator-issued academy invites (invite-only sign-up). While `envConfig().signupOpen` is false
@@ -49,7 +55,7 @@ export async function redeemAcademyInvite(
   code: string | undefined,
   userId: string,
   email: string,
-  now: Date = new Date(),
+  now: Date = offerNow(),
 ): Promise<{
   id: string;
   offer: FoundingOfferKey | null;
@@ -177,7 +183,7 @@ export const opsIssueAcademyInvite = api(
         throw APIError.invalidArgument(`expiry is 1 to ${INVITE_TTL_DAYS_MAX} days`);
       // L13 review: refuse a full or closed offer before anything is created (the founder's
       // account below); the authoritative check runs again under the lock with the insert.
-      if (offer) await withOfferLock(offer, (tx) => assertGrantable(tx, offer, new Date()));
+      if (offer) await withOfferLock(offer, (tx) => assertGrantable(tx, offer, offerNow()));
       // Invite-only sign-up: an invited founder has no other way to get an account, so one is
       // created for the bound address (passwordless, unverified, no email of its own: they sign
       // in with a magic link, which verifies it). An existing account is reused silently.
@@ -194,18 +200,16 @@ export const opsIssueAcademyInvite = api(
         });
       }
       const code = randomBytes(24).toString("base64url");
-      // An offer invite never outlives the offer: it expires at the offer's deadline at the latest,
-      // so a founder cannot redeem it after the offer closed and be founded at list price unawares.
-      const ttlEnd = Date.now() + days * 86_400_000;
-      const offerEnd = offer ? new Date(foundingOffer(offer)!.grantableUntil).getTime() : ttlEnd;
-      const expires = new Date(Math.min(ttlEnd, offerEnd));
+      // An offer invite keeps its normal expiry (L13 re-review): a founder who redeems it after the
+      // offer's deadline is founded at list price with the reason audited, never refused.
+      const expires = new Date(Date.now() + days * 86_400_000);
       const id = uuidv7();
       const codeHash = hashCode(code);
       // L13 review (finding 2): an offer invite takes a place under the cap at once, checked and
       // written under the offer's lock; past the deadline or at the cap it is refused in words.
       const row = offer
         ? await withOfferLock(offer, async (tx) => {
-            await assertGrantable(tx, offer, new Date());
+            await assertGrantable(tx, offer, offerNow());
             return tx.queryRow<InviteRow>`
               INSERT INTO academy_invites (id, code_hash, email, note, offer, created_by, expires_at)
               VALUES (${id}, ${codeHash}, ${email}, ${note}, ${offer}, ${req.operatorId}, ${expires})
@@ -234,12 +238,27 @@ export const opsListAcademyInvites = api(
 
 export const opsRevokeAcademyInvite = api(
   { expose: false, method: "POST", path: "/internal/ops/tenancy/academy-invites/revoke" },
-  async (req: { id: string }): Promise<{ revoked: boolean }> =>
+  async (req: { id: string }): Promise<{ revoked: boolean; offer: string | null }> =>
     guard(async () => {
-      const row = await db.queryRow<{ id: string }>`
+      const row = await db.queryRow<{ id: string; offer: string | null }>`
         UPDATE academy_invites SET revoked_at = now()
-        WHERE id = ${req.id} AND redeemed_at IS NULL AND revoked_at IS NULL RETURNING id`;
+        WHERE id = ${req.id} AND redeemed_at IS NULL AND revoked_at IS NULL RETURNING id, offer`;
       if (!row) throw APIError.notFound("no open invitation with that id");
-      return { revoked: true };
+      return { revoked: true, offer: row.offer ?? null };
+    }),
+);
+
+/** L13 re-review: free the place of a grant whose academy was never created (operator, by invite). */
+export const opsReleaseOrphanGrant = api(
+  {
+    expose: false,
+    method: "POST",
+    path: "/internal/ops/tenancy/academy-invites/release-offer-place",
+  },
+  async (req: { inviteId: string }): Promise<{ released: boolean }> =>
+    guard(async () => {
+      if (!/^[0-9a-f-]{36}$/i.test(req.inviteId))
+        throw APIError.invalidArgument("not an invite id");
+      return { released: await releaseOrphanGrant(req.inviteId) };
     }),
 );

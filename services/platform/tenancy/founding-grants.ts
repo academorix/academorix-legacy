@@ -18,6 +18,19 @@ import { db } from "./db";
 
 export type GrantTx = Awaited<ReturnType<typeof db.begin>>;
 
+let clock: () => Date = () => new Date();
+
+/**
+ * The time the grant rules (cap and deadline) are judged at. A test seam only (provider-fakes
+ * brief, like `overrideHeicDecoder`): tests that cover the deadline set it instead of moving the
+ * process clock, so they never silently skip once the real date passes the deadline.
+ */
+export const offerNow = (): Date => clock();
+
+export function overrideOfferClock(now: (() => Date) | null): void {
+  clock = now ?? (() => new Date());
+}
+
 /** Run `fn` in a transaction holding the offer's advisory lock. */
 export async function withOfferLock<T>(key: string, fn: (tx: GrantTx) => Promise<T>): Promise<T> {
   const tx = await db.begin();
@@ -98,10 +111,35 @@ export async function clearTenantGrant(tx: GrantTx, tenantId: string): Promise<v
 
 /**
  * An academy entering erasure (no way back) gives back its founding offer place (L13 review), so
- * the cap is never held by an academy that no longer exists. Idempotent.
+ * the cap is never held by an academy that no longer exists, and its grants lose the granter's user
+ * id. Idempotent. Called after the sweep's own transaction has committed (erasure.ts).
  */
 export async function releaseErasedTenantGrant(tenantId: string): Promise<void> {
+  // The row stays (it is the grant history the cap was counted from); the person who redeemed or
+  // set it does not outlive the academy (AGENTS.md PII table).
   await db.exec`
-    UPDATE founding_offer_grants SET cleared_at = now()
-     WHERE tenant_id = ${tenantId} AND cleared_at IS NULL`;
+    UPDATE founding_offer_grants
+       SET cleared_at = COALESCE(cleared_at, now()), granted_by = 'erased'
+     WHERE tenant_id = ${tenantId}`;
+}
+
+/**
+ * A grant made at redemption whose academy never came into being (founding failed after the code
+ * was used): the operator frees the place by invite id. Only a grant naming no academy is cleared;
+ * answers whether one was. Under the offer's lock, like every other change to the count.
+ */
+export async function releaseOrphanGrant(inviteId: string): Promise<boolean> {
+  const g = await db.queryRow<{ offer: string }>`
+    SELECT offer FROM founding_offer_grants
+     WHERE invite_id = ${inviteId}::uuid AND tenant_id IS NULL AND cleared_at IS NULL`;
+  if (!g) return false;
+  return withOfferLock(g.offer, async (tx) => {
+    const r = await tx.queryRow<{ n: number }>`
+      WITH c AS (
+        UPDATE founding_offer_grants SET cleared_at = now()
+         WHERE invite_id = ${inviteId}::uuid AND tenant_id IS NULL AND cleared_at IS NULL
+        RETURNING 1)
+      SELECT count(*)::int AS n FROM c`;
+    return (r?.n ?? 0) > 0;
+  });
 }

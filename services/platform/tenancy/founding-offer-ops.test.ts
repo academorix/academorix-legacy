@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { FOUNDING_OFFERS } from "@academorix/domain";
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -9,6 +9,16 @@ import { fakeStripeBilling } from "./fake-stripe-billing";
 import { offersHeld, recordGrant, withOfferLock } from "./founding-grants";
 import { OFFER_LOCKED_BY_CHECKOUT_MESSAGE } from "./founding-offer-ops";
 import { getOrm } from "./orm";
+
+import { overrideOfferClock } from "./founding-grants";
+
+/*
+ * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here
+ * (L13 re-review): these tests run the same before and after 31 December 2026, never skip.
+ */
+const IN_OFFER_WINDOW = new Date("2026-11-20T09:00:00Z");
+beforeAll(() => overrideOfferClock(() => IN_OFFER_WINDOW));
+afterAll(() => overrideOfferClock(null));
 
 /*
  * The operator's side of the founding offer (L13 review, finding 5 and item 7): the offer status
@@ -20,7 +30,6 @@ import { getOrm } from "./orm";
 
 const KEY = "founding_2026";
 const OFFER = FOUNDING_OFFERS[KEY];
-const GRANTABLE = Date.now() < Date.parse(OFFER.grantableUntil);
 
 async function freeAllOfferPlaces(): Promise<void> {
   await db.exec`UPDATE founding_offer_grants SET cleared_at = now() WHERE cleared_at IS NULL`;
@@ -82,7 +91,7 @@ describe("the offer status for the ops console", () => {
   });
 });
 
-describe.runIf(GRANTABLE)("set / clear the founding offer (item 7)", () => {
+describe("set / clear the founding offer (item 7)", () => {
   it("sets the offer: plan record, grant row, status with the market's price", async () => {
     const A = await academy("set");
     const r = await set(A.tenantId, KEY);

@@ -30424,6 +30424,7 @@ export namespace support {
             this.operatorTrail = this.operatorTrail.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
+            this.releaseFoundingOfferPlace = this.releaseFoundingOfferPlace.bind(this)
             this.removeOperatorRoster = this.removeOperatorRoster.bind(this)
             this.requestSupportAccess = this.requestSupportAccess.bind(this)
             this.resendOwnerEmail = this.resendOwnerEmail.bind(this)
@@ -31076,6 +31077,23 @@ export namespace support {
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/reinstate`, JSON.stringify(body), {headers})
             return await resp.json() as {
     status: string
+}
+        }
+
+        /**
+         * L13 re-review: free a founding offer place held by a grant whose academy was never created
+         * (founding failed after the invite was redeemed). Operator + support capability, a reason,
+         * recorded in the operator trail. Answers whether a place was freed.
+         */
+        public async releaseFoundingOfferPlace(id: string, params: {
+    reason: string
+}): Promise<{
+    released: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/academy-invites/${encodeURIComponent(id)}/release-offer-place`, JSON.stringify(params))
+            return await resp.json() as {
+    released: boolean
 }
         }
 

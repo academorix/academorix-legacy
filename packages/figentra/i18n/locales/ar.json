@@ -19608,5 +19608,18 @@
   "mobile.desk.personal.prompt": "أكّد هويتك لفتح صفحتي",
   "mobile.desk.personal.unlock": "فتح القفل",
   "setting.frontDesk.pickup.offlineFallback": "تعليمات الاستلام عند انقطاع الاتصال",
-  "setting.frontDesk.pickup.offlineFallback.description": "التعليمات المكتوبة التي يعرضها تطبيق المكتب عندما يتعذر التحقق من الاستلام دون اتصال. لا يُحفظ الاستلام لوقت لاحق أبدًا، لذلك يتبع الموظفون هذه التعليمات بدلًا من ذلك."
+  "setting.frontDesk.pickup.offlineFallback.description": "التعليمات المكتوبة التي يعرضها تطبيق المكتب عندما يتعذر التحقق من الاستلام دون اتصال. لا يُحفظ الاستلام لوقت لاحق أبدًا، لذلك يتبع الموظفون هذه التعليمات بدلًا من ذلك.",
+  "console.teams.bulk.changeField": "تغيير حقل",
+  "console.teams.changeField.title": "تغيير حقل",
+  "console.teams.changeField.subtitle": "{count, plural, zero {لا فرق} one {فريق واحد} two {فريقان} few {# فرق} many {# فريقًا} other {# فريق}}",
+  "console.teams.changeField.field": "الحقل",
+  "console.teams.changeField.note": "تحصل كل الفرق المحددة على هذه القيمة. تبقى الفرق التي لديها القيمة نفسها كما هي.",
+  "console.teams.changeField.headCoachNote": "يبقى المدرب الرئيسي السابق في كل فريق بصفة مساعد. لا يمكن إضافة مدرب وثائق التحقق الخاصة به غير سارية.",
+  "console.teams.changeField.save": "{count, plural, zero {تطبيق} one {تطبيق على فريق واحد} two {تطبيق على فريقين} few {تطبيق على # فرق} many {تطبيق على # فريقًا} other {تطبيق على # فريق}}",
+  "console.teams.changeField.done": "{count, plural, zero {لم يتغير أي فريق} one {تغيّر فريق واحد} two {تغيّر فريقان} few {تغيّرت # فرق} many {تغيّر # فريقًا} other {تغيّر # فريق}}",
+  "console.teams.changeField.next": "تعرض قائمة الفرق القيمة الجديدة الآن. يُسجَّل التغيير مرة واحدة في سجل التدقيق.",
+  "console.teams.changeField.alreadySet": "مضبوطة مسبقًا",
+  "console.teams.changeField.notChanged": "لم تتغير",
+  "console.teams.changeField.notFound": "غير موجود، أو لا تملك صلاحية تغييره",
+  "console.teams.changeField.failedList": "الفرق التي لم تتغير"
 }

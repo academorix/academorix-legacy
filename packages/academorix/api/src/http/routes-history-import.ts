@@ -54,6 +54,22 @@ export const HISTORY_IMPORT_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  bulkEditTeams: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/teams/bulk-edit",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.bulkEditTeams({
+          idempotencyKey: i.idempotencyKey,
+          teamIds: [...i.teamIds],
+          field: i.field,
+          ...(i.headCoachStaffId ? { headCoachStaffId: i.headCoachStaffId } : {}),
+          ...(i.ageGroup !== undefined ? { ageGroup: i.ageGroup } : {}),
+          ...(i.level !== undefined ? { level: i.level } : {}),
+          ...(i.capacity !== undefined ? { capacity: i.capacity } : {}),
+        }),
+      ),
+  },
   startAthleteMembership: {
     service: "commerce",
     endpoint: "POST /commerce/admin/memberships",

@@ -15197,6 +15197,11 @@ export namespace marketing {
 
     export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
 
+    /**
+     * The landing's languages (`apps/web/lib/i18n/locale.ts`).
+     */
+    export type LeadLocale = "en" | "ar" | "ru"
+
     export interface ListReferralsRequest {
         /**
          * pending · qualified · owed (a reward still to give)
@@ -15550,6 +15555,11 @@ export namespace marketing {
 
         email: string
         fields: WebsiteLeadField[]
+        /**
+         * The language of the landing page the form was sent from (the acknowledgement's); default en.
+         */
+        locale?: LeadLocale
+
         /**
          * Honeypot: humans never fill it. A filled one is accepted and dropped.
          */
@@ -31710,6 +31720,29 @@ export namespace tenancy {
         } | null
     }
 
+    export interface BulkEditTeamsRequest {
+        teamIds: string[]
+        /**
+         * The one field to change; only its value below is read.
+         */
+        field: TeamBulkField
+
+        /**
+         * `headCoach`: the staff member who becomes head coach (the previous head stays as assistant).
+         */
+        headCoachStaffId?: string
+
+        ageGroup?: string
+        level?: string
+        capacity?: number
+        idempotencyKey: string
+    }
+
+    export interface BulkEditTeamsResponse {
+        results: TeamBulkEditResult[]
+        updated: number
+    }
+
     export interface BuyTopUpRequest {
         idempotencyKey: string
         pack: string
@@ -32741,6 +32774,19 @@ export namespace tenancy {
         paymentFailed: boolean
     }
 
+    export interface TeamBulkEditResult {
+        teamId: string
+        outcome: TeamBulkOutcome
+        /**
+         * Why a team was refused (coach-safe text); null otherwise.
+         */
+        reason: string | null
+    }
+
+    export type TeamBulkField = "headCoach" | "ageGroup" | "level" | "capacity"
+
+    export type TeamBulkOutcome = "updated" | "unchanged" | "not_found" | "refused"
+
     export interface TeamImportResultWire {
         dryRun: boolean
         total: number
@@ -32889,6 +32935,7 @@ export namespace tenancy {
             this.assignStaff = this.assignStaff.bind(this)
             this.billingPortal = this.billingPortal.bind(this)
             this.branchStaff = this.branchStaff.bind(this)
+            this.bulkEditTeams = this.bulkEditTeams.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.buyAiTopUp = this.buyAiTopUp.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
@@ -33552,6 +33599,27 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/branches/${encodeURIComponent(branchId)}/staff`)
             return await resp.json() as BranchStaffWire
+        }
+
+        public async bulkEditTeams(params: BulkEditTeamsRequest): Promise<BulkEditTeamsResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                ageGroup:         params.ageGroup,
+                capacity:         params.capacity,
+                field:            params.field,
+                headCoachStaffId: params.headCoachStaffId,
+                level:            params.level,
+                teamIds:          params.teamIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/teams/bulk-edit`, JSON.stringify(body), {headers})
+            return await resp.json() as BulkEditTeamsResponse
         }
 
         /**

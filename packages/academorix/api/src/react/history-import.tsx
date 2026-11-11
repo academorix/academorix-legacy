@@ -16,6 +16,8 @@ export const useSendHeldFamilyInvites = () =>
   usePageWrite("sendHeldFamilyInvites", ["invites", "athletes"]);
 /** Bulk "set season" for teams. */
 export const useSetTeamsSeason = () => usePageWrite("setTeamsSeason", ["myTeams", "team"]);
+/** Bulk "change one field" for teams (T19); a head coach change also refreshes the staff list. */
+export const useBulkEditTeams = () => usePageWrite("bulkEditTeams", ["myTeams", "team", "staff"]);
 /** Start a membership for an existing athlete, optionally without the first invoice. */
 export const useStartAthleteMembership = () =>
   usePageWrite("startAthleteMembership", ["memberships", "commerce", "athletes"]);

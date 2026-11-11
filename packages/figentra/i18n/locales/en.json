@@ -19608,5 +19608,18 @@
   "mobile.desk.personal.prompt": "Confirm it's you to open Me",
   "mobile.desk.personal.unlock": "Unlock",
   "setting.frontDesk.pickup.offlineFallback": "Pickup instruction when offline",
-  "setting.frontDesk.pickup.offlineFallback.description": "The written instruction the desk app shows when it can't verify a pickup without a connection. Pickup is never saved for later, so this is what staff follow instead."
+  "setting.frontDesk.pickup.offlineFallback.description": "The written instruction the desk app shows when it can't verify a pickup without a connection. Pickup is never saved for later, so this is what staff follow instead.",
+  "console.teams.bulk.changeField": "Change field",
+  "console.teams.changeField.title": "Change a field",
+  "console.teams.changeField.subtitle": "{count, plural, one {# team} other {# teams}}",
+  "console.teams.changeField.field": "Field",
+  "console.teams.changeField.note": "Every selected team gets this value. Teams that already have it stay as they are.",
+  "console.teams.changeField.headCoachNote": "The previous head coach stays on each team as an assistant. A coach whose checks are not in date can't be added.",
+  "console.teams.changeField.save": "{count, plural, one {Apply to # team} other {Apply to # teams}}",
+  "console.teams.changeField.done": "{count, plural, =0 {No teams changed} one {# team changed} other {# teams changed}}",
+  "console.teams.changeField.next": "The Teams list shows the new value now. The change is recorded once in the audit log.",
+  "console.teams.changeField.alreadySet": "Already set",
+  "console.teams.changeField.notChanged": "Not changed",
+  "console.teams.changeField.notFound": "Not found, or not yours to change",
+  "console.teams.changeField.failedList": "Teams not changed"
 }

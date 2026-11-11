@@ -6,23 +6,43 @@
  * HeroUI Pro `NativeSelect` anywhere else in the console (and in @academorix/forms' web
  * adapter, which every defineForm select renders through).
  *
+ * Every picker is searchable (owner decision 2026-11-11, docs/standards/ui.md "Choosing a value"),
+ * so a raw Select is a non-searchable dropdown and fails lint.
+ *
  *   node scripts/check-pickers.mjs          (also part of `pnpm lint`)
+ *   node ../console/scripts/check-pickers.mjs --root src --allow src/components/picker.tsx
+ *       (the operator: another root, and the file allowed to hold the one picker)
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = fileURLToPath(new URL("..", import.meta.url));
-const roots = [join(here, "src"), join(here, "../../packages/figentra/forms/src/web")];
-const allowed = join(here, "src/components/dashboard/pickers") + sep;
+const consoleDir = fileURLToPath(new URL("..", import.meta.url));
+const args = process.argv.slice(2);
+const flag = (name) => {
+  const i = args.indexOf(name);
+  return i === -1 ? null : args[i + 1];
+};
+const rootArg = flag("--root");
+const allowArg = flag("--allow");
+const here = rootArg ? process.cwd() : consoleDir;
+const roots = rootArg
+  ? [join(here, rootArg)]
+  : [join(here, "src"), join(here, "../../packages/figentra/forms/src/web")];
+const allowed = rootArg
+  ? join(here, allowArg ?? "")
+  : join(here, "src/components/dashboard/pickers") + sep;
 
 const rules = [
-  { re: /<select[\s>]/, why: "native <select> — use EnumCombobox / EntityCombobox" },
+  {
+    re: /<select[\s>]/,
+    why: "native <select> — use the searchable picker (EnumCombobox / EntityCombobox; Picker in ops)",
+  },
   {
     re: /import\s*\{[^}]*\bSelect\b[^}]*\}\s*from\s*["']@heroui\/react["']/s,
-    why: "HeroUI Select — use EnumCombobox / EntityCombobox / ScopeCombobox",
+    why: "HeroUI Select — use the searchable picker (EnumCombobox / EntityCombobox / ScopeCombobox; Picker in ops)",
   },
-  { re: /\bNativeSelect\b/, why: "HeroUI Pro NativeSelect — use EnumCombobox" },
+  { re: /\bNativeSelect\b/, why: "HeroUI Pro NativeSelect — use the searchable picker" },
   { re: /from\s*["']@heroui-pro\/react\/native-select["']/, why: "NativeSelect import" },
 ];
 
@@ -50,9 +70,7 @@ for (const f of files) {
 }
 
 if (problems.length) {
-  console.error(
-    `check-pickers: ${problems.length} raw picker(s) outside components/dashboard/pickers/:\n`,
-  );
+  console.error(`check-pickers: ${problems.length} raw picker(s) outside the shared picker:\n`);
   for (const p of problems) console.error(`  ${p}`);
   console.error("\nSee docs/standards/console-conventions.md → Console conventions → Pickers.");
   process.exit(1);

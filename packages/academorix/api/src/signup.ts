@@ -186,6 +186,11 @@ export interface AcademyPlanView {
     version: number;
     currency: string;
   };
+  /**
+   * Whether the caller may manage billing (`settings.billing.manage`), answered by
+   * `GET /tenancy/plan` (backlog S18). Absent on plan views returned by other calls.
+   */
+  canManageBilling?: boolean;
 }
 
 /** The academy's Academorix subscription (Stripe Billing on the platform account). */

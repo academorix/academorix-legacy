@@ -1,6 +1,5 @@
 import type { AcademyPlanView } from "@academorix/api";
 import { useAcademyPlan } from "@academorix/api/react";
-import { roleMayHave } from "@academorix/iam";
 import { Clock, CreditCard, Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
@@ -11,12 +10,14 @@ import { useT } from "@/lib/i18n";
 
 /*
  * The academy's trial state under the top bar (owner decision 2026-10-03):
- *   trialing  — "Your 15-day free trial ends in N days" + Choose plan (billing managers);
+ *   trialing  — "Your 15-day free trial ends in N days" + Choose plan. Only for people who can
+ *               act on it (billing managers): a coach is not shown a countdown (backlog S18).
  *   read_only — the trial ended: everything is kept and readable, writes are paused until a
  *               plan is chosen. Shown to everyone; only billing managers get the action.
  *   past_due  — the subscription's renewal failed and Stripe is retrying (`billingStatus`):
  *               billing managers are asked to update the card before the academy goes read-only.
- * The server decides (`GET /tenancy/plan`); nothing is recomputed here.
+ * The server decides (`GET /tenancy/plan`), including who manages billing (`canManageBilling`);
+ * nothing is recomputed here.
  */
 
 export function useDaysLabel() {
@@ -28,7 +29,7 @@ export function PlanBanner() {
   const role = useConsoleSession().me?.consoleRole ?? null;
   const plan = useAcademyPlan(role !== null);
   if (!plan.data) return null;
-  return <PlanBannerView manager={roleMayHave(role, "settings.billing.manage")} view={plan.data} />;
+  return <PlanBannerView manager={plan.data.canManageBilling === true} view={plan.data} />;
 }
 
 export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manager: boolean }) {
@@ -55,12 +56,12 @@ export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manag
       </Notice>
     );
   if (view.status !== "trialing" && view.status !== "read_only") return null;
+  // A running trial is news only for someone who can choose a plan.
+  if (view.status === "trialing" && !manager) return null;
   const readOnly = view.status === "read_only";
   const message = readOnly
     ? t(manager ? "console.plan.readOnly.banner" : "console.plan.readOnly.bannerOther")
-    : t(manager ? "console.plan.trial.banner" : "console.plan.trial.bannerOther", {
-        days: days(view.daysLeft ?? 0),
-      });
+    : t("console.plan.trial.banner", { days: days(view.daysLeft ?? 0) });
   const Icon = readOnly ? Lock : Clock;
   return (
     <Notice

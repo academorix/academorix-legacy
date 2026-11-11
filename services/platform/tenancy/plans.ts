@@ -24,7 +24,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { iam, people } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../lib/authz";
+import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -231,13 +231,24 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
   };
 }
 
+/** `GET /tenancy/plan`: the plan view plus what this caller may do about it. */
+export interface AcademyPlanForCaller extends AcademyPlanWire {
+  /**
+   * Whether the caller holds `settings.billing.manage` (backlog S18). The console shows the trial
+   * countdown and the "Choose plan" / "Update card" actions only to these people; the write
+   * endpoints check the permission again.
+   */
+  canManageBilling: boolean;
+}
+
 /** `GET /tenancy/plan` — the active academy's plan, trial state, limits and branches used. */
 export const academyPlan = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/plan" },
-  async (): Promise<AcademyPlanWire> =>
+  async (): Promise<AcademyPlanForCaller> =>
     guard(async () => {
       const a = tenantCaller();
-      return withTenant(await getOrm(), a, (em) => planView(em));
+      const view = await withTenant(await getOrm(), a, (em) => planView(em));
+      return { ...view, canManageBilling: can(a, "settings.billing.manage", null) };
     }),
 );
 

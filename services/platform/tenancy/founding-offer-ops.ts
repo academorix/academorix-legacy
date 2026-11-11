@@ -187,7 +187,8 @@ async function setInLock(
   }>`
     SELECT subscription_ref, checkout_opened_at FROM tenant_subscriptions
      WHERE tenant_id = ${uuid}::uuid`;
-  if (checkoutHoldsPrice(sub, offerNow()))
+  // The real time, not the offer clock (a test seam for the cap and deadline only).
+  if (checkoutHoldsPrice(sub, new Date()))
     throw APIError.failedPrecondition(OFFER_LOCKED_BY_CHECKOUT_MESSAGE);
   const before = row.offer ?? null;
   // The same key again: nothing changes, and the grant time (the lock's start) is kept.
@@ -209,12 +210,13 @@ async function setInLock(
   const first = await tx.queryRow<{ at: Date | null }>`
     SELECT min(granted_at) AS at FROM founding_offer_grants
      WHERE tenant_id = ${tenantId} AND offer = ${key}`;
-  const grantedAt = first?.at ?? new Date();
+  // Raw SQL hands timestamptz back as text: a Date, and the same instant on both rows.
+  const grantedAt = first?.at ? new Date(first.at) : new Date();
   await tx.exec`
     UPDATE tenant_plans SET offer = ${key}, offer_granted_at = ${grantedAt}, updated_at = now()
      WHERE tenant_id = ${uuid}::uuid`;
   try {
-    await recordGrant(tx, { key, by: operatorId, tenantId });
+    await recordGrant(tx, { key, by: operatorId, tenantId, at: grantedAt });
   } catch (e) {
     // A live grant row already names this academy (plan row and grants out of step): say so.
     if ((e as { code?: string })?.code === "23505" || /duplicate key/i.test(String(e)))

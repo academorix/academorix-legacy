@@ -88,12 +88,20 @@ export async function assertGrantable(
 /** Record a grant (redemption: `inviteId`; operator: `tenantId`). Returns the grant id. */
 export async function recordGrant(
   tx: GrantTx,
-  g: { key: string; by: string; inviteId?: string | null; tenantId?: string | null },
+  g: {
+    key: string;
+    by: string;
+    inviteId?: string | null;
+    tenantId?: string | null;
+    /** The grant time to record (the plan row's `offer_granted_at`), so both say the same instant. */
+    at?: Date | null;
+  },
 ): Promise<string> {
   const id = uuidv7();
   await tx.exec`
-    INSERT INTO founding_offer_grants (id, offer, tenant_id, invite_id, granted_by)
-    VALUES (${id}, ${g.key}, ${g.tenantId ?? null}, ${g.inviteId ?? null}, ${g.by})`;
+    INSERT INTO founding_offer_grants (id, offer, tenant_id, invite_id, granted_by, granted_at)
+    VALUES (${id}, ${g.key}, ${g.tenantId ?? null}, ${g.inviteId ?? null}, ${g.by},
+            COALESCE(${g.at ?? null}::timestamptz, now()))`;
   return id;
 }
 

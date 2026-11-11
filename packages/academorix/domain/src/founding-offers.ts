@@ -122,9 +122,12 @@ export function offeredPeriodMinor(
   return interval === "month" ? price.monthlyPriceMinor : price.monthlyPriceMinor * 12;
 }
 
-/** The end of the lock: `lockMonths` calendar months after the grant (same day and time, UTC). */
-export function offerLockedUntil(offer: FoundingOffer, grantedAt: Date): Date {
-  const d = new Date(grantedAt.getTime());
+/**
+ * The end of the lock: `lockMonths` calendar months after the grant (same day and time, UTC).
+ * Accepts the ISO text a raw SQL read hands back as well as a Date.
+ */
+export function offerLockedUntil(offer: FoundingOffer, grantedAt: Date | string): Date {
+  const d = new Date(new Date(grantedAt).getTime());
   const day = d.getUTCDate();
   d.setUTCDate(1);
   d.setUTCMonth(d.getUTCMonth() + offer.lockMonths);
@@ -137,7 +140,7 @@ export function offerLockedUntil(offer: FoundingOffer, grantedAt: Date): Date {
 /** The offer prices a checkout now: granted (a grant time exists) and still inside the lock. */
 export function offerActive(
   offer: FoundingOffer | null,
-  grantedAt: Date | null | undefined,
+  grantedAt: Date | string | null | undefined,
   now: Date,
 ): boolean {
   return !!offer && !!grantedAt && now.getTime() < offerLockedUntil(offer, grantedAt).getTime();

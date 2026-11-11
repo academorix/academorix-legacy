@@ -94,6 +94,11 @@ describe("founding offers (L13)", () => {
   it("is active only inside the lock, from the day it was granted", () => {
     const granted = new Date("2026-11-15T10:00:00Z");
     expect(offerLockedUntil(offer, granted).toISOString()).toBe("2027-11-15T10:00:00.000Z");
+    // A raw SQL read hands timestamptz back as text: the same answer, never a TypeError.
+    expect(offerLockedUntil(offer, granted.toISOString()).toISOString()).toBe(
+      "2027-11-15T10:00:00.000Z",
+    );
+    expect(offerActive(offer, granted.toISOString(), granted)).toBe(true);
     expect(offerActive(offer, granted, new Date("2026-11-15T10:00:00Z"))).toBe(true);
     expect(offerActive(offer, granted, new Date("2027-11-15T09:59:59Z"))).toBe(true);
     expect(offerActive(offer, granted, new Date("2027-11-15T10:00:00Z"))).toBe(false);

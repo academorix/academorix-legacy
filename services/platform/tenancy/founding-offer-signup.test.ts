@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { identity, tenancy } from "~encore/clients";
 
 import type * as EnvConfigModule from "../../lib/env-config";
-import { authAs, idem, testSlug } from "../../lib/testing";
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { auditRecorded } from "../audit/events";
 import { db } from "./db";
 
@@ -84,6 +84,15 @@ const foundingAudit = (publish: { mock: { calls: unknown[][] } }, tenantId: stri
     .map(([m]) => m as { tenantId: string; action: string; changes: { field: string }[] })
     .find((m) => m.tenantId === tenantId && m.action === "plan.changed");
 
+/**
+ * The founder as the console sees them: the academy's owner grant at its root. The plan view shows
+ * the founding offer only to people who manage billing (L13 review), so a bare user sees none.
+ */
+async function ownerOf(tenantId: string, userId: string) {
+  const root = await tenancy.rootScope({ authData: authAs({ tenantID: tenantId }) });
+  return authAs({ tenantID: tenantId, userID: userId, grants: [grant("owner", root.path)] });
+}
+
 beforeEach(freeAllOfferPlaces);
 afterEach(() => {
   vi.useRealTimers();
@@ -101,7 +110,7 @@ describe("founding with an offer invite (the real path)", () => {
     const f = await invitedFounder("fae", KEY);
     const publish = vi.spyOn(auditRecorded, "publish");
     const created = await found(f, "AE");
-    const owner = authAs({ tenantID: created.tenantId, userID: f.userId });
+    const owner = await ownerOf(created.tenantId, f.userId);
     const plan = await tenancy.academyPlan({ authData: owner });
     expect(plan.offer).toEqual({
       key: KEY,
@@ -134,7 +143,7 @@ describe("founding with an offer invite (the real path)", () => {
     const f = await invitedFounder("fsa", KEY);
     const created = await found(f, "SA");
     const plan = await tenancy.academyPlan({
-      authData: authAs({ tenantID: created.tenantId, userID: f.userId }),
+      authData: await ownerOf(created.tenantId, f.userId),
     });
     expect(plan.pricing).toMatchObject({ priceBook: "high", currency: "SAR" });
     expect(plan.offer).toMatchObject({

@@ -401,13 +401,13 @@ export const subscribeAcademyPlan = api(
             // pinned checkout, so either it sees the pin and refuses, or we see its change here
             // and stop before Stripe is asked for a session at the old price.
             const now = await withTenant(orm, a, async (em) => {
-              const rows = await em.execute<{ offer: string | null; granted: Date | null }[]>(
-                `SELECT offer, offer_granted_at AS granted FROM tenant_plans FOR SHARE`,
-              );
+              const rows = await em.execute<
+                { offer: string | null; granted: Date | string | null }[]
+              >(`SELECT offer, offer_granted_at AS granted FROM tenant_plans FOR SHARE`);
               const o = foundingOffer(rows[0]?.offer ?? null);
-              return o && offerActive(o, rows[0]?.granted ?? null, new Date())
-                ? rows[0]!.offer
-                : null;
+              // Raw SQL hands timestamptz back as text: make it a Date before the lock rule reads it.
+              const granted = rows[0]?.granted ? new Date(rows[0].granted) : null;
+              return o && offerActive(o, granted, new Date()) ? rows[0]!.offer : null;
             });
             if ((now ?? null) !== (offer?.key ?? null))
               throw APIError.aborted(

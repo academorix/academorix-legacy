@@ -1,5 +1,5 @@
 import { ASSISTANT_KINDS, ASSISTANT_MAX_PROMPT, isDeniedAssistantKind } from "@academorix/domain";
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
 
@@ -64,6 +64,11 @@ export const assistantInterest = api(
         { tenant: a.tenantID, op: "assistantInterest", key: req.idempotencyKey },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
+            // The prompt purge (retention.ts) visits every academy that saved something.
+            await em.execute(
+              "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
+              [fromPublicId("tenant", a.tenantID)],
+            );
             const now = new Date();
             const row = em.create(AssistantRequestRow, {
               id: newPublicId("assistantRequest"),

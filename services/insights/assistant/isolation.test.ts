@@ -227,3 +227,19 @@ describe("AI drafts", () => {
     expect(await count()).toEqual({ drafts: 0, feedback: 0 });
   });
 });
+
+describe("saved prompt retention (DPIA C7)", () => {
+  it("keeps saved prompts for 90 days, then the daily purge deletes them", async () => {
+    const R = await academy("asstret");
+    await ask(R.coach, { prompt: "Draft a reminder for Saturday" });
+    const orm = await getOrm();
+    const count = () =>
+      withTenant(orm, { tenantID: R.tenantId }, (em) => em.count(AssistantRequestRow, {}));
+    expect(await count()).toBe(1);
+    const day = 86_400_000;
+    await assistant.purgeOldPrompts({ at: new Date(Date.now() + 89 * day).toISOString() });
+    expect(await count()).toBe(1);
+    await assistant.purgeOldPrompts({ at: new Date(Date.now() + 91 * day).toISOString() });
+    expect(await count()).toBe(0);
+  });
+});

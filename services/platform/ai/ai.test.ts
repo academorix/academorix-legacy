@@ -6,6 +6,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF, callsByCapability, creditSource } from "./api";
 import { FAKE_PREFIX } from "./engine";
+import { AiUsageMonthlyRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -225,5 +226,29 @@ describe("platform kill switch (ai.engine)", () => {
     expect(await ai.availability({ authData: K.coach })).toEqual({ on: true, message: null });
     await set(K.owner, { enabled: false });
     expect(await ai.availability({ authData: K.coach })).toEqual({ on: false, message: AI_OFF });
+  });
+});
+
+describe("usage retention (DPIA C7)", () => {
+  it("keeps per-call detail for 13 months, then folds it into monthly totals without user ids", async () => {
+    const U = await academy("aiusg");
+    await set(U.owner);
+    await gen(U.coach);
+    await gen(U.coach);
+    const orm = await getOrm();
+    const counts = () =>
+      withTenant(orm, { tenantID: U.tenantId }, async (em) => ({
+        detail: await em.count(AiUsageRow, {}),
+        totals: await em.find(AiUsageMonthlyRow, {}),
+      }));
+    const month = 31 * 86_400_000;
+    await ai.foldOldUsage({ at: new Date(Date.now() + 12 * month).toISOString() });
+    expect((await counts()).detail).toBe(2);
+    await ai.foldOldUsage({ at: new Date(Date.now() + 15 * month).toISOString() });
+    const after = await counts();
+    expect(after.detail).toBe(0);
+    expect(after.totals).toHaveLength(1);
+    expect(after.totals[0]).toMatchObject({ capability: "coach.brief", outcome: "ok", calls: 2 });
+    expect(JSON.stringify(after.totals)).not.toContain("usr_");
   });
 });

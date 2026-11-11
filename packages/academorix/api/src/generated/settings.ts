@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1tto88l";
+export const SETTINGS_REGISTRY_FINGERPRINT = "b0qch1";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -190,6 +190,7 @@ export type SettingKey =
   | "privateSessions.noShowFee"
   | "reception.checkin.requireCode"
   | "refunds.requestWindowDays"
+  | "retention.ai.usageMonths"
   | "retention.audit.years"
   | "retention.financial.years"
   | "retention.safeguarding.yearsAfterClose"
@@ -403,6 +404,7 @@ export interface SettingValues {
   "privateSessions.noShowFee": "full" | "none";
   "reception.checkin.requireCode": boolean;
   "refunds.requestWindowDays": number;
+  "retention.ai.usageMonths": number;
   "retention.audit.years": number;
   "retention.financial.years": number;
   "retention.safeguarding.yearsAfterClose": number;
@@ -7434,6 +7436,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "retention.ai.usageMonths": {
+    "key": "retention.ai.usageMonths",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 13,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.ai.usageMonths",
+    "description": "setting.retention.ai.usageMonths.description",
+    "keywords": [
+      "retention",
+      "ai",
+      "usage",
+      "delete"
+    ],
+    "page": "privacy",
+    "group": "retention",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 13,
+    "max": 120,
+    "unit": "setting.unit.months",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "retention.audit.years": {
     "key": "retention.audit.years",
     "module": "tenancy",
@@ -9115,7 +9152,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "retention.financial.years",
           "retention.safeguarding.yearsAfterClose",
-          "retention.audit.years"
+          "retention.audit.years",
+          "retention.ai.usageMonths"
         ]
       }
     ]
@@ -9669,6 +9707,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.reception.checkin.requireCode.description",
   "setting.refunds.requestWindowDays",
   "setting.refunds.requestWindowDays.description",
+  "setting.retention.ai.usageMonths",
+  "setting.retention.ai.usageMonths.description",
   "setting.retention.audit.years",
   "setting.retention.audit.years.description",
   "setting.retention.financial.years",
@@ -9722,6 +9762,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.hours",
   "setting.unit.minorUnits",
   "setting.unit.minutes",
+  "setting.unit.months",
   "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",

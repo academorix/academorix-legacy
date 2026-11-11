@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { aiCreditAllowance } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -260,6 +260,11 @@ async function meter(
   const id = newPublicId("aiCall");
   const contextRecords = Math.max(0, Math.trunc(req.contextRecords ?? 0));
   await withTenant(await getOrm(), x.a, async (em) => {
+    // The usage retention job (retention.ts) visits every academy that has usage rows.
+    await em.execute(
+      "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
+      [fromPublicId("tenant", x.a.tenantID)],
+    );
     em.create(AiUsageRow, {
       id,
       tenantId: x.a.tenantID,

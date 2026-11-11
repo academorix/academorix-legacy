@@ -16,7 +16,9 @@ import { getOrm } from "./orm";
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
 ): Promise<TenantErasureResult | null> {
-  return handleTenantErasure("ai", await getOrm(), msg);
+  return handleTenantErasure("ai", await getOrm(), msg, {
+    globalTables: { known_tenants: "tenant_id" },
+  });
 }
 
 export const _tenantErasure = new Subscription(tenantErasureRequested, "ai-tenant-erasure", {

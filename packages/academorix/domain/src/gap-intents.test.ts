@@ -9,6 +9,7 @@ import {
   disputeOpenedIntents,
   documentUpdateIntents,
   expenseIntent,
+  INJURY_STATUS_WORDS,
   injuryStatusIntents,
   inviteAcceptedIntent,
   inviteExpiringIntent,
@@ -582,5 +583,28 @@ describe("staff invite expiry reminder", () => {
     expect(i.body.length).toBeLessThanOrEqual(90);
     expect(JSON.stringify(i)).not.toMatch(/@/);
     expect(kindChannels(i)).toEqual(["in_app"]);
+  });
+});
+
+describe("availability status words (NL8, special category)", () => {
+  it("every word reads the same: no diagnosis, label, restriction or name, in-app + push only", () => {
+    const out = INJURY_STATUS_WORDS.flatMap((status) =>
+      injuryStatusIntents({
+        recordId: "inj_1",
+        athleteId: ATH,
+        status,
+        recipientUserIds: [U1, U1, U2],
+        at: AT,
+      }),
+    );
+    expect(out).toHaveLength(INJURY_STATUS_WORDS.length * 2);
+    for (const i of out) {
+      expect(i.title).toBe("Availability update");
+      expect(i.body).toBe("An athlete's availability status changed. Open the app for the status.");
+      expect(Object.keys(i.data).sort()).toEqual(["athleteId", "status"]);
+      expect(kindChannels(i)).toEqual(["in_app", "push"]);
+      expect(DETAIL_FREE_KINDS).toContain(kindKeyOf(i));
+    }
+    expect(new Set(out.map((i) => i.dedupeKey)).size).toBe(out.length);
   });
 });

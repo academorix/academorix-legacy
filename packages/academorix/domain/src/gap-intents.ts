@@ -486,11 +486,18 @@ export function returnToPlayIntents(input: {
   );
 }
 
+/**
+ * The status words an availability notice may carry (the "Clearances + injuries" PII row): what a
+ * coach or the family may see, never a diagnosis, an injury label, a restriction or a reference.
+ */
+export const INJURY_STATUS_WORDS = ["injured", "available", "cleared", "clearance_valid"] as const;
+export type InjuryStatusWord = (typeof INJURY_STATUS_WORDS)[number];
+
 /** An injury or clearance status word changed: the word only. */
 export function injuryStatusIntents(input: {
   recordId: string;
   athleteId: string;
-  status: "injured" | "available";
+  status: InjuryStatusWord;
   recipientUserIds: readonly string[];
   at: Iso;
 }): NotificationIntent[] {

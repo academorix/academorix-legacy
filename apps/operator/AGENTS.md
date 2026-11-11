@@ -20,6 +20,10 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    (`/api/auth/two-factor/*`, `/api/auth/passkey/*`). The TOTP secret, its link and the backup codes stay
    in component state: never storage, a URL, a log, a query key or an analytics event. The QR code is drawn
    locally (`lib/qr.ts`, no dependency); it is never requested from a service.
+   The gate (`screens/access.tsx`) first reads `GET /identity/me/security`: an account that already has a
+   passkey or an authenticator gets "Confirm it's you" (`components/confirm-factor.tsx`: a code goes to
+   `POST /identity/me/step-up`, which verifies it and upgrades the session; a passkey is a sign-in with it);
+   set-up is offered only when the account has none.
 9. The dashboard shows only what the operator API returns; a number it does not give is not invented.
 
 ## PII

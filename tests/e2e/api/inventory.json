@@ -88525,7 +88525,7 @@
      "confirmedAt"
     ]
    },
-   "source": "services/platform/identity/step-up.ts:46"
+   "source": "services/platform/identity/step-up.ts:50"
   },
   {
    "service": "identity",

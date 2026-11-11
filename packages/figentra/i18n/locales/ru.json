@@ -18426,5 +18426,19 @@
   "console.onb.branding.logos.cancel": "Отмена",
   "console.staff.invite.branch": "Филиал",
   "console.staff.invite.branchError": "Выберите филиал, которым он руководит.",
-  "console.staff.invite.branchHint": "Филиал, которым он руководит: доступ ограничен им."
+  "console.staff.invite.branchHint": "Филиал, которым он руководит: доступ ограничен им.",
+  "ops.confirm.title": "Подтвердите, что это вы",
+  "ops.confirm.body": "У вас уже есть второй фактор. Подтвердите его, чтобы открыть Ops; выходить из аккаунта не нужно.",
+  "ops.confirm.passkey": "Использовать ключ доступа",
+  "ops.confirm.passkeyHint": "Отпечаток пальца, лицо или PIN-код устройства.",
+  "ops.confirm.passkeyUnavailable": "Этот браузер не может использовать ключ доступа здесь. Введите код из приложения-аутентификатора.",
+  "ops.confirm.code": "Введите код из приложения-аутентификатора",
+  "ops.confirm.backup": "Использовать резервный код",
+  "ops.confirm.backupLabel": "Резервный код",
+  "ops.confirm.useAppCode": "Использовать код из приложения",
+  "ops.confirm.submit": "Подтвердить",
+  "ops.confirm.loading": "Проверяем варианты входа",
+  "ops.confirm.loadError": "Не удалось проверить, какие вторые факторы есть в аккаунте. Повторите попытку.",
+  "ops.confirm.retry": "Повторить",
+  "ops.enrol.passkeyExists": "На этом устройстве уже есть ключ доступа для вашего аккаунта. Выберите «Использовать ключ доступа» вместо добавления нового."
 }

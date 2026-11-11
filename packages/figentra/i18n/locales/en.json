@@ -18426,5 +18426,19 @@
   "console.onb.branding.logos.cancel": "Cancel",
   "console.staff.invite.branch": "Branch",
   "console.staff.invite.branchError": "Choose the branch they run.",
-  "console.staff.invite.branchHint": "The branch they run — their access is limited to it."
+  "console.staff.invite.branchHint": "The branch they run — their access is limited to it.",
+  "ops.confirm.title": "Confirm it's you",
+  "ops.confirm.body": "You already have a second factor. Prove it now to open Ops; you stay signed in.",
+  "ops.confirm.passkey": "Use your passkey",
+  "ops.confirm.passkeyHint": "Use your fingerprint, face or device PIN.",
+  "ops.confirm.passkeyUnavailable": "This browser can't use a passkey here. Enter a code from your authenticator app instead.",
+  "ops.confirm.code": "Enter a code from your authenticator app",
+  "ops.confirm.backup": "Use a backup code instead",
+  "ops.confirm.backupLabel": "Backup code",
+  "ops.confirm.useAppCode": "Use an authenticator code instead",
+  "ops.confirm.submit": "Confirm",
+  "ops.confirm.loading": "Checking your sign-in options",
+  "ops.confirm.loadError": "We couldn't check which second factors your account has. Try again.",
+  "ops.confirm.retry": "Try again",
+  "ops.enrol.passkeyExists": "This device already has a passkey for your account. Choose “Use your passkey” instead of adding a new one."
 }

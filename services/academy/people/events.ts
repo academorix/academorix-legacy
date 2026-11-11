@@ -300,6 +300,8 @@ export const leadChanged = new Topic<LeadChangedV1>("lead-changed", {
  * that member (their AuthData, captured server-side at request time — never request input),
  * reporting progress on the notifications job. The CSV is not in the message: it waits in
  * people's cache until the worker claims it. Internal to people: no other subscriber.
+ *
+ * @internal-job — only this service publishes and subscribes; exempt from event versioning.
  */
 export const peopleJobRequested = new Topic<JobRequestedV1>("people-job-requested", {
   deliveryGuarantee: "at-least-once",

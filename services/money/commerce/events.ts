@@ -236,6 +236,8 @@ export const invoiceIssuedForRegistration = new Topic<InvoiceIssuedForRegistrati
  * request input), reporting on the notifications job. Not staged through the outbox: nothing is
  * posted until the worker runs. The CSV is not in the message: it waits in commerce's cache
  * until the worker claims it. Internal to commerce: no other subscriber.
+ *
+ * @internal-job — only this service publishes and subscribes; exempt from event versioning.
  */
 export const commerceJobRequested = new Topic<JobRequestedV1>("commerce-job-requested", {
   deliveryGuarantee: "at-least-once",

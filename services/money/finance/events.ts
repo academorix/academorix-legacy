@@ -9,6 +9,8 @@ import type { JobRequestedV1 } from "../../lib/queued-jobs";
  * request time — never request input), then finishes the notifications job with the file. The
  * export's parameters are not in the message: they wait in finance's cache until the worker
  * claims them. Ids only — never a bank value. Internal to finance: no other subscriber.
+ *
+ * @internal-job — only this service publishes and subscribes; exempt from event versioning.
  */
 export const financeJobRequested = new Topic<JobRequestedV1>("finance-job-requested", {
   deliveryGuarantee: "at-least-once",

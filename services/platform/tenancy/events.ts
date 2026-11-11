@@ -401,6 +401,8 @@ export const academySignedUp = new Topic<AcademySignedUpV1>("academy-signed-up",
  * that member (their AuthData, captured server-side at request time — never request input),
  * reporting progress on the notifications job. The CSV is not in the message: it waits in
  * tenancy's cache until the worker claims it. Internal to tenancy: no other subscriber.
+ *
+ * @internal-job — only this service publishes and subscribes; exempt from event versioning.
  */
 export const tenancyJobRequested = new Topic<JobRequestedV1>("tenancy-job-requested", {
   deliveryGuarantee: "at-least-once",

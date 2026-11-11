@@ -63,6 +63,8 @@ export const weeklyDigestRequested = new Topic<WeeklyDigestRequestedV1>("weekly-
  * AuthData, captured server-side at request time — never request input), then finishes the
  * notifications job with the file. The export's parameters are not in the message: they wait in
  * reports's cache until the worker claims them. Internal to reports: no other subscriber.
+ *
+ * @internal-job — only this service publishes and subscribes; exempt from event versioning.
  */
 export const reportsJobRequested = new Topic<JobRequestedV1>("reports-job-requested", {
   deliveryGuarantee: "at-least-once",

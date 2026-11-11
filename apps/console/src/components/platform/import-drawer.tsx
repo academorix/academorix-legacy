@@ -486,9 +486,7 @@ function QueuedImport({
     <div aria-live="polite" className="space-y-4" role="status">
       <p className="type-body font-medium">{t("console.import.queued")}</p>
       {job ? <JobProgress job={job} /> : null}
-      <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
-        {t("console.import.queuedNote")}
-      </p>
+      <Notice kind="info">{t("console.import.queuedNote")}</Notice>
     </div>
   );
 }

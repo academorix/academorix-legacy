@@ -48,6 +48,8 @@ export const campaignStateChanged = new Topic<CampaignStateChangedV1>("campaign-
  * AuthData, captured server-side at request time — never request input), then finishes the
  * notifications job with the file. The export's parameters are not in the message: they wait in
  * marketing's cache until the worker claims them. Internal to marketing: no other subscriber.
+ *
+ * @internal-job — only this service publishes and subscribes; exempt from event versioning.
  */
 export const marketingJobRequested = new Topic<JobRequestedV1>("marketing-job-requested", {
   deliveryGuarantee: "at-least-once",

@@ -9,7 +9,7 @@
 | `/academorix-id/[linkId]` | DecidePersonLink, MyAcademorixIds | globalIds | RevokePersonLink |
 | `/academorix-id` | MyAcademorixIds | globalIds | — |
 | `/account-deletion` | — | — | RequestAccountDeletion |
-| `/announcements` | Announcements | announcements | — |
+| `/announcements` | Announcements | announcements | ReportAnnouncementsSeen |
 | `/app-icon-offer` | EffectiveSettings | — | — |
 | `/assess` | Athlete, TenantContext | — | UpdateAttributes |
 | `/athlete/goal/[id]` | DecideGoal, Goal | — | ConfirmMilestone |
@@ -30,7 +30,7 @@
 | `/coach/plans` | StudioBoards, StudioLineups, StudioPlan, StudioPlans | studio | — |
 | `/coach/roster` | MyTeams, Team, TeamGoals, TeamLoad | — | — |
 | `/coach/schedule` | Events, MyTeams | — | — |
-| `/coach` | BookSession, CoachToday, Event, EventLoad, Fixtures, LogoUrl, NotificationCounts, NotificationPreferences, OnboardingSummary, OwnerSnapshot, PrivateSessions, ReceptionBoard, RecordTrialAttendance, SessionBookingQuote, SessionBookings, SessionWaitlist, TrialBoard | — | CancelEvent, CancelSessionBooking, ChaseRsvps, JoinSessionWaitlist, LeaveSessionWaitlist |
+| `/coach` | BookSession, CoachToday, DeskBranch, Event, EventLoad, Fixtures, LogoUrl, NotificationCounts, NotificationPreferences, OnboardingSummary, OwnerSnapshot, PrivateSessions, ReceptionBoard, RecordTrialAttendance, SessionBookingQuote, SessionBookings, SessionWaitlist, TrialBoard | — | CancelEvent, CancelSessionBooking, ChaseRsvps, JoinSessionWaitlist, LeaveSessionWaitlist |
 | `/coming-soon` | — | — | — |
 | `/competition/[fixtureId]` | Athlete, EnterFixtureResult, Fixture | competition | CancelFixture, CreateShareLink |
 | `/competition/table/[competitionId]` | Competition | competition | — |
@@ -58,9 +58,9 @@
 | `/forgot-password` | — | — | RequestPasswordReset |
 | `/forms/[key]` | PublishedForm | — | — |
 | `/front-desk/credentials` | AccessCredentials | frontDesk | ReportAccessCredentialLost, RevokeAccessCredential |
-| `/front-desk/gate` | CheckInGates, EffectiveSettings, GateCheckIn | frontDesk | — |
+| `/front-desk/gate` | CheckInGates, DeskBranch, EffectiveSettings, GateCheckIn | frontDesk | — |
 | `/front-desk/visitors` | CheckInVisitor, CheckOutVisitor, VisitorLog | frontDesk | — |
-| `/front-desk` | DeskCheckIn, ReceptionBoard | frontDesk | — |
+| `/front-desk` | DeskBranch, DeskCheckIn, ReceptionBoard | frontDesk | — |
 | `/goals/[id]` | DecideGoal, Goal | goals | ConfirmMilestone |
 | `/goals/action` | CheckInGoal, CheerGoal, DecideGoal, DropGoal, ExtendGoal, Goal | goals | — |
 | `/goals/new` | GoalOptions | goals | CreateGoal |
@@ -142,7 +142,7 @@
 | `/staff/register` | QuickAddAthlete | — | — |
 | `/staff/registration/[id]` | AdminRegistration | enrollment | — |
 | `/staff/walk-in` | Flag, WalkInLookup | — | — |
-| `/staff` | AdminIncidents, LogoUrl, NotificationCounts, OwnerSnapshot, ReceptionBoard | — | — |
+| `/staff` | AdminIncidents, DeskBranch, LogoUrl, NotificationCounts, OwnerSnapshot, ReceptionBoard | — | — |
 | `/staff` | Flag | — | — |
 | `/story/[id]` | NotificationPreferences | — | RegisterPushDevice |
 | `/studio/board/[id]` | LiveBoardsEnabled, LiveDoc, PresenceRoom, ProposeStudioBoardChanges, StudioBoard, StudioSquad | studio | SaveStudioBoard |

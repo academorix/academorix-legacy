@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { Link } from "react-router";
 
 import { SECURITY_ROUTES } from "@/components/onboarding/integrations";
+import { Notice } from "@/components/platform/notice";
 import { closeSecurityPrompt, securityPromptStore } from "@/components/platform/security-prompt";
 import { useT } from "@/lib/i18n";
 import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
@@ -47,10 +48,9 @@ function SecondFactorPrompt() {
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
             {enrolled ? (
-              <div className="flex gap-3 rounded-lg bg-success-soft p-4" role="status">
-                <ShieldCheck aria-hidden className="size-5 shrink-0 text-success" />
-                <p className="type-small">{t("console.error.secondFactor.ready")}</p>
-              </div>
+              <Notice icon={ShieldCheck} kind="success">
+                {t("console.error.secondFactor.ready")}
+              </Notice>
             ) : null}
             <PasskeysCard />
             <TwoFactorCard />

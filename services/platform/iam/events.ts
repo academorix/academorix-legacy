@@ -55,6 +55,8 @@ export async function publishGrant(
  * member (their AuthData, captured server-side at request time — never request input),
  * reporting progress on the notifications job. The CSV is not in the message: it waits in iam's
  * cache until the worker claims it. Internal to iam: no other subscriber.
+ *
+ * @internal-job — only this service publishes and subscribes; exempt from event versioning.
  */
 export const iamJobRequested = new Topic<JobRequestedV1>("iam-job-requested", {
   deliveryGuarantee: "at-least-once",

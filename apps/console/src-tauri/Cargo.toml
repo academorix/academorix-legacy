@@ -31,8 +31,6 @@ tauri-plugin-websocket = "2"
 # The native save dialog for exports (src/files.rs); driven from Rust only, no page permission.
 # `tauri-plugin-fs` is deliberately not used: the one write is to the path the dialog returned.
 tauri-plugin-dialog = "2"
-# "Open at login", off by default; driven from Rust only (src/startup.rs), no page permission.
-tauri-plugin-autostart = "2"
 percent-encoding = "2"
 log = "0.4"
 url = "2"
@@ -54,7 +52,23 @@ serde_json = "1"
 keyring = { version = "3", features = ["apple-native"] }
 # The Dock menu (src/dock.rs): Tauri has no API for it. The same crates tao and muda use.
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSBundle",
+  "NSError",
+  "NSString",
+] }
+# The notification prompt (src/permission.rs): the notification plugin never asks the OS.
+block2 = "0.6"
+objc2-user-notifications = { version = "0.3", default-features = false, features = [
+  "std",
+  "bitflags",
+  "block2",
+  "UNNotificationSettings",
+  "UNUserNotificationCenter",
+] }
+# "Open at login" as a real login item under the app's own name (src/startup.rs).
+smappservice-rs = "0.1"
 objc2-app-kit = { version = "0.3", default-features = false, features = [
   "std",
   "NSApplication",
@@ -65,6 +79,10 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
 
 [target.'cfg(target_os = "windows")'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
+
+# "Open at login" where there is no SMAppService (src/startup.rs); driven from Rust only.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+tauri-plugin-autostart = "2"
 
 [target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))'.dependencies]
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }

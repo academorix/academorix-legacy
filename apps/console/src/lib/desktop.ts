@@ -141,12 +141,19 @@ export function notifyDesktop(title: string, body = ""): void {
   void invoke("desktop_notify", { title, body });
 }
 
+/** What the OS answered: allowed, refused by the person, or it would not ask at all. */
+export type NotificationPermission = "granted" | "denied" | "unavailable";
+
 /**
- * Ask the OS to allow notifications. Call it from a button only (the welcome, Preferences),
- * never on launch. Resolves whether they are allowed afterwards.
+ * Ask the OS to allow notifications (macOS shows its prompt the first time). Call it from a
+ * button only, never on launch. `denied` and `unavailable` mean no prompt will come: say so and
+ * offer `openDesktopNotificationSettings`.
  */
-export const allowDesktopNotifications = async (): Promise<boolean> =>
-  (await invoke<boolean>("desktop_allow_notifications")) === true;
+export const allowDesktopNotifications = async (): Promise<NotificationPermission> =>
+  (await invoke<NotificationPermission>("desktop_allow_notifications")) ?? "unavailable";
+
+/** Open the OS's notification settings. */
+export const openDesktopNotificationSettings = () => invoke("desktop_open_notification_settings");
 
 /** Whether the app opens when the person logs in to this computer. */
 export const desktopOpensAtLogin = async (): Promise<boolean> =>
@@ -155,6 +162,12 @@ export const desktopOpensAtLogin = async (): Promise<boolean> =>
 /** Turn "Open at login" on or off; resolves the state afterwards. */
 export const setDesktopOpensAtLogin = async (enabled: boolean): Promise<boolean> =>
   (await invoke<boolean>("desktop_set_open_at_login", { enabled })) === true;
+
+/**
+ * The first-run welcome is over: the shell records it and moves the window from the compact
+ * welcome size to its normal place (eased unless `animate` is false).
+ */
+export const welcomeDone = (animate: boolean) => invoke("desktop_welcome_done", { animate });
 
 /** What the shell held for the page while it was loading (a cold-start deep link, a staged update). */
 export interface DesktopReady {

@@ -25,8 +25,8 @@
 //!   the approvals items.
 //! * `desktop_notify` — a native notification (the page decides what and when; the text never
 //!   carries a child's name, see the PII table in `AGENTS.md`). Shown only with OS permission.
-//! * `desktop_allow_notifications` — asks the OS for that permission. The page calls it from a
-//!   button (the welcome's notifications page, a Preferences switch), never on launch.
+//! * `desktop_allow_notifications` (in `permission.rs`) — asks the OS for that permission. The
+//!   page calls it from a button (the welcome's notifications page), never on launch.
 //!
 //! The window menu, the tray menu and the Dock menu are rebuilt from one `Inner` whenever it
 //! changes, so the three can never disagree. Labels carry `&` mnemonics (Alt+F opens File on
@@ -733,17 +733,6 @@ pub fn desktop_set_attention(
   if changed {
     apply(&app, &inner);
   }
-}
-
-/// Ask the OS for notification permission (a no-op where the OS grants it by default).
-/// Answers whether notifications are allowed afterwards.
-#[tauri::command]
-pub fn desktop_allow_notifications(app: AppHandle) -> bool {
-  let notifications = app.notification();
-  if matches!(notifications.permission_state(), Ok(PermissionState::Granted)) {
-    return true;
-  }
-  matches!(notifications.request_permission(), Ok(PermissionState::Granted))
 }
 
 /// Show a native notification, only if the OS has granted permission (never asks).

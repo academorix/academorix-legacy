@@ -19,6 +19,7 @@ const APP_COMMANDS: &[&str] = &[
   "desktop_set_attention",
   "desktop_notify",
   "desktop_allow_notifications",
+  "desktop_open_notification_settings",
   "open_kiosk",
   "open_schedule_window",
   "set_kiosk_locked",
@@ -27,6 +28,7 @@ const APP_COMMANDS: &[&str] = &[
   "desktop_print",
   "desktop_open_at_login",
   "desktop_set_open_at_login",
+  "desktop_welcome_done",
 ];
 
 fn main() {

@@ -18492,5 +18492,8 @@
   "console.desktop.welcome.privacy.body": "نستخدم تخزينًا أساسيًا لتشغيل التطبيق. وبإذنك نقيس أيضًا طريقة استخدام الشاشات لنحسّنها، دون أي بيانات عن الأطفال. يمكنك تغيير ذلك في أي وقت من قائمة حسابك.",
   "console.desktop.welcome.login.title": "جاهز متى شئت",
   "console.desktop.welcome.login.body": "يستطيع Academorix أن يفتح تلقائيًا عند تسجيل دخولك إلى هذا الحاسوب، ليكون مكتب الاستقبال جاهزًا مع بداية اليوم. الخيار متوقف ما لم تفعّله.",
-  "console.desktop.welcome.login.toggle": "فتح Academorix عند تسجيل دخولي"
+  "console.desktop.welcome.login.toggle": "فتح Academorix عند تسجيل دخولي",
+  "console.desktop.welcome.notifications.denied": "الإشعارات متوقفة لتطبيق Academorix على هذا الحاسوب. يمكنك تفعيلها من إعدادات النظام.",
+  "console.desktop.welcome.notifications.unavailable": "لم يطلب حاسوبك الإذن هذه المرة. يمكنك السماح بإشعارات Academorix من إعدادات النظام.",
+  "console.desktop.welcome.notifications.openSettings": "فتح إعدادات النظام"
 }

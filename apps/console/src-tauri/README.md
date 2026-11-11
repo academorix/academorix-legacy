@@ -40,12 +40,12 @@ id, installs next to production). Local builds are unsigned and have no updater:
 | Plugin | What it does here |
 | --- | --- |
 | `single-instance` (first plugin, `deep-link` feature) | A second launch focuses the running window; an `academorix://` argument of that launch reaches the running instance's deep-link handler. |
-| `window-state` | Saves and restores position, size, maximised / fullscreen per window label. |
+| `window-state` | Saves and restores position, size, maximised / fullscreen per window label. The main window's state is applied in `setup`, not by the plugin, because the first-run welcome opens it compact instead (`welcome.rs`). |
 | `deep-link` | `academorix://…` opens in the app (scheme registered by the installer; development runs and AppImages register it at start). |
 | `updater` | Checks GitHub Releases (`…/releases/latest/download/latest.json`) 20 s after launch and every 6 h; the page offers "Restart to update". **Registered only when the build has `ACADEMORIX_UPDATER_PUBKEY`** (see below). |
-| `notification` | Native OS notifications, driven from Rust only (`native::desktop_notify`, `desktop_allow_notifications`); the page holds no permission for it. |
+| `notification` | Native OS notifications, driven from Rust only (`native::desktop_notify`); the page holds no permission for it. The plugin never asks the OS for permission on a desktop, so `permission.rs` does (`desktop_allow_notifications`, macOS `UNUserNotificationCenter`). |
 | `dialog` | The OS save dialog for exports, driven from Rust only (`files::desktop_save_file`); the page holds no permission for it. `tauri-plugin-fs` is **not** used: the single write goes to the path the dialog returned. |
-| `autostart` | "Open at login", off until the person turns it on (the welcome's last page). Driven from Rust only (`startup::desktop_open_at_login`, `desktop_set_open_at_login`); a LaunchAgent on macOS, so no permission prompt. |
+| `autostart` (Windows / Linux only) | "Open at login", off until the person turns it on (the welcome's last page). Driven from Rust only (`startup::desktop_open_at_login`, `desktop_set_open_at_login`). macOS does not use the plugin: the app registers itself as a login item (`SMAppService.mainApp`), so System Settings lists "Academorix" with its icon and nothing is written to disk. |
 | `log` | stdout + a rotating file in the OS log dir (5 files × 2 MB). Debug level in dev, info in release. Link logs name the scheme only, never a path. |
 
 ## Links
@@ -112,17 +112,39 @@ not enable it until the station page (`/front-desk/kiosk`) is on `main`.
 `packages/academorix/brand/assets`: the icon set (`tauri icon`: `.icns`, `.ico`, PNG sizes), the
 monochrome macOS menu-bar template (`icons/tray-template.png`), the DMG background
 (`installer/dmg-background.tiff`, 1x + 2x in one file; window size and icon positions under
-`bundle.macOS.dmg`) and the NSIS header and sidebar (`installer/nsis-*.bmp`, `bundle.windows.nsis`).
+`bundle.macOS.dmg`; the window size is the whole Finder window, so the picture is as tall as the window
+and keeps its content above the bottom strip; it carries its own folder under the Applications link for
+systems where Finder draws only a placeholder there) and the NSIS header and sidebar (`installer/nsis-*.bmp`, `bundle.windows.nsis`).
 Never edit those binaries by hand: change the script and run it. Staging uses the same icon (the brand
 kit has no staging marker); its name says "Staging".
 
 ## First-run welcome
 
 `../src/components/onboarding/desktop-welcome.tsx`, shown once per install before sign-in, only in the
-desktop app (`docs/standards/ui.md`, "First-run welcome"): welcome, what the app adds, notifications
-(`desktop_allow_notifications` from a button, or "Not now"), the analytics choice (the web banner's own
-consent store, so the floating card does not also appear) and "Open at login" (off). Nothing else is
-asked: the app requests no camera, microphone or location permission, and the bundle declares none.
+desktop app (`docs/standards/ui.md`, "First-run welcome"): welcome, what the app adds, notifications,
+the analytics choice (the web banner's own consent store, so the floating card does not also appear) and
+"Open at login" (off). Nothing else is asked: the app requests no camera, microphone or location
+permission, and the bundle declares none.
+
+- **Window** (`src/welcome.rs`). "Seen" is an empty marker file, `welcomed`, in the app's data folder.
+  With no marker at launch Rust builds the main window compact and centred (1160 × 720 points, never
+  larger than the screen, not maximised), does not apply the saved window state, and sets
+  `window.__ACADEMORIX_WELCOME__` before any page script. When the page calls `desktop_welcome_done`
+  (finished or skipped) Rust writes the marker and eases the window to the state window-state had saved
+  for it, or to the default 1280 × 800 centred on a first install (no easing with reduced motion). A
+  normal launch builds the window hidden, restores its state and shows it, so a first launch opens
+  centred at the default size. Quitting in the middle of the welcome saves the compact size as the
+  window's state.
+- **Notifications** (`src/permission.rs`). "Turn on notifications" calls `desktop_allow_notifications`,
+  which asks macOS itself, so the system prompt appears on a fresh install. It answers `granted`,
+  `denied` (the person refused, now or earlier) or `unavailable` (macOS would not ask: an unsigned local
+  build, or the binary run outside its `.app`); for the last two the page says so and offers "Open System
+  Settings" (`desktop_open_notification_settings`). Windows and Linux need no permission.
+- **Open at login** (`src/startup.rs`). macOS: `SMAppService.mainApp`, listed in System Settings →
+  General → Login Items as "Academorix" / "Academorix Staging". An earlier build wrote
+  `~/Library/LaunchAgents/<product name>.plist`, which macOS announced by the binary's name; the app
+  removes that file at launch and keeps the choice as a login item. The binary inside the bundle is named
+  after the product too (`mainBinaryName`).
 
 ## Windows: the check-in station and the schedule (backlog 3D.7)
 
@@ -273,8 +295,28 @@ Window geometry (`window-state`, per window label) and log files (scheme-only li
 status), plus one entry in the OS keychain under the app identifier: the session token (`session-token`).
 The check-in station's lock verifier (a salted PIN hash, the idle timeout and a miss counter) sits in the
 webview's storage for that member and academy; the printer chosen per paper kind (3D.16) sits in
-`localStorage`, next to the flag that the first-run welcome was seen and the analytics consent choice;
-no personal data. "Open at login", when turned on, is a login item for this app (a LaunchAgent on
-macOS). Nothing else is written: no API
+`localStorage`, next to the analytics consent choice; the app's data folder holds the empty `welcomed`
+marker; no personal data. "Open at login", when turned on, is a login item for this app (macOS: registered
+with the system, no file of ours; Windows: a Run registry value; Linux: an autostart `.desktop` file).
+Nothing else is written: no API
 response, no name, no copy of an exported file. See the PII table in the root `AGENTS.md`,
 [ADR-0023](../../../docs/adr/0023-desktop-sign-in.md) and [ADR-0025](../../../docs/adr/0025-desktop-connectivity-telemetry-and-release.md).
+
+### Uninstalling
+
+Turn "Open at login" off first (or remove the item in the OS's own settings), then delete the app. On
+macOS, deleting the app also removes its login item. What stays on a Mac, all under the bundle identifier
+(`app.academorix.console`, or `…console.staging`), and how to remove it:
+
+| What | Where |
+| --- | --- |
+| Welcome marker, window positions | `~/Library/Application Support/<identifier>/` |
+| Webview storage (consent choice, printer per paper kind, station lock) | `~/Library/WebKit/<identifier>/` |
+| Caches | `~/Library/Caches/<identifier>/` |
+| Logs | `~/Library/Logs/<identifier>/` |
+| Session token (only if still signed in) | Keychain Access → login → `app.academorix.console` / `session-token` (signing out deletes it) |
+| Notification choice | System Settings → Notifications (the row goes when the app is gone) |
+| A launch agent from builds before this one | `~/Library/LaunchAgents/Academorix.plist` or `Academorix Staging.plist` (the app removes it at its next launch; otherwise delete the file) |
+
+Delete those folders to leave nothing behind.
+

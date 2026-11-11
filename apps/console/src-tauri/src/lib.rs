@@ -5,12 +5,15 @@ mod files;
 mod kiosk;
 mod links;
 mod native;
+mod permission;
 mod printing;
 mod shell;
 mod startup;
 mod telemetry;
+mod welcome;
 
-use tauri::WebviewWindowBuilder;
+use tauri::{Manager, WebviewWindowBuilder};
+use tauri_plugin_window_state::{StateFlags, WindowExt};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
 
@@ -57,7 +60,13 @@ pub fn run() {
         .build(),
     )
     // Position, size, maximised / fullscreen per window label, restored on the next launch.
-    .plugin(tauri_plugin_window_state::Builder::default().build())
+    // The main window's saved state is applied in `setup` (not by the plugin as the window
+    // is built), because the first-run welcome opens it compact instead (`welcome.rs`).
+    .plugin(
+      tauri_plugin_window_state::Builder::default()
+        .skip_initial_state(MAIN_WINDOW)
+        .build(),
+    )
     .plugin(tauri_plugin_deep_link::init())
     // System-browser sign-in (`auth::auth_open_browser`) and realtime streams that send the bearer
     // `Authorization` header (`apps/console/src/lib/desktop-socket.ts`).
@@ -66,9 +75,13 @@ pub fn run() {
     // Native notifications (driven from Rust: `native::desktop_notify`).
     .plugin(tauri_plugin_notification::init())
     // The save dialog for exports (driven from Rust: `files::desktop_save_file`).
-    .plugin(tauri_plugin_dialog::init())
-    // "Open at login" (off until the person turns it on; driven from Rust: `startup.rs`).
-    .plugin(startup::plugin());
+    .plugin(tauri_plugin_dialog::init());
+  // "Open at login" off macOS (macOS registers the app itself: `startup.rs`).
+  #[cfg(not(target_os = "macos"))]
+  let mut builder = builder.plugin(tauri_plugin_autostart::init(
+    tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+    None::<Vec<&str>>,
+  ));
 
   if let Some(key) = pubkey {
     builder = builder.plugin(tauri_plugin_updater::Builder::new().pubkey(key).build());
@@ -92,7 +105,8 @@ pub fn run() {
       native::desktop_set_menu_state,
       native::desktop_set_attention,
       native::desktop_notify,
-      native::desktop_allow_notifications,
+      permission::desktop_allow_notifications,
+      permission::desktop_open_notification_settings,
       kiosk::open_kiosk,
       kiosk::open_schedule_window,
       kiosk::set_kiosk_locked,
@@ -102,7 +116,8 @@ pub fn run() {
       printing::desktop_printers,
       printing::desktop_print_silent,
       startup::desktop_open_at_login,
-      startup::desktop_set_open_at_login
+      startup::desktop_set_open_at_login,
+      welcome::desktop_welcome_done
     ])
     .setup(move |app| {
       let handle = app.handle().clone();
@@ -119,10 +134,37 @@ pub fn run() {
       let nav_handle = handle.clone();
       // The title is the product name the person sees ("Academorix", "Academorix Staging").
       let title = app.config().product_name.clone().unwrap_or_else(|| config.title.clone());
-      WebviewWindowBuilder::from_config(&handle, config)?
+      let builder = WebviewWindowBuilder::from_config(&handle, config)?
         .title(title)
-        .on_navigation(move |url| shell::allow_navigation(&nav_handle, url))
-        .build()?;
+        // Shown once it has its size and place, so it never flashes at another one.
+        .visible(false)
+        .on_navigation(move |url| shell::allow_navigation(&nav_handle, url));
+      let main = if welcome::pending(&handle) {
+        // First run: a compact, centred window for the welcome; the saved state waits.
+        app.manage(welcome::remember_saved_state(&handle));
+        let (width, height) = welcome::welcome_size(welcome::screen(&handle));
+        builder
+          .inner_size(width, height)
+          .min_inner_size(width.min(config.min_width.unwrap_or(width)), height.min(config.min_height.unwrap_or(height)))
+          .center()
+          .maximized(false)
+          .fullscreen(false)
+          .initialization_script(welcome::PAGE_FLAG)
+          .build()?
+      } else {
+        app.manage(welcome::Welcome::default());
+        let main = builder.build()?;
+        // The saved position, size and maximised / fullscreen state; a first launch has none
+        // and keeps the configured default, centred.
+        if let Err(e) = main.restore_state(StateFlags::all()) {
+          log::warn!("could not restore the window state: {e}");
+        }
+        main
+      };
+      let _ = main.show();
+
+      // An earlier build's launch agent becomes a proper login item.
+      startup::tidy(&handle);
 
       // Application menu, tray icon, Dock menu and badge state (managed `Native`).
       native::setup(app, pubkey.is_some())?;

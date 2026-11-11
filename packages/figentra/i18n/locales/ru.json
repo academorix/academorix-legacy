@@ -18492,5 +18492,8 @@
   "console.desktop.welcome.privacy.body": "Мы используем необходимое хранилище для работы приложения. С вашего разрешения мы также измеряем, как используются экраны, чтобы улучшать их, и никогда не собираем данные о детях. Изменить выбор можно в любой момент в меню аккаунта.",
   "console.desktop.welcome.login.title": "Всё готово",
   "console.desktop.welcome.login.body": "Academorix может открываться сам при входе в систему на этом компьютере, чтобы стойка администратора была готова к началу дня. Функция выключена, пока вы её не включите.",
-  "console.desktop.welcome.login.toggle": "Открывать Academorix при входе в систему"
+  "console.desktop.welcome.login.toggle": "Открывать Academorix при входе в систему",
+  "console.desktop.welcome.notifications.denied": "Уведомления для Academorix на этом компьютере выключены. Включить их можно в Системных настройках.",
+  "console.desktop.welcome.notifications.unavailable": "На этот раз компьютер не спросил разрешения. Разрешить уведомления для Academorix можно в Системных настройках.",
+  "console.desktop.welcome.notifications.openSettings": "Открыть Системные настройки"
 }

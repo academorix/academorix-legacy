@@ -1,20 +1,22 @@
 import { useSyncExternalStore } from "react";
 
-import { isDesktop } from "@/lib/desktop";
+import { isDesktop, welcomeDone } from "@/lib/desktop";
 
 /*
- * The desktop app's first-run welcome is shown once per install: the flag sits in the webview's
- * storage on this device (like the printer per paper kind), not with the person, so a second
- * computer greets them once too. It holds no personal data.
+ * The desktop app's first-run welcome is shown once per install. The shell decides it when it
+ * creates the window (a marker file in the app's data folder, `src-tauri/src/welcome.rs`): it
+ * opens the window compact and centred and sets `window.__ACADEMORIX_WELCOME__` before any page
+ * script runs. The page only reads that, and tells the shell when the welcome is over
+ * (`desktop_welcome_done`), which records it and gives the window its normal size. The local
+ * flag covers a reload during the same run. Neither holds personal data.
  */
 const KEY = "academorix.desktop.welcomed";
 
-function read(): boolean {
+function seenThisRun(): boolean {
   try {
-    return window.localStorage.getItem(KEY) === "1";
+    return window.sessionStorage.getItem(KEY) === "1";
   } catch {
-    // Storage blocked: never trap the person behind the welcome.
-    return true;
+    return false;
   }
 }
 
@@ -23,18 +25,25 @@ const listeners = new Set<() => void>();
 
 /** True while this install has not seen (or skipped) the welcome. Always false in a browser. */
 export function welcomePending(): boolean {
-  if (pending === null) pending = isDesktop() && !read();
+  if (pending === null)
+    pending =
+      isDesktop() &&
+      (globalThis as { __ACADEMORIX_WELCOME__?: boolean }).__ACADEMORIX_WELCOME__ === true &&
+      !seenThisRun();
   return pending;
 }
 
 /** The welcome was finished or skipped: never show it on this install again. */
 export function finishWelcome(): void {
+  if (pending === false) return;
   pending = false;
   try {
-    window.localStorage.setItem(KEY, "1");
+    window.sessionStorage.setItem(KEY, "1");
   } catch {
-    /* storage blocked: it stays closed for this run */
+    /* storage blocked: it stays closed until a reload */
   }
+  const animate = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  void welcomeDone(animate);
   listeners.forEach((l) => l());
 }
 

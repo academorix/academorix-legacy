@@ -84,27 +84,47 @@ function appIcon(margin) {
 const trayTemplate = () => svg(64, 64, place("logos/symbol-volt.svg", 4, 4, 56, "#000000"));
 
 /**
- * DMG window, 660 × 420 points. The icons sit on a Grass band: Finder draws their names in black
- * (light) or white (dark), and both read on that mid tone (white 5.7:1, black 3.7:1). The app
- * goes at (180, 232) and Applications at (480, 232), see `bundle.macOS.dmg` in tauri.conf.json.
+ * DMG window. `bundle.macOS.dmg.windowSize` is the whole Finder window, title bar included, so
+ * the picture is drawn as tall as the window and everything that matters stays above
+ * `DMG.safe`: the strip below it is plain pattern, there only so no title-bar height can show
+ * an unpainted edge.
+ *
+ * The icons sit on a Grass band: Finder draws their names in black (light) or white (dark),
+ * and both read on that mid tone (white 5.7:1, black 3.7:1). The app goes at (180, 236) and
+ * Applications at (480, 236); the same numbers are in tauri.conf.json.
+ *
+ * Under the Applications link the picture carries its own folder, a little smaller than the
+ * icon Finder draws over it. Finder normally hides it; where Finder shows only an empty
+ * placeholder for the link (seen on macOS 26), the drop target still reads as a folder.
  */
+const DMG = { w: 660, h: 470, safe: 400, iconY: 236, appX: 180, folderX: 480 };
+
+function dmgFolder(cx, cy) {
+  const [w, h] = [96, 70];
+  const [x, y] = [cx - w / 2, cy - h / 2 + 4];
+  return `<g>
+    <path d="M${x} ${y + 6} a8 8 0 0 1 8 -8 h26 l10 10 h${w - 52} a8 8 0 0 1 8 8 v${h - 16} a8 8 0 0 1 -8 8 h-${w - 16} a8 8 0 0 1 -8 -8 Z" fill="${CHALK}" fill-opacity="0.92"/>
+    ${place("logos/symbol-volt.svg", cx - 17, y + 22, 34, GRASS)}
+  </g>`;
+}
+
 function dmgBackground() {
-  const [w, h] = [660, 420];
-  const band = { y: 132, h: 216 };
-  const arrowY = 232;
+  const { w, h, iconY, appX, folderX } = DMG;
+  const band = { y: iconY - 104, h: 216 };
+  const mid = (appX + folderX) / 2;
   return svg(
     w,
     h,
     `${slashField(w, h)}
-    ${place("logos/logo-en-dark.svg", (w - 236) / 2, 48, 236)}
+    ${place("logos/logo-en-dark.svg", (w - 236) / 2, 46, 236)}
     <rect y="${band.y}" width="${w}" height="${band.h}" fill="${GRASS}"/>
     <rect y="${band.y}" width="${w}" height="3" fill="${VOLT}"/>
     <rect y="${band.y + band.h - 3}" width="${w}" height="3" fill="${VOLT}"/>
     <g fill="${CHALK}">
-      <rect x="276" y="${arrowY - 5}" width="84" height="10"/>
-      <polygon points="356,${arrowY - 22} 386,${arrowY} 356,${arrowY + 22}"/>
+      <rect x="${mid - 54}" y="${iconY - 5}" width="84" height="10"/>
+      <polygon points="${mid + 26},${iconY - 22} ${mid + 56},${iconY} ${mid + 26},${iconY + 22}"/>
     </g>
-    ${place("logos/symbol-volt.svg", w - 60, h - 52, 28)}`,
+    ${dmgFolder(folderX, iconY)}`,
   );
 }
 

@@ -15,6 +15,7 @@ import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import {
   allowDesktopNotifications,
   desktopOpensAtLogin,
+  openDesktopNotificationSettings,
   setDesktopOpensAtLogin,
 } from "@/lib/desktop";
 import { finishWelcome, useWelcomePending } from "@/lib/desktop-welcome";
@@ -66,6 +67,8 @@ function DesktopWelcome() {
   const consent = useConsent();
   const [index, setIndex] = useState(0);
   const [asking, setAsking] = useState(false);
+  // The OS will not show its prompt (already refused, or it would not ask): said on the page.
+  const [blocked, setBlocked] = useState<"denied" | "unavailable" | null>(null);
   const [atLogin, setAtLogin] = useState(false);
   const page: Page = PAGES[index]!;
   const last = index === PAGES.length - 1;
@@ -81,13 +84,17 @@ function DesktopWelcome() {
   const next = () => (last ? finishWelcome() : setIndex((i) => i + 1));
   const allowNotifications = async () => {
     setAsking(true);
-    // Whatever the person answers the OS, the welcome moves on; Preferences can ask again.
-    await allowDesktopNotifications();
+    const answer = await allowDesktopNotifications();
     setAsking(false);
-    next();
+    if (answer === "granted") next();
+    else setBlocked(answer);
   };
   const primary: (() => void) | null =
-    page === "notifications" ? () => void allowNotifications() : page === "privacy" ? null : next;
+    page === "notifications" && !blocked
+      ? () => void allowNotifications()
+      : page === "privacy"
+        ? null
+        : next;
 
   // Return runs the page's primary button, unless a control of its own has the focus.
   const latest = useRef(primary);
@@ -198,6 +205,21 @@ function DesktopWelcome() {
           </ul>
         ) : null}
 
+        {page === "notifications" && blocked ? (
+          <div className="flex flex-col items-center gap-3" role="status">
+            <p className="type-body max-w-md text-pretty">
+              {t(
+                blocked === "denied"
+                  ? "console.desktop.welcome.notifications.denied"
+                  : "console.desktop.welcome.notifications.unavailable",
+              )}
+            </p>
+            <Button variant="secondary" onPress={() => void openDesktopNotificationSettings()}>
+              {t("console.desktop.welcome.notifications.openSettings")}
+            </Button>
+          </div>
+        ) : null}
+
         {page === "login" ? (
           <Switch
             isSelected={atLogin}
@@ -247,9 +269,9 @@ function DesktopWelcome() {
                 {t("consent.acceptAll")}
               </Button>
             </>
-          ) : page === "notifications" ? (
+          ) : page === "notifications" && !blocked ? (
             <>
-              <Button isDisabled={asking} variant="ghost" onPress={next}>
+              <Button variant="ghost" onPress={next}>
                 {t("console.desktop.welcome.notifications.notNow")}
               </Button>
               <Button

@@ -26,6 +26,8 @@
     "allow-desktop-save-file",
     "allow-desktop-print",
     "allow-desktop-open-at-login",
-    "allow-desktop-set-open-at-login"
+    "allow-desktop-set-open-at-login",
+    "allow-desktop-welcome-done",
+    "allow-desktop-open-notification-settings"
   ]
 }

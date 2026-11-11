@@ -18492,5 +18492,8 @@
   "console.desktop.welcome.privacy.body": "We use essential storage to run the app. With your permission, we also measure how screens are used so we can improve them, never children's details. You can change this at any time from your account menu.",
   "console.desktop.welcome.login.title": "Ready when you are",
   "console.desktop.welcome.login.body": "Academorix can open by itself when you log in to this computer, so the front desk is ready at the start of the day. It is off unless you turn it on.",
-  "console.desktop.welcome.login.toggle": "Open Academorix when I log in"
+  "console.desktop.welcome.login.toggle": "Open Academorix when I log in",
+  "console.desktop.welcome.notifications.denied": "Notifications are turned off for Academorix on this computer. You can turn them on in System Settings.",
+  "console.desktop.welcome.notifications.unavailable": "Your computer did not ask this time. You can allow notifications for Academorix in System Settings.",
+  "console.desktop.welcome.notifications.openSettings": "Open System Settings"
 }

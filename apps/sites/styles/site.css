@@ -243,3 +243,18 @@ nav a[aria-current="true"] {
   color: var(--muted);
   font-size: 0.875rem;
 }
+
+/* Cursors (docs/standards/ui.md §4). Links already show the hand; any other control does too, and
+   a disabled one never does. */
+:where(
+  button,
+  summary,
+  select,
+  [role="button"],
+  label:has(input:is([type="checkbox"], [type="radio"]))
+) {
+  cursor: pointer;
+}
+:where(button, select, input, textarea, [role="button"]):where(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}

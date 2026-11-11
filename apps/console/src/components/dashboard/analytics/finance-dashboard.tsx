@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useI18n } from "@/lib/i18n";
 
+import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "../assistant";
 import { formatWeekday } from "../format";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
@@ -105,7 +106,9 @@ export function FinanceDashboard() {
         />
       )}
       widgets={widgets}
-    />
+    >
+      <GetAppsCard />
+    </DashboardStudio>
   );
 }
 

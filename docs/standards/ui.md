@@ -47,6 +47,11 @@ not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit →
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
 inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
 token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
+Inviting people to the apps → `AppLinks` (store buttons with QR codes + the desktop download),
+`GetAppsCard` (dashboard, dismissed per person) and `AppBanner` (a phone's browser, 30 days) from
+`components/dashboard/apps/get-apps`; links only from `lib/landing` (`phoneAppUrl`,
+`desktopDownloadUrl`), never a hand-written store or installer URL. The installer links themselves
+have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
 
 ## 4. Visual rules
 

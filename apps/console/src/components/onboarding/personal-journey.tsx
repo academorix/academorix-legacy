@@ -32,6 +32,7 @@ import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { AppLinks } from "@/components/dashboard/apps/get-apps";
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
@@ -713,6 +714,12 @@ function PersonalCelebration({ j }: { j: UseJourney }) {
           </span>
         </li>
       </ul>
+      <section aria-labelledby="onb-apps" className="mt-6 space-y-3 border-t border-separator pt-4">
+        <h2 className="text-sm font-semibold" id="onb-apps">
+          {t("console.apps.title")}
+        </h2>
+        <AppLinks area="onboarding" />
+      </section>
     </Celebration>
   );
 }

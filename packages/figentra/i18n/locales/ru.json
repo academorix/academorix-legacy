@@ -18412,5 +18412,21 @@
   "console.onb.branding.logos.moveTo.dark": "Переместить в слот тёмного фона",
   "console.onb.branding.logos.replace": "Заменить",
   "console.onb.branding.logos.remove": "Удалить",
-  "console.onb.branding.logos.cancel": "Отмена"
+  "console.onb.branding.logos.cancel": "Отмена",
+  "console.apps.title": "Скачайте приложения",
+  "console.apps.menu": "Скачать приложения",
+  "console.apps.body": "Academorix в телефоне — у кромки поля, на компьютере Mac или Windows — в офисе. Вход с тем же аккаунтом.",
+  "console.apps.phone": "На телефоне или планшете",
+  "console.apps.phoneHint": "Отсканируйте код камерой телефона или откройте ссылку на телефоне.",
+  "console.apps.store.ios": "App Store: iPhone и iPad",
+  "console.apps.store.android": "Google Play: Android",
+  "console.apps.desktop": "На компьютере",
+  "console.apps.desktopHint": "Панель управления в отдельном окне на Mac и Windows, с уведомлениями и автоматическими обновлениями.",
+  "console.apps.desktopLink": "Скачать для Mac или Windows",
+  "console.apps.card.label": "Скачайте приложения Academorix",
+  "console.apps.card.dismiss": "Скрыть",
+  "console.apps.banner.label": "Скачайте приложение Academorix",
+  "console.apps.banner.body": "В приложении Academorix работает быстрее.",
+  "console.apps.banner.open": "Скачать",
+  "console.apps.banner.dismiss": "Не сейчас"
 }

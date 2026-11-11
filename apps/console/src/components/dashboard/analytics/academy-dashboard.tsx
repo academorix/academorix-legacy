@@ -14,6 +14,7 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
 
+import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { EventRow } from "../event-row";
 import { formatDateTime, formatWeekday } from "../format";
@@ -164,6 +165,7 @@ export function AcademyDashboard() {
       {/* A journey left with "Finish later" (spec 045). */}
       <OnboardingResumeCard />
       <FamiliesToChase />
+      <GetAppsCard />
     </DashboardStudio>
   );
 }

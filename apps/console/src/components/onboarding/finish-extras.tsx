@@ -1,12 +1,11 @@
 import type { SampleDataState } from "@academorix/api";
 import { useAcademyPlan, useAdminHouseholds } from "@academorix/api/react";
-import { ArrowRight, CircleCheckFill, Flask, QrCode } from "@gravity-ui/icons";
-import QRCode from "qrcode";
-import { useEffect, useState, type ReactNode } from "react";
+import { ArrowRight, CircleCheckFill, Flask } from "@gravity-ui/icons";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { AppLinks } from "@/components/dashboard/apps/get-apps";
 import { useI18n } from "@/lib/i18n";
-import { appLinkUrl } from "@/lib/landing";
 
 /** The sample records the finish page lists, in this order (other kinds stay out of the summary). */
 const SAMPLE_KINDS = ["athletes", "teams", "sessions", "branches", "seasons"] as const;
@@ -88,54 +87,16 @@ export function NextSteps({ sample }: { sample: SampleDataState | undefined }): 
   );
 }
 
-const PLATFORMS = ["ios", "android"] as const;
-
 /**
- * One QR per platform, each to the app smart link (#31): a phone lands in its own store (or the
- * public beta), anything else on the download page.
+ * "Get the app" on the finish pages: the store buttons with their QR codes and the desktop
+ * download (`AppLinks`, the same block the help panel and the dashboard card show).
  */
-const appLink = (p: (typeof PLATFORMS)[number]) => `${appLinkUrl()}?platform=${p}`;
 export function AppQrCodes(): ReactNode {
   const { t } = useI18n();
-  const [codes, setCodes] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let live = true;
-    void Promise.all(
-      PLATFORMS.map(async (p) => [
-        p,
-        await QRCode.toDataURL(appLink(p), { margin: 1, width: 160 }),
-      ]),
-    )
-      .then((r) => live && setCodes(Object.fromEntries(r)))
-      .catch(() => live && setCodes({}));
-    return () => {
-      live = false;
-    };
-  }, []);
   return (
-    <li className="space-y-2 rounded-md border border-separator px-3 py-2">
-      <span className="block text-sm font-medium">{t("console.onb.finish.app")}</span>
-      <ul className="flex flex-wrap gap-4">
-        {PLATFORMS.map((p) => {
-          const name = t(`console.onb.finish.platform.${p}`);
-          return (
-            <li key={p} className="flex items-center gap-2">
-              {codes[p] ? (
-                <img
-                  alt={t("console.onb.finish.qrAltPlatform", { platform: name })}
-                  className="size-20 rounded-sm bg-white p-1"
-                  src={codes[p]}
-                />
-              ) : (
-                <QrCode aria-hidden className="size-8 text-muted" />
-              )}
-              <a className="type-small text-link" href={appLink(p)} rel="noopener" target="_blank">
-                {name}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+    <li className="space-y-3 rounded-md border border-separator px-3 py-3">
+      <span className="block text-sm font-medium">{t("console.apps.title")}</span>
+      <AppLinks area="onboarding" />
     </li>
   );
 }

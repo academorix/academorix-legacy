@@ -16,6 +16,7 @@ import {
   Shield,
   ShieldKeyhole,
   Sliders,
+  Smartphone,
   Sparkles,
 } from "@gravity-ui/icons";
 import { Breadcrumbs, Button, Dropdown, Kbd, Label, Skeleton } from "@heroui/react";
@@ -78,6 +79,7 @@ import { SandboxBanner } from "./sandbox/sandbox-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 import { AccountQuickSettings, AccountVersion } from "./account-quick-settings";
+import { AppBanner } from "./apps/get-apps";
 import { InstallNudge } from "./install-nudge";
 
 import { AssistantPanel, useAssistant } from "./assistant";
@@ -486,6 +488,8 @@ function UserMenu({ phone }: { phone: boolean }) {
     if (key === "push") void turnOnPush();
     if (key === "switch") setSwitchOpen(true);
     if (key === "help") window.dispatchEvent(new Event(OPEN_HELP_EVENT));
+    if (key === "apps")
+      window.dispatchEvent(new CustomEvent(OPEN_HELP_EVENT, { detail: { view: "apps" } }));
     if (key === "shortcuts") window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
     if (key === "sign-out") void signOut().then(() => navigate("/signed-out", { replace: true }));
   };
@@ -528,6 +532,11 @@ function UserMenu({ phone }: { phone: boolean }) {
       id: "help",
       label: t("console.shell.helpItem"),
       icon: <CircleQuestion aria-hidden className="size-4" />,
+    },
+    {
+      id: "apps",
+      label: t("console.apps.menu"),
+      icon: <Smartphone aria-hidden className="size-4" />,
     },
     // Phones rarely have a keyboard.
     ...(phone
@@ -1007,6 +1016,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               <FactorBanner />
               <SampleBanner />
               <AcademyNotice />
+              <AppBanner />
               {inSettings ? (
                 // The settings shell brings its own secondary sidebar and centred column.
                 <SuspendedGate>

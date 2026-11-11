@@ -18412,5 +18412,21 @@
   "console.onb.branding.logos.moveTo.dark": "انقل إلى خانة الخلفية الداكنة",
   "console.onb.branding.logos.replace": "استبدال",
   "console.onb.branding.logos.remove": "إزالة",
-  "console.onb.branding.logos.cancel": "إلغاء"
+  "console.onb.branding.logos.cancel": "إلغاء",
+  "console.apps.title": "حمّل التطبيقات",
+  "console.apps.menu": "حمّل التطبيقات",
+  "console.apps.body": "Academorix على هاتفك بجانب الملعب، وعلى جهاز Mac أو Windows في المكتب. تسجّل الدخول بالحساب نفسه.",
+  "console.apps.phone": "على هاتفك أو جهازك اللوحي",
+  "console.apps.phoneHint": "امسح الرمز بكاميرا هاتفك، أو افتح الرابط على هاتفك.",
+  "console.apps.store.ios": "App Store: آيفون وآيباد",
+  "console.apps.store.android": "Google Play: أندرويد",
+  "console.apps.desktop": "على حاسوبك",
+  "console.apps.desktopHint": "لوحة التحكم في نافذتها الخاصة على Mac وWindows، مع الإشعارات والتحديثات التلقائية.",
+  "console.apps.desktopLink": "نزّل لنظام Mac أو Windows",
+  "console.apps.card.label": "حمّل تطبيقات Academorix",
+  "console.apps.card.dismiss": "إخفاء",
+  "console.apps.banner.label": "حمّل تطبيق Academorix",
+  "console.apps.banner.body": "Academorix أسرع في التطبيق.",
+  "console.apps.banner.open": "حمّل التطبيق",
+  "console.apps.banner.dismiss": "ليس الآن"
 }

@@ -18412,5 +18412,21 @@
   "console.onb.branding.logos.moveTo.dark": "Move to the dark slot",
   "console.onb.branding.logos.replace": "Replace",
   "console.onb.branding.logos.remove": "Remove",
-  "console.onb.branding.logos.cancel": "Cancel"
+  "console.onb.branding.logos.cancel": "Cancel",
+  "console.apps.title": "Get the apps",
+  "console.apps.menu": "Get the apps",
+  "console.apps.body": "Academorix on your phone for the touchline, and on your Mac or Windows computer for the office. You sign in with the same account.",
+  "console.apps.phone": "On your phone or tablet",
+  "console.apps.phoneHint": "Scan a code with your phone's camera, or open the link on your phone.",
+  "console.apps.store.ios": "App Store: iPhone and iPad",
+  "console.apps.store.android": "Google Play: Android",
+  "console.apps.desktop": "On your computer",
+  "console.apps.desktopHint": "The console in its own window on Mac and Windows, with notifications and automatic updates.",
+  "console.apps.desktopLink": "Download for Mac or Windows",
+  "console.apps.card.label": "Get the Academorix apps",
+  "console.apps.card.dismiss": "Dismiss",
+  "console.apps.banner.label": "Get the Academorix app",
+  "console.apps.banner.body": "Academorix is quicker in the app.",
+  "console.apps.banner.open": "Get the app",
+  "console.apps.banner.dismiss": "Not now"
 }

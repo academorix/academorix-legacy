@@ -138,6 +138,11 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   automation: [["marketing"]],
   marketing_template: [["marketing"]],
   support_ticket: [["support"]],
+  // Member-targeted (`memberChange`): only the recipient's own connection hears these.
+  // The notification inbox, its unread badge and the member's alerts.
+  notification: [["notifications"]],
+  // A payer's own invoice or payment changed (family pay screens, wallet, receipts).
+  payer_invoice: [["commerce"], ["family"]],
 };
 
 /** The distinct key prefixes for `resources` (unknown resources contribute nothing). */

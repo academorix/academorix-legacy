@@ -11,6 +11,8 @@ export interface MembershipSuspendedEmailProps {
   payerFirstName: string;
   /** Booked sessions cancelled by the suspension (0 = none were booked). */
   bookingsCancelled: number;
+  /** Memberships on hold for this one invoice (omitted or 1 = one). */
+  membershipCount?: number;
   /** The unpaid invoice's pay screen, else the app's inbox. */
   payUrl: string;
   locale?: EmailLocale;
@@ -24,7 +26,9 @@ const copy = bilingual({
     eyebrow: "Payment overdue",
     title: "A membership is on hold",
     body: (p: MembershipSuspendedEmailProps) =>
-      `Hi ${p.payerFirstName}, a membership at ${p.academy.name} has been put on hold because an invoice is overdue.`,
+      p.membershipCount && p.membershipCount > 1
+        ? `Hi ${p.payerFirstName}, ${p.membershipCount} memberships at ${p.academy.name} have been put on hold because one invoice is overdue.`
+        : `Hi ${p.payerFirstName}, a membership at ${p.academy.name} has been put on hold because an invoice is overdue.`,
     cancelled:
       "The sessions booked with that membership were cancelled, and their places are free again. Your allowance is kept, not lost.",
     how: "Pay the overdue invoice to restore the membership, then book your sessions again.",
@@ -40,7 +44,9 @@ const copy = bilingual({
     eyebrow: "دفعة متأخرة",
     title: "عضوية معلّقة",
     body: (p: MembershipSuspendedEmailProps) =>
-      `مرحباً ${p.payerFirstName}، عُلّقت عضوية في ${p.academy.name} بسبب فاتورة متأخرة.`,
+      p.membershipCount && p.membershipCount > 1
+        ? `مرحباً ${p.payerFirstName}، عُلّقت ${p.membershipCount} عضويات في ${p.academy.name} بسبب فاتورة واحدة متأخرة.`
+        : `مرحباً ${p.payerFirstName}، عُلّقت عضوية في ${p.academy.name} بسبب فاتورة متأخرة.`,
     cancelled:
       "أُلغيت الحصص المحجوزة بهذه العضوية وأصبحت أماكنها متاحة من جديد. رصيدك محفوظ ولم يُفقد.",
     how: "ادفع الفاتورة المتأخرة لاستعادة العضوية، ثم احجز حصصك من جديد.",
@@ -55,7 +61,9 @@ const copy = bilingual({
     eyebrow: "Просроченный платёж",
     title: "Абонемент приостановлен",
     body: (p: MembershipSuspendedEmailProps) =>
-      `Привет, ${p.payerFirstName}! Абонемент в ${p.academy.name} приостановлен из-за просроченного счёта.`,
+      p.membershipCount && p.membershipCount > 1
+        ? `Привет, ${p.payerFirstName}! Абонементы (${p.membershipCount}) в ${p.academy.name} приостановлены из-за одного просроченного счёта.`
+        : `Привет, ${p.payerFirstName}! Абонемент в ${p.academy.name} приостановлен из-за просроченного счёта.`,
     cancelled:
       "Занятия, забронированные по этому абонементу, отменены, места снова свободны. Ваш лимит сохранён, он не потерян.",
     how: "Оплатите просроченный счёт, чтобы восстановить абонемент, и снова запишитесь на занятия.",

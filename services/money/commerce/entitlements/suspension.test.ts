@@ -152,6 +152,33 @@ describe("suspension notices", () => {
     expect((await staged(A, s.membershipId))[0]).toMatchObject({ bookingsCancelled: 0 });
   });
 
+  it("one invoice covering several memberships stages one notice, with the count and the total", async () => {
+    const payerUserId = newPublicId("user");
+    const invoiceId = newPublicId("invoice");
+    const memberships = [newPublicId("membership"), newPublicId("membership")];
+    const list = memberships.map((membershipId) => ({
+      membershipId,
+      athleteId: newPublicId("athlete"),
+      payerUserId,
+      invoiceId,
+    }));
+    const counts = new Map([
+      [memberships[0]!, 2],
+      [memberships[1]!, 1],
+    ]);
+    await announceSuspensions(A.tenantId, list, counts);
+    await announceSuspensions(A.tenantId, list, new Map()); // next day's run
+    const rows = (
+      await sql<{ message: { bookingsCancelled: number; membershipCount: number } }>(
+        A,
+        `SELECT message FROM outbox WHERE topic = 'membership-suspended' AND message->>'invoiceId' = ?`,
+        [invoiceId],
+      )
+    ).map((r) => r.message);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ bookingsCancelled: 3, membershipCount: 2 });
+  });
+
   it("a notice is staged in its own academy only", async () => {
     const s = await suspended(A);
     await announceSuspensions(A.tenantId, await found(A), new Map());

@@ -57,6 +57,17 @@ describe("new message email fallback (item 7)", () => {
     expect(emails(other)).toBe(true);
   });
 
+  it("two messages in one thread arriving at once queue one email", async () => {
+    const user = newPublicId("user");
+    const thread = newPublicId("thread");
+    const results = await Promise.all(
+      Array.from({ length: 4 }, () => deliverIntent(W.tenantId, message(user, thread))),
+    );
+    expect(results.filter(emails)).toHaveLength(1);
+    // Every message still lands in the inbox.
+    for (const r of results) expect(decisionOf(r, "in_app").action).toBe("send");
+  });
+
   it("a member with a push device gets the push, not the email", async () => {
     const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
     await notifications.registerPushDevice(

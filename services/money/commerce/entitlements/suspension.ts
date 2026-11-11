@@ -17,7 +17,7 @@ import { applySuspensionRelease, recentSuspensions, suspendedBookingOwners } fro
  * simply finished by the next day's. Reinstatement (E.40, billing.ts) restores the units; the
  * family books again.
  *
- * The payer is told once per suspension (`membership-suspended`, mandatory email + push through
+ * The payer is told once per invoice (`membership-suspended`, mandatory email + push through
  * notifications): the membership is on hold and N booked sessions were cancelled (N may be 0).
  */
 
@@ -77,7 +77,7 @@ export async function releaseSuspendedReservations(tenantId: string, day: string
 
 /**
  * Tell each newly suspended membership's payer, once: the notice is an outbox event staged in a
- * write op keyed by membership + invoice, so the next day's run (which still sees the membership
+ * write op keyed by invoice, so the next day's run (which still sees the membership
  * suspended) replays instead of telling them again. A failure here never fails the release: the
  * sessions are already cancelled and the next run tries again.
  */
@@ -91,8 +91,17 @@ export async function announceSuspensions(
   }[],
   cancelled: ReadonlyMap<string, number>,
 ): Promise<void> {
+  // One notice per invoice and payer: an invoice covering several memberships suspends them
+  // together, and the payer hears about it once, with the count.
+  const byInvoice = new Map<string, (typeof suspensions)[number][]>();
   for (const s of suspensions) {
-    const dedupeKey = `membership-suspended:${s.membershipId}:${s.invoiceId}`;
+    const k = `${s.invoiceId}:${s.payerUserId}`;
+    byInvoice.set(k, [...(byInvoice.get(k) ?? []), s]);
+  }
+  for (const group of byInvoice.values()) {
+    const list = [...group].sort((x, y) => x.membershipId.localeCompare(y.membershipId));
+    const first = list[0]!;
+    const dedupeKey = `membership-suspended:invoice:${first.invoiceId}`;
     try {
       await writeOp(
         systemActor(tenantId, "Dunning"),
@@ -100,7 +109,7 @@ export async function announceSuspensions(
           op: "suspensionNotice",
           key: dedupeKey,
           // The count is not part of the identity: the first run's count is the notice.
-          request: { membershipId: s.membershipId, invoiceId: s.invoiceId },
+          request: { invoiceId: first.invoiceId },
         },
         async (tx) => {
           await tx.emit({
@@ -109,11 +118,12 @@ export async function announceSuspensions(
               version: 1,
               dedupeKey,
               tenantId,
-              membershipId: s.membershipId,
-              athleteId: s.athleteId,
-              payerUserId: s.payerUserId,
-              invoiceId: s.invoiceId,
-              bookingsCancelled: cancelled.get(s.membershipId) ?? 0,
+              membershipId: first.membershipId,
+              athleteId: first.athleteId,
+              payerUserId: first.payerUserId,
+              invoiceId: first.invoiceId,
+              bookingsCancelled: list.reduce((n, m) => n + (cancelled.get(m.membershipId) ?? 0), 0),
+              membershipCount: list.length,
               occurredAt: tx.now.toISOString(),
             },
           });
@@ -122,7 +132,7 @@ export async function announceSuspensions(
       );
     } catch (e) {
       warn("suspension notice not staged", {
-        membership: s.membershipId,
+        invoice: first.invoiceId,
         error: e instanceof Error ? e.constructor.name : "error",
       });
     }

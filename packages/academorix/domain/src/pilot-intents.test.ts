@@ -192,6 +192,22 @@ describe("membershipSuspendedIntent (item 9)", () => {
       at: "2026-10-17T05:00:00Z",
     });
 
+  it("one invoice over several memberships reads as one notice with the count", () => {
+    const i = membershipSuspendedIntent({
+      dedupeKey: "membership-suspended:invoice:inv_1",
+      payerUserId: "usr_p1",
+      membershipId: "mem_1",
+      invoiceId: "inv_1",
+      bookingsCancelled: 3,
+      membershipCount: 2,
+      at: "2026-10-17T05:00:00Z",
+    });
+    expect(i.body).toBe(
+      "2 memberships are on hold; 3 booked sessions were cancelled. Pay the overdue invoice to restore them.",
+    );
+    expect(i.data).toMatchObject({ membershipCount: 2, bookingsCancelled: 3 });
+  });
+
   it("is mandatory: in-app, push and email even when every channel is switched off", () => {
     const prefs = defaultPreference("usr_p1");
     prefs.matrix.payments = {

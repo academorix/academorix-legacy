@@ -105,14 +105,17 @@ export interface SessionUnitsExpiringV1 {
  */
 export interface MembershipSuspendedV1 {
   version: 1;
-  /** `membership-suspended:<membershipId>:<invoiceId>` — one notice per suspension. */
+  /** `membership-suspended:invoice:<invoiceId>` — one notice per invoice, however many memberships. */
   dedupeKey: string;
   tenantId: string;
   membershipId: string;
   athleteId: string;
   payerUserId: string;
   invoiceId: string;
+  /** Booked sessions cancelled across every membership the invoice covers. */
   bookingsCancelled: number;
+  /** Memberships on hold for this invoice; `membershipId` is the first of them. Absent = 1. */
+  membershipCount?: number;
   occurredAt: string;
 }
 

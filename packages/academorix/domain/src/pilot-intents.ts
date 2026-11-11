@@ -84,23 +84,30 @@ export function membershipSuspendedIntent(input: {
   membershipId: string;
   invoiceId?: string | null;
   bookingsCancelled: number;
+  /** Memberships on hold for this invoice (one notice per invoice); omitted = 1. */
+  membershipCount?: number;
   at: Iso;
 }): NotificationIntent {
   const n = input.bookingsCancelled;
+  const memberships =
+    input.membershipCount && input.membershipCount > 1 ? input.membershipCount : 1;
   return notificationIntent("payments", "membership_suspended", {
     dedupeKey: input.dedupeKey,
     recipientUserId: input.payerUserId,
     athleteId: input.athleteId ?? null,
     title: "Membership on hold: payment overdue",
     body:
-      n > 0
-        ? `${n} booked session${n === 1 ? " was" : "s were"} cancelled. Pay the overdue invoice to restore it.`
-        : "Pay the overdue invoice to restore it.",
+      memberships > 1
+        ? `${memberships} memberships are on hold${n > 0 ? `; ${n} booked session${n === 1 ? " was" : "s were"} cancelled` : ""}. Pay the overdue invoice to restore them.`
+        : n > 0
+          ? `${n} booked session${n === 1 ? " was" : "s were"} cancelled. Pay the overdue invoice to restore it.`
+          : "Pay the overdue invoice to restore it.",
     createdAt: input.at,
     data: {
       membershipId: input.membershipId,
       ...(input.invoiceId ? { invoiceId: input.invoiceId } : {}),
       bookingsCancelled: n,
+      ...(memberships > 1 ? { membershipCount: memberships } : {}),
     },
   });
 }

@@ -202,6 +202,16 @@ async function messageEmailRecent(
 ): Promise<boolean> {
   const threadId = (intent.data as { threadId?: unknown }).threadId;
   if (typeof threadId !== "string") return false;
+  // Atomic: two messages in one thread reach here at once, each in its own transaction, and both
+  // would count zero. A transaction-scoped lock per (academy, member, thread) makes the second
+  // wait until the first has committed its delivery row, so it counts one and sends none. The
+  // check and the delivery insert are the same transaction (`deliverIntent`), and the lock lets go
+  // at commit.
+  await em.execute(
+    `SELECT pg_advisory_xact_lock(
+       hashtextextended('message-email:' || coalesce(current_setting('app.tenant_id', true), '') || ':' || ?, 0))`,
+    [`${intent.recipientUserId}:${threadId}`],
+  );
   const rows = await em.execute<{ n: number }[]>(
     `SELECT count(*)::int AS n
        FROM deliveries d
@@ -810,6 +820,7 @@ export async function emailFor(
         ...frame,
         payerFirstName: first,
         bookingsCancelled: Number(d.bookingsCancelled ?? 0),
+        membershipCount: Number(d.membershipCount ?? 1),
         payUrl: str(d.invoiceId)?.startsWith("inv_")
           ? notificationLink(`/pay/${String(d.invoiceId)}`)
           : url,

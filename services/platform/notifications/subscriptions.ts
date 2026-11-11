@@ -317,6 +317,7 @@ export async function onMembershipSuspended(m: MembershipSuspendedV1): Promise<v
       membershipId: m.membershipId,
       invoiceId: m.invoiceId,
       bookingsCancelled: m.bookingsCancelled,
+      membershipCount: m.membershipCount,
       at: m.occurredAt,
     }),
   );

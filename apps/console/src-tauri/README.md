@@ -177,12 +177,22 @@ URL, so a remote page, were one ever loaded, could call no command.
   lifetime ends it on time, and it ends with the custom domain it was signed in from. The member
   always gets the new-sign-in email.
   - **Sign-out that can't reach the server.** The token is the only way to end its session from this
-    computer, so it is forgotten only once the server has answered. Sign-out tries three times; after
-    that the app is signed out, the token stays in the keychain marked "to be ended" (a value-free
-    flag in the webview's storage), and the next launch or the next sign-in ends it first
-    (`../src/lib/desktop-session-end.ts`).
+    computer, so it is forgotten only once the server has answered. Before the first try a value-free
+    marker goes into the keychain next to the token (`session-ending`; `auth_set_ending` /
+    `auth_is_ending`, main window only), and it is removed only when the server answered (deleting the
+    token removes it too). Sign-out tries three times; after that, or if the app is quit in the middle,
+    the app is signed out and the next launch or the next sign-in ends that session first
+    (`../src/lib/desktop-session-end.ts`). The marker is not in the webview's storage, so clearing
+    site data cannot lose it.
   - **The token on the wire.** The page sends it as `Authorization: Bearer` on API calls (its CSP
-    allows the API only). The live streams are opened by the shell (`src/live.rs`: `live_connect`,
+    allows the API only). Pictures load from the app, inline data, blobs, the API and the hosts
+    `DESKTOP_IMG_HOSTS` names at build time (`../scripts/tauri-config.mjs`), not from any https site;
+    a build without that list keeps "any https" and says so on stderr. Still open, recorded for after
+    launch: the page's JavaScript can read the token, and a navigation to another site is handed to
+    the system browser with its address as it is (the webview's navigation callback carries only the
+    address, not whether a person clicked a link, and a value can ride in a path as well as a query,
+    so trimming the query for unknown hosts would break real links without closing the path). The
+    fix is for the shell to attach the bearer itself to every request, so the page never holds it. The live streams are opened by the shell (`src/live.rs`: `live_connect`,
     `live_send`, `live_close`, main window only), to the API origin the CSP names and nowhere else,
     with the header added in Rust; the page passes an address, never a token. There is no
     general-purpose WebSocket bridge. Never in a URL.
@@ -331,7 +341,12 @@ pass the guard. `capabilities/default.json` grants window `main` `core:event:all
 `allow-unlisten` and the shell's own app commands by name (the live streams' three among them: `live.rs`,
 to the API only); `capabilities/kiosk.json` and `schedule.json` grant the check-in station and the
 schedule window their own short lists (of the sign-in commands the station may read and clear the token,
-the schedule window only read it; neither may store one, open the browser sign-in or open a live stream);
+the schedule window only read it; neither may store one, open the browser sign-in or open a live stream).
+The station opens no other window: its capability grants neither `open_kiosk` nor `open_schedule_window`,
+the shell refuses both from the `kiosk` window whatever a capability says, and while the station is
+locked the schedule window is not opened for anyone (menu, Dock, another window). The shell's navigation
+guard for the station (`allow_kiosk_navigation`) sees document loads only, not the page's own route
+changes: the station page's route guard is the other half of the confinement;
 `scripts/desktop-capabilities.test.mjs` fails on a command that is not listed and granted; every other plugin is
 driven from Rust and is not granted to any webview. `build.rs` lists the app commands: once one is
 listed, Tauri refuses any app command a capability does not grant, so **every** command in

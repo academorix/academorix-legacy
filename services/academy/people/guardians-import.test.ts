@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
+import { devInviteToken } from "./invites";
 import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
 
 /*
@@ -53,5 +54,77 @@ describe("importGuardians", () => {
     await expect(run(true, idem(), W.coach)).rejects.toMatchObject({
       code: "permission_denied",
     });
+  });
+});
+
+describe("importGuardians with the invites held (backlog J6)", () => {
+  const address = () => `held.${idem()}@example.com`;
+
+  it("creates the link pending with no email; send-held releases it with a fresh link", async () => {
+    const child = await people.createAthlete(draft(W.teams.u10.id) as never, {
+      authData: W.frontDesk,
+    });
+    const held = await people.importGuardians(
+      {
+        idempotencyKey: idem(),
+        dryRun: false,
+        holdInvites: true,
+        csv: `athlete,first_name,last_name,email,relationship\n${child.athlete.id},Huda,Saleh,${address()},mother`,
+      },
+      { authData: W.frontDesk },
+    );
+    expect(held.created).toHaveLength(1);
+    const userId = held.created[0]!.split(":")[1]!;
+    const before = await people.athleteInvites(
+      { athleteId: child.athlete.id },
+      { authData: W.frontDesk },
+    );
+    const state = before.guardians.find((g) => g.userId === userId)!;
+    expect(state.linkStatus).toBe("pending_claim");
+    expect(state.invite?.status).toBe("held");
+    // Nothing to claim yet: the family sees no invite and no link was ever minted.
+    expect(
+      (await people.myFamilyInvites({ authData: W.guardianAuth(userId) })).invites.filter(
+        (i) => i.tenantId === W.tenantId,
+      ),
+    ).toEqual([]);
+    expect(devInviteToken(state.invite!.id)).toBeNull();
+
+    // A coach manages no guardians: nothing of this child is theirs to send.
+    expect(
+      await people.sendHeldFamilyInvites({ idempotencyKey: idem() }, { authData: W.coach }),
+    ).toMatchObject({ sent: 0 });
+    const key = idem();
+    const req = { idempotencyKey: key, athleteIds: [child.athlete.id] };
+    const sent = await people.sendHeldFamilyInvites(req, { authData: W.frontDesk });
+    expect(sent).toEqual({ sent: 1, remaining: 0 });
+    expect(await people.sendHeldFamilyInvites(req, { authData: W.frontDesk })).toEqual(sent);
+    const after = await people.athleteInvites(
+      { athleteId: child.athlete.id },
+      { authData: W.frontDesk },
+    );
+    expect(after.guardians.find((g) => g.userId === userId)!.invite?.status).toBe("sent");
+    const token = devInviteToken(state.invite!.id)!;
+    expect((await people.previewFamilyInvite({ token })).inviteId).toBe(state.invite!.id);
+  });
+
+  it("without the switch the invite is sent as before", async () => {
+    const child = await people.createAthlete(draft(W.teams.u10.id) as never, {
+      authData: W.frontDesk,
+    });
+    const r = await people.importGuardians(
+      {
+        idempotencyKey: idem(),
+        dryRun: false,
+        csv: `athlete,first_name,last_name,email,relationship\n${child.athlete.id},Noor,Saleh,${address()},mother`,
+      },
+      { authData: W.frontDesk },
+    );
+    const userId = r.created[0]!.split(":")[1]!;
+    const state = await people.athleteInvites(
+      { athleteId: child.athlete.id },
+      { authData: W.frontDesk },
+    );
+    expect(state.guardians.find((g) => g.userId === userId)!.invite?.status).toBe("sent");
   });
 });

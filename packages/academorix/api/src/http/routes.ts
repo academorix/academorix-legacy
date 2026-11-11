@@ -20,6 +20,7 @@ import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
 import { MONEY_ROUTES } from "./routes-money";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
+import { HISTORY_IMPORT_ROUTES } from "./routes-history-import";
 import { FILES_ROUTES } from "./routes-files";
 import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
@@ -1521,6 +1522,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Teams › Trials (DEVELOP): the trials board over people.
   ...TRIALS_ROUTES,
   ...INVITES_ROUTES,
+  // History import for a migrating academy: sessions, attendance, held invites, bulk season.
+  ...HISTORY_IMPORT_ROUTES,
   ...MARKETING_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).

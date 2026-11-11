@@ -185,3 +185,10 @@ working (`billingStatus` on `GET /tenancy/plan`, console banner), unpaid / cance
 older webhook event never overwrites a newer state (`provider_event_at`). Local / test: a fake
 provider (checkout completes at once); elsewhere without `StripeSecretKey` billing reports
 `configured: false`.
+
+## Seasons for imported teams (backlog J7)
+
+The teams CSV (`POST /tenancy/teams/import`) takes an optional `season` column (matched by season
+name; an unknown, closed or archived season is a row error). `PUT /tenancy/teams/season`
+(`teams-season.ts`, `structure.edit` on each team) puts many existing teams into one season (or
+none) through the same internal `saveTeam`, so the team-changed snapshots go out once per team.

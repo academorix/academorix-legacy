@@ -1053,6 +1053,35 @@ describe("bulk + import", () => {
     expect(again.created).toEqual([]);
   });
 
+  it("holds the families' invites when asked (backlog J6) and sends them later", async () => {
+    const sfx = letters(5);
+    const csv = [
+      "first_name,last_name,date_of_birth,gender,guardian_first_name,guardian_email,team,jersey",
+      `Hadi,Holdon${sfx},2017-06-01,male,Mira,mira.${sfx}@example.com,U10 Boys,`,
+    ].join("\n");
+    const done = await people.importAthletes(
+      { idempotencyKey: idem(), csv, dryRun: false, holdInvites: true },
+      { authData: W.frontDesk },
+    );
+    expect(done.created).toHaveLength(1);
+    const state = await people.athleteInvites(
+      { athleteId: done.created[0]! },
+      { authData: W.frontDesk },
+    );
+    expect(state.guardians[0]).toMatchObject({ linkStatus: "pending_claim" });
+    expect(state.guardians[0]!.invite?.status).toBe("held");
+    const sent = await people.sendHeldFamilyInvites(
+      { idempotencyKey: idem(), athleteIds: [done.created[0]!] },
+      { authData: W.frontDesk },
+    );
+    expect(sent.sent).toBe(1);
+    const after = await people.athleteInvites(
+      { athleteId: done.created[0]! },
+      { authData: W.frontDesk },
+    );
+    expect(after.guardians[0]!.invite?.status).toBe("sent");
+  });
+
   it("bulk-updates with per-athlete results", async () => {
     const a = await create();
     const b = await create();

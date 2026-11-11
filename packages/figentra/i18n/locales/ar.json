@@ -10071,6 +10071,7 @@
   "console.teams.import.field.capacity": "السعة",
   "console.teams.import.field.level": "المستوى",
   "console.teams.import.field.name": "اسم الفريق",
+  "console.teams.import.field.season": "الموسم",
   "console.teams.import.field.sport": "الرياضة",
   "console.teams.import.imported": "{count, plural, zero {لم يُستورد أي فريق} one {استُورد فريق واحد} two {استُورد فريقان} few {استُوردت # فرق} many {استُورد # فريقًا} other {استُورد # فريق}}",
   "console.teams.import.skipped": "{count, plural, zero {لم يُتخطَّ أي صف} one {تُخطّي صف واحد} two {تُخطّي صفان} few {تُخطّيت # صفوف} many {تُخطّي # صفًا} other {تُخطّي # صف}}",

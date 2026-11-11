@@ -13,7 +13,7 @@ import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
-import { marketing } from "~encore/clients";
+import { identity, marketing } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -21,6 +21,7 @@ import { idempotent } from "../../lib/idempotency";
 import { queueJob, runQueuedJob, storeExportFile, type JobOutcome } from "../../lib/queued-jobs";
 import { exportFiles, jobs } from "./job-ports";
 import { announce, recordChange } from "../../lib/realtime/changes";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { audienceNames, cleanFilters, describeFilters, evaluate, previewOf } from "./audiences";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, jobInputs } from "./cache";
@@ -610,6 +611,8 @@ export const marketingReportCsv = api(
     guard(async () => {
       const a = me();
       view(a);
+      // Row 20.7: an export needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const r = range(q);
       return {
         jobId: await queueJob({

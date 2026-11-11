@@ -13,7 +13,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { resolvePermissions } from "@academorix/iam";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
-import { iam, reports } from "~encore/clients";
+import { iam, identity, reports } from "~encore/clients";
 
 import { consoleRoleOf } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
@@ -23,6 +23,7 @@ import { idempotent } from "../../lib/idempotency";
 import { queueJob, runQueuedJob, storeExportFile, type JobOutcome } from "../../lib/queued-jobs";
 import { exportFiles, jobs } from "./job-ports";
 import { coversPath } from "../../lib/relations";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, jobInputs } from "./cache";
 import { reportsJobRequested } from "./events";
@@ -256,6 +257,8 @@ export const exportReport = api(
     guard(async () => {
       const a = tenantCaller();
       needExport(a, req.key);
+      // Row 20.7: an export needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "exportReport", key: req.idempotencyKey },

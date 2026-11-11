@@ -1,6 +1,6 @@
 import { isWithin, ledgerJournalCsv, type QueuedJob } from "@academorix/domain";
 import { api, APIError, type Query } from "encore.dev/api";
-import { commerce, tenancy } from "~encore/clients";
+import { commerce, identity, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -12,6 +12,7 @@ import {
   type JobProgress,
 } from "../../lib/queued-jobs";
 import { exportFiles, jobs } from "./job-ports";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { recordAudit } from "./audit-publish";
 import { jobInputs } from "./cache";
 import { financeJobRequested } from "./events";
@@ -54,6 +55,8 @@ export const exportLedgerJournal = api(
       const a = tenantCaller();
       if ((req.format ?? "csv") !== "csv") throw APIError.invalidArgument("format is csv");
       checkLedgerExport(a, req.from, req.to);
+      // Row 20.7: an export needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       return {
         jobId: await queueJob({
           jobs,

@@ -17,6 +17,7 @@ import {
   alwaysOpenInApp,
   alwaysOpenInAppToggle,
   appDeepLink,
+  appScheme,
   cameFromDesktop,
   desktopOs,
   handoffDue,
@@ -85,6 +86,14 @@ describe("open in the desktop app", () => {
     assert.equal(appDeepLink("/"), "academorix:///");
     assert.equal(appDeepLink("//evil.example/x"), "academorix:///");
     assert.equal(appDeepLink("https://evil.example"), "academorix:///");
+  });
+
+  it("each environment's console opens its own app", () => {
+    assert.equal(appScheme("production"), "academorix");
+    assert.equal(appScheme("development"), "academorix");
+    assert.equal(appScheme("staging"), "academorix-staging");
+    assert.equal(appDeepLink("/teams", appScheme("staging")), "academorix-staging:///teams");
+    assert.equal(appDeepLink("//evil.example", appScheme("staging")), "academorix-staging:///");
   });
 
   it("recognises and removes the from-the-desktop mark", () => {

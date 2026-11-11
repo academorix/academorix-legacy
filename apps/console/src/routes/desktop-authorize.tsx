@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
-import { desktopOs } from "@/lib/app-promo";
+import { appScheme, desktopOs } from "@/lib/app-promo";
 import { useConsoleSession } from "@/lib/console-session";
 import {
   authorizePath,
@@ -26,8 +26,9 @@ import { identity } from "@/lib/identity";
  *                account". Nothing is minted until Continue is pressed: a link someone sent
  *                must never sign an app in by itself.
  *   Continue     identity mints a one-time code bound to this session, the app's PKCE challenge
- *                and its state, and the page opens `academorix://auth/callback?code=…&state=…`,
- *                the one fixed address a code is ever sent to, with a button as the fallback
+ *                and its state, and the page opens `academorix://auth/callback?code=…&state=…`
+ *                (`academorix-staging://` from the staging console), the one fixed address a
+ *                code is ever sent to, with a button as the fallback
  *
  * The server asks for a recent sign-in, and for a second factor where the account has one: the
  * page then asks to sign in again, or for a code. The page never sees a session token.
@@ -62,7 +63,7 @@ export default function DesktopAuthorizePage() {
     setError(null);
     try {
       const { code: oneTime } = await identity.authorizeDesktop(request);
-      const url = desktopCallbackUrl({ code: oneTime, state: request.state });
+      const url = desktopCallbackUrl({ code: oneTime, state: request.state }, appScheme());
       if (!url) throw new Error("unexpected code");
       setLink(url);
       setPhase("opened");

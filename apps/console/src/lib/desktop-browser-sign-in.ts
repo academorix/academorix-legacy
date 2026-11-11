@@ -5,7 +5,8 @@
  *   app      makes a `state` and a PKCE verifier (memory only) and asks the shell to open
  *            this build's console at /desktop/authorize?state=…&code_challenge=…&code_challenge_method=S256
  *   browser  signs in the normal way, shows which account continues, and on Continue gets a
- *            one-time code and opens academorix://auth/callback?code=…&state=…
+ *            one-time code and opens academorix://auth/callback?code=…&state=… (the staging
+ *            console opens the staging app's own scheme, academorix-staging://)
  *   app      the shell lets the callback through only for the `state` it sent; the page checks
  *            it again and exchanges code + verifier + state for its own session token
  *
@@ -15,8 +16,12 @@
 
 /** The console page (in the browser) that hands the sign-in back to the app. */
 export const DESKTOP_AUTHORIZE_PATH = "/desktop/authorize";
-/** The one address the page ever sends a code to. Fixed: nothing in a request changes it. */
-export const DESKTOP_CALLBACK = "academorix://auth/callback";
+/**
+ * The one address the page ever sends a code to: this environment's app (`academorix`, or the
+ * staging app's `academorix-staging`). Fixed by the build: nothing in a request changes it.
+ */
+export const desktopCallback = (scheme: "academorix" | "academorix-staging") =>
+  `${scheme}://auth/callback`;
 /** How long the app waits for the browser to come back before giving up. */
 export const BROWSER_SIGN_IN_TIMEOUT_MS = 10 * 60_000;
 
@@ -53,9 +58,13 @@ export const DESKTOP_AUTHORIZE_NEXT =
   /^\/desktop\/authorize\?state=[A-Za-z0-9_-]{16,64}&code_challenge=[A-Za-z0-9_-]{43}&code_challenge_method=S256$/;
 
 /** The link back to the app, or null when the code or state is not what the server makes. */
-export function desktopCallbackUrl(input: { code: string; state: string }): string | null {
+export function desktopCallbackUrl(
+  input: { code: string; state: string },
+  scheme: "academorix" | "academorix-staging",
+): string | null {
   if (!B64_32.test(input.code) || !STATE.test(input.state)) return null;
-  return `${DESKTOP_CALLBACK}?code=${input.code}&state=${input.state}`;
+  if (scheme !== "academorix" && scheme !== "academorix-staging") return null;
+  return `${desktopCallback(scheme)}?code=${input.code}&state=${input.state}`;
 }
 
 /** What the page does about a refused Continue, from the identity client's error code. */

@@ -13,7 +13,36 @@
 //!
 //! Only a path (plus query) ever leaves this module — never a host, scheme or fragment — so a
 //! link can steer the console to one of its own routes and nowhere else.
+use std::sync::OnceLock;
+
 use tauri::Url;
+
+/// The production app's URL scheme (also the phone app's, on phones).
+pub const PRODUCTION_SCHEME: &str = "academorix";
+/// The staging app's own scheme, so the two apps installed side by side never take each
+/// other's links (`tauri.staging.conf.json` registers it; the staging web console builds it).
+pub const STAGING_SCHEME: &str = "academorix-staging";
+
+/// The scheme of the channel a bundle identifier names (`app.academorix.console[.staging]`).
+pub fn scheme_for(identifier: &str) -> &'static str {
+  if identifier.ends_with(".staging") {
+    STAGING_SCHEME
+  } else {
+    PRODUCTION_SCHEME
+  }
+}
+
+static APP_SCHEME: OnceLock<&'static str> = OnceLock::new();
+
+/// Called once at startup with the running app's identifier.
+pub fn set_app_scheme(identifier: &str) {
+  let _ = APP_SCHEME.set(scheme_for(identifier));
+}
+
+/// This app's own scheme: links of any other scheme, the other channel's included, are not ours.
+pub fn app_scheme() -> &'static str {
+  APP_SCHEME.get().copied().unwrap_or(PRODUCTION_SCHEME)
+}
 
 /// The console hosts this build recognises: production, staging and (optionally) the apex a
 /// build was made for (`VITE_CONSOLE_APEX`, the same variable the web build reads).
@@ -127,13 +156,18 @@ pub fn in_app_path(url: &Url) -> Option<String> {
 }
 
 pub fn in_app_path_for(url: &Url, apexes: &[String]) -> Option<String> {
+  in_app_path_with(url, apexes, app_scheme())
+}
+
+/// `in_app_path` for an app whose own scheme is `scheme`.
+pub fn in_app_path_with(url: &Url, apexes: &[String], scheme: &str) -> Option<String> {
   let mut workspace: Option<String> = None;
   let path = match url.scheme() {
     "https" => {
       workspace = console_host(url.host_str()?, apexes)?;
       url.path().to_string()
     }
-    "academorix" => {
+    own if own == scheme => {
       if url.cannot_be_a_base() {
         // academorix:athletes/1
         format!("/{}", url.path())
@@ -299,5 +333,25 @@ mod tests {
       let url = Url::parse(&format!("https://{label}.academorix.com/x")).unwrap();
       assert_eq!(in_app_path(&url), None, "{label}");
     }
+  }
+
+  #[test]
+  fn each_channel_has_its_own_scheme_and_ignores_the_other() {
+    assert_eq!(scheme_for("app.academorix.console"), "academorix");
+    assert_eq!(scheme_for("app.academorix.console.staging"), "academorix-staging");
+    let apexes = console_apexes();
+    let with = |s: &str, scheme: &str| in_app_path_with(&Url::parse(s).unwrap(), &apexes, scheme);
+    // Production.
+    assert_eq!(with("academorix:///teams", PRODUCTION_SCHEME), Some("/teams".into()));
+    assert_eq!(with("academorix-staging:///teams", PRODUCTION_SCHEME), None);
+    // Staging.
+    assert_eq!(with("academorix-staging:///teams", STAGING_SCHEME), Some("/teams".into()));
+    assert_eq!(
+      with("academorix-staging://athletes/456", STAGING_SCHEME),
+      Some("/athletes/456".into())
+    );
+    assert_eq!(with("academorix:///teams", STAGING_SCHEME), None);
+    // Console https links are the console's, whichever app is asked.
+    assert_eq!(with("https://app.academorix.com/teams", STAGING_SCHEME), Some("/teams".into()));
   }
 }

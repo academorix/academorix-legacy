@@ -81,10 +81,22 @@ export function desktopOs(nav: { userAgent: string } = navigator): "Mac" | "Wind
   return /Windows/.test(ua) ? "Windows" : null;
 }
 
-/** The link that opens `path` (a console route with its query) in the desktop app. */
-export function appDeepLink(path: string): string {
+/**
+ * The desktop app's URL scheme for a build's environment. The staging app has its own
+ * (`academorix-staging`, `src-tauri/tauri.staging.conf.json`), so with both apps installed a
+ * link from the staging console opens the staging app and never the production one, and each
+ * app ignores the other's links (`src-tauri/src/links.rs`).
+ */
+export function appScheme(
+  env: string = (import.meta.env?.VITE_APP_ENV as string | undefined) ?? "development",
+): "academorix" | "academorix-staging" {
+  return env === "staging" ? "academorix-staging" : "academorix";
+}
+
+/** The link that opens `path` (a console route with its query) in this environment's desktop app. */
+export function appDeepLink(path: string, scheme: string = appScheme()): string {
   const safe = path.startsWith("/") && !path.startsWith("//") ? path : "/";
-  return `academorix://${safe}`;
+  return `${scheme}://${safe}`;
 }
 
 /** Marks a page the desktop app sent the person to in the browser (a payment, a provider). */

@@ -5,6 +5,11 @@
   "plugins": {
     "updater": {
       "endpoints": ["https://downloads.academorix.com/staging/updates/latest.json"]
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": ["academorix-staging"]
+      }
     }
   }
 }

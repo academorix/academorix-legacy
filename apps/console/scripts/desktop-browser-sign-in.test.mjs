@@ -66,9 +66,16 @@ test("the only place a code is sent is the app's own callback", () => {
   const code = b64(32);
   const state = b64(32);
   assert.equal(
-    desktopCallbackUrl({ code, state }),
+    desktopCallbackUrl({ code, state }, "academorix"),
     `academorix://auth/callback?code=${code}&state=${state}`,
   );
+  // The staging console opens the staging app, never the production one.
+  assert.equal(
+    desktopCallbackUrl({ code, state }, "academorix-staging"),
+    `academorix-staging://auth/callback?code=${code}&state=${state}`,
+  );
+  for (const scheme of ["https", "javascript", "academorix-staging://evil.example/", ""])
+    assert.equal(desktopCallbackUrl({ code, state }, scheme), null, scheme);
   for (const bad of [
     { code: "short", state },
     { code, state: "short" },
@@ -76,7 +83,7 @@ test("the only place a code is sent is the app's own callback", () => {
     { code, state: `${state}&to=https://evil.example` },
     { code: "", state: "" },
   ])
-    assert.equal(desktopCallbackUrl(bad), null);
+    assert.equal(desktopCallbackUrl(bad, "academorix"), null);
 });
 
 test("a signed-in browser always stops at Continue; nothing is minted on load", () => {

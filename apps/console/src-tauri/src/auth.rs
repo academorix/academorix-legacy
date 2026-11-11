@@ -4,7 +4,8 @@
 //!   Credential Manager, Linux Secret Service), never a cookie or `localStorage` in the webview.
 //! * Sign-in happens in the SYSTEM browser (a passkey needs a web origin the window does not
 //!   have; a provider's page or an emailed link finishes in the browser) and returns by the
-//!   deep link `academorix://auth/callback?code=…&state=…`.
+//!   deep link `academorix://auth/callback?code=…&state=…` (the staging app's own scheme is
+//!   `academorix-staging://`: each app takes only its own, `links::app_scheme`).
 //! * The shell, not the page, decides which site opens: this build's console
 //!   (`console_origin`), at `/desktop/authorize?state=…&code_challenge=…&code_challenge_method=S256`.
 //!   The page supplies only the `state` and the PKCE challenge it made.
@@ -25,6 +26,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 use url::Url;
 
+use crate::links;
 use crate::shell::{focus_main, MAIN_WINDOW};
 
 const SERVICE: &str = "app.academorix.console";
@@ -58,6 +60,12 @@ fn entry() -> Result<Entry, String> {
 
 #[tauri::command]
 pub fn auth_get_token(cache: State<'_, SessionCache>) -> Result<Option<String>, String> {
+  current_token(&cache)
+}
+
+/// The session token (this run's copy, else the keychain's), for the shell's own use too
+/// (`live.rs` puts it on the live streams' handshake itself).
+pub fn current_token(cache: &SessionCache) -> Result<Option<String>, String> {
   let mut held = cache.0.lock().map_err(|_| "session cache poisoned".to_string())?;
   if held.is_some() {
     return Ok(held.clone());
@@ -229,11 +237,12 @@ pub struct Callback {
   pub state: String,
 }
 
-/// `{ code, state }` from `academorix://auth/callback?code=…&state=…`. Exactly one well-formed
-/// `code` and one `state`; any other parameter is ignored and never passed on; anything else
-/// is `None`.
-pub fn parse_callback(url: &Url) -> Option<Callback> {
-  if url.scheme() != "academorix"
+/// `{ code, state }` from `<scheme>://auth/callback?code=…&state=…`, where `scheme` is this
+/// app's own (`academorix`, or `academorix-staging` for the staging app). Exactly one
+/// well-formed `code` and one `state`; any other parameter is ignored and never passed on;
+/// anything else, the other channel's scheme included, is `None`.
+pub fn parse_callback(url: &Url, scheme: &str) -> Option<Callback> {
+  if url.scheme() != scheme
     || url.host_str() != Some("auth")
     || url.path() != "/callback"
     || url.fragment().is_some()
@@ -260,10 +269,11 @@ pub fn parse_callback(url: &Url) -> Option<Callback> {
 /// (the caller must not also treat it as an in-app route). The code reaches the window only
 /// when the link carries the `state` of the attempt this shell started.
 pub fn handle_url(app: &AppHandle, url: &Url) -> bool {
-  if url.scheme() != "academorix" || url.host_str() != Some("auth") {
+  let scheme = links::app_scheme();
+  if url.scheme() != scheme || url.host_str() != Some("auth") {
     return false;
   }
-  let Some(cb) = parse_callback(url) else {
+  let Some(cb) = parse_callback(url, scheme) else {
     log::warn!("ignored a malformed sign-in callback");
     return true;
   };
@@ -295,7 +305,7 @@ mod tests {
   fn callback_needs_a_well_formed_code_and_state() {
     let ok = format!("academorix://auth/callback?code={CHALLENGE}&state={STATE}");
     let want = Some(Callback { code: CHALLENGE.into(), state: STATE.into() });
-    assert_eq!(parse_callback(&u(&ok)), want);
+    assert_eq!(parse_callback(&u(&ok), "academorix"), want);
     for bad in [
       format!("academorix://auth/callback?code={CHALLENGE}"),
       format!("academorix://auth/callback?state={STATE}"),
@@ -315,8 +325,27 @@ mod tests {
       format!("amx-console://auth/callback?code={CHALLENGE}&state={STATE}"),
       format!("https://auth/callback?code={CHALLENGE}&state={STATE}"),
     ] {
-      assert_eq!(parse_callback(&u(&bad)), None, "{bad}");
+      assert_eq!(parse_callback(&u(&bad), "academorix"), None, "{bad}");
     }
+  }
+
+  #[test]
+  fn each_app_takes_only_its_own_scheme_s_callback() {
+    let production = format!("academorix://auth/callback?code={CHALLENGE}&state={STATE}");
+    let staging = format!("academorix-staging://auth/callback?code={CHALLENGE}&state={STATE}");
+    let want = Some(Callback { code: CHALLENGE.into(), state: STATE.into() });
+    assert_eq!(parse_callback(&u(&production), links::PRODUCTION_SCHEME), want);
+    assert_eq!(parse_callback(&u(&staging), links::STAGING_SCHEME), want);
+    assert_eq!(parse_callback(&u(&staging), links::PRODUCTION_SCHEME), None);
+    assert_eq!(parse_callback(&u(&production), links::STAGING_SCHEME), None);
+  }
+
+  #[test]
+  fn a_callback_nobody_asked_for_is_dropped() {
+    // No sign-in was started (or it already finished): a well-formed callback is not accepted.
+    let mut pending: Option<Pending> = None;
+    assert!(!take_pending(&mut pending, STATE, Instant::now()));
+    assert!(pending.is_none());
   }
 
   #[test]
@@ -325,7 +354,7 @@ mod tests {
       "academorix://auth/callback?token=abc&code={CHALLENGE}&next=https%3A%2F%2Fevil.example&state={STATE}&x=1"
     );
     assert_eq!(
-      parse_callback(&u(&extra)),
+      parse_callback(&u(&extra), "academorix"),
       Some(Callback { code: CHALLENGE.into(), state: STATE.into() })
     );
   }

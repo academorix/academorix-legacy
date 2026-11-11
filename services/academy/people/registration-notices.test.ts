@@ -1,6 +1,6 @@
 import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, notifications, people } from "~encore/clients";
+import { iam, identity, notifications, people } from "~encore/clients";
 
 import { authAs } from "../../lib/testing";
 import { fakeEmail } from "../../platform/notifications/providers/fake-email";
@@ -27,11 +27,19 @@ const otherTenantDesk = newPublicId("user");
 beforeAll(async () => {
   W = await buildTestWorld("rntf");
   Z = await buildTestWorld("rntfz");
-  const grant = (w: TestWorld, userId: string, role: string, scopeId: string) =>
-    iam.createGrant(
+  // createGrant refuses anyone who is not a member of the academy, so make each one first.
+  const grant = async (w: TestWorld, userId: string, role: string, scopeId: string) => {
+    await identity.addMembership({
+      userId,
+      tenantId: w.tenantId,
+      personas: [],
+      requireVerified: false,
+    });
+    await iam.createGrant(
       { idempotencyKey: idem(), subjectUserId: userId, role, scopeId },
       { authData: w.owner },
     );
+  };
   await grant(W, rootDesk, "front_desk", W.rootScopeId);
   await grant(W, branch1Desk, "front_desk", W.branch.id);
   await grant(W, branch2Desk, "front_desk", W.branch2.id);

@@ -230,6 +230,9 @@ export function StripeConnectRows() {
  * balance, then collected, fees, refunded and paid out. Otherwise (Settings → Payments) it is rows.
  * Every amount is integer minor units shown through `formatMoney`; the figures are the server's.
  */
+/** Kept outside the element so the EmptyState reads as one tag (`scripts/domain-states.test.mjs`). */
+const WALLET_ICON = <Wallet aria-hidden className="size-6" />;
+
 export function MerchantWalletRows({ figures = false }: { figures?: boolean }) {
   const { t, locale } = useI18n();
   const balance = useConnectBalance();
@@ -254,7 +257,7 @@ export function MerchantWalletRows({ figures = false }: { figures?: boolean }) {
     return figures ? (
       <EmptyState
         className="py-8"
-        icon={<Wallet aria-hidden className="size-6" />}
+        icon={WALLET_ICON}
         title={t("console.pay.balance.empty")}
         why={t("console.settings.connect.walletEmpty", { fee })}
       />

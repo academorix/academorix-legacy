@@ -6,7 +6,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Button, Description, Label, TextArea, TextField } from "@heroui/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { downloadCsv } from "@/components/dashboard/crud/csv";
 import {
@@ -77,6 +77,12 @@ export interface ImportDrawerProps {
     skipped(count: number): string;
     confirmNote: string;
   };
+  /** The server writes nothing while any row has errors: Next waits for a clean file. */
+  allOrNothing?: boolean;
+  /** An option of this import (a switch), shown under the summary on the Confirm step. */
+  confirmExtra?: ReactNode;
+  /** A follow-up action, shown on the Complete step. */
+  completeExtra?: ReactNode;
 }
 
 const STEPS = ["upload", "map", "validate", "confirm", "complete"] as const;
@@ -140,7 +146,12 @@ function Body(props: ImportDrawerProps) {
 
   const rowCount = Math.max(parsed.length - 1, 0);
   const tooMany = rowCount > props.maxRows;
-  const canLeaveValidate = Boolean(report) && !report!.fileErrors.length && report!.valid > 0;
+  const canLeaveValidate =
+    Boolean(report) &&
+    !report!.fileErrors.length &&
+    report!.valid > 0 &&
+    // An all-or-nothing import (the server refuses a file with errors) waits for a clean file.
+    (!props.allOrNothing || report!.invalid === 0);
 
   const next = async () => {
     setShowErrors(true);
@@ -354,6 +365,7 @@ function Body(props: ImportDrawerProps) {
           <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
             {copy.confirmNote}
           </p>
+          {props.confirmExtra}
         </div>
       ) : null}
 
@@ -366,6 +378,7 @@ function Body(props: ImportDrawerProps) {
           {report?.invalid ? (
             <p className="type-small text-muted">{copy.skipped(done.skipped || report.invalid)}</p>
           ) : null}
+          {props.completeExtra}
         </div>
       ) : null}
     </ResourceDrawer>

@@ -11,11 +11,12 @@ import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { hasRoleOn } from "../../lib/relations";
+import { isOwnerOrAdmin, isOwnerOrAdminOn } from "../../lib/relations";
 import { recordChanged } from "../../platform/live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { EventRow, TeamRow, type Team } from "./entities";
+import { sessionHistoryImported } from "./events";
 import { loadCalendar } from "./model";
 import { getOrm } from "./orm";
 import { lockCalendar } from "./sessions";
@@ -42,6 +43,7 @@ import { lockCalendar } from "./sessions";
 
 const MAX_BYTES = 1_000_000;
 const LIVE_PUBLISH_CAP = 100;
+const PUBLISH_BATCH = 200;
 
 export type HistoryJsonRowWire = Record<string, string | number | null>;
 
@@ -99,8 +101,8 @@ export const importSessionHistory = api(
   async (req: ImportSessionHistoryRequest): Promise<SessionHistoryResultWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!a.grants.some((g) => g.role === "owner"))
-        throw APIError.permissionDenied("only an academy owner can load session history");
+      if (!isOwnerOrAdmin(a))
+        throw APIError.permissionDenied("only an academy owner or admin can load session history");
       if ((req.csv?.length ?? 0) > MAX_BYTES)
         throw APIError.invalidArgument("the file is too large (1 MB max)");
       const run = async (): Promise<SessionHistoryResultWire> => {
@@ -109,7 +111,7 @@ export const importSessionHistory = api(
         const prepared = await withTenant(orm, a, async (em) => {
           const cal = await loadCalendar(em, a.tenantID);
           const teams = (await em.find(TeamRow, { status: "active" })).filter(
-            (t) => can(a, "events.manage", t.scopePath) && hasRoleOn(a, "owner", t.scopePath),
+            (t) => can(a, "events.manage", t.scopePath) && isOwnerOrAdminOn(a, t.scopePath),
           );
           const existing = (
             await em.find(EventRow, { externalId: { $ne: null } }, { filters: { scope: false } })
@@ -150,11 +152,11 @@ export const importSessionHistory = api(
               )
             ).map((e) => e.externalId as string),
           );
-          const out: { id: string; scopePath: string }[] = [];
+          const out: { id: string; scopePath: string; row: SessionHistoryRow }[] = [];
           for (const r of todo) {
             if (taken.has(r.externalId)) continue;
             const e = createHistoryEvent(em, a.tenantID, teamById.get(r.teamId)!, r, now);
-            out.push({ id: e.id as string, scopePath: e.scopePath });
+            out.push({ id: e.id as string, scopePath: e.scopePath, row: r });
           }
           await em.flush();
           return out;
@@ -163,6 +165,24 @@ export const importSessionHistory = api(
           await announce(
             recordChanged.publish(recordChange(a.tenantID, c.scopePath, "event", c.id, "create")),
           );
+        // Reports only (not `session-changed`: that one would notify families): so imported
+        // sessions count in the attendance analytics.
+        for (let i = 0; i < created.length; i += PUBLISH_BATCH)
+          await sessionHistoryImported.publish({
+            version: 1,
+            dedupeKey: `session-history:${req.idempotencyKey}:${i}`,
+            tenantId: a.tenantID,
+            sessions: created.slice(i, i + PUBLISH_BATCH).map((c) => ({
+              eventId: c.id,
+              teamId: c.row.teamId,
+              title: c.row.title,
+              startsAt: c.row.startsAt,
+              endsAt: c.row.endsAt,
+              status: c.row.status,
+              venue: c.row.venue,
+            })),
+            occurredAt: now.toISOString(),
+          });
         if (created.length)
           await recordAudit(a, a.tenantID, {
             action: "session.created",
@@ -176,6 +196,9 @@ export const importSessionHistory = api(
               { field: "source", after: "history_import", class: "public" },
               { field: "created", after: created.length, class: "public" },
               { field: "skippedExisting", after: report.existing, class: "public" },
+              // Who and when are the event's actor and time; no name or row value is kept.
+              { field: "format", after: req.csv !== undefined ? "csv" : "json", class: "public" },
+              { field: "rows", after: report.total, class: "public" },
             ],
             reason: "History import",
             idempotencyKey: req.idempotencyKey,

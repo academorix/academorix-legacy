@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { EventRow, RsvpRow } from "./entities";
 import { getOrm } from "./orm";
 import { dayFromNow, oneOff, opsWorld, type OpsWorld } from "./test-world";
@@ -86,6 +86,17 @@ describe("importSessionHistory", () => {
       await expect(run(csv(row("no-1", -5)), true, idem(), who)).rejects.toMatchObject({
         code: "permission_denied",
       });
+  });
+
+  it("an admin may load history too (owners and admins only)", async () => {
+    const admin = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("admin", w.owner.grants[0]!.scopePath)],
+      name: "Ada Admin",
+    });
+    const r = await run(csv(row("adm-1", -4)), false, idem(), admin);
+    expect(r.created).toHaveLength(1);
+    expect(await loaded("adm-1")).toHaveLength(1);
   });
 
   it("takes JSON rows too, and the normal endpoint still refuses the past", async () => {

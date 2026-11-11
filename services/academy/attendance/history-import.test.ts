@@ -2,7 +2,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { attendance, scheduling } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { dayFromNow, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { MarkRow, RegisterRow } from "./entities";
 import { getOrm } from "./orm";
@@ -138,7 +138,18 @@ describe("importAttendanceHistory", () => {
     expect(r.rows[0]!.errors[0]!.field).toBe("external_id");
   });
 
-  it("is for owners only", async () => {
+  it("an admin may dry-run it too", async () => {
+    const admin = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("admin", w.owner.grants[0]!.scopePath)],
+      name: "Ada Admin",
+    });
+    const [p] = w.u10.athletes;
+    const r = await run([`ah-1,${p},present,`], true, idem(), admin);
+    expect(r.invalid).toBe(0);
+  });
+
+  it("is for owners and admins only", async () => {
     const [p] = w.u10.athletes;
     for (const who of [w.headCoach, w.frontDesk, w.guardian])
       await expect(run([`ah-1,${p},present,`], true, idem(), who)).rejects.toMatchObject({

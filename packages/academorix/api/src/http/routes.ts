@@ -503,6 +503,44 @@ export const HTTP_ROUTES: HttpRoutes = {
         ).values,
       ),
   },
+  // --- policy texts (services/platform/tenancy/policies.ts) --------------------------------------
+  policies: {
+    service: "tenancy",
+    endpoint: "GET /policies",
+    impl: (c) => () => wire(c.enc.tenancy.policies()),
+  },
+  policyVersions: {
+    service: "tenancy",
+    endpoint: "GET /policies/:kind/versions",
+    impl: (c) => async (kind) => wire((await c.enc.tenancy.policyVersions(kind)).versions),
+  },
+  savePolicyDraft: {
+    service: "tenancy",
+    endpoint: "PUT /policies/:kind/draft",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.savePolicyDraft(i.kind, { idempotencyKey: i.idempotencyKey, body: i.body }),
+      ),
+  },
+  discardPolicyDraft: {
+    service: "tenancy",
+    endpoint: "DELETE /policies/:kind/draft",
+    impl: (c) => async (i) => {
+      await c.enc.tenancy.discardPolicyDraft(i.kind);
+    },
+  },
+  startPolicyFromStarter: {
+    service: "tenancy",
+    endpoint: "POST /policies/:kind/starter",
+    impl: (c) => (i) =>
+      wire(c.enc.tenancy.startPolicyFromStarter(i.kind, { idempotencyKey: i.idempotencyKey })),
+  },
+  publishPolicy: {
+    service: "tenancy",
+    endpoint: "POST /policies/:kind/publish",
+    impl: (c) => (i) =>
+      wire(c.enc.tenancy.publishPolicy(i.kind, { idempotencyKey: i.idempotencyKey })),
+  },
   accountAcademies: {
     service: "tenancy",
     endpoint: "GET /account/academies",

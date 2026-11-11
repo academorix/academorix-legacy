@@ -136,6 +136,7 @@ import type { ConfigApi } from "./config";
 import type { OnboardingApi } from "./onboarding";
 import type { AccessApi } from "./access";
 import type { SecurityApi } from "./security";
+import type { PoliciesApi } from "./policies";
 import type { VerificationApi } from "./verification";
 import type { OcrApi } from "./ocr";
 import type { WalletPassesApi } from "./wallet-passes";
@@ -383,6 +384,7 @@ export interface AcademorixClient
     ConfigApi,
     ThemingApi,
     SecurityApi,
+    PoliciesApi,
     VerificationApi,
     OcrApi,
     WalletPassesApi,

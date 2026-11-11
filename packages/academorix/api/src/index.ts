@@ -10,6 +10,7 @@ export * from "./academy-admin";
 export * from "./generated/settings";
 export * from "./theming";
 export * from "./security";
+export * from "./policies";
 export * from "./verification";
 export * from "./ocr";
 export * from "./wallet-passes";

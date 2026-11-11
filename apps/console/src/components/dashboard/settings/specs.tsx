@@ -665,29 +665,5 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         },
       ],
     },
-    policies: {
-      id: "policies",
-      title: t("console.settings.specs.policies.title"),
-      description: t("console.settings.specs.policies.description"),
-      cards: [
-        {
-          id: "docs",
-          title: t("console.settings.specs.policies.title"),
-          fields: () => [
-            { name: "terms", label: t("console.settings.specs.policies.terms"), kind: "textarea" },
-            {
-              name: "refund",
-              label: t("console.settings.specs.policies.refund"),
-              kind: "textarea",
-            },
-            {
-              name: "privacy",
-              label: t("console.settings.specs.policies.privacy"),
-              kind: "textarea",
-            },
-          ],
-        },
-      ],
-    },
   };
 }

@@ -31094,6 +31094,40 @@ export namespace tenancy {
         brandColor: string | null
     }
 
+    export interface PoliciesWire {
+        /**
+         * The platform allows starter texts (counsel approved).
+         */
+        starterAvailable: boolean
+
+        policies: PolicyWire[]
+    }
+
+    export interface PolicyDraftWire {
+        body: string
+        origin: PolicyOrigin
+        updatedAt: string
+        updatedByName: string
+    }
+
+    export type PolicyKind = "terms" | "refund" | "privacy"
+
+    export type PolicyOrigin = "blank" | "starter"
+
+    export interface PolicyVersionWire {
+        version: number
+        body: string
+        origin: PolicyOrigin
+        publishedAt: string
+        publishedByName: string
+    }
+
+    export interface PolicyWire {
+        kind: PolicyKind
+        draft: PolicyDraftWire | null
+        published: PolicyVersionWire | null
+    }
+
     export interface ReadinessStep {
         id: StepId
         state: StepState
@@ -31720,6 +31754,7 @@ export namespace tenancy {
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
+            this.discardPolicyDraft = this.discardPolicyDraft.bind(this)
             this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
@@ -31732,6 +31767,9 @@ export namespace tenancy {
             this.organizationBilling = this.organizationBilling.bind(this)
             this.organizationHome = this.organizationHome.bind(this)
             this.organizationMembersList = this.organizationMembersList.bind(this)
+            this.policies = this.policies.bind(this)
+            this.policyVersions = this.policyVersions.bind(this)
+            this.publishPolicy = this.publishPolicy.bind(this)
             this.removeCustomDomain = this.removeCustomDomain.bind(this)
             this.removeOrganizationMember = this.removeOrganizationMember.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
@@ -31743,6 +31781,7 @@ export namespace tenancy {
             this.sandboxStatus = this.sandboxStatus.bind(this)
             this.saveBillingRegion = this.saveBillingRegion.bind(this)
             this.saveBranchNotes = this.saveBranchNotes.bind(this)
+            this.savePolicyDraft = this.savePolicyDraft.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
             this.saveTenantTheme = this.saveTenantTheme.bind(this)
@@ -31759,6 +31798,7 @@ export namespace tenancy {
             this.setSportTerminology = this.setSportTerminology.bind(this)
             this.setStaffPhoto = this.setStaffPhoto.bind(this)
             this.staffAssignments = this.staffAssignments.bind(this)
+            this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
             this.subscribeAcademyPlan = this.subscribeAcademyPlan.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
@@ -32714,6 +32754,19 @@ export namespace tenancy {
         }
 
         /**
+         * `DELETE /policies/:kind/draft` — settings.tenant.edit.
+         */
+        public async discardPolicyDraft(kind: string): Promise<{
+    ok: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/policies/${encodeURIComponent(kind)}/draft`)
+            return await resp.json() as {
+    ok: true
+}
+        }
+
+        /**
          * `GET /tenancy/domains/:domainId/connect` — can this domain's records be set up at its DNS
          * provider in one click? Never an error for "no": the manual records are always shown.
          */
@@ -32908,6 +32961,46 @@ export namespace tenancy {
             return await resp.json() as {
     members: contracts.OrganizationMemberWire[]
 }
+        }
+
+        /**
+         * `GET /policies` — settings.tenant.view.
+         */
+        public async policies(): Promise<PoliciesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/policies`)
+            return await resp.json() as PoliciesWire
+        }
+
+        /**
+         * `GET /policies/:kind/versions` — settings.tenant.view.
+         */
+        public async policyVersions(kind: string): Promise<{
+    versions: PolicyVersionWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/policies/${encodeURIComponent(kind)}/versions`)
+            return await resp.json() as {
+    versions: PolicyVersionWire[]
+}
+        }
+
+        /**
+         * `POST /policies/:kind/publish` — settings.tenant.edit. Publishes the draft as the next version
+         * and clears the draft. An empty draft is refused. A draft that began from a starter is
+         * published as written: the academy decides, and the notice line stays in the text until removed.
+         */
+        public async publishPolicy(kind: string, params: {
+    idempotencyKey: string
+}): Promise<PolicyVersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/policies/${encodeURIComponent(kind)}/publish`, undefined, {headers})
+            return await resp.json() as PolicyVersionWire
         }
 
         /**
@@ -33136,6 +33229,28 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/branches/${encodeURIComponent(branchId)}/notes`, JSON.stringify(body), {headers})
             return await resp.json() as BranchNotesWire
+        }
+
+        /**
+         * `PUT /policies/:kind/draft` — settings.tenant.edit. An empty text is a valid (empty) draft.
+         */
+        public async savePolicyDraft(kind: string, params: {
+    idempotencyKey: string
+    body: string
+}): Promise<PolicyDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body: params.body,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/policies/${encodeURIComponent(kind)}/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as PolicyDraftWire
         }
 
         /**
@@ -33425,6 +33540,22 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/${encodeURIComponent(staffId)}/assignments`)
             return await resp.json() as StaffAssignmentsWire
+        }
+
+        /**
+         * `POST /policies/:kind/starter` — settings.tenant.edit; only while the platform flag is on.
+         */
+        public async startPolicyFromStarter(kind: string, params: {
+    idempotencyKey: string
+}): Promise<PolicyDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/policies/${encodeURIComponent(kind)}/starter`, undefined, {headers})
+            return await resp.json() as PolicyDraftWire
         }
 
         /**

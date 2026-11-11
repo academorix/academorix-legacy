@@ -248,6 +248,25 @@ export default defineSettings("tenancy", {
     order: 2,
     surfaces: ["console"],
   },
+  // Row E10: the starter policy texts (policies.ts). Off everywhere until Figentra's counsel has
+  // approved the wording; an operator turns it on. Drafting and publishing never depend on it.
+  "policies.starterTemplates": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.policies.starterTemplates",
+      description: "setting.policies.starterTemplates.description",
+    },
+    keywords: ["policies", "terms", "refund", "privacy", "starter", "counsel"],
+    page: "platform",
+    group: "policies",
+    order: 1,
+    surfaces: ["console"],
+  },
   "branding.fallback": {
     type: "boolean",
     default: false,

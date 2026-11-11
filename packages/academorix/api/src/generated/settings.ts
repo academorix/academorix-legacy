@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "syqwmb";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1knthnp";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -172,6 +172,7 @@ export type SettingKey =
   | "platform.release.policy"
   | "platform.status"
   | "platform.status.message"
+  | "policies.starterTemplates"
   | "pricing.residents.discounts"
   | "pricing.residents.enabled"
   | "pricing.residents.proof"
@@ -380,6 +381,7 @@ export interface SettingValues {
   "platform.release.policy": unknown;
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
+  "policies.starterTemplates": boolean;
   "pricing.residents.discounts": unknown;
   "pricing.residents.enabled": boolean;
   "pricing.residents.proof": unknown;
@@ -6706,6 +6708,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "policies.starterTemplates": {
+    "key": "policies.starterTemplates",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.policies.starterTemplates",
+    "description": "setting.policies.starterTemplates.description",
+    "keywords": [
+      "policies",
+      "terms",
+      "refund",
+      "privacy",
+      "starter",
+      "counsel"
+    ],
+    "page": "platform",
+    "group": "policies",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "pricing.residents.discounts": {
     "key": "pricing.residents.discounts",
     "module": "commerce",
@@ -8821,6 +8860,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "policies",
+        "keys": [
+          "policies.starterTemplates"
+        ]
+      },
+      {
         "id": "release",
         "keys": [
           "platform.release.policy"
@@ -9381,6 +9426,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",
+  "setting.policies.starterTemplates",
+  "setting.policies.starterTemplates.description",
   "setting.pricing.residents.discounts",
   "setting.pricing.residents.discounts.description",
   "setting.pricing.residents.enabled",

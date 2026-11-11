@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Academorix Console",
+  "productName": "Academorix",
   "version": "../package.json",
   "identifier": "app.academorix.console",
   "build": {
@@ -15,7 +15,7 @@
       {
         "label": "main",
         "create": false,
-        "title": "Academorix Console",
+        "title": "Academorix",
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
@@ -41,7 +41,7 @@
       "icons/icon.ico"
     ],
     "category": "Business",
-    "shortDescription": "Academorix Academy Management Console",
+    "shortDescription": "Academorix academy management",
     "longDescription": "Desktop application for managing academy operations, athletes, teams, scheduling, and finances.",
     "macOS": {
       "minimumSystemVersion": "10.13",
@@ -50,12 +50,23 @@
       "exceptionDomain": "",
       "frameworks": [],
       "providerShortName": null,
-      "signingIdentity": null
+      "signingIdentity": null,
+      "dmg": {
+        "background": "installer/dmg-background.tiff",
+        "windowSize": { "width": 660, "height": 420 },
+        "appPosition": { "x": 180, "y": 232 },
+        "applicationFolderPosition": { "x": 480, "y": 232 }
+      }
     },
     "windows": {
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
-      "timestampUrl": ""
+      "timestampUrl": "",
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "installer/nsis-header.bmp",
+        "sidebarImage": "installer/nsis-sidebar.bmp"
+      }
     },
     "linux": {
       "deb": { "depends": ["libdbus-1-3"] }

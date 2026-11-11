@@ -167,7 +167,7 @@ jobs:
           projectPath: apps/console
           tauriScript: pnpm tauri
           tagName: ${{ steps.ver.outputs.tag }}
-          releaseName: Academorix Console ${{ steps.ver.outputs.version }}
+          releaseName: Academorix desktop ${{ steps.ver.outputs.version }}
           releaseBody: Desktop installers for the Academorix console.
           releaseDraft: false
           prerelease: ${{ env.CHANNEL == 'staging' }}

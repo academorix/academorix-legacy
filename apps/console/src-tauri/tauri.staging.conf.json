@@ -1,5 +1,5 @@
 {
-  "productName": "Academorix Console Staging",
+  "productName": "Academorix Staging",
   "identifier": "app.academorix.console.staging",
   "plugins": {
     "updater": {

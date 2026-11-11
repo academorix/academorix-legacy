@@ -68,7 +68,7 @@ export function planSigning(os, env) {
                   "-c",
                   env.AZURE_TRUSTED_SIGNING_PROFILE.trim(),
                   "-d",
-                  "Academorix Console",
+                  "Academorix",
                   "%1",
                 ],
               },

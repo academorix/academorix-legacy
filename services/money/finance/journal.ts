@@ -1,9 +1,9 @@
 import { isWithin, ledgerJournalCsv } from "@academorix/domain";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, type Query } from "encore.dev/api";
 import { commerce, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
 import type { PayrollExportFileWire } from "./wire";
 
@@ -34,10 +34,14 @@ export const exportLedgerJournal = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "reports.finance", null) && !can(a, "finance.manage", null))
-        throw APIError.permissionDenied("missing permission reports.finance");
-      if ((req.format ?? "csv") !== "csv") throw APIError.invalidArgument("format is csv");
+        throw coded.permissionDenied(
+          "finance_missing_permission_reports_finance",
+          "missing permission reports.finance",
+        );
+      if ((req.format ?? "csv") !== "csv")
+        throw coded.invalidArgument("finance_format_is_csv", "format is csv");
       if (!DAY.test(req.from) || !DAY.test(req.to) || req.from > req.to)
-        throw APIError.invalidArgument("Pick a valid period");
+        throw coded.invalidArgument("finance_pick_valid_period", "Pick a valid period");
       const ctx = await tenancy.context();
       const range = { from: `${req.from}T00:00:00Z`, to: `${nextDay(req.to)}T00:00:00Z` };
       let page = (await commerce.ledgerTransactions({ ...range, limit: PAGE })).transactions;
@@ -45,7 +49,10 @@ export const exportLedgerJournal = api(
       while (page.length === PAGE) {
         // shortcut: refuse past 50k transactions (built in memory); a queued export (row 20.14) would lift it.
         if (txns.length > MAX_TXNS)
-          throw APIError.failedPrecondition("Too many transactions — pick a shorter period");
+          throw coded.failedPrecondition(
+            "finance_too_many_transactions_pick_shorter_period",
+            "Too many transactions — pick a shorter period",
+          );
         const last = page[page.length - 1]!;
         page = (
           await commerce.ledgerTransactions({
@@ -58,7 +65,10 @@ export const exportLedgerJournal = api(
         txns.push(...page);
       }
       if (txns.length > MAX_TXNS)
-        throw APIError.failedPrecondition("Too many transactions — pick a shorter period");
+        throw coded.failedPrecondition(
+          "finance_too_many_transactions_pick_shorter_period",
+          "Too many transactions — pick a shorter period",
+        );
       const ledger = { transactions: txns };
       const branches = ctx.scopes
         .filter((s) => s.type === "branch")

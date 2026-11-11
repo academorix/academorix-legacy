@@ -31,13 +31,32 @@ export function issueInput(form: InviteForm): { email: string; note?: string; tt
   return { email: form.email.trim(), ...(note ? { note } : {}), ttlDays: form.ttlDays };
 }
 
-export const INVITE_FILTERS = ["all", "open", "redeemed", "revoked", "expired"] as const;
+export const INVITE_FILTERS = [
+  "all",
+  "open",
+  "expiring",
+  "redeemed",
+  "revoked",
+  "expired",
+] as const;
 export type InviteFilter = (typeof INVITE_FILTERS)[number];
 
-export function visibleInvites<T extends { status: string }>(
+/** An open invite counts as expiring within this many days. */
+export const EXPIRING_DAYS = 7;
+
+/** `expiring`: open invites that lapse within a week (and have not lapsed yet). */
+export function visibleInvites<T extends { status: string; expiresAt?: string }>(
   invites: readonly T[],
   filter: InviteFilter,
+  now: number = Date.now(),
 ): T[] {
+  if (filter === "expiring") {
+    const horizon = now + EXPIRING_DAYS * 86_400_000;
+    return invites.filter((i) => {
+      const at = i.expiresAt ? Date.parse(i.expiresAt) : NaN;
+      return i.status === "open" && at >= now && at <= horizon;
+    });
+  }
   return invites.filter((i) => filter === "all" || i.status === filter);
 }
 

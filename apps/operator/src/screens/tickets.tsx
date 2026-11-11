@@ -8,19 +8,22 @@ import {
   useOperatorReplyTicket,
   useOperatorResolveTicket,
   useOperatorTicket,
+  useOperatorTenants,
   useOperatorTickets,
 } from "@academorix/api/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Chip, Label, TextArea, TextField } from "@heroui/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 
-import { matchesText } from "@/lib/filter";
+import { DetailDrawer } from "@/components/detail-drawer";
+import { distinctSorted, matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import {
   ActionError,
   Choice,
   Empty,
+  Facts,
   LoadError,
   Loading,
   PageHeader,
@@ -41,8 +44,19 @@ export function TicketsScreen() {
   const [status, setStatus] = useState<SupportTicketStatus | "all">("open");
   const q = useOperatorTickets(status === "all" ? undefined : status);
   const [search, setSearch] = useState("");
-  const shown = (q.data?.items ?? []).filter((x) =>
-    matchesText(search, x.preview, x.category, x.tenantId),
+  const [category, setCategory] = useState("all");
+  const [viewing, setViewing] = useState<OperatorTicket | null>(null);
+  const tenants = useOperatorTenants();
+  // Academy names for the ids (counts-level data the operator already reads); the id stays the fallback.
+  const names = useMemo(
+    () => new Map((tenants.data ?? []).map((a) => [a.id, a.name])),
+    [tenants.data],
+  );
+  const categories = distinctSorted((q.data?.items ?? []).map((x) => x.category));
+  const shown = (q.data?.items ?? []).filter(
+    (x) =>
+      (category === "all" || x.category === category) &&
+      matchesText(search, x.preview, x.category, x.tenantId, names.get(x.tenantId)),
   );
 
   const columns: DataGridColumn<OperatorTicket>[] = [
@@ -61,9 +75,11 @@ export function TicketsScreen() {
       header: t("ops.tenants.col.name"),
       cell: (x) => (
         <Link className="hover:underline" to={`/tenants/${x.tenantId}`}>
-          <code className="text-xs" dir="ltr">
-            {x.tenantId}
-          </code>
+          {names.get(x.tenantId) ?? (
+            <code className="text-xs" dir="ltr">
+              {x.tenantId}
+            </code>
+          )}
         </Link>
       ),
     },
@@ -77,6 +93,21 @@ export function TicketsScreen() {
       id: "updated",
       header: t("ops.tickets.col.updated"),
       cell: (x) => format.dateTime(x.updatedAt),
+    },
+    {
+      id: "actions",
+      header: t("ops.tenants.col.actions"),
+      align: "end",
+      cell: (x) => (
+        <Button
+          aria-label={t("ops.tickets.detailsOf", { request: x.preview || x.id })}
+          size="sm"
+          variant="secondary"
+          onPress={() => setViewing(x)}
+        >
+          {t("ops.drawer.details")}
+        </Button>
+      ),
     },
   ];
 
@@ -101,6 +132,17 @@ export function TicketsScreen() {
           value={status}
           onChange={setStatus}
         />
+        {categories.length > 1 ? (
+          <Choice
+            label={t("ops.tickets.col.category")}
+            options={[
+              { id: "all", label: t("ops.tickets.allCategories") },
+              ...categories.map((c) => ({ id: c, label: c })),
+            ]}
+            value={category}
+            onChange={setCategory}
+          />
+        ) : null}
       </Toolbar>
       {q.isPending ? (
         <Loading />
@@ -119,6 +161,41 @@ export function TicketsScreen() {
           variant="secondary"
         />
       )}
+      <DetailDrawer
+        eyebrow={viewing ? t(`ops.tickets.status.${viewing.status}`) : undefined}
+        footer={
+          viewing ? (
+            <Link className="button button--primary button--sm" to={`/tickets/${viewing.id}`}>
+              {t("ops.tickets.openThread")}
+            </Link>
+          ) : null
+        }
+        isOpen={!!viewing}
+        title={viewing?.preview || viewing?.id || ""}
+        onClose={() => setViewing(null)}
+      >
+        {viewing ? (
+          <Facts
+            single
+            items={[
+              {
+                label: t("ops.tickets.col.status"),
+                value: t(`ops.tickets.status.${viewing.status}`),
+              },
+              { label: t("ops.tickets.col.category"), value: viewing.category },
+              {
+                label: t("ops.tenants.col.name"),
+                value: (
+                  <Link className="hover:underline" to={`/tenants/${viewing.tenantId}`}>
+                    {names.get(viewing.tenantId) ?? viewing.tenantId}
+                  </Link>
+                ),
+              },
+              { label: t("ops.tickets.col.updated"), value: format.dateTime(viewing.updatedAt) },
+            ]}
+          />
+        ) : null}
+      </DetailDrawer>
     </div>
   );
 }

@@ -311,6 +311,7 @@ export const supportSession = api(
           operator: false,
           operatorFactor: false,
           capabilities: [],
+          displayName: null,
           actingFor: {
             operatorUserId: a.actingFor.operatorUserID,
             operatorName: a.actingFor.operatorName,
@@ -323,7 +324,13 @@ export const supportSession = api(
           },
         };
       if (a.operator !== true)
-        return { operator: false, operatorFactor: false, capabilities: [], actingFor: null };
+        return {
+          operator: false,
+          operatorFactor: false,
+          capabilities: [],
+          displayName: null,
+          actingFor: null,
+        };
       const row = await withGlobal(await getOrm(), (em) =>
         em.findOne(OperatorRosterRow, { userId: a.userID as never }),
       );
@@ -334,6 +341,7 @@ export const supportSession = api(
         // enrol / sign-in-again state when it did not (the operator endpoints refuse anyway).
         operatorFactor: !!row && operatorFactorSatisfied(a),
         capabilities: row?.capabilities ?? [],
+        displayName: row ? a.displayName || null : null,
         actingFor: null,
       };
     }),

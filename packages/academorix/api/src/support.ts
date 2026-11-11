@@ -106,6 +106,8 @@ export interface SupportSession {
    */
   operatorFactor: boolean;
   capabilities: readonly string[];
+  /** The operator's own display name (their own data); null outside the console. */
+  displayName: string | null;
   actingFor: SupportActingFor | null;
 }
 
@@ -145,12 +147,18 @@ export interface OperatorLogEntry {
 
 export type OperatorFlagValue = boolean | number | string | null;
 
+export interface OperatorStaff extends OperatorOwner {
+  role: "admin" | "finance";
+}
+
 /** The ops console's academy page (feedback #62): counts, plan, billing, owners, trail. */
 export interface OperatorTenantDetail {
   tenant: OperatorTenant;
   subscription: OperatorSubscription | null;
   payments: OperatorPayments | null;
   owners: readonly OperatorOwner[];
+  /** Admin and finance members (a person holding both appears twice). */
+  staff: readonly OperatorStaff[];
   flags: readonly { key: string; value: OperatorFlagValue; updatedAt: Iso }[];
   grants: readonly OperatorGrant[];
   log: readonly OperatorLogEntry[];
@@ -243,6 +251,23 @@ export interface OperatorSubscription {
   reviewNote?: string | null;
   /** The billing currency once quoted; null before the first checkout. */
   currency?: string | null;
+  /** When the billing record was opened (checkout started); null before checkout. */
+  billingStartedAt?: Iso | null;
+}
+
+/** One UTC month of the growth series: counts only, no academy or person. */
+export interface OperatorGrowthMonth {
+  /** `YYYY-MM`. */
+  month: string;
+  signups: number;
+  academies: number;
+  billingStarted: number;
+  billedTotal: number;
+}
+
+export interface OperatorGrowth {
+  months: readonly OperatorGrowthMonth[];
+  earlierSignups: number;
 }
 
 /** Revenue tiles over customer academies; money in minor units of `currency` (base plan price only). */
@@ -546,6 +571,8 @@ export interface SupportApi {
     subscriptions: readonly OperatorSubscription[];
     summary: OperatorRevenueSummary;
   }>;
+  /** `GET /support/operator/growth` - sign-ups and billed academies per month (counts). */
+  operatorGrowth(): Promise<OperatorGrowth>;
   operatorPayments(): Promise<{
     payments: readonly OperatorPayments[];
     summary: OperatorPaymentsSummary;

@@ -45,6 +45,8 @@ export interface OpsSubscriptionEntry {
   reviewNote: string | null;
   /** The billing currency once quoted (an operator credit is in it); null before. */
   currency: string | null;
+  /** When the billing record was opened (checkout started); null before checkout. */
+  billingStartedAt: string | null;
 }
 
 // Raw rows (subscriptionRow) can carry a timestamptz as a string; ORM rows carry a Date.
@@ -88,6 +90,7 @@ export const opsSubscriptions = api(
           reviewFlag: extra.sub?.review_flag ?? null,
           reviewNote: extra.sub?.review_note ?? null,
           currency: extra.sub?.currency ?? null,
+          billingStartedAt: iso(extra.sub?.created_at),
         });
       }
       return { subscriptions };

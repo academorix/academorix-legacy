@@ -262,3 +262,36 @@ export function recentTrail<T extends TrailLike>(trail: readonly T[], n = 8): T[
 export function overriddenFlags(flags: readonly { override: unknown }[]): number {
   return flags.filter((f) => f.override !== null && f.override !== undefined).length;
 }
+
+export interface UsageLike {
+  id: string;
+  name: string;
+  usage: { athletes: number | null };
+  limits: { athletes: number | null };
+}
+
+/**
+ * Academies by athletes on the books, most first (counts as the API reports them; an academy
+ * with no count yet is left out). `share` is athletes / plan limit, null for an unlimited plan.
+ */
+export function usageRanking(
+  tenants: readonly UsageLike[],
+  limit = 6,
+): { id: string; name: string; athletes: number; cap: number | null; share: number | null }[] {
+  const rows: {
+    id: string;
+    name: string;
+    athletes: number;
+    cap: number | null;
+    share: number | null;
+  }[] = [];
+  for (const t of tenants) {
+    const athletes = t.usage.athletes;
+    if (athletes === null || athletes <= 0) continue;
+    const cap = t.limits.athletes;
+    rows.push({ id: t.id, name: t.name, athletes, cap, share: cap ? athletes / cap : null });
+  }
+  return rows
+    .sort((a, b) => b.athletes - a.athletes || a.name.localeCompare(b.name))
+    .slice(0, limit);
+}

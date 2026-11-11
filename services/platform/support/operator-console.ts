@@ -24,6 +24,7 @@ import type {
   OperatorLeadWire,
   OperatorLogEntryWire,
   OperatorOwnerWire,
+  OperatorStaffWire,
   OperatorTenantDetailWire,
 } from "./wire";
 
@@ -126,6 +127,31 @@ async function ownersOf(tenantId: string): Promise<OperatorOwnerWire[]> {
   }));
 }
 
+/** An academy's admin and finance staff: name, masked address, the role word. */
+async function staffOf(tenantId: string): Promise<OperatorStaffWire[]> {
+  const { members } = await iam.opsStaffRoles({
+    authData: authAs({ tenantID: tenantId, name: "Academorix ops" }),
+  });
+  if (members.length === 0) return [];
+  const { users } = await identity.userDirectory({
+    userIds: [...new Set(members.map((m) => m.userId))],
+  });
+  const byId = new Map(users.map((u) => [u.userId, u]));
+  const out: OperatorStaffWire[] = [];
+  for (const m of members) {
+    const u = byId.get(m.userId);
+    if (!u || (m.role !== "admin" && m.role !== "finance")) continue;
+    out.push({
+      userId: u.userId,
+      name: u.name,
+      emailMasked: maskAccount(u.email),
+      emailVerified: u.emailVerified,
+      role: m.role,
+    });
+  }
+  return out.sort((x, y) => x.role.localeCompare(y.role) || x.name.localeCompare(y.name));
+}
+
 // --- Academy page ---------------------------------------------------------------------------------
 
 export const operatorTenant = api(
@@ -142,10 +168,11 @@ export const operatorTenant = api(
           });
           return fallback;
         });
-      const [subs, payments, owners, flags, grantRows, log] = await Promise.all([
+      const [subs, payments, owners, staff, flags, grantRows, log] = await Promise.all([
         settled(tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }), { subscriptions: [] }, "subs"),
         settled(paymentsOf([t]), [], "payments"),
         settled(ownersOf(t.id), [], "owners"),
+        settled(staffOf(t.id), [], "staff"),
         settled(
           config.listFlagOverrides({ layer: "tenant", tenantId: t.id }),
           { overrides: [] },
@@ -173,6 +200,7 @@ export const operatorTenant = api(
         subscription: sub ? (({ isDemo: _d, ...s }) => s)(sub) : null,
         payments: payments[0] ?? null,
         owners,
+        staff,
         flags: flags.overrides,
         grants: grantRows.map(fromAcademy).map((g) => ({
           id: g.id,

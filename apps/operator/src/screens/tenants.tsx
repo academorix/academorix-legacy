@@ -18,11 +18,20 @@ import {
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { matchesAcademy, SEGMENTS, segmentOf, type Segment } from "@/lib/filter";
+import { DetailDrawer } from "@/components/detail-drawer";
+import {
+  matchesAcademy,
+  matchesPlan,
+  SEGMENTS,
+  segmentOf,
+  type PlanFilter,
+  type Segment,
+} from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import {
   Choice,
   Empty,
+  Facts,
   LoadError,
   Loading,
   PageHeader,
@@ -43,6 +52,8 @@ export function TenantsScreen() {
   const [search, setSearch] = useState("");
   const [segment, setSegment] = useState<Segment | "all">("all");
   const [target, setTarget] = useState<OperatorTenant | null>(null);
+  const [plan, setPlan] = useState<PlanFilter>("all");
+  const [peek, setPeek] = useState<OperatorTenant | null>(null);
   const billing = useMemo(
     () => new Map((subs.data?.subscriptions ?? []).map((s) => [s.tenantId, s.billingStatus])),
     [subs.data],
@@ -52,9 +63,10 @@ export function TenantsScreen() {
       (q.data ?? []).filter(
         (a) =>
           matchesAcademy(search, a) &&
+          matchesPlan(a.plan, plan) &&
           (segment === "all" || segmentOf(a, billing.get(a.id) ?? null) === segment),
       ),
-    [q.data, search, segment, billing],
+    [q.data, search, segment, plan, billing],
   );
   const ratio = (used: number | null, limit: number | null) =>
     `${used === null ? "—" : format.number(used)}${limit === null ? "" : ` / ${format.number(limit)}`}`;
@@ -108,22 +120,33 @@ export function TenantsScreen() {
       header: t("ops.tenants.col.actions"),
       align: "end",
       // Only active ⇄ suspended (tenancy refuses the rest): no button for closing / setup.
-      cell: (a) =>
-        a.status === "active" || a.status === "suspended" ? (
+      cell: (a) => (
+        <div className="flex justify-end gap-1">
           <Button
-            aria-label={t(
-              a.status === "active" ? "ops.tenants.suspendOf" : "ops.tenants.reinstateOf",
-              {
-                name: a.name,
-              },
-            )}
+            aria-label={t("ops.tenants.peekOf", { name: a.name })}
             size="sm"
-            variant={a.status === "active" ? "danger-soft" : "secondary"}
-            onPress={() => setTarget(a)}
+            variant="secondary"
+            onPress={() => setPeek(a)}
           >
-            {t(a.status === "active" ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+            {t("ops.drawer.details")}
           </Button>
-        ) : null,
+          {a.status === "active" || a.status === "suspended" ? (
+            <Button
+              aria-label={t(
+                a.status === "active" ? "ops.tenants.suspendOf" : "ops.tenants.reinstateOf",
+                {
+                  name: a.name,
+                },
+              )}
+              size="sm"
+              variant={a.status === "active" ? "danger-soft" : "secondary"}
+              onPress={() => setTarget(a)}
+            >
+              {t(a.status === "active" ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+            </Button>
+          ) : null}
+        </div>
+      ),
     },
   ];
 
@@ -145,6 +168,16 @@ export function TenantsScreen() {
           value={segment}
           onChange={setSegment}
         />
+        <Choice<PlanFilter>
+          label={t("ops.tenants.col.plan")}
+          options={[
+            { id: "all", label: t("ops.segment.all") },
+            ...Object.values(ACADEMY_PLANS).map((p) => ({ id: p.id as PlanFilter, label: p.name })),
+            { id: "none", label: t("ops.dash.noPlan") },
+          ]}
+          value={plan}
+          onChange={setPlan}
+        />
       </Toolbar>
       {q.isPending ? (
         <Loading />
@@ -163,6 +196,58 @@ export function TenantsScreen() {
           variant="secondary"
         />
       )}
+      <DetailDrawer
+        eyebrow={
+          peek ? t(`ops.segment.${segmentOf(peek, billing.get(peek.id) ?? null)}`) : undefined
+        }
+        footer={
+          peek ? (
+            <Link className="button button--primary button--sm" to={`/tenants/${peek.id}`}>
+              {t("ops.tenants.openPage")}
+            </Link>
+          ) : null
+        }
+        isOpen={!!peek}
+        title={peek?.name ?? ""}
+        onClose={() => setPeek(null)}
+      >
+        {peek ? (
+          <Facts
+            single
+            items={[
+              {
+                label: t("ops.tenants.col.slug"),
+                value: <span dir="ltr">{peek.slug}</span>,
+              },
+              {
+                label: t("ops.tenants.col.plan"),
+                value: isAcademyPlanId(peek.plan) ? ACADEMY_PLANS[peek.plan].name : "—",
+              },
+              {
+                label: t("ops.subs.col.trialEnds"),
+                value:
+                  peek.planStatus === "trialing" && peek.trialEndsAt
+                    ? format.date(peek.trialEndsAt)
+                    : "—",
+              },
+              {
+                label: t("ops.tenants.col.branches"),
+                value: ratio(peek.usage.branches, peek.limits.branches),
+              },
+              {
+                label: t("ops.tenants.col.athletesLimit"),
+                value: ratio(peek.usage.athletes, peek.limits.athletes),
+              },
+              {
+                label: t("ops.tenants.col.staffLogins"),
+                value: ratio(peek.usage.staffLogins, peek.limits.staffLogins),
+              },
+              { label: t("ops.tenants.col.country"), value: peek.country ?? "—" },
+              { label: t("ops.tenants.col.created"), value: format.date(peek.createdAt) },
+            ]}
+          />
+        ) : null}
+      </DetailDrawer>
       <SuspendDialog academy={target} onClose={() => setTarget(null)} />
     </div>
   );

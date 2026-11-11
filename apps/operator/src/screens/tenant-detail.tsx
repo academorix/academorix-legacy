@@ -245,6 +245,38 @@ export function TenantDetailScreen() {
         )}
       </Section>
 
+      <Section title={t("ops.detail.staff")}>
+        {d.staff.length === 0 ? (
+          <Empty>{t("ops.detail.noStaff")}</Empty>
+        ) : (
+          <ul className="divide-y divide-separator">
+            {d.staff.map((m) => (
+              <li
+                key={`${m.userId}:${m.role}`}
+                className="flex flex-wrap items-center justify-between gap-2 py-2"
+              >
+                <div>
+                  <p className="text-sm font-medium">{m.name}</p>
+                  <p className="text-xs text-muted" dir="ltr">
+                    {m.emailMasked}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Chip size="sm" variant="soft">
+                    <Chip.Label>{t(`ops.detail.role.${m.role}`)}</Chip.Label>
+                  </Chip>
+                  <Chip color={m.emailVerified ? "success" : "warning"} size="sm" variant="soft">
+                    <Chip.Label>
+                      {m.emailVerified ? t("ops.detail.verified") : t("ops.detail.unverified")}
+                    </Chip.Label>
+                  </Chip>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t("ops.detail.grants")}>
           {d.grants.length === 0 ? (

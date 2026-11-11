@@ -1,6 +1,7 @@
 import {
   useOperatorAcademyInvites,
   useOperatorFlags,
+  useOperatorGrowth,
   useOperatorHealth,
   useOperatorLeads,
   useOperatorSubscriptions,
@@ -22,6 +23,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { PageActions } from "@/components/page-actions";
+import { GrowthChart } from "@/components/growth-chart";
 import { SegmentChart } from "@/components/segment-chart";
 import {
   academyAttention,
@@ -34,6 +36,7 @@ import {
   recentTrail,
   segmentCounts,
   trialsEnding,
+  usageRanking,
   type AttentionItem,
   type HealthSignal,
 } from "@/lib/dashboard";
@@ -51,7 +54,9 @@ import { PageHeader, Section } from "@/ui";
 
 export function DashboardScreen() {
   const { t } = useI18n();
-  const caps = useSupportSession().data?.capabilities ?? [];
+  const session = useSupportSession().data;
+  const caps = session?.capabilities ?? [];
+  const displayName = session?.displayName?.trim() || null;
   const tenants = useOperatorTenants();
   const subs = useOperatorSubscriptions();
   const leads = useOperatorLeads();
@@ -68,7 +73,10 @@ export function DashboardScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.nav.dashboard")}>
+      <PageHeader
+        description={displayName ? t("ops.dash.welcome", { name: displayName }) : undefined}
+        title={t("ops.nav.dashboard")}
+      >
         {/* Quick actions: issue an invite (roster `support`) or go to the academies. */}
         <div className="flex flex-wrap items-center gap-2">
           {canInvite ? (
@@ -107,6 +115,11 @@ export function DashboardScreen() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Segments />
         <OpenAcademy />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Growth />
+        <Usage />
       </div>
 
       {canTrail ? <Activity /> : null}
@@ -523,6 +536,95 @@ function Segments() {
       {body}
     </Section>
   );
+}
+
+/* ---------------------------------------------------------------- growth over time */
+
+/** Sign-ups and billed academies per month, from `GET /support/operator/growth` (counts only). */
+function Growth() {
+  const { t, format } = useI18n();
+  const growth = useOperatorGrowth();
+  let body: ReactNode;
+  if (growth.isPending) body = <BlockSkeleton rows={4} />;
+  else if (growth.isError) body = <BlockError onRetry={() => void growth.refetch()} />;
+  else {
+    const label = (month: string) =>
+      format.date(`${month}-01T00:00:00Z`, { month: "short", year: "2-digit", timeZone: "UTC" });
+    const months = growth.data.months;
+    const rows = months.map((m) => ({
+      label: label(m.month),
+      first: m.signups,
+      second: m.billingStarted,
+    }));
+    const last = months[months.length - 1];
+    body = months.every((m) => m.signups === 0 && m.billingStarted === 0) ? (
+      <BlockEmpty>{t("ops.dash.growthEmpty")}</BlockEmpty>
+    ) : (
+      <div className="space-y-3">
+        <GrowthChart
+          firstLabel={t("ops.dash.growth.signups")}
+          format={format.number}
+          rows={rows}
+          secondLabel={t("ops.dash.growth.billing")}
+        />
+        {last ? (
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">{t("ops.dash.growth.academiesTotal")}</dt>
+              <dd className="font-medium tabular-nums">{format.number(last.academies)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">{t("ops.dash.growth.billedTotal")}</dt>
+              <dd className="font-medium tabular-nums">{format.number(last.billedTotal)}</dd>
+            </div>
+          </dl>
+        ) : null}
+        <p className="text-xs text-muted">{t("ops.dash.growth.note")}</p>
+      </div>
+    );
+  }
+  return <Section title={t("ops.dash.growth.title")}>{body}</Section>;
+}
+
+/* ---------------------------------------------------------------- usage per academy */
+
+/** The academies with the most athletes, against their plan's limit (counts the API reports). */
+function Usage() {
+  const { t, format } = useI18n();
+  const tenants = useOperatorTenants();
+  let body: ReactNode;
+  if (tenants.isPending) body = <BlockSkeleton rows={4} />;
+  else if (tenants.isError) body = <BlockError onRetry={() => void tenants.refetch()} />;
+  else {
+    const ranked = usageRanking(tenants.data);
+    body =
+      ranked.length === 0 ? (
+        <BlockEmpty>{t("ops.dash.usageEmpty")}</BlockEmpty>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {ranked.map((r) => (
+            <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <Link
+                className="min-w-0 truncate font-medium hover:underline"
+                to={`/tenants/${r.id}`}
+              >
+                {r.name}
+              </Link>
+              <span className="shrink-0 tabular-nums text-muted">
+                {format.number(r.athletes)}
+                {r.cap === null ? "" : ` / ${format.number(r.cap)}`}
+                {r.share !== null && r.share >= 0.9 ? (
+                  <Chip className="ms-2" color="warning" size="sm" variant="soft">
+                    <Chip.Label>{t("ops.dash.usageNearLimit")}</Chip.Label>
+                  </Chip>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      );
+  }
+  return <Section title={t("ops.dash.usage.title")}>{body}</Section>;
 }
 
 /* ---------------------------------------------------------------- open an academy */

@@ -202,6 +202,7 @@ export type SettingKey =
   | "security.password.minLength"
   | "security.session.maxAgeHours"
   | "security.staff.requireVerifiedIdentity"
+  | "studio.eventMaps.retentionMonths"
   | "support.chat.consent"
   | "support.chat.enabled"
   | "support.chat.mobile"
@@ -417,6 +418,7 @@ export interface SettingValues {
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "studio.eventMaps.retentionMonths": number;
   "support.chat.consent": boolean;
   "support.chat.enabled": boolean;
   "support.chat.mobile": boolean;
@@ -7902,6 +7904,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "studio.eventMaps.retentionMonths": {
+    "key": "studio.eventMaps.retentionMonths",
+    "module": "studio",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.studio.eventMaps.retentionMonths",
+    "description": "setting.studio.eventMaps.retentionMonths.description",
+    "keywords": [
+      "event map",
+      "shot map",
+      "retention",
+      "privacy",
+      "delete",
+      "performance data"
+    ],
+    "page": "general",
+    "group": "coaching",
+    "order": 10,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 3,
+    "max": 84,
+    "unit": "setting.unit.months",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "support.chat.consent": {
     "key": "support.chat.consent",
     "module": "support",
@@ -8888,7 +8927,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "coach.session.defaultMinutes",
           "coach.session.reminderMinutes",
-          "coach.rsvpSummary.at"
+          "coach.rsvpSummary.at",
+          "studio.eventMaps.retentionMonths"
         ]
       },
       {
@@ -9791,6 +9831,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.studio.eventMaps.retentionMonths",
+  "setting.studio.eventMaps.retentionMonths.description",
   "setting.support.chat.consent",
   "setting.support.chat.consent.description",
   "setting.support.chat.enabled",

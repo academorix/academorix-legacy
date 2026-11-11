@@ -242,7 +242,11 @@ export interface NotificationPayloads {
      */
     return_to_play_update: { athleteId: string; status: "step" | "cleared" };
     /** An injury or clearance status word changed (`injured` / `available`): the word only. */
-    injury_status: { athleteId: string; status: "injured" | "available" };
+    /** A status word only: injured, available, cleared or clearance_valid (never a diagnosis). */
+    injury_status: {
+      athleteId: string;
+      status: "injured" | "available" | "cleared" | "clearance_valid";
+    };
   };
   payments: {
     invoice_issued: { invoiceId: string; amountMinor: number; currency: string; dueOn: string };

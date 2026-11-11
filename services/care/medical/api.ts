@@ -25,12 +25,14 @@ import {
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { files, safety, scheduling } from "~encore/clients";
+import { warn } from "encore.dev/log";
+import { files, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { sendIntents } from "../../lib/notify-intents";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -49,6 +51,12 @@ import {
 import { markCardPrompt } from "./card-prompt";
 import { medicalAccessed, medicalStatusChanged } from "./events";
 import { getOrm } from "./orm";
+import {
+  statusNotices,
+  statusRecipients,
+  statusWordChange,
+  type StatusSnapshot,
+} from "./status-notices";
 import type {
   CardFieldsWire,
   ClearanceViewWire,
@@ -279,6 +287,58 @@ export async function publishStatus(
     cause,
     occurredAt: new Date().toISOString(),
   });
+}
+
+/** The status word and clearance of one athlete right now (NL8 compares before and after). */
+async function statusSnapshot(tenantId: string, athleteId: string): Promise<StatusSnapshot> {
+  const r = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => load(em, [athleteId]));
+  const s = statusOf(r.get(athleteId)!);
+  return { status: s.status.status, clearance: s.clearance };
+}
+
+/**
+ * NL8: when an injury or a clearance changed the athlete's status word, the guardians, an adult
+ * athlete and the coaches of their teams hear the word only (rules: `status-notices.ts`). Best
+ * effort, after the write committed; `recordId` is null on an idempotent replay (already told).
+ */
+async function tellAvailability(
+  a: Caller,
+  x: CareAthlete,
+  recordId: string | null,
+  before: StatusSnapshot,
+): Promise<void> {
+  if (!recordId) return;
+  try {
+    const after = await statusSnapshot(a.tenantID, x.id);
+    if (!statusWordChange(before, after)) return;
+    const { people } = await safety.careContext({ allStaff: true });
+    const recipientUserIds = statusRecipients(
+      {
+        guardianUserIds: x.guardianUserIds,
+        athleteUserId: x.athleteUserId,
+        age: x.age,
+        teamIds: x.teams.map((t) => t.teamId),
+      },
+      people,
+      a.userID,
+    );
+    await sendIntents(
+      (r, o) => notifications.emitIntents(r, o),
+      statusNotices({
+        recordId,
+        athleteId: x.id,
+        before,
+        after,
+        recipientUserIds,
+        at: new Date().toISOString(),
+      }),
+      "medical",
+    );
+  } catch (e) {
+    warn("medical: availability notice not sent", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
 }
 
 /** `record.viewed` on the chain for every read; the family's log for non-guardian content reads. */
@@ -661,6 +721,8 @@ export const recordClearance = api(
       const x = await athleteOr404(req.athleteId);
       if (!can(a, "medical.clearance.manage", x.scopePath))
         throw APIError.permissionDenied("missing permission medical.clearance.manage");
+      const before = await statusSnapshot(a.tenantID, x.id);
+      let recorded: string | null = null;
       await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "recordClearance", key: req.idempotencyKey },
@@ -691,6 +753,7 @@ export const recordClearance = api(
               injuryId: (req.injuryId ?? null) as never,
               recordedAt: new Date(),
             });
+            recorded = c.id as string;
             if (req.kind === "return_to_play" && req.outcome !== "not_cleared") {
               const inj = open.find((i) => i.id === req.injuryId)!;
               inj.status = "resolved";
@@ -712,6 +775,7 @@ export const recordClearance = api(
         },
       );
       await publishStatus(a.tenantID, x.id, "clearance");
+      await tellAvailability(a, x, recorded, before);
       return profileView(a, x, await decide(a, x, {}));
     }),
 );
@@ -732,6 +796,8 @@ export const recordInjury = api(
         throw APIError.permissionDenied("missing permission medical.clearance.manage");
       const why = validateInjury(req, today());
       if (why) throw APIError.invalidArgument(why);
+      const before = await statusSnapshot(a.tenantID, x.id);
+      let recorded: string | null = null;
       await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "recordInjury", key: req.idempotencyKey },
@@ -750,6 +816,7 @@ export const recordInjury = api(
               recordedBy: a.userID as never,
               recordedAt: new Date(),
             });
+            recorded = i.id as string;
             await recordAudit(a, a.tenantID, {
               action: "injury.recorded",
               scopePath: x.scopePath,
@@ -762,6 +829,7 @@ export const recordInjury = api(
         },
       );
       await publishStatus(a.tenantID, x.id, "injury");
+      await tellAvailability(a, x, recorded, before);
       return profileView(a, x, await decide(a, x, {}));
     }),
 );

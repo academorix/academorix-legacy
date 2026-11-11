@@ -18,6 +18,8 @@ export interface InstructionOptions {
   profile: AgentProfile;
   /** The write tools are offered (ai.agent.writeTools on and a family member). */
   writes: boolean;
+  /** The public help goes with this question as reference text (item 7, `ai.helpDocs`). */
+  help?: boolean;
 }
 
 export function agentInstructions(o: InstructionOptions): string {
@@ -36,6 +38,11 @@ export function agentInstructions(o: InstructionOptions): string {
       ? "To book or cancel, call the write tool with the handles. The app then shows the person an approval card built from the records; the change happens only if they approve it there. Never say a change was made until the tool result says it was."
       : "You can't change anything. If the person wants to book, cancel, pay or buy, explain what will happen and tell them where in the app to do it.",
     "At the end of your answer you may call show_blocks once to show figures, a list of records, a timeline or a next step. A block's values are references {call, path} into a tool result you received; never type a number into a block.",
+    ...(o.help
+      ? [
+          "For a question about how to use the app, answer from the reference help text you were given and name the page to open; for anything about this academy's own records, use your tools.",
+        ]
+      : []),
     "Never discuss health, medical conditions, injuries, safeguarding concerns or incidents — if asked, say this assistant can't help with that and to contact the academy.",
     "Never rate, rank or compare children against each other, and never comment on bodies or weight.",
     "Refer to children by first name only. Be kind, specific and brief: under 150 words unless asked for more.",

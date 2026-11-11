@@ -117,7 +117,12 @@ describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md 
 
   it("each new capability is off by default in every environment", () => {
     for (const env of ["development", "staging", "production"] as const)
-      for (const key of OFF) expect(defaultFlags(env)[key], `${key} in ${env}`).toBe(false);
+      for (const key of [...OFF, "ai.helpDocs"] as const)
+        expect(defaultFlags(env)[key], `${key} in ${env}`).toBe(false);
+  });
+
+  it("help answers can be piloted for one academy", () => {
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.helpDocs", "tenant", true)).toBeNull();
   });
 
   it("routing and caching are global (an academy can't turn them on for itself)", () => {

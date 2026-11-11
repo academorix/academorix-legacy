@@ -7,6 +7,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { fakeAi } from "../../platform/ai/fake-ai";
+import { CACHED_CONTEXT_HEADER } from "../../platform/ai/step-call";
 import { agentFlag, agentSession, CANT_HELP } from "./chat-agent";
 import type { ChatInFrame, ChatOutFrame } from "./chat-dispatch";
 import { AssistantThreadRow } from "./entities";
@@ -421,5 +422,33 @@ describe("model-written conversation titles (item 8, ai.routing.smallModel)", ()
     frames.length = 0;
     await s.startTurn({ ...ask("And next week?"), threadId }, signal);
     expect(llm.stepCalls()).toHaveLength(1);
+  });
+});
+
+describe("help answers (item 7, ai.helpDocs)", () => {
+  const sentHelp = () =>
+    llm.stepCalls().some((c) => JSON.stringify(c.prompt).includes(CACHED_CONTEXT_HEADER));
+
+  afterAll(() => tenantFlag("ai.helpDocs", null));
+
+  it("off: a how-to question is sent exactly as before (no help block)", async () => {
+    await tenantFlag("ai.helpDocs", false);
+    llm.scriptSteps([{ text: "Open Families and press Invite." }]);
+    const { s, frames, signal } = socket(w.owner);
+    await s.startTurn(ask("How do I invite a family?"), signal);
+    expect(frames.at(-1)).toMatchObject({ t: "done" });
+    expect(llm.stepCalls()).toHaveLength(1);
+    expect(sentHelp()).toBe(false);
+  });
+
+  it("on: a how-to question carries the help; a question about records does not", async () => {
+    await tenantFlag("ai.helpDocs", true);
+    llm.scriptSteps([{ text: "Open Families and press Invite." }]);
+    const { s, signal } = socket(w.owner);
+    await s.startTurn(ask("How do I invite a family?"), signal);
+    expect(sentHelp()).toBe(true);
+    llm.scriptSteps([{ text: "Nobody is missing." }]);
+    await s.startTurn(ask("Who is missing on Tuesday?"), signal);
+    expect(sentHelp()).toBe(false);
   });
 });

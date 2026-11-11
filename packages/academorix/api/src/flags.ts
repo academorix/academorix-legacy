@@ -491,6 +491,19 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Help answers (docs/plans/ai-assistant-phases-2026-11-11.md item 7): a how-to question to the
+   * assistant agent carries the public in-product help (en / ar / ru) as a reference block the
+   * engine marks for the prompt cache. Off: nothing is added. Tenant-overridable for a pilot.
+   */
+  "ai.helpDocs": {
+    label: "Academorix AI: answers from the help",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Model routing (docs/plans/ai-assistant-phases-2026-11-11.md item 8): short tasks a product
    * marks `tier: "small"` (a saved conversation's title) run on the small model below. Off: every
    * call runs on the main model exactly as before, and the assistant makes no title call at all.

@@ -48,6 +48,7 @@ import {
   type NewThreadMessage,
   type ThreadStore,
 } from "./thread-turns";
+import { HELP_FLAG, helpCorpus, wantsHelp } from "./help";
 import { threadsFlag, threadStore } from "./threads";
 import { modelTitle, TITLE_CAPABILITY, titleRequest, wantsModelTitle } from "./title";
 
@@ -99,6 +100,8 @@ interface TurnMeta {
   threadId?: string | null;
   /** The question that created that conversation (for a model-written title, item 8). */
   newThreadQuestion?: string | null;
+  /** The public help corpus goes with every step of this question (item 7, `ai.helpDocs`). */
+  help?: boolean;
 }
 
 interface Saved {
@@ -283,6 +286,7 @@ export function agentSession(
       turnId: s.turnId,
       stepsUsed: s.steps,
       contextRecords: () => s.records,
+      ...(meta.help ? { cachedContext: helpCorpus(s.locale) } : {}),
       onStepDone: (d) => {
         last = { id: d.id, model: d.model };
       },
@@ -465,6 +469,8 @@ export function agentSession(
         const recordId = f.context?.recordId?.trim() || null;
         const ctx = await guard(() => chatContext(kind, recordId));
         const screen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
+        // Item 7: a how-to question gets the public help (flag off: nothing changes).
+        const help = wantsHelp(await flagOn(a, HELP_FLAG), question);
         const s = newTurn({
           turnId,
           locale,
@@ -472,6 +478,7 @@ export function agentSession(
             locale,
             profile,
             writes: profile.family && (await flagOn(a, "ai.agent.writeTools")),
+            help,
           }),
           history,
           question: firstMessage(question, ctx, screen ? "r1" : null),
@@ -483,6 +490,7 @@ export function agentSession(
           recordId,
           threadId: open?.threadId ?? null,
           newThreadQuestion: open && created ? question : null,
+          ...(help ? { help: true } : {}),
         };
         const x = await deps(s, meta, signal);
         const o = await advance(x.d, s);

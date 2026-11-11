@@ -18,7 +18,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { forms, identity, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../../lib/authz";
-import { guard } from "../../../lib/errors";
+import { coded, guard, withCode } from "../../../lib/errors";
 import { idempotent } from "../../../lib/idempotency";
 import { loadViewer, type Caller } from "../access";
 import { recordAudit, recordSystemAudit } from "../audit-publish";
@@ -81,7 +81,7 @@ const OPEN: RegistrationStatus[] = ["submitted", "in_review", "waitlisted"];
 async function registrationOr404(em: EntityManager, id: string) {
   fromPublicId("registration", id);
   const r = await em.findOne(RegistrationRow, { id: id as never });
-  if (!r) throw APIError.notFound("registration not found");
+  if (!r) throw coded.notFound("people_registration_not_found", "registration not found");
   return r;
 }
 
@@ -107,7 +107,10 @@ async function checkedAnswers(
   const assigned = await registrationForm(tenantId);
   if (!assigned) return null;
   if (!form)
-    throw APIError.failedPrecondition("The academy added questions. Reload and try again.");
+    throw coded.failedPrecondition(
+      "people_academy_added_questions_reload",
+      "The academy added questions. Reload and try again.",
+    );
   const { answers } = await forms.checkSubmission({
     tenantId,
     target: REGISTRATION_TARGET,
@@ -155,7 +158,8 @@ async function options(
 async function academyName(tenantId: string): Promise<string> {
   const { tenants } = await tenancy.tenantSummaries({ ids: [tenantId] });
   const t = tenants[0];
-  if (!t || t.status === "suspended") throw APIError.notFound("academy not found");
+  if (!t || t.status === "suspended")
+    throw coded.notFound("people_academy_not_found", "academy not found");
   return t.name;
 }
 
@@ -232,7 +236,10 @@ export async function submit(
     channel,
   );
   if (errors.length)
-    throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+    throw withCode(
+      APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors }),
+      "people_invalid_argument",
+    );
   let child = {
     firstName: req.child.firstName.trim(),
     lastName: req.child.lastName.trim(),
@@ -242,13 +249,14 @@ export async function submit(
   };
   if (req.athleteId) {
     const v = a ? await loadViewer(em, a) : null;
-    if (!v || !v.childIds.has(req.athleteId)) throw APIError.notFound("athlete not found");
+    if (!v || !v.childIds.has(req.athleteId))
+      throw coded.notFound("people_athlete_not_found", "athlete not found");
     const x = await em.findOne(
       AthleteRow,
       { id: req.athleteId as never },
       { filters: { scope: false } },
     );
-    if (!x) throw APIError.notFound("athlete not found");
+    if (!x) throw coded.notFound("people_athlete_not_found", "athlete not found");
     child = {
       firstName: x.firstName,
       lastName: x.lastName,
@@ -264,11 +272,14 @@ export async function submit(
       { id: req.preferredTeamId as never },
       { filters: { scope: false } },
     );
-    if (!t) throw APIError.notFound("team not found");
+    if (!t) throw coded.notFound("people_team_not_found", "team not found");
     if (t.sportKey !== req.sportKey)
-      throw APIError.invalidArgument("that team isn't in the chosen programme").withDetails({
-        fields: [{ field: "preferredTeamId", message: "Pick a team in this programme" }],
-      });
+      throw withCode(
+        APIError.invalidArgument("that team isn't in the chosen programme").withDetails({
+          fields: [{ field: "preferredTeamId", message: "Pick a team in this programme" }],
+        }),
+        "people_that_team_is_not",
+      );
   }
   const k = (s: string) => s.trim().toLowerCase();
   const open = await em.find(
@@ -284,7 +295,8 @@ export async function submit(
         r.child.dateOfBirth === child.dateOfBirth,
     )
   )
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "people_request_for_is_already",
       `a request for ${child.firstName} is already with the academy`,
     );
   const email = req.guardian.email.trim().toLowerCase();
@@ -367,7 +379,10 @@ export async function scopeForRequest(
   const root = await tenantRoot(tenantId);
   if (root) return root;
   if (a) return homeScope(a);
-  throw APIError.failedPrecondition("this academy isn't taking online registrations yet");
+  throw coded.failedPrecondition(
+    "people_this_academy_is_not_taking_online",
+    "this academy isn't taking online registrations yet",
+  );
 }
 
 export const submittedAudit = (r: RegistrationEntity) => ({
@@ -575,12 +590,13 @@ export const decideRegistration = api(
     guard(async () => {
       const a = tenantCaller();
       const decisions = ["start_review", "accept", "waitlist", "decline", "withdraw"];
-      if (!decisions.includes(req.decision)) throw APIError.invalidArgument("unknown decision");
+      if (!decisions.includes(req.decision))
+        throw coded.invalidArgument("people_unknown_decision", "unknown decision");
       const decision = req.decision as RegistrationDecision;
       if (req.teamId) fromPublicId("team", req.teamId);
       if (req.planId) fromPublicId("plan", req.planId);
       if (req.promoCode && req.promoCode.length > 40)
-        throw APIError.invalidArgument("promo code is too long");
+        throw coded.invalidArgument("people_promo_code_is_too_long", "promo code is too long");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "decideRegistration", key: req.idempotencyKey },
@@ -589,11 +605,15 @@ export const decideRegistration = api(
           const pre = await withTenant(orm, a, (em) => registrationOr404(em, req.id));
           if (decision === "withdraw") {
             if (pre.guardian.userId !== a.userID && !can(a, "registrations.review", pre.scopePath))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "people_only_family_or_reviewer",
                 "only the family or a reviewer can withdraw this request",
               );
           } else if (!can(a, "registrations.review", pre.scopePath))
-            throw APIError.permissionDenied("your role can't review registrations");
+            throw coded.permissionDenied(
+              "people_your_role_cannot_review_registrations",
+              "your role can't review registrations",
+            );
           const guardian =
             decision === "accept" || decision === "waitlist"
               ? await guardianOf(a.tenantID, pre)
@@ -612,7 +632,8 @@ export const decideRegistration = api(
                   { filters: { scope: false } },
                 )
               : null;
-            if (req.teamId && !team) throw APIError.notFound("team not found");
+            if (req.teamId && !team)
+              throw coded.notFound("people_team_not_found", "team not found");
             const free = team ? (await placesOf(em, team)).free : 0;
             const why = checkRegistrationDecision(
               { status: r.status as RegistrationStatus },
@@ -623,9 +644,12 @@ export const decideRegistration = api(
                 teamFull: team ? free === 0 : undefined,
               },
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             if (team && team.sportKey !== r.sportKey)
-              throw APIError.failedPrecondition(`${team.name} isn't in the requested programme`);
+              throw coded.failedPrecondition(
+                "people_is_not_in_requested_programme",
+                `${team.name} isn't in the requested programme`,
+              );
             const now = new Date();
             if (decision === "accept" && team && guardian) {
               const placed = await placeFor(
@@ -722,7 +746,7 @@ export const decideRegistration = api(
                 },
                 onTeam,
               );
-              if (clash) throw APIError.failedPrecondition(clash);
+              if (clash) throw coded.failedPrecondition("people_failed_precondition", clash);
               const e = em.create(WaitlistEntryRow, {
                 id: newPublicId("waitlistEntry"),
                 tenantId: a.tenantID as never,

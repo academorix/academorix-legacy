@@ -8,11 +8,11 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { structure } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { teamOr404 } from "./athletes";
 import { recordAudit } from "./audit-publish";
@@ -57,7 +57,7 @@ export function mergeOrThrow(
   incoming: CustomValues,
 ): CustomValues {
   const r = mergeCustomAttributeValues(live, stored, incoming);
-  if (!r.ok) throw APIError.invalidArgument(r.why);
+  if (!r.ok) throw coded.invalidArgument("people_invalid_argument", r.why);
   return r.attributes;
 }
 
@@ -98,10 +98,13 @@ export const setEnrollmentCustomAttributes = api(
               { id: req.enrollmentId as never, endedOn: null },
               { filters: { scope: false } },
             );
-            if (!e) throw APIError.notFound("enrollment not found");
+            if (!e) throw coded.notFound("people_enrollment_not_found", "enrollment not found");
             const team = await teamOr404(em, e.teamId);
             if (!can(a, "athletes.enroll", team.scopePath))
-              throw APIError.permissionDenied("your role can't edit this enrollment");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_edit_this",
+                "your role can't edit this enrollment",
+              );
             return e.sportKey;
           });
           const live = fieldsForSport(await enrollmentFieldDefs(), sportKey);
@@ -111,7 +114,7 @@ export const setEnrollmentCustomAttributes = api(
               { id: req.enrollmentId as never, endedOn: null },
               { filters: { scope: false } },
             );
-            if (!row) throw APIError.notFound("enrollment not found");
+            if (!row) throw coded.notFound("people_enrollment_not_found", "enrollment not found");
             const before = { ...row.attributes };
             row.attributes = mergeOrThrow(live, before, req.values ?? {});
             row.updatedAt = new Date();

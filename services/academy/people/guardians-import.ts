@@ -1,10 +1,10 @@
 import { fullName, guardianImportDisplayIds, validateGuardianImport } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { activity } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard, rowFailureReason } from "../../lib/errors";
+import { coded, guard, rowFailureReason } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { athleteReach, visibleAthletes } from "./access";
 import { idempotencyStore } from "./cache";
@@ -61,7 +61,10 @@ export const importGuardians = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.csv.length > MAX_CSV_BYTES)
-        throw APIError.invalidArgument("the file is too large (500 KB max)");
+        throw coded.invalidArgument(
+          "people_file_is_too_large_500",
+          "the file is too large (500 KB max)",
+        );
       const run = async (): Promise<GuardianImportResultWire> => {
         const orm = await getOrm();
         const ids = guardianImportDisplayIds(req.csv);
@@ -78,7 +81,10 @@ export const importGuardians = api(
             (x) => x.status !== "archived" && can(a, "guardians.manage", x.scopePath),
           );
           if (!athletes.length)
-            throw APIError.permissionDenied("missing permission guardians.manage");
+            throw coded.permissionDenied(
+              "people_missing_permission_guardians_manage",
+              "missing permission guardians.manage",
+            );
           const links = await em.find(GuardianLinkRow, {
             athleteId: { $in: athletes.map((x) => x.id) as never[] },
           });
@@ -110,8 +116,13 @@ export const importGuardians = api(
           })),
         };
         if (req.dryRun) return { ...wire, dryRun: true, created: [], failed: [] };
-        if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
-        if (!report.valid) throw APIError.failedPrecondition("No valid rows to import");
+        if (report.fileErrors.length)
+          throw coded.failedPrecondition("people_failed_precondition", report.fileErrors[0]!);
+        if (!report.valid)
+          throw coded.failedPrecondition(
+            "people_no_valid_rows_to_import",
+            "No valid rows to import",
+          );
         const created: string[] = [];
         const failed: { line: number; reason: string }[] = [];
         // Each row stands alone; a retry of the file is safe (an existing link is a no-op).

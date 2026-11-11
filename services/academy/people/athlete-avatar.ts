@@ -1,9 +1,9 @@
 import { avatarConfigWire, parseAvatarConfig } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -66,7 +66,7 @@ export const saveAthleteAvatar = api(
       const a = tenantCaller();
       // Checked before anything is read or written, so a refusal changes nothing.
       const parsed = parseAvatarConfig(req.avatar, "athlete");
-      if (!parsed.ok) throw APIError.invalidArgument(parsed.reason);
+      if (!parsed.ok) throw coded.invalidArgument("people_avatar_invalid", parsed.reason);
       const avatar = avatarConfigWire(parsed.config);
       return idempotent(
         idempotencyStore,
@@ -77,7 +77,8 @@ export const saveAthleteAvatar = api(
             const v = await loadViewer(em, a);
             const { athlete } = await visibleAthlete(em, v, req.id);
             if (!athleteAvatarEditor(v, athlete.id))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "people_avatar_family_only",
                 "only the athlete's guardians or the athlete can change their avatar",
               );
             athlete.avatar = avatar as Record<string, unknown> | null;

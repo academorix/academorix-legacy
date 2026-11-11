@@ -1,7 +1,7 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { AthleteRow, EnrollmentRow, TeamRefRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -52,7 +52,7 @@ export const shareableProfile = api(
           { id: req.athleteId as never },
           { filters: { scope: false } },
         );
-        if (!a) throw APIError.notFound("athlete not found");
+        if (!a) throw coded.notFound("people_athlete_not_found", "athlete not found");
         const enrollments = await em.find(
           EnrollmentRow,
           { athleteId: a.id as never },

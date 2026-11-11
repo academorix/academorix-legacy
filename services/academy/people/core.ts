@@ -13,8 +13,8 @@ import {
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 import { identity, tenancy } from "~encore/clients";
+import { coded } from "../../lib/errors";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -98,7 +98,10 @@ export async function homeScope(
   const pick =
     candidates.find((c) => !permission || can(a, permission, c.path)) ?? candidates[0] ?? cachedRef;
   if (pick) return pick;
-  throw APIError.failedPrecondition("no scope to place this record in");
+  throw coded.failedPrecondition(
+    "people_no_scope_to_place_this_record",
+    "no scope to place this record in",
+  );
 }
 
 /** The root for system writes (the public registration link). */
@@ -172,7 +175,7 @@ export async function resolveGuardian(
     const row = await withTenant(orm, { tenantID }, (em) =>
       em.findOne(GuardianRow, { userId: g.userId as never }),
     );
-    if (!row) throw APIError.notFound("guardian not found");
+    if (!row) throw coded.notFound("people_guardian_not_found", "guardian not found");
     return {
       userId: row.userId,
       firstName: row.firstName,
@@ -372,7 +375,7 @@ export async function lockTeam(em: EntityManager, teamId: string): Promise<TeamR
     [fromPublicId("team", teamId)],
   );
   const t = await em.findOne(TeamRefRow, { id: teamId as never }, { filters: { scope: false } });
-  if (!t) throw APIError.notFound("team not found");
+  if (!t) throw coded.notFound("people_team_not_found", "team not found");
   return t;
 }
 
@@ -428,7 +431,10 @@ export async function enrollmentBlocker(
   if (!input.ageOverride)
     return { why: `${athlete.firstName}: ${age.detail}`, ageFail: age.detail };
   if (!can(a, "athletes.override_age", team.scopePath))
-    throw APIError.permissionDenied("only the owner or an admin can enroll outside the age group");
+    throw coded.permissionDenied(
+      "people_only_owner_or_admin",
+      "only the owner or an admin can enroll outside the age group",
+    );
   return { why: null, ageFail: age.detail };
 }
 
@@ -444,7 +450,11 @@ export async function createEnrollment(
 ): Promise<EnrollmentEntity> {
   const now = new Date();
   const startedOn = input.startedOn ?? today(now);
-  if (!isIsoDate(startedOn)) throw APIError.invalidArgument("startedOn must be YYYY-MM-DD");
+  if (!isIsoDate(startedOn))
+    throw coded.invalidArgument(
+      "people_startedon_must_be_yyyy_mm_dd",
+      "startedOn must be YYYY-MM-DD",
+    );
   const e = em.create(EnrollmentRow, {
     id: newPublicId("enrollment"),
     tenantId: tenantId as never,

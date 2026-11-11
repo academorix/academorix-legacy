@@ -1,10 +1,10 @@
 import { withScope } from "@academorix/db";
 import { likePattern, parseSearchRequest } from "@academorix/domain";
 import { raw } from "@mikro-orm/core";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, type Query } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../../lib/authz";
-import { guard } from "../../../lib/errors";
+import { coded, guard } from "../../../lib/errors";
 import { LeadRow } from "../entities";
 import { getOrm } from "../orm";
 
@@ -36,7 +36,7 @@ export const searchLeads = api(
     guard(async () => {
       const a = tenantCaller();
       const parsed = parseSearchRequest(req.q, req.limit);
-      if ("error" in parsed) throw APIError.invalidArgument(parsed.error);
+      if ("error" in parsed) throw coded.invalidArgument("people_invalid_argument", parsed.error);
       if (!can(a, "leads.manage", null)) return { items: [] };
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {

@@ -27,7 +27,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { activity } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard, logInternal, rowFailureReason } from "../../lib/errors";
+import { coded, guard, logInternal, rowFailureReason, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -143,7 +143,7 @@ export const listAthletes = api(
         req.limit !== undefined &&
         (!Number.isInteger(req.limit) || req.limit < 1 || req.limit > 100)
       )
-        throw APIError.invalidArgument("limit is 1–100");
+        throw coded.invalidArgument("people_limit_is_1_100", "limit is 1–100");
       const limit = pageLimit(req.limit);
       const cursor = decodeCursor(req.cursor);
       // A display id typed into search (ATH-000123) finds that athlete.
@@ -195,7 +195,11 @@ export const listAthletes = api(
         let start = 0;
         if (cursor) {
           const i = rows.findIndex((r) => r.athlete.id === cursor.id);
-          if (i < 0) throw APIError.invalidArgument("that page is out of date — reload the list");
+          if (i < 0)
+            throw coded.invalidArgument(
+              "people_that_page_is_out_of_date",
+              "that page is out of date — reload the list",
+            );
           start = i + 1;
         }
         const items = rows.slice(start, start + limit);
@@ -230,7 +234,7 @@ export const getAthlete = api(
         const { athlete, kind, placements } = await visibleAthlete(em, v, id);
         // The console page: staff at the athlete's node, or a coach of one of its teams.
         if (kind !== "staff" && !coachesOneOf(reach, placements))
-          throw APIError.notFound("athlete not found");
+          throw coded.notFound("people_athlete_not_found", "athlete not found");
         const b = await loadBundle(em, [athlete.id], { history: true });
         const last = b.statusChanges.at(-1);
         const openTransfer = b.transfers.some((t) =>
@@ -455,7 +459,7 @@ function toDraft(req: CreateAthleteRequest): AthleteDraft {
 export async function teamOr404(em: EntityManager, id: string): Promise<TeamRef> {
   fromPublicId("team", id);
   const t = await em.findOne(TeamRefRow, { id: id as never }, { filters: { scope: false } });
-  if (!t) throw APIError.notFound("team not found");
+  if (!t) throw coded.notFound("people_team_not_found", "team not found");
   return t;
 }
 
@@ -491,7 +495,8 @@ export async function placeChild(
   await assertAthleteRoom(em, a.tenantID);
   const dup = await duplicateOf(em, input.profile);
   if (dup)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "people_is_already_registered",
       `${input.profile.firstName} ${input.profile.lastName} (${input.profile.dateOfBirth}) is already registered`,
     );
   if (input.team) {
@@ -511,7 +516,7 @@ export async function placeChild(
         ageOverride: input.enrollment?.ageOverride,
       },
     );
-    if (why) throw APIError.failedPrecondition(why);
+    if (why) throw coded.failedPrecondition("people_failed_precondition", why);
   }
   const athlete = newAthleteRow(
     em,
@@ -607,7 +612,10 @@ export async function createAthleteFlow(
 ): Promise<CreateAthleteResultWire> {
   const errors = validateAthleteDraft("all", toDraft(req), today());
   if (errors.length)
-    throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+    throw withCode(
+      APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors }),
+      "people_invalid_argument",
+    );
   if (req.membership) fromPublicId("plan", req.membership.planId);
   const orm = await getOrm();
   const team = req.enrollment
@@ -771,7 +779,10 @@ export const updateAthlete = api(
             const v = await loadViewer(em, a);
             const { athlete } = await visibleAthlete(em, v, req.id);
             if (!can(a, "athletes.edit", athlete.scopePath))
-              throw APIError.permissionDenied("your role can't edit athletes");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_edit_athletes",
+                "your role can't edit athletes",
+              );
             const before = athleteWire(athlete);
             const next = { ...before, ...req.patch };
             const errors = validateAthleteDraft(
@@ -786,10 +797,14 @@ export const updateAthlete = api(
               today(),
             );
             if (errors.length)
-              throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+              throw withCode(
+                APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors }),
+                "people_invalid_argument",
+              );
             const dup = await duplicateOf(em, next);
             if (dup && dup.id !== athlete.id)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "people_is_already_registered_2",
                 `${next.firstName} ${next.lastName} (${next.dateOfBirth}) is already registered`,
               );
             athlete.firstName = next.firstName.trim();
@@ -845,7 +860,7 @@ export async function changeStatus(
   by: Actor,
 ): Promise<{ from: string; ended: EnrollmentEntity[] }> {
   const why = checkAthleteStatusChange(athlete.status as AthleteStatus, action, reason);
-  if (why) throw APIError.failedPrecondition(why);
+  if (why) throw coded.failedPrecondition("people_failed_precondition", why);
   // Bringing an archived athlete back takes a place on the plan like a new one.
   if (action === "reactivate" && athlete.status === "archived")
     await assertAthleteRoom(em, athlete.tenantId as string);
@@ -856,7 +871,8 @@ export async function changeStatus(
       { filters: { scope: false } },
     );
     if (open)
-      throw APIError.failedPrecondition(
+      throw coded.failedPrecondition(
+        "people_has_open_transfer_resolve_it",
         `${athlete.firstName} has an open transfer — resolve it before archiving`,
       );
   }
@@ -937,7 +953,10 @@ export const setAthleteStatus = api(
     guard(async () => {
       const a = tenantCaller();
       if (!["suspend", "reactivate", "archive"].includes(req.action))
-        throw APIError.invalidArgument("action is suspend, reactivate or archive");
+        throw coded.invalidArgument(
+          "people_action_is_suspend_reactivate_or_archive",
+          "action is suspend, reactivate or archive",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "setAthleteStatus", key: req.idempotencyKey },
@@ -947,7 +966,10 @@ export const setAthleteStatus = api(
             const v = await loadViewer(em, a);
             const { athlete } = await visibleAthlete(em, v, req.id);
             if (!can(a, "athletes.status", athlete.scopePath))
-              throw APIError.permissionDenied("your role can't change an athlete's status");
+              throw coded.permissionDenied(
+                "people_your_role_cannot_change",
+                "your role can't change an athlete's status",
+              );
             const r = await changeStatus(
               em,
               athlete,
@@ -979,18 +1001,32 @@ export const bulkUpdateAthletes = api(
     guard(async () => {
       const a = tenantCaller();
       const ids = [...new Set(req.athleteIds)];
-      if (ids.length === 0) throw APIError.invalidArgument("select at least one athlete");
+      if (ids.length === 0)
+        throw coded.invalidArgument(
+          "people_select_at_least_one_athlete",
+          "select at least one athlete",
+        );
       if (ids.length > MAX_BULK)
-        throw APIError.invalidArgument(`at most ${MAX_BULK} athletes at a time`);
+        throw coded.invalidArgument(
+          "people_most_athletes_at_time",
+          `at most ${MAX_BULK} athletes at a time`,
+        );
       const act = req.action;
       if (act.kind === "status") {
         requirePermission(a, "athletes.status", null);
         if (!["suspend", "reactivate", "archive"].includes(act.action ?? ""))
-          throw APIError.invalidArgument("action is suspend, reactivate or archive");
+          throw coded.invalidArgument(
+            "people_action_is_suspend_reactivate_or_archive",
+            "action is suspend, reactivate or archive",
+          );
       } else if (act.kind === "enroll") {
         requirePermission(a, "athletes.enroll", null);
-        if (!act.teamId) throw APIError.invalidArgument("choose a team");
-      } else throw APIError.invalidArgument("action.kind is status or enroll");
+        if (!act.teamId) throw coded.invalidArgument("people_choose_team", "choose a team");
+      } else
+        throw coded.invalidArgument(
+          "people_action_kind_is_status_or_enroll",
+          "action.kind is status or enroll",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "bulkUpdateAthletes", key: req.idempotencyKey },
@@ -1005,7 +1041,10 @@ export const bulkUpdateAthletes = api(
                   const v = await loadViewer(em, a);
                   const { athlete } = await visibleAthlete(em, v, id);
                   if (!can(a, "athletes.status", athlete.scopePath))
-                    throw APIError.permissionDenied("your role can't change this athlete's status");
+                    throw coded.permissionDenied(
+                      "people_your_role_cannot_change_this",
+                      "your role can't change this athlete's status",
+                    );
                   return {
                     athlete,
                     ...(await changeStatus(
@@ -1024,10 +1063,13 @@ export const bulkUpdateAthletes = api(
                   const { athlete, activeTeamIds } = await visibleAthlete(em, v, id);
                   const team = await teamOr404(em, act.teamId!);
                   if (!can(a, "athletes.enroll", team.scopePath))
-                    throw APIError.permissionDenied("your role can't enroll on this team");
+                    throw coded.permissionDenied(
+                      "people_your_role_cannot_enroll",
+                      "your role can't enroll on this team",
+                    );
                   await lockTeam(em, team.id);
                   const { why } = await enrollmentBlocker(em, a, athlete, team, {});
-                  if (why) throw APIError.failedPrecondition(why);
+                  if (why) throw coded.failedPrecondition("people_failed_precondition", why);
                   const e = await createEnrollment(
                     em,
                     a.tenantID,
@@ -1082,7 +1124,10 @@ export const importAthletes = api(
       const a = tenantCaller();
       requirePermission(a, "athletes.import", null);
       if (req.csv.length > MAX_CSV_BYTES)
-        throw APIError.invalidArgument("the file is too large (2 MB max)");
+        throw coded.invalidArgument(
+          "people_file_is_too_large_2",
+          "the file is too large (2 MB max)",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "importAthletes", key: req.idempotencyKey },
@@ -1104,7 +1149,8 @@ export const importAthletes = api(
               failed: [],
               incomplete: [],
             };
-          if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
+          if (report.fileErrors.length)
+            throw coded.failedPrecondition("people_failed_precondition", report.fileErrors[0]!);
           // All or nothing against the plan: refuse the file before its first row is created.
           await withTenant(orm, a, (em) =>
             assertAthleteRoom(em, a.tenantID, report.rows.filter((r) => r.row).length),
@@ -1338,10 +1384,18 @@ export const archiveAthletes = api(
     guard(async () => {
       const a = tenantCaller();
       if (!req.reason?.trim())
-        throw APIError.invalidArgument("a reason is required to archive athletes");
+        throw coded.invalidArgument(
+          "people_reason_is_required_to_archive",
+          "a reason is required to archive athletes",
+        );
       const ids = [...new Set(req.ids)];
-      if (!ids.length) throw APIError.invalidArgument("select at least one athlete");
-      if (ids.length > MAX_BULK) throw APIError.invalidArgument(`at most ${MAX_BULK} at a time`);
+      if (!ids.length)
+        throw coded.invalidArgument(
+          "people_select_at_least_one_athlete",
+          "select at least one athlete",
+        );
+      if (ids.length > MAX_BULK)
+        throw coded.invalidArgument("people_most_at_time", `at most ${MAX_BULK} at a time`);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "archiveAthletes", key: req.idempotencyKey },
@@ -1355,7 +1409,10 @@ export const archiveAthletes = api(
                 const v = await loadViewer(em, a);
                 const { athlete } = await visibleAthlete(em, v, id);
                 if (!can(a, "athletes.status", athlete.scopePath))
-                  throw APIError.permissionDenied("your role can't archive athletes");
+                  throw coded.permissionDenied(
+                    "people_your_role_cannot_archive_athletes",
+                    "your role can't archive athletes",
+                  );
                 if (athlete.status === "archived") return null;
                 return {
                   athlete,

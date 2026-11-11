@@ -1,8 +1,8 @@
 import { isEmail } from "@academorix/domain";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { createAthleteFlow, type CreateAthleteRequest } from "./athletes";
 import { idempotencyStore } from "./cache";
@@ -57,7 +57,8 @@ export const quickAddAthlete = api(
     guard(async () => {
       const a = tenantCaller();
       const guardian = quickAddGuardian(req);
-      if (!isEmail(guardian.email)) throw APIError.invalidArgument("Enter a valid email");
+      if (!isEmail(guardian.email))
+        throw coded.invalidArgument("people_enter_valid_email", "Enter a valid email");
       const full: CreateAthleteRequest = {
         idempotencyKey: req.idempotencyKey,
         athlete: req.athlete,

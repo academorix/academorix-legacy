@@ -13,12 +13,13 @@ import {
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
-import { identity } from "~encore/clients";
+import { identity, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { sendIntents } from "../../lib/notify-intents";
 import { hit } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
@@ -39,6 +40,7 @@ import {
   rootPathOf,
 } from "./org-access";
 import { getOrm } from "./orm";
+import { orgMemberNotice } from "./org-member-notices";
 import { readRollup } from "./rollups";
 import { foundAcademy, RULES, type CreatedAcademyWire } from "./signup";
 import { academyWire } from "./tree";
@@ -486,6 +488,19 @@ function memberWire(
   };
 }
 
+/**
+ * Tell the member they were added or removed (NL1): best effort, after the change committed; a
+ * failed hand-off never fails the change. Delivered in one academy of their reach (the notice
+ * rules are `org-member-notices.ts`).
+ */
+async function tellMember(input: Parameters<typeof orgMemberNotice>[0]): Promise<void> {
+  const n = orgMemberNotice(input);
+  if (!n) return;
+  await sendIntents((r, o) => notifications.emitIntents(r, o), [n.intent], "tenancy", {
+    tenantId: n.tenantId,
+  });
+}
+
 /** `GET /organizations/:id/members` — owners / admins. Name + email shown to them only. */
 export const organizationMembersList = api(
   { expose: true, auth: true, method: "GET", path: "/organizations/:id/members" },
@@ -579,6 +594,16 @@ export const addOrganizationMember = api(
           const skipped = await applyMemberAccess(a, req.id, user.userId, reach);
           info("organization member added", { accountId: req.id, role });
           const { users } = await identity.userDirectory({ userIds: [user.userId] });
+          await tellMember({
+            accountId: req.id,
+            actorUserId: a.userID,
+            memberUserId: user.userId,
+            change: "added",
+            role,
+            academyIds: academiesInReach(reach, all),
+            verified: users[0]?.emailVerified ?? false,
+            at: now.toISOString(),
+          });
           return { member: memberWire(row, users[0]), skipped };
         },
       );
@@ -674,11 +699,25 @@ export const removeOrganizationMember = api(
         owners: members.filter((m) => m.role === "owner").length,
       });
       if (problem) throw APIError.permissionDenied(problem);
-      await withGlobal(await getOrm(), (em) =>
-        em.nativeDelete(AccountMemberRow, { accountId: req.id as never, userId: req.userId }),
-      );
+      const all = await withGlobal(await getOrm(), async (em) => {
+        await em.nativeDelete(AccountMemberRow, { accountId: req.id as never, userId: req.userId });
+        return (await em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] })).map(
+          (t) => t.id as string,
+        );
+      });
       await applyMemberAccess(a, req.id, req.userId, null);
       info("organization member removed", { accountId: req.id, self });
+      // Leaving is your own change: `tellMember` stays silent for it.
+      await tellMember({
+        accountId: req.id,
+        actorUserId: a.userID,
+        memberUserId: req.userId,
+        change: "removed",
+        role: target.role,
+        academyIds: academiesInReach(reachOf(target), all),
+        verified: true,
+        at: new Date().toISOString(),
+      });
       return { member: null, skipped: [] };
     }),
 );

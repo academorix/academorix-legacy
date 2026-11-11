@@ -73,28 +73,33 @@ test("no window names a remote origin or a general-purpose plugin", () => {
 
 test("the main window signs in, holds the token and opens the other windows and live streams", () => {
   const main = of("main");
-  for (const command of [...AUTH, ...LIVE, "open_kiosk", "open_schedule_window"])
+  for (const command of [
+    ...AUTH,
+    "auth_set_ending",
+    "auth_is_ending",
+    ...LIVE,
+    "open_kiosk",
+    "open_schedule_window",
+  ])
     assert.ok(main.includes(permissionOf(command)), command);
   // The station's own commands are the station's.
   for (const command of ["set_kiosk_locked", "exit_kiosk"])
     assert.equal(main.includes(permissionOf(command)), false, command);
 });
 
-test("the check-in station may read and clear the token, nothing else of sign-in", () => {
+test("the check-in station may read and clear the token, and opens no other window", () => {
   const kiosk = of("kiosk");
-  for (const command of [
-    "auth_get_token",
-    "auth_clear_token",
-    "set_kiosk_locked",
-    "exit_kiosk",
-    "open_schedule_window",
-  ])
+  for (const command of ["auth_get_token", "auth_clear_token", "set_kiosk_locked", "exit_kiosk"])
     assert.ok(kiosk.includes(permissionOf(command)), command);
+  // No way out of the station: no other window, no sign-in, no token write, no live stream.
   for (const command of [
     "auth_set_token",
     "auth_open_browser",
+    "auth_set_ending",
+    "auth_is_ending",
     ...LIVE,
     "open_kiosk",
+    "open_schedule_window",
     "install_update",
   ])
     assert.equal(kiosk.includes(permissionOf(command)), false, command);

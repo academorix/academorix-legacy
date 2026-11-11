@@ -92,6 +92,7 @@ pub fn run() {
     .manage(Shell::default())
     .manage(auth::SessionCache::default())
     .manage(auth::PendingSignIn::default())
+    .manage(auth::EndingMark::default())
     // The live streams' WebSocket (`live.rs`; the page's side is `src/lib/desktop-socket.ts`).
     .manage(live::LiveSockets::default())
     .manage(Kiosk::default())
@@ -108,6 +109,8 @@ pub fn run() {
       auth::auth_set_token,
       auth::auth_clear_token,
       auth::auth_open_browser,
+      auth::auth_set_ending,
+      auth::auth_is_ending,
       live::live_connect,
       live::live_send,
       live::live_close,

@@ -31,6 +31,11 @@ use crate::shell::{focus_main, MAIN_WINDOW};
 
 const SERVICE: &str = "app.academorix.console";
 const ACCOUNT: &str = "session-token";
+/// A value-free marker next to the token: "this session is to be ended on the server". Set
+/// before a sign-out is tried and removed once the server answered, so a sign-out cut short
+/// (offline, the app quit mid-way) is finished at the next launch. It lives in the keychain with
+/// the token, not in the webview's storage, so clearing site data cannot lose it.
+const ENDING_ACCOUNT: &str = "session-ending";
 /// A Better Auth session token is ~64 characters; anything near this is not one.
 const MAX_TOKEN_LEN: usize = 4096;
 /// The page of the console that signs in and hands the result back.
@@ -53,6 +58,47 @@ const TENANT_APEX: &str = "academorix.com";
 /// and the only copy when the keychain can't be written (no Secret Service on a headless Linux).
 #[derive(Default)]
 pub struct SessionCache(Mutex<Option<String>>);
+
+/// This run's copy of the marker (the only copy when the keychain can't be written).
+#[derive(Default)]
+pub struct EndingMark(Mutex<bool>);
+
+fn ending_entry() -> Result<Entry, String> {
+  Entry::new(SERVICE, ENDING_ACCOUNT).map_err(|e| e.to_string())
+}
+
+/// What the keychain's answer for the marker means: present, absent, or (unreadable) unknown.
+fn marked(read: Result<String, keyring::Error>) -> Option<bool> {
+  match read {
+    Ok(_) => Some(true),
+    Err(keyring::Error::NoEntry) => Some(false),
+    Err(_) => None,
+  }
+}
+
+/// Marks (or unmarks) the stored session as "to be ended".
+#[tauri::command]
+pub fn auth_set_ending(mark: State<'_, EndingMark>, on: bool) -> Result<(), String> {
+  *mark.0.lock().map_err(|_| "sign-out mark poisoned".to_string())? = on;
+  let entry = ending_entry()?;
+  let done = if on { entry.set_password("1") } else { entry.delete_credential() };
+  match done {
+    Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+    Err(e) => {
+      // Kept for this run; the page still treats itself as signed out.
+      log::warn!("keychain unavailable, the sign-out mark is kept in memory only: {e}");
+      Ok(())
+    }
+  }
+}
+
+/// Whether a session in the keychain is waiting to be ended. A keychain that can't be read
+/// answers this run's copy.
+#[tauri::command]
+pub fn auth_is_ending(mark: State<'_, EndingMark>) -> Result<bool, String> {
+  let held = *mark.0.lock().map_err(|_| "sign-out mark poisoned".to_string())?;
+  Ok(held || marked(ending_entry()?.get_password()).unwrap_or(false))
+}
 
 fn entry() -> Result<Entry, String> {
   Entry::new(SERVICE, ACCOUNT).map_err(|e| e.to_string())
@@ -98,9 +144,18 @@ pub fn auth_set_token(cache: State<'_, SessionCache>, token: String) -> Result<b
 }
 
 #[tauri::command]
-pub fn auth_clear_token(cache: State<'_, SessionCache>) -> Result<(), String> {
+pub fn auth_clear_token(
+  cache: State<'_, SessionCache>,
+  mark: State<'_, EndingMark>,
+) -> Result<(), String> {
   *cache.0.lock().map_err(|_| "session cache poisoned".to_string())? = None;
   match entry()?.delete_credential() {
+    Ok(()) | Err(keyring::Error::NoEntry) => {}
+    Err(e) => return Err(e.to_string()),
+  }
+  // No token, nothing left to end: the marker goes with it.
+  *mark.0.lock().map_err(|_| "sign-out mark poisoned".to_string())? = false;
+  match ending_entry()?.delete_credential() {
     Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
     Err(e) => Err(e.to_string()),
   }
@@ -338,6 +393,13 @@ mod tests {
     assert_eq!(parse_callback(&u(&staging), links::STAGING_SCHEME), want);
     assert_eq!(parse_callback(&u(&staging), links::PRODUCTION_SCHEME), None);
     assert_eq!(parse_callback(&u(&production), links::STAGING_SCHEME), None);
+  }
+
+  #[test]
+  fn the_sign_out_mark_reads_present_absent_or_unknown() {
+    assert_eq!(marked(Ok("1".into())), Some(true));
+    assert_eq!(marked(Err(keyring::Error::NoEntry)), Some(false));
+    assert_eq!(marked(Err(keyring::Error::TooLong("x".into(), 1))), None);
   }
 
   #[test]

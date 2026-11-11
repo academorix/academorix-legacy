@@ -22,11 +22,11 @@ import {
 } from "react";
 
 import { DESKTOP_AUTHORIZE_NEXT, DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
-import { isDesktop } from "./desktop-env";
+import { invokeShell, isDesktop } from "./desktop-env";
 import {
   endDesktopSession,
   resumePendingEnd,
-  storageFlag,
+  shellFlag,
   type EndDeps,
 } from "./desktop-session-end";
 import { pendingInvite } from "./invite-flow";
@@ -143,7 +143,8 @@ interface ConsoleSession {
 const desktopEnd: EndDeps = {
   signOut: () => identity.signOutDesktop(),
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
-  flag: storageFlag(() => window.localStorage),
+  // The marker sits in the keychain next to the token (the shell's commands), not in storage.
+  flag: shellFlag(invokeShell),
 };
 
 /**

@@ -11,6 +11,8 @@
     "allow-auth-set-token",
     "allow-auth-clear-token",
     "allow-auth-open-browser",
+    "allow-auth-set-ending",
+    "allow-auth-is-ending",
     "allow-live-connect",
     "allow-live-send",
     "allow-live-close",

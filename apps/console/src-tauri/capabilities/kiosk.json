@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "kiosk",
-  "description": "The front-desk check-in station: the page loads from the app bundle only (no remote origin is named) and may listen to events and print silently (printer list, print a PDF to a listed printer: the front desk's receipts, badges and pickup slips), call the station's own commands (report the lock, leave the station, open the schedule window), the save and print dialogs and desktop_ready (which answers nothing to this window). Of the sign-in commands it may only read the session token (the station's API calls need it, or it would land on sign-in) and clear it (\"Forgot the PIN\" signs the station out); it may not store a token, open the browser sign-in or open a live stream. No core window, fs, shell or plugin permission is granted.",
+  "description": "The front-desk check-in station: the page loads from the app bundle only (no remote origin is named) and may listen to events and print silently (printer list, print a PDF to a listed printer: the front desk's receipts, badges and pickup slips), call the station's own commands (report the lock, leave the station), the save and print dialogs and desktop_ready (which answers nothing to this window). Of the sign-in commands it may only read the session token (the station's API calls need it, or it would land on sign-in) and clear it (\"Forgot the PIN\" signs the station out); it may not store a token, open the browser sign-in or open a live stream, and it may not open any other window (the shell refuses that from this window too). No core window, fs, shell or plugin permission is granted.",
   "windows": ["kiosk"],
   "platforms": ["macOS", "windows", "linux"],
   "permissions": [
@@ -14,7 +14,6 @@
     "allow-desktop-ready",
     "allow-set-kiosk-locked",
     "allow-exit-kiosk",
-    "allow-open-schedule-window",
     "allow-desktop-save-file",
     "allow-desktop-print",
     "allow-desktop-set-theme"

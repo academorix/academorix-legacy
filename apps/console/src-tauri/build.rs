@@ -5,6 +5,9 @@ const APP_COMMANDS: &[&str] = &[
   "auth_set_token",
   "auth_clear_token",
   "auth_open_browser",
+  // The "session to be ended" marker next to the token (`main` only).
+  "auth_set_ending",
+  "auth_is_ending",
   // The live streams' WebSocket, to the API only, with the token added by the shell (`main`).
   "live_connect",
   "live_send",

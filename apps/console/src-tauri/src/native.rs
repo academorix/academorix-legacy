@@ -776,9 +776,9 @@ pub fn on_menu_event(app: &AppHandle, id: &str) {
       // Window creation must not run on the main thread's menu callback (see `kiosk.rs`).
       tauri::async_runtime::spawn(async move {
         let opened = if station {
-          kiosk::open_kiosk(app).await
+          kiosk::open_station(app).await
         } else {
-          kiosk::open_schedule_window(app).await
+          kiosk::open_schedule(app).await
         };
         if let Err(e) = opened {
           log::warn!("could not open the window: {e}");

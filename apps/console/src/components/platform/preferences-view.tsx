@@ -18,11 +18,13 @@ import { useMemo, useState, type ComponentType, type ReactNode, type SVGProps } 
 import { AppearanceDialog } from "@/components/appearance/appearance-editor";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { useCanOpen } from "@/lib/access";
 import { SHOW_QA_LOCALES, useDigitsPreference, useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
+import { AudienceNote } from "./audience-note";
 import { ChoiceCards, DensityPreview, ModePreview, SidebarPreview } from "./choice-cards";
 import { notify } from "./notify";
 import { PrinterPreferences } from "./printer-preferences";
@@ -80,7 +82,13 @@ const zones = (): string[] => {
   }
 };
 
-export function PreferencesView() {
+export function PreferencesView({
+  onOpenDefaults,
+}: {
+  /** Leaves the drawer for the academy's defaults (Settings › Appearance). */
+  onOpenDefaults?: (to: string) => void;
+} = {}) {
+  const canOpen = useCanOpen();
   const { t, locale, setLocale } = useI18n();
   const { digits, setDigits } = useDigitsPreference();
   const { prefs, setPreference } = usePreferences();
@@ -117,6 +125,23 @@ export function PreferencesView() {
         onOpenChange={setResetOpen}
       />
       <div className="divide-y divide-separator" data-testid="preferences-view">
+        <div className="py-3">
+          <AudienceNote
+            audience="personal"
+            link={
+              canOpen("/settings/appearance")
+                ? {
+                    label: t("console.audience.appearance.openDefaults"),
+                    ...(onOpenDefaults
+                      ? { onPress: () => onOpenDefaults("/settings/appearance") }
+                      : { to: "/settings/appearance" }),
+                  }
+                : undefined
+            }
+          >
+            {t("console.audience.appearance.personalDrawer")}
+          </AudienceNote>
+        </div>
         <Row
           hint={modeLocked ? t("theming.mode.locked") : undefined}
           icon={Sun}

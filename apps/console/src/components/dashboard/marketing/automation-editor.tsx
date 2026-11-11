@@ -44,7 +44,9 @@ import { EnumCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { AutomationStatusChip } from "./automations-view";
 import { ContentEditor } from "./content-editor";
-import { CheckList, Metric, useChannelLabel, useErrorText, useFormatNumber } from "./shared";
+import { KpiStrip } from "../analytics/kpi-strip";
+import { MetricKpi } from "../analytics/metric-kpi";
+import { CheckList, useChannelLabel, useErrorText } from "./shared";
 import { Notice } from "@/components/platform";
 
 /*
@@ -94,7 +96,6 @@ function AutomationEditor({
   const t = useT();
   const channel = useChannelLabel();
   const errorText = useErrorText();
-  const n = useFormatNumber();
   const overlay = useRouteOverlay();
   const settings = useMarketingSettings();
   const audiences = useAudiences();
@@ -286,15 +287,15 @@ function AutomationEditor({
           <Notice kind="info">{t("marketing.automation.pausedNote")}</Notice>
         ) : null}
         {existing ? (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Metric label={t("marketing.automation.enrolled")} value={n(existing.enrolled)} />
-            <Metric label={t("marketing.automation.waiting")} value={n(existing.waiting)} />
-            <Metric
+          <KpiStrip label={t("marketing.automation.metricsLabel")}>
+            <MetricKpi label={t("marketing.automation.enrolled")} value={existing.enrolled} />
+            <MetricKpi label={t("marketing.automation.waiting")} value={existing.waiting} />
+            <MetricKpi
               label={t("marketing.automation.delivered")}
-              value={n(existing.results.delivered)}
+              value={existing.results.delivered}
             />
-            <Metric label={t("marketing.automation.skipped")} value={n(existing.results.skipped)} />
-          </div>
+            <MetricKpi label={t("marketing.automation.skipped")} value={existing.results.skipped} />
+          </KpiStrip>
         ) : null}
 
         <TextField

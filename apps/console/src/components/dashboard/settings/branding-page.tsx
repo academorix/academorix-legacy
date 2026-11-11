@@ -54,6 +54,7 @@ import { EnumCombobox } from "../pickers";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { BrandingPreview } from "./branding-preview";
 import { FrameworkCards } from "./framework/framework-page";
+import { BrandingAreaNav } from "./branding-area-nav";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 
 /*
@@ -111,6 +112,7 @@ export function BrandingSettingsPage() {
       description={t("theming.branding.description")}
       title={t("theming.branding.title")}
     >
+      <BrandingAreaNav />
       {view.isPending ? (
         <FormSkeleton label={t("console.settings.loading")} rows={6} />
       ) : view.isError ? (

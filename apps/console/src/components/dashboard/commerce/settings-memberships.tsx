@@ -181,6 +181,16 @@ export function MembershipsSettingsPage() {
       {!editable ? (
         <ReadOnlyNote>{t("console.commerce.settings.memberships.readOnly")}</ReadOnlyNote>
       ) : null}
+      {/* One home per thing (backlog E9): plan editing is not available in the console yet
+          (gap recorded); this page keeps only the academy's defaults. */}
+      <SettingsCard
+        helper={t("console.commerce.settings.memberships.catalogue.helper")}
+        title={t("console.commerce.settings.memberships.catalogue.title")}
+      >
+        <p className="type-small text-muted">
+          {t("console.commerce.settings.memberships.catalogue.body")}
+        </p>
+      </SettingsCard>
       <SettingsCard
         helper={t("console.commerce.settings.memberships.refund.helper")}
         title={t("console.commerce.settings.memberships.refund.title")}

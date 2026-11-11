@@ -290,8 +290,12 @@ export function AccountDrawer({
           title={subTitle[view]}
           onBack={() => onViewChange("root")}
         >
-          {view === "preferences" ? <PreferencesView /> : null}
-          {view === "notifications" ? <MyNotificationsPanel /> : null}
+          {view === "preferences" ? (
+            <PreferencesView onOpenDefaults={(to) => leave(() => void navigate(to))} />
+          ) : null}
+          {view === "notifications" ? (
+            <MyNotificationsPanel onOpenDefaults={(to) => leave(() => void navigate(to))} />
+          ) : null}
           {view === "privacy" ? <PrivacyChoicesView /> : null}
         </ResourceDrawer>
       )}

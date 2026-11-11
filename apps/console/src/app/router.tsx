@@ -324,6 +324,7 @@ const notifications = () => import("@/components/dashboard/notifications");
 const SendAnnouncement = named(notifications, "SendAnnouncementRoute");
 const DeliveryLog = named(notifications, "DeliveryLogView");
 const NotificationSettings = named(notifications, "NotificationSettingsPage");
+const EmailBranding = named(notifications, "EmailBrandingSettingsPage");
 const NotificationTemplates = named(notifications, "NotificationTemplatesView");
 const safety = () => import("@/routes/safety");
 const Safeguarding = named(safety, "SafeguardingView");
@@ -609,6 +610,8 @@ export const routes: RouteObject[] = [
               { path: "pay", element: <PaySettings /> },
               { path: "ai", element: <AiSettings /> },
               { path: "branding", element: <BrandingSettings /> },
+              // One Branding area (backlog E14): console and app, email, website.
+              { path: "branding/email", element: <EmailBranding /> },
               { path: "structure", element: <StructureSettings /> },
               { path: "forms", element: <FormsSettings /> },
               { path: "forms/:key", element: <FormEditor /> },

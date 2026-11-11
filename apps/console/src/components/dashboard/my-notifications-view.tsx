@@ -12,8 +12,10 @@ import { Lock } from "@gravity-ui/icons";
 import { Button, Switch } from "@heroui/react";
 import { useEffect } from "react";
 
+import { AudienceNote } from "@/components/platform/audience-note";
 import { OPEN_ACCOUNT_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
+import { useCanOpen } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { PageShell } from "./layout";
@@ -25,8 +27,14 @@ import { ErrorNote, RowsSkeleton } from "./ui";
  * (with the server's reason); every toggle saves at once. Labels are the server's, like the mobile
  * screen. The academy's defaults live in Settings; these are personal (E13).
  */
-export function MyNotificationsPanel() {
+export function MyNotificationsPanel({
+  onOpenDefaults,
+}: {
+  /** Leaves the drawer for the academy's defaults (Settings › Notifications). */
+  onOpenDefaults?: (to: string) => void;
+} = {}) {
   const t = useT();
+  const canOpen = useCanOpen();
   const prefs = useNotificationPreferences();
   const save = useUpdateNotificationPreferences();
   const title = t("console.me.notifications.title");
@@ -115,6 +123,21 @@ export function MyNotificationsPanel() {
 
   return (
     <div className="flex flex-col gap-3" data-testid="my-notifications-view">
+      <AudienceNote
+        audience="personal"
+        link={
+          canOpen("/settings/notifications")
+            ? {
+                label: t("console.audience.notifications.openDefaults"),
+                ...(onOpenDefaults
+                  ? { onPress: () => onOpenDefaults("/settings/notifications") }
+                  : { to: "/settings/notifications" }),
+              }
+            : undefined
+        }
+      >
+        {t("console.audience.notifications.personal")}
+      </AudienceNote>
       <p className="type-small text-muted">{t("console.me.notifications.helper")}</p>
       {body}
     </div>

@@ -25,6 +25,7 @@ import {
   SettingsRows,
   useSettingsDraft,
 } from "./kit";
+import { BrandingAreaNav } from "./branding-area-nav";
 import { settingsItem } from "./registry";
 import { useScopeKey } from "./settings-shell";
 import { useSettingsScope } from "./scope";
@@ -84,6 +85,7 @@ export function SpecSettingsPage() {
   const ctx: SpecContext = { structure, slug: activeSlug, scope, values: draft.values };
   return (
     <SettingsPage description={spec.description} itemId={page} title={spec.title}>
+      {page === "website" ? <BrandingAreaNav /> : null}
       {!editable ? <ReadOnlyNote /> : null}
       {spec.cards.map((c) => {
         if (c.capability && !hasCapability(member, c.capability, APP_ENV))

@@ -41,7 +41,7 @@ schedule, messages, notifications, orders — is a virtualised `ListScreen` from
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
 + drawers (`sm md lg xl full`); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
-`dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → `ConfirmDialog`; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
+`dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
 / long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
@@ -137,17 +137,22 @@ ru). Toggles, checkboxes and radio cards use the shared control so one click alw
 A write that should answer at once (mark read, a toggle, an appearance change) patches the cache with
 `optimisticUpdate` from `@academorix/api/react`, which rolls back on error; never hand-roll `onMutate`.
 
-### Confirmations (one rule)
+### Confirming (one rule)
 
-- **Irreversible or outward-facing** (delete, revoke, refund, send, sign out everywhere): a centred
-  `ConfirmDialog`, danger-toned, naming the thing; the confirm button carries the primary shortcut.
-- **Discard-style** (unsaved changes when leaving a form): asked **inside the overlay that owns the form**
-  with `InlineConfirm` (the drawer dims and goes inert behind it), never as a centred dialog over the
-  drawer. Escape on a dirty drawer raises it; Escape or Cancel inside it returns to the form.
-- **Cheap to redo** (clear a filter, reset a view): no confirmation, or the inline "press again to
-  confirm" button, and only where a mistake costs seconds.
-- The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`);
-  a screen does not build its own discard prompt.
+Ask by what the mistake costs, not by how the button looks.
+
+| The action | Confirm with | Examples |
+| --- | --- | --- |
+| **Irreversible or affecting other people:** deletes data, revokes a key, link, session or passkey, cancels or refunds, sends, publishes | `ConfirmDialog` (danger tone). The title names the thing; the body says what is lost and who is affected; the button repeats the verb ("Revoke link", not "OK") | remove a passkey, revoke a calendar feed link, delete a comment, archive a form |
+| **Discard-style, cheap to redo:** throws away your own unsaved edits on the page you are looking at, or a scan or draft you can redo in seconds | The inline press-again button, `ConfirmPressButton` (first press says "Press again to discard", disarms after 4 s or on blur). No dialog | Discard in the settings save bar, discard an OCR scan |
+| **Leaving a dirty page or drawer** (link, Back, Esc, backdrop) | In a drawer or sheet: `InlineConfirm`, asked inside the overlay that owns the form (the drawer dims and goes inert behind it; Escape or Cancel returns to the form), never a centred dialog over the drawer. On a page: the `ContextualSaveBar` prompt ("Discard unsaved changes?") | any form with edits |
+| **Reversible with Undo** | Neither: do it and offer Undo in the toast | archive a row, mark read |
+
+If you cannot say what a mistake costs, it is not cheap: use the dialog. Never use press-again for
+anything the other tiers list, and never stack a dialog on a press-again.
+
+The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`,
+`ConfirmPressButton`); a screen does not build its own discard prompt.
 
 ## 5a. Inline help (the info icon)
 

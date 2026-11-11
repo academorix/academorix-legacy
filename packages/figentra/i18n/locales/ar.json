@@ -19709,5 +19709,7 @@
   "console.kiosk.reception.openSchedule": "نافذة الجدول",
   "console.kiosk.noStorage": "لا يحتفظ هذا المتصفح برقم سري على هذا الجهاز، لذلك لا تستطيع المحطة قفل نفسها. اسمح ببيانات الموقع أو استخدم تطبيق سطح المكتب.",
   "console.kiosk.idle.description": "تُقفل المحطة نفسها بعد مرور هذه المدة دون لمس أو ضغط مفتاح أو مسح رمز.",
-  "console.kiosk.sessions.emptyWhy": "تظهر هنا حصص جدول اليوم مع عدد اللاعبين الحاضرين."
+  "console.kiosk.sessions.emptyWhy": "تظهر هنا حصص جدول اليوم مع عدد اللاعبين الحاضرين.",
+  "console.appsPage.frontDesk.station": "افتح محطة تسجيل الحضور",
+  "console.appsPage.frontDesk.stationNote": "تملأ محطة تسجيل الحضور الشاشة، وتقرأ ماسحًا عبر USB أو Bluetooth، وتُقفل برقم سري عندما لا يستخدمها أحد."
 }

@@ -28,12 +28,13 @@ import {
   type ReactNode,
   type SVGProps,
 } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 import {
   AttentionChip,
   LifecycleChip,
+  notify,
   SHORTCUTS,
   ShortcutKbd,
   SubPageHeader,
@@ -54,7 +55,7 @@ import {
   type DesktopPlatform,
   type PlatformHints,
 } from "@/lib/apps-page-model";
-import { isDesktop, openScheduleWindow } from "@/lib/desktop";
+import { isDesktop, openKiosk, openScheduleWindow } from "@/lib/desktop";
 import { useI18n } from "@/lib/i18n";
 import { appLinkUrl, desktopDownloadUrl, phoneAppUrl } from "@/lib/landing";
 import { pathEnabled } from "@/lib/modules";
@@ -429,13 +430,18 @@ function MobileCard({
 const FRONT_DESK_LINKS = {
   checkIn: { to: FRONT_DESK_PATHS.checkIn, label: "console.appsPage.frontDesk.checkIn" },
   reception: { to: FRONT_DESK_PATHS.reception, label: "console.appsPage.frontDesk.reception" },
+  station: { to: FRONT_DESK_PATHS.station, label: "console.appsPage.frontDesk.station" },
   schedule: { to: FRONT_DESK_PATHS.schedule, label: "console.appsPage.frontDesk.schedule" },
 } as const;
 
 function FrontDeskCard({ inDesktopApp, click }: { inDesktopApp: boolean; click: Click }) {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const actions = frontDeskActions({ inDesktopApp, enabled: pathEnabled });
   const link = buttonVariants({ size: "sm", variant: "secondary" });
+  // The station and the schedule open as windows of their own inside the desktop app.
+  const openWindow = (open: () => Promise<void>) =>
+    void open().catch(() => notify.danger(t("console.kiosk.station.openFailed")));
   return (
     <AppCard
       body={t("console.appsPage.frontDesk.body")}
@@ -458,14 +464,27 @@ function FrontDeskCard({ inDesktopApp, click }: { inDesktopApp: boolean; click: 
         <div className="mt-auto space-y-2">
           <div className="flex flex-wrap gap-2">
             {actions.map((action) =>
-              action === "scheduleWindow" ? (
+              action === "stationWindow" ? (
+                <Button
+                  key={action}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => {
+                    click(APPS_PAGE_CTA.stationWindow);
+                    openWindow(() => openKiosk((path) => void navigate(path)));
+                  }}
+                >
+                  <Display aria-hidden className="size-4" />
+                  {t("console.appsPage.frontDesk.station")}
+                </Button>
+              ) : action === "scheduleWindow" ? (
                 <Button
                   key={action}
                   size="sm"
                   variant="secondary"
                   onPress={() => {
                     click(APPS_PAGE_CTA.scheduleWindow);
-                    void openScheduleWindow();
+                    openWindow(openScheduleWindow);
                   }}
                 >
                   <Calendar aria-hidden className="size-4" />
@@ -483,6 +502,9 @@ function FrontDeskCard({ inDesktopApp, click }: { inDesktopApp: boolean; click: 
               ),
             )}
           </div>
+          {actions.includes("station") || actions.includes("stationWindow") ? (
+            <p className="type-caption text-muted">{t("console.appsPage.frontDesk.stationNote")}</p>
+          ) : null}
           {actions.includes("schedule") ? (
             <p className="type-caption text-muted">{t("console.appsPage.frontDesk.desktopNote")}</p>
           ) : null}

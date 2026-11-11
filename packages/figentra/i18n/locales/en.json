@@ -19709,5 +19709,7 @@
   "console.kiosk.reception.openSchedule": "Schedule window",
   "console.kiosk.noStorage": "This browser won't keep a PIN on this device, so the station can't lock itself. Allow site data, or use the desktop app.",
   "console.kiosk.idle.description": "The station locks itself after this long without a tap, a key or a scan.",
-  "console.kiosk.sessions.emptyWhy": "Sessions on today's schedule show here with how many athletes are in."
+  "console.kiosk.sessions.emptyWhy": "Sessions on today's schedule show here with how many athletes are in.",
+  "console.appsPage.frontDesk.station": "Open the check-in station",
+  "console.appsPage.frontDesk.stationNote": "The check-in station fills the screen, reads a USB or Bluetooth scanner and locks with a PIN when nobody is using it."
 }

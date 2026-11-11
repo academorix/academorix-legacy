@@ -130,24 +130,41 @@ describe("inside the desktop app", () => {
     assert.equal(phone.offer.primary, null);
   });
 
-  it("opens the schedule in its own window there, the page elsewhere", () => {
+  it("opens the check-in station and the schedule in windows of their own there, the pages elsewhere", () => {
     const all = () => true;
     assert.deepEqual(frontDeskActions({ inDesktopApp: true, enabled: all }), [
       "checkIn",
       "reception",
+      "stationWindow",
       "scheduleWindow",
     ]);
     assert.deepEqual(frontDeskActions({ inDesktopApp: false, enabled: all }), [
       "checkIn",
       "reception",
+      "station",
       "schedule",
     ]);
+  });
+
+  it("the station is the front desk's own page", () => {
+    assert.equal(FRONT_DESK_PATHS.station, "/front-desk/kiosk");
+    assert.ok(FRONT_DESK_PATHS.station.startsWith(`${FRONT_DESK_PATHS.reception}/`));
   });
 
   it("leaves out pages whose module is off", () => {
     const noDesk = (path) => path === FRONT_DESK_PATHS.schedule;
     assert.deepEqual(frontDeskActions({ inDesktopApp: true, enabled: noDesk }), ["scheduleWindow"]);
     assert.deepEqual(frontDeskActions({ inDesktopApp: false, enabled: () => false }), []);
+    // The station goes with the front desk's module: off with it, on with it.
+    const deskOnly = (path) => path.startsWith(FRONT_DESK_PATHS.reception);
+    assert.deepEqual(frontDeskActions({ inDesktopApp: true, enabled: deskOnly }), [
+      "reception",
+      "stationWindow",
+    ]);
+    assert.deepEqual(frontDeskActions({ inDesktopApp: false, enabled: deskOnly }), [
+      "reception",
+      "station",
+    ]);
   });
 });
 

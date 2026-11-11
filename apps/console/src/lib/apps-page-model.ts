@@ -97,17 +97,26 @@ export function appsCardOrder(platform: DesktopPlatform): AppsCard[] {
 export const FRONT_DESK_PATHS = {
   checkIn: "/attendance/check-in",
   reception: "/front-desk",
+  /** The check-in station (backlog 3D.7): a fullscreen window of its own in the desktop app. */
+  station: "/front-desk/kiosk",
   schedule: "/schedule/calendar",
 } as const;
 
 /** The signed-in devices list lives on the sign-in and security page. */
 export const SESSIONS_PATH = "/me/security";
 
-export type FrontDeskAction = "checkIn" | "reception" | "schedule" | "scheduleWindow";
+export type FrontDeskAction =
+  | "checkIn"
+  | "reception"
+  | "station"
+  | "stationWindow"
+  | "schedule"
+  | "scheduleWindow";
 
 /**
  * What the front-desk card offers: the pages that are on in this academy (`enabled`, the module
- * gate) and, inside the desktop app, the schedule in its own window instead of the page.
+ * gate) and, inside the desktop app, the check-in station and the schedule in windows of their
+ * own instead of the pages.
  */
 export function frontDeskActions(input: {
   inDesktopApp: boolean;
@@ -116,6 +125,8 @@ export function frontDeskActions(input: {
   const out: FrontDeskAction[] = [];
   if (input.enabled(FRONT_DESK_PATHS.checkIn)) out.push("checkIn");
   if (input.enabled(FRONT_DESK_PATHS.reception)) out.push("reception");
+  if (input.enabled(FRONT_DESK_PATHS.station))
+    out.push(input.inDesktopApp ? "stationWindow" : "station");
   if (input.enabled(FRONT_DESK_PATHS.schedule))
     out.push(input.inDesktopApp ? "scheduleWindow" : "schedule");
   return out;
@@ -132,6 +143,8 @@ export const APPS_PAGE_CTA = {
   android: "get_apps.android",
   checkIn: "get_apps.check_in",
   reception: "get_apps.reception",
+  station: "get_apps.station",
+  stationWindow: "get_apps.station_window",
   schedule: "get_apps.schedule",
   scheduleWindow: "get_apps.schedule_window",
   sessions: "get_apps.sessions",

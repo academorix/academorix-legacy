@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   EMAIL_LOCALES,
+  EVENT_NOTICE_KINDS,
   EMAIL_TEMPLATES,
   emailLocale,
   otpSmsBody,
@@ -339,6 +340,38 @@ describe("templates", () => {
         expect(out.html).toContain(url);
       expect(out.subject).toContain(base.academyName);
     }
+  });
+
+  it("the event notice renders every kind in every language, with no blanks and no child", async () => {
+    const base = preview("event-notice");
+    expect(Object.keys(base).sort()).toEqual(
+      ["academy", "detail", "kind", "recipientFirstName", "url"].sort(),
+    );
+    for (const kind of EVENT_NOTICE_KINDS)
+      for (const locale of EMAIL_LOCALES) {
+        const out = await renderEmail("event-notice", { ...base, kind, locale });
+        expect(out.subject.length).toBeGreaterThan(3);
+        expect(out.text).not.toMatch(/undefined|null|\[object/);
+        expect(out.html + out.text).not.toMatch(/ath_|athlete|child/i);
+        // No detail and no name: nothing is left blank.
+        const bare = await renderEmail("event-notice", {
+          academy: null,
+          kind,
+          locale,
+          recipientFirstName: null,
+        });
+        expect(bare.text).not.toMatch(/undefined|null|, ,/);
+      }
+  });
+
+  it("the staff notice covers approvals and expenses without detail", async () => {
+    const base = preview("staff-notice");
+    for (const kind of ["approval_requested", "expense_submitted"] as const)
+      for (const locale of EMAIL_LOCALES) {
+        const out = await renderEmail("staff-notice", { ...base, kind, locale });
+        expect(out.text).toContain(base.url);
+        expect(out.html + out.text).not.toMatch(/athlete|child|ath_/i);
+      }
   });
 });
 

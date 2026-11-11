@@ -209,7 +209,12 @@ describe("per-child settings", () => {
     const p = prefs();
     p.matrix.rsvp.email = false;
     p.children.ath_1 = { matrix: { rsvp: { email: true } } };
-    expect(decision(shouldDeliver(rsvp(), p, DUBAI_AFTERNOON), "email").action).toBe("send");
+    expect(
+      decision(
+        shouldDeliver(rsvp({ channels: ["in_app", "push", "email"] }), p, DUBAI_AFTERNOON),
+        "email",
+      ).action,
+    ).toBe("send");
   });
 
   it("pausing a child mutes everything non-mandatory about them", () => {

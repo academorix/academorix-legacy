@@ -14,6 +14,8 @@ export * from "./team-import";
 export * from "./staff-import";
 export * from "./guardian-import";
 export * from "./entities";
+export * from "./gap-intents";
+export * from "./notification-policy";
 export * from "./notifications";
 export * from "./pilot-intents";
 export * from "./background-jobs";

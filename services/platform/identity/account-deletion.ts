@@ -7,6 +7,7 @@ import { idempotent } from "../../lib/idempotency";
 import { db } from "./db";
 import { idempotencyStore } from "./cache";
 import { accountDeletionRequested } from "./events";
+import { sendDeletionMail } from "./account-deletion-mail";
 import { activeMembershipsOf } from "./membership-store";
 
 /** Stable message the apps match to show "Transfer ownership in the console first" (spec 054 B9). */
@@ -72,6 +73,10 @@ export const requestDeletion = api(
             userId: a.userID,
             requestedAt: now.toISOString(),
           });
+          // After the request is saved: tell the member, once. Best effort, never fails it.
+          const who = await db.queryRow<{ email: string; name: string; locale: string | null }>`
+            SELECT email, name, locale FROM "user" WHERE id = ${userUuid}`;
+          await sendDeletionMail("account_deletion_requested", who, `${a.userID}:requested`);
         },
       );
     }),

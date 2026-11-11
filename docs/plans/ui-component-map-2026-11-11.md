@@ -354,7 +354,7 @@ Borderline (icon heroes, not illustrations; swap if wanted): mobile `notificatio
 | backlog-2 | `onboarding/personal-journey.tsx:405`, `:485-494` (S12 quiet hours, channel matrix; S13 lock there can use `LockedReason`); `onboarding/resume-card.tsx:91-100`; `onboarding/academy-journey.tsx:668-690`, `:840-856`; `onboarding/sport-teams-row.tsx:38`, `:86-105`; `onboarding/wizard-frame.tsx:124-165`; payments pages S7 |
 | desktop, community | none found |
 | Waits for art | sport heroes; five story subjects |
-| Owner decisions | `Notice` on `Alert` (78 users); `ContextualSaveBar` vs Pro `action-bar`; speed meter as brand mark |
+| Owner decisions | decided 2026-11-12, see §7 "Design calls" |
 
 ## 6. Stackra (`@stackra/ui` 0.32.0), for a later move
 
@@ -446,14 +446,24 @@ wrapper):
 
 | Area | Commit | Wrapper | Done | Left in this area |
 | --- | --- | --- | --- | --- |
-| Console loaders (T2) | `7b3523e28` | `FormSkeleton`, `RowsSkeleton`, `DetailSkeleton`, new `SkeletonBlock`, new `CheckingLine` | `FlowLoading`, route title bar, drill tile, 5 "Checking…" lines, security-page spinners, forms page, shared record, studio squad lists | `FullScreenSpinner` boot bar, drawer titles reading "Loading…", studio fake option, athletes-view copy |
+| Console loaders (T2) | `7b3523e28`, `b0cd56e44` | `FormSkeleton`, `RowsSkeleton`, `DetailSkeleton`, new `SkeletonBlock`, new `CheckingLine`; `EnumCombobox` `isLoading` | `FlowLoading`, route title bar, drill tile, 5 "Checking…" lines, security-page spinners, forms page, shared record, studio squad lists; boot hand bar dropped (Spinner alone), private session / coach availability / trialist drawers (real title + skeleton), studio session picker loading state, athletes-view `LoadingRows` | none (bell loader is backlog-1, §5) |
 | Console date and time (S12) | `86920dfc4` | new `ClockField` (TimeField), new `DayField` (DatePicker) | notification quiet hours + digest, marketing quiet hours, facility hours + peak, private-session windows, campaign weekly time + until, membership freeze | registry `time` control (needs a forms-package kind), campaign one-off `datetime-local` |
 | Operator primitives | `f0ed1176b` | `Loading`, `Choice`, `MultiChoice` (rebuilt inside) | 21 + 12 call sites | value fields still on `Choice` → `Picker`; status chips; raw tables; KPI tiles |
 | Console meters | `309d28086` | new `FillMeter` (Meter) | roll-call, structure capacity, team roster, season windows, branch capacity | two decorative bars; studio zone bars |
 | Mobile picker (M4) | `e617c87ad` | new `SearchableSelect` (Native Pro ComboBox) | pickup verification, concern, incident roster pickers | other entity chip rows (§3a), messages autocomplete |
 | Illustrations | `73f1dcffb`, `614c2d74a` | `SpotIllustration`, `Illustration` | web Trust & safety shield; mobile story slides | sport heroes and 5 story subjects wait for art |
-| Status chips (S7) | `9489add79` | `StatusChip`, `ToneChip` | invoice Due, background check not started, two-step Off, staff expiry icons | the rest of §1f |
-| KPI tiles (E23) | `ad009922d` | `KpiStrip`, `MetricKpi` | credit forecast, EPTS cost | performance view, footbar usage, audience count, studio totals |
+| Status chips (S7) | `9489add79`, `ffd109394` (consent, high risk), `84f91695d` (money), `89adca528` | `StatusChip`, `ToneChip`, `LifecycleChip`, new `LeadStageChip`, new studio `SaveStateChip` | invoice Due, background check not started, two-step Off, staff expiry icons; award sharing + family consent / owes chips; payroll warnings, missing bank / WPS, ledger balance; private sessions, channels + WhatsApp templates, grants, competition outcomes, lead stage, waitlist, redacted visitor, archived document, regions, ZATCA onboarding, trials, pathways, studio save state | none in §1f (notification "queued" and organization "setup" already carry an icon; neutral grey kept); payments pages are backlog-2 (§5) |
+| KPI tiles (E23) | `ad009922d`, `f25612f20` | `KpiStrip`, `MetricKpi`, `KpiStripSkeleton`, `DrawerFacts` | credit forecast, EPTS cost, performance latest / best / median, Footbar weekly usage (the hand meter goes, alert threshold in text), audience count, sport enrolled / teams, swim set distance, session plan totals, `KpiSkeleton` tiles, new-branch region facts | none (import drawer tiles are backlog-1, §5) |
+| Mobile view switch | `e12b1be32` | new `ViewSegment` (Native Pro `Segment`) | new message People / Whole team | screens that render `Segment` directly move as touched (ui.md §5) |
 
 Step 2 (after the other branches merge into `integrate/launch`): §5 rows, then the "left" column
 above, then the rest of §1–§3 by call sites.
+
+Design calls (owner: "proceed with recommendations", 2026-11-12), decided:
+
+| Call | Decision |
+| --- | --- |
+| `Notice` on `Alert` | keep `Notice`; it already wraps HeroUI `Alert`, so its 78 users stay as they are |
+| `ContextualSaveBar` vs Pro `action-bar` | keep `ContextualSaveBar` (it owns the leave-page prompt and press-again discard) |
+| Footbar speed meter | keep as a brand mark, not a library meter |
+| D7 location | stays out of this refactor |

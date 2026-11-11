@@ -8,8 +8,10 @@
 -- @academorix/db tenantTableSql). `known_tenants` is global by design (ids only; crons walk it).
 
 CREATE TABLE known_tenants (
-  tenant_id     uuid PRIMARY KEY,
-  first_seen_at timestamptz NOT NULL
+  tenant_id       uuid PRIMARY KEY,
+  first_seen_at   timestamptz NOT NULL,
+  -- when the academy's existing athletes were copied into athlete_facts (people.athleteFacts)
+  facts_synced_at timestamptz NULL
 );
 
 CREATE TABLE posts (

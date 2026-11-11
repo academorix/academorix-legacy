@@ -11,7 +11,7 @@ import {
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
-import { safety, tenancy } from "~encore/clients";
+import { people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -51,9 +51,13 @@ export interface Ctx {
   canOversee: boolean;
 }
 
-const FAMILY_ROLES = new Set(["guardian", "athlete"]);
+/** Family roles, as iam stores them (`parent_guardian` is the guardian role's stored name). */
+const FAMILY_ROLES = new Set(["guardian", "parent_guardian", "athlete"]);
 
-/** Paths of the caller's staff grants: a guardian's or athlete's role grant never widens reach. */
+/**
+ * Paths of the caller's staff grants. A guardian's or athlete's role grant — given on the
+ * academy root — never widens reach: without this a parent would see every team's posts.
+ */
 export function staffPathsOf(a: Pick<AuthData, "grants">): string[] {
   return [
     ...new Set(a.grants.filter((g) => !FAMILY_ROLES.has(g.role ?? "")).map((g) => g.scopePath)),
@@ -89,16 +93,32 @@ interface Pre {
   familyPostPaths: string[];
   selfAge: number | null;
   isStaff: boolean;
+  /** A guardian of an athlete, or an athlete: a member whatever their grants say. */
+  family: boolean;
 }
 
 /** The facts read from other services, before the transaction opens. */
 async function before(a: Caller): Promise<Pre> {
   await requireCommunity(a.tenantID);
-  if (!can(a, "community.view", null))
-    throw APIError.permissionDenied("missing permission community.view");
   const [settings, rel] = await Promise.all([settingsFor(a.tenantID), safety.relations()]);
-  const own = [...rel.childIds, ...(rel.selfAthleteId ? [rel.selfAthleteId] : [])];
-  const care = own.length ? await safety.careContext({ athleteIds: own.slice(0, 100) }) : null;
+  // Members are admitted by permission (staff, guardians) or by who they are in the academy's
+  // records: an athlete has no role grant at all, and is still a member of their own teams.
+  // people holds the guardian links and the athlete's own login; safety keeps a copy for care.
+  // Either knowing the relationship is enough: a gap in one read model must not lock a parent
+  // or an athlete out, and neither can name a relationship that was never recorded.
+  const own = await people.relationships();
+  rel.childIds = [...new Set([...rel.childIds, ...own.childIds])];
+  rel.selfAthleteId = rel.selfAthleteId ?? own.athleteId;
+  const family = rel.childIds.length > 0 || !!rel.selfAthleteId;
+  if (!can(a, "community.view", null) && !family)
+    throw APIError.permissionDenied("missing permission community.view");
+  const mine = [...rel.childIds, ...(rel.selfAthleteId ? [rel.selfAthleteId] : [])];
+  const [care, enrolled] = mine.length
+    ? await Promise.all([
+        safety.careContext({ athleteIds: mine.slice(0, 100) }),
+        people.familyTeamPaths(),
+      ])
+    : [null, { paths: [] as string[] }];
   const familyPaths = new Set<string>();
   const postPaths = new Set<string>();
   for (const x of care?.athletes ?? []) {
@@ -108,6 +128,10 @@ async function before(a: Caller): Promise<Pre> {
       postPaths.add(t.teamPath);
     }
     if (x.teams.length === 0) postPaths.add(x.scopePath);
+  }
+  for (const p of enrolled.paths) {
+    familyPaths.add(p);
+    postPaths.add(p);
   }
   const self = care?.athletes.find((x) => x.id === rel.selfAthleteId);
   const isStaff = !!rel.staffId || rel.coachedTeamIds.length > 0 || staffPathsOf(a).length > 0;
@@ -120,6 +144,7 @@ async function before(a: Caller): Promise<Pre> {
     familyPostPaths: [...postPaths],
     selfAge: self ? self.age : null,
     isStaff,
+    family,
   };
 }
 
@@ -139,7 +164,7 @@ async function inside(em: Em, pre: Pre): Promise<Ctx> {
   // An athlete whose age is unknown is treated as under 18: the safe side of every rule.
   const age = pre.selfAge ?? (selfFact ? ageOn(selfFact.dateOfBirth as never, new Date()) : null);
   const minor = kind === "athlete" && (age === null || age < ADULT_AGE);
-  const participates = can(a, "community.participate", null);
+  const participates = can(a, "community.participate", null) || pre.family;
   const staffPaths = pre.isStaff ? staffPathsOf(a) : [];
   const familyMayPost =
     participates &&
@@ -184,8 +209,52 @@ export async function run<T>(a: Caller, fn: (em: Em, c: Ctx) => Promise<T>): Pro
       "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
       [fromPublicId("tenant", a.tenantID)],
     );
+    await syncFactsOnce(em, a);
     return fn(em, await inside(em, pre));
   });
+}
+
+/**
+ * The first community request in an academy copies its existing athletes' facts from people:
+ * `people.athlete-updated` only tells us about athletes changed after this service existed, and
+ * without their facts nobody could be tagged (no fact = no photo consent). An event that
+ * arrived meanwhile is newer and is kept.
+ */
+async function syncFactsOnce(em: Em, a: Caller): Promise<void> {
+  const tenant = fromPublicId("tenant", a.tenantID);
+  const [row] = await em.execute<{ synced: boolean }[]>(
+    "SELECT facts_synced_at IS NOT NULL AS synced FROM known_tenants WHERE tenant_id = ?",
+    [tenant],
+  );
+  if (row?.synced) return;
+  const { athletes } = await people.athleteFacts();
+  const have = new Map((await em.find(AthleteFactRow, {})).map((f) => [f.athleteId as string, f]));
+  for (const x of athletes) {
+    const at = new Date(x.updatedAt);
+    const cur = have.get(x.athleteId);
+    if (cur && cur.updatedAt >= at) continue;
+    const facts = {
+      scopePath: x.scopePath,
+      firstName: x.firstName,
+      lastName: x.lastName,
+      dateOfBirth: x.dateOfBirth,
+      photoConsent: x.photoConsent,
+      selfUserId: x.selfUserId as never,
+      status: x.status,
+      updatedAt: at,
+    };
+    if (cur) Object.assign(cur, facts);
+    else
+      em.create(AthleteFactRow, {
+        athleteId: x.athleteId as never,
+        tenantId: a.tenantID as never,
+        ...facts,
+      });
+  }
+  await em.flush();
+  await em.execute("UPDATE known_tenants SET facts_synced_at = now() WHERE tenant_id = ?", [
+    tenant,
+  ]);
 }
 
 // --- audiences ---------------------------------------------------------------------------------------

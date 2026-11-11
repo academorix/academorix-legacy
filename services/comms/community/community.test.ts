@@ -50,6 +50,34 @@ describe("audiences", () => {
     expect(await feedIds(W.owner)).toContain(p.id);
   });
 
+  it("the stored guardian role (parent_guardian, on the academy root) opens no other team", async () => {
+    const p = await post(W.owner, W.u12.path, { body: "U12 only, again" });
+    const stored = {
+      ...W.guardian,
+      grants: [grant("parent_guardian", W.rootPath)],
+      grantedPaths: [W.rootPath],
+    };
+    expect(await feedIds(stored)).not.toContain(p.id);
+    const home = await community.communityHome(as(stored));
+    expect(home.actorKind).toBe("guardian");
+  });
+
+  it("an athlete with no role grant at all is still a member of their own team", async () => {
+    const p = await post(W.headCoach, W.u10.path, { body: "For the squad" });
+    const bare = { ...W.teen, grants: [], grantedPaths: [] };
+    expect(await feedIds(bare)).toContain(p.id);
+    const home = await community.communityHome(as(bare));
+    expect(home).toMatchObject({ actorKind: "athlete", minor: true, canComment: false });
+    const r = await community.setReaction(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, emoji: "👏" },
+      as(bare),
+    );
+    expect(r.reactions[0]).toMatchObject({ emoji: "👏", mine: true });
+    // Someone with no grant and no athlete or child in the academy is not a member.
+    const stranger = authAs({ tenantID: W.tenantId, grants: [] });
+    expect(await code(community.communityHome(as(stranger)))).toBe("permission_denied");
+  });
+
   it("a coach can't post wider than their own teams", async () => {
     expect(await code(post(W.headCoach, W.rootPath))).toBe("permission_denied");
     expect(await code(post(W.coach, W.u12.path))).toBe("permission_denied");

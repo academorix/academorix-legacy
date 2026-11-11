@@ -328,6 +328,62 @@ export const athleteSummaries = api(
     }),
 );
 
+export interface AthleteFactWire {
+  athleteId: string;
+  scopePath: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  /** Every linked guardian said yes to photos (none linked = false): one refusing wins. */
+  photoConsent: boolean;
+  selfUserId: string | null;
+  status: string;
+  updatedAt: string;
+}
+
+/**
+ * Every athlete of the caller's academy with the facts `people.athlete-updated` carries — for
+ * a service that starts keeping them after athletes already exist (community's first use in an
+ * academy). The same answer the event would give for each athlete; at most 5,000.
+ */
+export const athleteFacts = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/athlete-facts" },
+  async (): Promise<{ athletes: AthleteFactWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(AthleteRow, {}, { filters: { scope: false }, limit: 5000 });
+        const links = rows.length
+          ? await em.find(GuardianLinkRow, {
+              athleteId: { $in: rows.map((x) => x.id) as never[] },
+            })
+          : [];
+        const byAthlete = new Map<string, boolean[]>();
+        for (const l of links) {
+          const cur = byAthlete.get(l.athleteId as string) ?? [];
+          cur.push(l.consents.photo === true);
+          byAthlete.set(l.athleteId as string, cur);
+        }
+        return {
+          athletes: rows.map((x) => {
+            const said = byAthlete.get(x.id) ?? [];
+            return {
+              athleteId: x.id,
+              scopePath: String(x.scopePath),
+              firstName: x.firstName,
+              lastName: x.lastName,
+              dateOfBirth: x.dateOfBirth,
+              photoConsent: said.length > 0 && said.every(Boolean),
+              selfUserId: (x.userId as string | null) ?? null,
+              status: x.status,
+              updatedAt: x.updatedAt.toISOString(),
+            };
+          }),
+        };
+      });
+    }),
+);
+
 /** The caller's relationships in the active tenant (for iam conditions elsewhere). */
 export const relationships = api(
   { expose: false, auth: true, method: "GET", path: "/internal/people/relationships" },

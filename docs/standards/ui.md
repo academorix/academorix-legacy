@@ -236,7 +236,10 @@ is 16px on narrow screens so the page never zooms, and the popover stays above t
   export menus). Two to five mutually exclusive view options stay a segmented control.
 - A raw `<select>`, HeroUI `Select` or Pro `NativeSelect` fails lint (`apps/console/scripts/check-pickers.mjs`,
   run by the console and operator `lint` scripts).
-- Mobile (`apps/mobile`) is not converted yet; it keeps its native pickers until a HeroUI Native searchable version lands.
+- Mobile (`apps/mobile`): `SearchableSelect` from `components/ui/searchable-select.tsx` (HeroUI Native
+  Pro `ComboBox`). New screens use it; existing chip rows that pick from an unbounded list (rosters,
+  teams, orders) move to it as they are touched (`docs/plans/ui-component-map-2026-11-11.md` §3a). Two
+  to five fixed options may stay `ChoiceChip` / `FilterChip`.
 
 ## 5a. Inline help (the info icon)
 

@@ -14710,6 +14710,8 @@
   "mobile.safety.session.belowRatioBlocked": "Below ratio — can't start",
   "mobile.safety.session.checkIn": "Check in",
   "mobile.safety.session.clear": "Clear",
+  "mobile.picker.search": "Type to search…",
+  "mobile.picker.noMatches": "No matches",
   "mobile.safety.session.concerned": "I'm concerned",
   "mobile.safety.session.emergencyTitle": "Emergency: {title}",
   "mobile.safety.session.endSession": "End session",

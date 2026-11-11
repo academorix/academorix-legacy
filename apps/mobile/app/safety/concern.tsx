@@ -24,6 +24,7 @@ import { PhotoField } from "@/components/shared/photo-field";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { verticalScrollProps } from "@/lib/scroll";
 import { uploadSourceFromUri } from "@/lib/upload-source";
@@ -125,23 +126,26 @@ export default function ConcernSheet() {
           <Text className="font-body text-sm text-muted">{t("mobile.safety.concern.intro")}</Text>
         </View>
 
-        <View className="gap-2">
-          <Eyebrow className="px-1">{t("mobile.safety.concern.about")}</Eyebrow>
-          {eventId ? (
-            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-              {(session.data?.roster ?? []).map((r) => (
-                <FilterChip
-                  key={r.athleteId}
-                  label={r.name}
-                  selected={athleteId === r.athleteId}
-                  onPress={() => setAthleteId(r.athleteId)}
-                />
-              ))}
-            </View>
-          ) : athleteId ? (
-            <KnownAthlete athleteId={athleteId} />
-          ) : null}
-        </View>
+        {eventId ? (
+          // The session roster can be long: the searchable picker, not a wrap of chips (M4).
+          <SearchableSelect
+            isRequired
+            label={t("mobile.safety.concern.about")}
+            options={(session.data?.roster ?? []).map((r) => ({
+              value: r.athleteId,
+              label: r.name,
+            }))}
+            value={athleteId}
+            onChange={(id) => {
+              if (id) setAthleteId(id as Id<"athlete">);
+            }}
+          />
+        ) : (
+          <View className="gap-2">
+            <Eyebrow className="px-1">{t("mobile.safety.concern.about")}</Eyebrow>
+            {athleteId ? <KnownAthlete athleteId={athleteId} /> : null}
+          </View>
+        )}
 
         <View className="gap-2">
           <Eyebrow className="px-1">{t("mobile.safety.concern.whatAbout")}</Eyebrow>

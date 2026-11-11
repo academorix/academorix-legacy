@@ -14710,6 +14710,8 @@
   "mobile.safety.session.belowRatioBlocked": "Ниже нормы — начать нельзя",
   "mobile.safety.session.checkIn": "Отметить приход",
   "mobile.safety.session.clear": "Сбросить",
+  "mobile.picker.search": "Введите для поиска…",
+  "mobile.picker.noMatches": "Совпадений нет",
   "mobile.safety.session.concerned": "Меня тревожит ситуация",
   "mobile.safety.session.emergencyTitle": "Экстренная ситуация: {title}",
   "mobile.safety.session.endSession": "Завершить занятие",

@@ -1,9 +1,10 @@
 import { useOperatorAnnouncement, useSetAnnouncement } from "@academorix/api/react";
-import { Button, Description, Input, Label, TextArea, TextField } from "@heroui/react";
+import { AlertDialog, Button, Description, Input, Label, TextArea, TextField } from "@heroui/react";
 import type { OperatorAnnouncement } from "@academorix/api";
 import { useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
+import { publishNeedsConfirm, somethingShowing } from "@/lib/platform";
 import { ActionError, Choice, LoadError, Loading, PageHeader, Section } from "@/ui";
 
 /** An ISO time → the `datetime-local` input's value in this browser's zone. */
@@ -47,9 +48,11 @@ function AnnouncementForm({
   const [state, setState] = useState(current.state);
   const [message, setMessage] = useState(current.message ?? "");
   const [until, setUntil] = useState(current.until ? localInput(current.until) : "");
+  const [confirming, setConfirming] = useState(false);
 
   const untilIso = until ? new Date(until).toISOString() : null;
   const submit = (clear: boolean) => {
+    setConfirming(false);
     setSaved(false);
     save.mutate(
       clear
@@ -80,7 +83,7 @@ function AnnouncementForm({
         ) : null}
         {current.until ? (
           <p className="text-xs text-muted">
-            {t("ops.announce.untilAt", { at: format.date(current.until) })}
+            {t("ops.announce.untilAt", { at: format.dateTime(current.until) })}
           </p>
         ) : null}
       </Section>
@@ -114,15 +117,46 @@ function AnnouncementForm({
           <Button
             isPending={save.isPending}
             variant={state === "maintenance" ? "danger" : "primary"}
-            onPress={() => submit(false)}
+            onPress={() =>
+              // Maintenance replaces every academy's console: it asks first.
+              publishNeedsConfirm(current, { state, message: message.trim() || null })
+                ? setConfirming(true)
+                : submit(false)
+            }
           >
             {t("ops.announce.publish")}
           </Button>
-          <Button isDisabled={save.isPending} variant="tertiary" onPress={() => submit(true)}>
-            {t("ops.announce.clear")}
-          </Button>
+          {somethingShowing(current) ? (
+            <Button isDisabled={save.isPending} variant="tertiary" onPress={() => submit(true)}>
+              {t("ops.announce.clear")}
+            </Button>
+          ) : null}
         </div>
       </Section>
+      <AlertDialog.Backdrop
+        isOpen={confirming}
+        onOpenChange={(o) => (o ? null : setConfirming(false))}
+      >
+        <AlertDialog.Container>
+          <AlertDialog.Dialog className="sm:max-w-[460px]">
+            <AlertDialog.Header>
+              <AlertDialog.Icon status="danger" />
+              <AlertDialog.Heading>{t("ops.announce.confirmTitle")}</AlertDialog.Heading>
+            </AlertDialog.Header>
+            <AlertDialog.Body>
+              <p className="text-sm text-muted">{t("ops.announce.confirmBody")}</p>
+            </AlertDialog.Body>
+            <AlertDialog.Footer>
+              <Button slot="close" variant="tertiary">
+                {t("ops.tenants.cancel")}
+              </Button>
+              <Button isPending={save.isPending} variant="danger" onPress={() => submit(false)}>
+                {t("ops.announce.confirm")}
+              </Button>
+            </AlertDialog.Footer>
+          </AlertDialog.Dialog>
+        </AlertDialog.Container>
+      </AlertDialog.Backdrop>
     </div>
   );
 }

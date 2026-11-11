@@ -4,19 +4,3 @@ export function matchesAcademy(query: string, a: { name: string; slug: string })
   const q = fold(query.trim());
   return !q || fold(a.name).includes(q) || fold(a.slug).includes(q);
 }
-
-export const SEGMENTS = ["trial", "active", "pastDue", "readOnly", "suspended", "setup"] as const;
-export type Segment = (typeof SEGMENTS)[number];
-
-/** Where an academy stands commercially, for the Academies filter (suspension wins, then billing). */
-export function segmentOf(
-  a: { status: string; planStatus: string | null },
-  billingStatus: string | null,
-): Segment {
-  if (a.status === "suspended" || a.status === "closing") return "suspended";
-  if (a.status === "setup") return "setup";
-  if (billingStatus === "past_due" || billingStatus === "unpaid") return "pastDue";
-  if (a.planStatus === "trialing") return "trial";
-  if (a.planStatus === "read_only") return "readOnly";
-  return "active";
-}

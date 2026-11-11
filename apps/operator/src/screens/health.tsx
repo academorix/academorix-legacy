@@ -72,7 +72,7 @@ export function HealthScreen() {
                     ? t("ops.announce.maintenance")
                     : t("ops.health.operational"),
               },
-              { label: t("ops.health.checkedAt"), value: format.date(h.checkedAt) },
+              { label: t("ops.health.checkedAt"), value: format.dateTime(h.checkedAt) },
             ]}
           />
         </Section>

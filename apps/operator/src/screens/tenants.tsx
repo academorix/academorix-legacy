@@ -19,24 +19,37 @@ import {
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { matchesAcademy, SEGMENTS, segmentOf, type Segment } from "@/lib/filter";
+import { BillingLabel, LifecycleChip } from "@/components/academy-state";
+import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
+import {
+  BILLINGS,
+  billingOf,
+  LIFECYCLES,
+  lifecycleOf,
+  matchesStates,
+  subscriptionsByTenant,
+  type Billing,
+  type Lifecycle,
+} from "@/lib/lifecycle";
 import { Choice, Empty, LoadError, Loading, PageHeader } from "@/ui";
 
 /*
- * Academies (ADR-0015 module 1, feedback #62): every academy with its commercial segment, plan,
- * usage against the plan's limits, country and age — counts only, never a person. A row opens
- * the academy's page; suspend / reinstate stay one click away here.
+ * Academies (ADR-0015 module 1, feedback #62): every academy with its lifecycle (Setting up →
+ * Live → Suspended / Closing) and, separately, its billing state (Trial / Active / Past due /
+ * Read-only / Cancelling), plan, usage against the plan's limits, country and age — counts only,
+ * never a person. A row opens the academy's page; suspend / reinstate stay one click away here.
  */
 export function TenantsScreen() {
   const { t, format } = useI18n();
   const q = useOperatorTenants();
   const subs = useOperatorSubscriptions();
   const [search, setSearch] = useState("");
-  const [segment, setSegment] = useState<Segment | "all">("all");
+  const [lifecycle, setLifecycle] = useState<Lifecycle | "all">("all");
+  const [billing, setBilling] = useState<Billing | "all">("all");
   const [target, setTarget] = useState<OperatorTenant | null>(null);
-  const billing = useMemo(
-    () => new Map((subs.data?.subscriptions ?? []).map((s) => [s.tenantId, s.billingStatus])),
+  const byTenant = useMemo(
+    () => subscriptionsByTenant(subs.data?.subscriptions ?? []),
     [subs.data],
   );
   const rows = useMemo(
@@ -44,9 +57,9 @@ export function TenantsScreen() {
       (q.data ?? []).filter(
         (a) =>
           matchesAcademy(search, a) &&
-          (segment === "all" || segmentOf(a, billing.get(a.id) ?? null) === segment),
+          matchesStates(a, byTenant.get(a.id) ?? null, { lifecycle, billing }),
       ),
-    [q.data, search, segment, billing],
+    [q.data, search, lifecycle, billing, byTenant],
   );
   const ratio = (used: number | null, limit: number | null) =>
     `${used === null ? "—" : format.number(used)}${limit === null ? "" : ` / ${format.number(limit)}`}`;
@@ -64,9 +77,14 @@ export function TenantsScreen() {
     },
     { id: "slug", header: t("ops.tenants.col.slug"), cell: (a) => <span dir="ltr">{a.slug}</span> },
     {
-      id: "segment",
-      header: t("ops.tenants.col.status"),
-      cell: (a) => t(`ops.segment.${segmentOf(a, billing.get(a.id) ?? null)}`),
+      id: "lifecycle",
+      header: t("ops.lifecycle.label"),
+      cell: (a) => <LifecycleChip lifecycle={lifecycleOf(a)} />,
+    },
+    {
+      id: "billing",
+      header: t("ops.billing.label"),
+      cell: (a) => <BillingLabel billing={billingOf(a, byTenant.get(a.id) ?? null)} />,
     },
     {
       id: "plan",
@@ -131,15 +149,29 @@ export function TenantsScreen() {
           </SearchField.Group>
         </SearchField>
       </PageHeader>
-      <Choice
-        label={t("ops.tenants.filter")}
-        options={[
-          { id: "all" as const, label: t("ops.segment.all") },
-          ...SEGMENTS.map((s) => ({ id: s, label: t(`ops.segment.${s}`) })),
-        ]}
-        value={segment}
-        onChange={setSegment}
-      />
+      <div className="flex flex-wrap gap-x-6 gap-y-3">
+        <Choice
+          label={t("ops.lifecycle.label")}
+          options={[
+            { id: "all" as const, label: t("ops.lifecycle.all") },
+            ...LIFECYCLES.map((s) => ({ id: s, label: t(`ops.lifecycle.${s}`) })),
+          ]}
+          value={lifecycle}
+          onChange={setLifecycle}
+        />
+        <Choice
+          label={t("ops.billing.label")}
+          options={[
+            { id: "all" as const, label: t("ops.billing.all") },
+            ...BILLINGS.map((s) => ({ id: s, label: t(`ops.billing.${s}`) })),
+          ]}
+          value={billing}
+          onChange={setBilling}
+        />
+      </div>
+      {subs.isError ? (
+        <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
+      ) : null}
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -150,7 +182,7 @@ export function TenantsScreen() {
         <DataGrid<OperatorTenant>
           aria-label={t("ops.tenants.title")}
           columns={columns}
-          contentClassName="min-w-[1080px]"
+          contentClassName="min-w-[1180px]"
           data={rows}
           getRowId={(a) => a.id}
           scrollContainerClassName="overflow-auto"
@@ -238,11 +270,4 @@ function SuspendDialog({
       </AlertDialog.Container>
     </AlertDialog.Backdrop>
   );
-}
-
-export function planStatusLabel(t: ReturnType<typeof useI18n>["t"], status: string | null): string {
-  if (status === "trialing") return t("ops.planStatus.trialing");
-  if (status === "active") return t("ops.planStatus.active");
-  if (status === "read_only") return t("ops.planStatus.readOnly");
-  return status ?? "—";
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { matchesAcademy, segmentOf } from "./filter.ts";
+import { matchesAcademy } from "./filter.ts";
 
 const academy = { name: "Étoile Academy", slug: "etoile-fc" };
 
@@ -13,13 +13,4 @@ test("matches name or address, ignoring case and accents", () => {
   assert.equal(matchesAcademy("etoile", academy), true);
   assert.equal(matchesAcademy("FC", academy), true);
   assert.equal(matchesAcademy("kouta", academy), false);
-});
-
-test("segment: suspension wins, then setup, then unpaid billing, then the plan status", () => {
-  assert.equal(segmentOf({ status: "suspended", planStatus: "active" }, "past_due"), "suspended");
-  assert.equal(segmentOf({ status: "setup", planStatus: "trialing" }, null), "setup");
-  assert.equal(segmentOf({ status: "active", planStatus: "active" }, "past_due"), "pastDue");
-  assert.equal(segmentOf({ status: "active", planStatus: "trialing" }, null), "trial");
-  assert.equal(segmentOf({ status: "active", planStatus: "read_only" }, null), "readOnly");
-  assert.equal(segmentOf({ status: "active", planStatus: "active" }, "active"), "active");
 });

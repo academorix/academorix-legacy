@@ -15,10 +15,22 @@ import { useT } from "./lib/i18n";
 
 /* Page header + the three states every screen has (docs/standards/ui.md §5). */
 
-export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
+export function PageHeader({
+  title,
+  badge,
+  children,
+}: {
+  title: string;
+  /** Shown next to the title, e.g. an academy's lifecycle. */
+  badge?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-3">
-      <h1 className="font-heading text-3xl font-extrabold uppercase">{title}</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="font-heading text-3xl font-extrabold uppercase">{title}</h1>
+        {badge}
+      </div>
       {children}
     </header>
   );

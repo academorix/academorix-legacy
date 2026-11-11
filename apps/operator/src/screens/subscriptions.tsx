@@ -6,10 +6,10 @@ import { KPI } from "@heroui-pro/react/kpi";
 import { Chip } from "@heroui/react";
 import { Link } from "react-router";
 
+import { BillingLabel } from "@/components/academy-state";
 import { useI18n } from "@/lib/i18n";
+import { billingOf } from "@/lib/lifecycle";
 import { Empty, LoadError, Loading, PageHeader } from "@/ui";
-
-import { planStatusLabel } from "./tenants";
 
 /*
  * Subscriptions & revenue (ADR-0015 module 2): MRR / ARR from the plan catalogue (base price
@@ -58,9 +58,9 @@ export function SubscriptionsScreen() {
       cell: (s) => (isAcademyPlanId(s.plan) ? ACADEMY_PLANS[s.plan].name : "—"),
     },
     {
-      id: "planStatus",
-      header: t("ops.subs.col.planStatus"),
-      cell: (s) => planStatusLabel(t, s.planStatus),
+      id: "billingState",
+      header: t("ops.billing.label"),
+      cell: (s) => <BillingLabel billing={billingOf(s, s)} />,
     },
     {
       id: "interval",

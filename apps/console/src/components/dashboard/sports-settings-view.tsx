@@ -34,7 +34,7 @@ import { EnumCombobox } from "./pickers";
 import { SportTag } from "./programme";
 import { useSportList } from "./refine";
 import { EnabledChip, ViewOnlyNote } from "./structure-kit";
-import { ErrorNote, PageHeader, Panel } from "./ui";
+import { ErrorNote, Panel } from "./ui";
 import { Notice } from "@/components/platform";
 
 /*
@@ -76,19 +76,15 @@ export function SportsSettingsView() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        actions={data && !data.canManage ? <ViewOnlyNote /> : null}
-        description={
-          data ? (
-            <span className="type-data">
-              {t("console.sportsSettings.enabledCount", { enabled, total: data.sports.length })}
-            </span>
-          ) : (
-            t("console.sportsSettings.subtitle")
-          )
-        }
-        title={t("settings.item.sports")}
-      />
+      {/* The page header (icon, title, what it controls) is the settings one, in SportsInSettings. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="type-data text-muted">
+          {data
+            ? t("console.sportsSettings.enabledCount", { enabled, total: data.sports.length })
+            : null}
+        </p>
+        {data && !data.canManage ? <ViewOnlyNote /> : null}
+      </div>
       <p className="type-small max-w-2xl text-muted">{t("console.sportsSettings.behaviourNote")}</p>
       <Tabs defaultSelectedKey="sports">
         <Tabs.ListContainer>

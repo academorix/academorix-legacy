@@ -78,10 +78,14 @@ export function NotificationSettingsPage() {
           ·{" "}
           <Link className="text-link" to="/communication/notifications/log">
             {t("console.ops.notifications.deliveryLog")}
+          </Link>{" "}
+          ·{" "}
+          <Link className="text-link" to="/me/notifications">
+            {t("console.ops.notifications.mine")}
           </Link>
         </>
       }
-      title={t("console.ops.notifications.title")}
+      title={t("console.ops.notifications.settings.title")}
     >
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />

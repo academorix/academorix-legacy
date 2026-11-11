@@ -117,3 +117,8 @@ if (offenders.length) {
   process.exit(1);
 }
 console.log("check-platform: ok");
+
+// Settings section titles are sentence case and never missing (backlog E3). Chained here so it
+// runs under the existing `lint` script without a new entry in package.json.
+const { checkSettingsTitles } = await import("./check-settings-titles.mjs");
+await checkSettingsTitles();

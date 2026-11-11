@@ -105,6 +105,8 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
           </div>
         ) : null
       }
+      appliesTo={null}
+      description={t.dynamic(`settingPage.${page}.description`, "") || undefined}
       itemId={page}
       title={title}
     >

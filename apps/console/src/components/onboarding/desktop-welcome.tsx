@@ -85,26 +85,31 @@ type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 type Platform = ReturnType<typeof desktopPlatform>;
 
 /**
- * The opening's sound: one short, soft sound with the opening, on the first run only (the
- * opening itself never plays again). It follows the computer's volume and is silent when the
- * computer is muted; it does not play under reduced motion, or when "Play sounds" is off in
- * Preferences (on by default).
+ * The opening's sound: one short sound with the opening, on the first run only (the opening
+ * itself never plays again). It follows the computer's volume and is silent when the computer
+ * is muted; it does not play under reduced motion, or when "Play sounds" is off in Preferences
+ * (on by default).
  *
  * The files are `src/desktop-assets/opening.m4a` and `opening.ogg` (the first one this webview
- * can play is used). Until the owner's file is committed there the folder is empty, the glob
- * below matches nothing, and the opening is simply silent: no missing-file error, no request.
+ * can play is used; see the README there for how they were made). Without them the glob below
+ * matches nothing and the opening is simply silent: no missing-file error, no request.
+ *
+ * Timing: the recording opens with its accent (two strikes, the stronger 0.3 s in) and then
+ * rings out for about two seconds. The mark lands on that stronger strike, so the sound starts
+ * `OPENING_SOUND_STRIKE_MS` before the mark has settled and its tail fills the rest.
  */
 const OPENING_SOUNDS = import.meta.glob<string>("../../desktop-assets/opening.{m4a,ogg}", {
   query: "?url",
   import: "default",
 });
-const OPENING_SOUND_VOLUME = 0.5;
+const OPENING_SOUND_VOLUME = 0.8;
+const OPENING_SOUND_STRIKE_MS = 300;
 
 /** The opening sound's URL, or null when no file is there or this webview plays neither. */
 async function openingSound(): Promise<string | null> {
   const probe = document.createElement("audio");
   const playable = (path: string) =>
-    probe.canPlayType(path.endsWith(".ogg") ? 'audio/ogg; codecs="vorbis"' : "audio/mp4") !== "";
+    probe.canPlayType(path.endsWith(".ogg") ? 'audio/ogg; codecs="opus"' : "audio/mp4") !== "";
   const path = Object.keys(OPENING_SOUNDS)
     .sort() // m4a before ogg
     .find(playable);
@@ -133,13 +138,17 @@ const SPORTS: readonly PictogramName[] = [
 
 // --- the opening --------------------------------------------------------------------------------
 
-const CUT_MS = 300;
-const GATHER_MS = 1300;
-const HOLD_MS = 1500;
+const CUT_MS = 180;
+const GATHER_MS = 1000;
+/** The mark fades and scales in over the end of the gather: when it starts, and how long. */
+const MARK_AT_MS = GATHER_MS - 400;
+const MARK_MS = 500;
+const HOLD_MS = 1900;
 
 /**
- * The opening, about six seconds: each sport's pictogram for a beat, then all of them on a
- * ring that closes into the Academorix mark, which rests before page one. Any key or click
+ * The opening, under five seconds: each sport's pictogram for a beat, then all of them on a
+ * ring that closes into the Academorix mark, which lands on the sound's accent and rests while
+ * it rings out, before page one. Any key or click
  * skips it. Under reduced motion it is the mark alone, faded in and out.
  */
 function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
@@ -166,23 +175,34 @@ function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
     };
   }, [onDone]);
 
-  // The sound (see OPENING_SOUNDS): played once the preference is known; a webview that
-  // refuses sound before the first click leaves the opening silent.
+  // The sound (see OPENING_SOUNDS): made ready during the cuts, when the preference is known,
+  // and started so its accent meets the mark. A webview that refuses sound before the first
+  // click leaves the opening silent.
+  const sound = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
     if (reduced) return;
-    let audio: HTMLAudioElement | null = null;
     let live = true;
     void Promise.all([desktopShellPrefs(), openingSound()]).then(([prefs, url]) => {
       if (!live || !url || prefs.sounds === false) return;
-      audio = new Audio(url);
+      const audio = new Audio(url);
+      audio.preload = "auto";
       audio.volume = OPENING_SOUND_VOLUME;
-      void audio.play().catch(() => undefined);
+      sound.current = audio;
     });
     return () => {
       live = false;
-      audio?.pause();
+      sound.current?.pause();
+      sound.current = null;
     };
   }, [reduced]);
+  useEffect(() => {
+    if (!gathering || reduced) return;
+    const id = window.setTimeout(
+      () => void sound.current?.play().catch(() => undefined),
+      MARK_AT_MS + MARK_MS - OPENING_SOUND_STRIKE_MS,
+    );
+    return () => window.clearTimeout(id);
+  }, [gathering, reduced]);
 
   return (
     <div className="relative grid h-full place-items-center overflow-hidden">
@@ -215,8 +235,8 @@ function Opening({ onDone, hint }: { onDone: () => void; hint: string }) {
               className="text-mark"
               initial={{ opacity: 0, scale: reduced ? 1 : 0.6 }}
               transition={{
-                duration: reduced ? 0.6 : 0.5,
-                delay: reduced ? 0 : (GATHER_MS - 400) / 1000,
+                duration: reduced ? 0.6 : MARK_MS / 1000,
+                delay: reduced ? 0 : MARK_AT_MS / 1000,
                 ease: EASE,
               }}
             >

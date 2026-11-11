@@ -11,6 +11,7 @@ import {
   planCounts,
   recentTrail,
   trialsEnding,
+  usageRanking,
   type TenantLike,
 } from "./dashboard.ts";
 
@@ -210,5 +211,32 @@ test("overridden flags are those with a platform override", () => {
   assert.equal(
     overriddenFlags([{ override: null }, { override: true }, { override: false }, { override: 0 }]),
     3,
+  );
+});
+
+test("usageRanking lists academies by athletes, skips unreported ones, and gives the share of the cap", () => {
+  const row = (id: string, athletes: number | null, cap: number | null) => ({
+    id,
+    name: id.toUpperCase(),
+    usage: { athletes },
+    limits: { athletes: cap },
+  });
+  const ranked = usageRanking(
+    [
+      row("a", 50, 100),
+      row("b", null, 100),
+      row("c", 200, null),
+      row("d", 0, 10),
+      row("e", 50, 50),
+    ],
+    3,
+  );
+  assert.deepEqual(
+    ranked.map((r) => [r.id, r.share]),
+    [
+      ["c", null],
+      ["a", 0.5],
+      ["e", 1],
+    ],
   );
 });

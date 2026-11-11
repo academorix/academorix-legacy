@@ -7,7 +7,7 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 ## 1. Sources of truth (in order)
 
 1. **Brand** — `packages/academorix/brand` (`README.md`, `LOGO.md`, `tokens.css`, `native.css`,
-   `patterns.css`, `assets/logos`, `assets/illustrations`, `pictograms.ts`, `sport-patterns`,
+   `patterns.css`, `assets/logos`, `illustrations.ts`, `illustrations.css`, `pictograms.ts`, `sport-patterns`,
    `card-frames`). Generated from the brand kit; never hand-edit the token files.
 2. **Academy theming** — `packages/figentra/theming` turns an academy's colour into the full token set
    (oklch scales, light + dark, AA contrast gate). Never compute colours in a screen.
@@ -93,10 +93,35 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
 - **Sidebar "Automatic".** Full sidebar at 1280px and wider, the icon rail below it; while the rail shows,
   hovering or focusing it expands it until pointer and focus leave. Expanded and Icons only never react
   to hover (`resolveSidebarShown`).
-- **Illustrations and icons.** Spot illustrations from `@academorix/brand/assets/illustrations` (light +
-  dark pair) on empty states, first-run and onboarding; tinted with the accent through CSS, never
-  recoloured by hand. Icons: `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms; flags from `country-flag-icons`. No new icon
-  libraries, no emoji as icons, no stock illustration packs.
+- **Illustrations** (owner decision, 2026-11-11; replaces the thin-outline spot drawings). One set, in
+  `@academorix/brand/illustrations` (`ILLUSTRATION_ART`, the only source), drawn inline by
+  `SpotIllustration` (console, web) and `Illustration` (mobile). No screen, email or PDF draws its own;
+  a missing subject is added to the set first, in this grammar:
+  1. **Solid filled shapes, no outlines.** Weight comes from filled forms. The only strokes are thick
+     cut-outs inside a shape (a tick, a line of text, a seam): stroke 10–16 on the 240 px-high canvas
+     (14–16 for a tick), miter joins, butt caps, ending inside the shape or flush with its edge.
+  2. **Everything leans forward.** The whole drawing sits in one group with `skewX(-10)`, the logo's
+     slant (`ILLUSTRATION_LEAN`). In right-to-left layouts the illustration is mirrored.
+  3. **Two colours: brand lime on near-black, plus darker limes for depth.** Colours come only from the
+     illustration tokens in `@academorix/brand/illustrations.css` (`--illustration-primary`,
+     `--illustration-shade-1`, `--illustration-shade-2`, `--illustration-backdrop`,
+     `--illustration-cutout`, and `--illustration-panel` for a panel behind it): ink shapes on a pale
+     lime panel in the light theme, lime on near-black in the dark theme. Never a hex in a screen or a
+     drawing; the brand lime stays lime inside an academy (it does not take the academy colour).
+  4. **One motif: slanted bars.** Three short horizontal speed bars of unequal length trail the object
+     on its left; four tall thin backdrop bars sit behind in the backdrop colour. Same bars, same place,
+     in every illustration (`ILLUSTRATION_MOTIF`).
+  5. **One clear object, not a scene.** No people as stick figures, no text inside, readable at 120 px,
+     same optical size across the set (object inside x 78–206, y 44–206 of the 280 × 240 canvas).
+     Decorative by default (`aria-hidden`); pass a label only when the picture alone carries meaning.
+
+  Use: empty states, first-run, onboarding steps and error pages. The tokens file, the static SVGs
+  (`assets/illustrations`, for design, docs and email) and the contact sheet
+  (`docs/generated/illustrations.html`) are generated from `illustrations.ts`, never hand-edited;
+  redraw with `UPDATE_ILLUSTRATION_SET=1` (brand README, "Illustrations"). Diagrams that explain a mechanism (the
+  Engine on the AI page) and UI snippets in walkthrough stories are not illustrations.
+- **Icons.** `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms;
+  flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
 - **Avatars.** A person shows their photo only where the screen already shows one (photo consent,
   7.8); otherwise the default avatar, never a grey circle, a stock silhouette or a one-off tile. Console:
   `RoleAvatar` (`components/dashboard/role-avatar`); mobile: `Avatar` / `RoleAvatar` (`components/ui`);

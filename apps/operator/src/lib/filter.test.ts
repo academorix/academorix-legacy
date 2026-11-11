@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { matchesAcademy, matchesText } from "./filter.ts";
+import { distinctSorted, matchesAcademy, matchesPlan, matchesText } from "./filter.ts";
+
+test("plan filter: all, none (no plan record) or one plan id", () => {
+  assert.equal(matchesPlan(null, "all"), true);
+  assert.equal(matchesPlan(null, "none"), true);
+  assert.equal(matchesPlan("pro", "none"), false);
+  assert.equal(matchesPlan("pro", "pro"), true);
+  assert.equal(matchesPlan("starter", "pro"), false);
+});
+
+test("distinctSorted drops empties and repeats", () => {
+  assert.deepEqual(distinctSorted(["b", "a", "b", null, "", undefined]), ["a", "b"]);
+});
 
 test("matchesText finds any field, ignoring case and accents; empty matches all", () => {
   assert.equal(matchesText("", "a"), true);

@@ -195,7 +195,7 @@ export function PermissionPrimer({
       contentContainerClassName="gap-6 px-5 pb-10 pt-10"
     >
       <View className="items-center gap-3">
-        <Illustration name={copy.art} width={220} />
+        <Illustration name={copy.art} width={180} />
         <Title className="text-center">{title}</Title>
         <Text className="text-center font-body text-base text-muted">{why}</Text>
       </View>

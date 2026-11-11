@@ -14,3 +14,17 @@ export function matchesText(
   const q = fold(query.trim());
   return !q || fields.some((f) => !!f && fold(f).includes(q));
 }
+
+/** The Academies list plan filter: every plan, one plan id, or academies with no plan record. */
+export type PlanFilter = "all" | "none" | (string & {});
+
+export function matchesPlan(plan: string | null, filter: PlanFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "none") return plan === null;
+  return plan === filter;
+}
+
+/** The distinct non-empty values of a text field, sorted, for a filter built from what a list holds. */
+export function distinctSorted(values: readonly (string | null | undefined)[]): string[] {
+  return [...new Set(values.filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b));
+}

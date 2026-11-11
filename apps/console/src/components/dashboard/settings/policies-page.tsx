@@ -11,6 +11,7 @@ import {
 import { Button, Chip, Description, Label, TextArea, TextField } from "@heroui/react";
 import { useEffect, useState } from "react";
 
+import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
@@ -132,9 +133,9 @@ function PolicyCard({
         ) : null}
       </div>
       {isStarter ? (
-        <p className="type-small mb-3 rounded-md bg-surface-secondary px-3 py-2 text-muted">
+        <Notice className="mb-3" kind="info">
           {t(STARTER_NOTICE_KEY)}
-        </p>
+        </Notice>
       ) : null}
       <TextField fullWidth isDisabled={!editable} value={text} onChange={setText}>
         <Label>{label}</Label>

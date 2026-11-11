@@ -4,6 +4,8 @@ import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
+import { Notice } from "./notice";
+
 /*
  * Says whose setting a page is: the academy's default (what members start with) or the
  * signed-in person's own (what only they see, on every device). The academy and personal
@@ -23,29 +25,28 @@ export function AudienceNote({
 }) {
   const t = useT();
   return (
-    <p
-      className="type-small flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-surface-secondary px-3 py-2 text-muted"
-      data-audience={audience}
-    >
-      <Chip color={audience === "academy" ? "accent" : "default"} size="sm" variant="soft">
-        <Chip.Label>
-          {t(audience === "academy" ? "console.audience.academy" : "console.audience.personal")}
-        </Chip.Label>
-      </Chip>
-      <span>{children}</span>
-      {link?.to ? (
-        <Link className="font-medium text-link underline-offset-2 hover:underline" to={link.to}>
-          {link.label}
-        </Link>
-      ) : link?.onPress ? (
-        <button
-          className="rounded-sm font-medium text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus"
-          type="button"
-          onClick={link.onPress}
-        >
-          {link.label}
-        </button>
-      ) : null}
-    </p>
+    <Notice kind="info">
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1" data-audience={audience}>
+        <Chip color={audience === "academy" ? "accent" : "default"} size="sm" variant="soft">
+          <Chip.Label>
+            {t(audience === "academy" ? "console.audience.academy" : "console.audience.personal")}
+          </Chip.Label>
+        </Chip>
+        <span>{children}</span>
+        {link?.to ? (
+          <Link className="font-medium text-link underline-offset-2 hover:underline" to={link.to}>
+            {link.label}
+          </Link>
+        ) : link?.onPress ? (
+          <button
+            className="rounded-sm font-medium text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus"
+            type="button"
+            onClick={link.onPress}
+          >
+            {link.label}
+          </button>
+        ) : null}
+      </span>
+    </Notice>
   );
 }

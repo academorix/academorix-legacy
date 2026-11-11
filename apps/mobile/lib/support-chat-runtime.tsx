@@ -44,7 +44,7 @@ let driverPromise: Promise<IntercomDriver> | null = null;
 
 /** Lazy-loads the SDK on first use. */
 export function nativeIntercomDriver(): Promise<IntercomDriver> {
-  driverPromise ??= import("@intercom/intercom-react-native").then(({ Intercom }) => ({
+  driverPromise ??= import("@intercom/intercom-react-native").then(({ default: Intercom }) => ({
     initialize: (apiKey, appId) => Intercom.initialize(apiKey, appId),
     setUserJwt: (jwt) => Intercom.setUserJwt(jwt),
     login: (userId) =>

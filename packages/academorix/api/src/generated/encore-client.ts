@@ -30786,6 +30786,23 @@ export namespace tenancy {
         failed: number
     }
 
+    export interface DomainConnectOffer {
+        /**
+         * True when the member can set the records up at their provider with one click.
+         */
+        offered: boolean
+
+        /**
+         * The provider's own name (from its settings), when offered.
+         */
+        providerName: string | null
+
+        /**
+         * Where to send the member to approve the records; null when not offered.
+         */
+        applyUrl: string | null
+    }
+
     export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed"
 
     /**
@@ -31533,6 +31550,7 @@ export namespace tenancy {
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
+            this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
             this.goLive = this.goLive.bind(this)
@@ -32523,6 +32541,16 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/expire-trial`)
             return await resp.json() as AcademyPlanWire
+        }
+
+        /**
+         * `GET /tenancy/domains/:domainId/connect` — can this domain's records be set up at its DNS
+         * provider in one click? Never an error for "no": the manual records are always shown.
+         */
+        public async domainConnectOffer(domainId: string): Promise<DomainConnectOffer> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/domains/${encodeURIComponent(domainId)}/connect`)
+            return await resp.json() as DomainConnectOffer
         }
 
         /**

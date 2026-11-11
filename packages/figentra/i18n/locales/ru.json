@@ -18431,5 +18431,13 @@
   "console.settings.users.drawer.inviteStatus.accepted": "Принято",
   "console.settings.users.drawer.inviteStatus.revoked": "Отозвано",
   "console.settings.users.drawer.inviteStatus.expired": "Истекло",
-  "console.settings.users.drawer.inviteRow": "{role}, пригласил(а) {by}, {date}"
+  "console.settings.users.drawer.inviteRow": "{role}, пригласил(а) {by}, {date}",
+  "console.settings.domains.explain": "Ваша академия всегда работает по адресу рабочего пространства выше. Собственный домен необязателен: он позволяет сотрудникам входить по вашему адресу, например portal.youracademy.com. Каждый добавленный домен показан здесь с состоянием проверки.",
+  "console.settings.domains.connect.title": "Настройте записи у вашего DNS-провайдера",
+  "console.settings.domains.connect.titleNamed": "Настройте записи у {provider}",
+  "console.settings.domains.connect.help": "DNS-провайдер может добавить обе записи за вас. Вы подтверждаете их на его странице, затем возвращаетесь сюда и нажимаете «Проверить DNS». Хотите сделать это сами? Записи перечислены ниже.",
+  "console.settings.domains.connect.action": "Настроить у моего DNS-провайдера",
+  "setting.domains.connect.providers": "DNS-провайдеры с настройкой в один клик",
+  "setting.domains.connect.providers.description": "DNS-провайдеры (хост в их записи _domainconnect), принявшие шаблон Domain Connect от Academorix. Пустой список означает, что настройка в один клик не предлагается и академии добавляют записи вручную.",
+  "settingGroup.domains": "Домены"
 }

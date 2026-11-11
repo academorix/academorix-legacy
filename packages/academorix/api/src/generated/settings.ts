@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "muii53";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1wcuckx";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -52,6 +52,7 @@ export type SettingKey =
   | "dashboard.layouts"
   | "documents.pdf.footerText"
   | "documents.policies.refund"
+  | "domains.connect.providers"
   | "emails.finance.attachPdf"
   | "emails.finance.copyTo"
   | "extras.mode"
@@ -259,6 +260,7 @@ export interface SettingValues {
   "dashboard.layouts": unknown;
   "documents.pdf.footerText": unknown;
   "documents.policies.refund": unknown;
+  "domains.connect.providers": unknown;
   "emails.finance.attachPdf": boolean;
   "emails.finance.copyTo": string[];
   "extras.mode": "preauthorized" | "review" | "strict";
@@ -2106,6 +2108,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "domains.connect.providers": {
+    "key": "domains.connect.providers",
+    "module": "tenancy",
+    "type": "json",
+    "default": [],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.domains.connect.providers",
+    "description": "setting.domains.connect.providers.description",
+    "keywords": [
+      "dns",
+      "domain connect",
+      "provider",
+      "domains"
+    ],
+    "page": "platform",
+    "group": "domains",
+    "order": 1,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "emails.finance.attachPdf": {
     "key": "emails.finance.attachPdf",
@@ -8778,6 +8815,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "domains",
+        "keys": [
+          "domains.connect.providers"
+        ]
+      },
+      {
         "id": "release",
         "keys": [
           "platform.release.policy"
@@ -9059,6 +9102,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.documents.pdf.footerText.description",
   "setting.documents.policies.refund",
   "setting.documents.policies.refund.description",
+  "setting.domains.connect.providers",
+  "setting.domains.connect.providers.description",
   "setting.emails.finance.attachPdf",
   "setting.emails.finance.attachPdf.description",
   "setting.emails.finance.copyTo",

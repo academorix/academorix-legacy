@@ -94,6 +94,13 @@ export interface CustomDomainRecord {
   status: "pending" | "verified";
 }
 
+/** One-click DNS setup at the domain's provider (Domain Connect); `offered` false = manual only. */
+export interface DomainConnectOffer {
+  offered: boolean;
+  providerName: string | null;
+  applyUrl: string | null;
+}
+
 export interface CustomDomainList {
   domains: readonly CustomDomainView[];
   /** The CNAME target a console domain points at (each record carries its own value). */
@@ -161,6 +168,8 @@ export interface AcademyAdminApi {
   removeCustomDomain(
     input: Idempotent & { domainId: Id<"customDomain"> },
   ): Promise<{ removed: boolean }>;
+  /** Can this domain's DNS records be set up at its provider in one click? */
+  domainConnectOffer(input: { domainId: Id<"customDomain"> }): Promise<DomainConnectOffer>;
   /** Move the academy to `<slug>.`; owners / admins (`settings.tenant.edit`). */
   changeWorkspaceSlug(input: Idempotent & { slug: string }): Promise<WorkspaceSlugChange>;
   athleteDataExport(input: Idempotent & { athleteId: Id<"athlete"> }): Promise<AthleteDataExport>;

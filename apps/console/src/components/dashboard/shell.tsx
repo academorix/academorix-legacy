@@ -594,7 +594,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                       ? // Full-bleed, the rest of the viewport under the top bar (and the plan
                         // banner, when shown); the page scrolls inside.
                         "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
-                      : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-10`
+                      : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 lg:px-12`
                   }
                   data-shell-chrome={layout.chrome}
                 >

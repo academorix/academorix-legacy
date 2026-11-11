@@ -128,8 +128,6 @@ export function HeaderScopeCombobox({
       hideLabel={hideLabel}
       label={label}
       options={rows}
-      // Always searchable: an academy with dozens of branches types instead of scrolling.
-      searchable
       startAdornment={<MapPin aria-hidden className="ms-2 size-4 shrink-0 text-muted" />}
       value={scope?.id ?? "all"}
       variant="secondary"

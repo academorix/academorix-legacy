@@ -4,9 +4,10 @@ import { sport } from "@academorix/domain";
 import { router, Stack } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import { ChevronRight, MapPin, SearchX } from "lucide-react-native";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
+import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
 import { COACH_ROLE_KEY, LEVEL_KEY } from "@/components/coach/labels";
 import { TeamGoalsLink } from "@/components/goals/team-goals-link";
 import { TeamDetailPane } from "@/components/coach/team-detail";
@@ -23,6 +24,8 @@ import { dayLabel, time } from "@/lib/format";
 import { sportPictogram } from "@/lib/programme";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
+
+type TeamFilter = "all" | "active" | "archived";
 
 function TeamCard({
   s,
@@ -132,8 +135,21 @@ export default function CoachRoster() {
   const [selectedId, setSelectedId] = useState<TeamSummary["team"]["id"] | null>(null);
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
+  // Bottom toolbar on iOS, Pro Segment on Android (row 4.23): which teams to list.
+  const [show, setShow] = useState<TeamFilter>("all");
+  const options = [
+    { value: "all", label: t("mobile.coach.roster.filterAll") },
+    { value: "active", label: t("mobile.coach.roster.filterActive") },
+    { value: "archived", label: t("mobile.coach.roster.archived") },
+  ] as const;
   return (
     <>
+      {filterToolbar({
+        title: t("mobile.coach.roster.filterA11y"),
+        options,
+        value: show,
+        onChange: setShow,
+      })}
       {/* Native header search under the large title, as in Messages and Athletes (row 4.24). */}
       <Stack.SearchBar
         placeholder={t("mobile.coach.roster.search")}
@@ -143,6 +159,8 @@ export default function CoachRoster() {
       <RosterBody
         q={q}
         needle={needle}
+        show={show}
+        filter={<FilterSegment options={options} value={show} onChange={setShow} />}
         wide={wide}
         selectedId={selectedId}
         onSelect={setSelectedId}
@@ -154,12 +172,17 @@ export default function CoachRoster() {
 function RosterBody({
   q,
   needle,
+  show,
+  filter,
   wide,
   selectedId,
   onSelect,
 }: {
   q: ReturnType<typeof useMyTeams>;
   needle: string;
+  show: TeamFilter;
+  /** Android: the same filter as a Segment above the list (draws nothing on iOS). */
+  filter: ReactNode;
   wide: boolean;
   selectedId: TeamSummary["team"]["id"] | null;
   onSelect: (id: TeamSummary["team"]["id"]) => void;
@@ -168,9 +191,11 @@ function RosterBody({
   return (
     <QueryState query={q}>
       {(all) => {
-        const teams = needle
-          ? all.filter((s) => `${s.team.name} ${s.team.ageGroup}`.toLowerCase().includes(needle))
-          : all;
+        const teams = all.filter(
+          (s) =>
+            (show === "all" || (show === "archived") === (s.team.status === "archived")) &&
+            (!needle || `${s.team.name} ${s.team.ageGroup}`.toLowerCase().includes(needle)),
+        );
         if (!all.length)
           return (
             <Empty
@@ -180,7 +205,12 @@ function RosterBody({
             />
           );
         if (!teams.length)
-          return <Empty compact icon={SearchX} title={t("mobile.coach.roster.noMatch")} />;
+          return (
+            <>
+              {filter}
+              <Empty compact icon={SearchX} title={t("mobile.coach.roster.noMatch")} />
+            </>
+          );
         const shownId = selectedId ?? teams[0]!.team.id;
         return (
           <MasterDetail
@@ -198,7 +228,19 @@ function RosterBody({
                   />
                 )}
                 // Goals across every team: proposals to decide, goals falling behind.
-                header={<TeamGoalsLink />}
+                header={
+                  <>
+                    <TeamGoalsLink />
+                    {filter}
+                  </>
+                }
+                empty={
+                  <Empty
+                    illustration="team-pennant"
+                    title={t("mobile.coach.roster.emptyTitle")}
+                    description={t("mobile.coach.roster.emptyBody")}
+                  />
+                }
               />
             }
             detail={<TeamDetailPane key={shownId} id={shownId} />}

@@ -3,6 +3,7 @@ import { router, Stack } from "expo-router";
 import { Users } from "lucide-react-native";
 import { useDeferredValue, useMemo, useState } from "react";
 
+import { FilterSegment, bottomToolbarOn, filterToolbar } from "@/components/bottom-toolbar";
 import { LinkRow } from "@/components/safety/link-row";
 import { Empty } from "@/components/ui/empty";
 import { ListScreen, QueryState } from "@/components/ui/screen";
@@ -18,7 +19,18 @@ export default function StaffAthletes() {
   const { t } = useI18n();
   const [text, setText] = useState("");
   const q = useDeferredValue(text.trim());
-  const page = useAdminAthleteInfinite({ q: q || undefined, limit: 50 });
+  // Bottom toolbar on iOS, Pro Segment on Android (row 4.23): everyone, or only those with a
+  // document expiring or expired (the server filters).
+  const [show, setShow] = useState<"all" | "documents">("all");
+  const options = [
+    { value: "all", label: t("mobile.staff.athletes.filterAll") },
+    { value: "documents", label: t("mobile.staff.athletes.filterDocuments") },
+  ] as const;
+  const page = useAdminAthleteInfinite({
+    q: q || undefined,
+    ...(show === "documents" ? { documentAlert: "any" as const } : {}),
+    limit: 50,
+  });
   const rows = useMemo(() => page.data?.pages.flatMap((p) => p.items), [page.data]);
   return (
     <>
@@ -28,9 +40,20 @@ export default function StaffAthletes() {
         onChangeText={(e) => setText(e.nativeEvent.text)}
         onCancelButtonPress={() => setText("")}
       />
+      {filterToolbar({
+        title: t("mobile.staff.athletes.filterA11y"),
+        options,
+        value: show,
+        onChange: setShow,
+      })}
       <ListScreen
         testID="staffAthletes.list"
         data={rows}
+        header={
+          bottomToolbarOn ? undefined : (
+            <FilterSegment options={options} value={show} onChange={setShow} />
+          )
+        }
         grouped
         keyExtractor={(row) => row.athlete.id}
         onRefresh={() => page.refetch()}

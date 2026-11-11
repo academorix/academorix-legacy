@@ -21,9 +21,9 @@ import { HeroUINativeProviderRaw, type HeroUINativeConfigRaw } from "heroui-nati
 import { ToastProvider } from "heroui-native/toast";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Text, useColorScheme, View } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { AssistantProvider } from "@/components/ai/assistant";
+import { KeyboardBarHost, KeyboardRoot } from "@/components/keyboard-format-bar";
 import {
   LimitedModeNotice,
   MaintenanceScreen,
@@ -899,7 +899,7 @@ export default withErrorReporting(RootLayout);
 
 function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <KeyboardRoot>
       <AppI18n>
         {/* Raw provider: no built-in PortalHost / toasts. Sheets, dialogs and toasts read
             session, tenant, query and assistant context, so both mount inside every app
@@ -924,6 +924,8 @@ function RootLayout() {
                                 >
                                   <MutationQueueProvider>
                                     <RootStack />
+                                    {/* Formatting bar pinned above the keyboard (row 4.23). */}
+                                    <KeyboardBarHost />
                                   </MutationQueueProvider>
                                 </ToastProvider>
                               </AssistantProvider>
@@ -939,6 +941,6 @@ function RootLayout() {
           </QueryClientProvider>
         </HeroUINativeProviderRaw>
       </AppI18n>
-    </GestureHandlerRootView>
+    </KeyboardRoot>
   );
 }

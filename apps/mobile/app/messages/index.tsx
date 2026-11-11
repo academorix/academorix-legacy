@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 
 import { headerAction } from "@/components/header-toolbar";
+import { GlassFab } from "@/components/ui/glass-fab";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -79,6 +80,15 @@ export default function MessagesInbox() {
             ))}
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
+      ) : null}
+      {/* Android: no bottom accessory, so compose floats on glass (iOS has the tab accessory). */}
+      {canCompose && Platform.OS === "android" ? (
+        <GlassFab
+          icon={SquarePen}
+          label={tr("mobile.messages.new")}
+          testID="messages-compose-fab"
+          onPress={() => router.push("/messages/new")}
+        />
       ) : null}
       <ListScreen
         data={threads}

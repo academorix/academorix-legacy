@@ -127,6 +127,8 @@ export type AuditTargetType =
   | "support_grant"
   | "support_session"
   | "support_ticket"
+  // the desktop app's own session (backlog 3D.4, services/platform/identity/desktop-sign-in.ts)
+  | "desktop_session"
   // marketing (spec 048)
   | "campaign"
   | "audience"
@@ -152,6 +154,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   custom_role: "Custom role",
   support_session: "Support session",
   support_ticket: "Support request",
+  desktop_session: "Desktop app session",
   athlete: "Athlete",
   message_thread: "Message thread",
   message: "Message",
@@ -1280,6 +1283,21 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "access",
     "support_session",
     "transition",
+    "security",
+  ),
+  // The desktop app signed in through the browser, or signed out (ids only, never a token).
+  "desktop_session.created": a(
+    "Desktop app signed in",
+    "access",
+    "desktop_session",
+    "create",
+    "security",
+  ),
+  "desktop_session.revoked": a(
+    "Desktop app signed out",
+    "access",
+    "desktop_session",
+    "delete",
     "security",
   ),
   "support_session.requested": a(

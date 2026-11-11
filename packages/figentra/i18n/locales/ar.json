@@ -18978,5 +18978,18 @@
   "console.apps.banner.label": "حمّل تطبيق Academorix",
   "console.apps.banner.body": "Academorix أسرع في التطبيق.",
   "console.apps.banner.open": "حمّل التطبيق",
-  "console.apps.banner.dismiss": "ليس الآن"
+  "console.apps.banner.dismiss": "ليس الآن",
+  "console.apps.open.label": "الفتح في تطبيق Academorix",
+  "console.apps.open.body": "أنت تستخدم أيضًا Academorix على {platform}.",
+  "console.apps.open.action": "الفتح في Academorix على {platform}",
+  "console.apps.open.always": "فتح الروابط دائمًا في التطبيق",
+  "console.apps.open.alwaysOn": "الروابط تُفتح في التطبيق",
+  "console.apps.open.dismiss": "إخفاء",
+  "console.apps.open.backBody": "انتهيت هنا؟ هذه الصفحة مفتوحة أيضًا في تطبيق Academorix.",
+  "console.apps.open.backAction": "العودة إلى تطبيق Academorix",
+  "console.apps.open.handoffTitle": "جارٍ فتح تطبيق Academorix",
+  "console.apps.open.handoffBody": "إذا لم يحدث شيء فقد لا يكون التطبيق على هذا الحاسوب.",
+  "console.apps.open.handoffContinue": "المتابعة في المتصفح",
+  "console.apps.open.handoffRetry": "الفتح في التطبيق",
+  "console.apps.open.handoffStop": "إيقاف فتح الروابط في التطبيق"
 }

@@ -18978,5 +18978,18 @@
   "console.apps.banner.label": "Get the Academorix app",
   "console.apps.banner.body": "Academorix is quicker in the app.",
   "console.apps.banner.open": "Get the app",
-  "console.apps.banner.dismiss": "Not now"
+  "console.apps.banner.dismiss": "Not now",
+  "console.apps.open.label": "Open in the Academorix app",
+  "console.apps.open.body": "You also use Academorix for {platform}.",
+  "console.apps.open.action": "Open in Academorix for {platform}",
+  "console.apps.open.always": "Always open links in the app",
+  "console.apps.open.alwaysOn": "Links open in the app",
+  "console.apps.open.dismiss": "Hide",
+  "console.apps.open.backBody": "Done here? This page is also open in your Academorix app.",
+  "console.apps.open.backAction": "Back to the Academorix app",
+  "console.apps.open.handoffTitle": "Opening the Academorix app",
+  "console.apps.open.handoffBody": "If nothing happens, the app may not be on this computer.",
+  "console.apps.open.handoffContinue": "Continue in the browser",
+  "console.apps.open.handoffRetry": "Open in the app",
+  "console.apps.open.handoffStop": "Stop opening links in the app"
 }

@@ -63,6 +63,7 @@ import { SandboxBanner } from "./sandbox/sandbox-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 import { AppBanner } from "./apps/get-apps";
+import { OpenInApp } from "./apps/open-in-app";
 import { DesktopMenuSync } from "./desktop-menu-lazy";
 import { InstallNudge } from "./install-nudge";
 
@@ -593,6 +594,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 <SampleBanner />
                 <AcademyNotice />
                 <AppBanner />
+                <OpenInApp />
                 {/* Desktop app: the native menus follow this session, and their items (⌘N, ⌘K …)
                     arrive as events; nothing in a browser. */}
                 <DesktopMenuSync

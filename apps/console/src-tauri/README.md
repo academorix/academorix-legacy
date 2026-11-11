@@ -143,6 +143,27 @@ dropped. The landing (`academorix.com`, `www.`) and our other sites (`downloads.
 are not console hosts. Capabilities name windows of the app's own origin only and declare no remote
 URL, so a remote page, were one ever loaded, could call no command.
 
+## Signing in, and "open in the app"
+
+- **In the window.** The app signs in inside its own window today; the system-browser flow
+  (`src/auth.rs`, `academorix://auth/callback`) has no page or server side yet. The window offers the
+  password and its second step only (`../src/lib/desktop-sign-in.ts`): a passkey needs a web origin, an
+  emailed link signs the browser in, and a provider's page (Google, Apple, UAE Pass) is another site,
+  which the window never loads.
+- **The marker.** The webview's user agent ends in `AcademorixDesktop/<version>` (`shell::user_agent`;
+  the app's name and version, nothing about the device). The server labels such a sign-in "Academorix
+  desktop app" (`services/platform/identity/sign-in-alert.ts`), and the web console reads the member's
+  sign-in history to know they use the app. Nothing is stored that was not stored before.
+- **In a computer's browser** (`../src/components/dashboard/apps/open-in-app.tsx`): for someone who
+  uses the app, a slim bar "Open in Academorix for Mac" (`academorix:///<path>`) with "Always open
+  links in the app"; with that on, a link arriving from outside lands on a small handoff page that
+  tries the app and offers "Continue in the browser" at once. Choices are kept with the person
+  (`ui.dismissals`). Never on sign-in, reset, invite or onboarding; nothing new for people without the
+  app.
+- **Flows that leave the app** (Stripe checkout, billing portal, Connect, identity checks) return to
+  the WEB console with `from=desktop` (`../src/lib/return-origin.ts`); that page shows "Back to the
+  Academorix app". A provider's OAuth redirect address must match exactly, so it cannot carry the mark.
+
 ## Icons and installer art
 
 `node apps/console/scripts/desktop-art.mjs` (needs `rsvg-convert` + ImageMagick) draws everything from

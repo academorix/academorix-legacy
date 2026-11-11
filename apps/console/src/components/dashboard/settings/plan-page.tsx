@@ -31,6 +31,7 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { pricingQuote, useCheckoutReturn } from "./plan-shared";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
+import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
  * Settings → Plan: the academy's REAL Academorix plan (`GET /tenancy/plan`, the tenant's
@@ -135,13 +136,12 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
           onError: failed,
         },
       );
-    const origin = window.location.origin;
     subscribe.mutate(
       {
         plan,
         interval,
-        successUrl: `${origin}/settings/plan?checkout=done`,
-        cancelUrl: `${origin}/settings/plan?checkout=cancelled`,
+        successUrl: flowReturnUrl("/settings/plan?checkout=done"),
+        cancelUrl: flowReturnUrl("/settings/plan?checkout=cancelled"),
       },
       {
         onSuccess: (r) => {

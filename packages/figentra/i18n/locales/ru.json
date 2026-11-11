@@ -18978,5 +18978,18 @@
   "console.apps.banner.label": "Скачайте приложение Academorix",
   "console.apps.banner.body": "В приложении Academorix работает быстрее.",
   "console.apps.banner.open": "Скачать",
-  "console.apps.banner.dismiss": "Не сейчас"
+  "console.apps.banner.dismiss": "Не сейчас",
+  "console.apps.open.label": "Открыть в приложении Academorix",
+  "console.apps.open.body": "Вы также пользуетесь Academorix для {platform}.",
+  "console.apps.open.action": "Открыть в Academorix для {platform}",
+  "console.apps.open.always": "Всегда открывать ссылки в приложении",
+  "console.apps.open.alwaysOn": "Ссылки открываются в приложении",
+  "console.apps.open.dismiss": "Скрыть",
+  "console.apps.open.backBody": "Закончили здесь? Эта страница открыта и в вашем приложении Academorix.",
+  "console.apps.open.backAction": "Вернуться в приложение Academorix",
+  "console.apps.open.handoffTitle": "Открываем приложение Academorix",
+  "console.apps.open.handoffBody": "Если ничего не происходит, возможно, приложения нет на этом компьютере.",
+  "console.apps.open.handoffContinue": "Продолжить в браузере",
+  "console.apps.open.handoffRetry": "Открыть в приложении",
+  "console.apps.open.handoffStop": "Больше не открывать ссылки в приложении"
 }

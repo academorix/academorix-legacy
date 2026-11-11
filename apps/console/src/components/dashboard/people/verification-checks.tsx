@@ -27,6 +27,7 @@ import { useI18n } from "@/lib/i18n";
 import { EntityCombobox, EnumCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "../settings/kit";
+import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
  * Identity checks, the person's side (row 17.6):
@@ -70,12 +71,12 @@ function useLaunch(kind: keyof typeof NOTICE) {
     run: async (caseId: string, back: string) => {
       try {
         // The server takes https return URLs only; plain-http dev origins use the provider's page.
-        const origin = window.location.origin;
+        const returnUrl = flowReturnUrl(back);
         const r = await start.mutateAsync({
           caseId,
           noticeVersion: NOTICE[kind],
           locale,
-          returnUrl: origin.startsWith("https://") ? `${origin}${back}` : undefined,
+          returnUrl: returnUrl.startsWith("https://") ? returnUrl : undefined,
         });
         window.location.assign(r.launchUrl);
       } catch (e) {

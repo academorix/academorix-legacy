@@ -223,12 +223,14 @@ function EnterReady({ d }: { d: GradingSessionDetail }) {
                     label: t("mobile.gradings.entered", { count: picked.size }),
                   });
                 },
-                onError: (e) =>
+                onError: (e) => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                   toast.show({
                     variant: "danger",
                     label: t("mobile.gradings.saveFailed"),
                     description: isApiError(e) ? e.message : t("mobile.gradings.tryAgain"),
-                  }),
+                  });
+                },
               },
             )
           }
@@ -256,12 +258,14 @@ function Complete({ d }: { d: GradingSessionDetail }) {
               void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
               toast.show({ variant: "success", label: t("mobile.gradings.completed") });
             },
-            onError: (e) =>
+            onError: (e) => {
+              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
               toast.show({
                 variant: "danger",
                 label: t("mobile.gradings.saveFailed"),
                 description: isApiError(e) ? e.message : t("mobile.gradings.tryAgain"),
-              }),
+              });
+            },
           },
         )
       }

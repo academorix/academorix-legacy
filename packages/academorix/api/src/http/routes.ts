@@ -238,6 +238,17 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PATCH /identity/me/profile",
     impl: (c) => (input) => wire(c.enc.identity.saveMyProfile({ ...input })),
   },
+  saveMyAvatar: {
+    service: "identity",
+    endpoint: "PATCH /identity/me/avatar",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.identity.saveMyAvatar({
+          idempotencyKey: input.idempotencyKey,
+          avatar: input.avatar as never,
+        }),
+      ),
+  },
   // --- academy closure (docs/policies/tenant-erasure.md) — `services/platform/tenancy/erasure.ts`
   academyClosure: {
     service: "tenancy",
@@ -906,6 +917,17 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "PUT /people/athletes/:athleteId/preferences",
     impl: (c) => (i) => wire(c.enc.people.setGuardianPreferences(i.athleteId, w(i))),
+  },
+  saveAthleteAvatar: {
+    service: "people",
+    endpoint: "PATCH /people/athletes/:id/avatar",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.saveAthleteAvatar(i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+          avatar: i.avatar as never,
+        }),
+      ),
   },
   updateAthlete: {
     service: "people",

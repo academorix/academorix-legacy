@@ -76,6 +76,8 @@ import type {
   CustomAttributeType,
   CustomAttributeValidation,
   CustomAttributeValue,
+  AvatarConfig,
+  AvatarConfigWire,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -238,6 +240,8 @@ export interface AthleteDetail {
     editPreferences: boolean;
     /** Guardians and front desk: add a document record (the file arrives with Documents & Media). */
     addDocument: boolean;
+    /** Guardians and the athlete themself: change the athlete's character avatar. */
+    editAvatar?: boolean;
   };
 }
 
@@ -416,6 +420,14 @@ export interface AcademorixClient
   saveMyProfile(
     input: Idempotent & { preferredName: string | null },
   ): Promise<{ preferredName: string | null }>;
+  /**
+   * The caller's own character avatar (docs/standards/ui.md, "Avatars"): preset ids checked by
+   * `parseAvatarConfig(…, "member")` in `@academorix/domain`; null goes back to the character
+   * picked from their id. The server refuses anything off its allow-list (`invalid_argument`).
+   */
+  saveMyAvatar(
+    input: Idempotent & { avatar: AvatarConfig | null },
+  ): Promise<{ avatar: AvatarConfigWire | null }>;
 
   // tenant
   tenantContext(): Promise<TenantContext>;
@@ -673,6 +685,14 @@ export interface AcademorixClient
       >;
     },
   ): Promise<Athlete>;
+  /**
+   * An athlete's character avatar: preset ids checked by `parseAvatarConfig(…, "athlete")`;
+   * null goes back to their default. Only the athlete's guardians and the athlete themself
+   * (`permission_denied` for anyone else who can see them, `not_found` for anyone who cannot).
+   */
+  saveAthleteAvatar(
+    input: Idempotent & { athleteId: Id<"athlete">; avatar: AvatarConfig | null },
+  ): Promise<{ avatar: AvatarConfigWire | null }>;
   /** suspend / reactivate / archive; suspend + archive need a reason. Archive ends active enrollments. */
   setAthleteStatus(
     input: Idempotent & { athleteId: Id<"athlete">; action: AthleteStatusAction; reason?: string },
@@ -894,6 +914,8 @@ export interface AdminInvoiceRow extends Invoice {
 
 export interface AdminStaffRow {
   staff: Staff;
+  /** The member's character avatar (preset ids); absent / null = their default. */
+  avatar?: AvatarConfigWire | null;
   email: string;
   phone: string | null;
   teams: readonly (TeamRef & { role: CoachRole })[];

@@ -375,6 +375,12 @@ export const useCreateAthlete = () =>
 export const useQuickAddAthlete = () =>
   useWrite("quickAddAthlete", () => [...PLACEMENT_ROOTS(), "invites"]);
 export const useUpdateAthlete = () => useWrite("updateAthlete", PLACEMENT_ROOTS);
+/**
+ * An athlete's character avatar (guardians and the athlete themself). Refreshes every read that
+ * draws the athlete: rosters, family views, profiles, console lists, message threads.
+ */
+export const useSaveAthleteAvatar = () =>
+  useWrite("saveAthleteAvatar", () => [...PLACEMENT_ROOTS(), "messages"]);
 export const useSetAthleteStatus = () => useWrite("setAthleteStatus", PLACEMENT_ROOTS);
 export const useBulkUpdateAthletes = () => useWrite("bulkUpdateAthletes", PLACEMENT_ROOTS);
 export const useImportAthletes = () => useWrite("importAthletes", PLACEMENT_ROOTS);
@@ -406,6 +412,7 @@ export * from "./optimistic";
 
 // --- tenancy (TenantProvider data, switchers, structure builder) ------------------------
 export * from "./tenancy";
+export * from "./avatars";
 
 // --- guardian safety & compliance ----------------------------------------------------
 export * from "./safety";

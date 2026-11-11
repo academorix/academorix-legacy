@@ -43,7 +43,12 @@ const columns = (t: Translate, l: Labels): readonly ResourceColumn<AdminStaffRow
     value: (r) => r.staff.displayName,
     cell: (r) => (
       <span className="flex items-center gap-3">
-        <RoleAvatar name={r.staff.displayName} role="coach" seed={r.staff.userId} />
+        <RoleAvatar
+          avatar={r.avatar}
+          name={r.staff.displayName}
+          role="coach"
+          seed={r.staff.userId}
+        />
         <span className="min-w-0">
           <span className="block font-semibold">
             <bdi dir="auto">{r.staff.displayName}</bdi>

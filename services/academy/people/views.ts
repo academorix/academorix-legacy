@@ -1,5 +1,7 @@
 import {
   ageOn,
+  avatarConfigWire,
+  readAvatarConfig,
   ATHLETE_STATUS_ACTIONS,
   buildCareerTimeline,
   checkEligibility,
@@ -167,6 +169,9 @@ export function athleteWire(a: Athlete): AthleteWire {
     dateOfBirth: a.dateOfBirth,
     gender: a.gender,
     photoUrl: a.photoUrl ?? null,
+    // Re-read on the way out: anything dropped from the allow-list reads as no choice.
+    avatar: avatarConfigWire(readAvatarConfig(a.avatar)),
+    joinedOn: a.createdAt.toISOString().slice(0, 10),
     status: a.status,
     personId: (a.personId as string | null) ?? null,
     medicalNotes: a.medicalNotes ?? null,

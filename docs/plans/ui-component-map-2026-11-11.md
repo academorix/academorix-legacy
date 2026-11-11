@@ -438,3 +438,22 @@ grid), `SchedulingBoard` with resource lanes (facilities day board, staff lanes;
 | reanimated, safe-area, svg, skia, victory-native, haptics, react-hook-form | same | same | none |
 | Node engine | >=22.12 | >=24.0.0 | gap |
 | TypeScript | 5.9.3 console / operator, ~6.0.3 mobile | 6.0.3 / 7.0.2 | only matters if consumed from source |
+
+## 7. Progress (backlog-3, 2026-11-11)
+
+Step 1 (areas outside other workers', most call sites first; every replacement through one local
+wrapper):
+
+| Area | Commit | Wrapper | Done | Left in this area |
+| --- | --- | --- | --- | --- |
+| Console loaders (T2) | `7b3523e28` | `FormSkeleton`, `RowsSkeleton`, `DetailSkeleton`, new `SkeletonBlock`, new `CheckingLine` | `FlowLoading`, route title bar, drill tile, 5 "Checking…" lines, security-page spinners, forms page, shared record, studio squad lists | `FullScreenSpinner` boot bar, drawer titles reading "Loading…", studio fake option, athletes-view copy |
+| Console date and time (S12) | `86920dfc4` | new `ClockField` (TimeField), new `DayField` (DatePicker) | notification quiet hours + digest, marketing quiet hours, facility hours + peak, private-session windows, campaign weekly time + until, membership freeze | registry `time` control (needs a forms-package kind), campaign one-off `datetime-local` |
+| Operator primitives | `f0ed1176b` | `Loading`, `Choice`, `MultiChoice` (rebuilt inside) | 21 + 12 call sites | value fields still on `Choice` → `Picker`; status chips; raw tables; KPI tiles |
+| Console meters | `309d28086` | new `FillMeter` (Meter) | roll-call, structure capacity, team roster, season windows, branch capacity | two decorative bars; studio zone bars |
+| Mobile picker (M4) | `e617c87ad` | new `SearchableSelect` (Native Pro ComboBox) | pickup verification, concern, incident roster pickers | other entity chip rows (§3a), messages autocomplete |
+| Illustrations | `73f1dcffb`, `614c2d74a` | `SpotIllustration`, `Illustration` | web Trust & safety shield; mobile story slides | sport heroes and 5 story subjects wait for art |
+| Status chips (S7) | `9489add79` | `StatusChip`, `ToneChip` | invoice Due, background check not started, two-step Off, staff expiry icons | the rest of §1f |
+| KPI tiles (E23) | `ad009922d` | `KpiStrip`, `MetricKpi` | credit forecast, EPTS cost | performance view, footbar usage, audience count, studio totals |
+
+Step 2 (after the other branches merge into `integrate/launch`): §5 rows, then the "left" column
+above, then the rest of §1–§3 by call sites.

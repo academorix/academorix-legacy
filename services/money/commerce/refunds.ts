@@ -442,7 +442,8 @@ export async function processRefund(
     xs.reduce((x, c) => x + c[k], 0);
   const split = creditNoteSplit({
     refundGross: r.amountMinor,
-    invoiceNet: inv.subtotalMinor - inv.discountMinor,
+    // total - tax is the net under both price entries (subtotal - discount is the gross when prices include VAT).
+    invoiceNet: inv.totalMinor - inv.taxMinor,
     invoiceTax: inv.taxMinor,
     alreadyCreditedNet: sum(credited, "netMinor") - sum(debited, "netMinor"),
     alreadyCreditedTax: sum(credited, "taxMinor") - sum(debited, "taxMinor"),

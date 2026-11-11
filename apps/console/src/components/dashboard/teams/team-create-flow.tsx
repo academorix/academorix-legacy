@@ -95,6 +95,18 @@ const makeTeamFlow = (t: T, edit: boolean) =>
             kind: "text",
             required: true,
             placeholder: t("console.teams.form.namePlaceholder"),
+            // T17: name and branch take the full row; the six fields below pair up, so the
+            // grid has no lone field (edit hides the branch: a team doesn't move branches).
+            wide: true,
+          },
+          {
+            name: "branchScopeId",
+            label: t("console.analytics.branches.branch"),
+            kind: "scope",
+            required: !edit,
+            allow: isBranch,
+            hidden: () => edit,
+            wide: true,
           },
           {
             name: "sportKey",
@@ -125,14 +137,6 @@ const makeTeamFlow = (t: T, edit: boolean) =>
             min: 1,
             max: 200,
             required: true,
-          },
-          {
-            name: "branchScopeId",
-            label: t("console.analytics.branches.branch"),
-            kind: "scope",
-            required: !edit,
-            allow: isBranch,
-            hidden: () => edit,
           },
           {
             name: "seasonId",

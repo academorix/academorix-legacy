@@ -127,7 +127,9 @@ export async function writeOp<T>(
 /** The workflows library's outbox over `event_outbox` (14.18): audit events, in order per tenant. */
 const outbox = createOutbox({
   getOrm,
-  publish: async (_topic, payload) => auditRecorded.publish(payload as AuditRecordedV1),
+  publish: async (_topic, payload) => {
+    await auditRecorded.publish(payload as AuditRecordedV1);
+  },
   onDeferred: (e) => warn("finance outbox drain deferred", { error: String(e) }),
 });
 

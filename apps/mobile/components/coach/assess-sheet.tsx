@@ -27,6 +27,7 @@ import { FilterChip } from "@/components/coach/filter-chip";
 import { nextRating } from "@/components/coach/rating-step";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Card } from "@/components/ui/section";
 import { Eyebrow } from "@/components/ui/typography";
 import { localizedSport } from "@/lib/domain-labels";
@@ -38,7 +39,7 @@ type Draft = Record<string, Value | undefined>;
 
 /**
  * Coach assessment editor (C6). Inputs come from the sport's attribute set in the
- * registry — rating → stepper, number/duration → numeric field, select → chips,
+ * registry — rating → stepper, number/duration → numeric field, select → searchable picker,
  * boolean → yes/no. The server validates again and is the authority.
  *
  * The body of the native formSheet route `/assess` (row 4.34 C: it was an RN `Modal`; a sheet
@@ -277,14 +278,17 @@ function Field({
       );
     case "select":
       return (
-        <View className="gap-2">
-          {label}
-          <View className="flex-row flex-wrap gap-2">
-            {(def.options ?? []).map((o) => (
-              <FilterChip key={o} label={o} selected={value === o} onPress={() => onChange(o)} />
-            ))}
-          </View>
-        </View>
+        // Academy-defined options: a searchable picker, not a wrap of chips (M4). Like the chips,
+        // it picks a value but never clears one.
+        <SearchableSelect
+          clearable={false}
+          label={def.unit ? `${def.label} (${def.unit})` : def.label}
+          options={(def.options ?? []).map((o) => ({ value: o, label: o }))}
+          value={typeof value === "string" ? value : null}
+          onChange={(o) => {
+            if (o) onChange(o);
+          }}
+        />
       );
     case "boolean":
       return (

@@ -18407,7 +18407,7 @@
   "console.analytics.engagement.hours": "{value} ч",
   "console.analytics.engagement.days": "{value} дн.",
   "console.analytics.engagement.seconds": "{value} с",
-  "console.analytics.engagement.channel.push": "Push",
+  "console.analytics.engagement.channel.push": "Push-уведомления",
   "console.analytics.engagement.channel.email": "Эл. почта",
   "console.analytics.engagement.channel.sms": "SMS",
   "console.analytics.engagement.channel.whatsapp": "WhatsApp",

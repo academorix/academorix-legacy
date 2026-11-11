@@ -88,64 +88,70 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
   Engine on the AI page) and UI snippets in walkthrough stories are not illustrations.
 - **Icons.** `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms;
   flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
-- **Avatars** (owner decision, 2026-11-11: characters in the illustration set's language, drawn by us,
-  no third-party avatar library, so no licence or attribution). A person shows their photo only where
-  the screen already shows one (photo consent, 7.8) and a real photo, where one exists and is allowed,
-  always wins; otherwise their **character**, never a grey circle, a stock silhouette or a one-off
-  tile. Console: `RoleAvatar` (`components/dashboard/role-avatar`); mobile: `Avatar` / `RoleAvatar`
-  (`components/ui`); same props on both (`name`, `role`, `seed`, `sportKey`, `choice`, `initials`,
-  `shape`, `decorative`). `defaultAvatar()` in `@academorix/domain` decides who wears what;
-  `@academorix/brand/avatars` is the only drawing source (web inline SVG, mobile react-native-svg).
-  The tokens file (`avatars.css`), the static SVGs (`assets/avatars`) and the contact sheet
-  (`docs/generated/avatars.html`) are generated, never hand-edited; redraw with `UPDATE_AVATAR_SET=1`
-  (brand README, "Avatars"). No screen, email or PDF draws its own; a new part is added to the set
-  first, in this grammar:
-  1. **The illustration language, as a bust.** Solid filled shapes, no outlines, heavy and simple: a
-     head and shoulders on the 132 canvas, readable at 32 px inside a circle. The only stroke is one
-     thick cord (whistle, lanyard). A character does not lean and is not mirrored.
-  2. **Built from parts.** A head shape (round, oval, square, taper), hair or headwear (short, crop,
-     side, long, bob, bun, ponytail, curly, bald, cap, hijab), a flat skin tone (five) and the role's
-     outfit. A **face** is one fixed combination of head, hair and skin (`AVATAR_FACES`, 16 of them);
-     every role wears every face, so each role has 16 characters. A new face is added at the end of
-     the list, never by reordering.
-  3. **The role is the outfit, never the face.** Coach: a whistle on a cord. Athlete: the kit of their
-     sport, read from `sport(key).card.layout` (`AVATAR_KIT_BY_LAYOUT`: team shirt, vest, collared
-     shirt, crossed lapels; plain without a sport), never `if (sportKey === …)`. Guardian: a plain
-     collar. Front desk and office staff (`admin`): a lanyard. Medical staff: a cross. Owner: a crest
-     pin. `role` is `avatarRoleFor(role | persona)`.
-  4. **Inclusive and neutral by design.** Faces are abstract: two dots for eyes and nothing else, no
-     mouth, nose, lashes, facial hair or make-up. No role implies a gender, an age or a look; cap and
-     hijab are offered to every role; no skin tone is tied to one kind of hair. Skin and hair are a
-     small set of flat tones that are part of the face, picked the same way as the face.
-  5. **Never a likeness.** Athletes are children: nothing that reads as a photo or as a particular
-     person, ever. A character is never generated from, traced over or matched to a photo, a name, a
+- **Avatars** (owner decisions, 2026-11-11: characters drawn by us, no third-party avatar library, so no
+  licence or attribution; two looks, and each person builds their own). A person shows their photo
+  only where the screen already shows one (photo consent, 7.8) and a real photo, where one exists and
+  is allowed, always wins; otherwise their **character**, never a grey circle, a stock silhouette or a
+  one-off tile. Console: `RoleAvatar` (`components/dashboard/role-avatar`), with `AvatarDefs` mounted
+  once in the shell; mobile: `Avatar` / `RoleAvatar` (`components/ui`); same props on both (`name`,
+  `role`, `seed`, `sportKey`, `avatar`, `initials`, `shape`, `decorative`, `season`, `badge`).
+  `defaultAvatar()` in `@academorix/domain` decides who wears what; `@academorix/brand/avatars` is the
+  only drawing source (web inline SVG with gradients defined once per page, mobile react-native-svg
+  with its own prefixed gradients). `avatars.css`, the static SVGs and the contact sheet
+  (`docs/generated/avatars.html`) are generated, never hand-edited (brand README, "Avatars"). No
+  screen, email or PDF draws its own; a new part is added to the set first, in this grammar:
+  1. **Two looks, one geometry.** `soft3d` (radial-gradient shading, forehead highlight, rosy cheeks,
+     soft ground shadow) and `flat` (the same shapes in solid fills, a slight forward lean). A part is
+     drawn once, in materials (`skin`, `hair`, `kit` …), so it exists in both looks; a test fails if
+     it does not.
+  2. **Friendly, never a likeness.** A real neck and collar, eyes with a glint, light brows, a smile,
+     grin, calm face or wink. Nothing that reads as a photo or as a particular person, ever: athletes
+     are children. A character is never generated from, traced over or matched to a photo, a name, a
      date of birth, a gender field or any other personal data. (Stylised player avatars made from a
      consented photo, 12.25, are a different feature and stay on the player card.)
-  6. **Colours from the avatar tokens only** (`--avatar-*` in `@academorix/brand/avatars.css`): six
-     pale grounds, five skins, three hair tones, the dark garment, trim, the lime accent and a light.
-     They are brand marks: the same in light and dark (the apps add the hairline `border` token) and
-     never an academy colour. Every tone keeps a tested contrast floor against each ground and its
-     neighbours, so nothing depends on hue alone.
-  - **Which face:** `seed` is the person's stable public id (athlete id for athletes, user id for
-    guardians and staff). The face and the ground tint are hashes of it, so one person looks the same
-    on every screen and device. Never pass a name, an email or a phone number (the picker refuses them
-    and falls back to the role's face and tint). No seed at hand: leave it out.
-  - **Choosing one:** a member may pick any face (`avatarChoices(role)`) for themself: console "My
-    profile", mobile Me › "Change avatar". The choice is a face id stored as `avatarChoice` on their
-    own profile (`PATCH /identity/me/avatar`, checked against the server's allow-list), returned on
-    `me` and passed as `choice`. It is the same face in every role and academy they hold; it never
-    moves the tint. Only the member changes it. A child athlete's character is the default one until
-    the family app has a screen for a guardian to choose it.
+  3. **Built from parts, all allow-listed.** Head (4), skin (6), hair and headwear (18: short, crop,
+     fade, curly, afro, side part, long straight, long wavy, bob, bun, ponytail, braids, bald, cap,
+     hijab in two colours, headband, swim cap), hair colour (6), expression (4), background (6).
+     Facial hair (3) and glasses (2) are adult parts. **No part implies a gender**; every hair and
+     outfit option is offered to everyone. A default never assigns a head covering, a shaved head or
+     sports headwear: those are only chosen.
+  4. **The role is the outfit, never a choice.** Coach: track top and whistle. Guardian: polo collar.
+     Front desk and office staff (`admin`): lanyard. Medical: tunic with a cross badge. Owner: jacket
+     with a crest pin. Athlete: the kit of their sport, `sport(key).card.avatarKit` (football,
+     swimming, tennis, basketball, a gi with the belt colour, volleyball, handball, padel, athletics,
+     gymnastics; the training top without a sport), never `if (sportKey === …)`; an athlete may wear
+     the generic training or fitness top instead. The kit colour is the academy's brand colour.
+  5. **Small sizes simplify.** Under 40 px the cheeks, highlights, brows and buttons go, the eyes and
+     mouth are drawn bolder and the bust is enlarged. Check every new part at 32 px on the contact
+     sheet in both looks.
+  - **Who changes what.** Everyone gets a character from their stable id (`seed`: athlete id for
+    athletes, user id for everyone else; never a name, an email or a phone number). A **member**
+    (guardian, coach, staff, owner) may change the look, face, skin, hair (and colour), expression,
+    facial hair and glasses: console "My profile", mobile Me › "Your avatar". An **athlete** may change
+    all of that except the adult parts, plus the kit colourway or a generic top, the belt colour, the
+    background and whether their badge shows; their guardians edit it in the family app (child profile
+    › "Avatar"), and an athlete with their own login edits their own. Presets only: no free text, no
+    upload. The server checks every value against the allow-list (`parseAvatarConfig`) and refuses
+    the rest; reads ignore anything unknown. The builder has steps for look, face, hair, outfit and
+    extras, a large live preview and "Surprise me".
+  - **Everywhere they appear.** Read models other people see carry the avatar (staff lists, rosters,
+    family views, message threads); pass it as `avatar`. Without it the person's default shows.
+  - **Seasonal themes** (`activeAvatarSeason`): a background, a small prop in a top corner and a ring,
+    inside a date window. The academy turns them on or off and picks which apply (settings
+    `avatars.seasonal.*`; default New Year, its country's national day, season kick-off; Ramadan,
+    Eid, the anniversary, Halloween and winter holidays are opt-in). A person may switch them off for
+    themself. Never a flag, emblem, script or religious text.
+  - **Badges**: a ring frame and a corner ribbon, one at a time, never more. Birthday (from a date of
+    birth the viewer may already see) and new joiner (first 14 days) are awarded; captain, player of
+    the week, perfect attendance and champion are drawn and wait for the awards system.
   - **Initials** only where the row is not one person (a household): pass `initials` (two characters
-    at most) for the lettered tile (tinted ground, sport surface lines, the leaning slash). A person
-    never gets initials instead of a character.
+    at most) for the lettered tile. A person never gets initials instead of a character.
   - **Sizes and masks:** 24, 32, 40 and 64 px (console `size-6 · 8 · 10 · 16`; mobile `sm · md · lg ·
-    xl`), larger on a profile. Rounded square by default; `shape="circle"` where the row's photos are
-    round. Do not crop, recolour, rotate or add a badge inside the tile; status goes beside it as a
-    chip.
-  - **Never:** a flag, a crest or an academy colour in an avatar; detailed features or anything that
-    makes a face look like someone; a part, tone or tint outside the set; a face, initials or colours
-    derived from a name. The accessible name is the person's name; the art is decorative.
+    xl`), larger in the builder. Rounded square by default; `shape="circle"` where the row's photos
+    are round. Status that is not a badge goes beside the avatar as a chip.
+  - **Never:** a flag, a crest or the academy colour on a member's outfit; a part, tone or theme outside
+    the set; a face or colours derived from a name. The accessible name is the person's name; the art
+    is decorative.
   - Teams (`TeamAvatar`) and live collaborators (`PresenceAvatars`) keep their own tiles.
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.

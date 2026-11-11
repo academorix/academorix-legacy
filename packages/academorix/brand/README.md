@@ -19,9 +19,9 @@ brand version 1.0.0. To update: regenerate there, then copy the same files over 
 | `illustrations.ts`, `illustrations.css`  | the illustration set (32 drawings) as shape data, its tokens per theme and `illustrationSvg()`; the `--illustration-*` CSS variables for web surfaces (generated). See "Illustrations" |
 | `assets/illustrations/*.svg`              | every illustration on its panel, light + dark, colours resolved. Generated; the apps draw the same shapes inline, these files are for design, docs and email |
 | `docs/generated/illustrations.html`       | contact sheet: every illustration on its panel at 280 / 160 / 120 px, on the page surface and mirrored for right-to-left, light and dark, with the token swatches. Open it in a browser |
-| `avatars.ts`, `avatars.css` | the character avatars as shape data (heads, hair and headwear, role outfits, athlete kits, the 16 faces), their tokens and `avatarCharacterSvg()`; the `--avatar-*` CSS variables for web surfaces (generated). See "Avatars" |
-| `assets/avatars/*.svg` | every character: `<role>-<face>` for the six roles and 16 faces, plus `kit-<kit>` for the athlete kits, colours resolved. Generated; the apps draw the same shapes inline, these files are for design, docs and email |
-| `docs/generated/avatars.html` | contact sheet: every role and face at 128 / 64 / 32 px in a circle and 32 px as a rounded square, on Paper and Night, plus the kits, the six grounds, the initials tile and the token swatches. Open it in a browser |
+| `avatar-parts.ts`, `avatar-overlays.ts`, `avatars.ts`, `avatars.css` | the character avatars: parts, seasonal themes and badges as data, the drawing functions, and the small-size rules for web (generated). See "Avatars" |
+| `assets/avatars/*.svg` | every role (`<role>-<style>`) and every athlete kit (`kit-<kit>-<style>`) in both styles. Generated; for design, docs and email |
+| `docs/generated/avatars.html` | contact sheet: roles, faces, hair, kits, seasonal themes and badges in both styles at 32 / 64 / 128 px on a light and a dark page. Open it in a browser |
 | `assets/logos/*.svg`                      | the kit's **outlined** wordmarks (EN/AR, light/dark), the EN full logo and the symbol in four colours — no live text, no fonts needed                                                                |
 
 **Brand kit, 2026-09-29.** `tokens.css` and `native.css` are now the Academorix brand kit's
@@ -82,32 +82,51 @@ cut-out strokes 10–16 wide that end inside the shape or flush with its edge), 
 
 ## Avatars (`@academorix/brand/avatars`)
 
-The owner's direction of 2026-11-11 (rule: `docs/standards/ui.md`, "Avatars"): a person without a
-photo is a character in the illustration set's language, a head-and-shoulders bust of solid filled
-shapes, drawn by us (no third-party avatar library, so no licence or attribution).
+The owner's decision of 2026-11-11 (rule: `docs/standards/ui.md`, "Avatars"): a person without a
+photo is a friendly character, a head-and-shoulders bust drawn by us (no third-party avatar
+library, so no licence or attribution), in two looks the person picks between:
 
-`avatars.ts` is the only hand-written drawing file: the parts (`HEADS`, `HAIR`, the role `OUTFITS`,
-the athlete `KITS`), `AVATAR_FACES` (16 fixed combinations of head, hair or headwear and skin tone;
-every role wears every face), `AVATAR_TOKENS` (each token's CSS value and its resolved colour; one
-set for light and dark) and `avatarCharacterSvg()`. Who wears which face, kit and ground is decided
-in `@academorix/domain` (`default-avatars.ts`: `defaultAvatar()`, `avatarChoices()`); the two lists
-of ids are tested to be the same. The console draws the shapes inline with the `--avatar-*`
-variables from `avatars.css`; the mobile app draws `avatarCharacterSvg()` with react-native-svg.
+- **Soft 3D** (`soft3d`): radial-gradient shading, a highlight on the forehead, rosy cheeks, a
+  soft ground shadow.
+- **Bold flat** (`flat`): the same shapes in solid fills, leaning forward like the illustrations.
 
-`avatars.css`, `assets/avatars/*.svg` and `docs/generated/avatars.html` are **generated** by
-`apps/mobile/lib/default-avatar-set.test.ts`, which fails when they drift, when a tone loses its
-contrast floor, or when a face stops being abstract. To redraw:
+Files:
+
+- `avatar-parts.ts`: the parts as data on a 400 canvas, each shape painted with a *material*
+  (`skin`, `hair`, `kit` …) that the style turns into a gradient or a flat colour, so every part
+  exists in both looks by construction. Heads (4), skins (6, each a flat and a shaded pair),
+  expressions (4), hair and headwear (18), hair colours (6), facial hair (3) and glasses (2),
+  role outfits (5), sport kits (12) in three colourways, belts (7), backgrounds (6).
+- `avatar-overlays.ts`: seasonal themes (9) and badges (6: a ring frame and a corner ribbon).
+- `avatars.ts`: `avatarDrawing()` (gradients, masked body and unmasked frame as plain nodes),
+  `avatarPageDefs()` (every gradient, for a page to define once), `avatarSvg()` (standalone
+  markup with its own uniquely prefixed gradients: native, static files, email) and `AVATAR_CSS`.
+
+Under 40 px an avatar is simplified, not shrunk: cheeks, highlights, brows, glints and buttons
+are dropped, the eyes and mouth are drawn bolder and the bust is enlarged. Pass a pixel `size`
+(or `detail`) to `avatarSvg()`; on the web, `detail: "auto"` emits both forms and `avatars.css`
+picks one by the rendered width (the avatar is a size container).
+
+The kit colour is the academy's brand colour (`kitColour`, any `#rgb` / `#rrggbb`; anything else
+is the brand green) with a chalk or ink trim that keeps a 3:1 contrast. Members' outfits never
+take the academy colour.
+
+Which parts a person wears, what they may choose and when a theme or badge shows is decided in
+`@academorix/domain` (`avatar-config.ts`, `default-avatars.ts`, `avatar-seasons.ts`); the id lists
+are tested to be the same on both sides.
+
+`avatars.css`, `assets/avatars/*.svg` (every role and every kit in both styles) and
+`docs/generated/avatars.html` (the contact sheet: every role, a spread of faces and hair, every
+kit, theme and badge, both styles, 32 / 64 / 128 px, light and dark page) are **generated** by
+`apps/mobile/lib/default-avatar-set.test.ts`, which fails when they drift. To redraw:
 
 ```bash
 UPDATE_AVATAR_SET=1 pnpm --filter @academorix/mobile exec vitest run lib/default-avatar-set
 ```
 
-A new face goes at the end of `AVATAR_FACES` and of `AVATAR_FACE_IDS` in the domain (stored choices
-and everyone's default index into that order). A new part keeps the grammar: filled forms on the 132
-canvas, readable at 32 px in a circle, nothing that makes a face look like a particular person.
-
-Usage rules (which face, choosing one, sizes, masks, what never goes in an avatar):
-`docs/standards/ui.md`, "Avatars".
+A new part goes at the end of its list here and of the matching allow-list in the domain (stored
+choices and everyone's default index into that order), drawn in materials only so both styles get
+it, and is looked at on the contact sheet at 32 px before it ships.
 
 ## Sport surface patterns + card tier frames
 

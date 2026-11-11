@@ -2,12 +2,15 @@ import type { FullResult, Reporter } from "@playwright/test/reporter";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { FINDINGS_DIR, REPORT_DIR, type Finding, type Severity } from "./findings";
+import { sweepServices, sweepWrites, writeBaseline } from "./env";
+import { inScope, mergeBaseline, parseBaseline } from "./error-code";
+import { BASELINE_PATH, FINDINGS_DIR, REPORT_DIR, type Finding, type Severity } from "./findings";
 
 /*
  * Merges the per-worker findings into report/findings.json and report/FINDINGS.md (grouped by
  * service, then severity) and prints a summary. Findings are de-duplicated on
- * check + endpoint + persona + summary so a retry does not double-count.
+ * check + endpoint + persona + summary so a retry does not double-count. With
+ * API_SWEEP_BASELINE=write it also rewrites stable-code-baseline.json from the gaps seen.
  */
 const ORDER: Severity[] = ["5xx", "isolation", "wrong-status", "schema-gap"];
 const TITLE: Record<Severity, string> = {
@@ -83,6 +86,44 @@ export default class FindingsReporter implements Reporter {
       " ",
     );
     console.log(`\nAPI e2e (${result.status}): ${findings.length} findings  ${bySev}`);
+    const gaps = findings.filter((f) => f.gap);
+    const known = gaps.filter((f) => f.known).length;
+    console.log(`  4xx without a stable code: ${gaps.length - known} new, ${known} known`);
+    let old: string | null = null;
+    try {
+      old = readFileSync(BASELINE_PATH, "utf8");
+    } catch {
+      old = null;
+    }
+    const scope = { services: sweepServices, writes: sweepWrites };
+    const seen = new Set(gaps.map((f) => f.gap!));
+    const unseen = [...parseBaseline(old)].filter((k) => inScope(k, scope) && !seen.has(k));
+    if (unseen.length)
+      console.log(
+        `  ${unseen.length} baseline entries were not seen (fixed, or not swept this run); API_SWEEP_BASELINE=write prunes them`,
+      );
+    if (writeBaseline) {
+      const next = mergeBaseline(
+        parseBaseline(old),
+        gaps.map((f) => f.gap!),
+        (k) => inScope(k, scope),
+      );
+      writeFileSync(
+        BASELINE_PATH,
+        `${JSON.stringify(
+          {
+            about:
+              "Known 4xx answers without a stable error code (backlog K1), one per endpoint, check and variant. The API sweep fails on any gap not listed here. Rewrite with API_SWEEP_BASELINE=write; remove entries as services gain codes.",
+            gaps: next,
+          },
+          null,
+          2,
+        )}\n`,
+      );
+      console.log(
+        `  baseline rewritten: ${next.length} entries (tests/e2e/api/stable-code-baseline.json)`,
+      );
+    }
     console.log("  report: tests/e2e/api/report/FINDINGS.md");
   }
 }

@@ -23,13 +23,21 @@ export interface Finding {
   /** Why this is a finding, in one line. */
   summary: string;
   request: { query?: unknown; body?: unknown; headers?: Record<string, string> };
-  response: { status: number; code?: string; body: string };
+  response: { status: number; code?: string; errorCode?: string; body: string };
+  /** A 4xx without a stable code: its baseline key (error-code.ts `gapKey`). */
+  gap?: string;
+  /** The gap is listed in the committed baseline (reported, not failed). */
+  known?: boolean;
   traceId?: string;
   source?: string;
 }
 
 export const REPORT_DIR = fileURLToPath(new URL("../report", import.meta.url));
 export const FINDINGS_DIR = join(REPORT_DIR, ".findings");
+/** Known 4xx-without-a-stable-code gaps (committed; rewrite with API_SWEEP_BASELINE=write). */
+export const BASELINE_PATH = fileURLToPath(
+  new URL("../stable-code-baseline.json", import.meta.url),
+);
 
 const SECRET_KEY = /pass(word)?|secret|token|authorization|cookie|api[-_]?key|csrf|signature/i;
 
@@ -54,6 +62,7 @@ export function record(f: Omit<Finding, "response" | "traceId"> & { res: ApiResp
     response: {
       status: res.status,
       ...(res.code ? { code: res.code } : {}),
+      ...(res.errorCode ? { errorCode: res.errorCode } : {}),
       body: String(redact(res.text.replace(/Bearer\s+[\w.~+/=-]+/g, "Bearer [redacted]"))),
     },
     ...(res.traceId ? { traceId: res.traceId } : {}),

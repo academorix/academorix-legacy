@@ -5,6 +5,10 @@ const APP_COMMANDS: &[&str] = &[
   "auth_set_token",
   "auth_clear_token",
   "auth_open_browser",
+  // The live streams' WebSocket, to the API only, with the token added by the shell (`main`).
+  "live_connect",
+  "live_send",
+  "live_close",
   // Silent printing to a named printer (3D.16): granted to `main` and the kiosk windows.
   "desktop_printers",
   "desktop_print_silent",

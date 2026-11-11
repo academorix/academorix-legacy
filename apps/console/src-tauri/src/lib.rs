@@ -4,6 +4,7 @@ mod dock;
 mod files;
 mod kiosk;
 mod links;
+mod live;
 mod native;
 mod permission;
 mod prefs;
@@ -70,10 +71,8 @@ pub fn run() {
         .build(),
     )
     .plugin(tauri_plugin_deep_link::init())
-    // System-browser sign-in (`auth::auth_open_browser`) and realtime streams that send the bearer
-    // `Authorization` header (`apps/console/src/lib/desktop-socket.ts`).
+    // System-browser sign-in (`auth::auth_open_browser`).
     .plugin(tauri_plugin_opener::init())
-    .plugin(tauri_plugin_websocket::init())
     // Native notifications (driven from Rust: `native::desktop_notify`).
     .plugin(tauri_plugin_notification::init())
     // The save dialog for exports (driven from Rust: `files::desktop_save_file`).
@@ -93,6 +92,8 @@ pub fn run() {
     .manage(Shell::default())
     .manage(auth::SessionCache::default())
     .manage(auth::PendingSignIn::default())
+    // The live streams' WebSocket (`live.rs`; the page's side is `src/lib/desktop-socket.ts`).
+    .manage(live::LiveSockets::default())
     .manage(Kiosk::default())
     // Every menu and tray click (the tray's menu events reach the app-level handler too).
     .on_menu_event(|app, event| native::on_menu_event(app, event.id().as_ref()))
@@ -107,6 +108,9 @@ pub fn run() {
       auth::auth_set_token,
       auth::auth_clear_token,
       auth::auth_open_browser,
+      live::live_connect,
+      live::live_send,
+      live::live_close,
       native::desktop_menu_text,
       native::desktop_set_menu_state,
       native::desktop_set_typing,
@@ -132,6 +136,9 @@ pub fn run() {
     ])
     .setup(move |app| {
       let handle = app.handle().clone();
+      live::init();
+      // Each channel has its own URL scheme (`academorix`, `academorix-staging`).
+      links::set_app_scheme(&app.config().identifier);
 
       // The window is created here (`"create": false` in tauri.conf.json) so every navigation
       // passes `allow_navigation`. window-state restores it as it is built.
@@ -206,7 +213,7 @@ pub fn run() {
       {
         if cfg!(debug_assertions) || std::env::var_os("APPIMAGE").is_some() {
           if let Err(e) = app.deep_link().register_all() {
-            log::warn!("could not register the academorix:// scheme: {e}");
+            log::warn!("could not register the app's URL scheme: {e}");
           }
         }
       }

@@ -4,7 +4,7 @@ import { createWebIdentityClient } from "@academorix/identity/web";
 
 import { API_PREFIX } from "../../worker/custom-host";
 import { desktopToken, desktopTokenStore, isDesktop, storeDesktopToken } from "./desktop-auth";
-import { desktopWebSocket, pluginConnect } from "./desktop-socket";
+import { desktopWebSocket, shellConnect } from "./desktop-socket";
 import { API_MODE } from "./config";
 import { hostTenantHint, maintenanceBlock } from "./remote-config";
 import { readSupportToken } from "./support-session";
@@ -30,15 +30,16 @@ import { currentCustomDomainHint } from "./workspace-host";
  *
  * The desktop app (backlog 3D.4) has no cookie at all: its window is not a web origin the API's
  * cookie can belong to. Its session token sits in the OS keychain (lib/desktop-auth.ts) and this
- * page sends it as `Authorization: Bearer` on API calls, on Better Auth's own routes and, through
- * the shell's WebSocket (lib/desktop-socket.ts), on the live streams. Never in a URL.
+ * page sends it as `Authorization: Bearer` on API calls and on Better Auth's own routes. The live
+ * streams are opened by the shell (lib/desktop-socket.ts), to the API only, and the shell adds
+ * the token to the handshake itself. Never in a URL.
  */
 
 export function createLive() {
   if (API_MODE.mode !== "http") return null;
   const { services, localDevelopment } = API_MODE;
   const desktop = isDesktop();
-  const socket = desktop ? pluginConnect() : null;
+  const socket = desktop ? shellConnect() : null;
   // On an academy's custom domain the Worker proxies `/api` with that host's own session
   // (worker/custom-host.ts, ADR 0014 §4): the academorix.com cookie can't reach this page.
   const baseURL = currentCustomDomainHint()
@@ -70,7 +71,7 @@ export function createLive() {
         })
       : createWebIdentityClient({ baseURL: `${baseURL}/auth`, apiBaseURL: baseURL }),
     // Presence + Live Boards (spec 047): same origin, WebSocket streams. A browser's cookie
-    // goes with the handshake by itself; the app's bearer goes in a header, from the shell.
+    // goes with the handshake by itself; in the app the shell opens them and adds the bearer.
     realtime: createRealtime(
       desktop
         ? {

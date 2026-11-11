@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-/* The desktop app's live streams: the bearer goes in a header, through the shell's WebSocket. */
+/* The desktop app's live streams: opened by the shell, which adds the bearer itself. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { desktopWebSocket, pluginConnect } from "../src/lib/desktop-socket.ts";
+import { desktopWebSocket, shellConnect } from "../src/lib/desktop-socket.ts";
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 function plugin() {
-  const seen = { url: null, config: null, sent: [], disconnected: 0, listener: null };
-  const connect = async (url, config) => {
-    seen.url = url;
-    seen.config = config;
+  const seen = { url: null, args: 0, sent: [], disconnected: 0, listener: null };
+  const connect = async (...args) => {
+    seen.url = args[0];
+    seen.args = args.length;
     return {
       addListener: (cb) => {
         seen.listener = cb;
@@ -28,10 +28,10 @@ function plugin() {
 }
 
 test("outside the app there is no shell socket", () => {
-  assert.equal(pluginConnect(), null);
+  assert.equal(shellConnect(), null);
 });
 
-test("the token travels in the Authorization header, never in the address", async () => {
+test("the page passes the address only: no token, no header", async () => {
   const { connect, seen } = plugin();
   const WS = desktopWebSocket(connect);
   const ws = new WS("wss://api.example.test/presence", undefined, {
@@ -43,16 +43,53 @@ test("the token travels in the Authorization header, never in the address", asyn
   ws.onclose = () => events.push("close");
   await settle();
   assert.equal(seen.url, "wss://api.example.test/presence");
-  assert.deepEqual(seen.config, { headers: { Authorization: "Bearer tok" } });
+  assert.equal(seen.args, 1);
   assert.equal(ws.readyState, 1);
   ws.send('{"a":1}');
   seen.listener({ type: "Text", data: '{"b":2}' });
   seen.listener({ type: "Ping", data: [] });
-  seen.listener({ type: "Close", data: null });
-  seen.listener({ type: "Close", data: null });
+  seen.listener({ type: "Close" });
+  seen.listener({ type: "Close" });
   assert.deepEqual(seen.sent, ['{"a":1}']);
   assert.deepEqual(events, ["open", '{"b":2}', "close"]);
   assert.equal(ws.readyState, 3);
+});
+
+test("the shell's commands carry the address, the frames and the id, never a credential", async () => {
+  const calls = [];
+  let channel;
+  globalThis.__TAURI__ = {
+    core: {
+      Channel: class {
+        constructor() {
+          channel = this;
+          this.onmessage = null;
+        }
+      },
+      invoke: async (cmd, args) => {
+        calls.push([cmd, args]);
+        return cmd === "live_connect" ? 7 : undefined;
+      },
+    },
+  };
+  try {
+    const connect = shellConnect();
+    const socket = await connect("wss://api.example.test/presence");
+    const got = [];
+    socket.addListener((m) => got.push(m));
+    channel.onmessage({ type: "Text", data: "x" });
+    await socket.send("hello");
+    await socket.disconnect();
+    assert.deepEqual(got, [{ type: "Text", data: "x" }]);
+    assert.equal(calls[0][0], "live_connect");
+    assert.deepEqual(Object.keys(calls[0][1]).sort(), ["onMessage", "url"]);
+    assert.deepEqual(calls.slice(1), [
+      ["live_send", { id: 7, text: "hello" }],
+      ["live_close", { id: 7 }],
+    ]);
+  } finally {
+    delete globalThis.__TAURI__;
+  }
 });
 
 test("a refused connection and a transport error both end as a close", async () => {

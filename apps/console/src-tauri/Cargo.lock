@@ -7,6 +7,7 @@ name = "academorix-console"
 version = "0.1.0"
 dependencies = [
  "block2",
+ "futures-util",
  "keyring",
  "log",
  "objc2",
@@ -14,6 +15,7 @@ dependencies = [
  "objc2-foundation",
  "objc2-user-notifications",
  "percent-encoding",
+ "rustls 0.23.46",
  "sentry",
  "serde",
  "serde_json",
@@ -28,8 +30,9 @@ dependencies = [
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
- "tauri-plugin-websocket",
  "tauri-plugin-window-state",
+ "tokio",
+ "tokio-tungstenite",
  "url",
 ]
 
@@ -5100,26 +5103,6 @@ dependencies = [
  "url",
  "windows-sys 0.61.2",
  "zip",
-]
-
-[[package]]
-name = "tauri-plugin-websocket"
-version = "2.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe432106abc61677935462da4615f1c5c710747485e23d18ac8eb3631b3a0ddf"
-dependencies = [
- "futures-util",
- "http",
- "log",
- "rand 0.9.5",
- "rustls 0.23.46",
- "serde",
- "serde_json",
- "tauri",
- "tauri-plugin",
- "thiserror 2.0.21",
- "tokio",
- "tokio-tungstenite",
 ]
 
 [[package]]

@@ -24,10 +24,15 @@ tauri-plugin-updater = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 # Native notifications, driven from Rust only (src/native.rs); no page permission.
 tauri-plugin-notification = "2"
-# The system-browser sign-in opens the page with the opener (src/auth.rs); the WebSocket plugin lets
-# the webview send the bearer `Authorization` header on realtime streams (backlog 3D.4).
+# The system-browser sign-in opens the page with the opener (src/auth.rs).
 tauri-plugin-opener = "2"
-tauri-plugin-websocket = "2"
+# The live streams' WebSocket, opened by the shell so it can carry the bearer `Authorization`
+# header and connect to the API only (src/live.rs, backlog 3D.4). `tauri-plugin-websocket` is
+# deliberately not used: it connects anywhere, outside the page's CSP.
+tokio-tungstenite = { version = "0.29", features = ["rustls-tls-webpki-roots"] }
+futures-util = "0.3"
+tokio = { version = "1", features = ["net", "sync"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 # The native save dialog for exports (src/files.rs); driven from Rust only, no page permission.
 # `tauri-plugin-fs` is deliberately not used: the one write is to the path the dialog returned.
 tauri-plugin-dialog = "2"

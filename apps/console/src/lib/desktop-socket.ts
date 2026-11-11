@@ -1,61 +1,72 @@
 /*
  * A `WebSocket` for the desktop shell (backlog 3D.4). A webview's WebSocket cannot send an
  * `Authorization` header, and the desktop session is a bearer token, not a cookie, so the live
- * streams (presence, live tables, messages, Live Boards) would be refused. Tauri's websocket
- * plugin connects from Rust and does take headers (`window.__TAURI__.websocket`, granted to the
- * main window as `websocket:default`). This is the slice of the DOM `WebSocket` that
- * `createRealtime` (`@academorix/api/http`) uses, over that plugin. The token travels only in
- * the header, never in the URL. No imports, so it is tested (`scripts/desktop-socket.test.mjs`).
+ * streams (presence, live tables, messages, Live Boards) would be refused. The shell opens them
+ * instead (`src-tauri/src/live.rs`): three commands, granted to the main window only, that
+ * connect to this build's API and nowhere else, with the session token added by the shell from
+ * the keychain. The page passes no token and no header, and the token is never in the URL. This
+ * is the slice of the DOM `WebSocket` that `createRealtime` (`@academorix/api/http`) uses, over
+ * those commands. No imports, so it is tested (`scripts/desktop-socket.test.mjs`).
  */
 
-/** What the plugin delivers: a frame, or (when the connection breaks) an error string. */
-type PluginMessage = { type?: string; data?: unknown } | string | null;
+/** What the shell delivers: a text frame, or the end of the stream. */
+type ShellMessage = { type?: string; data?: unknown } | string | null;
 
-interface PluginSocket {
-  addListener(cb: (m: PluginMessage) => void): unknown;
+interface ShellSocket {
+  addListener(cb: (m: ShellMessage) => void): unknown;
   send(message: string): Promise<void>;
   disconnect(): Promise<void>;
 }
 
-export type PluginConnect = (
-  url: string,
-  config?: { headers?: Record<string, string> },
-) => Promise<PluginSocket>;
+/** Opens a live stream; any headers the caller names are ignored (the shell adds its own). */
+export type ShellConnect = (url: string) => Promise<ShellSocket>;
+
+interface TauriCore {
+  invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T>;
+  Channel: new () => { onmessage: ((m: ShellMessage) => void) | null };
+}
+
+/** The shell's `live_*` commands as a connect function, or null outside the app. */
+export function shellConnect(): ShellConnect | null {
+  const core = (globalThis as { __TAURI__?: { core?: TauriCore } }).__TAURI__?.core;
+  if (!core?.invoke || !core.Channel) return null;
+  return async (url) => {
+    const listeners = new Set<(m: ShellMessage) => void>();
+    const channel = new core.Channel();
+    channel.onmessage = (m) => listeners.forEach((l) => l(m));
+    const id = await core.invoke<number>("live_connect", { url, onMessage: channel });
+    return {
+      addListener: (cb) => listeners.add(cb),
+      send: (text) => core.invoke("live_send", { id, text }),
+      disconnect: () => core.invoke("live_close", { id }),
+    };
+  };
+}
 
 const CONNECTING = 0;
 const OPEN = 1;
 const CLOSED = 3;
 
-/** The plugin's `connect`, or null outside the app. */
-export function pluginConnect(): PluginConnect | null {
-  const ws = (globalThis as { __TAURI__?: { websocket?: { connect?: PluginConnect } } }).__TAURI__
-    ?.websocket;
-  return ws?.connect ? (url, config) => ws.connect!(url, config) : null;
-}
-
-/** The constructor `createRealtime({ WebSocket })` takes, over the plugin's `connect`. */
-export function desktopWebSocket(connect: PluginConnect) {
+/** The constructor `createRealtime({ WebSocket })` takes, over the shell's connect. */
+export function desktopWebSocket(connect: ShellConnect) {
   return class DesktopSocket {
     readyState = CONNECTING;
     onopen: (() => void) | null = null;
     onmessage: ((e: { data: string }) => void) | null = null;
     onclose: (() => void) | null = null;
     onerror: (() => void) | null = null;
-    private socket: PluginSocket | null = null;
+    private socket: ShellSocket | null = null;
     private wantClosed = false;
 
-    constructor(
-      url: string,
-      _protocols?: string | string[],
-      options?: { headers?: Record<string, string> },
-    ) {
-      void this.open(url, options?.headers);
+    // `createRealtime` also passes `{ headers: { Authorization } }`: not used, the shell adds it.
+    constructor(url: string) {
+      void this.open(url);
     }
 
-    private async open(url: string, headers?: Record<string, string>) {
-      let socket: PluginSocket;
+    private async open(url: string) {
+      let socket: ShellSocket;
       try {
-        socket = await connect(url, headers ? { headers } : undefined);
+        socket = await connect(url);
       } catch {
         this.ended();
         return;

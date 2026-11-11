@@ -28,6 +28,7 @@ describe("tenancy migrations", () => {
       "rollup_concerns",
       "policy_drafts",
       "policy_versions",
+      "reply_to_verifications",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,

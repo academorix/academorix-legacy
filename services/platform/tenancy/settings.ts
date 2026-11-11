@@ -125,6 +125,8 @@ export default defineSettings("tenancy", {
       String(v).trim() === "" || sanitiseReplyTo(String(v)) !== null
         ? null
         : "Use one email address the academy reads, not an Academorix address",
+    // Saving it mails a one-time code to the address (reply-to.ts); `brandingFor` uses it only
+    // once that code was entered. The validator checks the format, the code proves the mailbox.
     // May be a named person's mailbox: masked in the settings audit like other personal data.
     sensitivity: "pii",
     i18n: {

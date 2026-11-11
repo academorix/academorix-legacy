@@ -123,6 +123,22 @@ export const SETTINGS_ROUTES: Routes = {
     endpoint: "GET /tenancy/domains/:domainId/connect",
     impl: (c) => (i) => wire(c.enc.tenancy.domainConnectOffer(i.domainId)),
   },
+  replyToVerification: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/branding/reply-to",
+    impl: (c) => () => wire(c.enc.tenancy.replyToVerification()),
+  },
+  sendReplyToCode: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/branding/reply-to/code",
+    impl: (c) => (i) => wire(c.enc.tenancy.sendReplyToCode({ idempotencyKey: i.idempotencyKey })),
+  },
+  confirmReplyTo: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/branding/reply-to/confirm",
+    impl: (c) => (i) =>
+      wire(c.enc.tenancy.confirmReplyTo({ idempotencyKey: i.idempotencyKey, code: i.code })),
+  },
   changeWorkspaceSlug: {
     service: "tenancy",
     endpoint: "PUT /tenancy/workspace-slug",

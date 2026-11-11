@@ -32083,6 +32083,48 @@ export namespace tenancy {
         canManage: boolean
     }
 
+    export type ReplyToStatus = "none" | "pending" | "verified"
+
+    export interface ReplyToVerificationView {
+        /**
+         * The saved address; null when none is saved or the caller can't manage branding.
+         */
+        address: string | null
+
+        /**
+         * none = no address saved; pending = saved, not proved yet; verified = on academy mail.
+         */
+        status: ReplyToStatus
+
+        /**
+         * When the code that can still be entered was mailed; null = no such code.
+         */
+        codeSentAt: string | null
+
+        /**
+         * When that code stops working; null = there is no usable code, send a new one.
+         */
+        codeExpiresAt: string | null
+
+        /**
+         * Wrong tries left on that code (0 without one).
+         */
+        attemptsLeft: number
+
+        /**
+         * When a new code can be sent; null = now.
+         */
+        resendAvailableAt: string | null
+
+        verifiedAt: string | null
+        /**
+         * Minutes a code works, for the screen's copy.
+         */
+        codeTtlMinutes: number
+
+        canManage: boolean
+    }
+
     /**
      * `RolloverItem` with plain-string ids (Encore's parser can't see through the brands).
      */
@@ -32607,6 +32649,7 @@ export namespace tenancy {
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
             this.closureStatus = this.closureStatus.bind(this)
+            this.confirmReplyTo = this.confirmReplyTo.bind(this)
             this.context = this.context.bind(this)
             this.copySandboxToLive = this.copySandboxToLive.bind(this)
             this.createAcademy = this.createAcademy.bind(this)
@@ -32619,6 +32662,7 @@ export namespace tenancy {
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
+            this.devReplyToCode = this.devReplyToCode.bind(this)
             this.discardPolicyDraft = this.discardPolicyDraft.bind(this)
             this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
@@ -32639,6 +32683,7 @@ export namespace tenancy {
             this.removeOrganizationMember = this.removeOrganizationMember.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
             this.renameOrganization = this.renameOrganization.bind(this)
+            this.replyToVerification = this.replyToVerification.bind(this)
             this.requestEntityVerification = this.requestEntityVerification.bind(this)
             this.requestStaffTransfer = this.requestStaffTransfer.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
@@ -32656,6 +32701,7 @@ export namespace tenancy {
             this.seedDemo = this.seedDemo.bind(this)
             this.seedDemoRun = this.seedDemoRun.bind(this)
             this.seedWorld = this.seedWorld.bind(this)
+            this.sendReplyToCode = this.sendReplyToCode.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
             this.setScopeLevels = this.setScopeLevels.bind(this)
             this.setSportAttributes = this.setSportAttributes.bind(this)
@@ -33377,6 +33423,31 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/branding/reply-to/confirm` — enter the mailed code.
+         */
+        public async confirmReplyTo(params: {
+    idempotencyKey: string
+    /**
+     * The six digits from the mail (spaces and dashes are ignored).
+     */
+    code: string
+}): Promise<ReplyToVerificationView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                code: params.code,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/branding/reply-to/confirm`, JSON.stringify(body), {headers})
+            return await resp.json() as ReplyToVerificationView
+        }
+
+        /**
          * `GET /tenancy/context` — the active tenant's structure for TenantProvider.
          */
         public async context(): Promise<contracts.TenancySnapshotWire> {
@@ -33627,6 +33698,20 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/expire-trial`)
             return await resp.json() as AcademyPlanWire
+        }
+
+        /**
+         * `GET /dev/tenancy/reply-to-code` — LOCAL ONLY (not_found anywhere else): the last code mailed
+         * for the caller's academy, since a local run delivers no mail. Managers only.
+         */
+        public async devReplyToCode(): Promise<{
+    code: string | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/dev/tenancy/reply-to-code`)
+            return await resp.json() as {
+    code: string | null
+}
         }
 
         /**
@@ -33954,6 +34039,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/branding/reply-to` — any member reads the status; only managers the address.
+         */
+        public async replyToVerification(): Promise<ReplyToVerificationView> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/branding/reply-to`)
+            return await resp.json() as ReplyToVerificationView
+        }
+
+        /**
          * `PUT /account/entities/:id/verification` — submit for review; needs an IBAN, complete tax details and a legal document.
          */
         public async requestEntityVerification(id: string, params: EntityVerificationRequest): Promise<contracts.BusinessEntityWire> {
@@ -34268,6 +34362,22 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-world`, JSON.stringify(params))
             return await resp.json() as DemoRunResult
+        }
+
+        /**
+         * `POST /tenancy/branding/reply-to/code` — mail a new code to the saved address.
+         */
+        public async sendReplyToCode(params: {
+    idempotencyKey: string
+}): Promise<ReplyToVerificationView> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/branding/reply-to/code`, undefined, {headers})
+            return await resp.json() as ReplyToVerificationView
         }
 
         /**

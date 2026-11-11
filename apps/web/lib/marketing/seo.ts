@@ -4,8 +4,16 @@ import { stegaClean } from "next-sanity";
 import { LOCALE_META, LOCALES, localePath, type Locale } from "@/lib/i18n/locale";
 import { urlFor } from "@/lib/sanity/image";
 
-import type { AnyDoc, PricingPlansSection, SanityImageRef, Seo, SiteSettingsDoc } from "./content";
-import { getPage, getSiteSettings, pathOf } from "./content";
+import type {
+  AnyDoc,
+  LibraryDoc,
+  PricingPlansSection,
+  SanityImageRef,
+  Seo,
+  SiteSettingsDoc,
+} from "./content";
+import { getLibraryEntry, getPage, getSiteSettings, pathOf } from "./content";
+import { docIndexing, indexableLocales, type IndexDoc } from "./indexing";
 import { mobileAppLd, offersLd, organizationLd as orgLd, softwareAppLd } from "./ld";
 import { defineShareMeta } from "./share-meta";
 import { INDEXABLE, SITE_NAME, SITE_URL, STORE_URLS, absoluteUrl } from "./site";
@@ -22,12 +30,30 @@ export function shareImage(image: SanityImageRef | undefined) {
   };
 }
 
-/** `hreflang` alternates for a base (English) path: every locale plus `x-default`. */
-export function languageAlternates(path: string): Record<string, string> {
+/**
+ * `hreflang` alternates for a base (English) path: every locale the page is indexable in
+ * (default: all) plus `x-default`.
+ */
+export function languageAlternates(
+  path: string,
+  locales: readonly Locale[] = LOCALES,
+): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const l of LOCALES) out[LOCALE_META[l].htmlLang] = absoluteUrl(localePath(path, l));
+  for (const l of locales) out[LOCALE_META[l].htmlLang] = absoluteUrl(localePath(path, l));
   out["x-default"] = absoluteUrl(path);
   return out;
+}
+
+/** The locales a content document is indexable in (its own page in each locale, read once). */
+export async function docLocales(doc: AnyDoc): Promise<Locale[]> {
+  const docs = await Promise.all(LOCALES.map((l) => getPage(doc._type, doc.slug, l)));
+  return indexableLocales(Object.fromEntries(LOCALES.map((l, i) => [l, docs[i]])), LOCALES);
+}
+
+/** The locales a resource-library document is indexable in. */
+export async function libraryLocales(doc: LibraryDoc): Promise<Locale[]> {
+  const docs = await Promise.all(LOCALES.map((l) => getLibraryEntry(doc._type, doc.slug, l)));
+  return indexableLocales(Object.fromEntries(LOCALES.map((l, i) => [l, docs[i]])), LOCALES);
 }
 
 const APP_STORE_ID = "6818081943";
@@ -62,21 +88,39 @@ export const siteViewport: Viewport = {
  * Per-document metadata: title, description, canonical + hreflang alternates, Open Graph,
  * robots. Values are `stegaClean`ed so visual-editing markers never reach `<head>`.
  */
-export function docMetadata(
+export async function docMetadata(
   doc: AnyDoc,
   opts?: { absoluteTitle?: boolean; locale?: Locale },
-): Metadata {
-  return pathMetadata(pathOf(doc), doc.seo, opts);
+): Promise<Metadata> {
+  return pathMetadata(pathOf(doc), doc.seo, {
+    ...opts,
+    doc,
+    alternateLocales: await docLocales(doc),
+  });
 }
 
-/** Metadata for any page served at `base` (an English path) with its own SEO fields. */
+/**
+ * Metadata for any page served at `base` (an English path) with its own SEO fields. With `doc`,
+ * the indexing rules of `./indexing` apply: a page standing in English is `noindex` with the
+ * English URL as canonical, and a translated legal document is `noindex`.
+ */
 export function pathMetadata(
   base: string,
   seo: Seo,
-  opts?: { absoluteTitle?: boolean; locale?: Locale; type?: "website" | "article" },
+  opts?: {
+    absoluteTitle?: boolean;
+    locale?: Locale;
+    type?: "website" | "article";
+    doc?: IndexDoc;
+    /** The locales the page is indexable in (hreflang); default: every locale. */
+    alternateLocales?: readonly Locale[];
+  },
 ): Metadata {
   const locale = opts?.locale ?? "en";
   const title = stegaClean(seo.title);
+  const indexing = opts?.doc
+    ? docIndexing(opts.doc, locale)
+    : { noIndex: !!seo.noIndex, canonicalLocale: locale };
   return {
     title: opts?.absoluteTitle ? { absolute: title } : title,
     ...defineShareMeta({
@@ -86,11 +130,14 @@ export function pathMetadata(
       description: stegaClean(seo.description),
       image: shareImage(seo.ogImage),
       type: opts?.type,
-      alternates: true,
+      // A noindex page names no language versions of itself.
+      alternates: !indexing.noIndex,
+      alternateLocales: opts?.alternateLocales,
+      canonicalLocale: indexing.canonicalLocale,
     }),
     robots: !INDEXABLE
       ? { index: false, follow: false }
-      : seo.noIndex
+      : indexing.noIndex
         ? { index: false, follow: true }
         : undefined,
   };

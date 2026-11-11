@@ -31,6 +31,7 @@ import { useParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { Picker } from "@/components/picker";
+import { ToneChip } from "@/components/tone-chip";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
@@ -272,11 +273,7 @@ export function TenantDetailScreen() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Chip color={o.emailVerified ? "success" : "warning"} size="sm" variant="soft">
-                    <Chip.Label>
-                      {o.emailVerified ? t("ops.detail.verified") : t("ops.detail.unverified")}
-                    </Chip.Label>
-                  </Chip>
+                  <EmailVerifiedChip verified={o.emailVerified} />
                   {o.emailVerified ? null : (
                     <Button
                       aria-label={t("ops.detail.action.ownerEmailOf", { name: o.name })}
@@ -314,11 +311,7 @@ export function TenantDetailScreen() {
                   <Chip size="sm" variant="soft">
                     <Chip.Label>{t(`ops.detail.role.${m.role}`)}</Chip.Label>
                   </Chip>
-                  <Chip color={m.emailVerified ? "success" : "warning"} size="sm" variant="soft">
-                    <Chip.Label>
-                      {m.emailVerified ? t("ops.detail.verified") : t("ops.detail.unverified")}
-                    </Chip.Label>
-                  </Chip>
+                  <EmailVerifiedChip verified={m.emailVerified} />
                 </div>
               </li>
             ))}
@@ -525,6 +518,16 @@ function LiveMoney({ detail }: { detail: OperatorTenantDetail }) {
         </div>
       )}
     </Section>
+  );
+}
+
+/** Whether a person's sign-in address is confirmed: tone, icon and word. */
+function EmailVerifiedChip({ verified }: { verified: boolean }) {
+  const { t } = useI18n();
+  return verified ? (
+    <ToneChip label={t("ops.detail.verified")} tone="success" />
+  ) : (
+    <ToneChip label={t("ops.detail.unverified")} tone="warning" />
   );
 }
 

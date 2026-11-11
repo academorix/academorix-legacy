@@ -575,7 +575,7 @@ const DOWNLOAD: PageDoc = {
       ],
       firstLaunchTitle: "Your first launch",
       firstLaunch: [
-        "On a Mac, open the download and drag Academorix to Applications. The Mac app is signed with our Apple Developer ID and notarised by Apple, so it opens like any other app. On Windows, run the installer.",
+        "On a Mac, open the download and drag Academorix to Applications. The Mac app is signed with our Apple Developer ID and notarised by Apple, so it opens like any other app. On Windows, run the installer; it is not code signed yet, so Windows may warn about an unknown publisher: choose More info, then Run anyway.",
         "Then sign in with the email or phone your academy invited. On a computer, the app opens your browser to confirm it is you, once.",
       ],
     },

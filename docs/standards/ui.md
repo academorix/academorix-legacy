@@ -195,9 +195,9 @@ have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
 - **First-run welcome (desktop app only).** `components/onboarding/desktop-welcome` is the one welcome
-  pattern, shown once per install before sign-in, in the app's own default window (1280 × 800; tidy down
-  to 1024 × 600), never on the web.
-  - **Opening:** five to eight silent seconds: the sport pictograms cut quickly, then gather into the
+  pattern, shown once per install before sign-in, in the app's own default window (sized from the screen: 1050 × 656 on a small laptop up to
+  1440 × 900; the pages compose at both), never on the web.
+  - **Opening:** under five seconds: the sport pictograms cut quickly, then gather into the
     Academorix mark. Any key or click skips it; under reduced motion it is the mark alone, faded. CSS /
     SVG / `motion` only, never a video file.
   - **Every page:** two columns. Start side: a small `Chip`, a two-line `type-display` heading, one or
@@ -221,8 +221,10 @@ have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
     remembers having asked.
   - **Hand-over:** the app boots under the welcome (inert, its dialogs and toasts hidden), so the next
     screen is there when the welcome ends: no loader in between.
-  - **Sound:** none. The opening has a hook for one short soft sound, off until the owner approves a
-    file; it never plays under reduced motion.
+  - **Sound:** with the opening, on the first run only, at a modest level: a quiet tick on each
+    pictogram cut and one strike the instant the mark lands, scheduled on the same timeline as the
+    picture (Web Audio), so they cannot drift. It follows the computer's volume, never plays under reduced motion, and
+    "Play sounds" in Preferences (on by default) turns it off. No other screen makes a sound.
   - **Asking:** a permission is asked only by a button on a page that explains why, with "Not now"
     beside it; when the OS will not show its prompt the page says so (and offers the OS's settings only
     where the app is listed there). A consent choice is two selectable cards of equal weight, none
@@ -243,8 +245,8 @@ a screen never re-implements any of it.
   and fields stay selectable. Images and links are not dragged out of the window.
 - A right-click shows the system's Cut / Copy / Paste only on a field or on selected text, the page's
   own `ContextMenu` where there is one, and nothing elsewhere (Inspect in development builds only).
-- The arrow cursor on buttons and tabs; the hand only on true links. Focus rings for keyboard focus
-  only (the console's baseline).
+- Cursors are the console's own: the hand on buttons, switches, tabs, menu rows and every other
+  clickable control, as on the web. Focus rings for keyboard focus only (the console's baseline).
 - The window: minimum size enforced, size and position remembered, and its own background is the
   theme's ground (Night / Paper) before the page paints, so there is no white flash.
 - Any link that is not the console's opens in the system browser; the window only ever shows console

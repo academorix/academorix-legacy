@@ -4,9 +4,7 @@
   "identifier": "app.academorix.console.staging",
   "plugins": {
     "updater": {
-      "endpoints": [
-        "https://github.com/figentra/academorix/releases/download/desktop-staging/latest.json"
-      ]
+      "endpoints": ["https://downloads.academorix.com/staging/updates/latest.json"]
     }
   }
 }

@@ -931,14 +931,6 @@ html[data-desktop] :is(input, textarea, [contenteditable="true"]) {
 html[data-desktop] :is(img, svg) {
   -webkit-user-drag: none;
 }
-/* The arrow on controls, as in native apps; the hand only on true links. */
-html[data-desktop]
-  :is(button, summary, label, [role="button"], [role="tab"], [role="menuitem"], [role="option"]) {
-  cursor: default;
-}
-html[data-desktop] a[href] {
-  cursor: pointer;
-}
 
 /*
  * macOS overlay title bar (desktop app only; one switch, `OVERLAY_TITLE_BAR` in

@@ -291,7 +291,8 @@ export interface AppDownloadsSection extends SectionBase {
 
 /**
  * `desktopDownloads` — the desktop console's installers on `/download`, with their SHA-256
- * checksums, read from the newest production GitHub release (`lib/marketing/desktop-release.ts`).
+ * checksums, read from the newest production release on our download host
+ * (`lib/marketing/desktop-release.ts`).
  */
 export interface DesktopDownloadsSection extends SectionBase {
   _type: "desktopDownloads";

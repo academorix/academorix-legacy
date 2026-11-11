@@ -383,8 +383,8 @@ export const STRINGS: Record<string, string> = {
   "Updates install themselves, so every device runs the latest version.":
     "التحديثات تُثبَّت تلقائياً، فيعمل كل جهاز بأحدث إصدار.",
   "Your first launch": "التشغيل الأول",
-  "On a Mac, open the download and drag Academorix to Applications. The Mac app is signed with our Apple Developer ID and notarised by Apple, so it opens like any other app. On Windows, run the installer.":
-    "على Mac، افتح الملف الذي نزّلته واسحب Academorix إلى مجلد التطبيقات. تطبيق Mac موقّع بمعرّف المطوّر الخاص بنا لدى Apple وموثّق من Apple، فيفتح مثل أي تطبيق آخر. على Windows، شغّل برنامج التثبيت.",
+  "On a Mac, open the download and drag Academorix to Applications. The Mac app is signed with our Apple Developer ID and notarised by Apple, so it opens like any other app. On Windows, run the installer; it is not code signed yet, so Windows may warn about an unknown publisher: choose More info, then Run anyway.":
+    "على Mac، افتح الملف الذي نزّلته واسحب Academorix إلى مجلد التطبيقات. تطبيق Mac موقّع بمعرّف المطوّر الخاص بنا لدى Apple وموثّق من Apple، فيفتح مثل أي تطبيق آخر. على Windows، شغّل برنامج التثبيت؛ وهو غير موقّع رقمياً بعد، فقد يحذّرك Windows من ناشر غير معروف: اختر «مزيد من المعلومات» ثم «تشغيل على أي حال».",
   "Then sign in with the email or phone your academy invited. On a computer, the app opens your browser to confirm it is you, once.":
     "ثم سجّل الدخول بالبريد الإلكتروني أو رقم الهاتف الذي دعته أكاديميتك. على الكمبيوتر، يفتح التطبيق متصفحك مرة واحدة للتأكد من أنه أنت.",
   "We're testing the apps with our first academies. Join the beta and we'll email you an invitation: TestFlight on iPhone and iPad, Google Play testing on Android. Choose Mac or Windows and we'll email you the day the desktop app is ready.":

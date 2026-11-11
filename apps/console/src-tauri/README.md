@@ -44,7 +44,7 @@ id, installs next to production). Local builds are unsigned and have no updater:
 | `single-instance` (first plugin, `deep-link` feature) | A second launch focuses the running window; an `academorix://` argument of that launch reaches the running instance's deep-link handler. |
 | `window-state` | Saves and restores position, size, maximised / fullscreen per window label. The main window's state is applied in `setup`, not by the plugin, because the first-run welcome opens it compact instead (`welcome.rs`). |
 | `deep-link` | `academorix://…` opens in the app (scheme registered by the installer; development runs and AppImages register it at start). |
-| `updater` | Checks GitHub Releases (`…/releases/latest/download/latest.json`) 20 s after launch and every 6 h; the page offers "Restart to update". **Registered only when the build has `ACADEMORIX_UPDATER_PUBKEY`** (see below). |
+| `updater` | Checks our download host (`https://downloads.academorix.com/updates/latest.json`; staging: `/staging/updates/latest.json`) 20 s after launch and every 6 h; the page offers "Restart to update". **Registered only when the build has `ACADEMORIX_UPDATER_PUBKEY`** (see below). |
 | `notification` | Native OS notifications, driven from Rust only (`native::desktop_notify`); the page holds no permission for it. The plugin never asks the OS for permission on a desktop, so `permission.rs` does (`desktop_allow_notifications`, macOS `UNUserNotificationCenter`). |
 | `dialog` | The OS save dialog for exports, driven from Rust only (`files::desktop_save_file`); the page holds no permission for it. `tauri-plugin-fs` is **not** used: the single write goes to the path the dialog returned. |
 | `autostart` (Windows / Linux only) | "Open at login", off until the person turns it on (the welcome's last page). Driven from Rust only (`startup::desktop_open_at_login`, `desktop_set_open_at_login`). macOS does not use the plugin: the app registers itself as a login item (`SMAppService.mainApp`), so System Settings lists "Academorix" with its icon and nothing is written to disk. |
@@ -208,13 +208,25 @@ the analytics choice (the web banner's own consent store, so the floating card d
 permission, and the bundle declares none.
 
 - **Window** (`src/welcome.rs`). "Seen" is an empty marker file, `welcomed`, in the app's data folder.
-  A first install opens ONE size for the welcome and for the app after it: the configured default
-  (1280 × 800 points), centred, never larger than the screen. Nothing is resized when the welcome ends.
+  A first install opens ONE size for the welcome and for the app after it, derived from the screen it
+  opens on (`welcome::default_size`: about 82% of the work area, 16:10, at most 1440 × 900, at least
+  the minimum 1024 × 640, a margin on a smaller screen), centred. Nothing is resized when the welcome
+  ends.
   For that run the main window's state is neither restored nor recorded (window-state's filter), so a
   quit during the welcome saves nothing; window state is remembered from the next launch. Rust sets
   `window.__ACADEMORIX_WELCOME__` before any page script; the page calls `desktop_welcome_done`
   (finished or skipped), which writes the marker. `ACADEMORIX_SKIP_WELCOME` turns it off for the smoke
   test.
+- **The opening** (`../src/lib/opening-audio.ts`). The picture follows the audio clock. The audio
+  context is created and resumed and the landing recording decoded first; the opening starts only
+  when the context is running and its clock is advancing (the first pictogram stands still until
+  then; after 400 ms without sound it plays silently on `performance.now()`). One start instant on
+  the audio clock (`t0`, 130 ms ahead) carries every sound: a quiet synthesised tick on each
+  pictogram cut (the cuts quicken, the pitch steps up) and the approved recording, trimmed so its
+  strike is the first sample, at the landing. Each frame shows a pure function of
+  `ctx.currentTime - t0`, shifted by the output delay. The schedule, the state at a time and the
+  start gate are unit-tested. "Play sounds" (Preferences → This computer) turns it off; reduced
+  motion shows the mark alone, silent.
 - **Seeing it again** (non-production builds only: staging's identifier or a debug build). Help →
   "Show welcome again", or launch with `ACADEMORIX_SHOW_WELCOME=1`. A production build has neither.
 - **Live permission.** `desktop_notification_state` reads what the OS says now without asking; the
@@ -326,35 +338,83 @@ and the session is kept for the run only, so the `deb` depends on `libdbus-1-3`.
    | Windows | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID` (service principal with the *Trusted Signing Certificate Profile Signer* role) | `AZURE_TRUSTED_SIGNING_ENDPOINT`, `_ACCOUNT`, `_PROFILE` | Azure Trusted Signing through `trusted-signing-cli` (`bundle.windows.signCommand` overlay) |
    | Linux | `LINUX_GPG_PRIVATE_KEY` (armored), `LINUX_GPG_PASSPHRASE` | `LINUX_GPG_KEY_ID` | appimagetool embeds a GPG signature in the AppImage; publish the public key next to the downloads |
 
-   **Production fails** when any of these (or `ACADEMORIX_UPDATER_PUBKEY`) is missing; staging builds
-   unsigned with a warning.
+   **Production fails** when `ACADEMORIX_UPDATER_PUBKEY` or any macOS value is missing, and again if
+   the built Mac app is not Developer ID signed and notarised: an unsigned Mac build is never shipped
+   as production. **Windows ships unsigned at launch** (owner decision 2026-11-11): its values are
+   optional, the installers are signed only when all of them are set, and until then Windows shows
+   its "unknown publisher" warning (SmartScreen: More info → Run anyway). Staging builds unsigned
+   with a warning.
+
+### Signing and notarising a Mac build by hand
+
+For a build made on a Mac that holds the Developer ID certificate (not needed for CI; the Developer ID
+certificate does not exist yet, so today only development-signed test builds are possible):
+
+```bash
+# once: store the notarisation credentials in the keychain under the profile name the team uses
+xcrun notarytool store-credentials academorix-notary --apple-id <apple id> --team-id <team id>
+# (it asks for the app-specific password; nothing is written to a file)
+
+cd apps/console
+APPLE_SIGNING_IDENTITY="Developer ID Application: <name> (<team id>)" \
+  VITE_API_URL=https://api.academorix.com pnpm tauri:build --bundles app,dmg
+DMG="src-tauri/target/release/bundle/dmg/Academorix_<version>_<arch>.dmg"
+xcrun notarytool submit "$DMG" --keychain-profile academorix-notary --wait
+xcrun stapler staple "$DMG"
+xcrun stapler staple "src-tauri/target/release/bundle/macos/Academorix.app"
+spctl --assess --type open --context context:primary-signature -v "$DMG"   # "accepted"
+```
+
+A development identity (`ACADEMORIX_LOCAL_SIGN_IDENTITY`, staging builds only) is for testing on one
+Mac and is never distributed.
 
 ## Release (backlog 3D.12, [ADR-0022](../../../docs/adr/0022-desktop-release-pipeline.md))
 
 `.github/workflows/desktop-release.yml` builds macOS (universal) and Windows (x64 + arm64) with `tauri-action`
 (owner decision 3D.1 in [ADR-0013](../../../docs/adr/0013-desktop-app-scope.md); Linux later, its signing above stays ready)
-and publishes to **GitHub Releases** (the release host; R2 / S3 are not allowed). The version is the
-console's `apps/console/package.json` (changesets); `tauri.conf.json` points at it, CI stamps the
-resolved value. The rules (`scripts/desktop-release.mjs`) are unit-tested.
+and publishes to **our own download host**: the Cloudflare R2 bucket `academorix-downloads`, served at
+`https://downloads.academorix.com` (owner decision 2026-11-11; this replaces GitHub Releases, which
+ADR-0022 still describes). The version is the console's `apps/console/package.json` (changesets);
+`tauri.conf.json` points at it, CI stamps the resolved value. The layout rules
+(`scripts/desktop-publish.mjs`) and the signing plan (`scripts/desktop-signing.mjs`) are unit-tested.
 
 | | production | staging |
 | --- | --- | --- |
 | Trigger | push tag `desktop-v<console version>` (commit on `main`), or dispatch `production` | dispatch `staging` (any branch) |
 | Version | `x.y.z` | `x.y.z-<run number>` (numeric: the Windows MSI rejects other identifiers) |
-| Release | `desktop-v<version>`, a pre-release until all OSes uploaded and `latest.json` verified, then **latest** | one rolling pre-release `desktop-staging`, recreated each run |
+| Versioned files (immutable, cached a year) | `/releases/<version>/…` | `/staging/releases/<version>/…` |
+| Stable addresses (the landing's buttons) | `/mac/Academorix.dmg`, `/windows/Academorix-setup.exe`, `/windows/Academorix-arm64-setup.exe`, `/windows/Academorix.msi` | the same under `/staging/` |
+| Updater feed | `/updates/latest.json` | `/staging/updates/latest.json` (`tauri.staging.conf.json`) |
+| What `/download` reads | `/release.json` (version, installers, SHA-256), `/SHA256SUMS.txt` | not shown on the landing |
 | App id / name | `app.academorix.console` | `…console.staging` (installs next to production) |
 | API | `https://api.academorix.com` | `https://staging.api.academorix.com` |
-| Updater endpoint | `releases/latest/download/latest.json` | `releases/download/desktop-staging/latest.json` (`tauri.staging.conf.json`) |
+
+Two jobs: `build` (per OS) builds and signs and hands its files to the run; `publish` runs only when
+every build succeeded, lays the release out and uploads in three passes (versioned files, then the
+stable addresses, then the feed and the manifest), so an interrupted upload never changes what people
+download or what the app updates to. It then reads `/updates/latest.json` and `/release.json` back and
+fails if they do not serve the new version.
 
 Release: bump the console version through changesets, merge to `main`, then
 `git tag desktop-v<version> && git push origin desktop-v<version>` (or Run workflow → production).
-The environment `desktop-production` should have required reviewers. A published version is immutable;
-re-running one fails, bump the version. `tauri.release.conf.json` (updater artifacts) is passed by the
-workflow only, so local `tauri build` needs no signing key.
+The environment `desktop-production` should have required reviewers. A published production version
+is immutable; re-running one fails, bump the version. `tauri.release.conf.json` (updater artifacts) is
+passed by the workflow only, so local `tauri build` needs no signing key.
+
+What a human sets once (names only; no value is ever in a file):
+
+| Where | Name | What |
+| --- | --- | --- |
+| GitHub environments `desktop-production` and `desktop-staging`, secrets | `R2_DOWNLOADS_ACCESS_KEY_ID`, `R2_DOWNLOADS_SECRET_ACCESS_KEY` | an R2 API token limited to Object Read & Write on `academorix-downloads` |
+| Repository variable | `R2_ACCOUNT_ID` | the Cloudflare account id (the S3 endpoint's host) |
+| Repository variable | `ACADEMORIX_UPDATER_PUBKEY` | the updater's public key |
+| Infisical `/ci` (staging + prod) | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | the updater's private key |
+| Infisical `/ci` (prod) | the six `APPLE_*` names above | Developer ID certificate + notarisation |
 
 **Rollback:** the updater only offers a *higher* version, so fix forward. To stop offering a bad
-production release meanwhile: `gh release edit desktop-v<x> --prerelease` (`latest` falls back to the
-previous release), then ship a fixed higher version.
+production release meanwhile, put the previous version's `updates/latest.json` and `release.json`
+back (each release's copies can be rebuilt from `/releases/<version>/` with `desktop-publish.mjs`),
+then ship a fixed higher version.
 
 ## Manual checklist per release (macOS has no WKWebView driver, so this leg is by hand)
 

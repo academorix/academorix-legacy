@@ -1,7 +1,8 @@
 //! The first-run welcome's window (the page is `src/components/onboarding/desktop-welcome.tsx`).
 //!
-//! A first install opens ONE window size for the welcome and for the app after it: the
-//! configured default (1280 × 800 points), centred, never larger than the screen. Nothing is
+//! A first install opens ONE window size for the welcome and for the app after it, derived
+//! from the screen (`default_size`: about 82% of its work area, 16:10, at most 1440 × 900),
+//! centred. Nothing is
 //! resized or moved when the welcome ends. Rust decides this when it creates the window:
 //!
 //! * "Seen" is a marker file in the app's data folder (`welcomed`, empty; no personal data).
@@ -25,8 +26,8 @@ const SKIP_ENV: &str = "ACADEMORIX_SKIP_WELCOME";
 /// Non-production builds only: show the welcome again at this launch (any value).
 const SHOW_ENV: &str = "ACADEMORIX_SHOW_WELCOME";
 const EVENT_SHOW: &str = "desktop:welcome";
-/// Room left around the window on a small screen (menu bar, Dock, taskbar).
-const SCREEN_MARGIN: (f64, f64) = (48.0, 96.0);
+/// Room left around the window on a screen too small for the minimum size.
+const SCREEN_MARGIN: (f64, f64) = (48.0, 48.0);
 /// Runs before any page script of the main window, on every load.
 pub const PAGE_FLAG: &str = "window.__ACADEMORIX_WELCOME__ = true;";
 
@@ -80,21 +81,43 @@ pub fn show_again(app: &AppHandle) {
   let _ = app.emit_to(MAIN_WINDOW, EVENT_SHOW, true);
 }
 
-/// `wanted` (logical points) made to fit a screen of `screen` logical points, with a margin.
-pub fn fit(wanted: (f64, f64), screen: Option<(f64, f64)>) -> (f64, f64) {
-  match screen {
-    Some((w, h)) => (
-      wanted.0.min((w - SCREEN_MARGIN.0).max(640.0)),
-      wanted.1.min((h - SCREEN_MARGIN.1).max(480.0)),
-    ),
-    None => wanted,
+/// The window's size on a first install (the welcome and the app after it), from the screen it
+/// opens on: about 82% of the work area, 16:10, at most 1440 × 900 and at least `min`; on a
+/// small screen it leaves a margin rather than filling it. Logical points in, logical points out.
+pub fn default_size(work_area: Option<(f64, f64)>, min: (f64, f64)) -> (f64, f64) {
+  const SHARE: f64 = 0.82;
+  const RATIO: f64 = 1.6;
+  const MAX: (f64, f64) = (1440.0, 900.0);
+  let Some((screen_w, screen_h)) = work_area else { return MAX.min_each((1280.0, 800.0)) };
+  // 82% of each side, then the narrower of the two decides, so the shape stays 16:10.
+  let height = (screen_h * SHARE).min(screen_w * SHARE / RATIO);
+  let (mut w, mut h) = (height * RATIO, height);
+  if w > MAX.0 {
+    (w, h) = MAX;
+  }
+  // Never below the smallest useful window…
+  w = w.max(min.0);
+  h = h.max(min.1);
+  // …unless the screen itself is smaller: then a margin is left around the window.
+  w = w.min((screen_w - SCREEN_MARGIN.0).max(640.0));
+  h = h.min((screen_h - SCREEN_MARGIN.1).max(480.0));
+  (w.round(), h.round())
+}
+
+trait MinEach {
+  fn min_each(self, other: Self) -> Self;
+}
+impl MinEach for (f64, f64) {
+  fn min_each(self, other: Self) -> Self {
+    (self.0.min(other.0), self.1.min(other.1))
   }
 }
 
-/// The primary screen in logical points.
+/// The work area (the screen without the menu bar, Dock or taskbar) of the screen the window
+/// opens on, in logical points: the primary one, where a new window is centred.
 pub fn screen(app: &AppHandle) -> Option<(f64, f64)> {
   let monitor = app.primary_monitor().ok()??;
-  let size = monitor.size().to_logical::<f64>(monitor.scale_factor());
+  let size = monitor.work_area().size.to_logical::<f64>(monitor.scale_factor());
   Some((size.width, size.height))
 }
 
@@ -122,13 +145,27 @@ mod tests {
   use super::*;
 
   #[test]
-  fn the_window_never_exceeds_the_screen() {
-    let wanted = (1280.0, 800.0);
-    assert_eq!(fit(wanted, None), wanted);
-    assert_eq!(fit(wanted, Some((1512.0, 982.0))), wanted);
-    assert_eq!(fit(wanted, Some((1280.0, 720.0))), (1232.0, 624.0));
-    assert_eq!(fit(wanted, Some((1024.0, 640.0))), (976.0, 544.0));
-    assert_eq!(fit(wanted, Some((300.0, 200.0))), (640.0, 480.0));
+  fn the_first_window_is_sized_from_the_screen() {
+    let min = (1024.0, 640.0);
+    // Work areas in logical points: a 13" laptop, a 14" MacBook Pro, the owner's scaled
+    // display, an external monitor.
+    assert_eq!(default_size(Some((1280.0, 800.0)), min), (1050.0, 656.0));
+    assert_eq!(default_size(Some((1512.0, 982.0)), min), (1240.0, 775.0));
+    assert_eq!(default_size(Some((1800.0, 1169.0)), min), (1440.0, 900.0));
+    assert_eq!(default_size(Some((2560.0, 1440.0)), min), (1440.0, 900.0));
+    // Always 16:10 between the floor and the cap.
+    for screen in [(1280.0, 800.0), (1512.0, 982.0), (1680.0, 1050.0), (1920.0, 1080.0)] {
+      let (w, h) = default_size(Some(screen), min);
+      assert!((w / h - 1.6).abs() < 0.01, "{screen:?} gave {w} x {h}");
+      assert!(w <= 1440.0 && h <= 900.0 && w >= 1024.0 && h >= 640.0);
+    }
+    // A wide, short screen: the height decides.
+    assert_eq!(default_size(Some((2560.0, 1000.0)), min), (1312.0, 820.0));
+    // Smaller than the minimum window: the minimum, then a margin so it never fills the screen.
+    assert_eq!(default_size(Some((1100.0, 700.0)), min), (1024.0, 640.0));
+    assert_eq!(default_size(Some((1024.0, 640.0)), min), (976.0, 592.0));
+    // No screen known: the old default, never larger than the cap.
+    assert_eq!(default_size(None, min), (1280.0, 800.0));
   }
 
   #[test]

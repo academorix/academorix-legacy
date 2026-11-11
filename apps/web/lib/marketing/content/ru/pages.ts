@@ -389,8 +389,8 @@ export const STRINGS: Record<string, string> = {
   "Updates install themselves, so every device runs the latest version.":
     "Обновления устанавливаются сами, поэтому на каждом устройстве последняя версия.",
   "Your first launch": "Первый запуск",
-  "On a Mac, open the download and drag Academorix to Applications. The Mac app is signed with our Apple Developer ID and notarised by Apple, so it opens like any other app. On Windows, run the installer.":
-    "На Mac откройте загруженный файл и перетащите Academorix в папку «Программы». Приложение для Mac подписано нашим Apple Developer ID и нотаризовано Apple, поэтому открывается как любое другое приложение. На Windows запустите установщик.",
+  "On a Mac, open the download and drag Academorix to Applications. The Mac app is signed with our Apple Developer ID and notarised by Apple, so it opens like any other app. On Windows, run the installer; it is not code signed yet, so Windows may warn about an unknown publisher: choose More info, then Run anyway.":
+    "На Mac откройте загруженный файл и перетащите Academorix в папку «Программы». Приложение для Mac подписано нашим Apple Developer ID и нотаризовано Apple, поэтому открывается как любое другое приложение. На Windows запустите установщик; он пока не подписан, поэтому Windows может предупредить о неизвестном издателе: выберите «Подробнее», затем «Выполнить в любом случае».",
   "Then sign in with the email or phone your academy invited. On a computer, the app opens your browser to confirm it is you, once.":
     "Затем войдите по почте или телефону, на которые вас пригласила академия. На компьютере приложение один раз откроет браузер, чтобы убедиться, что это вы.",
   "We're testing the apps with our first academies. Join the beta and we'll email you an invitation: TestFlight on iPhone and iPad, Google Play testing on Android. Choose Mac or Windows and we'll email you the day the desktop app is ready.":

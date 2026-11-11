@@ -335,6 +335,28 @@ export const startConnectOnboarding = api(
     }),
 );
 
+/**
+ * One Stripe account serves one academy. Checked before the insert so the owner gets a message they
+ * can act on (the unique index on `connect_accounts.account_ref` is the hard guard); the owner of a
+ * link is never named. `provider_refs` is global, so another academy's link is visible here.
+ */
+export async function assertAccountNotLinkedElsewhere(
+  accountRef: string,
+  tenantID: string,
+): Promise<void> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ tenant_id: string }[]>(
+      `SELECT tenant_id::text AS tenant_id FROM provider_refs
+        WHERE provider_ref = ? AND kind = 'connect_account'`,
+      [accountRef],
+    ),
+  );
+  if (rows[0] && rows[0].tenant_id !== fromPublicId("tenant", tenantID))
+    throw APIError.failedPrecondition(
+      "That Stripe account is already connected to another academy. Use a separate Stripe account for each academy.",
+    ).withDetails({ code: "connect_account_already_linked" });
+}
+
 /** How long the owner has to finish Stripe's authorise screen. */
 const OAUTH_STATE_MINUTES = 15;
 
@@ -522,6 +544,7 @@ export const completeConnectOAuth = api(
             throw APIError.failedPrecondition(
               "This academy already has a Stripe account connected.",
             );
+          await assertAccountNotLinkedElsewhere(acct.id, tx.tenantID);
           await tx.em.execute(
             `INSERT INTO connect_accounts (tenant_id, account_ref, country, charges_enabled,
                payouts_enabled, details_submitted, currently_due, created_at, updated_at)

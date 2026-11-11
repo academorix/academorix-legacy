@@ -482,6 +482,35 @@ describe("Stripe Connect: I already have a Stripe account (OAuth)", () => {
     ).rejects.toMatchObject({ code: "failed_precondition" });
   });
 
+  it("one Stripe account cannot be linked to two academies (audit 1, L3)", async () => {
+    const Q = await makeWorld("cnq");
+    const link = (w: World) =>
+      commerce
+        .startConnectOAuth(
+          { redirectUri: "https://app.academorix.test/settings/pay" },
+          { authData: w.owner },
+        )
+        .then((l) => stateOf(l.url));
+    // The fake provider answers the same account for the same code: the owner's one account.
+    const code = `ac_shared_${randomBytes(4).toString("hex")}`;
+    await commerce.completeConnectOAuth(
+      { idempotencyKey: idem(), code, state: await link(Q) },
+      { authData: Q.owner },
+    );
+    await expect(
+      commerce.completeConnectOAuth(
+        { idempotencyKey: idem(), code, state: await link(P) },
+        { authData: P.owner },
+      ),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringMatching(/already connected to another academy/),
+    });
+    expect(await commerce.connectStatus({ authData: P.finance })).toMatchObject({
+      connected: false,
+    });
+  });
+
   it("needs finance.manage and an https redirect", async () => {
     await expect(
       commerce.startConnectOAuth(

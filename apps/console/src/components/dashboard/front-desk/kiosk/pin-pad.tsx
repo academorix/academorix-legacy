@@ -101,7 +101,7 @@ export function PinPad({
         {DIGITS.map((d) => (
           <Button
             key={d}
-            className="h-16 text-2xl"
+            className="type-h2 h-16"
             isDisabled={disabled}
             variant="secondary"
             onPress={() => add(d)}
@@ -120,7 +120,7 @@ export function PinPad({
           <Xmark aria-hidden className="size-6" />
         </Button>
         <Button
-          className="h-16 text-2xl"
+          className="type-h2 h-16"
           isDisabled={disabled}
           variant="secondary"
           onPress={() => add("0")}

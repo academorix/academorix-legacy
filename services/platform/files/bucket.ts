@@ -1,3 +1,4 @@
+import { appMeta } from "encore.dev";
 import { Bucket } from "encore.dev/storage/objects";
 
 /**
@@ -13,5 +14,15 @@ export const careFiles = new Bucket("care-files", { public: false, versioned: fa
  */
 export const brandAssets = new Bucket("brand-assets", { public: true, versioned: false });
 
-/** Where a derived image variant of an object lives (`derive.ts`), in the same bucket as it. */
-export const variantKey = (objectKey: string, size: string) => `${objectKey}/v/${size}`;
+/**
+ * Where a derived image variant of an object lives (`derive.ts`), in the same bucket as it.
+ *
+ * `encore run`'s local object storage keeps objects as files on disk, so it can't hold
+ * `<object>/v/<size>` beside the object `<object>` itself (a file can't also be a folder: the
+ * upload answers 500 and no photo ever gets its variants locally). On a developer's machine the
+ * variant is a sibling key instead. Deployed environments (S3) keep the nested key.
+ */
+export const variantKey = (objectKey: string, size: string) =>
+  appMeta().environment.cloud === "local" && appMeta().environment.type !== "test"
+    ? `${objectKey}.v.${size}`
+    : `${objectKey}/v/${size}`;

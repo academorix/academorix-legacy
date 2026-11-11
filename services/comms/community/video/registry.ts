@@ -37,7 +37,15 @@ export function videoProvider(): VideoProvider | null {
     cloudflare = { raw, provider: new CloudflareStreamProvider(cfg) };
     return cloudflare.provider;
   }
-  return fakeVideoAllowed() ? fakeVideo : null;
+  if (!fakeVideoAllowed()) return null;
+  const env = appMeta().environment;
+  // `encore run` on a developer's machine: show a public test stream in place of real video.
+  if (env.cloud === "local" && env.type !== "test") fakeVideo.sampleUrl = LOCAL_SAMPLE_STREAM;
+  return fakeVideo;
 }
+
+/** Apple's public HLS example stream. Used only by the fake provider on a developer's machine. */
+const LOCAL_SAMPLE_STREAM =
+  "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8";
 
 export const VIDEO_OFF = "Video isn't switched on for this academy yet";

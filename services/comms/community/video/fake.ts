@@ -35,6 +35,11 @@ export class FakeVideoProvider implements VideoProvider {
   private readonly streams = new Map<string, { live: boolean }>();
   /** Whether `endStream` returns a replay asset (a provider with recording on). */
   recordReplays = true;
+  /**
+   * A developer's machine only (`registry.ts`): every playback answers this public test stream,
+   * so the screens show moving video without a Cloudflare account. Never set under test.
+   */
+  sampleUrl: string | null = null;
 
   async createUpload(): Promise<VideoUpload> {
     const assetRef = `fake_asset_${randomUUID()}`;
@@ -60,6 +65,7 @@ export class FakeVideoProvider implements VideoProvider {
   }): Promise<VideoPlayback> {
     this.calls.push({ op: "playback", ref: input.ref, userId: input.userId });
     const expiresAt = new Date(Date.now() + input.ttlSeconds * 1000).toISOString();
+    if (this.sampleUrl) return { url: this.sampleUrl, expiresAt };
     return {
       url: `https://video.invalid/play/${input.ref}?viewer=${encodeURIComponent(input.userId)}&exp=${encodeURIComponent(expiresAt)}`,
       expiresAt,

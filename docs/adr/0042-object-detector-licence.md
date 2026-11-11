@@ -4,7 +4,8 @@
 - Date: 2026-11-12
 - Deciders: the owner (pending; the default below is the owner's stated default); drafted by Claude.
   The licence reading needs counsel's confirmation before launch.
-- Builds on: ADR 0041 (video analysis pipeline), `docs/plans/ai-full-scope-2026-11-11.md` §9 and §10
+- Builds on: ADR 0041 (video analysis pipeline), `docs/plans/ai-full-scope-2026-11-11.md` §9 and §10,
+  `docs/plans/video-phase-research-2026-11-12.md` (licences and benchmarks checked)
 
 ## Context
 
@@ -20,9 +21,11 @@
   other models shipped inside the `ultralytics` package (it also contains an RT-DETR implementation).
 - **Apache-2.0 options** allow commercial, closed-source and self-hosted use without a fee, with a
   notice and the licence text kept:
-  - **RF-DETR** (Roboflow): the core sizes, Nano to Large, code and checkpoints, are Apache-2.0. The
-    XLarge and 2XLarge sizes are under Roboflow's Platform Model License 1.0, which needs a paid add-on
-    for commercial self-hosting ([rfdetr.roboflow.com](https://rfdetr.roboflow.com/latest/learn/run/detection/)).
+  - **RF-DETR** (Roboflow): the Nano, Small, Medium and Large detectors, code and checkpoints, are
+    Apache-2.0. The Atto, Femto, Pico, XLarge and 2XLarge sizes are under Roboflow's Platform Model
+    License 1.0, which needs a paid add-on for commercial self-hosting
+    ([rfdetr.roboflow.com](https://rfdetr.roboflow.com/latest/learn/run/detection/);
+    `docs/plans/video-phase-research-2026-11-12.md` §2).
   - **RT-DETR**, the original implementation by its authors (the `lyuwenyu/RT-DETR` repository and
     PaddleDetection): Apache-2.0. Not the copy inside `ultralytics`.
   - **YOLOX** (Megvii): Apache-2.0. Smaller and older; a useful baseline for small or on-site GPUs.
@@ -35,13 +38,13 @@
 1. **Do not use Ultralytics code or weights** (any YOLO version from Ultralytics, or any model run
    through the `ultralytics` package) unless the owner buys the Enterprise Licence. This includes
    trying them on real footage: a model trained with their code inherits their licence.
-2. **RF-DETR (Apache-2.0 sizes only) is the first candidate; RT-DETR (the authors' implementation) the
-   second; YOLOX the small baseline.** All three are fine-tuned on our labelled, consented academy
+2. **RF-DETR Medium or Large (Apache-2.0) is the first candidate; RT-DETRv2 (the authors'
+   implementation) the second; YOLOX the small baseline.** All three are fine-tuned on our labelled, consented academy
    footage and compared on the same test set (ADR 0041, rule 9). The winner is the one that meets the
    accuracy targets, with ball recall at a distance weighted highest, inside the GPU-seconds budget
    per match minute. Choice by measurement, not by published benchmarks.
-3. **Never use a non-Apache checkpoint by accident.** Only the RF-DETR sizes listed as Apache-2.0 are
-   allowed; the XLarge and 2XLarge sizes are not. Weights are downloaded once, checked against a
+3. **Never use a non-Apache checkpoint by accident.** Only the RF-DETR Nano, Small, Medium and Large
+   detectors are allowed; Atto, Femto, Pico, XLarge and 2XLarge are not. Weights are downloaded once, checked against a
    recorded hash and kept in our own private storage. Nothing pulls "latest" at run time.
 4. **A model register.** `docs/policies/third-party-models.md` lists each model in use: name, version,
    source URL, code licence, weights licence, the data it was pretrained on, and the hash of the
@@ -72,7 +75,7 @@
   if the Apache options fall short.
 - **Use Ultralytics YOLO under AGPL-3.0 and publish our code.** Would require publishing the whole
   solution. Not acceptable for the product. Rejected.
-- **RF-DETR XLarge / 2XLarge under PML 1.0.** Possibly more accurate, but needs Roboflow's paid add-on
+- **RF-DETR sizes under PML 1.0 (Atto, Femto, Pico, XLarge, 2XLarge).** Possibly more accurate, but needs Roboflow's paid add-on
   for commercial self-hosting. Rejected unless the test set shows the core sizes fall short.
 - **A hosted detection API from a vendor.** Frames of children would go to another processor. Rejected
   under ADR 0041's privacy rules.

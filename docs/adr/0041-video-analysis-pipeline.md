@@ -5,7 +5,8 @@
 - Deciders: the owner (pending); drafted by Claude
 - Builds on: `docs/plans/ai-full-scope-2026-11-11.md` §9 (phase 5), ADR 0007 (AI engine), ADR 0016
   (durable workflows), ADR 0038 (credits ledger), ADR 0042 (detector licence); ADR 0034 (community
-  video on Cloudflare Stream, on the community branch) for playback
+  video on Cloudflare Stream, on the community branch) for playback;
+  `docs/plans/video-phase-research-2026-11-12.md` (vendors, licences, UAE services, cost per match minute)
 
 ## Context
 
@@ -37,7 +38,7 @@
    | Consent gate | Before any processing, the match has a roster. Only athletes with a current guardian "yes" for video analysis (or an adult athlete's own "yes") can be identified. Everyone else stays unidentified. |
    | Frames | ffmpeg on the GPU worker decodes 5–10 frames per second for analysis. Full frame rate is used only to cut clips. Frames are temporary files, deleted when the job ends. |
    | Detection | One object detector for players, goalkeepers, referees, ball and goals, chosen under ADR 0042, behind a `Detector` interface (frames in, boxes with class and score out). |
-   | Tracking | Multi-object tracking (ByteTrack first, MIT licence) gives each player a track id across frames. Tracks are joined by position, motion, kit colour and shirt number only. |
+   | Tracking | Multi-object tracking (ByteTrack first, from the Apache-2.0 Roboflow `trackers` package; not BoxMOT, which is AGPL-3.0) gives each player a track id across frames. Tracks are joined by position, motion, kit colour and shirt number only. |
    | Identity | Team from kit colour clustering. Shirt number by OCR (PaddleOCR, Apache-2.0). The coach confirms which number is which athlete before anything reaches a family. **No face recognition, no face crops, no appearance embeddings kept after the job.** |
    | Pitch | Pitch keypoints give a homography per camera (per frame if the camera moves) that maps pixels to metres. Pitch size comes from `sport(key)` and the academy's pitch record. |
    | Body | Pose estimation (RTMPose, Apache-2.0) for kicking foot and body direction. Experimental: always shown with its confidence. |
@@ -58,10 +59,10 @@
 5. **Retention and withdrawal.** Raw video: 30 days (proposed). Frames: deleted at the end of each job.
    Derived stats: the academy's retention. Clips: deleted when the consent is withdrawn; the athlete's
    tracks are then unlinked from their identity.
-6. **Region.** Raw video, frames, clips and GPU jobs stay in me-central-1. Derived stats live where the
-   backend database lives (eu-west-1 today) and move with the backend. GPU capacity and the batch
-   service in me-central-1 must be checked before building; if they are missing, the owner chooses
-   between another region and on-site GPUs.
+6. **Region.** Raw video, frames, clips and GPU jobs stay in me-central-1. AWS Batch and GPU instances
+   (`g5`, `g6`, `g6e`; no `g4dn`) are available there (`docs/plans/video-phase-research-2026-11-12.md`
+   §6); GPU work runs as AWS Batch jobs on EC2 GPUs. Derived stats live where the backend database
+   lives (eu-west-1 today) and move with the backend.
 7. **Cost.** GPU seconds are metered per match into the credits ledger (ADR 0038) and shown as "per
    match minute".
 8. **Tools we do not use.**

@@ -206904,21 +206904,53 @@
           "required": [
            "amountMinor",
            "currency"
-          ]
+          ],
+          "nullable": true
+         },
+         "yearly": {
+          "type": "object",
+          "properties": {
+           "amountMinor": {
+            "type": "number"
+           },
+           "currency": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "amountMinor",
+           "currency"
+          ],
+          "nullable": true
          },
          "lockMonths": {
           "type": "number"
          },
+         "lockedUntil": {
+          "type": "string",
+          "nullable": true
+         },
          "applies": {
           "type": "boolean"
+         },
+         "notApplicable": {
+          "type": "string",
+          "enum": [
+           "no_price_for_market",
+           "lock_ended"
+          ],
+          "nullable": true
          }
         },
         "required": [
          "key",
          "plan",
          "monthly",
+         "yearly",
          "lockMonths",
-         "applies"
+         "lockedUntil",
+         "applies",
+         "notApplicable"
         ],
         "nullable": true
        },
@@ -207276,7 +207308,7 @@
     ],
     "name": "OrganizationBillingWire"
    },
-   "source": "services/platform/tenancy/org-billing.ts:94"
+   "source": "services/platform/tenancy/org-billing.ts:97"
   },
   {
    "service": "tenancy",
@@ -208352,21 +208384,53 @@
         "required": [
          "amountMinor",
          "currency"
-        ]
+        ],
+        "nullable": true
+       },
+       "yearly": {
+        "type": "object",
+        "properties": {
+         "amountMinor": {
+          "type": "number"
+         },
+         "currency": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "amountMinor",
+         "currency"
+        ],
+        "nullable": true
        },
        "lockMonths": {
         "type": "number"
        },
+       "lockedUntil": {
+        "type": "string",
+        "nullable": true
+       },
        "applies": {
         "type": "boolean"
+       },
+       "notApplicable": {
+        "type": "string",
+        "enum": [
+         "no_price_for_market",
+         "lock_ended"
+        ],
+        "nullable": true
        }
       },
       "required": [
        "key",
        "plan",
        "monthly",
+       "yearly",
        "lockMonths",
-       "applies"
+       "lockedUntil",
+       "applies",
+       "notApplicable"
       ],
       "nullable": true
      },
@@ -208414,7 +208478,7 @@
     ],
     "name": "AcademyPlanWire"
    },
-   "source": "services/platform/tenancy/plans.ts:444"
+   "source": "services/platform/tenancy/plans.ts:473"
   },
   {
    "service": "tenancy",
@@ -209309,7 +209373,7 @@
      "invites"
     ]
    },
-   "source": "services/platform/tenancy/academy-invites.ts:150"
+   "source": "services/platform/tenancy/academy-invites.ts:206"
   },
   {
    "service": "tenancy",
@@ -209347,7 +209411,7 @@
      "revoked"
     ]
    },
-   "source": "services/platform/tenancy/academy-invites.ts:163"
+   "source": "services/platform/tenancy/academy-invites.ts:219"
   },
   {
    "service": "tenancy",
@@ -209472,7 +209536,7 @@
      "code"
     ]
    },
-   "source": "services/platform/tenancy/academy-invites.ts:110"
+   "source": "services/platform/tenancy/academy-invites.ts:154"
   },
   {
    "service": "tenancy",
@@ -211240,7 +211304,7 @@
      "status"
     ]
    },
-   "source": "services/platform/tenancy/plans.ts:349"
+   "source": "services/platform/tenancy/plans.ts:378"
   },
   {
    "service": "tenancy",
@@ -211284,7 +211348,7 @@
      "readOnly"
     ]
    },
-   "source": "services/platform/tenancy/plans.ts:364"
+   "source": "services/platform/tenancy/plans.ts:393"
   },
   {
    "service": "tenancy",
@@ -211344,7 +211408,7 @@
      "plan"
     ]
    },
-   "source": "services/platform/tenancy/plans.ts:401"
+   "source": "services/platform/tenancy/plans.ts:430"
   },
   {
    "service": "tenancy",
@@ -214068,7 +214132,7 @@
      "expired"
     ]
    },
-   "source": "services/platform/tenancy/plans.ts:486"
+   "source": "services/platform/tenancy/plans.ts:515"
   },
   {
    "service": "tenancy",
@@ -214975,21 +215039,53 @@
           "required": [
            "amountMinor",
            "currency"
-          ]
+          ],
+          "nullable": true
+         },
+         "yearly": {
+          "type": "object",
+          "properties": {
+           "amountMinor": {
+            "type": "number"
+           },
+           "currency": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "amountMinor",
+           "currency"
+          ],
+          "nullable": true
          },
          "lockMonths": {
           "type": "number"
          },
+         "lockedUntil": {
+          "type": "string",
+          "nullable": true
+         },
          "applies": {
           "type": "boolean"
+         },
+         "notApplicable": {
+          "type": "string",
+          "enum": [
+           "no_price_for_market",
+           "lock_ended"
+          ],
+          "nullable": true
          }
         },
         "required": [
          "key",
          "plan",
          "monthly",
+         "yearly",
          "lockMonths",
-         "applies"
+         "lockedUntil",
+         "applies",
+         "notApplicable"
         ],
         "nullable": true
        },
@@ -216918,21 +217014,53 @@
           "required": [
            "amountMinor",
            "currency"
-          ]
+          ],
+          "nullable": true
+         },
+         "yearly": {
+          "type": "object",
+          "properties": {
+           "amountMinor": {
+            "type": "number"
+           },
+           "currency": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "amountMinor",
+           "currency"
+          ],
+          "nullable": true
          },
          "lockMonths": {
           "type": "number"
          },
+         "lockedUntil": {
+          "type": "string",
+          "nullable": true
+         },
          "applies": {
           "type": "boolean"
+         },
+         "notApplicable": {
+          "type": "string",
+          "enum": [
+           "no_price_for_market",
+           "lock_ended"
+          ],
+          "nullable": true
          }
         },
         "required": [
          "key",
          "plan",
          "monthly",
+         "yearly",
          "lockMonths",
-         "applies"
+         "lockedUntil",
+         "applies",
+         "notApplicable"
         ],
         "nullable": true
        },
@@ -216989,7 +217117,7 @@
     ],
     "name": "CreatedAcademyWire"
    },
-   "source": "services/platform/tenancy/signup.ts:139"
+   "source": "services/platform/tenancy/signup.ts:140"
   },
   {
    "service": "tenancy",
@@ -217047,7 +217175,7 @@
     ],
     "name": "SlugAvailabilityWire"
    },
-   "source": "services/platform/tenancy/signup.ts:107"
+   "source": "services/platform/tenancy/signup.ts:108"
   },
   {
    "service": "tenancy",
@@ -217716,7 +217844,7 @@
      "url"
     ]
    },
-   "source": "services/platform/tenancy/billing.ts:409"
+   "source": "services/platform/tenancy/billing.ts:425"
   },
   {
    "service": "tenancy",
@@ -218097,21 +218225,53 @@
           "required": [
            "amountMinor",
            "currency"
-          ]
+          ],
+          "nullable": true
+         },
+         "yearly": {
+          "type": "object",
+          "properties": {
+           "amountMinor": {
+            "type": "number"
+           },
+           "currency": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "amountMinor",
+           "currency"
+          ],
+          "nullable": true
          },
          "lockMonths": {
           "type": "number"
          },
+         "lockedUntil": {
+          "type": "string",
+          "nullable": true
+         },
          "applies": {
           "type": "boolean"
+         },
+         "notApplicable": {
+          "type": "string",
+          "enum": [
+           "no_price_for_market",
+           "lock_ended"
+          ],
+          "nullable": true
          }
         },
         "required": [
          "key",
          "plan",
          "monthly",
+         "yearly",
          "lockMonths",
-         "applies"
+         "lockedUntil",
+         "applies",
+         "notApplicable"
         ],
         "nullable": true
        },
@@ -218167,7 +218327,7 @@
     ],
     "name": "SubscribeResponse"
    },
-   "source": "services/platform/tenancy/billing.ts:231"
+   "source": "services/platform/tenancy/billing.ts:233"
   },
   {
    "service": "tenancy",
@@ -218372,7 +218532,7 @@
     ],
     "name": "AcademyBillingWire"
    },
-   "source": "services/platform/tenancy/billing.ts:133"
+   "source": "services/platform/tenancy/billing.ts:135"
   },
   {
    "service": "tenancy",
@@ -220322,21 +220482,53 @@
         "required": [
          "amountMinor",
          "currency"
-        ]
+        ],
+        "nullable": true
+       },
+       "yearly": {
+        "type": "object",
+        "properties": {
+         "amountMinor": {
+          "type": "number"
+         },
+         "currency": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "amountMinor",
+         "currency"
+        ],
+        "nullable": true
        },
        "lockMonths": {
         "type": "number"
        },
+       "lockedUntil": {
+        "type": "string",
+        "nullable": true
+       },
        "applies": {
         "type": "boolean"
+       },
+       "notApplicable": {
+        "type": "string",
+        "enum": [
+         "no_price_for_market",
+         "lock_ended"
+        ],
+        "nullable": true
        }
       },
       "required": [
        "key",
        "plan",
        "monthly",
+       "yearly",
        "lockMonths",
-       "applies"
+       "lockedUntil",
+       "applies",
+       "notApplicable"
       ],
       "nullable": true
      },
@@ -220384,7 +220576,7 @@
     ],
     "name": "AcademyPlanWire"
    },
-   "source": "services/platform/tenancy/plans.ts:284"
+   "source": "services/platform/tenancy/plans.ts:313"
   },
   {
    "service": "tenancy",
@@ -220522,21 +220714,53 @@
         "required": [
          "amountMinor",
          "currency"
-        ]
+        ],
+        "nullable": true
+       },
+       "yearly": {
+        "type": "object",
+        "properties": {
+         "amountMinor": {
+          "type": "number"
+         },
+         "currency": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "amountMinor",
+         "currency"
+        ],
+        "nullable": true
        },
        "lockMonths": {
         "type": "number"
        },
+       "lockedUntil": {
+        "type": "string",
+        "nullable": true
+       },
        "applies": {
         "type": "boolean"
+       },
+       "notApplicable": {
+        "type": "string",
+        "enum": [
+         "no_price_for_market",
+         "lock_ended"
+        ],
+        "nullable": true
        }
       },
       "required": [
        "key",
        "plan",
        "monthly",
+       "yearly",
        "lockMonths",
-       "applies"
+       "lockedUntil",
+       "applies",
+       "notApplicable"
       ],
       "nullable": true
      },
@@ -220584,7 +220808,7 @@
     ],
     "name": "AcademyPlanWire"
    },
-   "source": "services/platform/tenancy/plans.ts:265"
+   "source": "services/platform/tenancy/plans.ts:294"
   },
   {
    "service": "tenancy",
@@ -227621,7 +227845,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/tenancy/billing.ts:662"
+   "source": "services/platform/tenancy/billing.ts:678"
   },
   {
    "service": "verification",

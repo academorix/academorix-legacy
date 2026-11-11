@@ -34,7 +34,7 @@ File shorthand used for `file:line` references:
 
 Another lane is building the founding offer (L13) in this same worktree. At the time of reading these
 were uncommitted: `packages/academorix/domain/src/founding-offers.ts`,
-`services/platform/tenancy/migrations/33_founding_offer.up.sql`, and edits to tenancy `plans.ts`,
+`services/platform/tenancy/migrations/36_founding_offer.up.sql`, and edits to tenancy `plans.ts`,
 `billing.ts`, `signup.ts`, `academy-invites.ts`. Line numbers in those tenancy files may move.
 
 ---

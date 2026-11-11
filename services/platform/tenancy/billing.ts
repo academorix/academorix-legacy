@@ -11,6 +11,8 @@ import {
   type BillingInterval,
   foundingOffer,
   offeredPeriodMinor,
+  offerActive,
+  type FoundingOffer,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -275,16 +277,22 @@ export const subscribeAcademyPlan = api(
                 academyName: names[0]?.name ?? "Academy",
                 // Row 20.17: the academy's billing-country price book (pinned once subscribed).
                 quote: await pricingQuoteOf(em, r),
-                // L13: the founding offer the academy was invited with, if any.
-                offer: foundingOffer(planRow?.offer),
+                // L13: the founding offer the academy holds, only while inside its lock (review
+                // finding 1). After the lock a new checkout, re-subscribe or plan switch is list
+                // price; a subscription started inside the lock keeps its Stripe price.
+                offer: ((): { key: string; offer: FoundingOffer } | null => {
+                  const o = foundingOffer(planRow?.offer);
+                  return o && offerActive(o, planRow?.offerGrantedAt ?? null, new Date())
+                    ? { key: planRow!.offer!, offer: o }
+                    : null;
+                })(),
               };
             },
           );
-          // The offer's price for the offer's plan in the offer's currency; else the price book.
-          // The amount is part of the Stripe price's lookup key, so the offer gets its own price.
-          const amountMinor =
-            offeredPeriodMinor(offer, plan, interval, quote.currency) ??
-            quotedPeriodMinor(quote, plan, interval);
+          // The offer's price for its plan in the academy's market (book and currency); else the
+          // price book. The amount is part of the Stripe price's lookup key, so it gets its own price.
+          const offered = offer ? offeredPeriodMinor(offer.offer, plan, interval, quote) : null;
+          const amountMinor = offered ?? quotedPeriodMinor(quote, plan, interval);
           if (amountMinor === null)
             throw APIError.failedPrecondition("This plan has no price in your market yet");
           const priceRef = await p.price({
@@ -375,6 +383,14 @@ export const subscribeAcademyPlan = api(
               target: { type: "settings", id: `${a.tenantID}:plan`, label: "Plan" },
               changes: [
                 { field: "plan", before: change.before, after: change.after, class: "public" },
+                // L13 review (finding 3): the offer that priced this subscription, and the amount.
+                ...(offered !== null && offer
+                  ? [
+                      { field: "offer", after: offer.key, class: "public" as const },
+                      { field: "amountMinor", after: offered, class: "internal" as const },
+                      { field: "currency", after: quote.currency, class: "public" as const },
+                    ]
+                  : []),
               ],
               reason: `Subscription · ${plan} / ${interval}`,
               idempotencyKey: req.idempotencyKey,

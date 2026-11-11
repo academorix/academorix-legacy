@@ -1,6 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { isFoundingOfferKey, type FoundingOfferKey } from "@academorix/domain";
+import {
+  isFoundingOfferKey,
+  offerGrantRefusal,
+  type FoundingOfferKey,
+  type OfferGrantRefusal,
+} from "@academorix/domain";
 import { normalizeEmail } from "@academorix/identity";
 import { uuidv7 } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
@@ -9,6 +14,13 @@ import { identity } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import { db } from "./db";
+import {
+  assertGrantable,
+  offersHeld,
+  recordGrant,
+  releaseInviteGrant,
+  withOfferLock,
+} from "./founding-grants";
 
 /*
  * Operator-issued academy invites (invite-only sign-up). While `envConfig().signupOpen` is false
@@ -32,26 +44,58 @@ export const INVITE_REFUSED_MESSAGE =
  * Consume a code for `userId` / `email` atomically (one winner). The same refusal for unknown,
  * used, revoked, expired or someone else's code: nothing says which. Answers the invite id and the
  * founding offer it carries (L13), null when none or no longer in the catalogue.
+ *
+ * L13 review (finding 2): an offer invite becomes a grant in the same locked transaction, so the cap
+ * counts it throughout. Past the offer's deadline (or, after an operator change, over its cap) the
+ * academy is still founded, at list price: `offer` is null and `offerRefused` says why, for the
+ * founding audit. The founder is never blocked by the offer.
  */
 export async function redeemAcademyInvite(
   code: string | undefined,
   userId: string,
   email: string,
-): Promise<{ id: string; offer: FoundingOfferKey | null }> {
+  now: Date = new Date(),
+): Promise<{
+  id: string;
+  offer: FoundingOfferKey | null;
+  offerRefused: { key: string; reason: OfferGrantRefusal } | null;
+}> {
   if (!code || typeof code !== "string" || !CODE_SHAPE.test(code.trim()))
     throw APIError.failedPrecondition(INVITE_REQUIRED_MESSAGE);
-  const row = await db.queryRow<{ id: string; offer: string | null }>`
-    UPDATE academy_invites SET redeemed_at = now(), redeemed_by = ${userId}
-    WHERE code_hash = ${hashCode(code.trim())}
-      AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at > now()
-      AND (email IS NULL OR email = ${normalizeEmail(email)})
-    RETURNING id, offer`;
-  if (!row) throw APIError.failedPrecondition(INVITE_REFUSED_MESSAGE);
-  return { id: row.id, offer: isFoundingOfferKey(row.offer) ? row.offer : null };
+  const hash = hashCode(code.trim());
+  const peek = await db.queryRow<{ offer: string | null }>`
+    SELECT offer FROM academy_invites WHERE code_hash = ${hash}`;
+  const key = peek?.offer ?? null;
+  const addr = normalizeEmail(email);
+  if (!key || !isFoundingOfferKey(key)) {
+    const row = await db.queryRow<{ id: string; offer: string | null }>`
+      UPDATE academy_invites SET redeemed_at = now(), redeemed_by = ${userId}
+      WHERE code_hash = ${hash}
+        AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at > now()
+        AND (email IS NULL OR email = ${addr})
+      RETURNING id, offer`;
+    if (!row) throw APIError.failedPrecondition(INVITE_REFUSED_MESSAGE);
+    return { id: row.id, offer: null, offerRefused: null };
+  }
+  return withOfferLock(key, async (tx) => {
+    const row = await tx.queryRow<{ id: string; offer: string | null }>`
+      UPDATE academy_invites SET redeemed_at = now(), redeemed_by = ${userId}
+      WHERE code_hash = ${hash}
+        AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at > now()
+        AND (email IS NULL OR email = ${addr})
+      RETURNING id, offer`;
+    if (!row) throw APIError.failedPrecondition(INVITE_REFUSED_MESSAGE);
+    // This invite was counted while open; now it is redeemed, so it is not double counted.
+    const refusal = offerGrantRefusal(key, await offersHeld(tx, key), now);
+    if (refusal) return { id: row.id, offer: null, offerRefused: { key, reason: refusal } };
+    await recordGrant(tx, { key, by: userId, inviteId: row.id });
+    return { id: row.id, offer: key, offerRefused: null };
+  });
 }
 
-/** Give a consumed code back (founding failed before an academy existed). */
+/** Give a consumed code back (founding failed before an academy existed), with its grant. */
 export async function releaseAcademyInvite(id: string): Promise<void> {
+  await releaseInviteGrant(id);
   await db.exec`UPDATE academy_invites SET redeemed_at = NULL, redeemed_by = NULL WHERE id = ${id}`;
 }
 
@@ -139,10 +183,22 @@ export const opsIssueAcademyInvite = api(
       }
       const code = randomBytes(24).toString("base64url");
       const expires = new Date(Date.now() + days * 86_400_000);
-      const row = await db.queryRow<InviteRow>`
-        INSERT INTO academy_invites (id, code_hash, email, note, offer, created_by, expires_at)
-        VALUES (${uuidv7()}, ${hashCode(code)}, ${email}, ${note}, ${offer}, ${req.operatorId}, ${expires})
-        RETURNING id, email, note, offer, created_by, created_at, expires_at, redeemed_at, revoked_at`;
+      const id = uuidv7();
+      const codeHash = hashCode(code);
+      // L13 review (finding 2): an offer invite takes a place under the cap at once, checked and
+      // written under the offer's lock; past the deadline or at the cap it is refused in words.
+      const row = offer
+        ? await withOfferLock(offer, async (tx) => {
+            await assertGrantable(tx, offer, new Date());
+            return tx.queryRow<InviteRow>`
+              INSERT INTO academy_invites (id, code_hash, email, note, offer, created_by, expires_at)
+              VALUES (${id}, ${codeHash}, ${email}, ${note}, ${offer}, ${req.operatorId}, ${expires})
+              RETURNING id, email, note, offer, created_by, created_at, expires_at, redeemed_at, revoked_at`;
+          })
+        : await db.queryRow<InviteRow>`
+            INSERT INTO academy_invites (id, code_hash, email, note, offer, created_by, expires_at)
+            VALUES (${id}, ${codeHash}, ${email}, ${note}, null, ${req.operatorId}, ${expires})
+            RETURNING id, email, note, offer, created_by, created_at, expires_at, redeemed_at, revoked_at`;
       return { invite: wire(row!), code };
     }),
 );

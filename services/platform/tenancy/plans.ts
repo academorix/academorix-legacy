@@ -18,6 +18,11 @@ import {
   type PriceBookId,
   type PriceQuote,
   foundingOffer,
+  offerActive,
+  offeredPeriodMinor,
+  offerLockedUntil,
+  offerPriceFor,
+  type OfferMarket,
 } from "@academorix/domain";
 import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -69,6 +74,8 @@ export interface PlanState {
   trialEndsAt: Date | null;
   /** L13: the founding offer key from the invite, or null. */
   offer?: string | null;
+  /** When the offer was granted (the lock runs from here); null without one. */
+  offerGrantedAt?: Date | null;
 }
 
 /** The plan of the tenant `em` is bound to; null = no plan record (sales-provisioned: no limits). */
@@ -81,6 +88,7 @@ export async function planOf(em: EntityManager, now = new Date()): Promise<PlanS
     status: effectivePlanStatus(stored, row.trialEndsAt ?? null, now),
     trialEndsAt: row.trialEndsAt ?? null,
     offer: row.offer ?? null,
+    offerGrantedAt: row.offerGrantedAt ?? null,
   };
 }
 
@@ -192,16 +200,21 @@ export interface AcademyPlanWire {
    */
   billingStatus: string | null;
   /**
-   * L13: the founding offer the academy was invited with, or null. `monthly` is the offer's monthly
-   * price (integer minor units); `applies` is false when the academy's billing currency differs
-   * from the offer's (it is then charged list price). The plan step shows it as one card.
+   * L13: the founding offer the academy holds, or null. Amounts are integer minor units for the
+   * academy's own market (book and currency): `monthly`, and `yearly` (12 × monthly, the server's
+   * figure; screens never compute it). `applies` is true only while the offer prices a checkout now;
+   * otherwise `notApplicable` says why: `no_price_for_market` (no founding price set for this
+   * currency yet, amounts null) or `lock_ended`. `lockedUntil` is when the promised price ends.
    */
   offer: {
     key: string;
     plan: string;
-    monthly: { amountMinor: number; currency: string };
+    monthly: { amountMinor: number; currency: string } | null;
+    yearly: { amountMinor: number; currency: string } | null;
     lockMonths: number;
+    lockedUntil: string | null;
     applies: boolean;
+    notApplicable: "no_price_for_market" | "lock_ended" | null;
   } | null;
   /**
    * The regional price book the academy is priced on (row 20.17): book, version and currency
@@ -238,7 +251,7 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
         }
       : null,
     billingStatus: sub?.status ?? null,
-    offer: offerWire(s?.offer ?? null, quote.currency),
+    offer: offerWire(s?.offer ?? null, quote, s?.offerGrantedAt ?? null, now),
     pricing: {
       billingCountry: quote.billingCountry,
       priceBook: quote.book,
@@ -249,15 +262,31 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
 }
 
 /** The plan wire's founding offer (L13); null without one or for a key no longer in the catalogue. */
-export function offerWire(key: string | null, currency: string): AcademyPlanWire["offer"] {
+export function offerWire(
+  key: string | null,
+  market: OfferMarket,
+  grantedAt: Date | null,
+  now: Date,
+): AcademyPlanWire["offer"] {
   const o = foundingOffer(key);
   if (!o || !key) return null;
+  const price = offerPriceFor(o, market);
+  const lockedUntil = grantedAt ? offerLockedUntil(o, grantedAt) : null;
+  const active = offerActive(o, grantedAt, now);
   return {
     key,
     plan: o.plan,
-    monthly: { amountMinor: o.monthlyPriceMinor, currency: o.currency },
+    monthly: price ? { amountMinor: price.monthlyPriceMinor, currency: price.currency } : null,
+    yearly: price
+      ? {
+          amountMinor: offeredPeriodMinor(o, o.plan, "year", market) ?? 0,
+          currency: price.currency,
+        }
+      : null,
     lockMonths: o.lockMonths,
-    applies: o.currency === currency.toUpperCase(),
+    lockedUntil: lockedUntil ? lockedUntil.toISOString() : null,
+    applies: !!price && active,
+    notApplicable: !price ? "no_price_for_market" : !active ? "lock_ended" : null,
   };
 }
 

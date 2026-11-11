@@ -1,12 +1,18 @@
 import type { AcademyPlanId, BillingInterval } from "./academy-plans";
 import { money, type Money } from "./billing";
+import type { PriceBookId } from "./price-books";
 
 /*
  * Founding offers (backlog L13, owner decision 2026-11-11). An operator attaches an offer to an
  * academy invite; founding with that invite copies it onto the academy's plan record, and the
  * subscription checkout charges the offer's price instead of the price book's while the academy
- * subscribes to the offer's plan in the offer's currency. The plan step shows it as one
- * confirmation card. The offer is data on the server, never a constant in a screen.
+ * subscribes to the offer's plan. The plan step shows it as one confirmation card. The offer is data
+ * on the server, never a constant in a screen.
+ *
+ * Prices per market (owner decision 2026-11-11): an offer carries one monthly amount per price book
+ * and currency, like the price books themselves. It applies only when the academy's quote (its book
+ * and currency) matches a filled entry; any other academy is charged list price and the operator
+ * sees "no founding price set for this currency yet". Every authored book has an entry (below).
  *
  * The lock (L13 review, finding 1): a checkout gets the offer only while the academy is inside
  * `lockMonths` from the day the offer was granted (`offerActive`). A subscription started inside the
@@ -17,17 +23,25 @@ import { money, type Money } from "./billing";
  * open), and no offer is granted after `grantableUntil`. Enforced when an operator issues an invite
  * or sets the offer on an academy, and again when an invite is redeemed.
  *
- * Yearly (owner decision assumed 2026-11-11, to confirm): the offer does not stack with "two months
- * free"; a year on the offer is 12 × its monthly price.
+ * Yearly (owner decision 2026-11-11): the offer does not stack with "two months free"; a year on the
+ * offer is 12 × its monthly price. After the lock the owner moves the academy to list price with
+ * notice (not built).
  */
+
+/** One market's founding price: the price book and currency it applies to, and its monthly amount. */
+export interface FoundingOfferPrice {
+  book: PriceBookId;
+  /** ISO currency, upper case. */
+  currency: string;
+  /** Monthly price in minor units (integer). */
+  monthlyPriceMinor: number;
+}
 
 export interface FoundingOffer {
   /** The plan the offer prices. Any other plan is charged from the price book. */
   plan: AcademyPlanId;
-  /** ISO currency the offer is written in; a quote in another currency gets list price. */
-  currency: string;
-  /** Monthly price in minor units (integer). */
-  monthlyPriceMinor: number;
+  /** The founding price per price book and currency; a market without an entry pays list price. */
+  prices: readonly FoundingOfferPrice[];
   /** How long the price is promised, in months, from the day the offer is granted. */
   lockMonths: number;
   /** Most academies that may hold this offer (granted, plus open invites carrying it). */
@@ -37,11 +51,27 @@ export interface FoundingOffer {
 }
 
 export const FOUNDING_OFFERS = {
-  /** Founding academies, 2026: Pro at AED 249 a month (list AED 449), locked 12 months. */
+  /**
+   * Founding academies, 2026: Pro at AED 249 a month (list AED 449), locked 12 months, the same
+   * discount in every price book.
+   */
   founding_2026: {
     plan: "pro",
-    currency: "AED",
-    monthlyPriceMinor: 24_900,
+    // Owner decision 2026-11-11: every book gets the UAE discount. Monthly = the book's Pro list
+    // (price-book version 3) × 249 / 449, rounded half up to a whole major unit; books whose list
+    // prices end in 9 (AED, SAR, QAR, EGP) then move up to the next whole amount ending in 9; books
+    // listed in round whole units (KWD, BHD, OMR, USD) keep the whole unit (and the 3-decimal
+    // currencies keep Stripe's trailing zero). Literal integers: no float maths at run time.
+    prices: [
+      { book: "high", currency: "AED", monthlyPriceMinor: 24_900 }, // list 449 → 249
+      { book: "high", currency: "SAR", monthlyPriceMinor: 24_900 }, // list 449 → 249
+      { book: "high", currency: "QAR", monthlyPriceMinor: 24_900 }, // list 449 → 249
+      { book: "high", currency: "KWD", monthlyPriceMinor: 21_000 }, // list 38 → 21.073 → 21
+      { book: "high", currency: "BHD", monthlyPriceMinor: 26_000 }, // list 46 → 25.51 → 26
+      { book: "high", currency: "OMR", monthlyPriceMinor: 26_000 }, // list 47 → 26.065 → 26
+      { book: "low", currency: "USD", monthlyPriceMinor: 2_500 }, // list 45 → 24.955 → 25
+      { book: "low", currency: "EGP", monthlyPriceMinor: 124_900 }, // list 2,249 → 1,247.2 → 1,249
+    ],
     lockMonths: 12,
     maxGrants: 10,
     // End of 31 December 2026 in the UAE (Gulf Standard Time, UTC+4).
@@ -59,19 +89,37 @@ export const isFoundingOfferKey = (v: unknown): v is FoundingOfferKey =>
 export const foundingOffer = (key: string | null | undefined): FoundingOffer | null =>
   isFoundingOfferKey(key) ? FOUNDING_OFFERS[key] : null;
 
+/** The part of a price quote an offer is matched on. */
+export interface OfferMarket {
+  book: PriceBookId;
+  currency: string;
+}
+
+/** The offer's price for the academy's market (book and currency both match), or null. */
+export function offerPriceFor(
+  offer: FoundingOffer | null,
+  market: OfferMarket,
+): FoundingOfferPrice | null {
+  if (!offer) return null;
+  const currency = market.currency.toUpperCase();
+  return offer.prices.find((p) => p.book === market.book && p.currency === currency) ?? null;
+}
+
 /**
- * What one billing period costs under the offer, or null when it does not apply (another plan,
- * or a quote in another currency). A year is 12 × the monthly offer: the offer does not stack
- * with the price books' "two months free" (owner decision assumed, see above).
+ * What one billing period costs under the offer, or null when it does not apply (another plan, or
+ * no founding price for the academy's market). A year is 12 × the monthly offer: the offer does not
+ * stack with the price books' "two months free".
  */
 export function offeredPeriodMinor(
   offer: FoundingOffer | null,
   plan: AcademyPlanId,
   interval: BillingInterval,
-  currency: string,
+  market: OfferMarket,
 ): number | null {
-  if (!offer || offer.plan !== plan || offer.currency !== currency.toUpperCase()) return null;
-  return interval === "month" ? offer.monthlyPriceMinor : offer.monthlyPriceMinor * 12;
+  if (!offer || offer.plan !== plan) return null;
+  const price = offerPriceFor(offer, market);
+  if (!price) return null;
+  return interval === "month" ? price.monthlyPriceMinor : price.monthlyPriceMinor * 12;
 }
 
 /** The end of the lock: `lockMonths` calendar months after the grant (same day and time, UTC). */
@@ -113,6 +161,6 @@ export function offerGrantRefusal(
   return null;
 }
 
-/** The offer's monthly price as Money (for `formatMoney`). */
-export const offerMonthlyPrice = (offer: FoundingOffer): Money =>
-  money(offer.monthlyPriceMinor, offer.currency);
+/** A founding price's monthly amount as Money (for `formatMoney`). */
+export const offerMonthlyPrice = (price: FoundingOfferPrice): Money =>
+  money(price.monthlyPriceMinor, price.currency);

@@ -24,6 +24,7 @@ import { firstNameOf } from "../../lib/academy-mail";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
+import { attachGrantToTenant } from "./founding-grants";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { academySignedUp } from "./events";
@@ -261,6 +262,8 @@ export async function foundAcademy(
       });
       await em.flush();
     });
+  // L13: the grant made at redemption now names its academy (the cap counted it all along).
+  if (invite?.offer) await attachGrantToTenant(invite.id, t.tenantId);
   const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
     if (!(await em.findOne(TenantPlanRow, {})))
       em.create(TenantPlanRow, {
@@ -317,6 +320,17 @@ export async function foundAcademy(
     changes: [
       { field: "plan", after: TRIAL_PLAN, class: "public" },
       { field: "status", after: "trialing", class: "public" },
+      // L13 review (finding 3): the founding offer the invite granted, or why it was not granted.
+      ...(invite?.offer ? [{ field: "offer", after: invite.offer, class: "public" as const }] : []),
+      ...(invite?.offerRefused
+        ? [
+            {
+              field: "offerNotGranted",
+              after: `${invite.offerRefused.key}: ${invite.offerRefused.reason}`,
+              class: "public" as const,
+            },
+          ]
+        : []),
     ],
     reason: `Self-serve sign-up: ${TRIAL_DAYS}-day trial`,
   });

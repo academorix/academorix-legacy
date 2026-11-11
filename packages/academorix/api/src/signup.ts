@@ -187,16 +187,21 @@ export interface AcademyPlanView {
     currency: string;
   };
   /**
-   * Backlog L13: the founding offer the academy was invited with, or null. `monthly` is the offer's
-   * monthly price in integer minor units (show it with `formatMoney`); `applies` is false when the
-   * academy is billed in another currency (then list price is charged, so do not show the offer).
+   * Backlog L13: the founding offer the academy holds, or null. Amounts are integer minor units for
+   * the academy's own market; show them with `formatMoney`, never compute them (`yearly` is the
+   * server's figure). Show the offer only when `applies`; `notApplicable` says why not
+   * (`no_price_for_market`: no founding price set for this currency yet, amounts null;
+   * `lock_ended`). `lockedUntil` is when the promised price ends.
    */
   offer: {
     key: string;
     plan: string;
-    monthly: { amountMinor: number; currency: string };
+    monthly: { amountMinor: number; currency: string } | null;
+    yearly: { amountMinor: number; currency: string } | null;
     lockMonths: number;
+    lockedUntil: string | null;
     applies: boolean;
+    notApplicable: "no_price_for_market" | "lock_ended" | null;
   } | null;
 }
 

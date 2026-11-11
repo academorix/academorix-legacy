@@ -9,7 +9,8 @@
 export interface PlanOfferInput {
   key: string;
   plan: string;
-  monthly: { amountMinor: number; currency: string };
+  monthly: { amountMinor: number; currency: string } | null;
+  yearly?: { amountMinor: number; currency: string } | null;
   lockMonths: number;
   applies: boolean;
 }
@@ -43,7 +44,7 @@ export function planStepView(
   offer: PlanOfferInput | null | undefined,
   plans: Readonly<Record<string, PlanRow>>,
 ): PlanStepView {
-  if (!offer || offer.applies !== true) return { kind: "cards" };
+  if (!offer || offer.applies !== true || !offer.monthly) return { kind: "cards" };
   const plan = Object.hasOwn(plans, offer.plan) ? plans[offer.plan] : undefined;
   const { amountMinor, currency } = offer.monthly;
   if (!plan || !Number.isInteger(amountMinor) || amountMinor < 0 || !currency)

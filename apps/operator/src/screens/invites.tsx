@@ -113,7 +113,8 @@ function IssueForm({
     return o
       ? t("ops.invites.offer.label", {
           plan: o.plan,
-          price: formatMoney(offerMonthlyPrice(o), locale),
+          // The UAE price names the offer; every other market gets the same discount (catalogue).
+          price: o.prices[0] ? formatMoney(offerMonthlyPrice(o.prices[0]), locale) : "",
           months: o.lockMonths,
         })
       : key;

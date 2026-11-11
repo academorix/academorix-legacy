@@ -31223,9 +31223,11 @@ export namespace tenancy {
         billingStatus: string | null
 
         /**
-         * L13: the founding offer the academy was invited with, or null. `monthly` is the offer's monthly
-         * price (integer minor units); `applies` is false when the academy's billing currency differs
-         * from the offer's (it is then charged list price). The plan step shows it as one card.
+         * L13: the founding offer the academy holds, or null. Amounts are integer minor units for the
+         * academy's own market (book and currency): `monthly`, and `yearly` (12 × monthly, the server's
+         * figure; screens never compute it). `applies` is true only while the offer prices a checkout now;
+         * otherwise `notApplicable` says why: `no_price_for_market` (no founding price set for this
+         * currency yet, amounts null) or `lock_ended`. `lockedUntil` is when the promised price ends.
          */
         offer: {
             key: string
@@ -31233,9 +31235,15 @@ export namespace tenancy {
             monthly: {
                 amountMinor: number
                 currency: string
-            }
+            } | null
+            yearly: {
+                amountMinor: number
+                currency: string
+            } | null
             lockMonths: number
+            lockedUntil: string | null
             applies: boolean
+            notApplicable: "no_price_for_market" | "lock_ended" | null
         } | null
 
         /**

@@ -15,14 +15,14 @@ import {
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
 import { GetStartedCard, PageHelpProvider } from "@/components/dashboard/help";
-import { DesktopBridge } from "@/components/dashboard/desktop-menu";
+import { DesktopBridge } from "@/components/dashboard/desktop-menu-lazy";
 import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
 import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
 import { PreferencesSync, TableLayoutSync } from "@/components/platform";
-import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome";
+import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";

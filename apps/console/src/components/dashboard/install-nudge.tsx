@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLocation } from "react-router";
 
 import { isPhoneBrowser } from "@/lib/app-promo";
-import { isDesktop } from "@/lib/desktop";
+import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import {
   dismissNudge,

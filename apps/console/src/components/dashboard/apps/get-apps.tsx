@@ -24,7 +24,7 @@ import {
   signedInOnApp,
   type PhonePlatform,
 } from "@/lib/app-promo";
-import { isDesktop } from "@/lib/desktop";
+import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { desktopDownloadUrl, phoneAppUrl } from "@/lib/landing";
 

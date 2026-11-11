@@ -2,7 +2,7 @@ import { Kbd, Modal } from "@heroui/react";
 import { isMac } from "@react-aria/utils";
 import type { ReactNode } from "react";
 
-import { isDesktop } from "@/lib/desktop";
+import { isDesktop } from "@/lib/desktop-env";
 import { useT } from "@/lib/i18n";
 
 import { ShortcutKbd } from "./shortcut-kbd";

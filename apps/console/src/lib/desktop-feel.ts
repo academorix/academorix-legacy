@@ -1,4 +1,4 @@
-import { desktopPlatform, isDesktop } from "@/lib/desktop";
+import { desktopPlatform, invokeShell, isDesktop } from "@/lib/desktop-env";
 
 import { allowsSystemMenu, blocksDrag, isPinchZoom, type FeelTarget } from "./desktop-feel-model";
 
@@ -19,10 +19,6 @@ const target = (e: Event): FeelTarget | null => {
     draggable: el.closest?.('[draggable="true"]') !== null,
   };
 };
-
-type Invoke = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
-const invoke = (): Invoke | undefined =>
-  (globalThis as { __TAURI__?: { core?: { invoke?: Invoke } } }).__TAURI__?.core?.invoke;
 
 /** Call once, before the first render. */
 export function installDesktopFeel(): void {
@@ -62,7 +58,7 @@ export function installDesktopFeel(): void {
     const now = root.classList.contains("dark");
     if (now === dark) return;
     dark = now;
-    void invoke()?.("desktop_set_theme", { dark: now })?.catch(() => undefined);
+    void invokeShell("desktop_set_theme", { dark: now });
   };
   new MutationObserver(report).observe(root, {
     attributes: true,

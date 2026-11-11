@@ -16,7 +16,7 @@ import {
 import { useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
-import { isDesktop } from "@/lib/desktop";
+import { isDesktop } from "@/lib/desktop-env";
 import { useWelcomePending } from "@/lib/desktop-welcome";
 import { useI18n } from "@/lib/i18n";
 import { SUPPORT_SESSION_AT_LOAD } from "@/lib/support-session";

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { isDesktop, welcomeDone } from "@/lib/desktop";
+import { invokeShell, isDesktop } from "@/lib/desktop-env";
 
 /*
  * The desktop app's first-run welcome is shown once per install. The shell decides it when it
@@ -42,7 +42,7 @@ export function finishWelcome(): void {
   } catch {
     /* storage blocked: it stays closed until a reload */
   }
-  void welcomeDone();
+  void invokeShell("desktop_welcome_done");
   listeners.forEach((l) => l());
 }
 

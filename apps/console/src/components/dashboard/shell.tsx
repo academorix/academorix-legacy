@@ -63,7 +63,7 @@ import { SandboxBanner } from "./sandbox/sandbox-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 import { AppBanner } from "./apps/get-apps";
-import { useDesktopMenu } from "./desktop-menu";
+import { DesktopMenuSync } from "./desktop-menu-lazy";
 import { InstallNudge } from "./install-nudge";
 
 import { AssistantPanel, useAssistant } from "./assistant";
@@ -393,10 +393,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(OPEN_PALETTE_EVENT, open);
   }, []);
 
-  // Desktop app: the native menus follow this session, and their items (⌘N, ⌘K …) arrive as
-  // events; a no-op in a browser.
-  useDesktopMenu({ assistant: toggleAssistant, "toggle-sidebar": toggleSidebar });
-
   useEffect(() => {
     const open = () => setShortcutsOpen(true);
     window.addEventListener(OPEN_SHORTCUTS_EVENT, open);
@@ -591,6 +587,11 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 <SampleBanner />
                 <AcademyNotice />
                 <AppBanner />
+                {/* Desktop app: the native menus follow this session, and their items (⌘N, ⌘K …)
+                    arrive as events; nothing in a browser. */}
+                <DesktopMenuSync
+                  actions={{ assistant: toggleAssistant, "toggle-sidebar": toggleSidebar }}
+                />
                 {inSettings ? (
                   // The settings shell brings its own secondary sidebar and centred column.
                   <SuspendedGate>

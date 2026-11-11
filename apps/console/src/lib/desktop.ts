@@ -4,6 +4,7 @@ import {
   markShortcutFired,
   MENU_SHORTCUTS,
 } from "@/components/platform/command-center/shortcuts";
+import { desktopPlatform, invokeShell, isDesktop, tauriGlobal } from "@/lib/desktop-env";
 import {
   OPEN_HELP_EVENT,
   OPEN_PALETTE_EVENT,
@@ -18,23 +19,10 @@ import {
  * (`src-tauri/src/{native,shell,kiosk,startup}.rs`), each granted by name in
  * `src-tauri/capabilities/`.
  */
-interface TauriGlobal {
-  event: { listen: (name: string, cb: (e: { payload: string }) => void) => Promise<() => void> };
-  core?: { invoke?: <T = unknown>(cmd: string, args?: Record<string, unknown>) => Promise<T> };
-}
+const tauri = tauriGlobal;
+const invoke = invokeShell;
 
-const tauri = (): TauriGlobal | undefined => (globalThis as { __TAURI__?: TauriGlobal }).__TAURI__;
-
-export const isDesktop = (): boolean => tauri() !== undefined;
-
-/** Calls a shell command; resolves `undefined` in a browser or when the shell refuses. */
-async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T | undefined> {
-  try {
-    return await tauri()?.core?.invoke?.<T>(cmd, args);
-  } catch {
-    return undefined;
-  }
-}
+export { desktopPlatform, isDesktop };
 
 /** Prefix of a "switch to this academy" menu id; the rest is the academy's id (a hint only). */
 export const ACADEMY_MENU_PREFIX = "academy:";
@@ -185,9 +173,6 @@ export const setDesktopOpensAtLogin = async (
     enabled,
   })) ?? { enabled: false, failed: enabled };
 
-/** The first-run welcome is over: the shell records it (the window stays as it is). */
-export const welcomeDone = () => invoke("desktop_welcome_done");
-
 /** How the app behaves on this computer (kept by the shell, `src-tauri/src/prefs.rs`). */
 export interface ShellPrefs {
   /** Keep the icon in the menu bar / system tray. */
@@ -202,12 +187,6 @@ export const desktopShellPrefs = async (): Promise<ShellPrefs> =>
 /** Saved and applied at once; resolves what the shell now holds. */
 export const setDesktopShellPrefs = async (prefs: ShellPrefs): Promise<ShellPrefs> =>
   (await invoke<ShellPrefs>("desktop_set_shell_prefs", { ...prefs })) ?? prefs;
-
-/** "mac" | "windows" | "linux": which words the desktop's own places take (Dock, menu bar …). */
-export function desktopPlatform(): "mac" | "windows" | "linux" {
-  const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
-  return /Mac/i.test(ua) ? "mac" : /Win/i.test(ua) ? "windows" : "linux";
-}
 
 /** What the shell held for the page while it was loading (a cold-start deep link, a staged update). */
 export interface DesktopReady {

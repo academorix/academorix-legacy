@@ -144,11 +144,11 @@ export function DesktopBridge() {
 }
 
 /**
- * In the console shell (a ready session): the signed-in menu, the items this person may use,
+ * In the console shell (a ready session), rendered only in the desktop app: the signed-in menu, the items this person may use,
  * their academies, the unread badge, and the menu / tray / Dock clicks. `actions` are the
  * shell's own toggles by menu id (`assistant`, `toggle-sidebar`).
  */
-export function useDesktopMenu(actions: Readonly<Record<string, () => void>>) {
+export function DesktopMenuSync({ actions }: { actions: Readonly<Record<string, () => void>> }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const canOpen = useCanOpen();
@@ -221,4 +221,6 @@ export function useDesktopMenu(actions: Readonly<Record<string, () => void>>) {
       );
     seen.current = unread;
   }, [desktop, unread, t]);
+
+  return null;
 }

@@ -37,7 +37,7 @@ import {
   setDesktopShellPrefs,
   type ShellPrefs,
 } from "@/lib/desktop";
-import { finishWelcome, useWelcomePending } from "@/lib/desktop-welcome";
+import { finishWelcome } from "@/lib/desktop-welcome";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -297,13 +297,8 @@ function ReturnHint() {
   );
 }
 
-/** Shows the welcome instead of the app until it is finished or skipped; a pass-through after. */
-export function DesktopWelcomeGate({ children }: { children: ReactNode }) {
-  const pending = useWelcomePending();
-  return pending ? <DesktopWelcome /> : children;
-}
-
-function DesktopWelcome() {
+/** The welcome itself; loaded only when it is due (`desktop-welcome-gate.tsx`). */
+export default function DesktopWelcome() {
   const { t, locale } = useI18n();
   const consent = useConsent();
   const reduced = useReducedMotion() ?? false;

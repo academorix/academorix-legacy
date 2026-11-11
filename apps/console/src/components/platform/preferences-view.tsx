@@ -13,7 +13,15 @@ import {
   Sun,
 } from "@gravity-ui/icons";
 import { Button, Description, Label, Switch } from "@heroui/react";
-import { useMemo, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import {
+  lazy,
+  Suspense,
+  useMemo,
+  useState,
+  type ComponentType,
+  type ReactNode,
+  type SVGProps,
+} from "react";
 
 import { AppearanceDialog } from "@/components/appearance/appearance-editor";
 import { ViewSegment } from "@/components/dashboard/layout";
@@ -27,7 +35,6 @@ import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 import { AudienceNote } from "./audience-note";
 import { ChoiceCards, DensityPreview, ModePreview, SidebarPreview } from "./choice-cards";
 import { notify } from "./notify";
-import { DesktopShellPreferences } from "./desktop-shell-preferences";
 import { PrinterPreferences } from "./printer-preferences";
 
 import {
@@ -37,6 +44,12 @@ import {
   type SidebarMode,
   type TimeFormat,
 } from "./preferences";
+import { isDesktop } from "@/lib/desktop-env";
+
+// Desktop app only, and only when Preferences is open.
+const DesktopShellPreferences = lazy(() =>
+  import("./desktop-shell-preferences").then((m) => ({ default: m.DesktopShellPreferences })),
+);
 
 /*
  * The Preferences view of the account drawer (spec 051 D4, plan §5; UX backlog B1-B3): appearance,
@@ -264,7 +277,11 @@ export function PreferencesView({
           />
         </Row>
         <PrinterPreferences />
-        <DesktopShellPreferences />
+        {isDesktop() ? (
+          <Suspense fallback={null}>
+            <DesktopShellPreferences />
+          </Suspense>
+        ) : null}
         {toursOn ? (
           <>
             <Row hint={t("tours.prefs.autoplay.hint")} label={t("tours.prefs.autoplay")}>

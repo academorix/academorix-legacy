@@ -164,9 +164,16 @@ export function Section({
 }
 
 /** Label / value pairs. */
-export function Facts({ items }: { items: readonly { label: string; value: ReactNode }[] }) {
+export function Facts({
+  items,
+  single = false,
+}: {
+  items: readonly { label: string; value: ReactNode }[];
+  /** One column at every width (inside a drawer). */
+  single?: boolean;
+}) {
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+    <dl className={`grid grid-cols-1 gap-x-6 gap-y-2 text-sm ${single ? "" : "sm:grid-cols-2"}`}>
       {items.map((i) => (
         <div key={i.label} className="flex justify-between gap-3 border-b border-separator py-1">
           <dt className="text-muted">{i.label}</dt>

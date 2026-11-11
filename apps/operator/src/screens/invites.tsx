@@ -4,6 +4,12 @@ import {
   useOperatorAcademyInvites,
   useRevokeAcademyInvite,
 } from "@academorix/api/react";
+import {
+  FOUNDING_OFFER_KEYS,
+  foundingOffer,
+  formatMoney,
+  offerMonthlyPrice,
+} from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { ArrowRotateRight } from "@gravity-ui/icons";
 import {
@@ -97,9 +103,21 @@ function IssueForm({
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
   const [ttlDays, setTtlDays] = useState<ExpiryDays>(EXPIRY_DEFAULT);
+  // Backlog L13: the founding offer the academy is charged (none = the price book's list price).
+  const [offer, setOffer] = useState("");
   const [tried, setTried] = useState(false);
-  const form = { email, note, ttlDays, language };
+  const form = { email, note, ttlDays, language, offer };
   const problem = inviteProblem(form);
+  const offerLabel = (key: string) => {
+    const o = foundingOffer(key);
+    return o
+      ? t("ops.invites.offer.label", {
+          plan: o.plan,
+          price: formatMoney(offerMonthlyPrice(o), locale),
+          months: o.lockMonths,
+        })
+      : key;
+  };
   return (
     <Section title={t("ops.invites.issue.title")}>
       <form
@@ -153,6 +171,16 @@ function IssueForm({
           onChange={(v) => setLanguage(v as EmailLanguage)}
         />
         <p className="text-xs text-muted">{t("ops.invites.languageHint")}</p>
+        <Choice
+          label={t("ops.invites.offer")}
+          options={[
+            { id: "", label: t("ops.invites.offer.none") },
+            ...FOUNDING_OFFER_KEYS.map((k) => ({ id: k, label: offerLabel(k) })),
+          ]}
+          value={offer}
+          onChange={setOffer}
+        />
+        <p className="text-xs text-muted">{t("ops.invites.offerHint")}</p>
         <ActionError error={error} />
         <Button isPending={isPending} type="submit" variant="primary">
           {t("ops.invites.submit")}
@@ -287,6 +315,11 @@ function InviteList() {
       id: "note",
       header: t("ops.invites.noteLabel"),
       cell: (i) => <span dir="auto">{i.note || "—"}</span>,
+    },
+    {
+      id: "offer",
+      header: t("ops.invites.offer"),
+      cell: (i) => (i.offer ? i.offer : <span className="text-muted">—</span>),
     },
     {
       id: "status",

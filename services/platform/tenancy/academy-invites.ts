@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
+import { isFoundingOfferKey, type FoundingOfferKey } from "@academorix/domain";
 import { normalizeEmail } from "@academorix/identity";
 import { uuidv7 } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
@@ -29,23 +30,24 @@ export const INVITE_REFUSED_MESSAGE =
 
 /**
  * Consume a code for `userId` / `email` atomically (one winner). The same refusal for unknown,
- * used, revoked, expired or someone else's code: nothing says which.
+ * used, revoked, expired or someone else's code: nothing says which. Answers the invite id and the
+ * founding offer it carries (L13), null when none or no longer in the catalogue.
  */
 export async function redeemAcademyInvite(
   code: string | undefined,
   userId: string,
   email: string,
-): Promise<string> {
+): Promise<{ id: string; offer: FoundingOfferKey | null }> {
   if (!code || typeof code !== "string" || !CODE_SHAPE.test(code.trim()))
     throw APIError.failedPrecondition(INVITE_REQUIRED_MESSAGE);
-  const row = await db.queryRow<{ id: string }>`
+  const row = await db.queryRow<{ id: string; offer: string | null }>`
     UPDATE academy_invites SET redeemed_at = now(), redeemed_by = ${userId}
     WHERE code_hash = ${hashCode(code.trim())}
       AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at > now()
       AND (email IS NULL OR email = ${normalizeEmail(email)})
-    RETURNING id`;
+    RETURNING id, offer`;
   if (!row) throw APIError.failedPrecondition(INVITE_REFUSED_MESSAGE);
-  return row.id;
+  return { id: row.id, offer: isFoundingOfferKey(row.offer) ? row.offer : null };
 }
 
 /** Give a consumed code back (founding failed before an academy existed). */
@@ -58,6 +60,8 @@ export interface AcademyInviteWire {
   /** Bound address, or null for "anyone with the code". */
   email: string | null;
   note: string;
+  /** The founding offer the invite carries (L13), or null. */
+  offer: string | null;
   createdBy: string;
   createdAt: string;
   expiresAt: string;
@@ -68,6 +72,7 @@ interface InviteRow {
   id: string;
   email: string | null;
   note: string;
+  offer: string | null;
   created_by: string;
   created_at: Date;
   expires_at: Date;
@@ -79,6 +84,7 @@ const wire = (r: InviteRow, now = new Date()): AcademyInviteWire => ({
   id: r.id,
   email: r.email,
   note: r.note,
+  offer: r.offer,
   createdBy: r.created_by,
   createdAt: new Date(r.created_at).toISOString(),
   expiresAt: new Date(r.expires_at).toISOString(),
@@ -97,6 +103,8 @@ interface IssueRequest {
   email?: string | null;
   note?: string;
   ttlDays?: number;
+  /** A founding offer key (`@academorix/domain` FOUNDING_OFFERS), or null / absent for none. */
+  offer?: string | null;
 }
 
 export const opsIssueAcademyInvite = api(
@@ -108,6 +116,9 @@ export const opsIssueAcademyInvite = api(
         throw APIError.invalidArgument("enter a valid email address, or leave it empty");
       const note = (req.note ?? "").trim();
       if (note.length > 200) throw APIError.invalidArgument("keep the note under 200 characters");
+      const offer = req.offer ?? null;
+      if (offer !== null && !isFoundingOfferKey(offer))
+        throw APIError.invalidArgument("unknown founding offer");
       const days = req.ttlDays ?? INVITE_TTL_DAYS_DEFAULT;
       if (!Number.isInteger(days) || days < 1 || days > INVITE_TTL_DAYS_MAX)
         throw APIError.invalidArgument(`expiry is 1 to ${INVITE_TTL_DAYS_MAX} days`);
@@ -129,9 +140,9 @@ export const opsIssueAcademyInvite = api(
       const code = randomBytes(24).toString("base64url");
       const expires = new Date(Date.now() + days * 86_400_000);
       const row = await db.queryRow<InviteRow>`
-        INSERT INTO academy_invites (id, code_hash, email, note, created_by, expires_at)
-        VALUES (${uuidv7()}, ${hashCode(code)}, ${email}, ${note}, ${req.operatorId}, ${expires})
-        RETURNING id, email, note, created_by, created_at, expires_at, redeemed_at, revoked_at`;
+        INSERT INTO academy_invites (id, code_hash, email, note, offer, created_by, expires_at)
+        VALUES (${uuidv7()}, ${hashCode(code)}, ${email}, ${note}, ${offer}, ${req.operatorId}, ${expires})
+        RETURNING id, email, note, offer, created_by, created_at, expires_at, redeemed_at, revoked_at`;
       return { invite: wire(row!), code };
     }),
 );
@@ -142,7 +153,7 @@ export const opsListAcademyInvites = api(
     guard(async () => {
       const invites: AcademyInviteWire[] = [];
       for await (const r of db.query<InviteRow>`
-        SELECT id, email, note, created_by, created_at, expires_at, redeemed_at, revoked_at
+        SELECT id, email, note, offer, created_by, created_at, expires_at, redeemed_at, revoked_at
         FROM academy_invites ORDER BY created_at DESC LIMIT 200`)
         invites.push(wire(r));
       return { invites };

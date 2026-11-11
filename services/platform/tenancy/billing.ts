@@ -9,6 +9,8 @@ import {
   quotedPeriodMinor,
   type AcademyPlanId,
   type BillingInterval,
+  foundingOffer,
+  offeredPeriodMinor,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -255,24 +257,34 @@ export const subscribeAcademyPlan = api(
         { tenant: a.tenantID, op: "subscribeAcademyPlan", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const { row, trialEnd, academyName, quote } = await withTenant(orm, a, async (em) => {
-            const r = await subscriptionRow(em);
-            const planRow = await em.findOne(TenantPlanRow, {});
-            const names = await em.execute<{ name: string }[]>(
-              `SELECT name FROM tenants WHERE id = ?`,
-              [fromPublicId("tenant", a.tenantID)],
-            );
-            // Stripe Checkout needs a trial end at least 48 hours out; a shorter rest is dropped.
-            const end = planRow?.status === "trialing" ? (planRow.trialEndsAt ?? null) : null;
-            return {
-              row: r,
-              trialEnd: end && end.getTime() - Date.now() > 2 * DAY_MS ? end : null,
-              academyName: names[0]?.name ?? "Academy",
-              // Row 20.17: the academy's billing-country price book (pinned once subscribed).
-              quote: await pricingQuoteOf(em, r),
-            };
-          });
-          const amountMinor = quotedPeriodMinor(quote, plan, interval);
+          const { row, trialEnd, academyName, quote, offer } = await withTenant(
+            orm,
+            a,
+            async (em) => {
+              const r = await subscriptionRow(em);
+              const planRow = await em.findOne(TenantPlanRow, {});
+              const names = await em.execute<{ name: string }[]>(
+                `SELECT name FROM tenants WHERE id = ?`,
+                [fromPublicId("tenant", a.tenantID)],
+              );
+              // Stripe Checkout needs a trial end at least 48 hours out; a shorter rest is dropped.
+              const end = planRow?.status === "trialing" ? (planRow.trialEndsAt ?? null) : null;
+              return {
+                row: r,
+                trialEnd: end && end.getTime() - Date.now() > 2 * DAY_MS ? end : null,
+                academyName: names[0]?.name ?? "Academy",
+                // Row 20.17: the academy's billing-country price book (pinned once subscribed).
+                quote: await pricingQuoteOf(em, r),
+                // L13: the founding offer the academy was invited with, if any.
+                offer: foundingOffer(planRow?.offer),
+              };
+            },
+          );
+          // The offer's price for the offer's plan in the offer's currency; else the price book.
+          // The amount is part of the Stripe price's lookup key, so the offer gets its own price.
+          const amountMinor =
+            offeredPeriodMinor(offer, plan, interval, quote.currency) ??
+            quotedPeriodMinor(quote, plan, interval);
           if (amountMinor === null)
             throw APIError.failedPrecondition("This plan has no price in your market yet");
           const priceRef = await p.price({

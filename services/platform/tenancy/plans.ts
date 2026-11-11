@@ -17,6 +17,7 @@ import {
   type AcademyPlanStatus,
   type PriceBookId,
   type PriceQuote,
+  foundingOffer,
 } from "@academorix/domain";
 import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -66,6 +67,8 @@ export interface PlanState {
   /** The status that applies now (a passed trial is read_only even before the sweep). */
   status: AcademyPlanStatus;
   trialEndsAt: Date | null;
+  /** L13: the founding offer key from the invite, or null. */
+  offer?: string | null;
 }
 
 /** The plan of the tenant `em` is bound to; null = no plan record (sales-provisioned: no limits). */
@@ -77,6 +80,7 @@ export async function planOf(em: EntityManager, now = new Date()): Promise<PlanS
     plan: row.plan,
     status: effectivePlanStatus(stored, row.trialEndsAt ?? null, now),
     trialEndsAt: row.trialEndsAt ?? null,
+    offer: row.offer ?? null,
   };
 }
 
@@ -188,6 +192,18 @@ export interface AcademyPlanWire {
    */
   billingStatus: string | null;
   /**
+   * L13: the founding offer the academy was invited with, or null. `monthly` is the offer's monthly
+   * price (integer minor units); `applies` is false when the academy's billing currency differs
+   * from the offer's (it is then charged list price). The plan step shows it as one card.
+   */
+  offer: {
+    key: string;
+    plan: string;
+    monthly: { amountMinor: number; currency: string };
+    lockMonths: number;
+    applies: boolean;
+  } | null;
+  /**
    * The regional price book the academy is priced on (row 20.17): book, version and currency
    * (pinned once subscribed), and the billing country it follows. Prices per plan come from
    * `quotedPeriodMinor` in @academorix/domain.
@@ -222,12 +238,26 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
         }
       : null,
     billingStatus: sub?.status ?? null,
+    offer: offerWire(s?.offer ?? null, quote.currency),
     pricing: {
       billingCountry: quote.billingCountry,
       priceBook: quote.book,
       version: quote.version,
       currency: quote.currency,
     },
+  };
+}
+
+/** The plan wire's founding offer (L13); null without one or for a key no longer in the catalogue. */
+export function offerWire(key: string | null, currency: string): AcademyPlanWire["offer"] {
+  const o = foundingOffer(key);
+  if (!o || !key) return null;
+  return {
+    key,
+    plan: o.plan,
+    monthly: { amountMinor: o.monthlyPriceMinor, currency: o.currency },
+    lockMonths: o.lockMonths,
+    applies: o.currency === currency.toUpperCase(),
   };
 }
 

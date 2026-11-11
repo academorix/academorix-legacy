@@ -207,7 +207,7 @@ export async function foundAcademy(
   const name = req.name.trim();
   // Invite-only: the code is consumed once, atomically, before anything is created; it is given
   // back if provisioning fails (nothing exists yet, so a retry with the same code works).
-  const inviteId = envConfig().signupOpen
+  const invite = envConfig().signupOpen
     ? null
     : await redeemAcademyInvite(req.inviteCode, a.userID, account.email);
 
@@ -229,7 +229,7 @@ export async function foundAcademy(
       setupMode: true,
     });
   } catch (e) {
-    if (inviteId) await releaseAcademyInvite(inviteId);
+    if (invite) await releaseAcademyInvite(invite.id);
     // Two founders racing for one slug: the unique index answers for the loser.
     if ((e as { code?: string })?.code === "23505" || /duplicate key/i.test(String(e)))
       throw APIError.alreadyExists("that address is taken");
@@ -267,6 +267,9 @@ export async function foundAcademy(
         tenantId: parseId("tenant", t.tenantId),
         ...newTrial(now),
         source: "self_serve",
+        // L13: the founding offer the invite carried, priced by billing's checkout.
+        offer: invite?.offer ?? null,
+        offerGrantedAt: invite?.offer ? now : null,
         startedAt: now,
         updatedAt: now,
       });

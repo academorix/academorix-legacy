@@ -24525,6 +24525,10 @@ export namespace audit {
 export namespace config {
     export interface HealthResponse {
         ok: true
+        /**
+         * Commit of the running build; the deploy job compares it to the commit it rolled out.
+         */
+        revision: string
     }
 
     export class ServiceClient {
@@ -24534,6 +24538,7 @@ export namespace config {
             this.baseClient = baseClient
             this.bootstrap = this.bootstrap.bind(this)
             this.health = this.health.bind(this)
+            this.healthDeep = this.healthDeep.bind(this)
             this.myConfig = this.myConfig.bind(this)
         }
 
@@ -24553,6 +24558,17 @@ export namespace config {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/health`)
             return await resp.json() as HealthResponse
+        }
+
+        /**
+         * Public by design, for the status page: a deeper signal than `/health`. Proves the config
+         * database answers and the cron-driven background work ran in the last 15 minutes (the
+         * notifications delivery run, every minute). `jobs: "unknown"` (nothing ever ran) does not fail.
+         * 200 when ok, 503 otherwise. The body is three fields, with no tenant, person, secret, version
+         * or host, and is held in memory for 15 s so a monitor cannot hammer the database.
+         */
+        public async healthDeep(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/health/deep`, body, options)
         }
 
         /**
@@ -28967,6 +28983,11 @@ export namespace support {
         id: string
         email: string | null
         note: string
+        /**
+         * The founding offer the invite carries (backlog L13), or null.
+         */
+        offer: string | null
+
         createdBy: string
         createdAt: string
         expiresAt: string
@@ -29168,6 +29189,11 @@ export namespace support {
          * The language of the founder's email: `en` (default), `ar` or `ru`.
          */
         language?: string
+
+        /**
+         * A founding offer key (L13, `@academorix/domain` FOUNDING_OFFERS); tenancy checks it.
+         */
+        offer?: string | null
     }
 
     /**
@@ -31026,6 +31052,22 @@ export namespace tenancy {
          * the console warns); null before the academy subscribed.
          */
         billingStatus: string | null
+
+        /**
+         * L13: the founding offer the academy was invited with, or null. `monthly` is the offer's monthly
+         * price (integer minor units); `applies` is false when the academy's billing currency differs
+         * from the offer's (it is then charged list price). The plan step shows it as one card.
+         */
+        offer: {
+            key: string
+            plan: string
+            monthly: {
+                amountMinor: number
+                currency: string
+            }
+            lockMonths: number
+            applies: boolean
+        } | null
 
         /**
          * The regional price book the academy is priced on (row 20.17): book, version and currency

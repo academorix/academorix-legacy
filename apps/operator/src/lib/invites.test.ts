@@ -96,3 +96,9 @@ test("an unknown ops host gets no link, and a link never carries a code", () => 
   for (const host of ["ops.academorix.com", "staging.ops.academorix.com", "localhost"])
     assert.equal(new URL(signUpLink(host)!).search, "?step=academy");
 });
+
+test("issueInput carries a founding offer only when one is chosen (L13)", () => {
+  assert.equal("offer" in issueInput(form), false);
+  assert.equal("offer" in issueInput({ ...form, offer: "" }), false);
+  assert.equal(issueInput({ ...form, offer: "founding_2026" }).offer, "founding_2026");
+});

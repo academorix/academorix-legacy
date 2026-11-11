@@ -334,6 +334,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           ...(i.note !== undefined ? { note: i.note } : {}),
           ...(i.ttlDays !== undefined ? { ttlDays: i.ttlDays } : {}),
           ...(i.language !== undefined ? { language: i.language } : {}),
+          ...(i.offer ? { offer: i.offer } : {}),
         }),
       ),
   },

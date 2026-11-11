@@ -25,6 +25,8 @@ export interface AcademyInviteWire {
   id: string;
   email: string | null;
   note: string;
+  /** The founding offer the invite carries (backlog L13), or null. */
+  offer: string | null;
   createdBy: string;
   createdAt: string;
   expiresAt: string;
@@ -56,6 +58,8 @@ interface IssueInviteRequest {
   ttlDays?: number;
   /** The language of the founder's email: `en` (default), `ar` or `ru`. */
   language?: string;
+  /** A founding offer key (L13, `@academorix/domain` FOUNDING_OFFERS); tenancy checks it. */
+  offer?: string | null;
 }
 
 export type InviteEmailSend = (req: {
@@ -121,11 +125,13 @@ export const issueAcademyInvite = api(
         email: req.email,
         note: req.note,
         ttlDays: req.ttlDays,
+        offer: req.offer ?? null,
       });
       const emailSent = await emailAcademyInvite(r.invite, r.code, req.language);
       info("support: operator issued an academy invite", {
         operator: operatorId,
         invite: r.invite.id,
+        offer: r.invite.offer,
         emailSent,
       });
       return { ...r, emailSent };

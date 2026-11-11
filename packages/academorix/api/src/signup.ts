@@ -186,6 +186,18 @@ export interface AcademyPlanView {
     version: number;
     currency: string;
   };
+  /**
+   * Backlog L13: the founding offer the academy was invited with, or null. `monthly` is the offer's
+   * monthly price in integer minor units (show it with `formatMoney`); `applies` is false when the
+   * academy is billed in another currency (then list price is charged, so do not show the offer).
+   */
+  offer: {
+    key: string;
+    plan: string;
+    monthly: { amountMinor: number; currency: string };
+    lockMonths: number;
+    applies: boolean;
+  } | null;
 }
 
 /** The academy's Academorix subscription (Stripe Billing on the platform account). */

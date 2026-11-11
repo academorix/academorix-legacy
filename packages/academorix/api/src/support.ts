@@ -520,6 +520,8 @@ export interface OperatorAcademyInvite {
   /** The address the code is bound to; null on an older invite anyone holding the code can use. */
   email: string | null;
   note: string;
+  /** The founding offer the invite carries (backlog L13, `FOUNDING_OFFERS` key), or null. */
+  offer: string | null;
   /** The issuing operator (`usr_…`). */
   createdBy: string;
   createdAt: Iso;
@@ -696,6 +698,8 @@ export interface SupportApi {
     ttlDays?: number;
     /** Language of the founder's invitation email (default `en`). */
     language?: "en" | "ar" | "ru";
+    /** A founding offer key (L13); the academy founded with this invite is charged its price. */
+    offer?: string | null;
   }): Promise<{ invite: OperatorAcademyInvite; code: string; emailSent: boolean }>;
   /** Roster `support`; false when the invite was not open any more. */
   revokeAcademyInvite(id: string): Promise<{ revoked: boolean }>;

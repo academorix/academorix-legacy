@@ -123,6 +123,10 @@ export const TenantPlanRow = defineEntity({
     trialEndsAt: p.datetime().columnType("timestamptz").nullable(),
     /** The last trial-day reminder sent (10, 14); null = none yet. */
     trialReminderDay: p.integer().nullable(),
+    /** L13: the founding offer key (`@academorix/domain` FOUNDING_OFFERS) from the invite, or null. */
+    offer: p.text().nullable(),
+    /** When the offer was granted (at founding); null without one. */
+    offerGrantedAt: p.datetime().columnType("timestamptz").nullable(),
     startedAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
   },

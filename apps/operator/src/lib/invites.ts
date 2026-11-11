@@ -14,11 +14,13 @@ export const EXPIRY_DEFAULT: ExpiryDays = 14;
 export const EMAIL_LANGUAGES = ["en", "ar", "ru"] as const;
 export type EmailLanguage = (typeof EMAIL_LANGUAGES)[number];
 
+/** Backlog L13: "" for no offer, else a founding offer key (`@academorix/domain` FOUNDING_OFFERS). */
 export interface InviteForm {
   email: string;
   note: string;
   ttlDays: number;
   language: EmailLanguage;
+  offer?: string;
 }
 
 export type InviteProblem = "email" | "note";
@@ -36,6 +38,7 @@ export function issueInput(form: InviteForm): {
   note?: string;
   ttlDays: number;
   language: EmailLanguage;
+  offer?: string;
 } {
   const note = form.note.trim();
   return {
@@ -43,6 +46,7 @@ export function issueInput(form: InviteForm): {
     ...(note ? { note } : {}),
     ttlDays: form.ttlDays,
     language: form.language,
+    ...(form.offer ? { offer: form.offer } : {}),
   };
 }
 

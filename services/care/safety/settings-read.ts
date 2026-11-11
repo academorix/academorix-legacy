@@ -11,6 +11,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
+import { legacySettingsDeleteOn, unsavedLegacyRows } from "../../lib/legacy-settings";
 import { settingsChanged } from "../../platform/settings/events";
 import { getOrm } from "./orm";
 
@@ -22,7 +23,8 @@ import { getOrm } from "./orm";
  * facilities pattern.
  *
  * The data move: an academy's former `safety_settings` row is copied into Setting Values on its
- * first read in this process, then deleted. The copy is idempotent (an equal value is left alone),
+ * first read in this process, then deleted once the platform switch
+ * `platform.legacySettings.delete.enabled` is on (off by default: the row stays). The copy is idempotent (an equal value is left alone),
  * so two reads racing move it once.
  *
  * Reads sit on hot paths (every roll-call, pickup and ratio check), so the answer is cached per
@@ -92,21 +94,25 @@ async function moveLegacyRow(em: EntityManager, tenantId: string): Promise<void>
     [raw],
   );
   if (row) {
-    await settings.importLegacyOverrides({
-      rows: [
-        { layer: "tenant", tenantId, key: "safety.ratioRules", value: row.ratio_rules },
-        { layer: "tenant", tenantId, key: "safety.pickupPolicy", value: row.pickup_policy },
-        { layer: "tenant", tenantId, key: "safety.autonomy", value: row.autonomy },
-        { layer: "tenant", tenantId, key: "safety.region", value: row.region },
-      ],
-      actor: "system:safety-move",
-    });
+    const all = [
+      { layer: "tenant" as const, tenantId, key: "safety.ratioRules", value: row.ratio_rules },
+      { layer: "tenant" as const, tenantId, key: "safety.pickupPolicy", value: row.pickup_policy },
+      { layer: "tenant" as const, tenantId, key: "safety.autonomy", value: row.autonomy },
+      { layer: "tenant" as const, tenantId, key: "safety.region", value: row.region },
+    ];
+    // Launch batch G: the delete is off until the owner turns it on. While it is off the row
+    // stays, so only keys the academy has not saved yet are copied (a value saved since is kept).
+    const read = (req: { tenantId: string; prefix: string }) => settings.tenantValuesInternal(req);
+    const drop = await legacySettingsDeleteOn(read, tenantId);
+    const rows = drop ? all : await unsavedLegacyRows(read, tenantId, ["safety."], all);
+    if (rows.length) await settings.importLegacyOverrides({ rows, actor: "system:safety-move" });
     // Its own committed step: the import is already committed in settings, so a rollback of the
     // caller's transaction must not bring the row back (a later read would re-import it over a
     // value saved since).
-    await withTenant(await getOrm(), { tenantID: tenantId }, (own) =>
-      own.execute(`DELETE FROM safety_settings WHERE tenant_id = ?::uuid`, [raw]),
-    );
+    if (drop)
+      await withTenant(await getOrm(), { tenantID: tenantId }, (own) =>
+        own.execute(`DELETE FROM safety_settings WHERE tenant_id = ?::uuid`, [raw]),
+      );
   }
   moved.add(tenantId);
 }

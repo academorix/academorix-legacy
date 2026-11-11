@@ -196,6 +196,21 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
 - **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback
   focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
   `docs/audits/console-ui-polish.md`); screens never re-implement it.
+- **Cursors.** The hand means "click does something". Every control shows it: buttons and icon
+  buttons, toggles, switches, checkboxes, radios, tabs, segmented controls, menu rows and options,
+  filter chips and tags, accordion and disclosure headers, links and cards that are links, and table
+  or grid rows that open or select something. Text fields show the text cursor; a disabled control
+  never shows the hand (HeroUI's disabled controls take no pointer events, so the surface's arrow
+  shows; anything else gets `not-allowed`); drag handles show grab, then grabbing while held; resize
+  handles show the resize cursor for their axis; nothing that does nothing shows the hand. HeroUI v3
+  and Pro set this on their own components (`--cursor-interactive`, `--cursor-disabled`); the gap
+  Tailwind v4's preflight leaves (a plain `<button>`, `<summary>`, a role-only control, a hoverable
+  row) is filled once per app at zero specificity — the `Cursors` block in
+  `apps/console/src/styles.css`, mirrored in `apps/operator/src/styles.css` and
+  `apps/web/styles/globals.css` (`apps/sites/styles/site.css` for the plain academy site). Screens
+  never hand-write `cursor-pointer`; a drag handle writes only `cursor-grab` (the global rule closes
+  the hand while it is held). `check-cursors` fails on `onClick` or `cursor-pointer` on a plain
+  `<div>` / `<span>` / `<li>` without a role.
 
 ## 5. Behaviour every screen has
 
@@ -279,8 +294,9 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 - AGENTS.md rule 11 points every agent here.
 - Builder agents (`.claude/agents/{console,mobile}-builder.md`) and workflow prompts list this file first.
 - Console lint: `apps/console/scripts/check-platform.mjs` (ratchet, D17), `check-info-icons.mjs`
-  (no standalone info icon outside the inline help primitive) and `check-pickers.mjs` (no raw select,
-  console and operator).
+  (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
+  console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;
+  console, operator and web).
 - Review: every UI PR goes through `platform-reviewer` against this file and the spec 051 checklist
   before merge; a new visual pattern not covered here is a BLOCK until this file is updated.
 - New pattern needed? Change this file in the same PR (or first), so the next screen reuses it.

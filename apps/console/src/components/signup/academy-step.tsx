@@ -434,7 +434,7 @@ function LanguageChoice({
               onChange={() => onChange(l)}
             />
             <span
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-separator px-3.5 type-small text-muted transition-colors peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-focus hover:text-foreground"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-separator px-3.5 type-small text-muted transition-colors peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:font-semibold peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-focus hover:text-foreground"
               lang={l}
             >
               {value === l ? <Check aria-hidden className="size-3.5" /> : null}

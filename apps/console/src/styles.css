@@ -856,8 +856,77 @@ body {
   :where(button, [role="button"]):where(:active:not(:disabled, [aria-disabled="true"])) {
     transform: scale(0.98);
   }
-  :where(button, [role="button"], a[href]):where(:disabled, [aria-disabled="true"]) {
+}
+
+/* Cursors (docs/standards/ui.md §4). HeroUI v3 and Pro set their own on every component
+   (`--cursor-interactive` / `--cursor-disabled`, grab on slider thumbs and drag handles, resize
+   on table columns, panels and the sidebar rail); a disabled HeroUI control also takes no pointer
+   events, so it shows the surface's arrow, never a hand. Tailwind v4's preflight leaves a plain
+   <button>, <summary> or role-only control on the arrow: this fills that gap at zero specificity,
+   so a component's own rule and any utility class still win. Table and grid rows show the hand
+   only when React Aria marks them hoverable (`data-hovered`: the row opens or selects). Cursor
+   is inherited, so a card or label's children follow it. */
+@layer base {
+  :where(
+    button,
+    summary,
+    select,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="row"][data-hovered],
+    [role="row"][data-href],
+    label:has(input:is([type="checkbox"], [type="radio"])),
+    input:is(
+      [type="checkbox"],
+      [type="radio"],
+      [type="file"],
+      [type="color"],
+      [type="range"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"]
+    )
+  ) {
+    cursor: pointer;
+  }
+  :where(
+    button,
+    summary,
+    select,
+    input,
+    textarea,
+    a[href],
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="row"]
+  ):where(:disabled, [aria-disabled="true"], [data-disabled="true"]),
+  :where(label:has(input:disabled)) {
     cursor: not-allowed;
+  }
+}
+/* A hand-written drag handle (`cursor-grab`) closes its hand while held. In the utilities layer
+   so it outranks the `cursor-grab` utility itself. */
+@layer utilities {
+  .cursor-grab:active {
+    cursor: grabbing;
   }
 }
 @keyframes overlay-enter {

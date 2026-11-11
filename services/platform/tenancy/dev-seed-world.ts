@@ -501,11 +501,33 @@ export async function seedDemoWorld(opts: {
     )
   ).items.map((x) => x.event);
   const planned = new Set(existing.map((e) => `${e.teamId}|${Date.parse(e.startsAt)}`));
+  // The hours kept free for today's sessions. A rerun must not move them: a window that slid
+  // forward with the clock would free hours the first run skipped, and the rerun would book
+  // sessions into them. A today session that already exists fixes its window.
+  const todayTitleOf = (seedTeamId: string) =>
+    demoEventTitle(
+      world.teams.find((t) => t.id === seedTeamId) ?? { name: "Squad", sportKey: "generic" },
+      "training",
+      null,
+    );
+  const holds: { from: number; to: number }[] = [{ from: soon.getTime(), to: soonEnd }];
+  for (const seedTeamId of ["tea_u10", "tea_swim"]) {
+    const teamId = teamIds.get(seedTeamId);
+    const title = todayTitleOf(seedTeamId);
+    const kept = existing.find((e) => {
+      const at = Date.parse(e.startsAt);
+      return (
+        e.teamId === teamId && e.title === title && at > now - 3_600_000 && at <= now + 1_800_000
+      );
+    });
+    if (kept) holds.push({ from: Date.parse(kept.startsAt), to: Date.parse(kept.endsAt) });
+  }
+  const held = (start: number, end: number) => holds.some((h) => start < h.to && end > h.from);
   for (const ev of world.events) {
     const at = Date.parse(ev.startsAt);
     const teamId = teamIds.get(ev.teamId);
     if (!teamId || ev.status === "cancelled" || at <= now || at > horizon) continue;
-    if (at < soonEnd && Date.parse(ev.endsAt) > soon.getTime()) continue;
+    if (held(at, Date.parse(ev.endsAt))) continue;
     if (planned.has(`${teamId}|${at}`)) {
       out.sessions++;
       continue;

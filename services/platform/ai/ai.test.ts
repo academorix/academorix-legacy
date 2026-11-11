@@ -7,6 +7,7 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { AI_CAP_REACHED, AI_OFF, AI_PLATFORM_OFF, callsByCapability, creditSource } from "./api";
 import { FAKE_PREFIX } from "./engine";
 import { AiUsageMonthlyRow, AiUsageRow } from "./entities";
+import { ERASED_USER, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
 
 /*
@@ -250,5 +251,23 @@ describe("usage retention (DPIA C7)", () => {
     expect(after.totals).toHaveLength(1);
     expect(after.totals[0]).toMatchObject({ capability: "coach.brief", outcome: "ok", calls: 2 });
     expect(JSON.stringify(after.totals)).not.toContain("usr_");
+  });
+});
+
+describe("member account erased (DPIA C8)", () => {
+  it("keeps the academy's usage counts but removes who made each call", async () => {
+    const M = await academy("aimer");
+    await set(M.owner);
+    await gen(M.coach);
+    await gen(M.owner);
+    const orm = await getOrm();
+    const by = (userId: string) =>
+      withTenant(orm, { tenantID: M.tenantId }, (em) => em.count(AiUsageRow, { userId }));
+    expect(await by(M.coach.userID)).toBe(1);
+    await onAccountErased({ version: 1, userId: M.coach.userID });
+    expect(await by(M.coach.userID)).toBe(0);
+    expect(await by(ERASED_USER)).toBe(1);
+    expect(await by(M.owner.userID)).toBe(1);
+    expect((await ai.aiSettings({ authData: M.owner })).usage?.calls).toBe(2);
   });
 });

@@ -5,6 +5,7 @@ import { ai, assistant, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { AiDraftRow, AiFeedbackRow, AssistantRequestRow } from "./entities";
+import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
 
 /*
@@ -241,5 +242,24 @@ describe("saved prompt retention (DPIA C7)", () => {
     expect(await count()).toBe(1);
     await assistant.purgeOldPrompts({ at: new Date(Date.now() + 91 * day).toISOString() });
     expect(await count()).toBe(0);
+  });
+});
+
+describe("member account erased (DPIA C8)", () => {
+  it("deletes the member's saved prompts and waitlist entry in every academy; others stay", async () => {
+    const E = await academy("asster");
+    await ask(E.coach, { prompt: "Draft a team update", notify: true });
+    await ask(E.owner, { prompt: "Draft a welcome message" });
+    const orm = await getOrm();
+    const mine = (userId: string) =>
+      withTenant(orm, { tenantID: E.tenantId }, (em) => em.count(AssistantRequestRow, { userId }));
+    expect(await mine(E.coach.userID)).toBe(1);
+    await onAccountErased({ version: 1, userId: E.coach.userID });
+    expect(await mine(E.coach.userID)).toBe(0);
+    expect(await mine(E.owner.userID)).toBe(1);
+    // Idempotent: a redelivery deletes nothing more.
+    expect(await onAccountErased({ version: 1, userId: E.coach.userID })).toMatchObject({
+      prompts: 0,
+    });
   });
 });

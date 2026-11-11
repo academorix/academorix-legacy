@@ -230,6 +230,7 @@ export function AccountDrawer({
                 name={name}
                 role={avatarRoleFor(me.consoleRole ?? "viewer")}
                 seed={me.user.id}
+                avatar={me.user.avatar}
               />
               <div className="min-w-0">
                 <p className="type-body-lg truncate font-semibold">{name}</p>

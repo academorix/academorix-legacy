@@ -116,7 +116,7 @@ export default function Welcome() {
                 accessibilityLabel={`${heading}. ${body}`}
                 className="items-center gap-6"
               >
-                <Illustration name={item.art} width={Math.min(width - 48, 320)} />
+                <Illustration name={item.art} width={Math.min(width - 48, 280)} />
                 <View className="gap-3 self-stretch">
                   <Text
                     accessibilityRole="header"

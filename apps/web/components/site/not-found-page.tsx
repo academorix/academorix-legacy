@@ -43,7 +43,7 @@ export function NotFoundPage() {
             ) : null}
           </div>
         </div>
-        <SpotIllustration className="mx-auto w-full max-w-[420px]" name="error" />
+        <SpotIllustration className="mx-auto w-full max-w-[280px]" name="error" />
       </div>
     </section>
   );

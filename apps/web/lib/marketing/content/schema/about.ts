@@ -6,7 +6,7 @@ import type { PictogramName } from "@academorix/brand/pictograms";
 
 import type { SectionBase } from "./core";
 
-/** A spot illustration from `@academorix/brand/assets/illustrations` (light + dark pair). */
+/** A brand illustration from `@academorix/brand/illustrations` (drawn inline, follows the theme). */
 export type SpotName = "onboarding" | "attendance" | "payment" | "pennantWin" | "emptySchedule";
 
 /** The story: why Academorix exists, beside one of the brand kit's spot illustrations. */

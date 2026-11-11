@@ -47,6 +47,7 @@ export const ROUTE_FITS = {
     >(true),
   tenancy: fits<Fits<Out<"tenancy">, Wire<"tenancy", "context">>>(true),
   saveMyProfile: fits<Serves<Wire<"identity", "saveMyProfile">, Out<"saveMyProfile">>>(true),
+  saveMyAvatar: fits<Serves<Wire<"identity", "saveMyAvatar">, Out<"saveMyAvatar">>>(true),
   confirmSecondFactor: fits<Serves<Wire<"identity", "stepUp">, Out<"confirmSecondFactor">>>(true),
   switchTenant: fits<Fits<Out<"switchTenant">, Wire<"identity", "switchTenant">>>(true),
   requestAccountDeletion:
@@ -175,6 +176,8 @@ export const ROUTE_FITS = {
     fits<Fits<Out<"submitDisputeEvidence">, Wire<"commerce", "submitDisputeEvidence">>>(true),
   transitionOrders: fits<Fits<Out<"transitionOrders">, Wire<"commerce", "transitionOrders">>>(true),
   updateAthlete: fits<Fits<Out<"updateAthlete">, Wire<"people", "updateAthlete">>>(true),
+  saveAthleteAvatar:
+    fits<Serves<Wire<"people", "saveAthleteAvatar">, Out<"saveAthleteAvatar">>>(true),
   updateCase: fits<Fits<Out<"updateCase">, Wire<"commerce", "updateCase">>>(true),
   updateDocument: fits<Fits<Out<"updateDocument">, Wire<"people", "updateDocument">>>(true),
   updateFacility: fits<Fits<Out<"updateFacility">, Wire<"facilities", "updateFacility">>>(true),

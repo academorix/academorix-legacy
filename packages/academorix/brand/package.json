@@ -9,6 +9,10 @@
     "./patterns.css": "./patterns.css",
     "./assets/*": "./assets/*",
     "./pictograms": "./pictograms.ts",
+    "./illustrations": "./illustrations.ts",
+    "./illustrations.css": "./illustrations.css",
+    "./avatars": "./avatars.ts",
+    "./avatars.css": "./avatars.css",
     "./sport-patterns": "./sport-patterns.ts",
     "./card-frames": "./card-frames.ts",
     "./theme-definitions": "./theme-definitions.ts"

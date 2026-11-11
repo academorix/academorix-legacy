@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
+import { avatarConfigWire, storedAvatar } from "@academorix/domain";
 import { emailLocale, renderEmail } from "@academorix/emails";
 import { api, APIError, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
@@ -164,13 +165,15 @@ export async function buildAccountExport(userId: string, exportId: string) {
   const user = await db.queryRow<{
     name: string;
     preferredName: string | null;
+    avatarChoice: string | null;
+    avatar: unknown;
     email: string;
     emailVerified: boolean;
     phoneNumber: string | null;
     locale: string | null;
     createdAt: Date;
   }>`
-    SELECT name, "preferredName", email, "emailVerified", "phoneNumber", locale, "createdAt"
+    SELECT name, "preferredName", "avatarChoice", "avatar", email, "emailVerified", "phoneNumber", locale, "createdAt"
       FROM "user" WHERE id = ${userUuid}`;
   if (!user) return null;
   const sessions = await db.query<{ createdAt: Date; expiresAt: Date; userAgent: string | null }>`
@@ -211,6 +214,7 @@ export async function buildAccountExport(userId: string, exportId: string) {
       id: userId,
       name: user.name,
       preferredName: user.preferredName,
+      avatar: avatarConfigWire(storedAvatar(user.avatar, user.avatarChoice)),
       email: user.email,
       emailVerified: user.emailVerified,
       phone: user.phoneNumber,

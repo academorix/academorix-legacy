@@ -33,3 +33,4 @@
 | Link preview text per academy + URL hash | cache (`messaging/unfurl/:tenant/:hash`, 24 h) | internal | the page's public text and the URL; never who shared it |
 | Voice notes | `messages.attachments` + `services/platform/files` (`purpose = message`, audio, `duration_seconds`) | pii / **safeguarding evidence** | private bucket, signed URLs, scan-gated; never in a notification |
 | Thread/message ids, timestamps      | cache (`messaging/seq/…`, `messaging/log/…`, 60 s TTL); frames | internal | ids only; sent only to thread members |
+| Account data export part (spec 057 V.30) | `account-export.ts` (`POST /internal/messaging/account-export`) | pii / **safeguarding evidence** | identity job only; the member's own threads and messages, attachments by name / type / size only; nothing stored, no body in the audit |

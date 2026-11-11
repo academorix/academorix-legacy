@@ -36546,7 +36546,9 @@ export namespace tenancy {
         }
 
         /**
-         * `PATCH /settings/:key` — merge `values` into the stored ones. `settings.tenant.edit`.
+         * `PATCH /settings/:key` — merge `values` into the stored ones. `settings.tenant.edit`. The page
+         * document is one Setting Value (`pages.<page>`): the Settings Service validates, audits and
+         * publishes `settings-changed`; a concurrent save answers `aborted` (reload and retry).
          */
         public async saveScopeSettings(key: string, params: {
     idempotencyKey: string

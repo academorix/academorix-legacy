@@ -15281,6 +15281,17 @@ export namespace marketing {
             theme: contracts.TenantThemeInputWire | null
         }
         site: src.SiteDocument
+        /**
+         * The one canonical host of this site (SEO audit C1): the academy's verified website custom
+         * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
+         * hreflang and JSON-LD ids from it, whichever host the visitor asked for.
+         */
+        primaryHost: string
+
+        /**
+         * When the live copy was published (ISO), for the sitemap's lastmod; null if unknown.
+         */
+        publishedAt: string | null
     }
 
     /**

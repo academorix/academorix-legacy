@@ -218,7 +218,19 @@ export interface PublicSiteWire {
     theme: TenantThemeInputWire | null;
   };
   site: SiteDocument;
+  /**
+   * The one canonical host of this site (SEO audit C1): the academy's verified website custom
+   * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
+   * hreflang and JSON-LD ids from it, whichever host the visitor asked for.
+   */
+  primaryHost: string;
+  /** When the live copy was published (ISO), for the sitemap's lastmod; null if unknown. */
+  publishedAt: string | null;
 }
+
+/** The request host as tenancy reads it: lowercase, no port, no trailing dot. */
+const normalHost = (raw: string): string =>
+  raw.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
 
 /** Per visitor IP (apps/sites forwards it) — the Worker caches, so this is generous. */
 const RESOLVE_IP = { bucket: "site-resolve-ip", max: 600, windowMs: 600_000 };
@@ -227,14 +239,16 @@ const RESOLVE_IP = { bucket: "site-resolve-ip", max: 600, windowMs: 600_000 };
 export async function publicSite(host: string): Promise<PublicSiteWire | null> {
   const { academy } = await tenancy.academyProfile({ siteHost: host });
   if (!academy) return null;
-  const published = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
-    const [r] = await em.execute<{ published: SiteDocument | null }[]>(
-      `SELECT published FROM site_documents WHERE tenant_id = ?::uuid`,
-      [tid(em)],
-    );
-    return r?.published ?? null;
+  const live = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
+    const [r] = await em.execute<
+      { published: SiteDocument | null; published_at: Date | string | null }[]
+    >(`SELECT published, published_at FROM site_documents WHERE tenant_id = ?::uuid`, [tid(em)]);
+    return r?.published ? { doc: r.published, at: r.published_at } : null;
   });
-  if (!published) return null;
+  if (!live) return null;
+  const published = live.doc;
+  // The tenant is the one the host resolved to above, never client input.
+  const { primary } = await tenancy.academySiteHosts({ tenantId: academy.id });
   return {
     academy: {
       slug: academy.slug,
@@ -245,6 +259,9 @@ export async function publicSite(host: string): Promise<PublicSiteWire | null> {
       theme: academy.theme,
     },
     site: published,
+    // The asked host is one of the academy's hosts (it resolved), so it is a safe last resort.
+    primaryHost: primary ?? normalHost(host),
+    publishedAt: live.at ? new Date(live.at).toISOString() : null,
   };
 }
 

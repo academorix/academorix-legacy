@@ -121712,15 +121712,24 @@
        "seo"
       ],
       "name": "SiteDocument"
+     },
+     "primaryHost": {
+      "type": "string"
+     },
+     "publishedAt": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
      "academy",
-     "site"
+     "site",
+     "primaryHost",
+     "publishedAt"
     ],
     "name": "PublicSiteWire"
    },
-   "source": "services/comms/marketing/site.ts:256"
+   "source": "services/comms/marketing/site.ts:273"
   },
   {
    "service": "medical",
@@ -211613,7 +211622,7 @@
      "academy"
     ]
    },
-   "source": "services/platform/tenancy/internal.ts:161"
+   "source": "services/platform/tenancy/internal.ts:162"
   },
   {
    "service": "tenancy",
@@ -213570,7 +213579,7 @@
     ],
     "name": "ProvisionedTenant"
    },
-   "source": "services/platform/tenancy/internal.ts:274"
+   "source": "services/platform/tenancy/internal.ts:275"
   },
   {
    "service": "tenancy",
@@ -213598,7 +213607,7 @@
      "activated"
     ]
    },
-   "source": "services/platform/tenancy/internal.ts:352"
+   "source": "services/platform/tenancy/internal.ts:353"
   },
   {
    "service": "tenancy",
@@ -213649,7 +213658,7 @@
     ],
     "name": "ResolvedScope"
    },
-   "source": "services/platform/tenancy/internal.ts:39"
+   "source": "services/platform/tenancy/internal.ts:40"
   },
   {
    "service": "tenancy",
@@ -214004,7 +214013,7 @@
     ],
     "name": "ResolvedScope"
    },
-   "source": "services/platform/tenancy/internal.ts:58"
+   "source": "services/platform/tenancy/internal.ts:59"
   },
   {
    "service": "tenancy",
@@ -214274,13 +214283,18 @@
       "items": {
        "type": "string"
       }
+     },
+     "primary": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
-     "hosts"
+     "hosts",
+     "primary"
     ]
    },
-   "source": "services/platform/tenancy/internal.ts:391"
+   "source": "services/platform/tenancy/internal.ts:394"
   },
   {
    "service": "tenancy",
@@ -216058,7 +216072,7 @@
      "tenants"
     ]
    },
-   "source": "services/platform/tenancy/internal.ts:95"
+   "source": "services/platform/tenancy/internal.ts:96"
   },
   {
    "service": "tenancy",

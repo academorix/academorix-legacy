@@ -4,7 +4,7 @@ import { tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { getOrm } from "./orm";
-import { parseSiteHost } from "./site-host";
+import { parseSiteHost, primarySiteHost } from "./site-host";
 
 /*
  * Website hosts (ADR-0021, row 15.22): `<slug>.<apex>` and verified *website* custom domains
@@ -33,6 +33,23 @@ describe("parseSiteHost", () => {
     expect(parseSiteHost("falcons.sites.academorix.test", "")).toEqual({
       hostname: "falcons.sites.academorix.test",
     });
+  });
+});
+
+describe("primarySiteHost (SEO audit C1)", () => {
+  const apex = "sites.academorix.test";
+
+  it("is the slug host until the academy has a verified website domain", () => {
+    expect(primarySiteHost([`falcons.${apex}`], apex)).toBe(`falcons.${apex}`);
+    expect(primarySiteHost([], apex)).toBeNull();
+  });
+
+  it("is the custom domain when one exists (the first by name when several)", () => {
+    expect(
+      primarySiteHost([`falcons.${apex}`, "falcons.example", "www.falcons.example"], apex),
+    ).toBe("falcons.example");
+    // No apex configured: every host is a custom domain.
+    expect(primarySiteHost(["falcons.example"], "")).toBe("falcons.example");
   });
 });
 
@@ -78,6 +95,11 @@ describe("academyProfile by host", () => {
     expect((await tenancy.academyProfile({ siteHost: site })).academy?.id).toBe(t.tenantId);
     // A console domain never serves the website.
     expect((await tenancy.academyProfile({ siteHost: consoleHost })).academy).toBeNull();
+    // The verified website domain becomes the one canonical host; the console domain never is.
+    expect(await tenancy.academySiteHosts({ tenantId: t.tenantId })).toEqual({
+      hosts: [`${slug}.sites.academorix.test`, site],
+      primary: site,
+    });
     expect((await tenancy.academyProfile({ siteHost: "nobody.example.test" })).academy).toBeNull();
 
     // Fail-closed: without the lookup flag, a global transaction sees no domain rows at all.

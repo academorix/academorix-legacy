@@ -77,3 +77,14 @@ export async function siteHostsOf(tenantId: string): Promise<string[]> {
   const apex = envConfig().sites.apex;
   return [...(apex ? [`${tenant.slug}.${apex}`] : []), ...domains.map((d) => d.hostname)];
 }
+
+/**
+ * The one canonical host of an academy's website (SEO audit C1): its verified website custom
+ * domain when it has one (the first by name when it has several), else the slug host. Search
+ * engines are told only this host, so a site served on two hosts is indexed once. Pure; `hosts`
+ * is `siteHostsOf`'s answer. Null when the academy has no host.
+ */
+export function primarySiteHost(hosts: readonly string[], apex: string): string | null {
+  const own = hosts.find((h) => !apex || !h.endsWith(`.${apex}`));
+  return own ?? hosts[0] ?? null;
+}

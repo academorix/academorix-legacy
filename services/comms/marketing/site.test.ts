@@ -2,7 +2,7 @@ import type { SiteDocument } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, tenancy } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { idem, testSlug } from "../../lib/testing";
 import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
 
 /*
@@ -101,6 +101,30 @@ describe("academy website", () => {
     expect(await code(marketing.resolveSite({ host: "nobody.sites.academorix.test" }))).toBe(
       "not_found",
     );
+  });
+
+  it("names one canonical host and the publish time (SEO audit C1, L5)", async () => {
+    const live = await marketing.siteEditor({ authData: A.owner });
+    // No custom domain yet: the slug host is the canonical one, whatever the case asked in.
+    const bySlug = await marketing.resolveSite({ host: hostA.toUpperCase() });
+    expect(bySlug.primaryHost).toBe(hostA);
+    expect(bySlug.publishedAt).toBe(live.publishedAt);
+
+    // A pending website domain changes nothing and serves nothing.
+    const own = `${testSlug("www")}.example.test`;
+    await tenancy.addCustomDomain(
+      { idempotencyKey: idem(), hostname: own, purpose: "website" },
+      { authData: A.owner },
+    );
+    expect((await marketing.resolveSite({ host: hostA })).primaryHost).toBe(hostA);
+    expect(await code(marketing.resolveSite({ host: own }))).toBe("not_found");
+
+    // (A verified domain becoming the canonical host is tested where domains live:
+    // services/platform/tenancy/site-host.test.ts, `academySiteHosts`.)
+    // The answer still carries no tenant id and nothing about a person.
+    const wire = await marketing.resolveSite({ host: hostA });
+    expect(Object.keys(wire).sort()).toEqual(["academy", "primaryHost", "publishedAt", "site"]);
+    expect(wire.academy).not.toHaveProperty("id");
   });
 
   it("needs site.content.edit", async () => {

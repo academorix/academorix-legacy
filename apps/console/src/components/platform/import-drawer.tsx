@@ -3,7 +3,9 @@ import {
   ArrowDownToLine,
   CircleCheck,
   CircleExclamation,
+  Copy,
   TriangleExclamation,
+  Wrench,
 } from "@gravity-ui/icons";
 import { Button, Description, Label, TextArea, TextField } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,13 +25,23 @@ import { useT } from "@/lib/i18n";
 import {
   applyMapping,
   autoMap,
-  csvCell,
+  columnKeys,
   isAutoMapping,
+  mappedLineRows,
   matchSummary,
   missingRequired,
+  rowsToCsv,
   type ImportField,
   type ImportMapping,
 } from "./import-csv";
+import {
+  errorFileCsv,
+  errorFileRows,
+  errorsToText,
+  groupErrors,
+  lineRanges,
+} from "./import-errors";
+import { applyFix, offeredFixes, type FixId, type OfferedFix } from "./import-fixes";
 import { errorSentence, notify } from "./notify";
 import { Notice } from "./notice";
 
@@ -117,11 +129,48 @@ function Body(props: ImportDrawerProps) {
   const [showErrors, setShowErrors] = useState(false);
 
   const parsed = useMemo(() => parseCsv(csv).map((r) => r.cells), [csv]);
-  const headers = parsed[0] ?? [];
+  const headers = useMemo(() => parsed[0] ?? [], [parsed]);
   const mapped = useMemo(() => applyMapping(parsed, fields, mapping), [parsed, fields, mapping]);
   const missing = missingRequired(fields, mapping);
   const summary = useMemo(() => matchSummary(headers, fields, mapping), [headers, fields, mapping]);
   const columnName = (i: number) => headers[i] || t("console.import.columnN", { n: i + 1 });
+  // The check reports lines of the mapped CSV; these lead back to the person's own rows.
+  const lineRows = useMemo(
+    () => mappedLineRows(parsed, fields, mapping),
+    [parsed, fields, mapping],
+  );
+  const keys = useMemo(() => columnKeys(headers, fields, mapping), [headers, fields, mapping]);
+  const fieldLabel = (field: string) =>
+    fields.find((f) => f.key === field)?.label ?? field.replace(/[_.]/g, " ");
+  const columnOf = (field: string) => {
+    const at = mapping[field] ?? -1;
+    return at >= 0 ? columnName(at) : undefined;
+  };
+  const valueAt = (line: number, field: string) => {
+    const at = lineRows.get(line);
+    const col = mapping[field] ?? -1;
+    return at === undefined || col < 0 ? "" : (parsed[at]?.[col] ?? "");
+  };
+  // Fixes rewrite the parsed rows; the changed file is checked again straight away.
+  const replaceRows = (rows: readonly (readonly string[])[]) => {
+    setCsv(rowsToCsv(rows));
+    setFileName("");
+  };
+  const fixes = useMemo<OfferedFix[]>(() => {
+    if (!report?.invalid) return [];
+    const errorFields = new Set(
+      report.rows.flatMap((r) => r.errors.map((e) => e.field ?? "")).filter(Boolean),
+    );
+    return offeredFixes(parsed, keys, errorFields, true);
+  }, [report, parsed, keys]);
+  const runFix = (id: FixId) => {
+    const before = csv;
+    const { rows, changed } = applyFix(id, parsed, keys);
+    replaceRows(rows);
+    notify.success(t("console.import.fixed", { count: changed }), {
+      action: { label: t("console.import.undo"), onPress: () => setCsv(before) },
+    });
+  };
 
   // Unsaved while there is a file in flight; a finished import has nothing to lose.
   useEffect(() => layer.setDirty(csv.trim() !== "" && step < 4), [layer, csv, step]);
@@ -399,20 +448,20 @@ function Body(props: ImportDrawerProps) {
       {step === 2 ? (
         <ValidateStep
           checkError={checkError}
+          columnOf={columnOf}
+          fieldLabel={fieldLabel}
+          fixes={fixes}
           report={report}
-          onFix={
-            // shortcut: maps the dry run's line to a parsed row, so a quoted cell with a line
-            // break shifts it; use a row index from the server if that ever matters.
-            (line, field, value) => {
-              const col = mapping[field] ?? -1;
-              const rowAt = parsed[line - 1];
-              if (col < 0 || !rowAt) return;
-              const next = parsed.map((r) => [...r]);
-              next[line - 1]![col] = value;
-              setCsv(next.map((r) => r.map(csvCell).join(",")).join("\r\n"));
-              setFileName("");
-            }
-          }
+          valueAt={valueAt}
+          onApplyFix={runFix}
+          onFix={(line, field, value) => {
+            const col = mapping[field] ?? -1;
+            const at = lineRows.get(line);
+            if (col < 0 || at === undefined) return;
+            const rows = parsed.map((r) => [...r]);
+            rows[at]![col] = value;
+            replaceRows(rows);
+          }}
         />
       ) : null}
 
@@ -472,10 +521,23 @@ function Body(props: ImportDrawerProps) {
 function ValidateStep({
   report,
   checkError,
+  fieldLabel,
+  columnOf,
+  valueAt,
+  fixes,
+  onApplyFix,
   onFix,
 }: {
   report: ImportCheck | null;
   checkError: string | null;
+  /** The importer's own name for a field ("Date of birth"). */
+  fieldLabel(key: string): string;
+  /** The person's column the field reads from, if any. */
+  columnOf(key: string): string | undefined;
+  /** The person's value the check saw at a file line, for the error file. */
+  valueAt(line: number, key: string): string;
+  fixes: readonly OfferedFix[];
+  onApplyFix(id: FixId): void;
   onFix(line: number, field: string, value: string): void;
 }) {
   const t = useT();
@@ -486,6 +548,42 @@ function ValidateStep({
       ),
     [report],
   );
+  const groups = useMemo(() => groupErrors(report?.rows ?? []), [report]);
+  const what = (field: string | undefined, message: string) =>
+    field ? t("console.import.inField", { field: fieldLabel(field), message }) : message;
+
+  // The error list and file hold the person's own rows only: built here, never logged or sent.
+  const copyErrors = async () => {
+    const text = errorsToText(groups, (g, lines) =>
+      t("console.import.copyLine", {
+        rows: t("console.import.groupCount", { count: g.count }),
+        what: what(g.field, g.message),
+        lines,
+      }),
+    );
+    try {
+      await navigator.clipboard.writeText(text);
+      notify.success(t("console.import.copied"));
+    } catch {
+      notify.danger(t("console.import.copyFailed"));
+    }
+  };
+  const downloadErrors = () => {
+    const fileRows = errorFileRows(report?.rows ?? [], valueAt).map((r) => ({
+      ...r,
+      column: r.column ? (columnOf(r.column) ?? fieldLabel(r.column)) : "",
+    }));
+    downloadCsv(
+      "import-errors",
+      errorFileCsv(fileRows, [
+        t("console.import.errorFile.row"),
+        t("console.import.errorFile.column"),
+        t("console.import.errorFile.value"),
+        t("console.import.errorFile.problem"),
+      ]),
+    );
+  };
+
   if (checkError)
     return (
       <p className="type-small text-danger" role="alert">
@@ -523,6 +621,60 @@ function ValidateStep({
           {t("console.import.ignoredColumns", { columns: report.ignoredColumns.join(", ") })}
         </Notice>
       ) : null}
+      {fixes.length ? (
+        <Notice icon={Wrench} kind="tip" title={t("console.import.fixes.title")}>
+          <p>{t("console.import.fixes.hint")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {fixes.map((f) => (
+              <Button key={f.id} size="sm" variant="secondary" onPress={() => onApplyFix(f.id)}>
+                {t(`console.import.fix.${f.id}`, { count: f.changed })}
+              </Button>
+            ))}
+          </div>
+        </Notice>
+      ) : null}
+      {groups.length ? (
+        <section aria-labelledby="import-problems" className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="type-label text-muted" id="import-problems">
+              {t("console.import.problems")}
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="ghost" onPress={() => void copyErrors()}>
+                <Copy aria-hidden className="size-4" />
+                {t("console.import.copyErrors")}
+              </Button>
+              <Button size="sm" variant="ghost" onPress={downloadErrors}>
+                <ArrowDownToLine aria-hidden className="size-4" />
+                {t("console.import.downloadErrors")}
+              </Button>
+            </div>
+          </div>
+          <ul className="divide-y divide-separator rounded-lg border border-separator">
+            {groups.map((g) => {
+              const column = g.field ? columnOf(g.field) : undefined;
+              return (
+                <li key={`${g.field ?? ""}:${g.message}`} className="space-y-0.5 px-4 py-3">
+                  <p className="flex items-start gap-1.5 font-medium">
+                    <CircleExclamation aria-hidden className="mt-1 size-3.5 shrink-0 text-danger" />
+                    <span>
+                      <span className="text-danger">
+                        {t("console.import.groupCount", { count: g.count })}
+                      </span>
+                      {" · "}
+                      {what(g.field, g.message)}
+                    </span>
+                  </p>
+                  <p className="type-small ps-5 text-muted">
+                    {t("console.import.groupLines", { lines: lineRanges(g.lines) })}
+                    {column ? ` · ${t("console.import.yourColumn", { column })}` : ""}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
       {rows.length ? (
         <ul
           aria-label={t("console.import.resultsLabel")}
@@ -551,12 +703,8 @@ function ValidateStep({
                     <li key={i} className="flex items-start gap-1">
                       <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
                       <span>
-                        {e.field
-                          ? t("console.import.errorField", {
-                              field: e.field.replace(/_/g, " "),
-                              message: e.message,
-                            })
-                          : t("console.import.error", { message: e.message })}
+                        <span className="sr-only">{t("console.import.errorPrefix")}</span>
+                        {what(e.field, e.message)}
                         {e.fix ? (
                           <Button
                             className="ms-2"

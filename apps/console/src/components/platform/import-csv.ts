@@ -49,6 +49,40 @@ export function applyMapping(
   ].join("\r\n");
 }
 
+/**
+ * Which row of `rows` (the parsed file, header at 0) each line of the `applyMapping` output starts
+ * on. The check reports file lines of the mapped CSV; a quoted cell with a line break makes a row
+ * span several lines, so the line is not simply the row index plus one.
+ */
+export function mappedLineRows(
+  rows: readonly (readonly string[])[],
+  fields: readonly ImportField[],
+  mapping: ImportMapping,
+): Map<number, number> {
+  const cols = fields.map((f) => mapping[f.key] ?? -1).filter((i) => i >= 0);
+  const out = new Map<number, number>();
+  let line = 2;
+  for (let at = 1; at < rows.length; at++) {
+    out.set(line, at);
+    const breaks = cols.reduce((n, c) => n + (rows[at]![c] ?? "").split("\n").length - 1, 0);
+    line += 1 + breaks;
+  }
+  return out;
+}
+
+/** The parsed rows back to CSV text (after a fix changed some cells). */
+export const rowsToCsv = (rows: readonly (readonly string[])[]) =>
+  rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+
+/** For each column of the file, the field it is matched to, or "" when it is not imported. */
+export function columnKeys(
+  headers: readonly string[],
+  fields: readonly ImportField[],
+  mapping: ImportMapping,
+): string[] {
+  return headers.map((_, i) => fields.find((f) => mapping[f.key] === i)?.key ?? "");
+}
+
 export interface MatchSummary {
   /** Fields whose column is the automatic match. */
   auto: readonly ImportField[];

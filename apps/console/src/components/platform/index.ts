@@ -96,6 +96,7 @@ export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
 export { InlineHelp, LabelWithHelp, LockedReason, type InlineHelpContent } from "./inline-help";
 export { ClockField } from "./clock-field";
 export { DayField } from "./day-field";
+export { FillMeter, type FillMeterTone } from "./fill-meter";
 export { StoryInfoButton } from "./story-info-button";
 export { WhatsNewHost } from "./whats-new";
 // Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.

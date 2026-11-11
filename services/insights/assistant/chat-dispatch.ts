@@ -24,6 +24,11 @@ export interface ChatInFrame {
   history?: { role: string; text: string }[];
   context?: { route?: string; kind?: string | null; recordId?: string | null };
   locale?: string;
+  /**
+   * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null
+   * starts a new one. A regenerate with it re-runs that conversation's last question.
+   */
+  threadId?: string | null;
   /** answer / approve / deny / cancel: the turn they belong to. */
   turnId?: string;
   /** answer */

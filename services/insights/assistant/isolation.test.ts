@@ -1,13 +1,21 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { ai, assistant, tenancy } from "~encore/clients";
+import { ai, assistant, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { AiDraftRow, AiFeedbackRow, AssistantRequestRow } from "./entities";
+import {
+  AiDraftRow,
+  AiFeedbackRow,
+  AssistantMessageRow,
+  AssistantRequestRow,
+  AssistantThreadRow,
+} from "./entities";
 import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
+import { beginThreadTurn, answerMessage } from "./thread-turns";
+import { threadStore } from "./threads";
 
 /*
  * Interest capture (api.ts): the denial rule, the caller's own requests only, the launch list,
@@ -268,5 +276,144 @@ describe("member account erased (DPIA C8)", () => {
     expect(await onAccountErased({ version: 1, userId: E.coach.userID })).toMatchObject({
       prompts: 0,
     });
+  });
+});
+
+describe("saved conversations: isolation, retention, erasure (ai.threads)", () => {
+  type Caller = AuthData & { tenantID: string; userID: string };
+  const operator: AuthData = {
+    ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+    secondFactor: "totp",
+  };
+  const threadsOn = (tenantId: string) =>
+    config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        tenantId,
+        key: "ai.threads",
+        value: true,
+        reason: "test",
+      },
+      { authData: operator },
+    );
+  /** One conversation (a question and its answer) written as the chat socket writes it. */
+  async function conversation(who: AuthData, question: string): Promise<string> {
+    const store = threadStore(who as Caller);
+    const t = await beginThreadTurn(store, {
+      t: "ask",
+      locale: "en",
+      parsed: { question, history: [] },
+      special: () => false,
+    });
+    await store.append(t.threadId, answerMessage({ status: "done", text: `About: ${question}` }));
+    return t.threadId;
+  }
+  const rename = (who: AuthData, id: string) =>
+    assistant.renameAssistantThread(
+      { idempotencyKey: idem(), id, title: "Taken" },
+      { authData: who },
+    );
+  const remove = (who: AuthData, id: string) =>
+    assistant.deleteAssistantThread({ idempotencyKey: idem(), id }, { authData: who });
+
+  beforeAll(async () => {
+    await threadsOn(A.tenantId);
+    await threadsOn(B.tenantId);
+  });
+
+  it("another academy cannot list, read, rename or delete A's threads (same person, other tenant)", async () => {
+    const id = await conversation(A.owner, "Who is missing on Tuesday?");
+    const other = authAs({
+      tenantID: B.tenantId,
+      userID: A.owner.userID,
+      grants: [grant("owner", B.rootPath)],
+    });
+    expect((await assistant.assistantThreads({}, { authData: other })).threads).toEqual([]);
+    await expect(assistant.assistantThread({ id }, { authData: other })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(rename(other, id)).rejects.toMatchObject({ code: "not_found" });
+    await expect(remove(other, id)).rejects.toMatchObject({ code: "not_found" });
+    // The socket cannot continue it from the other academy either.
+    await expect(
+      beginThreadTurn(threadStore(other as Caller), {
+        t: "ask",
+        threadId: id,
+        locale: "en",
+        parsed: { question: "Continue", history: [] },
+        special: () => false,
+      }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // Untouched for the owner.
+    const mine = await assistant.assistantThread({ id }, { authData: A.owner });
+    expect(mine.thread.title).toBe("Who is missing on Tuesday?");
+    expect(mine.messages).toHaveLength(2);
+  });
+
+  it("another person in the same academy gets not_found; the list is the caller's own", async () => {
+    const id = await conversation(A.owner, "Fees due this month");
+    await expect(assistant.assistantThread({ id }, { authData: A.coach })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(rename(A.coach, id)).rejects.toMatchObject({ code: "not_found" });
+    await expect(remove(A.coach, id)).rejects.toMatchObject({ code: "not_found" });
+    const coachList = await assistant.assistantThreads({ limit: 50 }, { authData: A.coach });
+    expect(coachList.threads.map((t) => t.id)).not.toContain(id);
+  });
+
+  it("RLS fails closed: without the tenant set, no thread or message rows", async () => {
+    await conversation(A.coach, "Plan the U10 week");
+    const orm = await getOrm();
+    for (const table of ["assistant_threads", "assistant_messages"]) {
+      const rows = await orm.em
+        .fork()
+        .getConnection()
+        .execute<{ n: string }[]>(`SELECT count(*)::text AS n FROM ${table}`);
+      expect(rows[0]!.n).toBe("0");
+    }
+    const inA = await withTenant(orm, { tenantID: A.tenantId }, async (em) => ({
+      threads: await em.count(AssistantThreadRow, {}),
+      messages: await em.count(AssistantMessageRow, {}),
+    }));
+    expect(inA.threads).toBeGreaterThan(0);
+    expect(inA.messages).toBeGreaterThan(0);
+  });
+
+  it("a thread idle for 90 days is purged with its messages; a newer one stays", async () => {
+    const R = await academy("asstthr");
+    await threadsOn(R.tenantId);
+    await conversation(R.coach, "Saturday plan");
+    const orm = await getOrm();
+    const count = () =>
+      withTenant(orm, { tenantID: R.tenantId }, async (em) => ({
+        threads: await em.count(AssistantThreadRow, {}),
+        messages: await em.count(AssistantMessageRow, {}),
+      }));
+    expect(await count()).toEqual({ threads: 1, messages: 2 });
+    const day = 86_400_000;
+    await assistant.purgeOldThreads({ at: new Date(Date.now() + 89 * day).toISOString() });
+    expect(await count()).toEqual({ threads: 1, messages: 2 });
+    await assistant.purgeOldThreads({ at: new Date(Date.now() + 91 * day).toISOString() });
+    expect(await count()).toEqual({ threads: 0, messages: 0 });
+  });
+
+  it("a member's account erased: their threads and messages go in every academy; others stay", async () => {
+    const E = await academy("asstthe");
+    await threadsOn(E.tenantId);
+    await conversation(E.coach, "Draft a team update");
+    await conversation(E.owner, "Draft a welcome message");
+    const orm = await getOrm();
+    const mine = (userId: string) =>
+      withTenant(orm, { tenantID: E.tenantId }, async (em) => ({
+        threads: await em.count(AssistantThreadRow, { userId }),
+        messages: await em.count(AssistantMessageRow, { userId }),
+      }));
+    expect(await mine(E.coach.userID)).toEqual({ threads: 1, messages: 2 });
+    const r = await onAccountErased({ version: 1, userId: E.coach.userID });
+    expect(r.threads).toBe(1);
+    expect(await mine(E.coach.userID)).toEqual({ threads: 0, messages: 0 });
+    expect(await mine(E.owner.userID)).toEqual({ threads: 1, messages: 2 });
+    expect((await onAccountErased({ version: 1, userId: E.coach.userID })).threads).toBe(0);
   });
 });

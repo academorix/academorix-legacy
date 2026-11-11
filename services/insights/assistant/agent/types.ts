@@ -121,6 +121,10 @@ export interface AgentOutFrame {
   id?: string;
   model?: string;
   draftId?: string;
+  /** thread / done, only while `ai.threads` is on: the saved conversation and the answer's message. */
+  threadId?: string;
+  title?: string;
+  messageId?: string;
   /** error */
   code?: string;
   message?: string;

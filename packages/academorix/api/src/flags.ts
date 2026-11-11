@@ -476,6 +476,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Saved assistant conversations (docs/plans/ai-assistant-phases-2026-11-11.md, item 6): the
+   * chat agent (protocol v2) keeps each conversation as the person's own thread (question,
+   * checked answer, blocks, the question picker's asks and answers), 90 days after its last
+   * message; the console / mobile list them ("+ New chat", rename, delete). Off: nothing is
+   * stored, the thread list is empty and the chat keeps its history on the client as before.
+   */
+  "ai.threads": {
+    label: "Academorix AI: saved conversations",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Amazon Bedrock as an AI provider. Owner decision 2026-11-11: Academorix AI launches on the
    * Claude API (Anthropic), because Claude on Bedrock is not available to the owner's AWS
    * accounts. Off everywhere: Settings → AI lists the Claude API only, saving "bedrock" is

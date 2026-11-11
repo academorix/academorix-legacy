@@ -431,7 +431,16 @@ i18n: `console.assistant.feedback.*`, `mobile.ai.feedback.*`.
 Tests: Encore `chat-cancel.test.ts` (unrun: `aborted` row, no credit), `drafts` feedback path for
 `assistant.chat`, `routes-assistant` contract scenario.
 
-### Item 6 — Saved conversations (Phase 1, builder D) — planned
+### Item 6 — Saved conversations (Phase 1, builder D) — server + API done; clients planned
+
+Built (2026-11-12): migration `3_assistant_threads.up.sql` (adds `kind` message | ask | answer,
+so the question picker's asks and answers are kept), ids `ait` / `aim`, `threads.ts` (store +
+the four endpoints), `thread-turns.ts` (pure rules, `thread-turns.test.ts`), `title.ts`,
+`thread-retention.ts` + cron, member + tenant erasure, frames `thread` and `done.threadId /
+messageId`, flag `ai.threads`, contract methods + routes + fit, hooks on the endpoint-hook runtime
+(resource `assistantThreads`, not `["assistant","threads"]`). With the flag off the list is empty,
+get / rename answer not_found, delete still works (the person's own data). Left: console panel
+("+ New chat", title menu), mobile sheet, contract scenarios (need a recording run), i18n.
 
 Migration `services/insights/assistant/migrations/3_assistant_threads.up.sql`:
 

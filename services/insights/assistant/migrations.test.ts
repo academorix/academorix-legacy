@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
 import { getOrm } from "./orm";
 
-const TENANT_TABLES = ["assistant_requests", "assistant_waitlist", "ai_drafts", "ai_feedback"];
+const TENANT_TABLES = [
+  "assistant_requests",
+  "assistant_waitlist",
+  "ai_drafts",
+  "ai_feedback",
+  "assistant_threads",
+  "assistant_messages",
+];
 
 describe("assistant migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {

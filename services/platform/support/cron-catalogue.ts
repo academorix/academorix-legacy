@@ -9,9 +9,27 @@ import type { OperatorCronWire } from "./wire";
  */
 export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
+    name: "ai-usage-retention",
+    title: "Fold AI usage detail past the retention period into monthly totals",
+    schedule: "55 3 * * *",
+    service: "platform/ai",
+  },
+  {
     name: "assistant-draft-retention",
     title: "Purge AI drafts older than 90 days",
     schedule: "45 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-prompt-retention",
+    title: "Purge saved AI chat prompts older than 90 days",
+    schedule: "50 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-thread-retention",
+    title: "Purge saved AI conversations idle for more than 90 days",
+    schedule: "55 3 * * *",
     service: "insights/assistant",
   },
   {

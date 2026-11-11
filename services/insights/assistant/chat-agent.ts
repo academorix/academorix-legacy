@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { ASSISTANT_MAX_PROMPT } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
+import { warn as logWarn } from "encore.dev/log";
 import { ai, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -37,6 +38,16 @@ import { checkDraft, specialTerms } from "./checks";
 import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./confirmations";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
+import {
+  answerMessage,
+  answerToAsk,
+  askMessage,
+  beginThreadTurn,
+  ThreadInputError,
+  type NewThreadMessage,
+  type ThreadStore,
+} from "./thread-turns";
+import { threadsFlag, threadStore } from "./threads";
 
 /*
  * The chat agent over `/assistant/chat` protocol v2 (docs/plans/ai-assistant-phases-2026-11-11.md
@@ -55,7 +66,11 @@ import { assertNotMinorAthlete } from "./minors";
  *   (confirmations.ts); a paused question is kept 15 minutes in `assistant/turn/…` (the
  *   person's own key), deleted when it ends;
  * - the answer is stored as an `ai_drafts` row (capability `assistant.chat`) so thumbs up / down
- *   use the existing feedback endpoint; blocks are resolved from the tools' raw results.
+ *   use the existing feedback endpoint; blocks are resolved from the tools' raw results;
+ * - with `ai.threads` on, the question, the checked answer (with its blocks), the question
+ *   picker's asks and answers go to the caller's saved conversation (thread-turns.ts, threads.ts)
+ *   and the model's history comes from that conversation; with it off nothing is stored and the
+ *   frames are exactly as before.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -78,6 +93,8 @@ export const CANT_HELP: Record<AssistantLocale, string> = {
 interface TurnMeta {
   kind: string | null;
   recordId: string | null;
+  /** The saved conversation (only while `ai.threads` was on when the question started). */
+  threadId?: string | null;
 }
 
 interface Saved {
@@ -165,10 +182,31 @@ function onScreenRecord(
 }
 
 const errorFrame = (e: unknown): ChatOutFrame => {
-  if (e instanceof TurnInputError) return { t: "error", code: e.code, message: e.message };
+  if (e instanceof TurnInputError || e instanceof ThreadInputError)
+    return { t: "error", code: e.code, message: e.message };
   const err = e instanceof APIError ? e : APIError.internal("the assistant failed");
   return { t: "error", code: err.code, message: err.message };
 };
+
+/**
+ * Append one message to the saved conversation, best effort: a failed save never costs the
+ * person their answer (logged without content).
+ */
+async function record(
+  store: ThreadStore | null,
+  threadId: string | null | undefined,
+  m: NewThreadMessage,
+): Promise<string | null> {
+  if (!store || !threadId) return null;
+  try {
+    return await store.append(threadId, m);
+  } catch (e) {
+    logWarn("assistant conversation message not saved", {
+      error: e instanceof APIError ? e.code : "unknown",
+    });
+    return null;
+  }
+}
 
 /** The v2 half of a chat socket for this caller. */
 export function agentSession(
@@ -176,6 +214,11 @@ export function agentSession(
   send: (f: ChatOutFrame) => Promise<void>,
 ): Pick<ChatSession, "startTurn" | "resume" | "cancel"> {
   const profile = profileOf(a);
+  /** The caller's thread store while `ai.threads` is on, else null (nothing stored). */
+  const threads = async (): Promise<ThreadStore | null> =>
+    (await threadsFlag(a)) ? threadStore(a) : null;
+  /** The store for a question that started in a thread (and only while the flag stays on). */
+  const threadsFor = async (meta: TurnMeta) => (meta.threadId ? threads() : null);
 
   async function deps(s: TurnState, meta: TurnMeta, signal: AbortSignal) {
     const writes = profile.family && (await flagOn(a, "ai.agent.writeTools"));
@@ -209,15 +252,28 @@ export function agentSession(
     o: TurnOutcome,
     meta: TurnMeta,
     last: () => { id: string; model: string },
+    store: ThreadStore | null,
   ): Promise<void> {
     const s = o.state;
     if (o.kind === "paused") {
       await save(a, { state: s, meta });
+      // The question picker's question is kept with the conversation (never an approval card).
+      if (s.pending?.kind === "ask")
+        await record(store, meta.threadId, askMessage(s.pending.question));
       return;
     }
     await forget(a, s.turnId);
     if (o.kind === "failed") {
       if (s.pending?.kind === "approval") await dropConfirmation(a, s.pending.token);
+      await record(
+        store,
+        meta.threadId,
+        answerMessage({
+          status: o.code === "aborted" ? "cancelled" : "failed",
+          toolNames: s.tools,
+          callId: last().id || null,
+        }),
+      );
       await send(
         o.code === "aborted"
           ? { t: "error", turnId: s.turnId, code: "cancelled", message: STOPPED }
@@ -245,6 +301,16 @@ export function agentSession(
       callId: last().id || null,
     });
     if (o.kind === "held") {
+      await record(
+        store,
+        meta.threadId,
+        answerMessage({
+          status: "held",
+          toolNames: s.tools,
+          draftId,
+          callId: last().id || null,
+        }),
+      );
       await send({
         t: "error",
         turnId: s.turnId,
@@ -254,26 +320,85 @@ export function agentSession(
       return;
     }
     const resolved = resolveBlocks(blocks, s.raws, new Handles(s.handles), s.tools);
+    const messageId = await record(
+      store,
+      meta.threadId,
+      answerMessage({
+        status: "done",
+        text,
+        blocks: resolved.blocks,
+        toolNames: s.tools,
+        draftId,
+        callId: last().id || null,
+      }),
+    );
     await send({ t: "delta", turnId: s.turnId, text });
     if (resolved.blocks.length)
       await send({ t: "blocks", turnId: s.turnId, blocks: resolved.blocks });
-    await send({ t: "done", turnId: s.turnId, id: last().id, model: last().model, draftId });
+    await send({
+      t: "done",
+      turnId: s.turnId,
+      id: last().id,
+      model: last().model,
+      draftId,
+      ...(meta.threadId ? { threadId: meta.threadId } : {}),
+      ...(messageId ? { messageId } : {}),
+    });
   }
 
   return {
     async startTurn(f, signal) {
+      // Set once the question is stored, until the turn's own ending records the answer.
+      let open: { store: ThreadStore; threadId: string } | null = null;
       try {
         const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
         if (!ASSISTANT_LOCALES.includes(locale))
           throw APIError.invalidArgument("locale must be en, ar or ru");
-        const { question, history } = questionOf(f);
-        await assertNotMinorAthlete(a); // DPIA C10: no AI for athletes under 18
-        const turnId = randomUUID();
-        if (specialTerms(question).length) {
-          // C6: never sent to a model, never stored.
-          await send({ t: "delta", turnId, text: CANT_HELP[locale] });
-          await send({ t: "done", turnId, id: "", model: "" });
-          return;
+        const store = await threads();
+        let question: string;
+        let history: { role: "user" | "assistant"; text: string }[];
+        let turnId: string;
+        if (!store) {
+          // `ai.threads` off: exactly the behaviour before saved conversations.
+          ({ question, history } = questionOf(f));
+          await assertNotMinorAthlete(a); // DPIA C10: no AI for athletes under 18
+          turnId = randomUUID();
+          if (specialTerms(question).length) {
+            // C6: never sent to a model, never stored.
+            await send({ t: "delta", turnId, text: CANT_HELP[locale] });
+            await send({ t: "done", turnId, id: "", model: "" });
+            return;
+          }
+        } else {
+          const regenerating = f.t === "regenerate" && !!f.threadId;
+          const parsed = regenerating ? null : questionOf(f);
+          await assertNotMinorAthlete(a); // before anything is stored
+          turnId = randomUUID();
+          const t = await beginThreadTurn(store, {
+            t: f.t,
+            threadId: f.threadId ?? null,
+            locale,
+            parsed,
+            special: (x) => specialTerms(x).length > 0,
+          });
+          open = { store, threadId: t.threadId };
+          await send({ t: "thread", turnId, threadId: t.threadId, title: t.title });
+          if (t.refused) {
+            // C6: no model call; the question is an empty placeholder, the answer too.
+            open = null;
+            const messageId = await record(store, t.threadId, answerMessage({ status: "refused" }));
+            await send({ t: "delta", turnId, text: CANT_HELP[locale] });
+            await send({
+              t: "done",
+              turnId,
+              id: "",
+              model: "",
+              threadId: t.threadId,
+              ...(messageId ? { messageId } : {}),
+            });
+            return;
+          }
+          ({ question, history } = t);
         }
         const kind = f.context?.kind?.trim() || null;
         const recordId = f.context?.recordId?.trim() || null;
@@ -292,10 +417,14 @@ export function agentSession(
           handles: screen ? [["r1", screen]] : [],
         });
         s.records = ctx?.records ?? 0;
-        const meta = { kind, recordId };
+        const meta: TurnMeta = { kind, recordId, threadId: open?.threadId ?? null };
         const x = await deps(s, meta, signal);
-        await finish(await advance(x.d, s), meta, x.last);
+        const o = await advance(x.d, s);
+        const turnStore = open?.store ?? null;
+        open = null; // finish records the answer
+        await finish(o, meta, x.last, turnStore);
       } catch (e) {
+        if (open) await record(open.store, open.threadId, answerMessage({ status: "failed" }));
         await send(errorFrame(e));
       }
     },
@@ -318,6 +447,11 @@ export function agentSession(
         if (!on.on) {
           await forget(a, s.turnId);
           if (s.pending?.kind === "approval") await dropConfirmation(a, s.pending.token);
+          await record(
+            await threadsFor(saved.meta),
+            saved.meta.threadId,
+            answerMessage({ status: "failed", toolNames: s.tools }),
+          );
           await send({
             t: "error",
             turnId: s.turnId,
@@ -327,17 +461,22 @@ export function agentSession(
           return;
         }
         await assertNotMinorAthlete(a);
+        const store = await threadsFor(saved.meta);
         const x = await deps(s, saved.meta, signal);
-        const o =
-          f.t === "answer"
-            ? await answer(x.d, s, {
-                askId: String(f.askId ?? ""),
-                ...(Array.isArray(f.values) ? { values: f.values.map(String) } : {}),
-                ...(typeof f.text === "string" ? { text: f.text } : {}),
-                ...(f.skip === true ? { skip: true } : {}),
-              })
-            : await approve(x.d, s, String(f.token ?? ""), f.t === "approve");
-        await finish(o, saved.meta, x.last);
+        let o: TurnOutcome;
+        if (f.t === "answer") {
+          const pending = s.pending?.kind === "ask" ? s.pending : null;
+          const reply = {
+            askId: String(f.askId ?? ""),
+            ...(Array.isArray(f.values) ? { values: f.values.map(String) } : {}),
+            ...(typeof f.text === "string" ? { text: f.text } : {}),
+            ...(f.skip === true ? { skip: true } : {}),
+          };
+          o = await answer(x.d, s, reply); // throws (nothing stored) for a refused answer
+          const kept = pending ? answerToAsk(pending, reply) : null;
+          if (kept) await record(store, saved.meta.threadId, kept);
+        } else o = await approve(x.d, s, String(f.token ?? ""), f.t === "approve");
+        await finish(o, saved.meta, x.last, store);
       } catch (e) {
         // A refused answer or token leaves the question open as it was.
         await send({ ...errorFrame(e), turnId: s.turnId });
@@ -350,6 +489,11 @@ export function agentSession(
       await forget(a, saved.state.turnId);
       if (saved.state.pending?.kind === "approval")
         await dropConfirmation(a, saved.state.pending.token);
+      await record(
+        await threadsFor(saved.meta),
+        saved.meta.threadId,
+        answerMessage({ status: "cancelled", toolNames: saved.state.tools }),
+      );
       await send({ t: "error", turnId: saved.state.turnId, code: "cancelled", message: STOPPED });
     },
   };

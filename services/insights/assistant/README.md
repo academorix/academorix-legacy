@@ -12,6 +12,10 @@ what each AI entry point may know, and the console chat. Model calls go to `serv
 | `GET /assistant/requests`  | `assistantRequests`  | the caller (own rows)                        |
 | `GET /assistant/drafts/:id` | `assistantDraft` | the asker (own draft + check results)        |
 | `POST /assistant/drafts/:id/feedback` | `assistantDraftFeedback` | the asker (useful / wrong / not_needed / tone) |
+| `GET /assistant/threads` | `assistantThreads` | the caller (own saved conversations; empty with `ai.threads` off) |
+| `GET /assistant/threads/:id` | `assistantThread` | the owner (anyone else: `not_found`) |
+| `PATCH /assistant/threads/:id` | `renameAssistantThread` | the owner (1–80 characters, no health / safeguarding words) |
+| `DELETE /assistant/threads/:id` | `deleteAssistantThread` | the owner (works whatever the flag says) |
 
 Capabilities (`capabilities.ts`): `coach.brief`, `coach.player-summary`, `coach.session-notes`,
 `coach.assessment-wording`, `athlete.progress`, `athlete.drill`, `family.week`,
@@ -37,8 +41,19 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   Every model step goes through `ai.step` (engine-side switches, budget, redaction, metering;
   one credit per question). Each answer is an `ai_drafts` row (`assistant.chat`) for feedback.
   With `ai.agent` off a v2 `ask` gets the v1 answer and the other frames are ignored.
-- Tables: `assistant_requests`, `assistant_waitlist`, `ai_drafts`, `ai_feedback` — tenant-owned,
-  RLS ENABLE + FORCE; `known_tenants` is global (ids only).
+- Saved conversations (`ai.threads`, production off; `threads.ts`, rules in `thread-turns.ts`):
+  a v2 `ask` without `threadId` opens a thread titled with the question's first 60 characters
+  (`title.ts`) and sends `thread` first; with `threadId` it continues the caller's own thread and
+  the model's history is the thread's last 12 answered messages (not the client's). `regenerate`
+  with `threadId` re-runs the last question and replaces the answer. Stored: the question, the
+  checked answer with its resolved blocks, asks + answers, tool names, draft / call ids; a
+  health / safeguarding question is an empty `refused` placeholder (no model call, never a
+  title). `done` carries `threadId` + `messageId`. Purged 90 days after the last message
+  (`thread-retention.ts`, cron `assistant-thread-retention`); deleted with the member and the
+  academy. With the flag off nothing is stored and the frames are as before.
+- Tables: `assistant_requests`, `assistant_waitlist`, `ai_drafts`, `ai_feedback`,
+  `assistant_threads`, `assistant_messages` — tenant-owned, RLS ENABLE + FORCE; `known_tenants`
+  is global (ids only).
 
 ```bash
 encore test ./assistant/...

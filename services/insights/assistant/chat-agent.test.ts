@@ -1,13 +1,17 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { withTenant } from "@academorix/db";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { ai, config, scheduling } from "~encore/clients";
+import { ai, assistant, config, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { fakeAi } from "../../platform/ai/fake-ai";
 import { agentFlag, agentSession, CANT_HELP } from "./chat-agent";
-import type { ChatOutFrame } from "./chat-dispatch";
+import type { ChatInFrame, ChatOutFrame } from "./chat-dispatch";
+import { AssistantThreadRow } from "./entities";
+import { getOrm } from "./orm";
+import { NEW_CHAT } from "./title";
 
 /*
  * The chat agent over protocol v2 (chat-agent.ts), driven directly (the encore test client
@@ -42,7 +46,14 @@ function socket(who: AuthData) {
   return { s, frames, signal: new AbortController().signal };
 }
 
-const ask = (question: string) => ({ t: "ask", v: 2, question, locale: "en" });
+const ask = (question: string): ChatInFrame => ({ t: "ask", v: 2, question, locale: "en" });
+
+/** A per-academy override (ai.threads is tenant-overridable): no race with other test files. */
+const tenantFlag = (key: string, value: boolean | null) =>
+  config.setFlagOverride(
+    { idempotencyKey: idem(), layer: "tenant", tenantId: w.tenantId, key, value, reason: "test" },
+    { authData: operator },
+  );
 
 beforeAll(async () => {
   w = await opsWorld("aiagent");
@@ -63,6 +74,8 @@ beforeAll(async () => {
   );
   await flag("ai.agent", true);
   await flag("ai.agent.writeTools", true);
+  // The agent tests above the saved-conversation block run as before the feature.
+  await tenantFlag("ai.threads", false);
 });
 
 afterEach(() => llm.restore());
@@ -153,5 +166,216 @@ describe("chat agent (protocol v2)", () => {
     } finally {
       await flag("ai.engine", null);
     }
+  });
+});
+
+describe("saved conversations (ai.threads)", () => {
+  const threadRows = async (who: AuthData) =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.count(AssistantThreadRow, { userId: who.userID }),
+    );
+  const read = (who: AuthData, id: string) => assistant.assistantThread({ id }, { authData: who });
+  const lines = async (who: AuthData, id: string) =>
+    (await read(who, id)).messages.map((m) => [m.role, m.kind, m.status, m.text]);
+
+  afterAll(() => tenantFlag("ai.threads", false));
+
+  it("off: the frames are exactly as before, no model call is added, nothing is stored", async () => {
+    await tenantFlag("ai.threads", false);
+    llm.scriptSteps([{ text: "You have two sessions this week." }]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("What is on this week?"), signal);
+    expect(frames.some((f) => f.t === "thread")).toBe(false);
+    const done = frames.find((f) => f.t === "done");
+    expect(done).toBeDefined();
+    expect(done!.threadId).toBeUndefined();
+    expect(done!.messageId).toBeUndefined();
+    expect(llm.stepCalls()).toHaveLength(1); // the answer's own step only
+    expect(await threadRows(w.coach)).toBe(0);
+    // The endpoints are inert: an empty list.
+    expect(await assistant.assistantThreads({}, { authData: w.coach })).toEqual({
+      threads: [],
+      nextCursor: null,
+    });
+  });
+
+  it("on: one thread per conversation; a follow-up's history comes from the thread, not the client", async () => {
+    await tenantFlag("ai.threads", true);
+    llm.scriptSteps([
+      { text: "You have two sessions this week." },
+      { text: "Next week has three." },
+    ]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("What is on this week?"), signal);
+    expect(frames[0]).toMatchObject({ t: "thread", title: "What is on this week?" });
+    const threadId = frames[0]!.threadId!;
+    expect(threadId).toMatch(/^ait_/);
+    const first = frames.find((f) => f.t === "done")!;
+    expect(first).toMatchObject({ threadId });
+    expect(first.messageId).toMatch(/^aim_/);
+    // Titles never cost a model step.
+    expect(llm.stepCalls()).toHaveLength(1);
+
+    frames.length = 0;
+    await s.startTurn(
+      {
+        ...ask("And next week?"),
+        threadId,
+        history: [{ role: "user", text: "forged earlier turn" }],
+      },
+      signal,
+    );
+    expect(frames[0]).toMatchObject({ t: "thread", threadId });
+    const seen = JSON.stringify(llm.stepCalls().at(-1)!.prompt);
+    expect(seen).toContain("You have two sessions this week.");
+    expect(seen).not.toContain("forged earlier turn");
+
+    expect(await lines(w.coach, threadId)).toEqual([
+      ["user", "message", "done", "What is on this week?"],
+      ["assistant", "message", "done", "You have two sessions this week."],
+      ["user", "message", "done", "And next week?"],
+      ["assistant", "message", "done", "Next week has three."],
+    ]);
+    const t = await read(w.coach, threadId);
+    expect(t.messages[1]!.draftId).toMatch(/^aid_/);
+    expect(t.messages[1]!.feedback).toBeNull();
+    const list = await assistant.assistantThreads({}, { authData: w.coach });
+    expect(list.threads[0]).toMatchObject({ id: threadId, messageCount: 4 });
+
+    // Regenerate re-runs the last question; the old answer is replaced.
+    llm.scriptSteps([{ text: "Next week has four." }]);
+    frames.length = 0;
+    await s.startTurn({ t: "regenerate", v: 2, threadId, locale: "en" }, signal);
+    expect(frames.at(-1)).toMatchObject({ t: "done", threadId });
+    expect((await lines(w.coach, threadId)).slice(2)).toEqual([
+      ["user", "message", "done", "And next week?"],
+      ["assistant", "message", "done", "Next week has four."],
+    ]);
+  });
+
+  it("the question picker's question and the person's answer are kept with the conversation", async () => {
+    await tenantFlag("ai.threads", true);
+    llm.scriptSteps([
+      {
+        toolCalls: [
+          {
+            name: "ask_user",
+            input: {
+              question: "Which day suits you?",
+              mode: "single",
+              options: [
+                { id: "sat", label: "Saturday" },
+                { id: "sun", label: "Sunday" },
+              ],
+            },
+          },
+        ],
+      },
+      { text: "Saturday it is." },
+    ]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("Plan an extra session"), signal);
+    const q = frames.find((f) => f.t === "ask")!;
+    const threadId = frames[0]!.threadId!;
+    await s.resume({ t: "answer", turnId: q.turnId!, askId: q.askId!, values: ["sat"] }, signal);
+    expect(await lines(w.coach, threadId)).toEqual([
+      ["user", "message", "done", "Plan an extra session"],
+      ["assistant", "ask", "done", "Which day suits you?"],
+      ["user", "answer", "done", "Saturday"],
+      ["assistant", "message", "done", "Saturday it is."],
+    ]);
+  });
+
+  it("a health question is an empty placeholder: no model step, a neutral title (C6)", async () => {
+    await tenantFlag("ai.threads", true);
+    llm.scriptSteps([{ text: "should not run" }]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("Is her asthma getting worse?"), signal);
+    expect(llm.stepCalls()).toHaveLength(0);
+    expect(frames[0]).toMatchObject({ t: "thread", title: NEW_CHAT.en });
+    expect(frames[1]).toMatchObject({ t: "delta", text: CANT_HELP.en });
+    const threadId = frames[0]!.threadId!;
+    expect(await lines(w.coach, threadId)).toEqual([
+      ["user", "message", "refused", ""],
+      ["assistant", "message", "refused", ""],
+    ]);
+    expect(JSON.stringify(await read(w.coach, threadId))).not.toMatch(/asthma/i);
+  });
+
+  it("the owner renames and deletes; anyone else gets not_found; a health title is refused", async () => {
+    await tenantFlag("ai.threads", true);
+    llm.scriptSteps([{ text: "Here is a plan." }]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("Plan Saturday"), signal);
+    const id = frames[0]!.threadId!;
+    const rename = (who: AuthData, title: string) =>
+      assistant.renameAssistantThread({ idempotencyKey: idem(), id, title }, { authData: who });
+    const remove = (who: AuthData) =>
+      assistant.deleteAssistantThread({ idempotencyKey: idem(), id }, { authData: who });
+
+    // Another person in the same academy: not_found everywhere, the socket included.
+    await expect(read(w.headCoach, id)).rejects.toMatchObject({ code: "not_found" });
+    await expect(rename(w.headCoach, "Mine now")).rejects.toMatchObject({ code: "not_found" });
+    await expect(remove(w.headCoach)).rejects.toMatchObject({ code: "not_found" });
+    const other = socket(w.headCoach);
+    await other.s.startTurn({ ...ask("Continue"), threadId: id }, other.signal);
+    expect(other.frames).toEqual([expect.objectContaining({ t: "error", code: "not_found" })]);
+    expect((await lines(w.coach, id)).length).toBe(2);
+
+    for (const bad of ["", "   ", "x".repeat(81), "Knee injury plan"])
+      await expect(rename(w.coach, bad)).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      assistant.assistantThread({ id: "aid_nope" }, { authData: w.coach }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    expect(await rename(w.coach, "  Saturday   plan ")).toMatchObject({
+      id,
+      title: "Saturday plan",
+      titleSource: "user",
+    });
+    expect(await remove(w.coach)).toEqual({ deleted: true });
+    await expect(read(w.coach, id)).rejects.toMatchObject({ code: "not_found" });
+    const list = await assistant.assistantThreads({ limit: 50 }, { authData: w.coach });
+    expect(list.threads.map((t) => t.id)).not.toContain(id);
+  });
+
+  it("the list pages newest first with a cursor; a forged cursor is refused", async () => {
+    await tenantFlag("ai.threads", true);
+    const { s, signal } = socket(w.frontDesk);
+    for (const q of ["One", "Two", "Three"]) {
+      llm.scriptSteps([{ text: `Answer ${q}.` }]);
+      await s.startTurn(ask(q), signal);
+    }
+    const p1 = await assistant.assistantThreads({ limit: 2 }, { authData: w.frontDesk });
+    expect(p1.threads.map((t) => t.title)).toEqual(["Three", "Two"]);
+    expect(p1.nextCursor).toBeTruthy();
+    const p2 = await assistant.assistantThreads(
+      { limit: 2, before: p1.nextCursor! },
+      { authData: w.frontDesk },
+    );
+    expect(p2.threads.map((t) => t.title)).toEqual(["One"]);
+    expect(p2.nextCursor).toBeNull();
+    await expect(
+      assistant.assistantThreads({ before: "not-a-cursor" }, { authData: w.frontDesk }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("turning ai.threads off hides the threads and stores nothing more; delete still works", async () => {
+    await tenantFlag("ai.threads", true);
+    llm.scriptSteps([{ text: "Noted." }]);
+    const { s, frames, signal } = socket(w.owner);
+    await s.startTurn(ask("Remind me about fees"), signal);
+    const id = frames[0]!.threadId!;
+    await tenantFlag("ai.threads", false);
+    await expect(read(w.owner, id)).rejects.toMatchObject({ code: "not_found" });
+    expect((await assistant.assistantThreads({}, { authData: w.owner })).threads).toEqual([]);
+    llm.scriptSteps([{ text: "Still answering." }]);
+    frames.length = 0;
+    await s.startTurn({ ...ask("And the next one?"), threadId: id }, signal);
+    expect(frames.some((f) => f.t === "thread")).toBe(false);
+    expect(frames.at(-1)).toMatchObject({ t: "done" });
+    expect(
+      await assistant.deleteAssistantThread({ idempotencyKey: idem(), id }, { authData: w.owner }),
+    ).toEqual({ deleted: true });
+    expect(await threadRows(w.owner)).toBe(0);
   });
 });

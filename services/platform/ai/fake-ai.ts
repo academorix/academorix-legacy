@@ -137,6 +137,7 @@ export function fakeAi() {
      */
     scriptSteps: (script: readonly ScriptedStep[]) => {
       let n = 0;
+      stepCalls.length = 0; // a new script starts a new record of what the model saw
       overrideStepModel({
         specificationVersion: "v4",
         provider: "test",

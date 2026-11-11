@@ -37,6 +37,7 @@ import {
   type CommunityActor,
   type CommunityViewer,
   communityMediaConsent,
+  communityDecisionRefusal,
 } from "./index";
 
 const S = DEFAULT_COMMUNITY_SETTINGS;
@@ -657,5 +658,63 @@ describe("communityMediaConsent: one source of truth, the strictest wins (PR 874
       photo: false,
       video: false,
     });
+  });
+});
+
+describe("communityDecisionRefusal (PR 874 finding 3)", () => {
+  const item = { authorUserId: "usr_author", childSafety: false, deletedByAuthor: false };
+  const mod = { actorUserId: "usr_mod", canModerate: true, canOversee: false };
+  const dsl = { actorUserId: "usr_dsl", canModerate: false, canOversee: true };
+  it("a moderator approves an ordinary hold; never their own", () => {
+    expect(communityDecisionRefusal({ action: "approve", ...mod, item })).toBeNull();
+    expect(
+      communityDecisionRefusal({
+        action: "approve",
+        ...mod,
+        item: { ...item, authorUserId: "usr_mod" },
+      }),
+    ).toMatch(/your own/);
+  });
+  it("only the safeguarding lead clears a child-safety hold, and not their own", () => {
+    const cs = { ...item, childSafety: true };
+    expect(communityDecisionRefusal({ action: "approve", ...mod, item: cs })).toMatch(
+      /safeguarding lead/,
+    );
+    expect(communityDecisionRefusal({ action: "restore", ...mod, item: cs })).toMatch(
+      /safeguarding lead/,
+    );
+    expect(communityDecisionRefusal({ action: "approve", ...dsl, item: cs })).toBeNull();
+    expect(
+      communityDecisionRefusal({
+        action: "approve",
+        ...dsl,
+        item: { ...cs, authorUserId: "usr_dsl" },
+      }),
+    ).toMatch(/your own/);
+  });
+  it("anyone with access may remove or escalate", () => {
+    const cs = { ...item, childSafety: true };
+    expect(communityDecisionRefusal({ action: "remove", ...mod, item: cs })).toBeNull();
+    expect(communityDecisionRefusal({ action: "escalate", ...mod, item: cs })).toBeNull();
+  });
+  it("an item its author deleted is never restored", () => {
+    expect(
+      communityDecisionRefusal({
+        action: "restore",
+        ...dsl,
+        item: { ...item, deletedByAuthor: true },
+      }),
+    ).toMatch(/author deleted/);
+  });
+  it("without moderate or oversee there is nothing to decide", () => {
+    expect(
+      communityDecisionRefusal({
+        action: "remove",
+        actorUserId: "u",
+        canModerate: false,
+        canOversee: false,
+        item,
+      }),
+    ).toBe("not_found");
   });
 });

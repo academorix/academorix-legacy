@@ -1,5 +1,6 @@
 import {
   communityConsentHolds,
+  communityDecisionRefusal,
   communityReportOutcome,
   validateCommunityReport,
   validateModeration,
@@ -32,7 +33,7 @@ import {
 } from "./entities";
 import { announce } from "./fanout";
 import type { CommunityEvent } from "./hub";
-import { moderatorIds, sendNotices, type Notice } from "./notify";
+import { moderatorIds, overseerIds, sendNotices, type Notice } from "./notify";
 import { liveEvent, onItemEvent, postEvent } from "./signals";
 import { countWrite } from "./rate";
 import { memberTarget } from "./targets";
@@ -54,6 +55,34 @@ import { gatedCaller } from "./gate";
  * item from the reporter at once; a child-safety report holds it for everyone and reaches the
  * safeguarding lead; every decision is audited with ids and the reason, never the content.
  */
+
+/** Is this item a child-safety matter: held for it, an open child-safety report, or escalated? */
+async function childSafetyItem(
+  em: Em,
+  targetType: string,
+  uuid: string,
+  holdReason: string | null,
+): Promise<boolean> {
+  if (holdReason === "child_safety") return true;
+  const [reports, escalations] = await Promise.all([
+    em.count(ReportRow, { targetType, targetId: uuid, state: "open", reason: "child_safety" }),
+    em.count(ModerationRow, { targetType, targetId: uuid, action: "escalate" }),
+  ]);
+  return reports + escalations > 0;
+}
+
+/** The safeguarding lead rota's notice (mandatory, urgent; fixed wording, ids only). */
+const safetyReview = (
+  recipientUserIds: string[],
+  targetType: string,
+  targetId: string,
+  why: "reported" | "escalated",
+): Notice => ({
+  kind: "safety_review",
+  recipientUserIds,
+  dedupe: `${targetId}:${why}`,
+  data: { targetType, targetId },
+});
 
 // --- report -----------------------------------------------------------------------------------------
 
@@ -196,6 +225,10 @@ export const reportContent = api(
                 dedupe: `${t.id}:${reason}`,
                 data: { targetType: t.type, targetId: t.id },
               });
+            // Finding 3: every child-safety report reaches the safeguarding lead rota, whether or
+            // not a safeguarding case could be opened (no tagged child, a comment, a live stream).
+            if (reason === "child_safety")
+              notices.push(safetyReview(await overseerIds(a.userID), t.type, t.id, "reported"));
             return {
               reported: true as const,
               held,
@@ -453,9 +486,11 @@ export const decideModeration = api(
               scopePath = live?.scopePath ?? "";
             } else throw APIError.invalidArgument("Unknown kind of item");
             const item = post ?? comment;
-            // An item on a node the caller doesn't moderate is indistinguishable from none.
-            if ((!item && !live) || !canModerate(a, scopePath))
-              throw APIError.notFound("not found");
+            // An item on a node the caller neither moderates nor oversees is indistinguishable
+            // from none.
+            if (!item && !live) throw APIError.notFound("not found");
+            const moderates = canModerate(a, scopePath);
+            if (!moderates && !c.canOversee) throw APIError.notFound("not found");
             const state: CommunityState = item
               ? (item.state as CommunityState)
               : live!.state === "removed"
@@ -464,6 +499,27 @@ export const decideModeration = api(
             const bad = validateModeration({ action: req.action, reason, state });
             if (bad) throw APIError.invalidArgument(bad);
             const action = req.action as CommunityModerationAction;
+            // Finding 3: who may clear what. Never the author; a child-safety item only by the DSL.
+            const authorUserId = (item ? item.authorUserId : (live?.startedBy ?? "")) as string;
+            const refusal = communityDecisionRefusal({
+              action,
+              actorUserId: a.userID,
+              canModerate: moderates,
+              canOversee: c.canOversee,
+              item: {
+                authorUserId,
+                childSafety: await childSafetyItem(
+                  em,
+                  req.targetType,
+                  uuid,
+                  item?.holdReason ?? null,
+                ),
+                deletedByAuthor:
+                  !!item && item.state === "removed" && item.removedBy === item.authorUserId,
+              },
+            });
+            if (refusal === "not_found") throw APIError.notFound("not found");
+            if (refusal) throw APIError.permissionDenied(refusal);
             if (live && (action === "approve" || action === "restore"))
               throw APIError.invalidArgument("A live stream can be removed or escalated");
 
@@ -527,6 +583,14 @@ export const decideModeration = api(
                 item.state = "held";
                 item.holdReason = "child_safety";
               }
+              notices.push(
+                safetyReview(
+                  await overseerIds(a.userID),
+                  req.targetType,
+                  req.targetId,
+                  "escalated",
+                ),
+              );
               const tagged = post?.taggedAthleteIds ?? [];
               concernRef = await raiseConcern(
                 req.idempotencyKey,
@@ -553,8 +617,9 @@ export const decideModeration = api(
               changes: [
                 { field: "state", before: state, after, class: "internal" },
                 { field: "concernRef", after: concernRef, class: "special" },
+                // The moderator's words stay in the moderation trail: they can name a child.
+                { field: "reasonGiven", after: reason.length > 0, class: "internal" },
               ],
-              reason: reason || null,
               idempotencyKey: req.idempotencyKey,
             });
             await em.flush();

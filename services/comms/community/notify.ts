@@ -68,3 +68,16 @@ export async function moderatorIds(except: string): Promise<string[]> {
     return [];
   }
 }
+
+/** The safeguarding lead rota (restricted `community.oversee`), minus `except`. */
+export async function overseerIds(except: string): Promise<string[]> {
+  try {
+    const r = await iam.permissionHolders({ permission: "community.oversee" });
+    return r.holders.map((h) => h.userId).filter((u) => u !== except);
+  } catch (e) {
+    warn("community: safeguarding lead lookup failed", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return [];
+  }
+}

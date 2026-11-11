@@ -536,6 +536,41 @@ export function validateModeration(input: {
   return null;
 }
 
+/**
+ * Who may make this decision on this item (PR 874 review, finding 3 and part of 11), or why not.
+ * Access: a moderator of the item's node (`community.moderate`) or the safeguarding lead rota
+ * (restricted `community.oversee`, anywhere in the academy).
+ *
+ * - Nobody approves or restores their own post, story or comment.
+ * - An item held or reported for child safety (a `child_safety` hold, an open child-safety report
+ *   or an escalation) is cleared — approved or restored — only by the safeguarding lead.
+ * - An item its author deleted is never restored by anyone else.
+ * - Removing and escalating stay open to every moderator: taking something down is always safe.
+ */
+export function communityDecisionRefusal(input: {
+  action: CommunityModerationAction;
+  actorUserId: string;
+  canModerate: boolean;
+  canOversee: boolean;
+  item: {
+    authorUserId: string;
+    /** Open child-safety report, `child_safety` hold, or a past escalation. */
+    childSafety: boolean;
+    /** Removed by its own author (a delete, not a moderation). */
+    deletedByAuthor: boolean;
+  };
+}): string | null {
+  if (!input.canModerate && !input.canOversee) return "not_found";
+  if (input.action !== "approve" && input.action !== "restore") return null;
+  if (input.item.authorUserId === input.actorUserId)
+    return "You can't approve or restore your own item. Another moderator will decide.";
+  if (input.item.childSafety && !input.canOversee)
+    return "Only the safeguarding lead can clear a child-safety hold.";
+  if (input.action === "restore" && input.item.deletedByAuthor)
+    return "The author deleted this. It can't be restored.";
+  return null;
+}
+
 // --- retention -----------------------------------------------------------------------------------------------
 
 const addDays = (d: Date, days: number) => new Date(d.getTime() + days * 86_400_000);

@@ -341,6 +341,7 @@ export interface NotificationPayloads {
     post_removed: { postId: string };
     consent_withdrawn: { postId: string };
     moderation_needed: { targetType: string; targetId: string };
+    safety_review: { targetType: string; targetId: string };
   };
   /**
    * Staff push (spec 054 B5): something needs a staff member's decision. Payloads carry ids only
@@ -455,19 +456,21 @@ export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind"
   return (
     (intent.category === "payments" &&
       (intent.kind === "payment_failed" || intent.kind === "membership_suspended")) ||
-    isStaffIncident(intent)
+    isIncidentNotice(intent)
   );
 }
 
 /** Mandatory *and* time-critical: delivered through quiet hours and never digested. */
 export function isUrgent(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
   return (
-    intent.category === "safeguarding" || intent.category === "account" || isStaffIncident(intent)
+    intent.category === "safeguarding" || intent.category === "account" || isIncidentNotice(intent)
   );
 }
 
-const isStaffIncident = (intent: Pick<NotificationIntent, "category" | "kind">) =>
-  intent.category === "staff" && intent.kind === "incident_reported_staff";
+const isIncidentNotice = (intent: Pick<NotificationIntent, "category" | "kind">) =>
+  (intent.category === "staff" && intent.kind === "incident_reported_staff") ||
+  // A child-safety report in the community reaches the safeguarding lead like an incident does.
+  (intent.category === "community" && intent.kind === "safety_review");
 
 export type StaffNotificationKind = keyof NotificationPayloads["staff"] & string;
 

@@ -146,7 +146,7 @@ Client contract: `packages/academorix/api/src/community.ts`; routes
 
 Category `community` (new), opt-in by following. Kinds: `post_published`, `story_published`,
 `live_started`, `comment_on_post`, `reply_to_comment`, `post_held` (to the author),
-`consent_withdrawn` (to the poster), `moderation_needed` (to moderators). Titles and bodies are
+`consent_withdrawn` (to the poster), `moderation_needed` (to moderators), `safety_review` (to the safeguarding lead rota on every child-safety report or escalation; mandatory and urgent). Titles and bodies are
 fixed sentences; `data` carries ids only.
 
 ## 9. Video: clips, live and replay

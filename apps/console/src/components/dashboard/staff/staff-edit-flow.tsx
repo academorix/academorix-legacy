@@ -8,9 +8,11 @@ import { useT } from "@/lib/i18n";
 import { useRouteRecordMove } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useStaffLabels } from "./staff-labels";
+import { staffListPath, staffProfilePath } from "./staff-paths";
 
 /*
- * Staff / Coaches → Edit (`/staff/:id/edit`, `/coaches/:id/edit`, over the 360 profile): the
+ * Staff / Coaches → Edit (`/people/staff/:id/edit`, `/people/coaches/:id/edit`, over the 360
+ * profile, which is where it returns: `staffProfilePath`): the
  * member's name and title through `PUT /tenancy/staff/:staffId` (`structure.edit`, audited
  * `staff.updated`). The sign-in email is the account's and isn't edited here.
  */
@@ -37,7 +39,7 @@ export function StaffEditRoute({ coaches = false }: { coaches?: boolean }) {
   const staff = useAdminStaff();
   const update = useUpdateStaff();
   const row = staff.data?.find((r) => r.staff.id === id);
-  const base = `${coaches ? "/coaches" : "/staff"}/${id ?? ""}`;
+  const base = id ? staffProfilePath(id, coaches) : staffListPath(coaches);
   const move = useRouteRecordMove(id);
   const flow = defineCreateFlow<StaffValues, { name: string; title: StaffTitle }>({
     id: "m8.staff.edit",

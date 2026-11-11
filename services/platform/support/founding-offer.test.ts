@@ -1,9 +1,10 @@
 import { withGlobal } from "@academorix/db";
 import { FOUNDING_OFFERS } from "@academorix/domain";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { support, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { auditRecorded } from "../audit/events";
 import { OperatorTenantLogRow } from "./entities";
 import { getOrm } from "./orm";
 import { supportWorld, type SupportWorld } from "./test-world";
@@ -110,7 +111,20 @@ describe("founding offer in the ops console", () => {
     });
 
     expect((await support.operatorTenant({ id: tenantId }, as)).offer).toBeNull();
+    const publish = vi.spyOn(auditRecorded, "publish");
     const set = await support.setTenantFoundingOffer(input(KEY), as);
+    // L13 confirming read: the set records the monthly amount for the academy's market.
+    const msg = publish.mock.calls
+      .map(([m]) => m)
+      .find((m) => m.tenantId === tenantId && m.action === "plan.changed");
+    expect(msg?.changes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "offer", after: KEY }),
+        expect.objectContaining({ field: "amountMinor", after: 24_900 }),
+        expect.objectContaining({ field: "currency", after: "AED" }),
+      ]),
+    );
+    publish.mockRestore();
     expect(set).toEqual({
       changed: true,
       offer: {

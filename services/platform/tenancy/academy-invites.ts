@@ -207,6 +207,9 @@ export const opsIssueAcademyInvite = api(
       const codeHash = hashCode(code);
       // L13 review (finding 2): an offer invite takes a place under the cap at once, checked and
       // written under the offer's lock; past the deadline or at the cap it is refused in words.
+      // L13 confirming read: an invite's audit names the offer key only, never an amount: the
+      // academy's market (book and currency) is unknown until it is founded. The founding audit
+      // (signup.ts) and the operator's set (support) record the amount for the market.
       const row = offer
         ? await withOfferLock(offer, async (tx) => {
             await assertGrantable(tx, offer, offerNow());
@@ -248,7 +251,7 @@ export const opsRevokeAcademyInvite = api(
     }),
 );
 
-/** L13 re-review: free the place of a grant whose academy was never created (operator, by invite). */
+/** L13: free the place of a grant no academy's plan holds (operator, by invite; see releaseOrphanGrant). */
 export const opsReleaseOrphanGrant = api(
   {
     expose: false,

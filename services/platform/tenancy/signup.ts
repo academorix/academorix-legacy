@@ -8,6 +8,8 @@ import {
   validateAcademySignup,
   workspaceSlugProblem,
   type SignupCountry,
+  foundingOffer,
+  offerPriceFor,
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -32,7 +34,8 @@ import { AccountMemberRow, TenantPlanRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
-import { newTrial, planView, type AcademyPlanWire } from "./plans";
+import { newTrial, planView, pricingQuoteOf, type AcademyPlanWire } from "./plans";
+import { subscriptionRow } from "./subscription-row";
 import { signupConversion, type SignupAttribution } from "./signup-conversion";
 import { activateNode, publishScope, saveNode } from "./tree";
 import { slugHeld } from "./workspace-slug";
@@ -272,7 +275,15 @@ export async function foundAcademy(
       await em.flush();
     });
   const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
-    if (!(await em.findOne(TenantPlanRow, {})))
+    const existing = await em.findOne(TenantPlanRow, {});
+    // L13 confirming read: a plan row already made by provisioning still receives the offer, so a
+    // granted place never belongs to an academy whose plan does not hold it.
+    if (existing && invite?.offer) {
+      existing.offer = invite.offer;
+      existing.offerGrantedAt = now;
+      existing.updatedAt = now;
+    }
+    if (!existing)
       em.create(TenantPlanRow, {
         tenantId: parseId("tenant", t.tenantId),
         ...newTrial(now),
@@ -320,6 +331,16 @@ export async function foundAcademy(
     ],
     idempotencyKey: req.idempotencyKey,
   });
+  // L13 confirming read: the founding audit names the monthly amount the offer gives this academy's
+  // market (book and currency), or none when the market has no founding price.
+  const offerPrice = invite?.offer
+    ? await withTenant(orm, { tenantID: t.tenantId }, async (em) =>
+        offerPriceFor(
+          foundingOffer(invite.offer),
+          await pricingQuoteOf(em, await subscriptionRow(em)),
+        ),
+      )
+    : null;
   await recordAudit(founder, t.tenantId, {
     action: "plan.changed",
     scopePath: t.rootPath,
@@ -329,6 +350,16 @@ export async function foundAcademy(
       { field: "status", after: "trialing", class: "public" },
       // L13 review (finding 3): the founding offer the invite granted, or why it was not granted.
       ...(invite?.offer ? [{ field: "offer", after: invite.offer, class: "public" as const }] : []),
+      ...(offerPrice
+        ? [
+            {
+              field: "amountMinor",
+              after: offerPrice.monthlyPriceMinor,
+              class: "internal" as const,
+            },
+            { field: "currency", after: offerPrice.currency, class: "public" as const },
+          ]
+        : []),
       ...(invite?.offerRefused
         ? [
             {

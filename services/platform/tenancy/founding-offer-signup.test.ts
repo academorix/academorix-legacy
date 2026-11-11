@@ -119,9 +119,14 @@ describe("founding with an offer invite (the real path)", () => {
       SELECT tenant_id FROM founding_offer_grants
        WHERE invite_id = ${f.invite.id}::uuid AND cleared_at IS NULL`;
     expect(g?.tenant_id).toBe(created.tenantId);
-    // The founding audit carries the offer (finding 3).
+    // The founding audit carries the offer (finding 3) and the monthly amount it gives the
+    // academy's market (confirming read).
     expect(foundingAudit(publish, created.tenantId)?.changes).toEqual(
-      expect.arrayContaining([expect.objectContaining({ field: "offer", after: KEY })]),
+      expect.arrayContaining([
+        expect.objectContaining({ field: "offer", after: KEY }),
+        expect.objectContaining({ field: "amountMinor", after: 24_900 }),
+        expect.objectContaining({ field: "currency", after: "AED" }),
+      ]),
     );
   });
 

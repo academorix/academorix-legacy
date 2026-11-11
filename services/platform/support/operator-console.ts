@@ -80,13 +80,17 @@ async function recordAction(
   reason: string,
   idempotencyKey: string,
   change: { field: string; before: unknown; after: unknown },
+  extra: { field: string; after: unknown; class: "public" | "internal" }[] = [],
 ): Promise<void> {
   await logOperatorAction(a, tenantId, action, reason);
   await recordAudit(a, tenantId, {
     action,
     scopePath: "root",
     target: { type: "settings", id: `${tenantId}:${change.field}`, label: "Academorix account" },
-    changes: [{ field: change.field, before: change.before, after: change.after, class: "public" }],
+    changes: [
+      { field: change.field, before: change.before, after: change.after, class: "public" },
+      ...extra,
+    ],
     reason,
     idempotencyKey,
   });
@@ -432,12 +436,23 @@ export const setTenantFoundingOffer = api(
             operatorId: a.userID,
           });
           // `plan.changed` (catalogued in @academorix/audit) with the `offer` field: set or cleared.
+          // L13 confirming read: a set offer also records the monthly amount it gives the academy's
+          // market (book and currency), when that market has a founding price.
           if (r.changed)
-            await recordAction(a, t.id, "plan.changed", reason, req.idempotencyKey, {
-              field: "offer",
-              before: r.before,
-              after: r.after,
-            });
+            await recordAction(
+              a,
+              t.id,
+              "plan.changed",
+              reason,
+              req.idempotencyKey,
+              { field: "offer", before: r.before, after: r.after },
+              r.after && r.offer?.monthly
+                ? [
+                    { field: "amountMinor", after: r.offer.monthly.amountMinor, class: "internal" },
+                    { field: "currency", after: r.offer.monthly.currency, class: "public" },
+                  ]
+                : [],
+            );
           return { offer: r.offer, changed: r.changed };
         },
       );

@@ -9,7 +9,7 @@ import { warn } from "encore.dev/log";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { assertPlanFeature } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
@@ -242,7 +242,7 @@ function domainUuid(id: string): string {
   try {
     return fromPublicId("customDomain", id);
   } catch {
-    throw APIError.notFound("domain not found");
+    throw coded.notFound("tenancy_domain_not_found", "domain not found");
   }
 }
 
@@ -378,18 +378,30 @@ export const addCustomDomain = api(
       const a = manager();
       const purpose: DomainPurpose = req.purpose ?? "console";
       if (purpose !== "console" && purpose !== "website")
-        throw APIError.invalidArgument("purpose must be console or website");
+        throw coded.invalidArgument(
+          "tenancy_purpose_must_be_console_or_website",
+          "purpose must be console or website",
+        );
       if (purpose === "website" && !targetOf("website"))
-        throw APIError.failedPrecondition("Website domains aren't available yet");
+        throw coded.failedPrecondition(
+          "tenancy_website_domains_are_not_available_yet",
+          "Website domains aren't available yet",
+        );
       const hostname = normaliseHostname(req.hostname ?? "");
       if (!hostname)
-        throw APIError.invalidArgument(
-          "Enter a domain you own, like portal.youracademy.com",
-        ).withDetails({ fields: [{ field: "hostname", message: "invalid" }] });
+        throw withCode(
+          APIError.invalidArgument(
+            "Enter a domain you own, like portal.youracademy.com",
+          ).withDetails({ fields: [{ field: "hostname", message: "invalid" }] }),
+          "tenancy_enter_domain_you_own_like_portal",
+        );
       if (isApexHostname(hostname))
-        throw APIError.invalidArgument(
-          "Use a subdomain, like portal.youracademy.com — a bare domain can't point to Academorix",
-        ).withDetails({ fields: [{ field: "hostname", message: "apex" }] });
+        throw withCode(
+          APIError.invalidArgument(
+            "Use a subdomain, like portal.youracademy.com — a bare domain can't point to Academorix",
+          ).withDetails({ fields: [{ field: "hostname", message: "apex" }] }),
+          "tenancy_use_subdomain_like_portal_youracademy_com",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "addCustomDomain", key: req.idempotencyKey },
@@ -403,7 +415,8 @@ export const addCustomDomain = api(
               [tenantUuid],
             );
             if ((count?.n ?? 0) >= MAX_DOMAINS)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "tenancy_academy_can_connect_domains_remove",
                 `An academy can connect ${MAX_DOMAINS} domains. Remove one first.`,
               );
             try {
@@ -422,9 +435,12 @@ export const addCustomDomain = api(
               );
             } catch (e) {
               if (String((e as { code?: string }).code) === "23505")
-                throw APIError.alreadyExists("You've already added this domain").withDetails({
-                  fields: [{ field: "hostname", message: "duplicate" }],
-                });
+                throw withCode(
+                  APIError.alreadyExists("You've already added this domain").withDetails({
+                    fields: [{ field: "hostname", message: "duplicate" }],
+                  }),
+                  "tenancy_you_already_added_this_domain",
+                );
               throw e;
             }
             await em.execute(
@@ -465,10 +481,13 @@ export const verifyCustomDomain = api(
       } catch (e) {
         // Another workspace verified this hostname first (custom_domains_verified_host).
         if (String((e as { code?: string }).code) === "23505")
-          throw APIError.failedPrecondition("This domain can't be verified for this workspace");
+          throw coded.failedPrecondition(
+            "tenancy_this_domain_cannot_be_verified",
+            "This domain can't be verified for this workspace",
+          );
         throw e;
       }
-      if (!result) throw APIError.notFound("domain not found");
+      if (!result) throw coded.notFound("tenancy_domain_not_found", "domain not found");
       const { before, after } = result;
       if (after.status === "verified" && before.status !== "verified")
         await recordAudit(a, a.tenantID, {

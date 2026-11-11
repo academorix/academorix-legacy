@@ -5,10 +5,10 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard, rowFailureReason } from "../../lib/errors";
+import { coded, guard, rowFailureReason } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { checkTeamInput, loadAcademy, saveTeamAs } from "./console";
@@ -56,14 +56,21 @@ export const importTeams = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.csv.length > MAX_CSV_BYTES)
-        throw APIError.invalidArgument("the file is too large (500 KB max)");
+        throw coded.invalidArgument(
+          "tenancy_file_is_too_large_500_kb",
+          "the file is too large (500 KB max)",
+        );
       const run = async (): Promise<TeamImportResultWire> => {
         const orm = await getOrm();
         const x = await withTenant(orm, a, (em) => loadAcademy(em, a.tenantID));
         const branches = x.branches.filter(
           (b) => can(a, "teams.create", b.path) || can(a, "structure.edit", b.path),
         );
-        if (!branches.length) throw APIError.permissionDenied("missing permission teams.create");
+        if (!branches.length)
+          throw coded.permissionDenied(
+            "tenancy_missing_permission_teams_create",
+            "missing permission teams.create",
+          );
         const report = validateTeamImport(req.csv, {
           branches,
           sports: x.tenantSports
@@ -85,8 +92,13 @@ export const importTeams = api(
           })),
         };
         if (req.dryRun) return { ...wire, dryRun: true, created: [], failed: [] };
-        if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
-        if (!report.valid) throw APIError.failedPrecondition("No valid rows to import");
+        if (report.fileErrors.length)
+          throw coded.failedPrecondition("tenancy_failed_precondition", report.fileErrors[0]!);
+        if (!report.valid)
+          throw coded.failedPrecondition(
+            "tenancy_no_valid_rows_to_import",
+            "No valid rows to import",
+          );
         const created: string[] = [];
         const failed: { line: number; reason: string }[] = [];
         // Each row stands alone; a retry of the file is safe (a created team reads as a duplicate).

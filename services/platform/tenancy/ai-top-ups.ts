@@ -8,11 +8,11 @@ import {
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import type { AuditInput } from "../../lib/audit";
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { billingProvider } from "./billing-provider";
@@ -167,13 +167,15 @@ export const buyAiTopUp = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", null);
-      if (!isAiTopUpPack(req.pack)) throw APIError.invalidArgument("unknown AI top-up pack");
+      if (!isAiTopUpPack(req.pack))
+        throw coded.invalidArgument("tenancy_unknown_ai_top_up_pack", "unknown AI top-up pack");
       const pack = req.pack;
       const successUrl = checkUrl(req.successUrl, "successUrl");
       const cancelUrl = checkUrl(req.cancelUrl, "cancelUrl");
       const p = billingProvider();
       if (!p)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "tenancy_subscription_billing_is_not_configured",
           "Subscription billing is not configured for this environment",
         );
       return idempotent(
@@ -187,10 +189,16 @@ export const buyAiTopUp = api(
           });
           const amountMinor = aiTopUpPriceMinor(pack, currency);
           if (amountMinor === null)
-            throw APIError.failedPrecondition("AI top-ups aren't sold in your currency yet");
+            throw coded.failedPrecondition(
+              "tenancy_ai_top_ups_are_not_sold",
+              "AI top-ups aren't sold in your currency yet",
+            );
           // A live subscription only (as billing.ts's LIVE); a cancelled one keeps its ref.
           if (!row?.subscription_ref || !LIVE_SUB.has(row.status ?? ""))
-            throw APIError.failedPrecondition("Choose a paid plan before buying AI credits");
+            throw coded.failedPrecondition(
+              "tenancy_choose_paid_plan_before_buying_ai",
+              "Choose a paid plan before buying AI credits",
+            );
           const out = await p.topUpCheckout({
             customerRef: row.customer_ref,
             tenantId: a.tenantID,

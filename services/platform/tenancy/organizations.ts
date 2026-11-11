@@ -17,7 +17,7 @@ import { identity, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { sendIntents } from "../../lib/notify-intents";
 import { hit } from "../../lib/rate-limit";
@@ -85,7 +85,10 @@ const NOT_FOUND = "organization not found";
 function cleanName(raw: string, what: string): string {
   const name = (raw ?? "").trim();
   if (!name || name.length > 120)
-    throw APIError.invalidArgument(`give the ${what} a name (up to 120 characters)`);
+    throw coded.invalidArgument(
+      "tenancy_give_name_up_to_120_characters",
+      `give the ${what} a name (up to 120 characters)`,
+    );
   return name;
 }
 
@@ -109,9 +112,10 @@ async function membership(
     });
     return me ? { org: { id: org.id as string, name: org.name }, me } : null;
   });
-  if (!out) throw APIError.notFound(NOT_FOUND);
+  if (!out) throw coded.notFound("tenancy_not_found", NOT_FOUND);
   if (action && !orgCan(out.me.role as OrgRole, action))
-    throw APIError.permissionDenied(
+    throw coded.permissionDenied(
+      "tenancy_permission_denied",
       action === "view"
         ? "you can't open this organization"
         : "your role in this organization can't do that — ask an owner",
@@ -221,7 +225,10 @@ export const createOrganization = api(
         async () => {
           const account = await identity.accountStatus();
           if (!account.emailVerified)
-            throw APIError.failedPrecondition("verify your email address first");
+            throw coded.failedPrecondition(
+              "tenancy_verify_your_email_address_first",
+              "verify your email address first",
+            );
           await hit(signupCounters, RULES.organizationUser, a.userID);
           const now = new Date();
           const org = await withGlobal(await getOrm(), async (em) => {
@@ -300,7 +307,10 @@ interface CreateAcademyBody extends Idem {
 function validated(req: CreateAcademyBody) {
   const errors = validateAcademySignup(req);
   if (errors.length)
-    throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+    throw withCode(
+      APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors }),
+      "tenancy_invalid_argument",
+    );
 }
 
 /**
@@ -377,12 +387,12 @@ export const moveAcademyToOrganization = api(
               return null;
             }
           });
-          if (!tenant) throw APIError.notFound("academy not found");
+          if (!tenant) throw coded.notFound("tenancy_academy_not_found", "academy not found");
           const from = tenant.accountId as string;
           const tenantId = tenant.id as string;
           if (from !== req.id) {
             const source = await membership(a, from, "move_academy").catch(() => null);
-            if (!source) throw APIError.notFound("academy not found");
+            if (!source) throw coded.notFound("tenancy_academy_not_found", "academy not found");
             await assertEntitiesMovable(tenantId, source.org.name);
             const previous = await organizationMembers(from);
             await withGlobal(orm, async (em) => {
@@ -436,11 +446,13 @@ async function assertEntitiesMovable(tenantId: string, organizationName: string)
       const elsewhere = e.assignedScopeIds.filter((s) => !own.has(s));
       const here = e.assignedScopeIds.filter((s) => own.has(s));
       if (mine && elsewhere.length)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "tenancy_also_invoices_for_another_academy",
           `${e.legalName} also invoices for another academy of ${organizationName} — unassign it there before moving this academy`,
         );
       if (!mine && here.length)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "tenancy_belongs_to_another_academy_of_unassign",
           `${e.legalName} belongs to another academy of ${organizationName} — unassign it from this academy's branches before moving it`,
         );
     }
@@ -512,7 +524,11 @@ export const organizationMembersList = api(
 );
 
 function parseRole(v: unknown): OrgRole {
-  if (!isOrgRole(v)) throw APIError.invalidArgument("role is owner, admin or viewer");
+  if (!isOrgRole(v))
+    throw coded.invalidArgument(
+      "tenancy_role_is_owner_admin_or_viewer",
+      "role is owner, admin or viewer",
+    );
   return v;
 }
 
@@ -540,7 +556,11 @@ export const addOrganizationMember = api(
       const a = caller();
       const role = parseRole(req.role);
       const email = (req.email ?? "").trim().toLowerCase();
-      if (!EMAIL.test(email)) throw APIError.invalidArgument("enter a valid email address");
+      if (!EMAIL.test(email))
+        throw coded.invalidArgument(
+          "tenancy_enter_valid_email_address",
+          "enter a valid email address",
+        );
       const name = cleanName(req.name, "member");
       return idempotent(
         idempotencyStore,
@@ -556,7 +576,7 @@ export const addOrganizationMember = api(
             next: role,
             owners,
           });
-          if (problem) throw APIError.permissionDenied(problem);
+          if (problem) throw coded.permissionDenied("tenancy_permission_denied", problem);
           const all = (
             await withGlobal(await getOrm(), (em) =>
               em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] }),
@@ -564,7 +584,7 @@ export const addOrganizationMember = api(
           ).map((t) => t.id as string);
           const reach: OrgReach = { role, academyIds: req.academyIds ?? null };
           const bad = reachProblem(reach, all);
-          if (bad) throw APIError.invalidArgument(bad);
+          if (bad) throw coded.invalidArgument("tenancy_invalid_argument", bad);
 
           const [givenName, ...rest] = name.split(/\s+/);
           const user = await identity.createUser({
@@ -576,7 +596,10 @@ export const addOrganizationMember = api(
             verified: false,
           });
           if (members.some((m) => m.userId === user.userId))
-            throw APIError.alreadyExists("that person is already a member of this organization");
+            throw coded.alreadyExists(
+              "tenancy_that_person_is_already_member",
+              "that person is already a member of this organization",
+            );
           const now = new Date();
           const row = await withGlobal(await getOrm(), async (em) => {
             const r = em.create(AccountMemberRow, {
@@ -632,7 +655,7 @@ export const updateOrganizationMember = api(
           const { me } = await membership(a, req.id, "manage_members");
           const members = await organizationMembers(req.id);
           const target = members.find((m) => m.userId === req.userId);
-          if (!target) throw APIError.notFound("member not found");
+          if (!target) throw coded.notFound("tenancy_member_not_found", "member not found");
           const role = nextRole ?? (target.role as OrgRole);
           const academyIds =
             role === "owner"
@@ -647,7 +670,7 @@ export const updateOrganizationMember = api(
             next: role,
             owners: members.filter((m) => m.role === "owner").length,
           });
-          if (problem) throw APIError.permissionDenied(problem);
+          if (problem) throw coded.permissionDenied("tenancy_permission_denied", problem);
           // An admin may only narrow or widen a viewer's reach; the role rule above covers it.
           const all = await withGlobal(await getOrm(), async (em) =>
             (await em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] })).map(
@@ -656,7 +679,7 @@ export const updateOrganizationMember = api(
           );
           const reach: OrgReach = { role, academyIds: academyIds ? [...academyIds] : null };
           const bad = reachProblem(reach, all);
-          if (bad) throw APIError.invalidArgument(bad);
+          if (bad) throw coded.invalidArgument("tenancy_invalid_argument", bad);
           const row = await withGlobal(await getOrm(), async (em) => {
             const r = await em.findOneOrFail(AccountMemberRow, {
               accountId: req.id as never,
@@ -698,7 +721,7 @@ export const removeOrganizationMember = api(
         next: null,
         owners: members.filter((m) => m.role === "owner").length,
       });
-      if (problem) throw APIError.permissionDenied(problem);
+      if (problem) throw coded.permissionDenied("tenancy_permission_denied", problem);
       const all = await withGlobal(await getOrm(), async (em) => {
         await em.nativeDelete(AccountMemberRow, { accountId: req.id as never, userId: req.userId });
         return (await em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] })).map(

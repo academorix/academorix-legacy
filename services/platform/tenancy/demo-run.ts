@@ -1,6 +1,6 @@
 import { withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import {
   activity,
@@ -66,6 +66,7 @@ import { seedPlatform } from "./demo-world-platform";
 import { seedRecords } from "./demo-world-records";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
+import { coded } from "../../lib/errors";
 
 /*
  * The demo-world run: the whole demo world, every service, in one call — used by
@@ -535,7 +536,7 @@ export const runDemoSeed = api(
   async (req: { mode: DemoRunMode }): Promise<DemoRunResult> => {
     assertDemoSeedAllowed();
     if (req.mode !== "seed" && req.mode !== "reset")
-      throw APIError.invalidArgument("mode is seed or reset");
+      throw coded.invalidArgument("tenancy_mode_is_seed_or_reset", "mode is seed or reset");
     return runDemoWorld(req.mode, { password: null, useDemoPasswordSecret: true });
   },
 );
@@ -557,11 +558,16 @@ export const seedWorld = api(
   // Public on purpose: the local seed script calls it. Outside local / development it is a 404.
   { expose: true, auth: false, method: "POST", path: "/dev/seed-world", sensitive: true },
   async (req: SeedWorldRequest): Promise<DemoRunResult> => {
-    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (!openDevSeedAllowed(appMeta().environment))
+      throw coded.notFound("tenancy_not_found", "not found");
     if (req.demoPassword !== undefined && req.demoPassword.length < 12)
-      throw APIError.invalidArgument("demoPassword must be at least 12 characters");
+      throw coded.invalidArgument(
+        "tenancy_demopassword_must_be_at_least_12",
+        "demoPassword must be at least 12 characters",
+      );
     if (req.reset && !resetConfirmed(appMeta().environment, req.confirm))
-      throw APIError.invalidArgument(
+      throw coded.invalidArgument(
+        "tenancy_reset_wipes_every_app_table_confirm",
         "a reset wipes every app table: confirm with this environment's name",
       );
     return runDemoWorld(req.reset ? "reset" : "seed", {

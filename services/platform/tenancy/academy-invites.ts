@@ -2,11 +2,11 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { normalizeEmail } from "@academorix/identity";
 import { uuidv7 } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { identity } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { db } from "./db";
 
 /*
@@ -37,14 +37,15 @@ export async function redeemAcademyInvite(
   email: string,
 ): Promise<string> {
   if (!code || typeof code !== "string" || !CODE_SHAPE.test(code.trim()))
-    throw APIError.failedPrecondition(INVITE_REQUIRED_MESSAGE);
+    throw coded.failedPrecondition("tenancy_invite_required_message", INVITE_REQUIRED_MESSAGE);
   const row = await db.queryRow<{ id: string }>`
     UPDATE academy_invites SET redeemed_at = now(), redeemed_by = ${userId}
     WHERE code_hash = ${hashCode(code.trim())}
       AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at > now()
       AND (email IS NULL OR email = ${normalizeEmail(email)})
     RETURNING id`;
-  if (!row) throw APIError.failedPrecondition(INVITE_REFUSED_MESSAGE);
+  if (!row)
+    throw coded.failedPrecondition("tenancy_invite_refused_message", INVITE_REFUSED_MESSAGE);
   return row.id;
 }
 
@@ -105,12 +106,22 @@ export const opsIssueAcademyInvite = api(
     guard(async () => {
       const email = req.email ? normalizeEmail(req.email) : null;
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        throw APIError.invalidArgument("enter a valid email address, or leave it empty");
+        throw coded.invalidArgument(
+          "tenancy_enter_valid_email_address_or_leave",
+          "enter a valid email address, or leave it empty",
+        );
       const note = (req.note ?? "").trim();
-      if (note.length > 200) throw APIError.invalidArgument("keep the note under 200 characters");
+      if (note.length > 200)
+        throw coded.invalidArgument(
+          "tenancy_keep_note_under_200_characters",
+          "keep the note under 200 characters",
+        );
       const days = req.ttlDays ?? INVITE_TTL_DAYS_DEFAULT;
       if (!Number.isInteger(days) || days < 1 || days > INVITE_TTL_DAYS_MAX)
-        throw APIError.invalidArgument(`expiry is 1 to ${INVITE_TTL_DAYS_MAX} days`);
+        throw coded.invalidArgument(
+          "tenancy_expiry_is_1_to_days",
+          `expiry is 1 to ${INVITE_TTL_DAYS_MAX} days`,
+        );
       // Invite-only sign-up: an invited founder has no other way to get an account, so one is
       // created for the bound address (passwordless, unverified, no email of its own: they sign
       // in with a magic link, which verifies it). An existing account is reused silently.
@@ -156,7 +167,11 @@ export const opsRevokeAcademyInvite = api(
       const row = await db.queryRow<{ id: string }>`
         UPDATE academy_invites SET revoked_at = now()
         WHERE id = ${req.id} AND redeemed_at IS NULL AND revoked_at IS NULL RETURNING id`;
-      if (!row) throw APIError.notFound("no open invitation with that id");
+      if (!row)
+        throw coded.notFound(
+          "tenancy_no_open_invitation_with_that_id",
+          "no open invitation with that id",
+        );
       return { revoked: true };
     }),
 );

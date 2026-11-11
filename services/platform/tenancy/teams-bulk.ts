@@ -3,7 +3,7 @@ import { api, APIError } from "encore.dev/api";
 import { safety, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { blockedAudit, blockedStaff } from "../../lib/staff-clearance";
@@ -61,29 +61,44 @@ type Input = Team["input"];
 function readValue(req: BulkEditTeamsRequest): string | number {
   switch (req.field) {
     case "headCoach": {
-      if (!req.headCoachStaffId) throw APIError.invalidArgument("choose a coach");
+      if (!req.headCoachStaffId)
+        throw coded.invalidArgument("tenancy_choose_coach", "choose a coach");
       fromPublicId("staff", req.headCoachStaffId);
       return req.headCoachStaffId;
     }
     case "ageGroup": {
       const v = (req.ageGroup ?? "").trim();
-      if (!v) throw APIError.invalidArgument("a team needs an age group");
-      if (v.length > 40) throw APIError.invalidArgument("an age group is at most 40 characters");
+      if (!v)
+        throw coded.invalidArgument("tenancy_team_needs_age_group", "a team needs an age group");
+      if (v.length > 40)
+        throw coded.invalidArgument(
+          "tenancy_age_group_is_at_most_40",
+          "an age group is at most 40 characters",
+        );
       return v;
     }
     case "level": {
       if (!(LEVELS as readonly string[]).includes(req.level ?? ""))
-        throw APIError.invalidArgument("level is foundation, development, advanced or elite");
+        throw coded.invalidArgument(
+          "tenancy_level_is_foundation_development_advanced",
+          "level is foundation, development, advanced or elite",
+        );
       return req.level!;
     }
     case "capacity": {
       const v = req.capacity;
       if (v === undefined || !Number.isInteger(v) || v < 0)
-        throw APIError.invalidArgument("capacity must be a whole number");
+        throw coded.invalidArgument(
+          "tenancy_capacity_must_be_whole_number",
+          "capacity must be a whole number",
+        );
       return v;
     }
     default:
-      throw APIError.invalidArgument("field is headCoach, ageGroup, level or capacity");
+      throw coded.invalidArgument(
+        "tenancy_field_is_headcoach_agegroup_level",
+        "field is headCoach, ageGroup, level or capacity",
+      );
   }
 }
 
@@ -124,9 +139,13 @@ export const bulkEditTeams = api(
   async (req: BulkEditTeamsRequest): Promise<BulkEditTeamsResponse> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!req.teamIds.length) throw APIError.invalidArgument("choose at least one team");
+      if (!req.teamIds.length)
+        throw coded.invalidArgument("tenancy_choose_at_least_one_team", "choose at least one team");
       if (req.teamIds.length > MAX_TEAMS)
-        throw APIError.invalidArgument(`at most ${MAX_TEAMS} teams at a time`);
+        throw coded.invalidArgument(
+          "tenancy_at_most_teams_at_time",
+          `at most ${MAX_TEAMS} teams at a time`,
+        );
       for (const id of req.teamIds) fromPublicId("team", id);
       const value = readValue(req);
       return idempotent(
@@ -139,7 +158,10 @@ export const bulkEditTeams = api(
             req.field === "headCoach" &&
             !x.staff.some((s) => s.staffId === value && s.status === "active")
           )
-            throw APIError.invalidArgument("that coach isn't on the staff list");
+            throw coded.invalidArgument(
+              "tenancy_that_coach_is_not_on_staff",
+              "that coach isn't on the staff list",
+            );
 
           const results = new Map<string, TeamBulkEditResult>();
           const plan: { team: Team; next: Input }[] = [];

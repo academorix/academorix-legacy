@@ -5,6 +5,7 @@ import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
+import { coded } from "../../lib/errors";
 
 /*
  * Academorix's own subscription billing on the PLATFORM Stripe account (Stripe Billing over the
@@ -514,7 +515,8 @@ export function billingProvider(): BillingProvider | null {
   if (!key) return env.cloud === "local" || env.type === "test" ? fakeBillingProvider : null;
   const live = key.startsWith("sk_live_") || key.startsWith("rk_live_");
   if (live && env.type !== "production")
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "tenancy_live_stripe_key_is_refused_outside",
       "a live Stripe key is refused outside production (test mode only)",
     );
   return stripeBilling(key);

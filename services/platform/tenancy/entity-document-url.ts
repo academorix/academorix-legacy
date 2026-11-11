@@ -3,7 +3,7 @@ import { api, APIError, ErrCode } from "encore.dev/api";
 import { files } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { BusinessEntityRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
@@ -31,7 +31,7 @@ export const entityDocumentUrl = api(
       const tenantIds = await withTenant(await getOrm(), a, async (em) => {
         const e = await em.findOne(BusinessEntityRow, { id: req.entityId as never });
         if (!e || !(e.documents ?? []).some((d) => d.id === req.fileId))
-          throw APIError.notFound("document not found");
+          throw coded.notFound("tenancy_document_not_found", "document not found");
         const t = await tenantById(em, a.tenantID);
         const rows = await em.find(
           TenantRow,
@@ -51,6 +51,6 @@ export const entityDocumentUrl = api(
           if (!(e instanceof APIError) || e.code !== ErrCode.NotFound) throw e;
         }
       }
-      throw APIError.notFound("document not found");
+      throw coded.notFound("tenancy_document_not_found", "document not found");
     }),
 );

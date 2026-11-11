@@ -7,9 +7,9 @@ import {
   quotedPeriodMinor,
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { publishAccountNotice } from "./account-notices";
 import { billingProvider } from "./billing-provider";
 import { TenantPlanRow, TenantRow } from "./entities";
@@ -119,16 +119,18 @@ async function setSuspended(
   suspend: boolean,
   reason: string,
 ): Promise<TenantStatusChange> {
-  if (!reason.trim()) throw APIError.invalidArgument("a reason is required");
+  if (!reason.trim())
+    throw coded.invalidArgument("tenancy_reason_is_required", "a reason is required");
   const [from, to] = suspend
     ? (["active", "suspended"] as const)
     : (["suspended", "active"] as const);
   return withGlobal(await getOrm(), async (em) => {
     const t = await em.findOne(TenantRow, { id: id as never });
-    if (!t) throw APIError.notFound("academy not found");
+    if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
     if (t.status === to) return { status: t.status, changed: false };
     if (t.status !== from)
-      throw APIError.failedPrecondition(
+      throw coded.failedPrecondition(
+        "tenancy_failed_precondition",
         suspend
           ? "Only an active academy can be suspended"
           : "Only a suspended academy can be reinstated",
@@ -173,13 +175,15 @@ export const opsResolveCountryReview = api(
   { expose: false, method: "POST", path: "/internal/ops/tenancy/:id/billing-review" },
   async (req: BillingReviewRequest): Promise<{ priceBook: string | null; reviewFlag: null }> =>
     guard(async () => {
-      if (!req.reason?.trim()) throw APIError.invalidArgument("a reason is required");
+      if (!req.reason?.trim())
+        throw coded.invalidArgument("tenancy_reason_is_required", "a reason is required");
       const orm = await getOrm();
       const { row, quote } = await withTenant(orm, { tenantID: req.id }, async (em) => {
         const r = await subscriptionRow(em);
         return { row: r, quote: r ? await pricingQuoteOf(em, r) : null };
       });
-      if (!row || !quote) throw APIError.notFound("academy has no subscription");
+      if (!row || !quote)
+        throw coded.notFound("tenancy_academy_has_no_subscription", "academy has no subscription");
       const set = (sql: string, args: unknown[]) =>
         withTenant(orm, { tenantID: req.id }, (em) =>
           em.execute(
@@ -190,7 +194,10 @@ export const opsResolveCountryReview = api(
         );
       if (req.action === "set_country") {
         if (!/^[A-Za-z]{2}$/.test(req.country ?? ""))
-          throw APIError.invalidArgument("country must be a two-letter ISO code");
+          throw coded.invalidArgument(
+            "tenancy_country_must_be_two_letter_iso",
+            "country must be a two-letter ISO code",
+          );
         await set("billing_country = ?", [req.country!.toUpperCase()]);
         return { priceBook: row.price_book, reviewFlag: null };
       }
@@ -198,14 +205,19 @@ export const opsResolveCountryReview = api(
         await set("review_flag = NULL, review_note = NULL, review_flagged_at = NULL", []);
         return { priceBook: row.price_book, reviewFlag: null };
       }
-      if (req.action !== "requote") throw APIError.invalidArgument("unknown action");
+      if (req.action !== "requote")
+        throw coded.invalidArgument("tenancy_unknown_action", "unknown action");
       const to = quoteOnBook(priceBookForCountry(row.billing_country), quote);
       const p = billingProvider();
       if (!p || !row.subscription_ref || !row.item_ref || !row.plan || !row.billing_interval)
-        throw APIError.failedPrecondition("The academy has no live subscription to re-quote");
+        throw coded.failedPrecondition(
+          "tenancy_academy_has_no_live_subscription",
+          "The academy has no live subscription to re-quote",
+        );
       const amountMinor = to ? quotedPeriodMinor(to, row.plan, row.billing_interval) : null;
       if (!to || amountMinor === null)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "tenancy_billing_country_price_book",
           "The billing country's price book has no price for this plan",
         );
       if (to.book !== quote.book) {
@@ -261,13 +273,23 @@ export const opsExtendTrial = api(
   }): Promise<{ trialEndsAt: string; before: string | null }> =>
     guard(async () => {
       if (!Number.isInteger(req.days) || req.days < 1 || req.days > MAX_TRIAL_EXTENSION_DAYS)
-        throw APIError.invalidArgument(`days must be 1–${MAX_TRIAL_EXTENSION_DAYS}`);
+        throw coded.invalidArgument(
+          "tenancy_days_must_be_1",
+          `days must be 1–${MAX_TRIAL_EXTENSION_DAYS}`,
+        );
       const out = await withTenant(await getOrm(), { tenantID: req.id }, async (em) => {
         const sub = await subscriptionRow(em);
         if (sub?.subscription_ref && LIVE_BILLING.has(sub.status ?? ""))
-          throw APIError.failedPrecondition("This academy pays by subscription; its trial is over");
+          throw coded.failedPrecondition(
+            "tenancy_this_academy_pays_by_subscription",
+            "This academy pays by subscription; its trial is over",
+          );
         const row = await em.findOne(TenantPlanRow, {});
-        if (!row) throw APIError.failedPrecondition("This academy has no plan record");
+        if (!row)
+          throw coded.failedPrecondition(
+            "tenancy_this_academy_has_no_plan_record",
+            "This academy has no plan record",
+          );
         const now = new Date();
         const before = row.trialEndsAt ?? null;
         const from = Math.max(now.getTime(), before?.getTime() ?? 0);
@@ -292,11 +314,13 @@ export const opsChangePlan = api(
   { expose: false, method: "POST", path: "/internal/ops/tenancy/:id/plan" },
   async (req: { id: string; plan: string }): Promise<{ plan: string; before: string | null }> =>
     guard(async () => {
-      if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
+      if (!isAcademyPlanId(req.plan))
+        throw coded.invalidArgument("tenancy_unknown_plan", "unknown plan");
       const out = await withTenant(await getOrm(), { tenantID: req.id }, async (em) => {
         const sub = await subscriptionRow(em);
         if (sub?.subscription_ref && LIVE_BILLING.has(sub.status ?? ""))
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "tenancy_this_academy_pays_by_subscription_change",
             "This academy pays by subscription; change the plan from its billing page",
           );
         const now = new Date();
@@ -343,9 +367,12 @@ export const opsMarkLive = api(
     guard(async () => {
       const out = await withGlobal(await getOrm(), async (em) => {
         const t = await em.findOne(TenantRow, { id: req.id as never });
-        if (!t) throw APIError.notFound("academy not found");
+        if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
         if (t.sandboxOf != null)
-          throw APIError.failedPrecondition("A sandbox is always live; there is nothing to do");
+          throw coded.failedPrecondition(
+            "tenancy_sandbox_is_always_live_there",
+            "A sandbox is always live; there is nothing to do",
+          );
         if (t.liveAt) return { liveAt: t.liveAt.toISOString(), changed: false };
         t.liveAt = new Date();
         await em.flush();
@@ -380,16 +407,24 @@ export const opsApplyCredit = api(
         req.amountMinor < 1 ||
         req.amountMinor > MAX_CREDIT_MINOR
       )
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "tenancy_amountminor_must_be_positive_whole_number",
           "amountMinor must be a positive whole number of minor units",
         );
       const row = await withTenant(await getOrm(), { tenantID: req.id }, (em) =>
         subscriptionRow(em),
       );
       if (!row?.customer_ref || !row.currency)
-        throw APIError.failedPrecondition("This academy has no billing customer yet");
+        throw coded.failedPrecondition(
+          "tenancy_this_academy_has_no_billing_customer",
+          "This academy has no billing customer yet",
+        );
       const p = billingProvider();
-      if (!p) throw APIError.failedPrecondition("Billing is not configured in this environment");
+      if (!p)
+        throw coded.failedPrecondition(
+          "tenancy_billing_is_not_configured",
+          "Billing is not configured in this environment",
+        );
       const ref = await p.credit({
         customerRef: row.customer_ref,
         amountMinor: req.amountMinor,

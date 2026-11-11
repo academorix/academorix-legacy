@@ -36655,7 +36655,7 @@
      "blocked"
     ]
    },
-   "source": "services/comms/community/api-social.ts:411"
+   "source": "services/comms/community/api-social.ts:416"
   },
   {
    "service": "community",
@@ -36726,7 +36726,7 @@
      "blocked"
     ]
    },
-   "source": "services/comms/community/api-social.ts:424"
+   "source": "services/comms/community/api-social.ts:429"
   },
   {
    "service": "community",
@@ -36828,7 +36828,7 @@
      "removed"
     ]
    },
-   "source": "services/comms/community/api-social.ts:231"
+   "source": "services/comms/community/api-social.ts:234"
   },
   {
    "service": "community",
@@ -37770,7 +37770,7 @@
      "scopePaths"
     ]
    },
-   "source": "services/comms/community/api-social.ts:349"
+   "source": "services/comms/community/api-social.ts:354"
   },
   {
    "service": "community",
@@ -37829,7 +37829,7 @@
      "scopePaths"
     ]
    },
-   "source": "services/comms/community/api-social.ts:359"
+   "source": "services/comms/community/api-social.ts:364"
   },
   {
    "service": "community",
@@ -38036,6 +38036,9 @@
      "mine": {
       "type": "boolean"
      },
+     "paused": {
+      "type": "boolean"
+     },
      "canEnd": {
       "type": "boolean"
      },
@@ -38080,6 +38083,7 @@
      "endedAt",
      "replayUntil",
      "mine",
+     "paused",
      "canEnd",
      "canReport",
      "canComment",
@@ -38087,7 +38091,7 @@
     ],
     "name": "LiveWire"
    },
-   "source": "services/comms/community/api-live.ts:301"
+   "source": "services/comms/community/api-live.ts:318"
   },
   {
    "service": "community",
@@ -38191,6 +38195,9 @@
      "mine": {
       "type": "boolean"
      },
+     "paused": {
+      "type": "boolean"
+     },
      "canEnd": {
       "type": "boolean"
      },
@@ -38236,6 +38243,7 @@
      "endedAt",
      "replayUntil",
      "mine",
+     "paused",
      "canEnd",
      "canReport",
      "canComment",
@@ -38243,7 +38251,7 @@
     ],
     "name": "LiveDetailWire"
    },
-   "source": "services/comms/community/api-live.ts:131"
+   "source": "services/comms/community/api-live.ts:145"
   },
   {
    "service": "community",
@@ -38285,7 +38293,7 @@
      "video"
     ]
    },
-   "source": "services/comms/community/api-live.ts:174"
+   "source": "services/comms/community/api-live.ts:191"
   },
   {
    "service": "community",
@@ -38366,6 +38374,9 @@
         "mine": {
          "type": "boolean"
         },
+        "paused": {
+         "type": "boolean"
+        },
         "canEnd": {
          "type": "boolean"
         },
@@ -38410,6 +38421,7 @@
         "endedAt",
         "replayUntil",
         "mine",
+        "paused",
         "canEnd",
         "canReport",
         "canComment",
@@ -38427,7 +38439,7 @@
      "video"
     ]
    },
-   "source": "services/comms/community/api-live.ts:110"
+   "source": "services/comms/community/api-live.ts:122"
   },
   {
    "service": "community",
@@ -38565,6 +38577,9 @@
      "mine": {
       "type": "boolean"
      },
+     "paused": {
+      "type": "boolean"
+     },
      "canEnd": {
       "type": "boolean"
      },
@@ -38610,6 +38625,7 @@
      "endedAt",
      "replayUntil",
      "mine",
+     "paused",
      "canEnd",
      "canReport",
      "canComment",
@@ -38617,7 +38633,7 @@
     ],
     "name": "LiveStartWire"
    },
-   "source": "services/comms/community/api-live.ts:196"
+   "source": "services/comms/community/api-live.ts:213"
   },
   {
    "service": "community",
@@ -38691,7 +38707,7 @@
      "state"
     ]
    },
-   "source": "services/comms/community/api-moderation.ts:452"
+   "source": "services/comms/community/api-moderation.ts:467"
   },
   {
    "service": "community",
@@ -39172,7 +39188,7 @@
      "contact"
     ]
    },
-   "source": "services/comms/community/api-moderation.ts:411"
+   "source": "services/comms/community/api-moderation.ts:426"
   },
   {
    "service": "community",
@@ -39795,7 +39811,7 @@
     ],
     "name": "OversightPostWire"
    },
-   "source": "services/comms/community/api-moderation.ts:731"
+   "source": "services/comms/community/api-moderation.ts:758"
   },
   {
    "service": "community",
@@ -40189,7 +40205,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/comms/community/api-moderation.ts:683"
+   "source": "services/comms/community/api-moderation.ts:710"
   },
   {
    "service": "community",
@@ -41573,7 +41589,7 @@
      "reactions"
     ]
    },
-   "source": "services/comms/community/api-social.ts:274"
+   "source": "services/comms/community/api-social.ts:277"
   },
   {
    "service": "community",
@@ -41712,7 +41728,7 @@
      "version"
     ]
    },
-   "source": "services/comms/community/api-social.ts:469"
+   "source": "services/comms/community/api-social.ts:474"
   },
   {
    "service": "community",

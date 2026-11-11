@@ -160,14 +160,22 @@ export default function LiveSession() {
                   testID="community.live.placeholder"
                   className="items-center gap-3 rounded-md border border-border bg-surface p-6"
                   accessible
-                  accessibilityLabel={t("mobile.community.live.noPlayer")}
+                  accessibilityLabel={
+                    s.paused
+                      ? t("mobile.community.live.paused")
+                      : t("mobile.community.live.noPlayer")
+                  }
                 >
                   <Icon as={Video} size={32} color="muted" />
                   <Text className="text-center font-heading-semibold text-lg text-foreground">
-                    {t("mobile.community.live.noPlayer")}
+                    {s.paused
+                      ? t("mobile.community.live.paused")
+                      : t("mobile.community.live.noPlayer")}
                   </Text>
                   <Text className="text-center font-body text-sm text-muted">
-                    {t("mobile.community.live.noPlayerBody")}
+                    {s.paused
+                      ? t("mobile.community.live.pausedBody")
+                      : t("mobile.community.live.noPlayerBody")}
                   </Text>
                 </View>
               </View>

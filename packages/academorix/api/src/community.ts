@@ -212,6 +212,11 @@ export interface CommunityLive {
   /** Until when the replay can be watched; null when there is none. */
   replayUntil: Iso | null;
   mine: boolean;
+  /**
+   * Paused for review after a child-safety report: no video for viewers until the academy's
+   * safeguarding lead resumes or ends it.
+   */
+  paused: boolean;
   canEnd: boolean;
   canReport: boolean;
   canComment: boolean;

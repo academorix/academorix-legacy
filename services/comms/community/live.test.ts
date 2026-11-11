@@ -163,3 +163,113 @@ describe("live sessions", () => {
     await setSetting(W, "community.live.replayDays", 7);
   });
 });
+
+/*
+ * Owner decision CD-18 (2026-11-11): a child-safety report pauses a live stream for viewers at
+ * once; only the safeguarding lead (`community.oversee`) resumes or ends it.
+ */
+describe("a child-safety report pauses a live stream", () => {
+  const report = (who: CommunityWorld["owner"], liveId: string, reason: string) =>
+    community.reportContent(
+      { idempotencyKey: idem(), targetType: "live", targetId: liveId, reason },
+      as(who),
+    );
+  const decide = (who: CommunityWorld["owner"], liveId: string, action: string, reason = "") =>
+    community.decideModeration(
+      { idempotencyKey: idem(), targetType: "live", targetId: liveId, action, reason },
+      as(who),
+    );
+  const watch = (who: CommunityWorld["owner"], liveId: string) =>
+    community.liveSession({ liveId }, as(who));
+
+  it("an ordinary report does not pause it", async () => {
+    const live = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
+    await report(W.guardian, live.id, "inappropriate");
+    const seen = await watch(W.otherGuardian, live.id);
+    expect(seen.paused).toBe(false);
+    expect(seen.playback).not.toBeNull();
+    await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach));
+  });
+
+  it("a child-safety report pauses it for viewers; the broadcaster sees it is paused", async () => {
+    const live = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
+    const r = await report(W.guardian, live.id, "child_safety");
+    expect(r.held).toBe(true);
+    for (const who of [W.otherGuardian, W.headCoach, W.owner]) {
+      const seen = await watch(who, live.id);
+      expect(seen).toMatchObject({ state: "live", paused: true, playback: null });
+      expect(seen.canEnd).toBe(false);
+      expect(seen.canComment).toBe(false);
+    }
+    // No comments or reactions while paused.
+    expect(
+      await code(
+        community.addComment(
+          { idempotencyKey: idem(), targetType: "live", targetId: live.id, body: "?" },
+          as(W.otherGuardian),
+        ),
+      ),
+    ).toBe("permission_denied");
+    // The safeguarding lead still sees the stream, to review it.
+    const lead = await watch(W.dsl, live.id);
+    expect(lead.playback).not.toBeNull();
+    expect(lead.canEnd).toBe(true);
+
+    // Nobody but the lead resumes, ends or removes it — not the reporter, the broadcaster or a moderator.
+    // (What a member reported is hidden from them, so the reporter gets "not found".)
+    expect(
+      await code(
+        community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.guardian)),
+      ),
+    ).toBe("not_found");
+    expect(await code(decide(W.guardian, live.id, "remove", "x"))).toBe("not_found");
+    expect(
+      await code(
+        community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.otherGuardian)),
+      ),
+    ).toBe("permission_denied");
+    expect(
+      await code(
+        community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach)),
+      ),
+    ).toBe("permission_denied");
+    expect(await code(decide(W.owner, live.id, "approve"))).toBe("permission_denied");
+    expect(await code(decide(W.owner, live.id, "remove", "x"))).toBe("permission_denied");
+
+    // The lead resumes it: viewers get the stream back.
+    await decide(W.dsl, live.id, "approve");
+    const back = await watch(W.otherGuardian, live.id);
+    expect(back).toMatchObject({ paused: false });
+    expect(back.playback).not.toBeNull();
+    await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach));
+  });
+
+  it("the lead can end a paused stream, and its replay is never shown", async () => {
+    const live = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
+    await report(W.guardian, live.id, "child_safety");
+    const ended = await community.endLiveSession(
+      { idempotencyKey: idem(), liveId: live.id },
+      as(W.dsl),
+    );
+    expect(ended.state).toBe("ended");
+    const seen = await watch(W.otherGuardian, live.id);
+    expect(seen.playback).toBeNull();
+    expect(seen.replayUntil).toBeNull();
+    const list = await community.liveSessions(as(W.otherGuardian));
+    expect(list.sessions.map((s) => s.id)).not.toContain(live.id);
+  });
+
+  it("a child-safety report on a comment does not pause the stream it sits on", async () => {
+    const live = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
+    const c = await community.addComment(
+      { idempotencyKey: idem(), targetType: "live", targetId: live.id, body: "Hello" },
+      as(W.headCoach),
+    );
+    await community.reportContent(
+      { idempotencyKey: idem(), targetType: "comment", targetId: c.id, reason: "child_safety" },
+      as(W.guardian),
+    );
+    expect((await watch(W.otherGuardian, live.id)).paused).toBe(false);
+    await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach));
+  });
+});

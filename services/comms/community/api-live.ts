@@ -54,6 +54,11 @@ export interface LiveWire {
   /** Until when the replay can be watched; null when there is none. */
   replayUntil: string | null;
   mine: boolean;
+  /**
+   * Paused for review after a child-safety report: viewers get no video until the safeguarding
+   * lead resumes or ends it. The broadcaster sees "paused for review".
+   */
+  paused: boolean;
   canEnd: boolean;
   canReport: boolean;
   canComment: boolean;
@@ -88,14 +93,20 @@ async function liveViews(em: Em, c: Ctx, rows: readonly Live[]): Promise<LiveWir
       startedAt: l.startedAt?.toISOString() ?? null,
       endedAt: l.endedAt?.toISOString() ?? null,
       replayUntil:
-        l.replayAssetRef && l.replayUntil && l.replayUntil > new Date()
+        !l.pausedAt && l.replayAssetRef && l.replayUntil && l.replayUntil > new Date()
           ? l.replayUntil.toISOString()
           : null,
       mine,
-      canEnd: l.state === "live" && (mine || canModerate(c.a, l.scopePath)),
+      paused: !!l.pausedAt,
+      // While paused only the safeguarding lead ends (or resumes) it.
+      canEnd:
+        l.state === "live" && (l.pausedAt ? c.canOversee : mine || canModerate(c.a, l.scopePath)),
       canReport: !mine,
       canComment:
-        l.state === "live" && c.participates && !(c.actor.minor && !c.settings.minorsMayComment),
+        l.state === "live" &&
+        !l.pausedAt &&
+        c.participates &&
+        !(c.actor.minor && !c.settings.minorsMayComment),
       reactions: summarizeCommunityReactions(
         reactions
           .filter((r) => r.targetId === uuid)
@@ -120,7 +131,9 @@ export const liveSessions = api(
         );
         const now = new Date();
         const current = rows.filter(
-          (l) => l.state !== "ended" || (l.replayAssetRef && l.replayUntil && l.replayUntil > now),
+          (l) =>
+            l.state !== "ended" ||
+            (!l.pausedAt && l.replayAssetRef && l.replayUntil && l.replayUntil > now),
         );
         return { sessions: await liveViews(em, c, current), video: videoProvider() !== null };
       });
@@ -138,8 +151,11 @@ export const liveSession = api(
         const [view] = await liveViews(em, c, [l]);
         if (!view) throw APIError.notFound("live session not found");
         const provider = videoProvider();
-        const ref =
-          l.state === "live"
+        // Paused for review: no video for anyone but the safeguarding lead, live or replay.
+        const hidden = !!l.pausedAt && !c.canOversee;
+        const ref = hidden
+          ? null
+          : l.state === "live"
             ? l.streamRef
             : l.state === "ended" && l.replayUntil && l.replayUntil > new Date()
               ? l.replayAssetRef
@@ -310,7 +326,11 @@ export const endLiveSession = api(
         async () =>
           run(a, async (em, c) => {
             const l = await memberLive(em, c, req.liveId);
-            if (l.startedBy !== a.userID && !canModerate(a, l.scopePath))
+            if (l.pausedAt && !c.canOversee)
+              throw APIError.permissionDenied(
+                "This stream is paused for review. Only the safeguarding lead can resume or end it.",
+              );
+            if (l.startedBy !== a.userID && !canModerate(a, l.scopePath) && !c.canOversee)
               throw APIError.permissionDenied(
                 "Only the person who started it or a moderator can end it",
               );

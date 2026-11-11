@@ -247,6 +247,8 @@ export const LiveRow = defineEntity({
     endedAt: ts().nullable(),
     replayUntil: ts().nullable(),
     replayPurgedAt: ts().nullable(),
+    /** Paused for review after a child-safety report (CD-18); cleared when the lead resumes it. */
+    pausedAt: ts().nullable().fieldName("paused_at"),
   },
 });
 

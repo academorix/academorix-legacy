@@ -21,6 +21,9 @@
   `run()` (the gate again, cached, and `community.view`). Nothing — input checks, rate counters,
   cross-service calls, the video provider — runs before the gate; `gate.test.ts` enforces it and
   lists every endpoint, so a new endpoint must be added there.
+- A child-safety report pauses a live stream (`live_sessions.paused_at`): no playback, comments or
+  reactions for anyone but a `community.oversee` holder, who alone resumes, ends or removes it
+  (decisions.md CD-18).
 - The stream (`stream.ts`) sends ids only, never text, a name or an emoji; who hears a frame is
   decided per connection with `communityVisible`, the same rule as the lists.
 

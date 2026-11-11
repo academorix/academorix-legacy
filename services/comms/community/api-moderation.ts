@@ -188,6 +188,7 @@ export const reportContent = api(
               threshold: c.settings.reportThreshold,
             });
             let held = false;
+            let pausedLive: Live | null = null;
             if (outcome.hold) {
               const item = t.comment ?? t.post;
               if (item && item.state === "published") {
@@ -195,8 +196,20 @@ export const reportContent = api(
                 item.holdReason = outcome.holdReason;
                 held = true;
               }
-              // A live stream is not cut by a report alone: it lands at the top of the queue,
-              // where a moderator ends it. A child-safety report still reaches the DSL now.
+              // Owner decision CD-18: a child-safety report pauses a live stream for viewers at
+              // once; only the safeguarding lead resumes or ends it. Any other report leaves the
+              // stream running and lands in the queue.
+              if (
+                t.type === "live" &&
+                t.live &&
+                reason === "child_safety" &&
+                t.live.state === "live" &&
+                !t.live.pausedAt
+              ) {
+                t.live.pausedAt = new Date();
+                held = true;
+                pausedLive = t.live;
+              }
             }
             if (outcome.escalate && !row.concernRef)
               row.concernRef = await raiseConcern(
@@ -216,7 +229,8 @@ export const reportContent = api(
               idempotencyKey: req.idempotencyKey,
             });
             await em.flush();
-            if (held)
+            if (pausedLive) events.push(liveEvent(pausedLive, a.userID));
+            else if (held)
               events.push(
                 t.comment ? onItemEvent("comment", t, a.userID) : postEvent(t.post!, a.userID),
               );
@@ -385,8 +399,9 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
     out.push({
       targetType: "live",
       targetId: l.id,
-      state: l.state,
-      holdReason: null,
+      // A stream paused for review reads as held: "approve" resumes it (the lead only).
+      state: l.pausedAt ? "held" : l.state,
+      holdReason: l.pausedAt ? "child_safety" : null,
       audience: audienceOf(l),
       author: { userId: l.startedBy, name: l.startedByName, kind: "staff" },
       body: l.title,
@@ -501,11 +516,14 @@ export const decideModeration = api(
             if (!item && !live) throw APIError.notFound("not found");
             const moderates = canModerate(a, scopePath);
             if (!moderates && !c.canOversee) throw APIError.notFound("not found");
+            // A paused stream is "held": approving it resumes it.
             const state: CommunityState = item
               ? (item.state as CommunityState)
               : live!.state === "removed"
                 ? "removed"
-                : "published";
+                : live!.pausedAt
+                  ? "held"
+                  : "published";
             const bad = validateModeration({ action: req.action, reason, state });
             if (bad) throw APIError.invalidArgument(bad);
             const action = req.action as CommunityModerationAction;
@@ -522,7 +540,7 @@ export const decideModeration = api(
                   em,
                   req.targetType,
                   uuid,
-                  item?.holdReason ?? null,
+                  item?.holdReason ?? (live?.pausedAt ? "child_safety" : null),
                 ),
                 deletedByAuthor:
                   !!item && item.state === "removed" && item.removedBy === item.authorUserId,
@@ -530,8 +548,17 @@ export const decideModeration = api(
             });
             if (refusal === "not_found") throw APIError.notFound("not found");
             if (refusal) throw APIError.permissionDenied(refusal);
-            if (live && (action === "approve" || action === "restore"))
+            if (live && (action === "restore" || (action === "approve" && !live.pausedAt)))
               throw APIError.invalidArgument("A live stream can be removed or escalated");
+            // A paused stream is the safeguarding lead's: nobody else resumes, ends or removes it.
+            if (live?.pausedAt && !c.canOversee)
+              throw APIError.permissionDenied(
+                "This stream is paused for review. Only the safeguarding lead can resume or end it.",
+              );
+            if (action === "approve" && live) {
+              live.pausedAt = null;
+              await resolveReports(em, req.targetType, uuid, a.userID);
+            }
 
             if ((action === "approve" || action === "restore") && post) {
               // Photo consent may have changed while it waited: a moderator never overrides it.

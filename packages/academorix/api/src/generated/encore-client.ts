@@ -14590,6 +14590,12 @@ export namespace community {
         replayUntil: string | null
 
         mine: boolean
+        /**
+         * Paused for review after a child-safety report: viewers get no video until the safeguarding
+         * lead resumes or ends it. The broadcaster sees "paused for review".
+         */
+        paused: boolean
+
         canEnd: boolean
         canReport: boolean
         canComment: boolean
@@ -14623,6 +14629,12 @@ export namespace community {
         replayUntil: string | null
 
         mine: boolean
+        /**
+         * Paused for review after a child-safety report: viewers get no video until the safeguarding
+         * lead resumes or ends it. The broadcaster sees "paused for review".
+         */
+        paused: boolean
+
         canEnd: boolean
         canReport: boolean
         canComment: boolean
@@ -14648,6 +14660,12 @@ export namespace community {
         replayUntil: string | null
 
         mine: boolean
+        /**
+         * Paused for review after a child-safety report: viewers get no video until the safeguarding
+         * lead resumes or ends it. The broadcaster sees "paused for review".
+         */
+        paused: boolean
+
         canEnd: boolean
         canReport: boolean
         canComment: boolean

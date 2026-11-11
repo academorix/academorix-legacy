@@ -65,7 +65,7 @@ export const communityComments = api(
         const t = await memberTarget(em, c, req.targetType, req.targetId);
         const open = t.post
           ? t.post.state === "published" && !t.post.commentsOff
-          : t.live!.state === "live";
+          : t.live!.state === "live" && !t.live!.pausedAt;
         return {
           comments: await commentViews(
             em,
@@ -116,7 +116,10 @@ export const addComment = api(
               mayTakePart: c.participates,
               target: t.post
                 ? { state: t.post.state as CommunityState, commentsOff: t.post.commentsOff }
-                : { state: t.live!.state === "live" ? "published" : "held", commentsOff: false },
+                : {
+                    state: t.live!.state === "live" && !t.live!.pausedAt ? "published" : "held",
+                    commentsOff: false,
+                  },
               parent: parent && {
                 state: parent.state as CommunityState,
                 parentCommentId: (parent.parentCommentId as string | null) ?? null,
@@ -298,6 +301,8 @@ export const setReaction = api(
             if (t.state !== "published") throw APIError.failedPrecondition("This item isn't open");
             if (t.live && t.live.state !== "live")
               throw APIError.failedPrecondition("This live stream has ended");
+            if (t.live?.pausedAt)
+              throw APIError.failedPrecondition("This live stream is paused for review");
             const key = { targetType: t.type, targetId: t.uuid, userId: a.userID as never };
             const cur = await em.findOne(ReactionRow, key);
             if (req.emoji === null) {

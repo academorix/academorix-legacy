@@ -86,17 +86,51 @@ pub fn open_urls(app: &AppHandle, urls: &[Url]) {
   }
 }
 
-/// Webview navigation guard: the app's own origins pass; a console link is shown in the SPA
-/// instead of replacing it with the remote site (which would have no IPC); the rest is left alone.
+/// Hand a link to the system browser (or mail / phone app). Only `Link::External` URLs get here.
+fn open_external(app: &AppHandle, url: &Url) {
+  if let Err(e) = tauri_plugin_opener::OpenerExt::opener(app).open_url(url.as_str(), None::<&str>) {
+    log::warn!("could not open a {} link in the browser: {e}", url.scheme());
+  }
+}
+
+/// Webview navigation guard, for every screen at once: the window only ever shows the
+/// console's own routes. The app's own pages load; a console link becomes a route in the SPA
+/// (the remote site would have no IPC); any other web, mail or phone link opens in the system
+/// browser; everything else is dropped. Returns whether the webview may load `url`.
 pub fn allow_navigation(app: &AppHandle, url: &Url) -> bool {
-  if links::is_app_origin(url) {
-    return true;
+  match links::classify(url) {
+    links::Link::App => true,
+    links::Link::Route(path) => {
+      open_path(app, path);
+      false
+    }
+    links::Link::External => {
+      open_external(app, url);
+      false
+    }
+    links::Link::Drop => {
+      log::warn!("refused a navigation to a {} link", url.scheme());
+      false
+    }
   }
-  if let Some(path) = links::in_app_path(url) {
-    open_path(app, path);
-    return false;
+}
+
+/// `window.open` and `target="_blank"`: the same rule, and never a second webview.
+pub fn new_window(app: &AppHandle, url: &Url) -> tauri::webview::NewWindowResponse<tauri::Wry> {
+  match links::classify(url) {
+    // The app's own page in a new window is the same console: show it in this one.
+    links::Link::App => {
+      let path = match url.query() {
+        Some(q) => format!("{}?{q}", url.path()),
+        None => url.path().to_string(),
+      };
+      open_path(app, path);
+    }
+    links::Link::Route(path) => open_path(app, path),
+    links::Link::External => open_external(app, url),
+    links::Link::Drop => log::warn!("refused a new window for a {} link", url.scheme()),
   }
-  true
+  tauri::webview::NewWindowResponse::Deny
 }
 
 /// Only the main window receives links and updates; the kiosk and schedule windows load the

@@ -73,38 +73,73 @@ page side is `../src/lib/desktop.ts`. The Tauri `tray-icon` feature is on for th
 
 ## Menus follow the session
 
-The window menu, the tray menu and the macOS Dock menu are rebuilt from one state in `src/native.rs`, so
-they never disagree. The page sends that state over the one channel it already had:
+The window menu, the tray menu and the macOS Dock menu are described by plain models in `src/native.rs`
+(`window_menu`, `tray_menu`, `dock_menu`), built from one state and then rendered, so they never disagree.
+The models are unit-tested: **no top-level menu is ever empty**, signed out or in, and a menu with
+nothing to offer (Go, signed out) is left out. The base menus are built in Rust at start-up, in English,
+with items that work without the page; the page only adds to them:
 
 - `desktop_menu_text` — every label in the person's language (en / ar / ru, `console.desktop.menu.*` and
-  the shortcuts sheet's own `console.shortcuts.*` words) and each accelerator from the console's shortcut
-  table (`MENU_SHORTCUTS` in `command-center/shortcuts.ts`; `scripts/shortcuts.test.mjs` checks the Rust
-  defaults agree).
+  the shortcuts sheet's own `console.shortcuts.*` words).
 - `desktop_set_menu_state` — `signedIn`, `enabled` (the optional items the server's answers allow:
   `new-athlete`, `today`, `reception`, `schedule-window`; computed with `useCanOpen`, never from a role
-  name) and `academies` (the person's memberships). An item the page did not enable is not built.
+  name), `academies` (the person's memberships) and the person's clock offset. An item the page did not
+  enable is not built.
+- `desktop_set_typing` — a text field has the focus (see Shortcuts).
 
 | Menu | Signed out | Signed in |
 | --- | --- | --- |
-| Academorix (macOS) | About, Check for Updates… (updater builds), Services, Hide…, Quit | + Preferences… ⌘, |
-| File | Close Window | Register an athlete ⌘N (if allowed), Open schedule in a new window (if allowed), Sign out, Close Window |
+| Academorix (macOS) | About, Check for Updates… (updater builds), Settings… (greyed), Services, Hide…, Quit | Settings… ⌘, enabled |
+| File | Sign in…, Close Window | Register an athlete ⌘N (if allowed), Open schedule in a new window ⇧⌘N (if allowed), Sign out, Close Window |
 | Edit | Undo, Redo, Cut, Copy, Paste, Select All | same |
 | View | Reload ⌘R, Actual size ⌘0, Zoom in ⌘=, Zoom out ⌘-, Enter Full Screen | + Collapse or expand the sidebar ⌘B |
 | Go | not shown | Open the command centre ⌘K, Search ⇧⌘F, Ask the assistant ⌘J, Today's schedule, Reception, Switch academy ▸ (two or more) |
 | Window | Minimise, Zoom, Bring All to Front (macOS) | same |
-| Help | (Windows / Linux: Check for updates… in updater builds) | Keyboard shortcuts, Help centre |
-| Tray | Open Academorix, Quit | + Search, Today's schedule, Reception, Register an athlete, Switch academy ▸ |
+| Help | Academorix Help (browser), Keyboard shortcuts (greyed), Contact support (the landing's page), Privacy policy, Terms (browser); Windows / Linux: Check for updates… | Keyboard shortcuts enabled; Contact support opens the console's form |
+| Tray | Open, Sign in…, Open at login ✓, Check for Updates…, Quit | the academy and its unread count as a header; Open; Search, Today's schedule, Reception, Register an athlete (as allowed); Switch academy ▸; Pause notifications for 1 hour / until tomorrow ✓; Open at login ✓; Check for Updates…; Quit |
 | Dock (macOS) | the Dock's own rows only | Search, Today's schedule, Reception, Register an athlete, the academies |
 
-Switching academy from a menu sends `academy:<id>` back to the page, which calls `identity.switchTenant`;
-the id is a hint the server checks against the person's memberships (AGENTS.md rule 10). "Check for
-Updates…" exists only when the updater is registered (`ACADEMORIX_UPDATER_PUBKEY`).
+"What's New" is not in Help: the console has no way to open a release note on demand yet. "Pause
+notifications" is a local mute of native notifications only (kept for the run; signing out clears it).
+"Keep in the menu bar" (the welcome, and Preferences → This computer) hides the tray icon entirely.
+Switching academy from a menu sends `academy:<id>` back to the page, which calls
+`identity.switchTenant`; the id is a hint the server checks against the person's memberships (AGENTS.md
+rule 10).
 
 The Dock menu is `src/dock.rs`: Tauri 2 has no API for it, so the module adds `applicationDockMenu:` to
 tao's application delegate with `objc2` and builds an `NSMenu` whose items run the same ids as the menu
 (unit-tested in the file). Windows jump-list tasks are not built (no Tauri API; the tray carries the same
 quick actions there). The check-in station item (`kiosk`) is supported by the shell but the console does
 not enable it until the station page (`/front-desk/kiosk`) is on `main`.
+
+## Shortcuts: one table
+
+Every key lives in the console's table, `../src/components/platform/command-center/shortcuts.ts`
+(`SHORTCUTS`, and `DESKTOP_SHORTCUTS` for the desktop-only ones: reload, zoom, the schedule window).
+Rust keeps no list of keys: `shortcuts.json` beside this crate is generated from the table
+(`node --experimental-transform-types scripts/desktop-shortcuts.mjs`) and read at compile time;
+`scripts/shortcuts.test.mjs` fails while it is stale, walks the table (each entry is the native menu's,
+the page's, or marked unavailable on desktop with a reason: `DESKTOP_HANDLING`) and checks the formatter.
+
+- A shortcut with a menu item is fired by the native accelerator; the page drops the echo if it also saw
+  the key (`isShortcutEcho`).
+- While a text field has the focus the shell lifts every accelerator the table does not mark
+  `whileTyping` (`desktop_set_typing`), so ⌘B or ⌘N never fire while typing; the openers (⌘K, ⇧⌘F, ⌘J)
+  and the window's own (reload, zoom) still do.
+- No console chord is one the operating system or a standard menu owns, so none had to change or be
+  dropped on any platform. Full screen is the system's key (⌃⌘F on macOS, F11 elsewhere).
+- Key hints are drawn by one formatter (`formatShortcut` / `ShortcutKbd`): ⌃ ⌥ ⇧ ⌘ on macOS, Ctrl / Alt /
+  Shift elsewhere. The shortcuts sheet shows a desktop group inside the app. No global hotkeys.
+
+## Links never load another site in the window
+
+`links::classify` decides every navigation and every `window.open` / `target="_blank"` (`on_navigation`,
+`on_new_window`, for the main and schedule windows): the app's own pages load; a console link
+(`app.`, `auth.`, `<workspace>.academorix.com`, the older console hosts, `academorix://`) becomes an
+in-app route; any other web, `mailto:` or `tel:` link opens in the system browser; anything else is
+dropped. The landing (`academorix.com`, `www.`) and our other sites (`downloads.`, `docs.`, `help.` …)
+are not console hosts. Capabilities name windows of the app's own origin only and declare no remote
+URL, so a remote page, were one ever loaded, could call no command.
 
 ## Icons and installer art
 
@@ -127,19 +162,26 @@ the analytics choice (the web banner's own consent store, so the floating card d
 permission, and the bundle declares none.
 
 - **Window** (`src/welcome.rs`). "Seen" is an empty marker file, `welcomed`, in the app's data folder.
-  With no marker at launch Rust builds the main window compact and centred (1160 × 720 points, never
-  larger than the screen, not maximised), does not apply the saved window state, and sets
-  `window.__ACADEMORIX_WELCOME__` before any page script. When the page calls `desktop_welcome_done`
-  (finished or skipped) Rust writes the marker and eases the window to the state window-state had saved
-  for it, or to the default 1280 × 800 centred on a first install (no easing with reduced motion). A
-  normal launch builds the window hidden, restores its state and shows it, so a first launch opens
-  centred at the default size. Quitting in the middle of the welcome saves the compact size as the
-  window's state.
+  A first install opens ONE size for the welcome and for the app after it: the configured default
+  (1280 × 800 points), centred, never larger than the screen. Nothing is resized when the welcome ends.
+  For that run the main window's state is neither restored nor recorded (window-state's filter), so a
+  quit during the welcome saves nothing; window state is remembered from the next launch. Rust sets
+  `window.__ACADEMORIX_WELCOME__` before any page script; the page calls `desktop_welcome_done`
+  (finished or skipped), which writes the marker. `ACADEMORIX_SKIP_WELCOME` turns it off for the smoke
+  test.
 - **Notifications** (`src/permission.rs`). "Turn on notifications" calls `desktop_allow_notifications`,
   which asks macOS itself, so the system prompt appears on a fresh install. It answers `granted`,
   `denied` (the person refused, now or earlier) or `unavailable` (macOS would not ask: an unsigned local
-  build, or the binary run outside its `.app`); for the last two the page says so and offers "Open System
-  Settings" (`desktop_open_notification_settings`). Windows and Linux need no permission.
+  build, or the binary run outside its `.app`). `denied`: the page says so and offers "Open System
+  Settings" (`desktop_open_notification_settings`; the app is listed there). `unavailable`: the page says
+  the computer will ask the first time something arrives, and moves on (macOS lists an app only after a
+  successful request). Windows and Linux need no permission. To test the real prompt before the
+  Developer ID certificate exists, sign a LOCAL staging build with a development identity:
+  `ACADEMORIX_LOCAL_SIGN_IDENTITY="Apple Development: …" pnpm tauri:build:staging` (never applied to a
+  production build, never for distribution).
+- **This computer** (`src/prefs.rs`). "Keep in the menu bar" and "Unread count on the Dock icon" are
+  kept in `shell-prefs.json` in the app's data folder and applied by the shell at start-up; the same
+  switches are in Preferences.
 - **Open at login** (`src/startup.rs`). macOS: `SMAppService.mainApp`, listed in System Settings →
   General → Login Items as "Academorix" / "Academorix Staging". An earlier build wrote
   `~/Library/LaunchAgents/<product name>.plist`, which macOS announced by the binary's name; the app
@@ -310,7 +352,7 @@ macOS, deleting the app also removes its login item. What stays on a Mac, all un
 
 | What | Where |
 | --- | --- |
-| Welcome marker, window positions | `~/Library/Application Support/<identifier>/` |
+| Welcome marker, shell preferences, window positions | `~/Library/Application Support/<identifier>/` |
 | Webview storage (consent choice, printer per paper kind, station lock) | `~/Library/WebKit/<identifier>/` |
 | Caches | `~/Library/Caches/<identifier>/` |
 | Logs | `~/Library/Logs/<identifier>/` |

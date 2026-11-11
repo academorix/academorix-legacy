@@ -75,6 +75,15 @@ mod os {
   pub fn tidy(_app: &AppHandle) {}
 }
 
+/// Whether the app opens when the person logs in (the tray's tick and the welcome's switch).
+pub fn is_enabled(app: &AppHandle) -> bool {
+  os::is_enabled(app)
+}
+
+pub fn set(app: &AppHandle, enabled: bool) -> Result<(), String> {
+  os::set(app, enabled)
+}
+
 /// Clean up what an earlier build left (macOS only); called once from `setup`.
 pub fn tidy(app: &AppHandle) {
   os::tidy(app);
@@ -86,12 +95,26 @@ pub fn desktop_open_at_login(app: AppHandle) -> bool {
   os::is_enabled(&app)
 }
 
-/// Turn "Open at login" on or off. Answers the state afterwards (unchanged when the OS
-/// refused, for example an unsigned local build on macOS).
+/// What `desktop_set_open_at_login` answers: the state afterwards, and whether the OS refused
+/// the change (for example an unsigned local build on macOS), so the page can say so.
+#[derive(serde::Serialize)]
+pub struct LoginItem {
+  enabled: bool,
+  failed: bool,
+}
+
+/// Turn "Open at login" on or off.
 #[tauri::command]
-pub fn desktop_set_open_at_login(app: AppHandle, enabled: bool) -> bool {
-  if let Err(e) = os::set(&app, enabled) {
-    log::warn!("could not change Open at login: {e}");
-  }
-  os::is_enabled(&app)
+pub fn desktop_set_open_at_login(app: AppHandle, enabled: bool) -> LoginItem {
+  let failed = match os::set(&app, enabled) {
+    Ok(()) => false,
+    Err(e) => {
+      log::warn!("could not change Open at login: {e}");
+      true
+    }
+  };
+  let now = os::is_enabled(&app);
+  // The tray's "Open at login" tick follows.
+  crate::native::refresh(&app);
+  LoginItem { enabled: now, failed: failed || now != enabled }
 }

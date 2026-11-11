@@ -75,6 +75,7 @@ fn open_window(
   // The schedule gets the main window's guard (a console link is routed in-app, never loaded);
   // the station refuses everything but its own pages.
   let nav_handle = app.clone();
+  let window_handle = app.clone();
   WebviewWindowBuilder::new(app, label, WebviewUrl::App(path.into()))
     .title(title)
     .inner_size(1280.0, 800.0)
@@ -86,6 +87,14 @@ fn open_window(
         allow_kiosk_navigation(url)
       } else {
         shell::allow_navigation(&nav_handle, url)
+      }
+    })
+    // The station never opens anything else; the schedule follows the main window's rule.
+    .on_new_window(move |url, _features| {
+      if station {
+        tauri::webview::NewWindowResponse::Deny
+      } else {
+        shell::new_window(&window_handle, &url)
       }
     })
     .build()

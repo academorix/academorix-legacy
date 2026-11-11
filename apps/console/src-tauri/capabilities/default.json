@@ -28,6 +28,9 @@
     "allow-desktop-open-at-login",
     "allow-desktop-set-open-at-login",
     "allow-desktop-welcome-done",
-    "allow-desktop-open-notification-settings"
+    "allow-desktop-open-notification-settings",
+    "allow-desktop-shell-prefs",
+    "allow-desktop-set-shell-prefs",
+    "allow-desktop-set-typing"
   ]
 }

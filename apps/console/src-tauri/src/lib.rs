@@ -6,13 +6,14 @@ mod kiosk;
 mod links;
 mod native;
 mod permission;
+mod prefs;
 mod printing;
 mod shell;
 mod startup;
 mod telemetry;
 mod welcome;
 
-use tauri::{Manager, WebviewWindowBuilder};
+use tauri::WebviewWindowBuilder;
 use tauri_plugin_window_state::{StateFlags, WindowExt};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind};
@@ -65,6 +66,7 @@ pub fn run() {
     .plugin(
       tauri_plugin_window_state::Builder::default()
         .skip_initial_state(MAIN_WINDOW)
+        .with_filter(welcome::tracks_window_state)
         .build(),
     )
     .plugin(tauri_plugin_deep_link::init())
@@ -103,6 +105,7 @@ pub fn run() {
       auth::auth_open_browser,
       native::desktop_menu_text,
       native::desktop_set_menu_state,
+      native::desktop_set_typing,
       native::desktop_set_attention,
       native::desktop_notify,
       permission::desktop_allow_notifications,
@@ -117,7 +120,9 @@ pub fn run() {
       printing::desktop_print_silent,
       startup::desktop_open_at_login,
       startup::desktop_set_open_at_login,
-      welcome::desktop_welcome_done
+      welcome::desktop_welcome_done,
+      prefs::desktop_shell_prefs,
+      prefs::desktop_set_shell_prefs
     ])
     .setup(move |app| {
       let handle = app.handle().clone();
@@ -132,30 +137,36 @@ pub fn run() {
         .find(|w| w.label == MAIN_WINDOW)
         .ok_or("the main window is missing from tauri.conf.json")?;
       let nav_handle = handle.clone();
+      let window_handle = handle.clone();
       // The title is the product name the person sees ("Academorix", "Academorix Staging").
       let title = app.config().product_name.clone().unwrap_or_else(|| config.title.clone());
       let builder = WebviewWindowBuilder::from_config(&handle, config)?
         .title(title)
         // Shown once it has its size and place, so it never flashes at another one.
         .visible(false)
-        .on_navigation(move |url| shell::allow_navigation(&nav_handle, url));
-      let main = if welcome::pending(&handle) {
-        // First run: a compact, centred window for the welcome; the saved state waits.
-        app.manage(welcome::remember_saved_state(&handle));
-        let (width, height) = welcome::welcome_size(welcome::screen(&handle));
+        .on_navigation(move |url| shell::allow_navigation(&nav_handle, url))
+        .on_new_window(move |url, _features| shell::new_window(&window_handle, &url));
+      // Never larger than the screen (a small laptop), else the configured size, centred.
+      let (width, height) = welcome::fit((config.width, config.height), welcome::screen(&handle));
+      let builder = builder
+        .inner_size(width, height)
+        .min_inner_size(
+          width.min(config.min_width.unwrap_or(width)),
+          height.min(config.min_height.unwrap_or(height)),
+        )
+        .center();
+      let main = if welcome::begin(&handle) {
+        // First run: the welcome, in the same window the app keeps afterwards. The saved
+        // window state is not applied or recorded for this run (`welcome.rs`).
         builder
-          .inner_size(width, height)
-          .min_inner_size(width.min(config.min_width.unwrap_or(width)), height.min(config.min_height.unwrap_or(height)))
-          .center()
           .maximized(false)
           .fullscreen(false)
           .initialization_script(welcome::PAGE_FLAG)
           .build()?
       } else {
-        app.manage(welcome::Welcome::default());
         let main = builder.build()?;
-        // The saved position, size and maximised / fullscreen state; a first launch has none
-        // and keeps the configured default, centred.
+        // The saved position, size and maximised / fullscreen state; with none saved the
+        // window keeps the default above.
         if let Err(e) = main.restore_state(StateFlags::all()) {
           log::warn!("could not restore the window state: {e}");
         }
@@ -167,7 +178,7 @@ pub fn run() {
       startup::tidy(&handle);
 
       // Application menu, tray icon, Dock menu and badge state (managed `Native`).
-      native::setup(app, pubkey.is_some())?;
+      native::setup(app, pubkey.is_some(), prefs::load(&handle))?;
 
       // Installed Windows / Linux builds register the scheme in the installer; development
       // runs and AppImages (no installer) register it themselves.

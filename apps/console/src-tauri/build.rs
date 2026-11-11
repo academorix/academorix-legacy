@@ -16,6 +16,7 @@ const APP_COMMANDS: &[&str] = &[
   "install_update",
   "desktop_menu_text",
   "desktop_set_menu_state",
+  "desktop_set_typing",
   "desktop_set_attention",
   "desktop_notify",
   "desktop_allow_notifications",
@@ -29,6 +30,8 @@ const APP_COMMANDS: &[&str] = &[
   "desktop_open_at_login",
   "desktop_set_open_at_login",
   "desktop_welcome_done",
+  "desktop_shell_prefs",
+  "desktop_set_shell_prefs",
 ];
 
 fn main() {

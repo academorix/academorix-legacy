@@ -32,7 +32,7 @@ test runner with Postgres (Docker), which was off on the build machine.
       (`ownedFileUrl` + batch `ownedFileUrls`). Tenancy: `resolveScopePath`. Config: `moduleFlag`.
       Photo consent comes from `people.athlete-updated` into `athlete_facts`. (Req 1.4, 2.3, 3)
 - [x] 2.9 Service tests written: isolation, migrations, community rules, consent, erasure, live.
-      **Not run** (need Docker for Postgres); they typecheck. (Req 9.3)
+      All 41 pass on Postgres (run 2026-11-11). (Req 9.3)
 - [x] 2.10 `AGENTS.md` PII table (root + service), service README.
 
 ## Slice 3 — Client contract
@@ -65,7 +65,7 @@ test runner with Postgres (Docker), which was off on the build machine.
 - [x] 6.2 Live sessions: create, start (consent confirmation), end, replay window, purge.
       Live comments and reactions. (Req 7.4–7.6)
 - [ ] 6.3 Clients: live list, viewer, "Go live" for staff — shown only when a provider is set.
-- [x] 6.4 Tests with the fake provider (`live.test.ts`; **not run**, needs Docker).
+- [x] 6.4 Tests with the fake provider (`live.test.ts`, passing).
 
 ## Not in this spec's build (stated in the pull request)
 

@@ -15,6 +15,7 @@ import {
   setSetting,
   type CommunityWorld,
 } from "./test-world";
+import { enforceRateLimitsInTests } from "./rate";
 import { fakeVideo } from "./video/registry";
 
 /*
@@ -380,5 +381,21 @@ describe("stories", () => {
       em.findOne(PostRow, { id: story.id as never }),
     );
     expect(left).toBeNull();
+  });
+});
+
+describe("rate limits", () => {
+  it("an eleventh post within the hour is refused", async () => {
+    enforceRateLimitsInTests(true);
+    try {
+      const fresh = authAs({ tenantID: W.tenantId, grants: [grant("admin", W.rootPath)] });
+      await community.acceptRules({ idempotencyKey: idem(), version: 1 }, as(fresh));
+      for (let i = 0; i < 10; i++) await post(fresh, W.rootPath, { body: `Post ${i}` });
+      expect(await code(post(fresh, W.rootPath, { body: "One too many" }))).toBe(
+        "resource_exhausted",
+      );
+    } finally {
+      enforceRateLimitsInTests(false);
+    }
   });
 });

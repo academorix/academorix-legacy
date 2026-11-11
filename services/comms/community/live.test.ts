@@ -141,7 +141,8 @@ describe("live sessions", () => {
   });
 
   it("another team's family never sees the session", async () => {
-    const live = await start(W.owner, W.u12.path);
+    // A U12 athlete has no photo consent, so the starter confirms the camera excludes them.
+    const live = await start(W.owner, W.u12.path, { cameraExcludesConfirmed: true });
     expect(await code(community.liveSession({ liveId: live.id }, as(W.guardian)))).toBe(
       "not_found",
     );
@@ -152,7 +153,7 @@ describe("live sessions", () => {
 
   it("with the replay window at 0 the replay is deleted when the stream ends", async () => {
     await setSetting(W, "community.live.replayDays", 0);
-    const live = await start(W.owner, W.rootPath);
+    const live = await start(W.owner, W.rootPath, { cameraExcludesConfirmed: true });
     const ended = await community.endLiveSession(
       { idempotencyKey: idem(), liveId: live.id },
       as(W.owner),

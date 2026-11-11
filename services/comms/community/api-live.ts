@@ -3,6 +3,7 @@ import {
   communityCanGoLive,
   communityReplayUntil,
   isWithin,
+  summarizeCommunityReactions,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -26,7 +27,6 @@ import { followersOf, sendNotices, type Notice } from "./notify";
 import { countWrite } from "./rate";
 import { memberLive, visibleLive } from "./targets";
 import { audienceOf, type AudienceWire, type ReactionWire } from "./views";
-import { summarizeCommunityReactions } from "@academorix/domain";
 import { VIDEO_OFF, videoProvider } from "./video/registry";
 
 /*

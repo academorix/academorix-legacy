@@ -251,6 +251,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "safeguarding.cases.read",
       "safeguarding.cases.manage",
       "messages.oversee",
+      "community.view",
       "community.oversee",
       "audit.reveal_pii",
       "audit.reveal_special",

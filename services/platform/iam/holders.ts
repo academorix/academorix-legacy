@@ -1,9 +1,15 @@
-import { ACADEMORIX_PERMISSIONS, consoleRolesWith } from "@academorix/iam";
+import {
+  ACADEMORIX_PERMISSIONS,
+  academorixIam,
+  consoleRolesWith,
+  type AcademorixPermission,
+} from "@academorix/iam";
 import { assertLtreePath, withTenant } from "@academorix/db";
 import { raw } from "@mikro-orm/core";
 import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
+import { COACH_ROLES } from "../../lib/coach-scope";
 import { guard } from "../../lib/errors";
 import { GrantRow } from "./entities";
 import { getOrm } from "./orm";
@@ -14,7 +20,26 @@ import { getOrm } from "./orm";
  * (`cases.manage`). Ids and role keys only; the caller resolves names. Active grants only
  * (started, not expired, not revoked). The caller gates who may ask. With `coversPath`, only the
  * grants covering that record: staff push recipients come from the record's scope (spec 054 B5).
+ *
+ * `includeConditional` adds the coach roles whose grant carries the permission under "own teams"
+ * (coach, head coach). Their grants sit on team nodes, and the server reads "their teams" as "rows
+ * under a coach grant's path" (`lib/coach-scope.ts`), so such a grant covers a record exactly when
+ * it sits at or above the record's path. It therefore needs `coversPath`: without a record, "some
+ * team" would name every coach in the academy. Other conditions (own children, self, own records)
+ * are never resolved here. Off by default, so no existing caller widens.
  */
+
+/**
+ * Coach roles holding `permission` with no condition or only "own teams" — the holders a team-node
+ * grant makes real for a record under that team. Pure; in role order (head coach first).
+ */
+export function ownTeamRolesWith(permission: AcademorixPermission): string[] {
+  return academorixIam.roleKeys.filter((k) => {
+    if (!COACH_ROLES.includes(k)) return false;
+    const alts = academorixIam.roles[k].grants.get(permission);
+    return !!alts?.some((conds) => conds.every((c) => c === "own-teams"));
+  });
+}
 
 export interface PermissionHolderWire {
   userId: string;
@@ -31,13 +56,28 @@ export const permissionHolders = api(
      * act on a record in that scope. Omitted: holders anywhere in the tenant.
      */
     coversPath?: string;
+    /**
+     * Also coaches whose "own teams" grant covers `coversPath` (required with it). Omitted or
+     * false: roles holding the permission outright only.
+     */
+    includeConditional?: boolean;
   }): Promise<{ holders: PermissionHolderWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
       const permission = req.permission;
       if (!ACADEMORIX_PERMISSIONS.has(permission))
         throw APIError.invalidArgument(`unknown permission "${permission}"`);
-      const roles = consoleRolesWith(permission);
+      if (req.includeConditional && !req.coversPath)
+        throw APIError.invalidArgument("includeConditional needs the record's coversPath");
+      const outright: string[] = consoleRolesWith(permission as AcademorixPermission);
+      const roles = req.includeConditional
+        ? [
+            ...outright,
+            ...ownTeamRolesWith(permission as AcademorixPermission).filter(
+              (r) => !outright.includes(r),
+            ),
+          ]
+        : outright;
       if (!roles.length) return { holders: [] };
       const covers = req.coversPath ? assertLtreePath(req.coversPath) : null;
       const now = new Date();

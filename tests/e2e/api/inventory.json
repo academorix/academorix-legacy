@@ -87708,6 +87708,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "includeConditional",
+     "wireName": "includeConditional",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "boolean"
+     }
     }
    ],
    "response": {
@@ -87737,7 +87746,7 @@
      "holders"
     ]
    },
-   "source": "services/platform/iam/holders.ts:25"
+   "source": "services/platform/iam/holders.ts:50"
   },
   {
    "service": "iam",
@@ -87979,7 +87988,7 @@
      "holders"
     ]
    },
-   "source": "services/platform/iam/holders.ts:78"
+   "source": "services/platform/iam/holders.ts:118"
   },
   {
    "service": "iam",

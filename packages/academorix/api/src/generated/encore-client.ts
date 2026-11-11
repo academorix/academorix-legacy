@@ -25896,7 +25896,8 @@ export namespace identity {
          * access, scope, permissions, expiry and creator (so it acts exactly as the old one did); the old
          * key is revoked in the same transaction, so at no point do two work. The new secret is in this
          * answer only; a replayed Idempotency-Key never shows it again (`already_exists`). A revoked or
-         * expired key is not rotated: create a new one. Audited as `api_key.revoked` (old) plus
+         * expired key is not rotated: create a new one. Only the key's creator may rotate it
+         * (`permission_denied` otherwise), because the new secret acts as the creator. Audited as `api_key.revoked` (old) plus
          * `api_key.created` (new), both with reason "rotated".
          */
         public async rotateApiKey(keyId: string, params: {
@@ -28951,6 +28952,15 @@ export namespace support {
         grants: OperatorGrantWire[]
 
         log: OperatorLogEntryWire[]
+        /**
+         * The operator who marked the academy live from the ops console (the newest `academy.went_live`
+         * trail entry); null when the academy is not live, went live from its own Go live, or was
+         * provisioned live.
+         */
+        liveMarkedBy: {
+            operatorName: string
+            at: string
+        } | null
     }
 
     export interface OperatorTenantWire {
@@ -28968,6 +28978,11 @@ export namespace support {
          * sandbox and an academy Academorix provisioned are live from the start.
          */
         live: boolean | null
+
+        /**
+         * When the academy went live; null in setup, for a sandbox, or when tenancy could not say.
+         */
+        liveAt: string | null
 
         /**
          * Usage counts only — never a name (criterion 5.5). Null = not reported yet.

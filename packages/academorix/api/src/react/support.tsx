@@ -174,6 +174,39 @@ export const useIntercomIdentity = (locale?: string, opts: { enabled?: boolean }
 
 // --- Operator Console -------------------------------------------------------------------------
 
+/** The operator trail's list (`useOperatorTrail`, ops-console.tsx): its key starts with this. */
+const OPS_TRAIL = ["opsTrail"] as const;
+
+export type OpsWrite = "tenantAction" | "suspend" | "globalFlag" | "announcement";
+
+/**
+ * What an ops write makes stale (the hooks below refetch exactly these). Every one of them lands
+ * in the operator trail (`operator_tenant_log`), so the trail screen and the dashboard's activity
+ * refresh too; an account action can also move an academy's lead stage (trial, plan) and its
+ * subscription. Before, the trail and the leads kept the old answer until a reload.
+ */
+export function opsWriteRefreshes(write: OpsWrite, tenantId = ""): readonly (readonly string[])[] {
+  switch (write) {
+    case "tenantAction":
+      return [
+        supportKeys.operatorTenant(tenantId),
+        supportKeys.operatorTenants,
+        supportKeys.operatorSubscriptions,
+        supportKeys.operatorLeads,
+        OPS_TRAIL,
+      ];
+    case "suspend":
+      return [supportKeys.operatorTenants, supportKeys.operatorTenant(tenantId), OPS_TRAIL];
+    case "globalFlag":
+      return [supportKeys.operatorFlags, OPS_TRAIL];
+    case "announcement":
+      return [supportKeys.operatorAnnouncement, supportKeys.operatorHealth, OPS_TRAIL];
+  }
+}
+
+const refresh = (qc: ReturnType<typeof useQueryClient>, keys: readonly (readonly string[])[]) =>
+  Promise.all(keys.map((queryKey) => qc.invalidateQueries({ queryKey })));
+
 export const useOperatorTenants = (opts: { enabled?: boolean } = {}) => {
   const api = useApi();
   return useQuery({
@@ -231,11 +264,7 @@ export const useSetAcademySuspended = () => {
       const input = { ...i, idempotencyKey: newIdempotencyKey() };
       return suspend ? api.suspendAcademy(input) : api.reinstateAcademy(input);
     },
-    onSuccess: (_r, i) =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: supportKeys.operatorTenants }),
-        qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(i.id) }),
-      ]),
+    onSuccess: (_r, i) => refresh(qc, opsWriteRefreshes("suspend", i.id)),
   });
 };
 
@@ -355,12 +384,7 @@ export const useOperatorTenantAction = () => {
           return api.addOperatorNote({ idempotencyKey, id: a.id, body: a.body });
       }
     },
-    onSuccess: (_r, a) =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: supportKeys.operatorTenant(a.id) }),
-        qc.invalidateQueries({ queryKey: supportKeys.operatorTenants }),
-        qc.invalidateQueries({ queryKey: supportKeys.operatorSubscriptions }),
-      ]),
+    onSuccess: (_r, a) => refresh(qc, opsWriteRefreshes("tenantAction", a.id)),
   });
 };
 
@@ -370,7 +394,7 @@ export const useSetGlobalFlag = () => {
   return useMutation({
     mutationFn: (i: { key: string; value: boolean | number | string | null; reason: string }) =>
       api.setGlobalFlag({ ...i, idempotencyKey: newIdempotencyKey() }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: supportKeys.operatorFlags }),
+    onSuccess: () => refresh(qc, opsWriteRefreshes("globalFlag")),
   });
 };
 
@@ -383,11 +407,7 @@ export const useSetAnnouncement = () => {
       message: string | null;
       until: string | null;
     }) => api.setAnnouncement({ ...i, idempotencyKey: newIdempotencyKey() }),
-    onSuccess: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: supportKeys.operatorAnnouncement }),
-        qc.invalidateQueries({ queryKey: supportKeys.operatorHealth }),
-      ]),
+    onSuccess: () => refresh(qc, opsWriteRefreshes("announcement")),
   });
 };
 

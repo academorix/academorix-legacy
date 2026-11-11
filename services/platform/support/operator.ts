@@ -20,6 +20,7 @@ import { notifyGrantor } from "./notify";
 import { getOrm } from "./orm";
 import { effectiveStatus, requireOperatorFlag } from "./policy";
 import { anyGrantPrivileged, fromAcademy, fromAccount, withPrivileged } from "./store";
+import { logOperatorAction } from "./trail";
 import { paymentsSummary, revenueSummary } from "./ops-metrics";
 import type {
   EnteredSessionWire,
@@ -64,16 +65,23 @@ export const operatorTenants = api(
 
 type DirectoryEntry = Awaited<ReturnType<typeof tenancy.operatorDirectory>>["tenants"][number];
 
+/** An academy's lifecycle as tenancy reports it: live (out of setup mode) and since when. */
+export interface LiveState {
+  live: boolean;
+  liveAt: string | null;
+}
+
 /**
- * Whether each academy is live (out of setup mode), from tenancy's summaries (200 ids a call).
- * An academy tenancy could not read is left out of the map, so the console shows "unknown".
+ * Whether each academy is live (out of setup mode) and since when, from tenancy's summaries (200
+ * ids a call). An academy tenancy could not read is left out of the map, so the console shows
+ * "unknown".
  */
-export async function liveStates(ids: readonly string[]): Promise<Map<string, boolean>> {
-  const out = new Map<string, boolean>();
+export async function liveStates(ids: readonly string[]): Promise<Map<string, LiveState>> {
+  const out = new Map<string, LiveState>();
   for (let i = 0; i < ids.length; i += 200) {
     try {
       const { tenants } = await tenancy.tenantSummaries({ ids: ids.slice(i, i + 200) });
-      for (const t of tenants) out.set(t.id, !t.setupMode);
+      for (const t of tenants) out.set(t.id, { live: !t.setupMode, liveAt: t.liveAt ?? null });
     } catch (e) {
       info("support: academy live state unavailable", {
         error: e instanceof Error ? e.message : String(e),
@@ -84,7 +92,7 @@ export async function liveStates(ids: readonly string[]): Promise<Map<string, bo
 }
 
 /** One directory entry as the console shows it: counts and the plan's limits, never a person. */
-export function tenantWire(t: DirectoryEntry, live: boolean | null = null): OperatorTenantWire {
+export function tenantWire(t: DirectoryEntry, state: LiveState | null = null): OperatorTenantWire {
   const limits = isAcademyPlanId(t.plan) ? ACADEMY_PLANS[t.plan].limits : null;
   return {
     id: t.id,
@@ -96,7 +104,8 @@ export function tenantWire(t: DirectoryEntry, live: boolean | null = null): Oper
     trialEndsAt: t.trialEndsAt,
     country: t.country,
     createdAt: t.createdAt,
-    live,
+    live: state?.live ?? null,
+    liveAt: state?.liveAt ?? null,
     // Counts only (people's athletes, iam's staff logins), as GET /tenancy/plan's usage.
     usage: { branches: t.branches, athletes: t.athletes, staffLogins: t.staffLogins },
     limits: {
@@ -273,6 +282,14 @@ async function changeTenantStatus(
           reason,
           idempotencyKey: req.idempotencyKey,
         });
+        // The operator trail (academy page + Operator trail screen) shows it next to every other
+        // account action, with the reason; before, only the academy's audit log had it.
+        await logOperatorAction(
+          a,
+          req.id,
+          suspend ? "tenant.suspended" : "tenant.reinstated",
+          reason,
+        );
         info("support: operator changed academy status", {
           operator: a.userID,
           tenant: req.id,

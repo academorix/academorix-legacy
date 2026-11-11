@@ -100,6 +100,8 @@ export interface OperatorTenantWire {
    * sandbox and an academy Academorix provisioned are live from the start.
    */
   live: boolean | null;
+  /** When the academy went live; null in setup, for a sandbox, or when tenancy could not say. */
+  liveAt: string | null;
   /** Usage counts only — never a name (criterion 5.5). Null = not reported yet. */
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
   /** The plan's limits (null = unlimited, or no plan record). */
@@ -330,6 +332,12 @@ export interface OperatorTenantDetailWire {
   /** Support access the academy has granted and that is still open. */
   grants: OperatorGrantWire[];
   log: OperatorLogEntryWire[];
+  /**
+   * The operator who marked the academy live from the ops console (the newest `academy.went_live`
+   * trail entry); null when the academy is not live, went live from its own Go live, or was
+   * provisioned live.
+   */
+  liveMarkedBy: { operatorName: string; at: string } | null;
 }
 
 /** An academy that signed up and has not become a paying customer (the ops console's Leads). */

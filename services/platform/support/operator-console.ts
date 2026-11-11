@@ -18,6 +18,7 @@ import { liveStates, paymentsOf, rosterOf, tenantWire } from "./operator";
 import { getOrm } from "./orm";
 import { requireOperatorFlag, validReason } from "./policy";
 import { fromAcademy, withPrivileged } from "./store";
+import { logOperatorAction } from "./trail";
 import type {
   OperatorFlagWire,
   OperatorHealthWire,
@@ -66,27 +67,7 @@ async function academyOf(id: string) {
   return t;
 }
 
-/** One operator-trail row; `tenantId` null = a platform-wide action (ACA-505). */
-export async function logOperatorAction(
-  a: AuthData,
-  tenantId: string | null,
-  action: string,
-  body: string,
-): Promise<void> {
-  await withGlobal(await getOrm(), async (em) => {
-    em.create(OperatorTenantLogRow, {
-      id: newPublicId("event") as never,
-      tenantId: tenantId as never,
-      operatorUserId: a.userID as never,
-      operatorName: a.displayName,
-      kind: "action",
-      action,
-      body,
-      createdAt: new Date(),
-    });
-    await em.flush();
-  });
-}
+export { logOperatorAction } from "./trail";
 
 /** The trail row + the academy's audit entry for one operator action. */
 async function recordAction(
@@ -142,7 +123,7 @@ export const operatorTenant = api(
           });
           return fallback;
         });
-      const [subs, payments, owners, flags, grantRows, log] = await Promise.all([
+      const [subs, payments, owners, flags, grantRows, log, marked, live] = await Promise.all([
         settled(tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }), { subscriptions: [] }, "subs"),
         settled(paymentsOf([t]), [], "payments"),
         settled(ownersOf(t.id), [], "owners"),
@@ -165,11 +146,21 @@ export const operatorTenant = api(
             { orderBy: { createdAt: "desc" }, limit: 100 },
           ),
         ),
+        // Who marked the academy live from here: read on its own, so a long trail never hides it.
+        withGlobal(await getOrm(), (em) =>
+          em.findOne(
+            OperatorTenantLogRow,
+            { tenantId: t.id as never, kind: "action", action: "academy.went_live" },
+            { orderBy: { createdAt: "desc" } },
+          ),
+        ),
+        liveStates([t.id]),
       ]);
       info("support: operator opened an academy", { operator: a.userID, tenant: t.id });
+      const state = live.get(t.id) ?? null;
       const sub = subs.subscriptions[0];
       return {
-        tenant: tenantWire(t, (await liveStates([t.id])).get(t.id) ?? null),
+        tenant: tenantWire(t, state),
         subscription: sub ? (({ isDemo: _d, ...s }) => s)(sub) : null,
         payments: payments[0] ?? null,
         owners,
@@ -193,6 +184,10 @@ export const operatorTenant = api(
           operatorName: r.operatorName,
           at: r.createdAt.toISOString(),
         })),
+        liveMarkedBy:
+          state?.live && marked
+            ? { operatorName: marked.operatorName, at: marked.createdAt.toISOString() }
+            : null,
       };
     }),
 );

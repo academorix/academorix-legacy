@@ -15,7 +15,31 @@ so fixture-only test builds never bundle it.
 | `@academorix/api/http` | `createHttpClient` and `HttpAcademorixClient`: the Encore HTTP adapter, with `HttpAuth`                       |
 | `@academorix/api/react`| The provider and the query and mutation hooks used by screens (for example `useSwitchTenant`)               |
 
+| `@academorix/api/fixtures` | Generated typed fake responses, one per registry endpoint (tests only)                                   |
+
 `src/generated/` holds code produced at build time. Do not edit it by hand.
+
+### Generated hooks (row 14.1, ADR 0018)
+
+`tools/scripts/hooks-generator.mjs` reads the endpoint registry (`services/endpoints.json`) and the
+generated Encore client and writes:
+
+| File | Holds |
+| --- | --- |
+| `src/generated/hooks/<domain>.ts` | `useX`, `useInfiniteX` (cursor lists), `useXMutation` (idempotency key added inside, declared invalidations), `useXStream` |
+| `src/generated/query-keys.ts` | every hook's spec and its query key |
+| `src/generated/fixtures/<domain>.ts` | one typed fake response per endpoint |
+
+All of them call the runtime helpers in `src/react/endpoint-hooks.ts`. `hooks.config.json` says what the
+registry cannot yet: which client method a hook calls, a name kept from the hand-written hook, and,
+during the move only, the query-key root a read keeps (`key`) and the hand-written roots a write still
+refreshes (`legacyInvalidates`). Athletes is the first domain: `src/react/athletes.tsx` re-exports the
+generated hooks under the names screens already import. `services/endpoints.json` holds only the
+athletes entries until encore-compose emits the whole registry (row 14.22).
+
+To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm gen:hooks`,
+replace the hand-written hooks with a re-export, and lower the query-key baseline
+(`node ci/scripts/check-query-keys.mjs packages/academorix/api/src --write`).
 
 ## Scripts
 
@@ -23,6 +47,8 @@ so fixture-only test builds never bundle it.
 pnpm --filter @academorix/api test          # unit tests (vitest)
 pnpm --filter @academorix/api coverage      # API coverage report (scripts/api-coverage.ts)
 pnpm --filter @academorix/api smoke:http    # HTTP smoke run (scripts/smoke-http.ts)
+pnpm gen:hooks                              # regenerate hooks, query keys and fixtures (commit them)
+pnpm gen:hooks:check                        # fails when the committed files are stale (part of `lint`)
 ```
 
 ## Test

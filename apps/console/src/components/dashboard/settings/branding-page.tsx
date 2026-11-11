@@ -44,10 +44,13 @@ export function BrandingSettingsPage() {
           saved={readTenantTheme(view.data.theme) ?? EMPTY_TENANT_THEME}
         />
       )}
-      {/* spec 057 V.12: the academy home-screen icon and its "members can change it" lock. */}
-      <FrameworkCards groups={["icon"]} page="appearance" scope="tenant" />
-      {/* spec 057 V.7 / V.18: email sender, reply-to, the push short name and its switch. */}
-      <FrameworkCards page="branding" scope="tenant" />
+      {/* Plain form cards keep the normal settings reading width; only the editor is wide. */}
+      <div className="max-w-[1024px] space-y-5">
+        {/* spec 057 V.12: the academy home-screen icon and its "members can change it" lock. */}
+        <FrameworkCards groups={["icon"]} page="appearance" scope="tenant" />
+        {/* spec 057 V.7 / V.18: email sender, reply-to, the push short name and its switch. */}
+        <FrameworkCards page="branding" scope="tenant" />
+      </div>
     </SettingsPage>
   );
 }

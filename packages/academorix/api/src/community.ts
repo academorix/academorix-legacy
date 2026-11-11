@@ -202,6 +202,8 @@ export interface CommunityModerationItem {
   escalated: boolean;
   /** The decisions the caller can make on it now (the server's answer; show only these). */
   actions: readonly CommunityModerationAction[];
+  /** Open reports raised again after an earlier one was dismissed (the lead sees how many). */
+  repeatReports: number;
   post: CommunityPostView | null;
   parent: { targetType: "post" | "live"; targetId: string } | null;
 }

@@ -1,4 +1,5 @@
 import {
+  COMMUNITY_LIMITS,
   communityConsentHolds,
   communityDecisionRefusal,
   communityModerationChoices,
@@ -37,7 +38,7 @@ import {
 import { announce } from "./fanout";
 import type { CommunityEvent } from "./hub";
 import { moderatorIds, safetyRecipients, sendNotices, type Notice } from "./notify";
-import { openEscalations, reviewOf, underReview } from "./review";
+import { liveEvidenceHeld, openEscalations, reviewOf, underReview } from "./review";
 import { liveEvent, onItemEvent, postEvent } from "./signals";
 import { countWrite } from "./rate";
 import { memberTarget } from "./targets";
@@ -172,7 +173,15 @@ export const reportContent = api(
                 resolvedAt: null,
                 resolvedBy: null,
               });
+            // N3: the same member's child-safety report on a stream the lead already looked at
+            // and resumed alerts the lead again but doesn't pause it a second time.
+            const repeat =
+              !!existing &&
+              existing.state === "resolved" &&
+              reason === "child_safety" &&
+              !!t.live?.reviewHold;
             if (existing) {
+              if (existing.state === "resolved") existing.reopened += 1;
               existing.reason = reason;
               existing.note = note;
               existing.state = "open";
@@ -202,15 +211,15 @@ export const reportContent = api(
               // Owner decision CD-18: a child-safety report pauses a live stream for viewers at
               // once; only the safeguarding lead resumes or ends it. Any other report leaves the
               // stream running and lands in the queue.
-              if (
-                t.type === "live" &&
-                t.live &&
-                reason === "child_safety" &&
-                t.live.state === "live" &&
-                !t.live.pausedAt
-              ) {
-                t.live.pausedAt = new Date();
-                held = true;
+              if (t.type === "live" && t.live && reason === "child_safety") {
+                // Evidence from now on, running or ended: the recording is kept and never a public
+                // replay until the lead closes the review (N1, N2).
+                t.live.reviewHold = true;
+                t.live.reviewClosedAt = null;
+                if (t.live.state === "live" && !t.live.pausedAt && !repeat) {
+                  t.live.pausedAt = new Date();
+                  held = true;
+                }
                 pausedLive = t.live;
               }
             }
@@ -291,6 +300,11 @@ export interface ModerationItemWire {
   escalated: boolean;
   /** The decisions this caller can make on it now (the server's answer; show only these). */
   actions: string[];
+  /**
+   * Open reports raised again by members after an earlier one was dismissed (N3): the lead sees
+   * how often; the reporters are never named.
+   */
+  repeatReports: number;
   /** Posts and stories: the post as the moderator sees it. */
   post: PostWire | null;
   /** Comments: the post or live session they sit on. */
@@ -306,7 +320,12 @@ const reportsOf = (rows: readonly Report[], type: string, uuid: string) => {
     if (r.note) cur.notes.push(r.note);
     by.set(r.reason, cur);
   }
-  return { list: [...by.values()], count: mine.length, safety: by.has("child_safety") };
+  return {
+    list: [...by.values()],
+    count: mine.length,
+    safety: by.has("child_safety"),
+    repeat: mine.reduce((n, r) => n + (r.reopened > 0 ? 1 : 0), 0),
+  };
 };
 
 /** Whether the caller may review an item on this node: a moderator there, or the DSL anywhere. */
@@ -373,9 +392,11 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
       },
       { orderBy: { createdAt: "desc" }, limit: 300 },
     ),
-    idsOf("live").length
-      ? em.find(LiveRow, { id: { $in: idsOf("live") as never[] }, state: { $ne: "removed" } })
-      : Promise.resolve([] as Live[]),
+    // N7: a stream with an open report, or whose recording is still under child-safety review,
+    // stays in the queue even once removed or ended.
+    em.find(LiveRow, {
+      $or: [{ id: { $in: idsOf("live") as never[] } }, { reviewHold: true, reviewClosedAt: null }],
+    }),
     em.find(ModerationRow, { action: "escalate" }, { limit: 2000 }),
   ]);
   const escalated = new Set(escalations.map((e) => `${e.targetType}:${e.targetId}`));
@@ -414,6 +435,7 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
       createdAt: p.createdAt.toISOString(),
       reports: r.list,
       reportCount: r.count,
+      repeatReports: r.repeat,
       escalated: r.safety || escalated.has(`post:${uuid}`),
       actions: choices(c, {
         state: p.state,
@@ -444,6 +466,7 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
       createdAt: m.createdAt.toISOString(),
       reports: r.list,
       reportCount: r.count,
+      repeatReports: r.repeat,
       escalated: r.safety || escalated.has(`comment:${uuid}`),
       actions: choices(c, {
         state: m.state,
@@ -466,21 +489,32 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
       targetType: "live",
       targetId: l.id,
       // A stream paused for review reads as held: "approve" resumes it (the lead only).
-      state: l.pausedAt ? "held" : l.state,
-      holdReason: l.pausedAt ? "child_safety" : null,
+      state:
+        l.pausedAt && l.state === "live"
+          ? "held"
+          : l.state === "removed" || (l.state !== "live" && liveEvidenceHeld(l))
+            ? "removed"
+            : l.state,
+      holdReason: l.reviewHold ? "child_safety" : null,
       audience: audienceOf(l),
       author: { userId: l.startedBy, name: l.startedByName, kind: "staff" },
       body: l.title,
       createdAt: l.createdAt.toISOString(),
       reports: r.list,
       reportCount: r.count,
+      repeatReports: r.repeat,
       escalated: r.safety || escalated.has(`live:${uuid}`),
       actions: choices(c, {
-        state: l.pausedAt ? "held" : l.state === "removed" ? "removed" : "published",
-        review: r.count > 0 || !!l.pausedAt,
+        state:
+          l.pausedAt && l.state === "live"
+            ? "held"
+            : l.state === "removed" || (l.state !== "live" && liveEvidenceHeld(l))
+              ? "removed"
+              : "published",
+        review: r.count > 0 || !!l.pausedAt || liveEvidenceHeld(l),
         live: true,
         authorUserId: l.startedBy as string,
-        childSafety: r.safety || escalated.has(`live:${uuid}`) || !!l.pausedAt,
+        childSafety: r.safety || escalated.has(`live:${uuid}`) || liveEvidenceHeld(l),
         deletedByAuthor: false,
         scopePath: l.scopePath,
       }),
@@ -530,6 +564,8 @@ async function resolveReports(
   post?: Post | null,
   /** A moderator's decision leaves child-safety reports open for the lead (finding D). */
   keepChildSafety = false,
+  /** The decision closes the review: only then does a removed post's media window restart (N5). */
+  closesReview = false,
 ) {
   const open = await em.find(ReportRow, { targetType: type, targetId: uuid, state: "open" });
   if (keepChildSafety && open.some((r) => r.reason === "child_safety")) {
@@ -547,7 +583,7 @@ async function resolveReports(
   }
   // The review is closed (finding 8, CD-13): a removed post's media no longer waits with the
   // record — it goes 30 days after the removal.
-  if (post && post.state === "removed" && post.removedAt && !post.mediaPurgedAt)
+  if (closesReview && post && post.state === "removed" && post.removedAt && !post.mediaPurgedAt)
     post.mediaPurgeAt = communityRetention({
       removedAt: post.removedAt,
       involvesMinor: post.involvesMinor,
@@ -608,17 +644,24 @@ export const decideModeration = api(
             const moderates = canModerate(a, scopePath);
             if (!moderates && !c.canOversee) throw APIError.notFound("not found");
             // A paused stream is "held": approving it resumes it.
+            // A live stream: paused while live = held (approve resumes it); removed, or ended with
+            // its recording under review = removed (the lead closes it, never un-pauses, N2).
             const state: CommunityState = item
               ? (item.state as CommunityState)
               : live!.state === "removed"
                 ? "removed"
-                : live!.pausedAt
+                : live!.pausedAt && live!.state === "live"
                   ? "held"
-                  : "published";
+                  : live!.state !== "live" && liveEvidenceHeld(live!)
+                    ? "removed"
+                    : "published";
             const review = await reviewOf(em, req.targetType, uuid);
             // Before the decision: was the post ever shown to its audience?
             const wasEverPublished = !!post?.publishedAt;
-            const open = underReview(review, item?.holdReason ?? null) || !!live?.pausedAt;
+            const open =
+              underReview(review, item?.holdReason ?? null) ||
+              !!live?.pausedAt ||
+              (!!live && liveEvidenceHeld(live));
             const bad = validateModeration({
               action: req.action,
               reason,
@@ -665,12 +708,39 @@ export const decideModeration = api(
                 "This stream is paused for review. Only the safeguarding lead can resume or end it.",
               );
             if (action === "approve" && live) {
+              // The lead resumes it. The recording keeps the paused part, so it never becomes a
+              // public replay (review_hold stays); the review itself is closed (N2).
               live.pausedAt = null;
-              await resolveReports(em, req.targetType, uuid, a.userID, null, keepChildSafety);
+              live.reviewClosedAt = new Date();
+              await resolveReports(
+                em,
+                req.targetType,
+                uuid,
+                a.userID,
+                null,
+                keepChildSafety,
+                closesReview,
+              );
             }
             if (action === "close") {
               // The review of a removed item ends: its reports close and the media window starts.
-              await resolveReports(em, req.targetType, uuid, a.userID, post, keepChildSafety);
+              await resolveReports(
+                em,
+                req.targetType,
+                uuid,
+                a.userID,
+                post,
+                keepChildSafety,
+                closesReview,
+              );
+              if (live) {
+                // Never un-paused (N2); the lead's copy goes 30 days from now (N1).
+                live.reviewClosedAt = new Date();
+                if (!live.replayPurgedAt)
+                  live.replayUntil = new Date(
+                    Date.now() + COMMUNITY_LIMITS.removedMediaDays * 86_400_000,
+                  );
+              }
             }
 
             if ((action === "approve" || action === "restore") && post) {
@@ -692,7 +762,15 @@ export const decideModeration = api(
                 if (post.kind === "story" && post.expiresAt && post.expiresAt <= new Date())
                   post.retainUntil = null;
               }
-              await resolveReports(em, req.targetType, uuid, a.userID, post, keepChildSafety);
+              await resolveReports(
+                em,
+                req.targetType,
+                uuid,
+                a.userID,
+                post,
+                keepChildSafety,
+                closesReview,
+              );
               if (post)
                 notices.push({
                   kind: "post_approved",
@@ -704,7 +782,24 @@ export const decideModeration = api(
             if (action === "remove") {
               if (post) await removePost(em, post, a.userID, reason);
               if (comment) await removeComment(em, comment, a.userID, reason);
-              if (live) {
+              if (live && (childSafety || liveEvidenceHeld(live))) {
+                // Evidence (N1): the stream is cut but its recording is kept, never shown, until
+                // the review closes — now if the lead removed it (30 days from now), else later.
+                if (live.state === "live" && live.streamRef)
+                  await videoProvider()?.endStream(live.streamRef);
+                live.reviewHold = true;
+                if (closesReview) {
+                  live.reviewClosedAt = new Date();
+                  live.replayUntil = new Date(
+                    Date.now() + COMMUNITY_LIMITS.removedMediaDays * 86_400_000,
+                  );
+                } else {
+                  live.reviewClosedAt = null;
+                  live.replayUntil = null;
+                }
+                live.state = "removed";
+                live.endedAt = live.endedAt ?? new Date();
+              } else if (live) {
                 // The stream is cut and every recording of it deleted at the provider.
                 if (live.streamRef) {
                   if (live.state === "live") await videoProvider()?.endStream(live.streamRef);
@@ -716,7 +811,15 @@ export const decideModeration = api(
                 live.replayAssetRef = null;
                 live.replayUntil = null;
               }
-              await resolveReports(em, req.targetType, uuid, a.userID, post, keepChildSafety);
+              await resolveReports(
+                em,
+                req.targetType,
+                uuid,
+                a.userID,
+                post,
+                keepChildSafety,
+                closesReview,
+              );
               if (post)
                 notices.push({
                   kind: "post_removed",

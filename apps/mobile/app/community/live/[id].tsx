@@ -113,6 +113,7 @@ export default function LiveSession() {
     name: string;
     body: string;
     pending: boolean;
+    canReport: boolean;
     author: CommunityAuthor | null;
   }[] = [
     ...(comments.data ?? [])
@@ -124,6 +125,7 @@ export default function LiveSession() {
         body: c.body,
         pending: false,
         author: c.author,
+        canReport: c.canReport,
       })),
     ...pending.pending.map((p) => ({
       id: p.key,
@@ -131,6 +133,7 @@ export default function LiveSession() {
       body: p.body,
       pending: true,
       author: null,
+      canReport: false,
     })),
   ].slice(-6);
 
@@ -140,7 +143,7 @@ export default function LiveSession() {
         return (
           <View className="flex-1 bg-black" testID="community.live.screen">
             <Stack.Screen options={{ headerShown: false }} />
-            {/* Player area: the stream or replay (a signed HLS URL, at most an hour); a neutral card while it is not ready. */}
+            {/* Player area: the stream or replay (a signed HLS URL that lasts 15 minutes); a neutral card while it is not ready. */}
             {s.playback && s.state !== "scheduled" ? (
               <View className="absolute inset-0 bg-black">
                 <ClipPlayer
@@ -227,8 +230,9 @@ export default function LiveSession() {
             </View>
 
             {/* Live comments float up the lower third, newest at the bottom, the oldest fading out. */}
+            {/* Long-press a comment to report it (every comment has Report, also here). */}
             <View
-              pointerEvents="none"
+              pointerEvents="box-none"
               className="absolute inset-x-0 gap-1.5 pe-20 ps-4"
               style={{ bottom: composerH + 8 }}
             >
@@ -237,17 +241,46 @@ export default function LiveSession() {
                   key={c.id}
                   entering={reduce ? undefined : FadeInDown.duration(260)}
                   style={{ opacity: c.pending ? 0.55 : 0.35 + 0.65 * ((i + 1) / flat.length) }}
-                  className="flex-row items-start gap-2 self-start"
+                  className="self-start"
                 >
-                  {c.author ? (
-                    <AuthorAvatar author={c.author} className="size-8" />
-                  ) : (
-                    <RoleAvatar name={c.name} role="athlete" shape="circle" className="size-8" />
-                  )}
-                  <View className="shrink rounded-2xl bg-black/50 px-3 py-1.5">
-                    <Text className="font-body-bold text-xs text-white/80">{c.name}</Text>
-                    <Text className="font-body text-sm text-white">{c.body}</Text>
-                  </View>
+                  <Pressable
+                    disabled={!c.canReport}
+                    testID={`community.live.comment.${c.id}`}
+                    accessibilityRole={c.canReport ? "button" : undefined}
+                    accessibilityLabel={`${c.name}: ${c.body}`}
+                    accessibilityHint={
+                      c.canReport ? t("mobile.community.live.reportCommentHint") : undefined
+                    }
+                    accessibilityActions={
+                      c.canReport
+                        ? [{ name: "longpress", label: t("mobile.community.menu.report") }]
+                        : undefined
+                    }
+                    onAccessibilityAction={() =>
+                      router.push({
+                        pathname: "/community/report",
+                        params: { targetType: "comment", targetId: c.id, kind: "comment" },
+                      })
+                    }
+                    onLongPress={() => {
+                      void Haptics.selectionAsync();
+                      router.push({
+                        pathname: "/community/report",
+                        params: { targetType: "comment", targetId: c.id, kind: "comment" },
+                      });
+                    }}
+                    className="flex-row items-start gap-2"
+                  >
+                    {c.author ? (
+                      <AuthorAvatar author={c.author} className="size-8" />
+                    ) : (
+                      <RoleAvatar name={c.name} role="athlete" shape="circle" className="size-8" />
+                    )}
+                    <View className="shrink rounded-2xl bg-black/50 px-3 py-1.5">
+                      <Text className="font-body-bold text-xs text-white/80">{c.name}</Text>
+                      <Text className="font-body text-sm text-white">{c.body}</Text>
+                    </View>
+                  </Pressable>
                 </Animated.View>
               ))}
             </View>

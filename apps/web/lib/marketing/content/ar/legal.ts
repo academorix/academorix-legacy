@@ -404,8 +404,8 @@ export const STRINGS: Record<string, string> = {
     "Resend — إرسال رسائل البريد الإلكتروني الخاصة بالمعاملات.",
   "Sanity — content management for our website. No academy data.":
     "Sanity — إدارة محتوى موقعنا الإلكتروني. لا تشمل أي بيانات للأكاديميات.",
-  "Cloudflare — website hosting, content delivery and protection against attacks.":
-    "Cloudflare — استضافة الموقع الإلكتروني، وتوصيل المحتوى، والحماية من الهجمات.",
+  "Cloudflare — website hosting, content delivery and protection against attacks; and, only when an academy turns on video in its community, storage and delivery of video clips and live streams (Cloudflare Stream).":
+    "Cloudflare — استضافة الموقع الإلكتروني، وتوصيل المحتوى، والحماية من الهجمات؛ وكذلك، فقط عندما تفعّل الأكاديمية الفيديو في مجتمعها، تخزين مقاطع الفيديو والبث المباشر وتوصيلها (Cloudflare Stream).",
   "Encore Cloud — application hosting, deployment and file storage, in its Ireland region (EU).":
     "Encore Cloud — استضافة التطبيق ونشره وتخزين الملفات، في منطقته في أيرلندا (الاتحاد الأوروبي).",
   "Neon — the application's databases and their backups, provisioned through Encore Cloud.":

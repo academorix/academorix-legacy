@@ -59,3 +59,266 @@ processed by Cloudflare Stream (ADR 0034) and stays off until the `CloudflareStr
 2. Who moderates, in what time, and the published contact.
 3. Whether guardians and athletes may post at launch (default: staff only).
 4. The retention numbers above.
+
+---
+
+## Residual risk: for the signer
+
+*Drafted on 2026-11-11 for spec 055 (PR 874), in the form of section 10 of the Academorix AI DPIA
+draft. It is a proposal until the sign-off block below carries a signature. Code read: branch
+`feat/community` at `c6f7ab156`, plus uncommitted work in the same worktree on the live-stream
+review (migration `10_live_review.up.sql`, `review.ts`, `api-live.ts`, `api-moderation.ts`,
+`lifecycle.ts`). Where a row depends on that uncommitted work it says so. Nothing was run; this is
+from reading the code.*
+
+Likelihood and impact are the drafter's first estimate on a low / medium / high scale. The signer
+should change them where they disagree.
+
+### Risk by risk
+
+#### 1. User content about children
+
+- **Likelihood:** medium. **Impact:** high.
+- **What can happen:** an adult posts or comments something harmful, unkind or sexualised about a
+  child; a child posts something they later regret.
+- **Mitigation in code:**
+  - members of one academy only; every endpoint needs sign-in and refuses while the `community`
+    module is off (`services/comms/community/gate.ts`, `gatedCaller`);
+  - staff post by default; guardians and athletes only when the academy switches each on
+    (`DEFAULT_COMMUNITY_SETTINGS` in `packages/academorix/domain/src/community/rules.ts`);
+  - under-18 posts and comments are held for a moderator by default (`communityPublishState`,
+    `communityCommentState` in `rules.ts`); under-18 comments are off by default;
+  - the blocked-words filter holds a matching post or comment for a moderator
+    (`packages/academorix/domain/src/community/filter.ts`, `screenCommunityText`);
+  - Report on every post, story, comment and live stream (`canReport` in
+    `services/comms/community/views.ts` and `api-live.ts`); three open reports hold a post, story
+    or comment (academy setting 1 to 20, `communityReportOutcome` in `rules.ts`); any
+    child-safety report holds it at once and alerts the safeguarding lead rota
+    (`reportContent` in `api-moderation.ts`);
+  - members accept the community rules before their first post or comment; rate limits per member
+    (`COMMUNITY_RATE_LIMITS` in `rules.ts`);
+  - no private reply or direct message exists in the community.
+- **What is left:** the built-in word list is English only (`filter.ts`); other languages rely on
+  the academy's own list. The filter reads text, never a picture or a video. Harmful content is
+  visible to the audience until someone reports it or a moderator acts. In the mobile live room,
+  single live comments have no Report or Block of their own (the stream has Report; the console
+  has Report per comment) (`apps/mobile/app/community/live/[id].tsx`).
+- **Condition the signer accepts:** staff-only posting stays the default at launch; an academy that
+  opens posting to guardians or athletes does so knowingly; the academy fills its blocked-words list
+  in its own languages.
+
+#### 2. A child shown without consent
+
+- **Likelihood:** medium. **Impact:** high.
+- **What can happen:** a photo or clip shows a child whose guardian refused, or never decided.
+- **Mitigation in code:**
+  - media can't be published without tagging the athletes shown or confirming that none are
+    (`communityCheckTags` in `rules.ts`);
+  - **two consent sources, strictest wins:** people's photo consent (every linked guardian said
+    yes, so one refusing wins) and the Consent Centre's latest Photo and Video answers; an explicit
+    no in either is no (`communityMediaConsent` in `rules.ts`);
+  - **video needs an explicit Video "yes"** in the Consent Centre as well as photo consent; no
+    decision counts as no (CD-20, same function);
+  - consent is checked again on every read (`communityConsentHolds`); a withdrawal in either place
+    holds every post and story tagging the child and tells the poster (`onAthleteUpdated`,
+    `onConsentChanged` in `lifecycle.ts`); a cron re-reads the Consent Centre every 15 minutes in
+    case an event was lost (`community-consent-reconcile`);
+  - a withdrawal deletes the replays of the child's team or branch, except a recording kept as
+    evidence under a child-safety review (`lifecycle.ts`, `liveEvidenceHeld`).
+- **What is left:** the gate depends on the poster tagging correctly. A child who is in the picture
+  but not tagged is not detected (there is no face recognition, by design). A photo link already
+  issued keeps working for up to 5 minutes, and a video link for up to 15 minutes, after the item
+  is held.
+- **Condition the signer accepts:** tagging is the poster's job and staff are told so; video stays
+  behind the explicit Video "yes".
+
+#### 3. Live video
+
+- **Likelihood:** medium. **Impact:** high.
+- **What can happen:** a live match shows a child without video consent, or something harmful
+  happens on camera, and members see it as it happens.
+- **Mitigation in code:**
+  - only staff with `community.live` on their own audience can go live (`startLiveSession` in
+    `api-live.ts`);
+  - **camera confirmation:** when athletes taking part have no Video "yes", the starter must confirm
+    the camera will not show them, and who, when and how many is recorded (`communityCanGoLive` in
+    `rules.ts`; `api-live.ts`);
+  - **a child-safety report pauses the stream at once** for every viewer: no new playback link,
+    no comments, no reactions; the lead rota is alerted; only a `community.oversee` holder resumes
+    it (`reportContent` and `decideModeration` in `api-moderation.ts`; CD-18);
+  - **evidence is kept until the lead closes the review:** a stream paused or reported for child
+    safety keeps its recording, never becomes a public replay, and no job deletes it until the lead
+    closes the review; the 30-day deletion window starts then (`liveEvidenceHeld` in `review.ts`,
+    the purges in `lifecycle.ts`, migration `10_live_review.up.sql` — **uncommitted at the time of
+    drafting**);
+  - a stream nobody ended is ended after 12 hours; replays last the academy's window (0 to 30 days,
+    default 7).
+- **What is left:** live video can't be checked before it is seen. Pausing stops our server issuing
+  links; it does not cut the broadcaster at Cloudflare (the recording goes on, as evidence), and a
+  link already issued keeps working for up to 15 minutes (risk 5). In the uncommitted work the
+  academy owner may also end (never resume) a paused stream (`endLiveSession` in `api-live.ts`);
+  CD-18 says only the lead does.
+- **Condition the signer accepts:** live video is the highest-risk part of the feature; the academy
+  is told that a live match can't be moderated in advance; the uncommitted evidence work is merged
+  before video is switched on; the owner decides whether the academy owner may end a paused stream.
+
+#### 4. Declarations that can't be checked
+
+- **Likelihood:** medium. **Impact:** high.
+- **What can happen:** a poster ticks "no athletes are shown" on a photo that shows athletes, or a
+  starter confirms "the camera will not show them" and it does.
+- **Mitigation in code:** both are recorded with who and when (`posts.no_athletes_confirmed`;
+  the camera confirmation on `live_sessions`); report, removal and the safeguarding lead's
+  oversight apply (`community.oversee`, each read audited).
+- **What is left:** the system can't check a picture. A false declaration is found only by a report
+  or a moderator.
+- **Condition the signer accepts:** these two statements are the poster's responsibility; the
+  academy treats a false one as a conduct matter.
+
+#### 5. Playback links not bound to a viewer (15-minute tokens)
+
+- **Likelihood:** low. **Impact:** medium to high.
+- **What can happen:** a member copies a video link and passes it on; anyone who has it can watch
+  until it expires.
+- **Mitigation in code:** every clip and live input is created with signed URLs required
+  (`services/comms/community/video/cloudflare.ts`); a token is signed by our service only after its
+  own audience check (`views.ts`, `api-live.ts`) and lasts 15 minutes (`playbackTokenSeconds: 900`
+  in `rules.ts`); photos are EXIF-free copies on 5-minute signed links.
+- **Note:** a playback link already issued keeps working for up to 15 minutes after a stream is
+  paused. Pausing makes no call to Cloudflare (`reportContent` in `api-moderation.ts`); it only stops
+  new links being issued (`liveSession` in `api-live.ts`). The same holds for a clip on a post that
+  is held or removed.
+- **What is left:** Cloudflare can't bind a link to one viewer. A link can be shared for up to 15
+  minutes.
+- **Condition the signer accepts:** a 15-minute window is acceptable; a shorter token, or disabling
+  the live input at Cloudflare on pause, is a later change if the signer wants it.
+
+#### 6. Cloudflare as processor of video
+
+- **Likelihood:** low. **Impact:** high.
+- **What can happen:** Cloudflare, or someone with access to it, exposes or keeps children's video.
+- **Mitigation in code:** Cloudflare receives the video and ids only: the metadata on each upload and
+  live input is the academy id and a kind, never a name or a caption (`cloudflare.ts`); all video is
+  private (signed URLs); our purges delete clips, replays and live inputs at Cloudflare; a provider
+  error never logs the response body; the API token and signing key live in one secret,
+  `CloudflareStream`, set by a human; with the secret unset or `off`, video is off.
+- **What is left:** Cloudflare's data processing terms have not been read for Stream; where Stream
+  stores and delivers video is not confirmed; how long Cloudflare keeps a deleted video is not
+  known. The public sub-processor list names Cloudflare for website hosting only
+  (`apps/web/lib/marketing/content/docs/legal.ts`), not for video. No call has yet been made to a
+  real Cloudflare account from this code (ADR 0034).
+- **Condition the signer accepts:** video stays `off` in production until the owner confirms the
+  Cloudflare terms cover Stream, the privacy notice names Cloudflare as processor of video, and the
+  real-account smoke test in `docs/runbooks/cloudflare-stream-setup.md` has passed.
+
+#### 7. Moderation response
+
+- **Likelihood:** medium. **Impact:** high.
+- **What can happen:** a report sits in the queue and nobody acts.
+- **Mitigation in code:** a held item is hidden at once (threshold, filter, under-18 hold,
+  child-safety report), so a slow response delays a decision rather than leaving harm on show;
+  moderators are notified when an item is held (`moderation_needed`); every child-safety report and
+  escalation sends an urgent notice to the lead rota (`safety_review`); the queue shows each item
+  with the decisions the caller may make.
+- **What is left:** the code sets no response time. An item reported once or twice (under the
+  threshold) stays visible to everyone but the reporter until a moderator acts.
+- **Condition the signer accepts:** each academy names who reviews the queue and in what time
+  before it is switched on. **Owner decision to fill: response time ______. Recommended: within 24
+  hours, and a child-safety alert the same day.**
+
+#### 8. Safeguarding lead rota required
+
+- **Likelihood:** low. **Impact:** high.
+- **What can happen:** a child-safety report reaches nobody trained to act on it.
+- **Mitigation in code:**
+  - **the community can't be switched on for an academy without a moderation contact and at least
+    one person on the safeguarding lead rota** (Settings → Safeguarding), and never for every
+    academy at once (`communityGate` in `services/platform/config/internal.ts`;
+    `readinessForSwitch` in `services/comms/community/readiness.ts`);
+  - if either goes later, posting, comments, clips and live turn off (reading, reacting, reporting
+    and moderation go on) (`requireReady` in `api-posts.ts`, called from `createPost`, `addComment`,
+    `requestClipUpload` and `startLiveSession`); a notice goes out once a day per academy;
+  - **fallback:** with nobody on the rota, or a rota lookup that fails twice, child-safety notices go
+    to the academy's moderators and the gap is logged as an error (`safetyRecipients` in
+    `notify.ts`).
+- **What is left:** the rota count is cached for up to 60 seconds. In the fallback, moderators are
+  told but can't clear a child-safety hold (only the lead can), so the item stays hidden until a
+  lead is named: safe, but slow. The daily notice goes to `community.moderate` holders; the code
+  comment and CD-9 say owners and admins.
+- **Condition the signer accepts:** each academy keeps at least one trained person on the rota;
+  operations treat the "no safeguarding lead" error log as urgent.
+
+#### 9. The athlete-facts copy
+
+- **Likelihood:** low. **Impact:** medium.
+- **What can happen:** the community service holds a second copy of children's names, dates of
+  birth, teams and consent answers.
+- **Mitigation in code:** the copy is made **only for an academy that has switched the community
+  on**; an academy that never had it on holds none (`onAthleteUpdated`, `onEnrollmentChanged`,
+  `onConsentChanged` in `lifecycle.ts`, gated by `communityOnForAcademy` and `known_tenants`); names
+  are shown only to staff tagging and to the child's own family; RLS ENABLE + FORCE; academy erasure
+  deletes it (`erasure.ts`).
+- **What is left:** once an academy has used the community, the copy stays when it is switched off
+  (it keeps following consent so held posts stay held; no new athlete is added) until academy
+  erasure. No purge on switch-off was found.
+- **Condition the signer accepts:** the copy is needed for the consent gate and is kept while the
+  academy's community content exists.
+
+### Overall
+
+With the conditions below met, the residual risk of running the academy community for a pilot
+academy is assessed as:
+
+- [ ] Low  [x] Medium  [ ] High
+
+Reasons:
+
+- Members post about children, and some of it shows children. The consent gate, holds, reports,
+  blocks and the lead rota limit this, but the gate depends on correct tagging and two declarations
+  the system can't check.
+- Live video can't be checked before it is seen. A child-safety report pauses it at once, and the
+  recording is kept for the lead.
+- A video link can be passed on for up to 15 minutes, including after a stream is paused.
+- Cloudflare's terms for Stream have not been read and the privacy notice does not yet name it for
+  video.
+- No data protection lawyer has reviewed this assessment.
+
+Conditions attached to going live:
+
+1. The `community` module stays off in production and staging; a Platform Operator switches it on
+   one academy at a time, and only after that academy has a moderation contact and at least one
+   person on the safeguarding lead rota (enforced in code).
+2. Staff-only posting and the under-18 hold stay the defaults.
+3. Each academy names who reviews the queue and the response time (risk 7) before it is switched on.
+4. Video (clips, live, replays) stays `off` until risk 6's condition is met and the uncommitted
+   live-review work (risk 3) is merged.
+5. The store answers in `docs/runbooks/store-ugc-answers.md` are submitted before the first release
+   with the community on.
+6. This assessment is reviewed by a data protection lawyer within 60 days of launch, with the AI
+   assessment.
+7. Review after the first 30 days of real use: reports, holds, child-safety reports, pauses and any
+   complaint.
+
+Is consultation with a regulator, or further advice from counsel, needed before going live?
+
+- [ ] No  [x] Yes, with: a data protection lawyer (not yet engaged; condition 6). No regulator
+  consultation is planned.
+
+Review date for this assessment: 30 days after the community is first switched on for a pilot
+academy, and on any change of video provider, of who may post, or of the data copied.
+
+---
+
+## Sign-off
+
+By signing, the signatories confirm they have read this assessment, accepted the residual risks
+and conditions above, and decided or accepted in writing each owner decision still open.
+
+| Role | Name | Signature | Date |
+| --- | --- | --- | --- |
+| Manager of record, Figentra Technologies FZ-LLC (RAKEZ licence 47034892) | Qossai A A Alqawasmi | | |
+| Product owner, who read this assessment and instructed its completion | Abdelrhman Kouta | | |
+| Privacy contact | none engaged yet (see condition 6) | n/a | n/a |
+
+Names and company details are copied from the sign-off block of the Academorix AI DPIA draft of
+2026-11-11. The signature and date cells are left for each person to complete themselves.

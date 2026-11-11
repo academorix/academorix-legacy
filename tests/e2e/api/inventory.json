@@ -36776,7 +36776,7 @@
      "maxSeconds"
     ]
    },
-   "source": "services/comms/community/api-posts.ts:896"
+   "source": "services/comms/community/api-posts.ts:894"
   },
   {
    "service": "community",
@@ -37739,7 +37739,7 @@
     ],
     "name": "FeedWire"
    },
-   "source": "services/comms/community/api-posts.ts:185"
+   "source": "services/comms/community/api-posts.ts:183"
   },
   {
    "service": "community",
@@ -38098,7 +38098,7 @@
     ],
     "name": "LiveWire"
    },
-   "source": "services/comms/community/api-live.ts:320"
+   "source": "services/comms/community/api-live.ts:336"
   },
   {
    "service": "community",
@@ -38258,7 +38258,7 @@
     ],
     "name": "LiveDetailWire"
    },
-   "source": "services/comms/community/api-live.ts:145"
+   "source": "services/comms/community/api-live.ts:159"
   },
   {
    "service": "community",
@@ -38300,7 +38300,7 @@
      "video"
     ]
    },
-   "source": "services/comms/community/api-live.ts:192"
+   "source": "services/comms/community/api-live.ts:208"
   },
   {
    "service": "community",
@@ -38446,7 +38446,7 @@
      "video"
     ]
    },
-   "source": "services/comms/community/api-live.ts:122"
+   "source": "services/comms/community/api-live.ts:132"
   },
   {
    "service": "community",
@@ -38640,7 +38640,7 @@
     ],
     "name": "LiveStartWire"
    },
-   "source": "services/comms/community/api-live.ts:214"
+   "source": "services/comms/community/api-live.ts:230"
   },
   {
    "service": "community",
@@ -38714,7 +38714,7 @@
      "state"
     ]
    },
-   "source": "services/comms/community/api-moderation.ts:558"
+   "source": "services/comms/community/api-moderation.ts:597"
   },
   {
    "service": "community",
@@ -38839,6 +38839,9 @@
          "items": {
           "type": "string"
          }
+        },
+        "repeatReports": {
+         "type": "number"
         },
         "post": {
          "type": "object",
@@ -39187,6 +39190,7 @@
         "reportCount",
         "escalated",
         "actions",
+        "repeatReports",
         "post",
         "parent"
        ],
@@ -39202,7 +39206,7 @@
      "contact"
     ]
    },
-   "source": "services/comms/community/api-moderation.ts:501"
+   "source": "services/comms/community/api-moderation.ts:538"
   },
   {
    "service": "community",
@@ -39825,7 +39829,7 @@
     ],
     "name": "OversightPostWire"
    },
-   "source": "services/comms/community/api-moderation.ts:883"
+   "source": "services/comms/community/api-moderation.ts:957"
   },
   {
    "service": "community",
@@ -40219,7 +40223,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/comms/community/api-moderation.ts:835"
+   "source": "services/comms/community/api-moderation.ts:909"
   },
   {
    "service": "community",
@@ -40271,7 +40275,7 @@
      "removed"
     ]
    },
-   "source": "services/comms/community/api-posts.ts:828"
+   "source": "services/comms/community/api-posts.ts:826"
   },
   {
    "service": "community",
@@ -40642,7 +40646,7 @@
     ],
     "name": "PostWire"
    },
-   "source": "services/comms/community/api-posts.ts:269"
+   "source": "services/comms/community/api-posts.ts:267"
   },
   {
    "service": "community",
@@ -41061,7 +41065,7 @@
     ],
     "name": "PostWire"
    },
-   "source": "services/comms/community/api-posts.ts:649"
+   "source": "services/comms/community/api-posts.ts:647"
   },
   {
    "service": "community",
@@ -41517,7 +41521,7 @@
     ],
     "name": "PostWire"
    },
-   "source": "services/comms/community/api-posts.ts:427"
+   "source": "services/comms/community/api-posts.ts:425"
   },
   {
    "service": "community",
@@ -41642,7 +41646,7 @@
      "missing"
     ]
    },
-   "source": "services/comms/community/readiness.ts:79"
+   "source": "services/comms/community/readiness.ts:82"
   },
   {
    "service": "community",
@@ -41727,7 +41731,7 @@
      "message"
     ]
    },
-   "source": "services/comms/community/api-moderation.ts:126"
+   "source": "services/comms/community/api-moderation.ts:127"
   },
   {
    "service": "community",
@@ -41824,7 +41828,7 @@
      "seen"
     ]
    },
-   "source": "services/comms/community/api-posts.ts:868"
+   "source": "services/comms/community/api-posts.ts:866"
   },
   {
    "service": "community",
@@ -42124,7 +42128,7 @@
      "groups"
     ]
    },
-   "source": "services/comms/community/api-posts.ts:293"
+   "source": "services/comms/community/api-posts.ts:291"
   },
   {
    "service": "community",
@@ -42204,7 +42208,7 @@
      "athletes"
     ]
    },
-   "source": "services/comms/community/api-posts.ts:343"
+   "source": "services/comms/community/api-posts.ts:341"
   },
   {
    "service": "community",
@@ -42236,7 +42240,7 @@
      "applied"
     ]
    },
-   "source": "services/comms/community/lifecycle.ts:357"
+   "source": "services/comms/community/lifecycle.ts:360"
   },
   {
    "service": "community",
@@ -42442,7 +42446,7 @@
      "removed"
     ]
    },
-   "source": "services/comms/community/lifecycle.ts:770"
+   "source": "services/comms/community/lifecycle.ts:827"
   },
   {
    "service": "community",
@@ -42485,7 +42489,7 @@
      "reason"
     ]
    },
-   "source": "services/comms/community/readiness.ts:95"
+   "source": "services/comms/community/readiness.ts:98"
   },
   {
    "service": "community",

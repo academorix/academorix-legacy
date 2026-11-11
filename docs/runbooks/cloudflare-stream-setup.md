@@ -1,0 +1,177 @@
+# Cloudflare Stream: owner checklist (community video)
+
+Spec 055 (PR 874), ADR 0034. Community clips, live streams and replays run on Cloudflare Stream.
+Everything else in the community (feed, stories with photos, comments, reactions) works without it.
+
+Values are never written here, in a file, a test, a log or a chat. Only names. The API token, the
+signing key and the stream key of a live session are secrets. The account id, the customer code
+and a video id are not.
+
+## 0. Before anything: the secret must exist everywhere
+
+The backend declares `secret("CloudflareStream")`. Encore refuses to provision an environment while
+a declared secret is undefined, so **every environment needs a value before the community code
+deploys**. Where video should stay off, the value is the single word `off`.
+
+1. Open Infisical → project Academorix → each environment (`dev`, `staging`, `prod`) → path
+   `/services/backend`.
+2. If `CloudflareStream` is missing, add it with the value `off`. Save.
+   Use `off`, not an empty value: the sync below skips a secret that is empty when you name it.
+3. Sync it (section 5).
+
+Video stays off until a full value replaces `off` (`services/comms/community/video/registry.ts`).
+
+## 1. Turn Stream on for the account
+
+1. Sign in at `https://dash.cloudflare.com` and choose the Academorix account.
+2. In the left menu open **Stream** (it may sit under **Media**).
+3. Follow the prompt to subscribe. Stream is billed for minutes stored and minutes delivered
+   (`docs/specs/055-academy-community/design.md` §9). Note the plan you picked.
+4. Copy the **Account ID**: account home → the menu (⋯) on the account's row → **Copy account ID**
+   (or any zone's **Overview** page, API section). It is 32 letters and digits.
+
+## 2. Find the customer code
+
+1. Stream → **Videos** (or **Live inputs**). Open any video or live input.
+2. Its playback address reads `customer-<CODE>.cloudflarestream.com`. The part between
+   `customer-` and `.cloudflarestream.com` is the customer code.
+3. If Stream is empty, upload any short test clip with no people in it (Stream → Videos →
+   Upload), read the address, then delete the clip.
+
+## 3. Create the API token (Stream: Edit on this account, nothing else)
+
+1. Top right → **My Profile** → **API Tokens** → **Create Token**.
+2. At the bottom, **Create Custom Token** → **Get started**.
+3. Token name: `academorix-stream-<environment>` (for example `academorix-stream-prod`). One token
+   per environment is recommended, so one can be revoked without touching the others.
+4. **Permissions**: one row only: **Account** → **Stream** → **Edit**.
+5. **Account Resources**: **Include** → the Academorix account. Not "All accounts".
+6. Leave **Zone Resources** empty (Stream is an account permission). Leave Client IP filtering
+   empty. TTL: optional; if you set an end date, add a calendar reminder to rotate it.
+7. **Continue to summary** → check it says "Stream: Edit" on the one account → **Create Token**.
+8. The token is shown once. Keep the page open and go straight to section 4. Do not paste it
+   anywhere else.
+
+## 4. Build the secret value with the script
+
+From the repository root, on a Mac (it uses `pbcopy`; on Linux `wl-copy`):
+
+```bash
+bash tools/scripts/secrets/cloudflare-stream-setup.sh
+```
+
+What it does (`tools/scripts/secrets/cloudflare-stream-setup.sh`):
+
+1. Checks that `curl`, `jq` and a clipboard tool are installed.
+2. Asks for the **account id** (checks it is 32 hex characters) and the **customer code** (letters
+   and digits only).
+3. Asks for the **API token**. Typing is hidden.
+4. Calls Cloudflare once: `POST /accounts/<account id>/stream/keys`, which creates a new **signing
+   key** for this environment. Cloudflare returns its private key once; the script keeps it in a
+   shell variable only. If Cloudflare refuses, the token lacks Stream: Edit on this account.
+5. Puts **one line on the clipboard**:
+   `accountId|customerCode|apiToken|keyId|pemBase64` (five values, `|` between them, the private
+   key base64-encoded). Nothing is printed, written to a file or put on a command line.
+6. Prints only the signing key id (not secret) and the next steps.
+
+Run it once per environment. Each run creates a new signing key at Cloudflare.
+
+## 5. Paste into Infisical and sync to Encore
+
+1. Infisical → project Academorix → the environment → `/services/backend`.
+2. Open `CloudflareStream` (it exists from section 0) → replace `off` with the clipboard → Save.
+3. Copy something else straight away, so the value leaves your clipboard.
+4. Sync that one secret to Encore (`tools/scripts/secrets/sync-to-encore.sh`; staging must be
+   targeted by environment, `docs/runbooks/integrations-and-secrets.md`):
+
+   ```bash
+   # development (the smoke test in section 6 runs here)
+   bash tools/scripts/secrets/sync-to-encore.sh dev dev CloudflareStream
+   # staging
+   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging CloudflareStream
+   # production
+   bash tools/scripts/secrets/sync-to-encore.sh prod prod CloudflareStream
+   ```
+
+5. Check the name is set (names only, never values):
+   `node tools/scripts/secrets/doctor.mjs --type development --env staging`.
+6. A new value reaches running code after the next deploy (CI `backend.yml`).
+
+**Order:** development first, then the smoke test, then staging and production only after the
+DPIA condition for video is met (`docs/policies/dpia-academy-community.md`, risk 6: Cloudflare's
+terms cover Stream and the privacy notice names Cloudflare for video).
+
+## 6. Real-account smoke test
+
+There is **no script** for this in the repository. `services/comms/community/video/cloudflare.test.ts`
+tests the adapter with an injected `fetch`, never a real account, and ADR 0034 records that no
+call has yet reached a real Cloudflare account. So the first run is by hand, in a **development
+cloud environment**:
+
+- the `community` module is on there by default (`moduleDefault` in
+  `packages/academorix/api/src/flags.ts`); staging and production keep it off (CD-9);
+- with a valid `CloudflareStream` value the real provider is used in any environment
+  (`registry.ts`);
+- cron jobs (the purge) run in cloud environments, not under `encore run`.
+
+Use test content only: no real child, no real academy.
+
+### You need
+
+- the development console and a mobile development build pointed at the same environment
+  (clips are uploaded from the mobile composer; the console composer takes photos only);
+- a test academy with a **moderation contact** (Console → Settings → Privacy → Community) and at
+  least **one person on the safeguarding lead rota** (Console → Settings → Safeguarding); without
+  both, posting, clips and live are refused;
+- a staff account that can post and go live (owner or admin), and a second account (a guardian in
+  the same team);
+- a short video, under 60 seconds, with no people in it;
+- a streaming app on a computer, for example OBS.
+
+### Steps
+
+1. **Video is on.** Mobile → Community → New post: "Add video (up to 60s)" is offered. (If it
+   isn't, the secret is not a valid value or the deploy has not happened.)
+2. **Request a clip upload.** Pick the test video. The app asks the server for an upload address
+   (`POST /community/clips`). Cloudflare → Stream → Videos: a new video appears. Open it: its
+   metadata holds the academy id and `community_clip` only (no name), and signed URLs are required.
+3. **Upload.** The app sends the file straight to Cloudflare. The video goes from processing to
+   ready in the dashboard.
+4. **Post it.** Tag nobody, tick "no athletes are shown", choose the test team, publish. The post
+   may show "preparing" until Cloudflare is ready.
+5. **Play it with a signed URL.** Sign in as the guardian, open the post: the clip plays.
+6. **Check a bare address is refused.** In a terminal, with the customer code and the video id from
+   the dashboard (neither is secret):
+   `curl -sI https://customer-<CODE>.cloudflarestream.com/<VIDEO_ID>/manifest/video.m3u8`
+   It must not answer `200`.
+7. **Start a live input.** Console → Communication → Community → **Go live** → pick the test team,
+   a title → **Start live session**. The **Server address** and **Stream key** are shown once.
+   Copy them into OBS (Settings → Stream → Service: Custom) and start streaming. Do not paste the
+   stream key anywhere else. Cloudflare → Stream → Live inputs: a new input shows as connected.
+8. **Watch it.** As the guardian, open the live session: it plays within a few seconds.
+9. **Optional: pause.** As the guardian, Report → Child safety. Viewers see "paused for review".
+   As the safeguarding lead, open the moderation queue and approve: it resumes. (A link already
+   issued keeps working for up to 15 minutes; this is expected, DPIA risk 5.)
+10. **End it.** Console → **End stream**. Cloudflare: the input is disabled; a recording appears
+    under Videos. As the guardian, the replay plays.
+11. **Confirm deletion.**
+    - Set "Days a live stream replay stays" to `0` (Console → Settings → Privacy → Community,
+      `community.live.replayDays`), then run a second short stream (steps 7 and 10). On **End
+      stream** the live input and its recordings are deleted at Cloudflare at once. Check Live
+      inputs and Videos.
+    - Request a clip upload and do not post it. After a day, plus up to an hour for the hourly
+      purge (`community-purge`), it is gone from Cloudflare.
+    - A removed post's clip goes 30 days after removal, and a replay at the end of its window;
+      these need not be waited for.
+12. **Clean up.** Delete the test post, then delete any test videos and live inputs left in the
+    Cloudflare dashboard. Put replay days back to 7. Stop OBS.
+
+Tell the launch session the date and the result, so ADR 0034 ("no call has been made to a real
+Cloudflare account") and the DPIA can be updated.
+
+## Turning video off again
+
+Set `CloudflareStream` to `off` in Infisical for that environment, sync it (section 5) and
+deploy. The clients hide clip upload and Go live. Existing clips stay at Cloudflare until the
+purges delete them. To stop everything at once, also revoke the API token (My Profile → API
+Tokens → the token → Delete).

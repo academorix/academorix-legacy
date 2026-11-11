@@ -15,7 +15,7 @@ for documents and photos (10 MB through our own API, no transcoding). The owner 
 ## Decision
 
 1. **One interface, `VideoProvider`** (`services/comms/community/video/provider.ts`): create a
-   direct upload, read an asset's status, mint a playback token (≤ 1 hour), delete an asset,
+   direct upload, read an asset's status, mint a playback token (15 minutes; the provider cannot bind it to one viewer), delete an asset,
    create a live stream, end it (returning the replay asset, if any), delete a stream with all
    its recordings.
 2. **Cloudflare Stream is the provider** (`video/cloudflare.ts`). The owner lifted the rule that

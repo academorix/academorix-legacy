@@ -240,7 +240,10 @@ function ModerationBody({ target, onClose }: { target: ModerateTarget; onClose: 
         : null;
   const primary: DrawerAction | undefined = primaryAction
     ? {
-        label: t(`console.community.moderation.${primaryAction}`),
+        label:
+          primaryAction === "approve" && target.targetType === "live"
+            ? t("console.community.moderation.resume")
+            : t(`console.community.moderation.${primaryAction}`),
         isPending: decide.isPending,
         onPress: () => direct(primaryAction),
       }
@@ -274,6 +277,13 @@ function ModerationBody({ target, onClose }: { target: ModerateTarget; onClose: 
         <>
           <StateChip state={state} />
           {item?.escalated ? <EscalatedChip /> : null}
+          {item && item.repeatReports > 0 ? (
+            <Chip color="danger" size="sm" variant="soft">
+              <Chip.Label>
+                {t("console.community.moderation.repeatReports", { count: item.repeatReports })}
+              </Chip.Label>
+            </Chip>
+          ) : null}
           {item && item.reportCount > 0 ? (
             <Chip color="warning" size="sm" variant="soft">
               <Chip.Label>

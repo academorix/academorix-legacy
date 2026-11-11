@@ -27,6 +27,7 @@ import { communityOnForAcademy } from "./gate";
 import { sendNotices } from "./notify";
 import { getOrm } from "./orm";
 import { holdForConsent } from "./holds";
+import { liveEvidenceHeld } from "./review";
 import { MEDIA_PURPOSE } from "./views";
 import { videoProvider } from "./video/registry";
 
@@ -139,6 +140,8 @@ async function dropReplaysShowing(
   for (const l of rows) {
     if (!l.replayAssetRef && !l.streamRef) continue;
     if (!communityAthleteInAudience(athlete, l.scopePath)) continue;
+    // Evidence under child-safety review is never deleted by a job (N1); it has no public replay.
+    if (liveEvidenceHeld(l)) continue;
     if (l.streamRef) await videoProvider()?.deleteStream(l.streamRef);
     else if (l.replayAssetRef) await videoProvider()?.deleteAsset(l.replayAssetRef);
     await withTenant(orm, { tenantID: tenantId }, (em) =>
@@ -447,6 +450,50 @@ export interface PurgeResult {
   replays: number;
   /** Live sessions nobody ended, ended by the job. */
   liveEnded: number;
+  /** Team items given their sport key (Z3). */
+  sportKeys: number;
+}
+
+/** Z3: team posts and live sessions without a sport key get their team's (300 per run). */
+export async function backfillSportKeys(tenantId: string): Promise<number> {
+  const orm = await getOrm();
+  const t = fromPublicId("tenant", tenantId);
+  const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ tbl: string; scope_path: string }[]>(
+      `SELECT DISTINCT 'posts' AS tbl, scope_path FROM posts
+         WHERE tenant_id = ?::uuid AND audience_kind = 'team' AND sport_key IS NULL
+       UNION
+       SELECT DISTINCT 'live_sessions' AS tbl, scope_path FROM live_sessions
+         WHERE tenant_id = ?::uuid AND audience_kind = 'team' AND sport_key IS NULL
+       LIMIT 300`,
+      [t, t],
+    ),
+  );
+  let n = 0;
+  const sportOf = new Map<string, string | null>();
+  for (const r of rows) {
+    if (!sportOf.has(r.scope_path)) {
+      try {
+        const node = await tenancy.resolveScopePath({ path: r.scope_path }, system(tenantId));
+        sportOf.set(r.scope_path, node.type === "team" ? (node.sportKey ?? null) : null);
+      } catch {
+        sportOf.set(r.scope_path, null); // the team is gone: nothing to show
+      }
+    }
+    const sport = sportOf.get(r.scope_path);
+    if (!sport) continue;
+    const table = r.tbl === "posts" ? "posts" : "live_sessions";
+    const res = await withTenant(orm, { tenantID: tenantId }, (em) =>
+      em.execute<{ n: number }[]>(
+        `WITH u AS (UPDATE ${table} SET sport_key = ? WHERE tenant_id = ?::uuid
+                      AND scope_path = ? AND sport_key IS NULL RETURNING 1)
+         SELECT count(*)::int AS n FROM u`,
+        [sport, t, r.scope_path],
+      ),
+    );
+    n += res[0]?.n ?? 0;
+  }
+  return n;
 }
 
 /** A stream still "live" this long after it started was abandoned: the job ends it. */
@@ -477,6 +524,7 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
     comments: 0,
     replays: 0,
     liveEnded: 0,
+    sportKeys: 0,
   };
 
   // 1. Expired stories. One that is evidence — an open report, a child-safety hold or an
@@ -663,6 +711,10 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
     ),
   );
 
+  // 3c. Team posts and live sessions made before the sport key existed (Z3): the team's sport is
+  //     read once per team and written on, so lists show its pictogram. A few hundred a run.
+  out.sportKeys = await backfillSportKeys(tenantId);
+
   // 4. Live sessions nobody ended (finding 8): the stream is ended at the provider.
   const stale = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.find(LiveRow, {
@@ -684,15 +736,17 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
       const ended = l.streamRef
         ? ((await videoProvider()?.endStream(l.streamRef)) ?? { replayAssetRef: null })
         : { replayAssetRef: null };
-      const until = communityReplayUntil(now, replayDays);
-      if (!until && l.streamRef) await videoProvider()?.deleteStream(l.streamRef);
+      const held = liveEvidenceHeld(l);
+      const until = held ? null : communityReplayUntil(now, replayDays);
+      // Evidence under review keeps its recording (N1); otherwise the academy's window applies.
+      if (!held && !until && l.streamRef) await videoProvider()?.deleteStream(l.streamRef);
       await withTenant(orm, { tenantID: tenantId }, async (em) => {
         const row = await em.findOneOrFail(LiveRow, { id: l.id as never });
         row.state = "ended";
         row.endedAt = now;
-        row.replayAssetRef = until ? ended.replayAssetRef : null;
+        row.replayAssetRef = held || until ? ended.replayAssetRef : null;
         row.replayUntil = until;
-        if (!until) row.replayPurgedAt = now;
+        if (!held && !until) row.replayPurgedAt = now;
         await em.flush();
       });
       out.liveEnded++;
@@ -705,10 +759,13 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
   const replays = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute<{ id: string; stream_ref: string | null; replay_asset_ref: string | null }[]>(
       `SELECT id::text AS id, stream_ref, replay_asset_ref FROM live_sessions
-        WHERE tenant_id = ?::uuid AND state = 'ended' AND replay_purged_at IS NULL
+        WHERE tenant_id = ?::uuid AND state IN ('ended', 'removed') AND replay_purged_at IS NULL
           AND (stream_ref IS NOT NULL OR replay_asset_ref IS NOT NULL)
+          -- Evidence under child-safety review waits for the lead (N1).
+          AND NOT (review_hold AND review_closed_at IS NULL)
           AND (replay_until <= ?
-               OR (replay_until IS NULL AND ended_at <= ?::timestamptz - interval '30 days'))`,
+               OR (replay_until IS NULL AND COALESCE(review_closed_at, ended_at)
+                     <= ?::timestamptz - interval '30 days'))`,
       [t, now, now],
     ),
   );

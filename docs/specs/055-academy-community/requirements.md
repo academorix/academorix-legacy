@@ -204,7 +204,7 @@ cheer, so that I don't miss it.
 #### Acceptance Criteria
 
 1. WHEN staff with `community.live` start a Live Session for a scheduled event, THE service SHALL create a provider stream (decision CD-2), store only the provider's ids (stream key as a provider reference, never in a client log), and show the session to the event's Audience.
-2. THE viewer SHALL get a short-lived signed playback token (≤ 1 h) issued per Member; playback without a valid token SHALL fail.
+2. THE viewer SHALL get a short-lived signed playback token (15 minutes; the provider cannot bind it to one viewer) issued after the Member's audience check; playback without a valid token SHALL fail.
 3. THE stream SHALL reach viewers with ≤ 10 s glass-to-glass latency on a 4G connection.
 4. WHILE a Live Session is on, THE live comments and reactions SHALL follow Requirements 5 and 6, and a Moderator SHALL be able to remove a comment or end the session.
 5. IF any athlete taking part lacks Media Consent, THEN THE service SHALL warn the starter and require them to confirm the camera excludes that athlete, and SHALL record the confirmation with who and when.

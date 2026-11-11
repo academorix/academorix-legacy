@@ -52,7 +52,10 @@ export async function readinessOf(
   });
 }
 
-/** Owners and admins hear once a day per academy that posting is paused, and why. */
+/**
+ * The academy's moderators (`community.moderate`: owners, admins and anyone else the academy gave
+ * it) hear once a day that posting is paused, and why.
+ */
 export async function tellPaused(tenantId: string, missing: readonly string[]): Promise<void> {
   const day = new Date().toISOString().slice(0, 10);
   await sendNotices([

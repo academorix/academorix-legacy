@@ -198,7 +198,8 @@ describe("a child-safety report pauses a live stream", () => {
     for (const who of [W.otherGuardian, W.headCoach, W.owner]) {
       const seen = await watch(who, live.id);
       expect(seen).toMatchObject({ state: "live", paused: true, playback: null });
-      expect(seen.canEnd).toBe(false);
+      // The academy owner may end (never resume) a paused stream; nobody else but the lead.
+      expect(seen.canEnd).toBe(who === W.owner);
       expect(seen.canComment).toBe(false);
     }
     // No comments or reactions while paused.
@@ -271,5 +272,127 @@ describe("a child-safety report pauses a live stream", () => {
     );
     expect((await watch(W.otherGuardian, live.id)).paused).toBe(false);
     await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach));
+  });
+});
+
+/*
+ * PR 874 final re-review, N1 to N7: a stream paused for (or reported for) child safety is
+ * evidence. Its recording is kept, never a public replay, until the safeguarding lead closes the
+ * review; the lead's close never un-pauses; the owner may end a paused stream; a member's report
+ * raised again after the lead dismissed it alerts without pausing.
+ */
+describe("a stream under child-safety review is evidence", () => {
+  const report = (who: CommunityWorld["owner"], liveId: string, reason = "child_safety") =>
+    community.reportContent(
+      { idempotencyKey: idem(), targetType: "live", targetId: liveId, reason },
+      as(who),
+    );
+  const decide = (who: CommunityWorld["owner"], liveId: string, action: string, reason = "") =>
+    community.decideModeration(
+      { idempotencyKey: idem(), targetType: "live", targetId: liveId, action, reason },
+      as(who),
+    );
+  const rowOf = async (id: string) =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOneOrFail(LiveRow, { id: id as never }),
+    );
+  const deleted = (streamRef: string | null | undefined) =>
+    fakeVideo.calls.some((c) => c.op === "deleteStream" && c.ref === streamRef);
+  const queueItem = async (who: CommunityWorld["owner"], id: string) =>
+    (await community.moderationQueue(as(who))).items.find((i) => i.targetId === id);
+
+  it("N1: with no replay window, a paused stream's recording is still kept until the lead closes", async () => {
+    await setSetting(W, "community.live.replayDays", 0);
+    try {
+      const live = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
+      await report(W.guardian, live.id);
+      await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.dsl));
+      const ended = await rowOf(live.id);
+      expect(deleted(ended.streamRef)).toBe(false);
+      expect(ended.replayUntil).toBeNull();
+      // No job deletes it, however long it waits.
+      await purgeTenant(W.tenantId, new Date(Date.now() + 90 * 86_400_000));
+      await setFacts(W, W.adam, { photoConsent: false });
+      expect(deleted(ended.streamRef)).toBe(false);
+      await setFacts(W, W.adam, { photoConsent: true });
+      // The lead closes it: never un-paused, and the copy goes 30 days later.
+      await decide(W.dsl, live.id, "close", "Reviewed");
+      const closed = await rowOf(live.id);
+      expect(closed.pausedAt).not.toBeNull();
+      expect(
+        Math.round((closed.replayUntil!.getTime() - closed.reviewClosedAt!.getTime()) / 86_400_000),
+      ).toBe(30);
+      await purgeTenant(W.tenantId, new Date(Date.now() + 31 * 86_400_000));
+      expect(deleted(ended.streamRef)).toBe(true);
+    } finally {
+      await setSetting(W, "community.live.replayDays", 7);
+    }
+  });
+
+  it("N2: after the lead resumes, the replay is the lead's only; an ended paused stream offers close, not approve", async () => {
+    const live = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
+    await report(W.guardian, live.id);
+    await decide(W.dsl, live.id, "approve");
+    expect((await community.liveSession({ liveId: live.id }, as(W.otherGuardian))).paused).toBe(
+      false,
+    );
+    await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach));
+    const viewer = await community.liveSession({ liveId: live.id }, as(W.otherGuardian));
+    expect(viewer.playback).toBeNull();
+    expect(viewer.replayUntil).toBeNull();
+    expect((await community.liveSession({ liveId: live.id }, as(W.dsl))).playback).not.toBeNull();
+    expect(
+      (await community.liveSessions(as(W.otherGuardian))).sessions.map((s) => s.id),
+    ).not.toContain(live.id);
+
+    const other = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
+    await report(W.guardian, other.id);
+    await community.endLiveSession({ idempotencyKey: idem(), liveId: other.id }, as(W.dsl));
+    const item = await queueItem(W.dsl, other.id);
+    expect(item?.actions).toContain("close");
+    expect(item?.actions).not.toContain("approve");
+    expect(await code(decide(W.dsl, other.id, "approve"))).toBe("invalid_argument");
+  });
+
+  it("N3: the same member's report raised again after the lead resumed alerts without pausing", async () => {
+    const live = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
+    await report(W.guardian, live.id);
+    await decide(W.dsl, live.id, "approve");
+    await report(W.guardian, live.id);
+    expect((await community.liveSession({ liveId: live.id }, as(W.otherGuardian))).paused).toBe(
+      false,
+    );
+    expect((await queueItem(W.dsl, live.id))?.repeatReports).toBe(1);
+    await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach));
+  });
+
+  it("N4: the academy owner may end a paused stream, never resume it", async () => {
+    const live = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
+    await report(W.guardian, live.id);
+    expect(await code(decide(W.owner, live.id, "approve"))).toBe("permission_denied");
+    expect(
+      (await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.owner)))
+        .state,
+    ).toBe("ended");
+  });
+
+  it("N7: a stream reported for child safety after it ended is hidden at once and stays in the lead's queue", async () => {
+    const live = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
+    await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach));
+    expect(
+      (await community.liveSession({ liveId: live.id }, as(W.otherGuardian))).playback,
+    ).not.toBeNull();
+    await report(W.guardian, live.id);
+    // No public replay from now on; nothing for a moderator to do; the recording is kept.
+    expect(
+      (await community.liveSession({ liveId: live.id }, as(W.otherGuardian))).playback,
+    ).toBeNull();
+    expect((await queueItem(W.owner, live.id))?.actions).toEqual([]);
+    const row = await rowOf(live.id);
+    await purgeTenant(W.tenantId, new Date(Date.now() + 90 * 86_400_000));
+    expect(deleted(row.streamRef)).toBe(false);
+    expect((await queueItem(W.dsl, live.id))?.actions).toContain("close");
+    await decide(W.dsl, live.id, "close", "Reviewed");
+    expect(await queueItem(W.dsl, live.id)).toBeUndefined();
   });
 });

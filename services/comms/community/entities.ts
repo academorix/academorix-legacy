@@ -112,6 +112,8 @@ export const ReportRow = defineEntity({
     createdAt: ts(),
     resolvedAt: ts().nullable(),
     resolvedBy: publicIdRef("user").nullable(),
+    /** Raised again after it was dismissed (N3): counted and shown to the lead. */
+    reopened: p.integer().default(0),
   },
 });
 
@@ -251,6 +253,10 @@ export const LiveRow = defineEntity({
     replayPurgedAt: ts().nullable(),
     /** Paused for review after a child-safety report (CD-18); cleared when the lead resumes it. */
     pausedAt: ts().nullable().fieldName("paused_at"),
+    /** Ever paused for child safety: evidence, never a public replay (N1, N2). */
+    reviewHold: p.boolean().default(false).fieldName("review_hold"),
+    /** When the lead closed that review: the recording's deletion window starts (N1). */
+    reviewClosedAt: ts().nullable().fieldName("review_closed_at"),
   },
 });
 

@@ -292,3 +292,22 @@ describe("who hears a decision (finding H)", () => {
     }
   });
 });
+
+describe("N5: an escalated post's media waits for the lead", () => {
+  it("a moderator's removal of an escalated post keeps the media until the lead closes", async () => {
+    const p = await post(W.coach, W.u10.path, { body: "Escalated, no report" });
+    await decide(W.admin, "post", p.id, "escalate", "Look");
+    await decide(W.owner, "post", p.id, "remove", "Down");
+    const row = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOneOrFail(PostRow, { id: p.id as never }),
+    );
+    expect(row.mediaPurgeAt?.getTime()).toBe(row.retainUntil?.getTime());
+    await decide(W.dsl, "post", p.id, "close", "Reviewed");
+    const closed = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOneOrFail(PostRow, { id: p.id as never }),
+    );
+    expect(
+      Math.round((closed.mediaPurgeAt!.getTime() - closed.removedAt!.getTime()) / 86_400_000),
+    ).toBe(30);
+  });
+});

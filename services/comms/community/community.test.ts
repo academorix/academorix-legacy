@@ -1,6 +1,6 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { community } from "~encore/clients";
+import { community, tenancy } from "~encore/clients";
 
 import { code } from "../../care/safety/test-world";
 import { authAs, grant, idem } from "../../lib/testing";
@@ -539,5 +539,38 @@ describe("rate limits", () => {
     } finally {
       enforceRateLimitsInTests(false);
     }
+  });
+});
+
+describe("sport key backfill (Z3)", () => {
+  it("a team post made before the sport key existed gets its team's sport from the hourly job", async () => {
+    // The post is made before the team has a sport on record.
+    const p = await post(W.headCoach, W.u10.path, { body: "Old post" });
+    await tenancy.saveTeam(
+      {
+        teamId: W.u10.id,
+        name: "U10 Boys",
+        sportKey: "football",
+        ageGroup: "U10",
+        level: "development",
+        capacity: 18,
+        status: "active",
+        seasonId: null,
+        ageRule: null,
+        registrationWindow: null,
+        plan: null,
+        coaches: [],
+      },
+      { authData: W.owner },
+    );
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+      const row = await em.findOneOrFail(PostRow, { id: p.id as never });
+      row.sportKey = null;
+      await em.flush();
+    });
+    const r = await purgeTenant(W.tenantId);
+    expect(r.sportKeys).toBeGreaterThanOrEqual(1);
+    const after = await community.communityPost({ postId: p.id }, as(W.headCoach));
+    expect(after.audience.sportKey).toBe("football");
   });
 });

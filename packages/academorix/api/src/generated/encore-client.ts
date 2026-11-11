@@ -14729,6 +14729,12 @@ export namespace community {
         actions: string[]
 
         /**
+         * Open reports raised again by members after an earlier one was dismissed (N3): the lead sees
+         * how often; the reporters are never named.
+         */
+        repeatReports: number
+
+        /**
          * Posts and stories: the post as the moderator sees it.
          */
         post: PostWire | null
@@ -15308,7 +15314,7 @@ export namespace community {
         }
 
         /**
-         * One session with a playback token for this member (≤ 1 hour): the stream, or the replay.
+         * One session with a 15-minute playback token: the stream, or the replay (the lead only while under review).
          */
         public async liveSession(liveId: string): Promise<LiveDetailWire> {
             // Now make the actual call to the API

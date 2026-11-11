@@ -33,11 +33,12 @@ import { audienceOf, type AudienceWire, type ReactionWire } from "./views";
 import { VIDEO_OFF, videoProvider } from "./video/registry";
 import { gatedCaller } from "./gate";
 import { requireReady } from "./api-posts";
+import { isAcademyOwner, liveEvidenceHeld } from "./review";
 
 /*
  * Live sessions (spec 055 Req 7) behind the video-provider interface (ADR 0034; fake provider
  * only). Staff with `community.live` start a stream for a team, a branch or the academy; members
- * of that audience get a playback token that works for them alone, for at most an hour. Live
+ * of that audience get a playback token that lasts 15 minutes (it cannot be bound to one viewer). Live
  * comments and reactions are the ordinary ones with `targetType: "live"`. The stream key is
  * handed to the starter once and never stored, logged or audited.
  */
@@ -93,15 +94,22 @@ async function liveViews(em: Em, c: Ctx, rows: readonly Live[]): Promise<LiveWir
       startedByName: l.startedByName,
       startedAt: l.startedAt?.toISOString() ?? null,
       endedAt: l.endedAt?.toISOString() ?? null,
+      // A stream ever under child-safety review has no public replay (N2): the lead only.
       replayUntil:
-        !l.pausedAt && l.replayAssetRef && l.replayUntil && l.replayUntil > new Date()
+        !l.pausedAt &&
+        !l.reviewHold &&
+        l.replayAssetRef &&
+        l.replayUntil &&
+        l.replayUntil > new Date()
           ? l.replayUntil.toISOString()
           : null,
       mine,
       paused: !!l.pausedAt,
       // While paused only the safeguarding lead ends (or resumes) it.
+      // While paused the lead ends (or resumes) it; the academy owner may end it too (N4).
       canEnd:
-        l.state === "live" && (l.pausedAt ? c.canOversee : mine || canModerate(c.a, l.scopePath)),
+        l.state === "live" &&
+        (l.pausedAt ? c.canOversee || isAcademyOwner(c.a) : mine || canModerate(c.a, l.scopePath)),
       canReport: !mine,
       canComment:
         l.state === "live" &&
@@ -134,14 +142,18 @@ export const liveSessions = api(
         const current = rows.filter(
           (l) =>
             l.state !== "ended" ||
-            (!l.pausedAt && l.replayAssetRef && l.replayUntil && l.replayUntil > now),
+            (!l.pausedAt &&
+              !l.reviewHold &&
+              l.replayAssetRef &&
+              l.replayUntil &&
+              l.replayUntil > now),
         );
         return { sessions: await liveViews(em, c, current), video: videoProvider() !== null };
       });
     }),
 );
 
-/** One session with a playback token for this member (≤ 1 hour): the stream, or the replay. */
+/** One session with a 15-minute playback token: the stream, or the replay (the lead only while under review). */
 export const liveSession = api(
   { expose: true, auth: true, method: "GET", path: "/community/live/:liveId" },
   async ({ liveId }: { liveId: string }): Promise<LiveDetailWire> =>
@@ -153,7 +165,8 @@ export const liveSession = api(
         if (!view) throw APIError.notFound("live session not found");
         const provider = videoProvider();
         // Paused for review: no video for anyone but the safeguarding lead, live or replay.
-        const hidden = !!l.pausedAt && !c.canOversee;
+        // A replay of a stream under review is the lead's only (N2).
+        const hidden = !c.canOversee && (!!l.pausedAt || (l.state !== "live" && l.reviewHold));
         const ref = hidden
           ? null
           : l.state === "live"
@@ -329,9 +342,9 @@ export const endLiveSession = api(
         async () =>
           run(a, async (em, c) => {
             const l = await memberLive(em, c, req.liveId);
-            if (l.pausedAt && !c.canOversee)
+            if (l.pausedAt && !c.canOversee && !isAcademyOwner(a))
               throw APIError.permissionDenied(
-                "This stream is paused for review. Only the safeguarding lead can resume or end it.",
+                "This stream is paused for review. Only the safeguarding lead or the academy owner can end it.",
               );
             if (l.startedBy !== a.userID && !canModerate(a, l.scopePath) && !c.canOversee)
               throw APIError.permissionDenied(
@@ -347,7 +360,18 @@ export const endLiveSession = api(
               const until = communityReplayUntil(at, c.settings.replayDays);
               l.state = "ended";
               l.endedAt = at;
-              if (!until) {
+              if (liveEvidenceHeld(l)) {
+                // Evidence (N1): kept whatever the replay window; no public replay; the window
+                // starts when the lead closes the review.
+                l.replayAssetRef = ended.replayAssetRef;
+                l.replayUntil = null;
+              } else if (l.reviewHold) {
+                // Reviewed and closed while it ran: the lead's copy goes after the usual 30 days.
+                l.replayAssetRef = ended.replayAssetRef;
+                l.replayUntil = new Date(
+                  at.getTime() + COMMUNITY_LIMITS.removedMediaDays * 86_400_000,
+                );
+              } else if (!until) {
                 // The academy keeps no replay: delete the recordings at the provider straight away.
                 if (l.streamRef) await provider?.deleteStream(l.streamRef);
                 l.replayPurgedAt = at;

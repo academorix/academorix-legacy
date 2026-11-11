@@ -156,7 +156,7 @@ fixed sentences; `data` carries ids only.
 ```ts
 createUpload(input)  → { assetRef, uploadUrl }             // direct upload from the device
 asset(assetRef)      → { status: "processing" | "ready" | "failed", durationSeconds }
-playback({ ref })    → { url, expiresAt }                  // signed, ≤ 1 h
+playback({ ref })    → { url, expiresAt }                  // signed, 15 minutes
 deleteAsset(assetRef)
 createStream(input)  → { streamRef, ingestUrl, streamKey } // the key is handed out once
 endStream(streamRef) → { replayAssetRef | null }

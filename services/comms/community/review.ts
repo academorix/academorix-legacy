@@ -45,3 +45,14 @@ export async function openEscalations(em: Em, targetType: string): Promise<strin
   for (const x of rows) open.set(x.targetId, x.action === "escalate");
   return [...open].filter(([, o]) => o).map(([id]) => id);
 }
+
+/**
+ * A live session whose recording is evidence (N1): it was paused for, or reported for, child
+ * safety and the lead has not closed that review. No job, window or removal deletes it.
+ */
+export const liveEvidenceHeld = (l: { reviewHold: boolean; reviewClosedAt?: Date | null }) =>
+  l.reviewHold && !l.reviewClosedAt;
+
+/** The academy owner (N4: may end, never resume, a stream paused for review). */
+export const isAcademyOwner = (a: { grants: readonly { role?: string | null }[] }) =>
+  a.grants.some((g) => g.role === "owner");

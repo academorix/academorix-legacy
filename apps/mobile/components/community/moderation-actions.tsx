@@ -32,6 +32,11 @@ export function ModerationActions({
   const [asking, setAsking] = useState<"remove" | "escalate" | null>(null);
   const id = `community.moderate.${targetId}`;
 
+  // Approving a paused live stream resumes it.
+  const approveLabel =
+    targetType === "live"
+      ? t("mobile.community.moderation.resume")
+      : t("mobile.community.moderation.approve");
   const can = (a: string) => (actions ? actions.includes(a) : a !== "close" && a !== "restore");
   const run = (action: "approve" | "remove" | "escalate" | "close", reason?: string) =>
     decide
@@ -56,12 +61,10 @@ export function ModerationActions({
             size="sm"
             isDisabled={decide.isPending}
             testID={`${id}.approve`}
-            accessibilityLabel={t("mobile.community.moderation.approve")}
+            accessibilityLabel={approveLabel}
             onPress={() => void run("approve")}
           >
-            <Button.Label className="font-body-semibold">
-              {t("mobile.community.moderation.approve")}
-            </Button.Label>
+            <Button.Label className="font-body-semibold">{approveLabel}</Button.Label>
           </Button>
         ) : null}
         {can("close") ? (

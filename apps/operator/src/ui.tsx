@@ -1,5 +1,6 @@
 import { ArrowRotateRight, CircleCheck, CircleExclamation, Magnifier } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
+import { Timeline } from "@heroui-pro/react/timeline";
 import {
   Alert,
   AlertDialog,
@@ -218,6 +219,37 @@ export function StatusNote({
         {body ? <Alert.Description>{body}</Alert.Description> : null}
       </Alert.Content>
     </Alert>
+  );
+}
+
+/** A marker tone on a `Trail` entry; the entry's words still say what happened. */
+export type TrailTone = "default" | "success" | "warning" | "danger";
+
+/**
+ * A trail of events, newest or oldest first as given: HeroUI Pro Timeline (a marker and a rail
+ * per entry). `render` returns one element per entry, the same content the list showed before.
+ */
+export function Trail<T>({
+  label,
+  items,
+  getKey,
+  tone,
+  render,
+}: {
+  label?: string;
+  items: readonly T[];
+  getKey: (item: T, index: number) => string;
+  tone?: (item: T) => TrailTone;
+  render: (item: T) => ReactNode;
+}) {
+  return (
+    <Timeline aria-label={label} className="text-sm" density="compact" size="sm">
+      {items.map((item, i) => (
+        <Timeline.Item key={getKey(item, i)} status={tone?.(item) ?? "default"}>
+          <Timeline.Content className="justify-center gap-0.5">{render(item)}</Timeline.Content>
+        </Timeline.Item>
+      ))}
+    </Timeline>
   );
 }
 

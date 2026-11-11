@@ -45,6 +45,7 @@ import {
   RefreshAction,
   Section,
   StatusNote,
+  Trail,
 } from "@/ui";
 
 import { CountryReview, hasCountryMismatch } from "./country-review";
@@ -356,7 +357,7 @@ export function TenantDetailScreen() {
         </Section>
       </div>
 
-      <Trail detail={d} />
+      <TrailSection detail={d} />
 
       <ActionDialog detail={d} open={open} onClose={() => setOpen(null)} onLive={setLive} />
     </div>
@@ -534,7 +535,7 @@ function EmailVerifiedChip({ verified }: { verified: boolean }) {
 }
 
 /** Notes and every operator action on this academy, newest first, with a note box. */
-function Trail({ detail }: { detail: OperatorTenantDetail }) {
+function TrailSection({ detail }: { detail: OperatorTenantDetail }) {
   const { t, format } = useI18n();
   const act = useOperatorTenantAction();
   const [note, setNote] = useState("");
@@ -563,9 +564,11 @@ function Trail({ detail }: { detail: OperatorTenantDetail }) {
       {detail.log.length === 0 ? (
         <p className="text-sm text-muted">{t("ops.detail.noTrail")}</p>
       ) : (
-        <ol className="divide-y divide-separator">
-          {detail.log.map((e) => (
-            <li key={e.id} className="space-y-0.5 py-2 text-sm">
+        <Trail
+          getKey={(e) => e.id}
+          items={detail.log}
+          render={(e) => (
+            <>
               <p className="flex flex-wrap items-center gap-2">
                 <Chip size="sm" variant="soft" color={e.kind === "note" ? "default" : "accent"}>
                   <Chip.Label>
@@ -577,9 +580,9 @@ function Trail({ detail }: { detail: OperatorTenantDetail }) {
                 </span>
               </p>
               <p dir="auto">{e.body}</p>
-            </li>
-          ))}
-        </ol>
+            </>
+          )}
+        />
       )}
     </Section>
   );

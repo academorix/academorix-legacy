@@ -3,7 +3,7 @@ import { useOperatorHealth } from "@academorix/api/react";
 
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { useI18n } from "@/lib/i18n";
-import { Facts, LoadError, Loading, PageHeader, RefreshAction, Section } from "@/ui";
+import { Facts, LoadError, Loading, PageHeader, RefreshAction, Section, Trail } from "@/ui";
 
 /*
  * System health (feedback #62): what is deployed, delivery and background-job failures over
@@ -126,9 +126,12 @@ function ReviewSeedSection({ run }: { run: OperatorReviewSeedRun | null }) {
             </p>
           ) : null}
           {run.steps.length > 0 ? (
-            <ul className="space-y-1 text-sm">
-              {run.steps.map((s, i) => (
-                <li key={`${s.name}-${i}`} className="flex gap-2">
+            <Trail
+              getKey={(s, i) => `${s.name}-${i}`}
+              items={run.steps}
+              tone={(s) => (s.ok ? "success" : "danger")}
+              render={(s) => (
+                <div className="flex gap-2">
                   <span className={s.ok ? "text-success" : "text-danger"}>
                     {s.ok ? t("ops.health.reviewStepOk") : t("ops.health.reviewStepFailed")}
                   </span>
@@ -138,9 +141,9 @@ function ReviewSeedSection({ run }: { run: OperatorReviewSeedRun | null }) {
                   <span className="min-w-0 truncate text-muted" title={s.detail}>
                     {s.detail}
                   </span>
-                </li>
-              ))}
-            </ul>
+                </div>
+              )}
+            />
           ) : null}
         </div>
       ) : (

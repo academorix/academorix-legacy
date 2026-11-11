@@ -49,7 +49,7 @@ import {
   stateCounts,
   subscriptionsByTenant,
 } from "@/lib/lifecycle";
-import { Empty, LoadError, PageHeader, Section } from "@/ui";
+import { Empty, LoadError, PageHeader, Section, Trail } from "@/ui";
 
 /*
  * The landing page: what an operator needs at the start of a shift, from data the operator API
@@ -689,9 +689,11 @@ function Activity() {
   else if (trail.data.length === 0) body = <BlockEmpty>{t("ops.trail.empty")}</BlockEmpty>;
   else
     body = (
-      <ul className="divide-y divide-separator">
-        {recentTrail(trail.data).map((e) => (
-          <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm">
+      <Trail
+        getKey={(e) => e.id}
+        items={recentTrail(trail.data)}
+        render={(e) => (
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <code className="text-xs" dir="ltr">
               {e.action}
             </code>
@@ -713,9 +715,9 @@ function Activity() {
             >
               {format.relative(e.at)}
             </time>
-          </li>
-        ))}
-      </ul>
+          </div>
+        )}
+      />
     );
   return (
     <Section

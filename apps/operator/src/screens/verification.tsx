@@ -39,7 +39,7 @@ import { Picker } from "@/components/picker";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { decisionProblem, hiddenFromSubject, NOTES_MAX } from "@/lib/review";
-import { Empty, LoadError, Loading, PageHeader, StatusNote } from "@/ui";
+import { Empty, LoadError, Loading, PageHeader, StatusNote, Trail } from "@/ui";
 
 type T = ReturnType<typeof useI18n>["t"];
 
@@ -287,9 +287,11 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
             {q.data.attemptList.length === 0 ? (
               <p className="text-sm text-muted">{t("ops.verify.noAttempts")}</p>
             ) : (
-              <ol className="space-y-1 text-sm">
-                {q.data.attemptList.map((a) => (
-                  <li key={a.attemptNo}>
+              <Trail
+                getKey={(a) => String(a.attemptNo)}
+                items={q.data.attemptList}
+                render={(a) => (
+                  <p>
                     {t("ops.verify.attemptLine", {
                       no: a.attemptNo,
                       provider: a.provider,
@@ -299,17 +301,19 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
                     {a.reason ? (
                       <span className="text-muted"> · {t(`ops.verify.reason.${a.reason}`)}</span>
                     ) : null}
-                  </li>
-                ))}
-              </ol>
+                  </p>
+                )}
+              />
             )}
             <h3 className="text-sm font-semibold">{t("ops.verify.history")}</h3>
             {q.data.decisions.length === 0 ? (
               <p className="text-sm text-muted">{t("ops.verify.noHistory")}</p>
             ) : (
-              <ol className="space-y-2 text-sm">
-                {q.data.decisions.map((d) => (
-                  <li key={d.id} className="space-y-0.5">
+              <Trail
+                getKey={(d) => d.id}
+                items={q.data.decisions}
+                render={(d) => (
+                  <>
                     <p>
                       {t(`ops.verify.action.${d.action}`)}
                       {d.reasonCode ? ` · ${reviewReasonLabel(t, d.reasonCode)}` : ""}
@@ -319,9 +323,9 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
                       </span>
                     </p>
                     {d.notes ? <p className="text-muted">{d.notes}</p> : null}
-                  </li>
-                ))}
-              </ol>
+                  </>
+                )}
+              />
             )}
           </div>
           <DecisionForm c={q.data} onDecided={onClose} />

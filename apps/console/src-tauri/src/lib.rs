@@ -92,6 +92,7 @@ pub fn run() {
   builder
     .manage(Shell::default())
     .manage(auth::SessionCache::default())
+    .manage(auth::PendingSignIn::default())
     .manage(Kiosk::default())
     // Every menu and tray click (the tray's menu events reach the app-level handler too).
     .on_menu_event(|app, event| native::on_menu_event(app, event.id().as_ref()))

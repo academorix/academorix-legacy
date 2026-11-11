@@ -107,3 +107,4 @@ export {
   type ImportRowReport,
 } from "./import-drawer";
 export { TableLayoutSync } from "./table-layout-sync";
+export { LogoHandover } from "./logo-handover";

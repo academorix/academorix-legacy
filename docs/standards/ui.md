@@ -187,12 +187,26 @@ An info icon that explains a field or a section is rendered only by `InlineHelp`
 (`apps/console/src/components/platform/inline-help.tsx`). It is a 16px muted icon button placed
 immediately after the label text, on the same line (after it in RTL reading order too), named
 "About <label>". It opens a Popover card (keyboard and touch friendly, Escape closes, focus returns)
-with a lime accent bar and the heading font: the title (the label), then the optional **what it is**
+with a lime accent bar and the heading font: a small tinted tile with the `ui-info` brand pictogram
+beside the title (decorative), the title (the label), then the optional **what it is**
 (one or two sentences), **what it changes**, **example / recommended**, and **Learn more**. Never put
 the icon on a line of its own or below the field; for a label another control renders, wrap the field
 in `LabelAdornment`. Section titles use the same primitive beside the title. Text comes from the
 existing description (what it is) and hint (what it changes); do not invent facts. A bare Tooltip
 with an info icon is not allowed. Enforced by `apps/console/scripts/check-info-icons.mjs`.
+
+## 5b. Logo handover
+
+`LogoHandover` (`apps/console/src/components/platform/logo-handover.tsx`, mounted once in the console
+shell) plays when a person first enters an academy's workspace: the Academorix mark appears centred,
+then settles into the small "by Academorix" lockup while the academy crest takes the lead with the
+academy name beneath it, then the overlay fades out (about 1.6 s, transform and opacity only). It plays
+once per academy per device (`localStorage`, key includes the tenant id; without storage, once per page
+load) and never for an academy on the Academorix baseline with no logo. It is decorative (`aria-hidden`),
+takes no focus, is skipped by a click, tap or Escape, removes itself, and the console underneath is
+already loading, so it never blocks. Under reduced motion there is no scale or movement: a plain
+0.8 s opacity fade of the final lockup. The lockup is drawn in the fixed Academorix colours (as
+`PoweredBy`). Web console only; the decision logic is `src/lib/logo-handover.ts`.
 
 ## 6. Copy
 

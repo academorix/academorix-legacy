@@ -3,6 +3,7 @@ import { Button, Link, Popover } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState, type ReactNode } from "react";
 
+import { Pictogram } from "@/components/dashboard/pictogram";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -66,9 +67,18 @@ export function InlineHelp({
         <Popover.Dialog aria-label={label} className="flex outline-none">
           <span aria-hidden className="w-1 shrink-0 self-stretch bg-accent" />
           <div className="min-w-0 flex-1 space-y-2 p-3">
-            <Popover.Heading className="type-title text-base leading-tight">
-              {label}
-            </Popover.Heading>
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden
+                className="grid size-7 shrink-0 place-items-center rounded-md bg-accent-soft text-accent-soft-foreground"
+                data-testid="inline-help-pictogram"
+              >
+                <Pictogram name="ui-info" size={16} />
+              </span>
+              <Popover.Heading className="type-title min-w-0 text-base leading-tight">
+                {label}
+              </Popover.Heading>
+            </div>
             {whatItIs ? <p className="type-small">{whatItIs}</p> : null}
             {whatItChanges ? (
               <div className="type-small">

@@ -2050,6 +2050,7 @@
   "console.care.safety.settings.codeLifetimeHint": "المدة التي يبقى فيها الرمز الصادر من وليّ الأمر صالحًا.",
   "console.care.safety.settings.collector": "المستلِم",
   "console.care.safety.settings.defaultRegion": "افتراضي (كل المناطق)",
+  "console.care.safety.settings.defaultLevel": "افتراضي (كل {levelPlural})",
   "console.care.safety.settings.description": "نِسب الإشراف، وطريقة استلام الأطفال، وما يمكن للرياضيين فعله بأنفسهم مع تقدّمهم في العمر.",
   "console.care.safety.settings.discard": "تجاهل",
   "console.care.safety.settings.dslRota": "فريق مسؤولي الحماية",

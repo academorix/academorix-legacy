@@ -2050,6 +2050,7 @@
   "console.care.safety.settings.codeLifetimeHint": "Сколько действует код, выданный опекуном.",
   "console.care.safety.settings.collector": "Кто забрал",
   "console.care.safety.settings.defaultRegion": "По умолчанию (все регионы)",
+  "console.care.safety.settings.defaultLevel": "По умолчанию (все: {levelPlural})",
   "console.care.safety.settings.description": "Нормы присмотра, порядок передачи детей и то, что спортсмены могут делать сами по мере взросления.",
   "console.care.safety.settings.discard": "Отменить",
   "console.care.safety.settings.dslRota": "Дежурные ответственные",

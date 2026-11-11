@@ -2050,6 +2050,7 @@
   "console.care.safety.settings.codeLifetimeHint": "How long a guardian-issued code stays valid.",
   "console.care.safety.settings.collector": "Collector",
   "console.care.safety.settings.defaultRegion": "Default (all regions)",
+  "console.care.safety.settings.defaultLevel": "Default (all {levelPlural})",
   "console.care.safety.settings.description": "Supervision ratios, how children are collected, and what athletes may do for themselves as they grow up.",
   "console.care.safety.settings.discard": "Discard",
   "console.care.safety.settings.dslRota": "The DSL rota",

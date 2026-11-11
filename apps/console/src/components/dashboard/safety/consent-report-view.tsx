@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatWhen, useSafetyLabels } from "./kit";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useSafetyLabels>;
@@ -88,6 +89,7 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<ConsentR
 
 export function ConsentReportView() {
   const tr = useT();
+  const allOf = useAllOfLevel();
   const labels = useSafetyLabels();
   const cols = useMemo(() => columns(tr, labels), [tr, labels]);
   const list = useConsentReport();
@@ -161,7 +163,7 @@ export function ConsentReportView() {
           {
             id: "team",
             label: tr("console.care.safety.consentReport.team"),
-            allLabel: tr("console.care.safety.consentReport.allTeams"),
+            allLabel: allOf("team", tr("console.care.safety.consentReport.allTeams")),
             options: [
               ...teams.map((t) => ({ id: t, label: t })),
               { id: "__none", label: tr("console.care.safety.consentReport.noTeam") },

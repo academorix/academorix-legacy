@@ -243,7 +243,10 @@ is 16px on narrow screens so the page never zooms, and the popover stays above t
 - Mobile (`apps/mobile`): `SearchableSelect` from `components/ui/searchable-select.tsx` (HeroUI Native
   Pro `ComboBox`). New screens use it; existing chip rows that pick from an unbounded list (rosters,
   teams, orders) move to it as they are touched (`docs/plans/ui-component-map-2026-11-11.md` §3a). Two
-  to five fixed options may stay `ChoiceChip` / `FilterChip`.
+  to five fixed options may stay `ChoiceChip` / `FilterChip`. Several people from a list the server
+  searches (message recipients) use `SearchableMultiSelect` from
+  `components/ui/searchable-multi-select.tsx` (Native Pro `Autocomplete`, chosen values as a `TagGroup`
+  with remove buttons).
 
 ## 5a. Inline help (the info icon)
 

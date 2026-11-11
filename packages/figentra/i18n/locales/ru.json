@@ -13850,6 +13850,7 @@
   "mobile.messages.notSent": "Не отправлено",
   "mobile.messages.people": "Люди",
   "mobile.messages.removeFile": "Удалить: {name}",
+  "mobile.messages.removeRecipient": "Убрать: {name}",
   "mobile.messages.replyGoesTo": "Ваш ответ уйдёт лично: {name}.",
   "mobile.messages.replyPlaceholder": "Ответить лично…",
   "mobile.messages.report": "Пожаловаться",

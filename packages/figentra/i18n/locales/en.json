@@ -13850,6 +13850,7 @@
   "mobile.messages.notSent": "Not sent",
   "mobile.messages.people": "People",
   "mobile.messages.removeFile": "Remove {name}",
+  "mobile.messages.removeRecipient": "Remove {name}",
   "mobile.messages.replyGoesTo": "Your reply goes privately to {name}.",
   "mobile.messages.replyPlaceholder": "Reply privately…",
   "mobile.messages.report": "Report",

@@ -20,7 +20,9 @@ import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
-import { Eyebrow, Title } from "@/components/ui/typography";
+import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import { Title } from "@/components/ui/typography";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 
@@ -49,9 +51,15 @@ export default function NewMessage() {
   const pending = start.isPending || broadcast.isPending;
   const targets = inbox.data?.broadcastTargets ?? [];
 
-  const toggle = (c: MessageContact) =>
+  // The picker hands back user ids in pick order; keep the contacts already chosen and take new
+  // ones from the current search results (the server's answer, so only people it allows).
+  const choose = (ids: string[]) =>
     setPicked((xs) =>
-      xs.some((x) => x.userId === c.userId) ? xs.filter((x) => x.userId !== c.userId) : [...xs, c],
+      ids.flatMap((id) => {
+        const c =
+          xs.find((x) => x.userId === id) ?? (contacts.data ?? []).find((x) => x.userId === id);
+        return c ? [c] : [];
+      }),
     );
 
   const submit = async () => {
@@ -100,17 +108,16 @@ export default function NewMessage() {
 
         {mode === "team" ? (
           <View className="gap-2">
-            <Eyebrow className="px-1">{t("mobile.messages.teamFallback")}</Eyebrow>
-            <View className="flex-row flex-wrap gap-2">
-              {targets.map((tg) => (
-                <FilterChip
-                  key={tg.teamId}
-                  label={`${tg.label} · ${tg.recipients}`}
-                  selected={teamId === tg.teamId}
-                  onPress={() => setTeamId(tg.teamId)}
-                />
-              ))}
-            </View>
+            <SearchableSelect
+              label={t("mobile.messages.teamFallback")}
+              options={targets.map((tg) => ({
+                value: tg.teamId,
+                label: `${tg.label} · ${tg.recipients}`,
+              }))}
+              value={teamId}
+              onChange={setTeamId}
+              isRequired
+            />
             <View className="flex-row items-start gap-2 px-1">
               <Icon as={Megaphone} size={14} color="muted" />
               <Text className="flex-1 font-body text-xs text-muted">
@@ -120,55 +127,27 @@ export default function NewMessage() {
           </View>
         ) : (
           <View className="gap-2">
-            <TextField>
-              <Label>{t("mobile.messages.to")}</Label>
-              <Input
-                value={q}
-                onChangeText={setQ}
-                testID="messagesNew.search"
-                placeholder={t("mobile.messages.searchPlaceholder")}
-                accessibilityLabel={t("mobile.messages.searchLabel")}
-                className="font-body"
-              />
-            </TextField>
-            {picked.length ? (
-              <View className="flex-row flex-wrap gap-2">
-                {picked.map((p) => (
-                  <FilterChip
-                    key={p.userId}
-                    label={`${p.name} ×`}
-                    selected
-                    onPress={() => toggle(p)}
-                  />
-                ))}
-              </View>
-            ) : null}
-            <View className="overflow-hidden rounded-md border border-border bg-surface">
-              {(contacts.data ?? [])
-                .filter((c) => !picked.some((p) => p.userId === c.userId))
-                .slice(0, 8)
-                .map((c, i) => (
-                  <View key={c.userId} className={i ? "border-t border-border" : ""}>
-                    <Button
-                      variant="ghost"
-                      className="h-auto justify-start px-4 py-3"
-                      onPress={() => toggle(c)}
-                      testID={`messagesNew.contact.${c.userId}`}
-                      accessibilityLabel={t("mobile.messages.addContact", {
-                        name: c.name,
-                        detail: c.detail,
-                      })}
-                    >
-                      <View className="gap-0.5">
-                        <Text className="font-body-semibold text-base text-foreground">
-                          {c.name}
-                        </Text>
-                        <Text className="font-body text-sm text-muted">{c.detail}</Text>
-                      </View>
-                    </Button>
-                  </View>
-                ))}
-            </View>
+            <SearchableMultiSelect
+              label={t("mobile.messages.to")}
+              testID="messagesNew.search"
+              search={q}
+              onSearchChange={setQ}
+              searchPlaceholder={t("mobile.messages.searchPlaceholder")}
+              searchLabel={t("mobile.messages.searchLabel")}
+              removeLabel={(name) => t("mobile.messages.removeRecipient", { name })}
+              value={picked.map((p) => ({ value: p.userId, label: p.name }))}
+              onChange={choose}
+              options={(contacts.data ?? []).map((c) => ({
+                value: c.userId,
+                label: c.name,
+                description: c.detail,
+                testID: `messagesNew.contact.${c.userId}`,
+                accessibilityLabel: t("mobile.messages.addContact", {
+                  name: c.name,
+                  detail: c.detail,
+                }),
+              }))}
+            />
             {preview.data?.notice ? (
               <View className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3">
                 <Icon as={ShieldCheck} size={16} color="muted" />

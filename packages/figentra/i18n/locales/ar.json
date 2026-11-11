@@ -13850,6 +13850,7 @@
   "mobile.messages.notSent": "لم تُرسل",
   "mobile.messages.people": "أشخاص",
   "mobile.messages.removeFile": "إزالة {name}",
+  "mobile.messages.removeRecipient": "إزالة {name}",
   "mobile.messages.replyGoesTo": "سيصل ردّك بشكل خاص إلى {name}.",
   "mobile.messages.replyPlaceholder": "رد بشكل خاص…",
   "mobile.messages.report": "إبلاغ",

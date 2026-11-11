@@ -17,6 +17,7 @@ import {
   pickupBlockedIntents,
   pickupCompletedIntents,
   sessionStageIntents,
+  staffIntents,
   validateConcern,
   validateIncidentDraft,
   type PickupPresentation,
@@ -77,6 +78,7 @@ import {
   StartRow,
 } from "./entities";
 import { incidentOr404, incidentViews } from "./family";
+import { incidentStaffRecipients } from "./incident-staff";
 import { getOrm } from "./orm";
 import {
   alertView,
@@ -700,6 +702,18 @@ export const reportIncident = api(
             athleteId: x.id,
             athleteFirstName: x.firstName,
             guardianUserIds: guardians,
+            at: new Date().toISOString(),
+          }),
+          // The welfare lead and the head coach: kind only, no child, no detail (mandatory).
+          ...staffIntents({
+            kind: "incident_reported_staff",
+            recordId: i.id,
+            data: { incidentId: i.id },
+            recipientUserIds: await incidentStaffRecipients(em, a.tenantID, {
+              athleteId: x.id,
+              sessionStaffIds: s ? [...s.coachStaffIds] : [],
+              reporterUserId: a.userID,
+            }),
             at: new Date().toISOString(),
           }),
         );

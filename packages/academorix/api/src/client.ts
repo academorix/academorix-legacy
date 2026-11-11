@@ -414,6 +414,14 @@ export interface AcademorixClient
   saveMyProfile(
     input: Idempotent & { preferredName: string | null },
   ): Promise<{ preferredName: string | null }>;
+  /**
+   * The caller's own character avatar (docs/standards/ui.md, "Avatars"): a face id from
+   * `avatarChoices()` in `@academorix/domain`; null goes back to the face picked from their id.
+   * The server refuses anything off its allow-list (`invalid_argument`).
+   */
+  saveMyAvatar(
+    input: Idempotent & { avatarChoice: string | null },
+  ): Promise<{ avatarChoice: string | null }>;
 
   // tenant
   tenantContext(): Promise<TenantContext>;

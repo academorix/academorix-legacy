@@ -1,4 +1,5 @@
 import { fromPublicId } from "@academorix/db";
+import { isAvatarFaceId, type AvatarFaceId } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { caller } from "../../lib/authz";
@@ -14,6 +15,11 @@ import { db } from "./db";
  * `user.preferredName`.
  *
  *   PATCH /identity/me/profile   idempotent; `preferredName: null` (or blank) clears it
+ *   PATCH /identity/me/avatar    idempotent; `avatarChoice: null` goes back to the default face
+ *
+ * The avatar choice is the face of the member's character avatar (docs/standards/ui.md,
+ * "Avatars"): a short id from the allow-list in `@academorix/domain`, nothing else is stored.
+ * Read back on `GET /identity/me` as `user.avatarChoice`.
  */
 
 export const PREFERRED_NAME_MAX = 60;
@@ -59,6 +65,44 @@ export const saveMyProfile = api(
             UPDATE "user" SET "preferredName" = ${preferredName}, "updatedAt" = now()
             WHERE id = ${fromPublicId("user", a.userID)}`;
           return { preferredName };
+        },
+      );
+    }),
+);
+
+/** The face id when it is on the allow-list, null to clear. Throws on anything else. */
+export function cleanAvatarChoice(v: string | null): AvatarFaceId | null {
+  if (v === null) return null;
+  if (!isAvatarFaceId(v)) throw APIError.invalidArgument("That avatar is not one of the choices");
+  return v;
+}
+
+export interface SaveMyAvatarRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** A face id from `avatarChoices()`; null goes back to the face picked from the member's id. */
+  avatarChoice: string | null;
+}
+
+export interface MyAvatarResponse {
+  avatarChoice: string | null;
+}
+
+/** `PATCH /identity/me/avatar` */
+export const saveMyAvatar = api(
+  { expose: true, auth: true, method: "PATCH", path: "/identity/me/avatar" },
+  async (req: SaveMyAvatarRequest): Promise<MyAvatarResponse> =>
+    guard(async () => {
+      const a = caller();
+      // Checked before any write, so a refusal changes nothing.
+      const avatarChoice = cleanAvatarChoice(req.avatarChoice);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `saveMyAvatar:${a.userID}`, key: req.idempotencyKey },
+        async () => {
+          await db.exec`
+            UPDATE "user" SET "avatarChoice" = ${avatarChoice}, "updatedAt" = now()
+            WHERE id = ${fromPublicId("user", a.userID)}`;
+          return { avatarChoice };
         },
       );
     }),

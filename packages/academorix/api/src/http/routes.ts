@@ -238,6 +238,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PATCH /identity/me/profile",
     impl: (c) => (input) => wire(c.enc.identity.saveMyProfile({ ...input })),
   },
+  saveMyAvatar: {
+    service: "identity",
+    endpoint: "PATCH /identity/me/avatar",
+    impl: (c) => (input) => wire(c.enc.identity.saveMyAvatar({ ...input })),
+  },
   // --- academy closure (docs/policies/tenant-erasure.md) — `services/platform/tenancy/erasure.ts`
   academyClosure: {
     service: "tenancy",

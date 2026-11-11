@@ -25145,6 +25145,11 @@ export namespace identity {
              */
             preferredName: string | null
 
+            /**
+             * The character face the member chose (a face id); null = the one picked from their id.
+             */
+            avatarChoice: string | null
+
             avatarUrl: string | null
             locale: "en" | "ar" | "ru"
             /**
@@ -25201,6 +25206,10 @@ export namespace identity {
 
     export interface MyAppearanceResponse {
         appearance: UserAppearanceWire | null
+    }
+
+    export interface MyAvatarResponse {
+        avatarChoice: string | null
     }
 
     export interface MyProfileResponse {
@@ -25436,6 +25445,14 @@ export namespace identity {
         textSize?: string
     }
 
+    export interface SaveMyAvatarRequest {
+        idempotencyKey: string
+        /**
+         * A face id from `avatarChoices()`; null goes back to the face picked from the member's id.
+         */
+        avatarChoice: string | null
+    }
+
     export interface SaveMyProfileRequest {
         idempotencyKey: string
         preferredName: string | null
@@ -25574,6 +25591,7 @@ export namespace identity {
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
+            this.saveMyAvatar = this.saveMyAvatar.bind(this)
             this.saveMyProfile = this.saveMyProfile.bind(this)
             this.signupAvailability = this.signupAvailability.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
@@ -25900,6 +25918,25 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/appearance`, JSON.stringify(body), {headers})
             return await resp.json() as MyAppearanceResponse
+        }
+
+        /**
+         * `PATCH /identity/me/avatar`
+         */
+        public async saveMyAvatar(params: SaveMyAvatarRequest): Promise<MyAvatarResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                avatarChoice: params.avatarChoice,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/avatar`, JSON.stringify(body), {headers})
+            return await resp.json() as MyAvatarResponse
         }
 
         /**

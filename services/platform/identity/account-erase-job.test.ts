@@ -16,10 +16,11 @@ async function user(requestedAt: Date | null) {
   const id = uuidv7();
   await db.exec`
     INSERT INTO "user" (id, name, email, "emailVerified", image, "deletion_requested_at",
-                        "phoneNumber", "phoneNumberVerified", "preferredName")
+                        "phoneNumber", "phoneNumberVerified", "preferredName",
+                        "avatarChoice")
     VALUES (${id}, 'Erase Me', ${`${testSlug("erase")}@example.test`}, true,
             'https://example.test/me.png', ${requestedAt},
-            ${`+9715${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`}, true, 'Mo')`;
+            ${`+9715${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`}, true, 'Mo', 'f07')`;
   await db.exec`
     INSERT INTO "account" (id, "accountId", "providerId", "userId", password, "updatedAt")
     VALUES (${uuidv7()}, ${id}, 'credential', ${id}, 'hash', now())`;
@@ -33,9 +34,10 @@ const row = (id: string) =>
     image: string | null;
     phoneNumber: string | null;
     preferredName: string | null;
+    avatarChoice: string | null;
     erased_at: Date | null;
   }>`
-    SELECT name, email, image, "phoneNumber", "preferredName", "erased_at"
+    SELECT name, email, image, "phoneNumber", "preferredName", "avatarChoice", "erased_at"
       FROM "user" WHERE id = ${id}`;
 const accounts = async (id: string) =>
   (await db.queryRow<{
@@ -56,6 +58,7 @@ describe("erase-deleted-accounts (S.64)", () => {
       image: null,
       phoneNumber: null,
       preferredName: null,
+      avatarChoice: null,
     });
     expect(erased!.email).toMatch(/^deleted\+usr_.+@invalid\.academorix\.com$/);
     expect(erased!.erased_at).not.toBeNull();

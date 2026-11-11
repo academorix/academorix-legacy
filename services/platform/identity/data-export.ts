@@ -164,13 +164,14 @@ export async function buildAccountExport(userId: string, exportId: string) {
   const user = await db.queryRow<{
     name: string;
     preferredName: string | null;
+    avatarChoice: string | null;
     email: string;
     emailVerified: boolean;
     phoneNumber: string | null;
     locale: string | null;
     createdAt: Date;
   }>`
-    SELECT name, "preferredName", email, "emailVerified", "phoneNumber", locale, "createdAt"
+    SELECT name, "preferredName", "avatarChoice", email, "emailVerified", "phoneNumber", locale, "createdAt"
       FROM "user" WHERE id = ${userUuid}`;
   if (!user) return null;
   const sessions = await db.query<{ createdAt: Date; expiresAt: Date; userAgent: string | null }>`
@@ -211,6 +212,7 @@ export async function buildAccountExport(userId: string, exportId: string) {
       id: userId,
       name: user.name,
       preferredName: user.preferredName,
+      avatarChoice: user.avatarChoice,
       email: user.email,
       emailVerified: user.emailVerified,
       phone: user.phoneNumber,

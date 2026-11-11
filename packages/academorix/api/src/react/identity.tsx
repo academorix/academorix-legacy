@@ -34,6 +34,13 @@ const saveMyProfile: EndpointSpec = {
   invalidates: ["me"],
 };
 
+const saveMyAvatar: EndpointSpec = {
+  resource: "me",
+  op: "update",
+  method: "PATCH",
+  invalidates: ["me"],
+};
+
 const confirmSecondFactor: EndpointSpec = { resource: "me", op: "action", method: "POST" };
 
 /** Step-up (row 7.10): prove a second factor again before a destructive action. */
@@ -47,6 +54,15 @@ export const useConfirmSecondFactor = () =>
 export const useSaveMyProfile = () =>
   useEndpointMutation(saveMyProfile, (api, input: Parameters<typeof api.saveMyProfile>[0]) =>
     api.saveMyProfile(input),
+  );
+
+/**
+ * Save the caller's character avatar: a face id from `avatarChoices()`, or null for the default
+ * face. `me` is refetched so every screen that draws the member shows it.
+ */
+export const useSaveMyAvatar = () =>
+  useEndpointMutation(saveMyAvatar, (api, input: Parameters<typeof api.saveMyAvatar>[0]) =>
+    api.saveMyAvatar(input),
   );
 
 const dataExportStatus: EndpointSpec = { resource: "dataExport", op: "get", method: "GET" };

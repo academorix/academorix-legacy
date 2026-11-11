@@ -47,6 +47,7 @@ export const ROUTE_FITS = {
     >(true),
   tenancy: fits<Fits<Out<"tenancy">, Wire<"tenancy", "context">>>(true),
   saveMyProfile: fits<Serves<Wire<"identity", "saveMyProfile">, Out<"saveMyProfile">>>(true),
+  saveMyAvatar: fits<Serves<Wire<"identity", "saveMyAvatar">, Out<"saveMyAvatar">>>(true),
   confirmSecondFactor: fits<Serves<Wire<"identity", "stepUp">, Out<"confirmSecondFactor">>>(true),
   switchTenant: fits<Fits<Out<"switchTenant">, Wire<"identity", "switchTenant">>>(true),
   requestAccountDeletion:

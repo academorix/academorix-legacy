@@ -1,5 +1,6 @@
 import { STAFF_MODE_ROLE_KEYS } from "@academorix/iam";
 import { fromPublicId } from "@academorix/db";
+import { isAvatarFaceId } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people, tenancy } from "~encore/clients";
@@ -51,6 +52,8 @@ export interface MeWire {
     phone: string | null;
     /** What the member asked to be called (spec 057 V.35); null until set. */
     preferredName: string | null;
+    /** The character face the member chose (a face id); null = the one picked from their id. */
+    avatarChoice: string | null;
     avatarUrl: string | null;
     locale: "en" | "ar" | "ru";
     /** false until the address is verified; the app offers a soft, skippable prompt. */
@@ -97,10 +100,12 @@ export const me = api(
         phoneNumber: string | null;
         phoneNumberVerified: boolean | null;
         preferredName: string | null;
+        avatarChoice: string | null;
       }>`
         SELECT name, email, image, locale, "emailVerified", "phoneNumber", "phoneNumberVerified",
-               "preferredName"
+               "preferredName", "avatarChoice"
           FROM "user" WHERE id = ${internalUserId}`;
+      const storedFace = user?.avatarChoice ?? null;
       const verified = await verifiedIdentitiesOf([internalUserId]);
       const [first, ...rest] = (user?.name ?? a.displayName).trim().split(/\s+/);
       const rows = await activeMembershipsOf(a.userID);
@@ -159,6 +164,8 @@ export const me = api(
           email: user?.email ?? "",
           phone: user?.phoneNumberVerified ? user.phoneNumber : null,
           preferredName: user?.preferredName ?? null,
+          // Re-checked on the way out: an id dropped from the allow-list reads as no choice.
+          avatarChoice: isAvatarFaceId(storedFace) ? storedFace : null,
           avatarUrl: user?.image ?? null,
           locale: user?.locale === "ar" ? "ar" : user?.locale === "ru" ? "ru" : "en",
           emailVerified: user?.emailVerified ?? false,

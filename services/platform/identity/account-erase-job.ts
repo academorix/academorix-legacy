@@ -50,6 +50,7 @@ export const eraseDeletedAccounts = api(
               "phoneNumber" = NULL,
               "phoneNumberVerified" = NULL,
               "preferredName" = NULL,
+              "avatarChoice" = NULL,
               "erased_at" = now(),
               "updatedAt" = now()
           WHERE id = ${id} AND "erased_at" IS NULL

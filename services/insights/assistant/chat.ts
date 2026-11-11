@@ -19,7 +19,7 @@ import {
  * here) and receives the engine's frames: `delta` text as it is written, then `done` (the
  * metered call id + model) or `error` (a stable code + message).
  *
- * The page's record (athlete / session / thread) is added through the same allow-listed
+ * The page's record (athlete / session) is added through the same allow-listed
  * builders as the cards; safeguarding and medical kinds are refused.
  */
 

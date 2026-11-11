@@ -1,17 +1,18 @@
 import { formatMoney, sport, type Money } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
-import { attendance, commerce, messaging, people, scheduling } from "~encore/clients";
+import { attendance, commerce, people, scheduling } from "~encore/clients";
 
 /*
  * Context builders — what each AI capability may know. Every read goes to the owning service
  * through `~encore/clients` AS THE CALLER (their AuthData travels with the call), so the
  * assistant sees exactly what the asker could see in the product: a coach their teams, a
- * guardian their own children, a thread member their own thread. Nothing here reads a
+ * guardian their own children. Nothing here reads a
  * database.
  *
  * Each builder copies an explicit ALLOW-LIST of fields into a fresh object. Medical notes,
  * safeguarding, injuries, guardians' contact details, consents, documents, exact dates of birth,
- * RSVP / register notes (free text that can carry a reason) and attachments are never copied —
+ * RSVP / register notes (free text that can carry a reason), message text and attachments are
+ * never copied (no builder reads a message thread at all) —
  * the model cannot leak what it was never sent. Children appear by first name only.
  */
 
@@ -181,24 +182,6 @@ export async function familyWeekContext(now = new Date()): Promise<BuiltContext>
     }),
   );
   return { facts: { children }, records: children.length };
-}
-
-const THREAD_MESSAGES = 40;
-
-/**
- * A conversation the caller is a member of. Oversight reads (the DSL reading a thread they are
- * not in) are refused: the assistant is never a way around membership. Bodies only — no
- * attachments, no receipts; senders by first name. The engine redacts contact details too.
- */
-export async function threadContext(threadId: string): Promise<BuiltContext> {
-  const t = await messaging.messageThread({ threadId });
-  if (t.oversight) throw APIError.notFound("conversation not found");
-  const messages = t.messages.slice(-THREAD_MESSAGES).map((m) => ({
-    from: m.mine ? "me" : firstName(m.sender.name),
-    sentAt: m.sentAt,
-    text: m.body,
-  }));
-  return { facts: { subject: t.subject, messages }, records: messages.length };
 }
 
 const BILLING_INVOICES = 12;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chatContext } from "./capabilities";
+import { capabilityDef, chatContext, MESSAGES_OFF } from "./capabilities";
 import { chatPrompt, transcript } from "./chat";
 
 /*
@@ -43,5 +43,24 @@ describe("assistant chat prompt", () => {
     for (const kind of ["safeguarding-case", "medical-profile", "injury", "incident"])
       await expect(chatContext(kind, "x")).rejects.toMatchObject({ code: "invalid_argument" });
     await expect(chatContext("dashboard", "x")).resolves.toBeNull();
+  });
+});
+
+describe("message text never reaches the model (owner decision 8, docs/AI.md §2.3)", () => {
+  it("a thread on screen adds no facts, so the prompt builder gets the question alone", async () => {
+    // Resolves without calling messaging (an unknown id would otherwise be refused).
+    const ctx = await chatContext("thread", "thr_does_not_exist");
+    expect(ctx).toBeNull();
+    const p = chatPrompt("Question: what did the coach say?", ctx);
+    expect(p).not.toContain("Facts");
+    expect(p).not.toContain("messages");
+  });
+
+  it("the thread summary and translate capabilities refuse without reading the thread", async () => {
+    for (const c of ["family.thread-summary", "family.translate"] as const)
+      await expect(capabilityDef(c).build("thr_x")).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: MESSAGES_OFF,
+      });
   });
 });

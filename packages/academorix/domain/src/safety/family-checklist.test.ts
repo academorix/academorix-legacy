@@ -50,4 +50,22 @@ describe("familyChecklist", () => {
       "photoConsent",
     ]);
   });
+
+  it("never asks an adult athlete for an ID document where the academy does not collect them (U6)", () => {
+    const base = {
+      audience: "athlete_self" as const,
+      hasEmergencyContact: false,
+      pickupPeople: 0,
+      pendingSignatures: 0,
+      documents: [],
+      consents: { photo: { at: null }, data_sharing: { at: null }, marketing: { at: null } },
+    };
+    expect(familyChecklist({ ...base, identityDocuments: false }).map((x) => x.id)).not.toContain(
+      "idDocument",
+    );
+    expect(familyChecklist({ ...base, identityDocuments: true }).map((x) => x.id)).toContain(
+      "idDocument",
+    );
+    expect(familyChecklist(base).map((x) => x.id)).toContain("idDocument");
+  });
 });

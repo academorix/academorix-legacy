@@ -27949,7 +27949,22 @@ export namespace onboarding {
          */
         autoOpen: boolean
 
+        /**
+         * Steps finished, INCLUDING skipped ones (`completed + skipped`). Kept for the mobile cards;
+         * new callers read `completed` and `skipped`, because a skipped step is not done.
+         */
         done: number
+
+        /**
+         * Steps completed (not skipped).
+         */
+        completed: number
+
+        /**
+         * Steps skipped ("later").
+         */
+        skipped: number
+
         total: number
         /**
          * Personal / academy: security was put off ("I'll do it later") — show the reminder item.
@@ -28008,6 +28023,11 @@ export namespace onboarding {
         status: src.RunStatus
         currentStep: string | null
         /**
+         * The step the member last had on screen (resume); null until one is recorded.
+         */
+        lastStep: string | null
+
+        /**
          * The journey's steps, in order.
          */
         steps: string[]
@@ -28037,7 +28057,22 @@ export namespace onboarding {
          */
         autoOpen: boolean
 
+        /**
+         * Steps finished, INCLUDING skipped ones (`completed + skipped`). Kept for the mobile cards;
+         * new callers read `completed` and `skipped`, because a skipped step is not done.
+         */
         done: number
+
+        /**
+         * Steps completed (not skipped).
+         */
+        completed: number
+
+        /**
+         * Steps skipped ("later").
+         */
+        skipped: number
+
         total: number
         /**
          * Personal / academy: security was put off ("I'll do it later") — show the reminder item.
@@ -28064,6 +28099,15 @@ export namespace onboarding {
         arrival: ArrivalSummaryWire
 
         sample: SampleStateWire
+    }
+
+    export interface PositionRequest {
+        /**
+         * A step of the run's journey.
+         */
+        step: string
+
+        idempotencyKey: string
     }
 
     export interface RemoveRequest {
@@ -28108,6 +28152,7 @@ export namespace onboarding {
             this.onboardingSummary = this.onboardingSummary.bind(this)
             this.removeOnboardingSample = this.removeOnboardingSample.bind(this)
             this.saveOnboardingDraft = this.saveOnboardingDraft.bind(this)
+            this.saveOnboardingPosition = this.saveOnboardingPosition.bind(this)
             this.skipOnboardingStep = this.skipOnboardingStep.bind(this)
             this.startOnboardingRun = this.startOnboardingRun.bind(this)
         }
@@ -28214,6 +28259,26 @@ export namespace onboarding {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/onboarding/runs/${encodeURIComponent(runId)}/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as JourneyRunWire
+        }
+
+        /**
+         * Resume on the step left: records `lastStep` only. The run's status, steps, answers and draft
+         * never change, and a complete run ignores it. Same ownership as every other run write.
+         */
+        public async saveOnboardingPosition(runId: string, params: PositionRequest): Promise<JourneyRunWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                step: params.step,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/onboarding/runs/${encodeURIComponent(runId)}/position`, JSON.stringify(body), {headers})
             return await resp.json() as JourneyRunWire
         }
 

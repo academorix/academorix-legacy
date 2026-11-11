@@ -409,6 +409,36 @@ export const useStartJourney = () => {
   });
 };
 
+/**
+ * Resume (map R10 / S16): record the step on screen. It writes the cached run's `lastStep` at once
+ * and never invalidates or refetches the run or the summary, so calling it on every step change
+ * cannot start a refetch loop. A failed save is dropped: the next step change records again.
+ */
+export const useSaveJourneyPosition = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      journey: JourneyId;
+      runId: string;
+      step: StepId;
+      idempotencyKey?: string;
+    }) =>
+      api.saveOnboardingPosition({
+        runId: input.runId,
+        step: input.step,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onMutate: (input) => {
+      qc.setQueryData<JourneyRunView>(onboardingKeys.run(input.journey), (run) =>
+        run && run.id === input.runId && run.status !== "complete"
+          ? { ...run, lastStep: input.step }
+          : run,
+      );
+    },
+  });
+};
+
 /** The academy's funnel for one journey (row 12.14) — owner / admin; counts only. */
 export const useOnboardingAnalytics = (journey: JourneyId, enabled = true) => {
   const api = useApi();

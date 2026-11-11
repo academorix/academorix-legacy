@@ -43,7 +43,7 @@ import { slugHeld } from "./workspace-slug";
  *   POST /signup/academy             a signed-in, VERIFIED account founds an academy:
  *     1. tenant (country, language, currency, sports) + scope levels academy → branch → team
  *        and the root node (provisionTenant);
- *     2. one branch ("Main branch") and the plan record — a 15-day trial on Pro, no card
+ *     2. one branch (named after the academy) and the plan record — a 15-day trial on Pro, no card
  *        (owner decision 2026-10-03; the plan is chosen later, `POST /tenancy/plan/choose`);
  *     3. the founder's membership (identity) and owner grant on the root (iam.grantFounder —
  *        only possible while the academy has no grants);
@@ -278,7 +278,8 @@ export async function foundAcademy(
       await saveNode(em, t.tenantId, {
         type: "branch",
         parentId: t.rootScopeId,
-        name: "Main branch",
+        // M15: the first branch carries the academy's own name (the founder renames it later).
+        name,
       })
     ).node;
   });

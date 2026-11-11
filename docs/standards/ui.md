@@ -154,6 +154,24 @@ anything the other tiers list, and never stack a dialog on a press-again.
 The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`,
 `ConfirmPressButton`); a screen does not build its own discard prompt.
 
+### Choosing a value: always the searchable picker
+
+Every control that picks a value from a list is a searchable combobox, however short the list (owner
+decision, 2026-11-11). Typing filters the list (case and diacritic insensitive, Arabic and Russian
+included), section headers stay, the arrow keys move, Esc closes, "No matches" shows when nothing fits, an
+optional field has a clear button, and the chosen value shows when the control is closed. The search input
+is 16px on narrow screens so the page never zooms, and the popover stays above the on-screen keyboard.
+
+- Console: `EnumCombobox` / `EntityCombobox` / `ScopeCombobox` / `TeamCombobox` from
+  `components/dashboard/pickers` (all render `SelectField`); `defineForm` selects render a searchable
+  `ComboBox` in `@academorix/forms`.
+- Ops console: `Picker` from `apps/operator/src/components/picker.tsx`.
+- Not value pickers, so they stay menus: action menus (row `•••`, bulk actions, account menu, share and
+  export menus). Two to five mutually exclusive view options stay a segmented control.
+- A raw `<select>`, HeroUI `Select` or Pro `NativeSelect` fails lint (`apps/console/scripts/check-pickers.mjs`,
+  run by the console and operator `lint` scripts).
+- Mobile (`apps/mobile`) is not converted yet; it keeps its native pickers until a HeroUI Native searchable version lands.
+
 ## 5a. Inline help (the info icon)
 
 An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`
@@ -176,8 +194,9 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 - AGENTS.md rule 11 points every agent here.
 - Builder agents (`.claude/agents/{console,mobile}-builder.md`) and workflow prompts list this file first.
-- Console lint: `apps/console/scripts/check-platform.mjs` (ratchet, D17) and `check-info-icons.mjs`
-  (no standalone info icon outside the inline help primitive).
+- Console lint: `apps/console/scripts/check-platform.mjs` (ratchet, D17), `check-info-icons.mjs`
+  (no standalone info icon outside the inline help primitive) and `check-pickers.mjs` (no raw select,
+  console and operator).
 - Review: every UI PR goes through `platform-reviewer` against this file and the spec 051 checklist
   before merge; a new visual pattern not covered here is a BLOCK until this file is updated.
 - New pattern needed? Change this file in the same PR (or first), so the next screen reuses it.

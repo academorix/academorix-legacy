@@ -18674,5 +18674,9 @@
   "console.onb.security.enrolledSubtitle": "Готово. Второй шаг входа настроен, больше здесь ничего не нужно.",
   "console.onb.security.requiredNoDate": "Ваша академия требует этого.",
   "auth.security.addAnotherPasskey": "Добавить ещё один ключ доступа",
-  "console.onb.security.moreLater": "Добавить другое устройство или запасной способ можно в любой момент в разделе «Вход и безопасность»."
+  "console.onb.security.moreLater": "Добавить другое устройство или запасной способ можно в любой момент в разделе «Вход и безопасность».",
+  "ops.picker.choose": "Выберите…",
+  "ops.picker.noMatches": "Нет совпадений",
+  "ops.picker.search": "Поиск…",
+  "ops.picker.searchLabel": "Поиск: {label}"
 }

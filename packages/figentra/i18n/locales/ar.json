@@ -18674,5 +18674,9 @@
   "console.onb.security.enrolledSubtitle": "تم. خطوة تسجيل الدخول الثانية جاهزة، ولا حاجة إلى شيء آخر هنا.",
   "console.onb.security.requiredNoDate": "أكاديميتك تتطلب هذا.",
   "auth.security.addAnotherPasskey": "إضافة مفتاح مرور آخر",
-  "console.onb.security.moreLater": "يمكنك إضافة جهاز آخر أو طريقة احتياطية في أي وقت من تسجيل الدخول والأمان."
+  "console.onb.security.moreLater": "يمكنك إضافة جهاز آخر أو طريقة احتياطية في أي وقت من تسجيل الدخول والأمان.",
+  "ops.picker.choose": "اختر…",
+  "ops.picker.noMatches": "لا توجد نتائج",
+  "ops.picker.search": "بحث…",
+  "ops.picker.searchLabel": "بحث في {label}"
 }

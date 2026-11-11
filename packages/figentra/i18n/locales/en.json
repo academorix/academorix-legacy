@@ -18674,5 +18674,9 @@
   "console.onb.security.enrolledSubtitle": "Done. Your second sign-in step is set up, so nothing more is needed here.",
   "console.onb.security.requiredNoDate": "Your academy requires this.",
   "auth.security.addAnotherPasskey": "Add another passkey",
-  "console.onb.security.moreLater": "You can add another device or a backup method any time in Sign-in and security."
+  "console.onb.security.moreLater": "You can add another device or a backup method any time in Sign-in and security.",
+  "ops.picker.choose": "Choose…",
+  "ops.picker.noMatches": "No matches",
+  "ops.picker.search": "Search…",
+  "ops.picker.searchLabel": "Search {label}"
 }

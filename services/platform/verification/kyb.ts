@@ -1,10 +1,10 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { iam } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { openOrReuse, roleKeys, rootPathOf, seesAll, wire, type VerificationCaseWire } from "./api";
 import { recordAudit } from "./audit-publish";
@@ -56,7 +56,11 @@ const OPEN = { $nin: ["verified", "rejected", "expired", "cancelled"] };
 
 function ownerOrAdmin(): AuthData & { tenantID: string } {
   const a = tenantCaller();
-  if (!seesAll(a)) throw APIError.permissionDenied("only an owner or admin can verify the academy");
+  if (!seesAll(a))
+    throw coded.permissionDenied(
+      "verification_only_owner_or_admin_can_verify",
+      "only an owner or admin can verify the academy",
+    );
   return a;
 }
 
@@ -153,7 +157,11 @@ export const openBusinessCase = api(
     guard(async () => {
       const a = ownerOrAdmin();
       const rootPath = rootPathOf(a.grantedPaths);
-      if (!rootPath) throw APIError.failedPrecondition("the academy has no root scope");
+      if (!rootPath)
+        throw coded.failedPrecondition(
+          "verification_academy_has_no_root_scope",
+          "the academy has no root scope",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "openBusinessCase", key: req.idempotencyKey },
@@ -236,17 +244,19 @@ export const addBusinessParty = api(
   async (req: AddPartyRequest): Promise<BusinessCaseWire> =>
     guard(async () => {
       const a = ownerOrAdmin();
-      if (!isPartyRole(req.role)) throw APIError.invalidArgument("unknown party role");
+      if (!isPartyRole(req.role))
+        throw coded.invalidArgument("verification_unknown_party_role", "unknown party role");
       const role = req.role;
       try {
         fromPublicId("user", req.subjectUserId);
       } catch {
-        throw APIError.invalidArgument("not a user id");
+        throw coded.invalidArgument("verification_not_user_id", "not a user id");
       }
       // shortcut: only members can be linked (they verify by signing in); invite non-member
       // officers when 17.6 needs it.
       const subject = await iam.resolve({ userID: req.subjectUserId, tenantID: a.tenantID });
-      if (subject.grants.length === 0) throw APIError.notFound("member not found");
+      if (subject.grants.length === 0)
+        throw coded.notFound("verification_member_not_found", "member not found");
       const decision = evaluatePolicy({
         purpose: "business_payouts",
         roles: roleKeys(subject),
@@ -254,7 +264,10 @@ export const addBusinessParty = api(
         country: null,
       });
       if (!decision.allowed)
-        throw APIError.failedPrecondition(`verification is not available (${decision.code})`);
+        throw coded.failedPrecondition(
+          "verification_is_not_available",
+          `verification is not available (${decision.code})`,
+        );
       return idempotent(
         idempotencyStore,
         {
@@ -270,7 +283,11 @@ export const addBusinessParty = api(
               status: OPEN,
             }),
           );
-          if (!c) throw APIError.failedPrecondition("open the academy's business check first");
+          if (!c)
+            throw coded.failedPrecondition(
+              "verification_open_academy_business_check_first",
+              "open the academy's business check first",
+            );
           await linkParty(a, c, req.subjectUserId, role, req.idempotencyKey);
           return businessWire(a, c);
         },

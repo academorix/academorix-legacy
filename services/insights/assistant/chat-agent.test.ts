@@ -571,3 +571,53 @@ describe("web questions (item 11, ai.webSearch)", () => {
     expect(frames[0]).toMatchObject({ t: "delta", text: CANT_HELP.en });
   });
 });
+
+describe("Coach Studio proposals (item 13, ai.studio.agent)", () => {
+  const offeredNames = (i = 0) =>
+    ((llm.stepCalls()[i]?.tools ?? []) as { name?: string }[]).map((t) => t.name);
+  const system = (i = 0) =>
+    JSON.stringify(
+      (llm.stepCalls()[i]?.prompt ?? []).filter((m: { role: string }) => m.role === "system"),
+    );
+
+  afterAll(async () => {
+    await tenantFlag("ai.studio.agent", null);
+  });
+
+  it("off (the default): no my_boards tool, no studio line, no availability field", async () => {
+    await tenantFlag("ai.studio.agent", null);
+    llm.scriptSteps([{ text: "You have two sessions today." }]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("Add a rondo to my pressing board"), signal);
+    expect(frames.at(-1)).toMatchObject({ t: "done" });
+    expect(offeredNames()).not.toContain("my_boards");
+    expect(system()).not.toContain("studio_proposal");
+    const av = await assistant.assistantAvailability({ authData: w.coach });
+    expect(av.features?.studio).toBeUndefined();
+  });
+
+  it("on: a coach is offered my_boards and the studio line; a guardian is not", async () => {
+    await tenantFlag("ai.studio.agent", true);
+    llm.scriptSteps([
+      { toolCalls: [{ name: "my_boards", input: {} }] },
+      { text: "Here are your boards." },
+    ]);
+    const coach = socket(w.coach);
+    await coach.s.startTurn(ask("Which boards do I have?"), coach.signal);
+    expect(coach.frames.at(-1)).toMatchObject({ t: "done" });
+    expect(offeredNames()).toContain("my_boards");
+    expect(system()).toContain("studio_proposal");
+    expect((await assistant.assistantAvailability({ authData: w.coach })).features?.studio).toBe(
+      true,
+    );
+
+    llm.restore();
+    llm.scriptSteps([{ text: "Coach Studio is for coaches." }]);
+    const fam = socket(w.guardian);
+    await fam.s.startTurn(ask("Show the pressing board"), fam.signal);
+    expect(offeredNames()).not.toContain("my_boards");
+    expect(
+      (await assistant.assistantAvailability({ authData: w.guardian })).features?.studio,
+    ).toBeUndefined();
+  });
+});

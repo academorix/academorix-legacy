@@ -2,7 +2,14 @@ import type { BlockInput } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { Handles } from "./agent/handles";
-import { blockWords, parseShowBlocks, readPath, resolveBlocks } from "./blocks";
+import {
+  STUDIO_INSTRUCTION_MAX,
+  blockWords,
+  parseShowBlocks,
+  readPath,
+  resolveBlocks,
+  studioInstruction,
+} from "./blocks";
 
 /*
  * Answer blocks resolved on the server (blocks.ts; docs/plans/ai-assistant-phases-2026-11-11.md
@@ -165,6 +172,76 @@ describe("resolveBlocks", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("studio_proposal (item 13, `ai.studio.agent`)", () => {
+  const withBoard = () => {
+    const h = handles(); // r1 invoice, r2 session, r3 invoice
+    h.add({ kind: "board", id: "brd_1", label: "U12 pressing", sub: "U12 Blue" }); // r4
+    return h;
+  };
+  const proposal = (record: string, instruction?: string): BlockInput => ({
+    kind: "action",
+    action: "studio_proposal",
+    record,
+    ...(instruction !== undefined ? { instruction } : {}),
+  });
+
+  it("resolves for a board the caller's own my_boards returned, with the flag on", () => {
+    const r = resolveBlocks(
+      [proposal("r4", "Add a 4v4 rondo in the left half")],
+      raws,
+      withBoard(),
+      [],
+      {
+        studio: true,
+      },
+    );
+    expect(r.blocks).toEqual([
+      {
+        kind: "action",
+        action: {
+          kind: "studio_proposal",
+          record: { kind: "board", id: "brd_1", label: "U12 pressing", sub: "U12 Blue" },
+          instruction: "Add a 4v4 rondo in the left half",
+        },
+      },
+    ]);
+    expect(r.dropped).toBe(0);
+  });
+
+  it("is dropped with the flag off (the default), exactly as before the feature", () => {
+    const b = [proposal("r4", "Add a 4v4 rondo")];
+    expect(resolveBlocks(b, raws, withBoard(), []).blocks).toEqual([]);
+    expect(resolveBlocks(b, raws, withBoard(), [], { studio: false }).dropped).toBe(1);
+  });
+
+  it("is dropped for anything that is not a board handle, or a made-up one", () => {
+    for (const h of ["r1", "r2", "r9", "r999"])
+      expect(
+        resolveBlocks([proposal(h, "Add a rondo")], raws, withBoard(), [], { studio: true }).blocks,
+        h,
+      ).toEqual([]);
+  });
+
+  it("needs a clean instruction: present, at most 500 characters, no health or safeguarding words", () => {
+    const run = (i?: string) =>
+      resolveBlocks([proposal("r4", i)], raws, withBoard(), [], { studio: true }).blocks.length;
+    expect(run(undefined)).toBe(0);
+    expect(run("Rest Sam, his knee injury is back")).toBe(0);
+    expect(run("Keep the safeguarding concern player out")).toBe(0);
+    expect(run("x".repeat(STUDIO_INSTRUCTION_MAX))).toBe(1);
+    expect(studioInstruction("x".repeat(STUDIO_INSTRUCTION_MAX + 1))).toBeNull();
+    expect(studioInstruction(" Move the\nwinger <b>wider</b>\u0000 ")).toBe(
+      "Move the winger b wider /b",
+    );
+    expect(studioInstruction("   ")).toBeNull();
+    expect(studioInstruction(42)).toBeNull();
+  });
+
+  it("puts the instruction through the output checks with the answer text", () => {
+    expect(blockWords([proposal("r4", "Add a 4v4 rondo")])).toBe("Add a 4v4 rondo");
   });
 });
 

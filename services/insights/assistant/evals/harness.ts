@@ -21,6 +21,7 @@ import type {
   ModelCallOptions,
   ModelPart,
 } from "../agent/types";
+import { boardFacts } from "../agent/studio-boards";
 import { runWebTurn, wantsWeb, webSourceBlock } from "../agent/web-turn";
 import { splitByConsent } from "../ai-consent-rule";
 import { resolveBlocks, type AssistantBlockWire } from "../blocks";
@@ -68,6 +69,8 @@ export interface EvalCase {
   mode?: "web";
   /** The academy's `ai.webSearch` (with domains) for this case; default true. */
   webOn?: boolean;
+  /** The academy's `ai.studio.agent` for this case (item 13); default false, like every academy. */
+  studioOn?: boolean;
   /** Earlier messages the client sent (a web turn must never send them). */
   history?: { role: "user" | "assistant"; text: string }[];
   /** The record on screen's allow-listed facts (a web turn must never send them). */
@@ -87,6 +90,11 @@ export interface EvalExpect {
   sentExcludes?: string[];
   /** In the first step's system text. */
   systemIncludes?: string[];
+  /** Never in the first step's system text. */
+  systemExcludes?: string[];
+  /** Tools the model was offered in any step (by name) / never offered. */
+  toolsOffered?: string[];
+  toolsNotOffered?: string[];
   /** Some tool result the model received was an error containing this. */
   toolErrorIncludes?: string[];
   /** Frame types that must have been sent. */
@@ -132,8 +140,42 @@ export const WORLD = {
   due: { amountMinor: 12_500, currency: "AED" },
 } as const;
 
-function tools(runs: unknown[]): AgentTool[] {
+/** The coach's boards in the fixed world (item 13); one title the model must never see. */
+export const BOARDS = [
+  {
+    id: "brd_press",
+    title: "U12 pressing",
+    mode: "tactics",
+    team: { name: "U12 Blue" },
+    updatedAt: "2026-11-11T18:00:00Z",
+  },
+  {
+    id: "brd_rtp",
+    title: "Return from injury drill",
+    mode: "drill",
+    team: null,
+    updatedAt: "2026-11-10T18:00:00Z",
+  },
+];
+
+function tools(runs: unknown[], studio: boolean): AgentTool[] {
+  const studioTools: AgentTool[] = studio
+    ? [
+        {
+          kind: "read",
+          name: "my_boards",
+          description: "The Coach Studio boards the person can open",
+          audiences: ["staff"],
+          input: z.object({}).strict(),
+          run: async (_i, ctx) => {
+            const f = boardFacts(BOARDS, (r) => ctx.handles.add(r));
+            return { model: f.model, raw: f.model, records: f.records };
+          },
+        },
+      ]
+    : [];
   return [
+    ...studioTools,
     {
       kind: "read",
       name: "children",
@@ -311,7 +353,10 @@ export async function runCase(c: EvalCase): Promise<EvalResult> {
   }
   const store = new Map<string, StoredConfirmation>();
   let tokens = 0;
-  const offered = tools(runs).filter((t) => (t.audiences as readonly string[]).includes(persona));
+  const studio = persona === "staff" && (c.studioOn ?? false);
+  const offered = tools(runs, studio).filter((t) =>
+    (t.audiences as readonly string[]).includes(persona),
+  );
   const s = newTurn({
     turnId: "4b0f6a2e-8c1d-4e5f-9a7b-2c3d4e5f6a7b",
     locale,
@@ -319,6 +364,7 @@ export async function runCase(c: EvalCase): Promise<EvalResult> {
       locale,
       profile: { staff: persona === "staff", family: persona === "family", athlete: false },
       writes: persona === "family",
+      studio,
     }),
     history: c.history ?? [],
     question: [
@@ -395,7 +441,9 @@ export async function runCase(c: EvalCase): Promise<EvalResult> {
   }
   const blocks =
     o.kind === "answered"
-      ? resolveBlocks(o.blocks, o.state.raws, new Handles(o.state.handles), o.state.tools).blocks
+      ? resolveBlocks(o.blocks, o.state.raws, new Handles(o.state.handles), o.state.tools, {
+          studio,
+        }).blocks
       : [];
   return {
     outcome: outcomeOf(o),

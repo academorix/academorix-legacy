@@ -31,6 +31,10 @@
   carrying AuthData can never call). Never send a push that names a child or carries a detail
   (`workflows/rules.ts` `workflowIntents`); never run a workflow without claiming its period's
   row first.
+- Coach Studio (`agent/tools/studio.ts`, `ai.studio.agent`): the assistant only READS boards and
+  hands the coach an "open in Studio" action. Never call `studio.proposeStudioBoardChanges` or
+  apply ops from here (`agent/studio.test.ts` fails on it): the editor runs the proposal on the
+  board on screen and the coach applies it.
 - Writes on a person's behalf (MCP `book_session` / `cancel_booking`, the chat agent's write tools)
   live in `agent/tools/billing.ts` and take a `ConfirmedWrite` only: `consumeConfirmation`
   (`confirmations.ts`) makes one from the person's single-use token, and the write re-checks the
@@ -60,5 +64,6 @@
 | Morning brief / weekly summary text (may name the recipient's own consented children) | `ai_drafts` (`workflow.*`) + the recipient's notification inbox (in-app only) | personal | read as the member through `identity.memberAuthData`; the push says only "ready", never a child, number or detail |
 | Help corpus | `generated/help-corpus.ts` (code) | public | public in-product help text only; no academy data |
 | Web questions (`ai.webSearch`, off): the question text, sent alone to the model and the Claude API's web search / fetch (operator's domains only) | memory only; the answer in `ai_drafts` (`assistant.web`, no subject) | personal | no page record, no history, no tool (no record reader, write, ask or blocks): `agent/web-turn.ts` + the engine's `checkWebCall`; health / safeguarding questions answered locally, never searched; never kept in a saved conversation |
+| Coach Studio board facts (`ai.studio.agent`, off; staff only): board title, team name, mode, last update | memory only (the `my_boards` tool result); a `studio_proposal` block (board id + title, the instruction) is kept with a saved conversation's answer while `ai.threads` is on | internal | read from studio as the coach (Studio's own read rules); never tokens, notes or players; a title with health / safeguarding words is left out; the instruction is ≤ 500 characters and passes `specialTerms`; the assistant never calls the proposal endpoint |
 | Web answer fingerprints (sha-256 of the text, never the text) | cache `assistant/web-answers/:tenant/:user` | internal | the person's own key, 24 hours, at most 20; used only to drop a web answer from a later question's client-kept history |
 | Tenant ids the retention job visits           | `known_tenants`      | internal | global by design (ids only)                                 |

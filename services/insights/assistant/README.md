@@ -70,6 +70,16 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   (`assistant/web-answers/…`, 24 h) drops it from a later question's client-kept history. Off (or
   no domains): `mode` is ignored and the question is answered exactly as before.
   `GET /assistant/availability` adds `features: { webSearch: true }` only while it is on.
+- Coach Studio proposals (`ai.studio.agent`, off, tenant-overridable; staff only): the agent gets
+  the read tool `my_boards` (`agent/tools/studio.ts`, `GET /studio/boards` as the coach; the model
+  reads title, team, mode and last update by handle, `agent/studio-boards.ts`; a title with
+  health / safeguarding words is left out) and one instruction line. A `studio_proposal` action
+  block resolves only while the flag is on, for a board handle from this question's `my_boards`,
+  with an instruction of at most 500 characters that passes `specialTerms` (`blocks.ts`
+  `studioInstruction`). The app opens the board in Coach Studio with the instruction filled in;
+  the editor calls `POST /studio/ai/proposals` itself when the coach presses Send, and the coach
+  applies or rejects. Nothing here calls the proposal endpoint (`agent/studio.test.ts` checks the
+  source). `GET /assistant/availability` adds `features.studio` only while it is on.
 - Scheduled workflows (`workflows/`, flags `ai.workflows.coachBrief` / `ai.workflows.familyWeekly`,
   off everywhere): the coach morning brief (cron `assistant-coach-brief`, 04:00 UTC) and the family
   weekly summary (cron `assistant-family-weekly`, Sundays 15:00 UTC) for members who opted in

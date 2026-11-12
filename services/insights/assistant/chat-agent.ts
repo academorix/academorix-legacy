@@ -147,6 +147,17 @@ export async function webSearchOn(a: Caller): Promise<boolean> {
   return parseAllowedDomains(text).length > 0;
 }
 
+/** Coach Studio proposals from the assistant (item 13). */
+export const STUDIO_FLAG = "ai.studio.agent";
+
+/**
+ * Coach Studio proposals (item 13) for the caller: `ai.studio.agent` on and a staff member (Studio
+ * is staff-only). Off: no `my_boards` tool, no instruction line, every studio action dropped.
+ */
+export async function studioOn(a: Caller): Promise<boolean> {
+  return profileOf(a).staff && (await flagOn(a, STUDIO_FLAG));
+}
+
 const webKey = (a: Caller) => ({ tenant: a.tenantID, user: a.userID });
 
 /** The person's recent web answers (fingerprints only); empty when the cache can't answer. */
@@ -297,6 +308,7 @@ export function agentSession(
 
   async function deps(s: TurnState, meta: TurnMeta, signal: AbortSignal) {
     const writes = profile.family && (await flagOn(a, "ai.agent.writeTools"));
+    const studio = await studioOn(a);
     let last = { id: "", model: "" };
     const model = remoteModel({
       open: () => ai.step({ authData: a }) as unknown as Promise<RemoteStepSocket>,
@@ -311,7 +323,7 @@ export function agentSession(
     });
     const d: TurnDeps = {
       model,
-      tools: toolsFor(a, profile, writes),
+      tools: toolsFor(a, profile, writes, { studio }),
       send,
       signal,
       issueConfirmation: (b) => issueConfirmation(a, b),
@@ -395,7 +407,11 @@ export function agentSession(
       });
       return;
     }
-    const resolved = resolveBlocks(blocks, s.raws, new Handles(s.handles), s.tools);
+    // Item 13: a studio action resolves only while the flag is still on (read only when asked for).
+    const studio =
+      !!blocks?.some((b) => b.kind === "action" && b.action === "studio_proposal") &&
+      (await studioOn(a));
+    const resolved = resolveBlocks(blocks, s.raws, new Handles(s.handles), s.tools, { studio });
     const messageId = await record(
       store,
       meta.threadId,
@@ -574,6 +590,7 @@ export function agentSession(
             profile,
             writes: profile.family && (await flagOn(a, "ai.agent.writeTools")),
             help,
+            studio: await studioOn(a),
           }),
           history,
           question: firstMessage(question, ctx, screen ? "r1" : null),

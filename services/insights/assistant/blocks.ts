@@ -8,6 +8,7 @@ import {
 } from "@academorix/domain";
 
 import type { Handles, HandleRecord } from "./agent/handles";
+import { specialTerms } from "./checks";
 
 /*
  * Answer blocks, resolved on the server (docs/plans/ai-assistant-phases-2026-11-11.md §2.6). The
@@ -30,14 +31,19 @@ export interface AssistantBlockItemWire {
 
 /** A next step the app runs through its own hook and screen (never a write here). */
 export interface AssistantBlockActionWire {
-  /** pay_invoice | open_record */
+  /** pay_invoice | open_record | studio_proposal */
   kind: string;
   /** pay_invoice (today's AssistantAction shape) */
   invoiceId?: string;
   number?: string;
   amountDue?: Money;
-  /** open_record */
+  /** open_record; studio_proposal (the board, kind "board") */
   record?: AssistantBlockItemWire;
+  /**
+   * studio_proposal (item 13): what to ask Studio AI, ≤ 500 characters. The app opens the board in
+   * Coach Studio with this in the Studio AI box; the coach sends it, previews and applies there.
+   */
+  instruction?: string;
 }
 
 /** A resolved answer block (flat, for Encore's static types). */
@@ -55,6 +61,29 @@ export interface AssistantBlockWire {
   series?: { x: string; y: number }[];
   items?: AssistantBlockItemWire[];
   action?: AssistantBlockActionWire;
+}
+
+/** What else decides whether a block resolves (server flags, read per question). */
+export interface ResolveOptions {
+  /** `ai.studio.agent` on: a `studio_proposal` action may resolve (off: always dropped). */
+  studio?: boolean;
+}
+
+/** The longest Studio AI instruction (the proposal endpoint's own limit). */
+export const STUDIO_INSTRUCTION_MAX = 500;
+
+/**
+ * A studio_proposal's instruction, cleaned: one line, no markup or control characters, at most
+ * 500 characters, and never health / safeguarding words. Null when nothing usable is left.
+ */
+export function studioInstruction(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const s = v
+    .replace(/[\p{Cc}\p{Cf}<>]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!s || s.length > STUDIO_INSTRUCTION_MAX || specialTerms(s).length) return null;
+  return s;
 }
 
 export interface ResolvedBlocks {
@@ -153,6 +182,7 @@ function resolveOne(
   b: BlockInput,
   raws: Readonly<Record<string, unknown>>,
   handles: Handles,
+  opts: ResolveOptions,
 ): AssistantBlockWire | null {
   switch (b.kind) {
     case "kpi": {
@@ -200,7 +230,16 @@ function resolveOne(
         const r = handles.get(b.record);
         return r ? { kind: "action", action: { kind: "open_record", record: item(r) } } : null;
       }
-      // studio_proposal arrives with item 13 behind its own flag.
+      // studio_proposal (item 13): only with `ai.studio.agent` on, only for a board the caller's
+      // own `my_boards` returned in this question, with a clean instruction. The app opens the
+      // editor; the editor runs the proposal on the board on screen; the coach applies there.
+      if (b.action === "studio_proposal" && opts.studio) {
+        const r = handles.get(b.record, "board");
+        const instruction = studioInstruction(b.instruction);
+        return r && instruction
+          ? { kind: "action", action: { kind: "studio_proposal", record: item(r), instruction } }
+          : null;
+      }
       return null;
     }
   }
@@ -215,11 +254,12 @@ export function resolveBlocks(
   raws: Readonly<Record<string, unknown>>,
   handles: Handles,
   toolsUsed: readonly string[],
+  opts: ResolveOptions = {},
 ): ResolvedBlocks {
   const blocks: AssistantBlockWire[] = [];
   let dropped = 0;
   for (const b of input ?? []) {
-    const r = resolveOne(b, raws, handles);
+    const r = resolveOne(b, raws, handles, opts);
     if (r) blocks.push(r);
     else dropped++;
   }

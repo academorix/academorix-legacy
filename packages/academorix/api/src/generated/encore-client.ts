@@ -17132,7 +17132,7 @@ export namespace assistant {
      */
     export interface AssistantBlockActionWire {
         /**
-         * pay_invoice | open_record
+         * pay_invoice | open_record | studio_proposal
          */
         kind: string
 
@@ -17144,9 +17144,15 @@ export namespace assistant {
         number?: string
         amountDue?: src.Money
         /**
-         * open_record
+         * open_record; studio_proposal (the board, kind "board")
          */
         record?: AssistantBlockItemWire
+
+        /**
+         * studio_proposal (item 13): what to ask Studio AI, ≤ 500 characters. The app opens the board in
+         * Coach Studio with this in the Studio AI box; the coach sends it, previews and applies there.
+         */
+        instruction?: string
     }
 
     /**
@@ -17193,6 +17199,11 @@ export namespace assistant {
          * Web questions in the no-record mode (`ai.webSearch` + the operator's domains).
          */
         webSearch?: boolean
+
+        /**
+         * Coach Studio proposals from the assistant (`ai.studio.agent`, staff only; item 13).
+         */
+        studio?: boolean
     }
 
     export interface AssistantInterestWire {

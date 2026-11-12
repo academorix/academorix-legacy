@@ -10,11 +10,12 @@ import {
   Person,
   Persons,
   Receipt,
+  Sparkles,
 } from "@gravity-ui/icons";
 import { ChatSource } from "@heroui-pro/react/chat-source";
 import { ItemCard } from "@heroui-pro/react/item-card";
 import { Button } from "@heroui/react";
-import type { ComponentType, SVGProps } from "react";
+import { useId, type ComponentType, type SVGProps } from "react";
 import { Link } from "react-router";
 
 import { BarsChart, TrendChart } from "@/components/dashboard/analytics/charts";
@@ -36,7 +37,8 @@ import { toolKey } from "./tool-names";
  *   trend        TrendChart (line / area) or BarsChart, time left → right in every language
  *   record_list  HeroUI Pro ItemCards, each a link through recordHref (unknown kinds: no link)
  *   timeline     ActivityTimeline
- *   action       a button that opens the app's own screen; nothing is written from here
+ *   action       a button that opens the app's own screen; nothing is written from here (a
+ *                studio proposal opens the board with the instruction in the Studio AI box)
  *   source       HeroUI Pro ChatSource chips naming the tools the answer used
  */
 
@@ -270,6 +272,7 @@ function TimelineBlock({
 function ActionBlock({ block, onOpen }: { block: AssistantBlock; onOpen: (href: string) => void }) {
   const t = useT();
   const { format } = useI18n();
+  const hintId = useId();
   const a = block.action;
   if (!a) return null;
   if (a.kind === "pay_invoice") {
@@ -289,6 +292,29 @@ function ActionBlock({ block, onOpen }: { block: AssistantBlock; onOpen: (href: 
       </Button>
     );
   }
+  if (a.kind === "studio_proposal") {
+    // Item 13: opens the board with the instruction in the Studio AI box. The editor runs the
+    // proposal on the board on screen; the coach previews and applies there (never sent here).
+    const href = studioProposalHref(a.record, a.instruction);
+    if (!href) return null;
+    return (
+      <div className="flex flex-col gap-1">
+        <Button
+          aria-describedby={hintId}
+          className="min-h-11 w-fit gap-1.5 sm:min-h-9"
+          size="sm"
+          variant="secondary"
+          onPress={() => onOpen(href)}
+        >
+          <Sparkles aria-hidden className="size-4" />
+          {t("console.assistant.studio.open", { label: a.record.label })}
+        </Button>
+        <p className="type-small text-muted" id={hintId}>
+          {t("console.assistant.studio.hint")}
+        </p>
+      </div>
+    );
+  }
   const href = blockHref(a.record);
   if (!href) return null;
   return (
@@ -302,6 +328,22 @@ function ActionBlock({ block, onOpen }: { block: AssistantBlock; onOpen: (href: 
       {t("console.assistant.blocks.open", { label: a.record.label })}
     </Button>
   );
+}
+
+/** The longest instruction Studio AI takes (the server already cut it to this). */
+const STUDIO_INSTRUCTION_MAX = 500;
+
+/**
+ * Where a studio proposal opens: the board in Coach Studio with `?ai=` holding the instruction
+ * the Studio AI box starts with. Null for anything but a board.
+ */
+export function studioProposalHref(
+  record: Pick<AssistantBlockItem, "kind" | "id">,
+  instruction: string,
+): string | null {
+  if (record.kind !== "board" || !record.id) return null;
+  const ai = instruction.trim().slice(0, STUDIO_INSTRUCTION_MAX);
+  return ai ? `${recordHref("board", record.id)}?${new URLSearchParams({ ai })}` : null;
 }
 
 /**

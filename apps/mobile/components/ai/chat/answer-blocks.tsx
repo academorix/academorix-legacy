@@ -10,6 +10,7 @@ import {
   Globe,
   Minus,
   Receipt,
+  Sparkles,
   TrendingDown,
   TrendingUp,
   User,
@@ -26,7 +27,14 @@ import { DataNum, Eyebrow } from "@/components/ui/typography";
 import { dayLabel, formatNumber, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
-import { blockRoute, groupBlocks, kpiChange, toolKey, type BlockRoute } from "./blocks-model";
+import {
+  blockRoute,
+  groupBlocks,
+  kpiChange,
+  studioProposalRoute,
+  toolKey,
+  type BlockRoute,
+} from "./blocks-model";
 
 /*
  * An answer's blocks on mobile (docs/standards/ui.md "Assistant answers"): the fixed catalogue
@@ -39,7 +47,8 @@ import { blockRoute, groupBlocks, kpiChange, toolKey, type BlockRoute } from "./
  *                with a spoken summary
  *   record_list  pressable rows that open the app's own screen (no route: plain rows)
  *   timeline     Pro Timeline
- *   action       a button that opens the app's own screen; nothing is written from here
+ *   action       a button that opens the app's own screen; nothing is written from here (a
+ *                studio proposal opens the board with the instruction in the Studio AI panel)
  *   source       Chips naming the tools the answer used
  */
 
@@ -400,6 +409,26 @@ function ActionBlock({
         onPress={() => onOpen(route)}
       >
         <Icon as={CreditCard} size={16} />
+        <Button.Label className="font-body-semibold">{label}</Button.Label>
+      </Button>
+    );
+  }
+  if (a.kind === "studio_proposal") {
+    // Item 13: opens the board with the instruction in the Studio AI panel; the coach sends it,
+    // previews and applies there. Nothing is sent from here.
+    const route = studioProposalRoute(a.record, a.instruction);
+    if (!route) return null;
+    const label = t("mobile.ai.studio.open", { label: a.record.label });
+    return (
+      <Button
+        size="sm"
+        variant="secondary"
+        accessibilityLabel={label}
+        accessibilityHint={t("mobile.ai.studio.openHint")}
+        className="self-start"
+        onPress={() => onOpen(route)}
+      >
+        <Icon as={Sparkles} size={16} />
         <Button.Label className="font-body-semibold">{label}</Button.Label>
       </Button>
     );

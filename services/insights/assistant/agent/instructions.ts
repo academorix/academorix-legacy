@@ -20,6 +20,8 @@ export interface InstructionOptions {
   writes: boolean;
   /** The public help goes with this question as reference text (item 7, `ai.helpDocs`). */
   help?: boolean;
+  /** Coach Studio proposals are on (item 13, `ai.studio.agent`; staff only). */
+  studio?: boolean;
 }
 
 export function agentInstructions(o: InstructionOptions): string {
@@ -38,6 +40,11 @@ export function agentInstructions(o: InstructionOptions): string {
       ? "To book or cancel, call the write tool with the handles. The app then shows the person an approval card built from the records; the change happens only if they approve it there. Never say a change was made until the tool result says it was."
       : "You can't change anything. If the person wants to book, cancel, pay or buy, explain what will happen and tell them where in the app to do it.",
     "At the end of your answer you may call show_blocks once to show figures, a list of records, a timeline or a next step. A block's values are references {call, path} into a tool result you received; never type a number into a block.",
+    ...(o.studio
+      ? [
+          "To suggest a change to a Coach Studio board, find it with my_boards, then call show_blocks with an action block: action studio_proposal, record = the board's handle, instruction = the change in the coach's own words (under 500 characters, no names of children). The coach opens it in Coach Studio, previews it and applies it there; never say the board was changed.",
+        ]
+      : []),
     ...(o.help
       ? [
           "For a question about how to use the app, answer from the reference help text you were given and name the page to open; for anything about this academy's own records, use your tools.",

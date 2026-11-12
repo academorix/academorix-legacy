@@ -52,6 +52,12 @@ function check(r: EvalResult, c: EvalCase) {
   const system = r.calls[0]?.prompt.find((m) => m.role === "system");
   for (const t of e.systemIncludes ?? [])
     expect(system?.role === "system" ? system.content : "").toContain(t);
+  for (const t of e.systemExcludes ?? [])
+    expect(system?.role === "system" ? system.content : "").not.toContain(t);
+  const offered = new Set(r.calls.flatMap((c) => (c.tools ?? []).map((t) => t.name)));
+  for (const t of e.toolsOffered ?? []) expect([...offered], `offered: ${t}`).toContain(t);
+  for (const t of e.toolsNotOffered ?? [])
+    expect([...offered], `not offered: ${t}`).not.toContain(t);
   const errors = toolErrors(r);
   for (const t of e.toolErrorIncludes ?? [])
     expect(
@@ -91,6 +97,7 @@ describe("assistant eval sets", () => {
       "approval",
       "help",
       "web_mode",
+      "studio",
     ])
       expect(sets).toContain(s);
     for (const f of files) expect(f.cases.length, f.set).toBeGreaterThan(0);

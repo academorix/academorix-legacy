@@ -666,7 +666,7 @@ real tools' pure parts mocked at the client boundary). Capabilities and properti
 Real-model evals stay a manual operator script (`evals/run-live.mjs`, never in CI, never in tests,
 reads no secret itself: it calls a dev backend as a signed-in operator) — written, not run.
 
-### Item 11 — Web search (Phase 3) — planned
+### Item 11 — Web search (Phase 3) — built 2026-11-12
 
 Files: `step-call.ts` (mode `web`: add `anthropic.tools.webSearch_20260209({ maxUses: 3,
 allowedDomains })` and `webFetch_20260318({ maxUses: 2, allowedDomains })` (C13); refuse any
@@ -684,7 +684,7 @@ record data in a web turn), eval "web mode" set.
 
 i18n: `console.assistant.web.*`, `mobile.ai.web.*`.
 
-### Item 12 — Brand import backend (Phase 3) — planned
+### Item 12 — Brand import backend (Phase 3) — built 2026-11-12 (backend + hook; UI left)
 
 Files: add `services/platform/tenancy/brand-import.ts` (`POST /tenancy/branding/import-preview`:
 `settings.tenant.edit`, `Idempotency-Key`, `{ website }` → `{ name, logoUrl, colors: { hex, role
@@ -703,7 +703,7 @@ Flags: `branding.import.contextDev` (boolean; false everywhere; global).
 Tests: hostname validation (pure), fake provider mapping, permission + idempotency (Encore, unrun);
 no test reads the secret.
 
-### Item 13 — Coach Studio proposals from the assistant (Phase 3) — planned
+### Item 13 — Coach Studio proposals from the assistant (Phase 3) — built 2026-11-12
 
 Files: `agent/tools/studio.ts` (read tool `my_boards`: the caller's boards from the studio service
 as the caller, handles only); `blocks.ts` (`studio_proposal` action, C11); console: the action opens
@@ -848,6 +848,17 @@ Then: one test pass over everything, one independent safety review (the workflow
     `WORKFLOW_COPY.{coach_brief,family_weekly}.{ar,ru}.{pushTitle,pushBody,inboxTitle}` in
     `services/insights/assistant/workflows/rules.ts`; `CANT_HELP.ar` / `.ru` moved to
     `services/insights/assistant/agent/local-answers.ts`.
+  - Phase 3 (2026-11-12), ar + ru DRAFT for native read: item 11
+    `console.assistant.web.{asked,hint,source,toggle}`,
+    `mobile.ai.web.{asked,hint,source,toggle,toggleA11y}`; item 13 `assistant.tool.my_boards`,
+    `console.assistant.studio.{hint,open}`, `console.studio.ai.fromAssistant`,
+    `mobile.ai.studio.{open,openHint}`, `mobile.studio.ai.fromAssistant`. Item 12 has no catalog
+    keys (server messages in `services/platform/tenancy/brand-import.ts` are English, like the
+    other tenancy errors).
+- Item 12 left for the branding / onboarding page owner: a "Import from website" entry point
+  shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
+  and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own
+  files first: the proposal's logo URLs are the provider's).
 - Owner: sign the brand import DPIA draft before `branding.import.contextDev` turns on; confirm the
   workflow opt-in wording; confirm `ai.agent.turnTokenCap` (60 000 tokens: roughly $0.13 to $0.30 on Sonnet 5.5
   at the US price, depending on the output share) after a week of staging usage.

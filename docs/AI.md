@@ -458,6 +458,23 @@ API notes, which matter because the current models changed:
   history), never stores the answer in a saved conversation, and drops a web answer from any later
   question's history. The answer shows its sources; server tool uses are metered. Claude API only.
 
+**Built (2026-11-12, plan items 12 and 13; off by default):**
+
+- **Brand import** (`branding.import.contextDev`, global, off): `POST
+  /tenancy/branding/import-preview` asks context.dev for the public brand of the academy's own
+  website (bare domain only) and answers a proposal; nothing is saved. Not an AI feature and no
+  model call. DRAFT DPIA + sub-processor row in `docs/policies/dpia-brand-import-context-dev.md`,
+  not live until the owner signs; the branding / onboarding UI is not wired yet (another worker).
+- **Coach Studio proposals** (`ai.studio.agent`, tenant-overridable, off; staff only): the agent
+  gets one more read tool, `my_boards` (the coach's boards from the studio service as the coach:
+  title, team, mode, last update by handle; a title with health / safeguarding words is left
+  out), and may answer with a `studio_proposal` action (a board handle from that tool and an
+  instruction of at most 500 characters that passes the special-category check). The app opens the
+  board in Coach Studio with the instruction in the Studio AI box; the editor runs the existing
+  `POST /studio/ai/proposals` on the board on screen when the coach presses Send, and the coach
+  applies or rejects. The assistant never calls the proposal endpoint, nothing auto-applies and
+  nothing is metered twice. Off: no tool, no instruction line, every studio action dropped.
+
 **Batch API** for the family summary (weekly, not latency-sensitive) costs 50% less and stacks
 with caching. The cron submits one batch per tenant (per region) on Sunday night, and a poller
 collects the results into `ai_drafts`.
@@ -571,6 +588,7 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 | Platform | `ai.routing.smallModel`, `ai.promptCaching` (global, off)          | small model for short tasks; cache markers on agent steps                          |
 | Academy  | `ai.helpDocs`, `ai.workflows.coachBrief`, `ai.workflows.familyWeekly` (tenant-overridable, off) | help block for how-to questions; scheduled briefs / summaries for opted-in members |
 | Academy  | `ai.webSearch` (tenant-overridable, off) + `ai.webSearch.allowedDomains` (global, empty) | web questions in the no-record mode, operator's domains only                       |
+| Academy  | `ai.studio.agent` (tenant-overridable, off)                        | Coach Studio proposals from the assistant (the coach applies them in Studio)       |
 | Guardian | per-child opt-out of family summaries and of AI processing (§7.3) | athlete dropped from all contexts                                                  |
 
 ---

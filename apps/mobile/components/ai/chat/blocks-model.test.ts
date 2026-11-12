@@ -1,7 +1,7 @@
 import type { AssistantBlock } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import { blockRoute, groupBlocks, kpiChange, toolKey } from "./blocks-model";
+import { blockRoute, groupBlocks, kpiChange, studioProposalRoute, toolKey } from "./blocks-model";
 
 describe("blockRoute", () => {
   it("opens the app's own screen for known record kinds", () => {
@@ -20,6 +20,25 @@ describe("blockRoute", () => {
     expect(blockRoute({ kind: "event", id: "" })).toBeNull();
     expect(blockRoute({ kind: "athlete", id: "../safety/x" })).toBeNull();
     expect(blockRoute({ kind: "toString", id: "x" })).toBeNull();
+  });
+});
+
+describe("studioProposalRoute (item 13)", () => {
+  it("opens the board in Coach Studio with the instruction for the Studio AI panel", () => {
+    expect(studioProposalRoute({ kind: "board", id: "brd_1" }, "  Add a 4v4 rondo ")).toEqual({
+      pathname: "/studio/board/[id]",
+      params: { id: "brd_1", ai: "Add a 4v4 rondo" },
+    });
+    expect(studioProposalRoute({ kind: "board", id: "brd_1" }, "x".repeat(900))?.params).toEqual({
+      id: "brd_1",
+      ai: "x".repeat(500),
+    });
+  });
+
+  it("has no route for anything but a board, a bad id or an empty instruction", () => {
+    expect(studioProposalRoute({ kind: "session", id: "evt_1" }, "Add a rondo")).toBeNull();
+    expect(studioProposalRoute({ kind: "board", id: "../x" }, "Add a rondo")).toBeNull();
+    expect(studioProposalRoute({ kind: "board", id: "brd_1" }, "   ")).toBeNull();
   });
 });
 

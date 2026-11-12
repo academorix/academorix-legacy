@@ -100,7 +100,7 @@ import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Link, useBlocker, useParams } from "react-router";
+import { Link, useBlocker, useParams, useSearchParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
@@ -297,7 +297,11 @@ function BoardEditor({
   const [mode, setMode] = useStudioMode();
   // Studio AI: while a proposal is previewed the canvas draws it (read-only); the document,
   // history and live sync keep the real board until the coach applies it.
-  const [aiOpen, setAiOpen] = useState(false);
+  // Item 13: the assistant's "Try in Coach Studio" opens here with `?ai=<instruction>`: the Studio
+  // AI box opens with it filled in; the coach sends it, previews and applies (nothing automatic).
+  const [searchParams] = useSearchParams();
+  const [aiSuggestion] = useState(() => searchParams.get("ai")?.trim().slice(0, 500) ?? "");
+  const [aiOpen, setAiOpen] = useState(() => !!aiSuggestion && !readOnly);
   const [aiPreview, setAiPreview] = useState<BoardContent | null>(null);
 
   const content = history.present;
@@ -2001,6 +2005,7 @@ function BoardEditor({
           {aiOpen && !readOnly ? (
             <StudioAiBar
               content={content}
+              {...(aiSuggestion ? { initialInstruction: aiSuggestion } : {})}
               onApply={(ops) => {
                 // An applied proposal is one batch with source "ai" (its audit event says so).
                 gesture.current = null;

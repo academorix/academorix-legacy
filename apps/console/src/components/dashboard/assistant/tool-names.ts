@@ -14,6 +14,7 @@ const TOOL_KEY: Readonly<Record<string, AcademorixMessageKey>> = {
   cancel_booking: "assistant.tool.cancel_booking",
   children: "assistant.tool.children",
   family_week: "assistant.tool.family_week",
+  my_boards: "assistant.tool.my_boards",
   my_schedule: "assistant.tool.my_schedule",
   my_teams: "assistant.tool.my_teams",
   session_details: "assistant.tool.session_details",

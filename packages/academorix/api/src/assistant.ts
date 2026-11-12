@@ -238,6 +238,11 @@ export interface AssistantAvailability {
 export interface AssistantFeatures {
   /** "Search the web": a question in the no-record web mode (`mode: "web"` on a v2 ask). */
   webSearch?: boolean;
+  /**
+   * Coach Studio proposals (item 13, staff only): answers may carry a `studio_proposal` action
+   * that opens a board in Coach Studio with the instruction in the Studio AI box.
+   */
+  studio?: boolean;
 }
 
 export interface AssistantApi {
@@ -407,7 +412,10 @@ export {
 
 /** One record in an answer block; clients build the link from `{ kind, id }` through their routes. */
 export interface AssistantBlockItem {
-  /** team | athlete | session | invoice | booking | tool (source blocks: a tool's name) | event */
+  /**
+   * team | athlete | session | invoice | booking | board | event | tool (source blocks: a tool's
+   * name) | web (web sources)
+   */
   kind: string;
   id: string;
   label: string;
@@ -418,7 +426,13 @@ export interface AssistantBlockItem {
 /** A next step an answer block offers; the app runs it through its own hook and screen. */
 export type AssistantBlockAction =
   | { kind: "pay_invoice"; invoiceId: string; number: string; amountDue: Money }
-  | { kind: "open_record"; record: AssistantBlockItem };
+  | { kind: "open_record"; record: AssistantBlockItem }
+  /**
+   * Open the board (`record.kind` "board") in Coach Studio with `instruction` (≤ 500 characters)
+   * in the Studio AI box. The editor runs the proposal on the board on screen; the coach previews
+   * and applies or rejects it there. Never send it automatically.
+   */
+  | { kind: "studio_proposal"; record: AssistantBlockItem; instruction: string };
 
 /**
  * A resolved answer block. Every number was read on the server from a tool result (never typed

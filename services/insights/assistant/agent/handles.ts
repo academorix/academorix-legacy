@@ -7,7 +7,7 @@
  */
 
 /** Record kinds a handle can stand for (the apps link `{ kind, id }` through their own routes). */
-export type HandleKind = "team" | "athlete" | "session" | "invoice" | "booking";
+export type HandleKind = "team" | "athlete" | "session" | "invoice" | "booking" | "board";
 
 export interface HandleRecord {
   kind: HandleKind;

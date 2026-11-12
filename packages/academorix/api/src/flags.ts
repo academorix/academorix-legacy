@@ -616,6 +616,23 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Coach Studio proposals from the assistant (docs/plans/ai-assistant-phases-2026-11-11.md item
+   * 13): a coach can ask the assistant to change a board; it finds the board (`my_boards`, as the
+   * coach) and answers with an "Open in Coach Studio" action carrying the instruction. The editor
+   * then runs the existing Studio AI proposal on the board on screen, and the coach applies or
+   * rejects it there. The assistant never calls the proposal endpoint and nothing auto-applies.
+   * Off: no `my_boards` tool, no studio action, no instruction line (answers as before).
+   * Tenant-overridable for a pilot.
+   */
+  "ai.studio.agent": {
+    label: "Academorix AI: Coach Studio proposals from the assistant",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
    * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint

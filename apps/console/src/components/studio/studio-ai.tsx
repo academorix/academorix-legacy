@@ -15,17 +15,24 @@ import { useI18n, useT } from "@/lib/i18n";
  * the server answers with typed ops validated against this board and a preview, which the
  * editor draws in place of the board (read-only) until the coach decides. Apply hands the ops
  * back to the editor (one undoable edit, saved like any other); Reject discards the preview.
- * Nothing is saved from here.
+ * Nothing is saved from here. An instruction the assistant suggested (item 13) only fills the
+ * box; the coach sends it.
  */
 
 export function StudioAiBar({
   content,
+  initialInstruction,
   onPreview,
   onApply,
   onClose,
 }: {
   /** The board on screen (unsaved edits included). */
   content: BoardContent;
+  /**
+   * What the assistant suggested (item 13, `?ai=`): the box starts with it and says where it came
+   * from. It is never sent on its own: the coach reads it and presses Send.
+   */
+  initialInstruction?: string;
   /** Show this board instead of the real one (null = stop previewing). */
   onPreview: (preview: BoardContent | null) => void;
   onApply: (ops: readonly StudioAiOp[]) => void;
@@ -34,7 +41,8 @@ export function StudioAiBar({
   const tr = useT();
   const { locale } = useI18n();
   const propose = useProposeStudioBoardChanges();
-  const [draft, setDraft] = useState("");
+  const suggested = initialInstruction?.trim().slice(0, 500) ?? "";
+  const [draft, setDraft] = useState(suggested);
   const [proposal, setProposal] = useState<StudioAiProposal | null>(null);
 
   const discard = () => {
@@ -111,6 +119,9 @@ export function StudioAiBar({
             <p className="type-small text-muted">{tr("console.studio.ai.empty")}</p>
           )}
         </div>
+      ) : null}
+      {suggested && !proposal && draft === suggested ? (
+        <p className="type-small text-muted">{tr("console.studio.ai.fromAssistant")}</p>
       ) : null}
       <PromptInput
         className="w-full"

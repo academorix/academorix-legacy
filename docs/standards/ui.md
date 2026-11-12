@@ -259,7 +259,9 @@ outside the assistant never renders these.
   (line / area) or `BarsChart`, time left → right in every language; `record_list` → HeroUI Pro
   `ItemCard`s, each a link through `recordHref` (an unknown kind shows without a link); `timeline` →
   `ActivityTimeline`; `action` → a button that opens the app's own screen (pay an invoice opens the
-  invoice; nothing is written from the panel); `source` → HeroUI Pro `ChatSource` chips naming the
+  invoice; a Coach Studio proposal opens the board with the instruction filled into the Studio AI
+  box, with a muted line saying the assistant suggested it, and is never sent until the coach
+  presses Send; nothing is written from the panel); `source` → HeroUI Pro `ChatSource` chips naming the
   tools used. Numbers only ever come from the block, never from the answer text.
 - **Question** — `AskCard`: one question, `RadioGroup` (single), `CheckboxGroup` (multiple), two
   labelled buttons (yes / no), or a `TextField` with the free-text guard line (text). Send and Skip;

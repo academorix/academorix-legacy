@@ -8,7 +8,7 @@ import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import { webSearchOn } from "./chat-agent";
+import { studioOn, webSearchOn } from "./chat-agent";
 import { AssistantRequestRow, AssistantWaitlistRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
 import { getOrm } from "./orm";
@@ -166,6 +166,8 @@ export interface AssistantAvailabilityWire {
 export interface AssistantFeaturesWire {
   /** Web questions in the no-record mode (`ai.webSearch` + the operator's domains). */
   webSearch?: boolean;
+  /** Coach Studio proposals from the assistant (`ai.studio.agent`, staff only; item 13). */
+  studio?: boolean;
 }
 
 /** The optional features on for the caller, or null when none is (nothing added to the answer). */
@@ -174,6 +176,7 @@ async function featuresFor(
 ): Promise<AssistantFeaturesWire | null> {
   const f: AssistantFeaturesWire = {};
   if (await webSearchOn(a as Parameters<typeof webSearchOn>[0])) f.webSearch = true;
+  if (await studioOn(a as Parameters<typeof studioOn>[0])) f.studio = true;
   return Object.keys(f).length ? f : null;
 }
 

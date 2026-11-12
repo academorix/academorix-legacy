@@ -14,7 +14,8 @@ export type BlockRoute =
   | { pathname: "/players/[id]"; params: { id: string } }
   | { pathname: "/teams/[id]"; params: { id: string } }
   | { pathname: "/events/[id]"; params: { id: string } }
-  | { pathname: "/invoices/[id]"; params: { id: string } };
+  | { pathname: "/invoices/[id]"; params: { id: string } }
+  | { pathname: "/studio/board/[id]"; params: { id: string; ai?: string } };
 
 const ROUTE: Readonly<Record<string, BlockRoute["pathname"]>> = {
   athlete: "/players/[id]",
@@ -22,6 +23,7 @@ const ROUTE: Readonly<Record<string, BlockRoute["pathname"]>> = {
   session: "/events/[id]",
   event: "/events/[id]",
   invoice: "/invoices/[id]",
+  board: "/studio/board/[id]",
 };
 
 /** Ids the server hands out (`evt_…`, uuids); anything else never becomes a route. */
@@ -32,6 +34,22 @@ export function blockRoute(item: Pick<AssistantBlockItem, "kind" | "id">): Block
   const pathname = Object.hasOwn(ROUTE, item.kind) ? ROUTE[item.kind] : undefined;
   if (!pathname || !SAFE_ID.test(item.id)) return null;
   return { pathname, params: { id: item.id } } as BlockRoute;
+}
+
+/** The longest instruction Studio AI takes (the server already cut it to this). */
+const STUDIO_INSTRUCTION_MAX = 500;
+
+/**
+ * Where a studio proposal opens (item 13): the board in Coach Studio with `ai` holding the
+ * instruction the Studio AI panel starts with. Null for anything but a board.
+ */
+export function studioProposalRoute(
+  record: Pick<AssistantBlockItem, "kind" | "id">,
+  instruction: string,
+): BlockRoute | null {
+  const ai = instruction.trim().slice(0, STUDIO_INSTRUCTION_MAX);
+  if (record.kind !== "board" || !SAFE_ID.test(record.id) || !ai) return null;
+  return { pathname: "/studio/board/[id]", params: { id: record.id, ai } };
 }
 
 /** Consecutive figures share one group; everything else keeps its order; sources go apart. */
@@ -82,6 +100,7 @@ const TOOL_KEY: Readonly<Record<string, AcademorixMessageKey>> = {
   cancel_booking: "assistant.tool.cancel_booking",
   children: "assistant.tool.children",
   family_week: "assistant.tool.family_week",
+  my_boards: "assistant.tool.my_boards",
   my_schedule: "assistant.tool.my_schedule",
   my_teams: "assistant.tool.my_teams",
   session_details: "assistant.tool.session_details",

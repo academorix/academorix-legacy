@@ -159,6 +159,59 @@ test("K1: a known code with a catalogue entry shows the catalogue's text", () =>
   );
 });
 
+test("K1: a generic validation code keeps the server's words, which name the field", () => {
+  const cat = {
+    ...catalogue,
+    "error.code.invalid_input": "Some of the details are not valid. Check them and try again.",
+    "error.code.invalid_id": "That record id is not valid.",
+    "error.code.invalid_date": "A date or time is not valid.",
+  };
+  const look = (key, fallback) => cat[key] ?? fallback;
+  const input = {
+    code: "invalid_argument",
+    errorCode: "invalid_input",
+    message: "startsAt must be an ISO date-time like 2026-09-01T10:00:00Z",
+  };
+  assert.equal(
+    failureSentence(input, "validation", look),
+    "startsAt must be an ISO date-time like 2026-09-01T10:00:00Z",
+  );
+  assert.equal(
+    failureSentence(
+      {
+        code: "invalid_argument",
+        errorCode: "invalid_id",
+        message: "Expected a athlete id (ath_…)",
+      },
+      "validation",
+      look,
+    ),
+    "Expected a athlete id (ath_…)",
+  );
+  // No server words: the catalogue's sentence.
+  assert.equal(
+    failureSentence(
+      { code: "invalid_argument", errorCode: "invalid_input", message: " " },
+      "validation",
+      look,
+    ),
+    "Some of the details are not valid. Check them and try again.",
+  );
+  // invalid_date's server message names no field: the translated sentence stays first.
+  assert.equal(
+    failureSentence(
+      {
+        code: "invalid_argument",
+        errorCode: "invalid_date",
+        message: "a date or time is not valid; use ISO format like 2026-09-01T10:00:00Z",
+      },
+      "validation",
+      look,
+    ),
+    "A date or time is not valid.",
+  );
+});
+
 test("K1: a code without a catalogue entry falls back to the server's message", () => {
   const e = {
     code: "invalid_argument",

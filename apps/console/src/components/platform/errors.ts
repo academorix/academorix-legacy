@@ -178,18 +178,29 @@ export const CATEGORY_FALLBACK: Readonly<Record<ErrorCategory, string>> = {
 };
 
 /**
+ * Stable codes whose server message is more specific than the catalogue's sentence: the generic
+ * `invalid_input` carries the field and rule ("startsAt must be an ISO date-time like …"), and
+ * `invalid_id` names the record kind. Their catalogue text is the fallback for an empty message.
+ * (`invalid_date`'s server message names no field, so its translated sentence stays first.)
+ */
+const SERVER_WORDS_FIRST: ReadonlySet<string> = new Set(["invalid_input", "invalid_id"]);
+
+/**
  * One sentence for a failed request, in this order: the catalogue's text for its stable code
- * (`error.code.<code>`), a switched-off service's copy, the server's own words (validation,
- * permission, unavailable), else the category's copy.
+ * (`error.code.<code>`; for `SERVER_WORDS_FIRST` codes the server's words come first), a
+ * switched-off service's copy, the server's own words (validation, permission, unavailable), else
+ * the category's copy.
  */
 export function failureSentence(
   e: unknown,
   category: ErrorCategory,
   translate: ErrorTranslate,
 ): string {
+  const own = serverMessage(e, category);
+  const code = stableCodeOf(e);
+  if (own && code && SERVER_WORDS_FIRST.has(code)) return own;
   const coded = stableCodeSentence(e, translate);
   if (coded) return coded;
-  const own = serverMessage(e, category);
   const service = unavailableService(e);
   if (service)
     return translate(`console.error.unavailable.${service}`, own ?? CATEGORY_FALLBACK.unavailable);

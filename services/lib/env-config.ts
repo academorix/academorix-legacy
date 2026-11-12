@@ -174,7 +174,7 @@ export interface EnvConfig {
  */
 const GOOGLE_SIGN_IN_CLIENT_ID = {
   staging: "689451457252-jhves0lc8uu512jfdtf73n1lck1iq1ul.apps.googleusercontent.com",
-  production: "526761810384-4mj3c8hu95t0hav056dv2imd3f2d1jn9.apps.googleusercontent.com",
+  production: "526761810384-n0pho34v4bt5habgumkv4ddak6elek49.apps.googleusercontent.com",
 } as const;
 /**
  * The Android app's release signing certificate SHA-256 fingerprint (public: EAS → Credentials →

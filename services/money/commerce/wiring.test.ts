@@ -306,7 +306,7 @@ describe("walk-in payer, first membership invoice, refund decided at the desk", 
         idempotencyKey: idem(),
         orderId: o.id,
         amountMinor: 60_000,
-        destination: "card",
+        destination: "original", // the terminal payment's way back (a card refund needs a card capture)
         reason: "billing_error",
         note: "Charged twice",
       },

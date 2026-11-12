@@ -44,6 +44,7 @@ describe("POST /assistant/public/help", () => {
   it("off (the default): not_found, no model call", async () => {
     const before = llm.sent().length;
     expect(await code(assistant.publicHelp({ question: "How much is Pro?" }))).toBe("not_found");
+    expect(await assistant.publicHelpStatus()).toEqual({ enabled: false });
     expect(llm.sent().length).toBe(before);
   });
 

@@ -34,15 +34,24 @@ export interface PublicHelpWire {
   aiGenerated: boolean;
 }
 
+async function publicHelpOn(): Promise<boolean> {
+  return config
+    .capabilityFlag({ key: PUBLIC_HELP_FLAG })
+    .then((r) => r.on)
+    .catch(() => false);
+}
+
+/** `GET /assistant/public/help/status` — whether the website shows the help chat (no sign-in). */
+export const publicHelpStatus = api(
+  { expose: true, auth: false, method: "GET", path: "/assistant/public/help/status" },
+  async (): Promise<{ enabled: boolean }> => guard(async () => ({ enabled: await publicHelpOn() })),
+);
+
 export const publicHelp = api(
   { expose: true, auth: false, method: "POST", path: "/assistant/public/help" },
   async (req: { question: string; locale?: string }): Promise<PublicHelpWire> =>
     guard(async () => {
-      const on = await config
-        .capabilityFlag({ key: PUBLIC_HELP_FLAG })
-        .then((r) => r.on)
-        .catch(() => false);
-      if (!on) throw APIError.notFound("not found");
+      if (!(await publicHelpOn())) throw APIError.notFound("not found");
       const locale = asPublicLocale(req.locale);
       const question = cleanQuestion(req.question);
       if (!question)

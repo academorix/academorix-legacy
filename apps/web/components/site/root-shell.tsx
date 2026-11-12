@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Providers } from "@/app/providers";
 import { MarketingFooter } from "@/components/marketing/footer";
 import { MarketingHeader } from "@/components/marketing/header";
+import { HelpChat } from "@/components/marketing/help-chat";
 import { JsonLd } from "@/components/marketing/json-ld";
 import { DraftModeToolbar } from "@/components/sanity/draft-mode-toolbar";
 import { LOCALE_META, type Locale } from "@/lib/i18n/locale";
@@ -50,6 +51,7 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                 {children}
               </main>
               <MarketingFooter locale={locale} nav={nav} settings={settings} />
+              <HelpChat locale={locale} />
               <JsonLd data={organizationLd(settings)} />
               <JsonLd
                 data={websiteLd({

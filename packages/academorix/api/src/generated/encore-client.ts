@@ -17787,6 +17787,16 @@ export namespace assistant {
         suggestHints?: boolean
     }
 
+    export interface PublicHelpWire {
+        answer: string
+        /**
+         * True when answered here without a model (health / safeguarding words).
+         */
+        local: boolean
+
+        aiGenerated: boolean
+    }
+
     export interface RenameRequest {
         idempotencyKey: string
         /**
@@ -17909,6 +17919,8 @@ export namespace assistant {
             this.createConnectorGrant = this.createConnectorGrant.bind(this)
             this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
             this.mcp = this.mcp.bind(this)
+            this.publicHelp = this.publicHelp.bind(this)
+            this.publicHelpStatus = this.publicHelpStatus.bind(this)
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
             this.resetAiHints = this.resetAiHints.bind(this)
             this.revokeConnectorGrant = this.revokeConnectorGrant.bind(this)
@@ -18244,6 +18256,28 @@ export namespace assistant {
          */
         public async mcp(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/assistant/mcp`, body, options)
+        }
+
+        public async publicHelp(params: {
+    question: string
+    locale?: string
+}): Promise<PublicHelpWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/public/help`, JSON.stringify(params))
+            return await resp.json() as PublicHelpWire
+        }
+
+        /**
+         * `GET /assistant/public/help/status` — whether the website shows the help chat (no sign-in).
+         */
+        public async publicHelpStatus(): Promise<{
+    enabled: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/public/help/status`)
+            return await resp.json() as {
+    enabled: boolean
+}
         }
 
         /**
@@ -30257,6 +30291,24 @@ export namespace settings {
  * API key (even a write key) can never grant, revoke or open tickets.
  */
 export namespace support {
+    export interface AcademyAiHealthWire {
+        summary: string
+        /**
+         * The counts the summary was written from (integer minor units for money).
+         */
+        counts: {
+            activeAthletes: number
+            overdueInvoices: number
+            overdueMinor: number
+            collected30dMinor: number
+            currency: string
+            refreshedAt: string | null
+        }
+
+        model: string
+        aiGenerated: boolean
+    }
+
     export interface AcademyInviteWire {
         id: string
         email: string | null
@@ -31253,6 +31305,30 @@ export namespace support {
         reason: string
     }
 
+    export interface TicketTriageWire {
+        category: TriageCategory
+        priority: TriagePriority
+        /**
+         * A draft the operator edits; empty when the model gave none.
+         */
+        reply: string
+
+        /**
+         * False when the model's answer was unusable and the defaults were used.
+         */
+        parsed: boolean
+
+        model: string
+        aiGenerated: boolean
+    }
+
+    /**
+     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
+     */
+    export type TriageCategory = "billing" | "access" | "bug" | "data" | "how_to" | "feature_request" | "other"
+
+    export type TriagePriority = "low" | "normal" | "high" | "urgent"
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -31277,6 +31353,7 @@ export namespace support {
             this.listGrants = this.listGrants.bind(this)
             this.listTickets = this.listTickets.bind(this)
             this.markAcademyLive = this.markAcademyLive.bind(this)
+            this.operatorAcademyAiHealth = this.operatorAcademyAiHealth.bind(this)
             this.operatorAcademyInvites = this.operatorAcademyInvites.bind(this)
             this.operatorAiFeedback = this.operatorAiFeedback.bind(this)
             this.operatorAiSpend = this.operatorAiSpend.bind(this)
@@ -31297,6 +31374,7 @@ export namespace support {
             this.operatorTenant = this.operatorTenant.bind(this)
             this.operatorTenants = this.operatorTenants.bind(this)
             this.operatorTicket = this.operatorTicket.bind(this)
+            this.operatorTicketAiTriage = this.operatorTicketAiTriage.bind(this)
             this.operatorTickets = this.operatorTickets.bind(this)
             this.operatorTrail = this.operatorTrail.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
@@ -31653,6 +31731,12 @@ export namespace support {
 }
         }
 
+        public async operatorAcademyAiHealth(id: string): Promise<AcademyAiHealthWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/ai-health`)
+            return await resp.json() as AcademyAiHealthWire
+        }
+
         public async operatorAcademyInvites(): Promise<{
     invites: AcademyInviteWire[]
 }> {
@@ -31888,6 +31972,12 @@ export namespace support {
     ticket: OperatorTicketWire
     messages: SupportTicketMessageWire[]
 }
+        }
+
+        public async operatorTicketAiTriage(id: string): Promise<TicketTriageWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tickets/${encodeURIComponent(id)}/ai-triage`)
+            return await resp.json() as TicketTriageWire
         }
 
         public async operatorTickets(params: {
@@ -38398,7 +38488,7 @@ export namespace src {
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
-    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
+    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "messages.send" | "goals.checkin" | "finance.read" | "finance.remind" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
 
     /**
      * read = answers from records; draft = text the person reviews; act = an action (approval card).

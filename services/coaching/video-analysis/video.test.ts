@@ -236,13 +236,19 @@ describe("coach review", () => {
     // A running job given a result with a face field: refused and failed, nothing stored.
     const running = await withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
       const j = em.create(VideoJobRow, {
-        ...job,
         id: newPublicId("videoJob"),
+        tenantId: job.tenantId,
+        matchId: job.matchId,
+        stage: "frames",
         status: "running",
+        attempts: 1,
+        runner: "fake",
         gpuSeconds: 0,
         credits: 0,
-        finishedAt: null,
+        errorCode: null,
         createdAt: new Date(Date.now() - 60_000),
+        startedAt: new Date(),
+        finishedAt: null,
       });
       await em.flush();
       return j.id;

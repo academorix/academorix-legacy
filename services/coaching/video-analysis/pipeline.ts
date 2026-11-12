@@ -271,8 +271,9 @@ export async function ingestResult(
 
   await inTenant(a.tenantID, async (em) => {
     const m = await em.findOneOrFail(VideoMatchRow, { id: job.matchId as never });
-    for (const T of [VideoTrackIdentityRow, VideoEventRow, VideoPlayerMetricRow])
-      await em.nativeDelete(T, { matchId: m.id as never });
+    await em.nativeDelete(VideoTrackIdentityRow, { matchId: m.id as never });
+    await em.nativeDelete(VideoEventRow, { matchId: m.id as never });
+    await em.nativeDelete(VideoPlayerMetricRow, { matchId: m.id as never });
     for (const t of r.tracks) {
       const ours = t.teamSide === m.teamSide && t.role !== "referee";
       em.create(VideoTrackIdentityRow, {

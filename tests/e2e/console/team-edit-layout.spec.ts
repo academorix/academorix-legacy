@@ -14,11 +14,20 @@ const PAIRS = [
 ] as const;
 
 test("the Edit team drawer pairs its fields, Team name on its own full row", async ({ page }) => {
+  // The edit route finds its team in the Teams list as the console reads it (useAdminTeams,
+  // narrowed to the active scope), so pick a team that list shows, not the API's first row.
+  await openConsole(page, "/teams");
+  const firstRow = page.getByRole("grid", { name: "Teams" }).getByRole("rowheader").first();
+  await expect(firstRow).toBeVisible();
+  const shown = (await firstRow.innerText()).trim();
   const r = await page.request.get(`${API_URL}/tenancy/teams`);
   expect(r.ok(), `GET /tenancy/teams: ${r.status()}`).toBe(true);
   const { teams } = (await r.json()) as { teams: { team: { id: string; name: string } }[] };
-  const team = teams[0]?.team;
-  expect(team, "the seed has a team").toBeTruthy();
+  const team = teams
+    .map((t) => t.team)
+    .filter((t) => shown.startsWith(t.name))
+    .sort((a, b) => b.name.length - a.name.length)[0];
+  expect(team, `a team named in the first Teams row: ${shown}`).toBeTruthy();
 
   await openConsole(page, `/teams/${team!.id}/edit`);
   const drawer = page.getByRole("dialog", { name: "Edit team" });

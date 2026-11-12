@@ -1,0 +1,270 @@
+# Video worker on AWS Batch — owner runbook
+
+The video analysis GPU worker (`workers/video-analysis`) runs as AWS Batch jobs on NVIDIA GPU
+instances, deployed by `infra/video-analysis` (AWS CDK) through `.github/workflows/video-worker.yml`.
+Decision record: `docs/adr/0043-video-worker-deployment.md`. Design of the pipeline: ADR 0041; the
+detector licence: ADR 0042.
+
+Nothing here turns analysis on. The runner flag `video.analysis.runner` stays `"fake"` in every
+environment until step 12, and the tenant flag `video.analysis` stays off until the video privacy
+assessment is signed.
+
+**Who does what.** The owner does every step below once per AWS account (and the per-environment
+ones for staging, then production). Agents never see or set a value: they only use names.
+No `encore secret set` by hand and no `.env` file: values live in Infisical and are synced.
+
+## Overview
+
+| # | Step | Where | Time |
+| --- | --- | --- | --- |
+| 1 | Pick the AWS account and check the GPU region | AWS console | 10 min |
+| 2 | Raise the GPU instance quotas | AWS Service Quotas | 5 min + AWS review (hours to 2 days) |
+| 3 | Find the IAM role Encore runs video-analysis under | Encore Cloud + AWS IAM | 10 min |
+| 4 | Bootstrap CDK in the GPU region and us-east-1 | your Mac | 5 min |
+| 5 | Deploy the GitHub OIDC roles (once) | your Mac | 5 min |
+| 6 | Put the CI values in Infisical `/ci` | Infisical | 5 min |
+| 7 | Put the callback secret in Infisical `/services/backend` and sync to Encore | Infisical + your Mac | 10 min |
+| 8 | First deploy (staging) | GitHub Actions | 30–60 min (image build) |
+| 9 | Upload the model weights | your Mac | 5 min |
+| 10 | Activate the cost allocation tag (budget alerts depend on it) | AWS Billing | 2 min |
+| 11 | Check the budget email | AWS Budgets | 2 min |
+| 12 | Turn the runner to `batch` (staging), smoke test | Operator console | 15 min |
+| 13 | Production | GitHub Actions + Operator console | 30 min |
+
+## 1. AWS account and region
+
+- **Account: the same AWS account as the Encore environment** (`staging-aws` for staging, `prod-aws`
+  for production). The Encore service assumes the GPU stack's submit role without any key, and that
+  only works inside one account (ADR 0043 §5). If staging and production share one account, both
+  stacks go there.
+- **Region: Middle East (UAE) `me-central-1`.** It offers the GPU types the stack uses (`g6.xlarge`:
+  1× NVIDIA L4; `g5.xlarge`: 1× A10G). Sources in ADR 0043 §1.
+- Click path: AWS console → top-right region menu → **Middle East (UAE) me-central-1**. If it is
+  greyed out: account menu (top right) → **Account** → **AWS Regions** → `me-central-1` → **Enable**.
+  It is already enabled when Encore's `staging-aws` runs there.
+- Fallback region (only if UAE GPUs are unavailable): `eu-west-1`. Then pass `-c region=eu-west-1`
+  everywhere below, change `AWS_REGION` in `.github/workflows/video-worker.yml` and
+  `VIDEO_GPU_REGION` in `services/coaching/video-analysis/batch-config.ts`, and update the DPIA
+  first (the video would then be processed in Ireland; see "For the DPIA").
+
+## 2. GPU instance quotas
+
+New accounts often have a GPU quota of 0, and Batch then waits forever.
+
+1. AWS console (region `me-central-1`) → **Service Quotas** → **AWS services** → **Amazon Elastic
+   Compute Cloud (Amazon EC2)**.
+2. Search **Running On-Demand G and VT instances** → **Request increase at account level** →
+   **16** (vCPUs: four `g6.xlarge`) → Request.
+3. Search **All G and VT Spot Instance Requests** → request **16**.
+4. Wait for the "approved" email. The stack's `maxVcpus` (16) matches; raise both together later.
+
+## 3. The Encore service role (the submit role's only trusted principal)
+
+The video-analysis service runs under an IAM role that Encore creates in the account.
+
+1. Encore Cloud → **academorix-xt52** → **Environments** → **staging-aws** → **Infrastructure**:
+   find the compute (task) role of the `video-analysis` service and copy its **ARN**
+   (`arn:aws:iam::<account>:role/…`).
+2. If the dashboard doesn't show it: AWS console → **IAM** → **Roles** → search `video-analysis` (or
+   the environment name) → open the role Encore created → copy the **ARN**.
+3. Keep it for step 6 (`VIDEO_ENCORE_ROLE_ARN`). It is not secret, but it is per environment.
+
+If Encore later recreates that role (a new ARN), re-run the deploy (step 8) after updating
+`VIDEO_ENCORE_ROLE_ARN`; until then "batch" jobs fail to submit with `AccessDenied`.
+
+## 4. CDK bootstrap (once per account, in the GPU region and us-east-1)
+
+On your Mac, in a checkout of the repo on `main`, signed in to AWS as an administrator
+(`aws sso login --profile academorix-admin` or your usual profile):
+
+```bash
+cd infra/video-analysis
+pnpm install --frozen-lockfile
+AWS_PROFILE=academorix-admin pnpm exec cdk bootstrap aws://<ACCOUNT_ID>/me-central-1 aws://<ACCOUNT_ID>/us-east-1
+```
+
+us-east-1 is for the budget stack only: `AWS::Budgets::Budget` is not a CloudFormation resource in
+me-central-1, so the budget lives in its own small stack (`AcademorixVideoBudget-<stage>`) in AWS
+Budgets' home region. It holds no data.
+
+`<ACCOUNT_ID>`: AWS console → account menu (top right) → the 12-digit **Account ID**.
+
+## 5. GitHub OIDC roles (once per account)
+
+```bash
+cd infra/video-analysis
+AWS_PROFILE=academorix-admin pnpm exec cdk deploy AcademorixVideoCi -c stack=ci -c region=me-central-1
+```
+
+- If the account already has a GitHub OIDC provider (IAM → **Identity providers** lists
+  `token.actions.githubusercontent.com`), add
+  `-c githubOidcProviderArn=arn:aws:iam::<ACCOUNT_ID>:oidc-provider/token.actions.githubusercontent.com`.
+- The outputs `CiRoleArn-staging` and `CiRoleArn-production` are the two role ARNs for step 6. The
+  roles trust only workflow runs of `figentra/academorix-legacy` in the GitHub Environments
+  `staging` / `production` (no keys exist anywhere).
+
+## 6. CI values in Infisical `/ci`
+
+Infisical → project **academorix-legacy** → **Secrets** → environment **Staging** → folder **/ci** →
+**Add secret**, then the same in environment **Production**:
+
+| Name | Staging value | Production value |
+| --- | --- | --- |
+| `VIDEO_CI_ROLE_ARN` | output `CiRoleArn-staging` (step 5) | output `CiRoleArn-production` |
+| `VIDEO_ENCORE_ROLE_ARN` | the `staging-aws` role ARN (step 3) | the `prod-aws` role ARN |
+| `BUDGET_ALERT_EMAIL` | the address for cost alerts | the same, or another |
+
+Infisical's GitHub sync copies them to the GitHub Environments `staging` and `production`. Check:
+GitHub → repo → **Settings** → **Environments** → `staging` → the three names are listed.
+
+## 7. Callback secret (Encore)
+
+The worker's calls are signed with per-job keys derived from `VideoWorkerCallbackSecret`.
+
+1. Generate one value **per environment** on your Mac (`openssl rand -base64 32`), and paste it
+   straight into Infisical (never into a file or chat).
+2. Infisical → **academorix-legacy** → **Secrets** → folder **/services/backend** → add
+   `VideoWorkerCallbackSecret` in **Development** (may stay empty: batch is never used locally),
+   **Staging** and **Production**.
+3. Sync to Encore (from the repo root):
+
+   ```bash
+   bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr VideoWorkerCallbackSecret
+   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging VideoWorkerCallbackSecret
+   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws VideoWorkerCallbackSecret
+   bash tools/scripts/secrets/sync-to-encore.sh prod prod VideoWorkerCallbackSecret
+   ```
+
+**Do this before the backend change that declares the secret is deployed**: Encore refuses to
+provision an environment while a declared secret is undefined (an empty value is fine). An empty
+value keeps the batch runner unavailable (fail closed).
+
+## 8. First deploy (staging)
+
+Once the change is on `main`, the push runs `video-worker.yml`: tests → image (built and pushed to
+ECR `academorix-video-worker-staging`, scanned on push) → `cdk diff` → `cdk deploy
+AcademorixVideoWorker-staging`. To run it by hand: GitHub → **Actions** → **video-worker** → **Run
+workflow** → branch `main`, env `staging`.
+
+The deploy creates: the VPC (public subnets, no NAT), the S3 gateway endpoint, the Batch compute
+environments (spot, then on-demand; 0 vCPU when idle), the queue `academorix-video-staging`, the job
+definition `academorix-video-worker-staging`, the submit role `academorix-video-submit-staging`, the
+weights bucket and the log group `/academorix/video-worker/staging` (30 days); the budget stack
+`AcademorixVideoBudget-staging` (us-east-1) creates the budget.
+
+## 9. Upload the model weights
+
+The image never contains weights. The worker downloads them at job start and refuses to run if
+their sha256 differs from the job definition's `WEIGHTS_SHA256`.
+
+```bash
+shasum -a 256 ~/.cache/academorix/video-models/rfdetr-small-football-v2/weights.pt
+# must print 884bb3517b995369f585d42f17f3512d70c164792810f64f39f5f7307a19c600
+```
+
+Bucket name: AWS console → **CloudFormation** (me-central-1) → stack
+**AcademorixVideoWorker-staging** → **Outputs** → `WeightsBucketName` (the output
+`WeightsUploadCommand` is the full command). Then:
+
+```bash
+AWS_PROFILE=academorix-admin aws s3 cp \
+  ~/.cache/academorix/video-models/rfdetr-small-football-v2/weights.pt \
+  s3://<WeightsBucketName>/models/rfdetr-small-football-v2/weights.pt --region me-central-1
+```
+
+A new model later: upload under a new key, then deploy with `-c weightsKey=<key>
+-c weightsSha256=<digest>` (and record it in `docs/policies/third-party-models.md`, ADR 0042 rule 4).
+
+## 10. Cost allocation tag
+
+The budget counts only resources tagged `component=video-worker`, and AWS only bills by a tag once
+it is activated.
+
+AWS console → **Billing and Cost Management** → **Cost allocation tags** → **User-defined cost
+allocation tags** → tick **component** → **Activate**. The tag shows up about 24 hours after the
+first deploy; come back if it isn't listed yet. Until it is active the budget reads US$0.
+
+## 11. Budget email
+
+AWS console → **Billing and Cost Management** → **Budgets** → `academorix-video-staging`: limit
+US$150 / month, alerts at 50%, 80% and 100% to `BUDGET_ALERT_EMAIL`. Another amount: add
+`-c budgetUsd=<amount>` to the deploy step in `video-worker.yml` (or ask an agent to). The budget
+alerts; it does not stop anything. The hard ceiling is `maxVcpus` (16 vCPUs = four GPUs at once).
+
+## 12. Turn the runner to `batch` (staging) and smoke test
+
+1. Operator console (`staging.ops.academorix.com`) → **Flags** → `video.analysis.runner` → global
+   override **`batch`** → reason "video worker smoke test".
+2. On a test academy with `video.analysis` on, as a coach: start an analysis for a fixture and
+   upload a short clip (1–2 minutes).
+3. Watch: AWS console → **Batch** → **Jobs** → queue `academorix-video-staging` (RUNNABLE →
+   STARTING → RUNNING → SUCCEEDED; the first job waits a few minutes for an instance and the image).
+   Logs: **CloudWatch** → **Log groups** → `/academorix/video-worker/staging` (step names and codes
+   only).
+4. The match moves to "review" in the console. The job's GPU seconds and credits show on the match.
+5. If the upload answers "The batch video runner isn't set up…": the callback secret is empty, or
+   the environment isn't `staging`/`production`, or the service has no AWS runtime identity. If the
+   job fails at submit with `AccessDenied`: step 3's ARN doesn't match the role the service runs
+   under. Set the flag back to `fake` while you look.
+6. To switch off at any time: set `video.analysis.runner` back to `fake` (jobs already submitted
+   finish or time out; nothing new is sent).
+
+## 13. Production
+
+1. Steps 3, 6 and 7 for production (if not done), and step 2 if production is another account.
+2. GitHub → **Actions** → **video-worker** → **Run workflow** → branch `main`, env **prod** →
+   approve the `production` environment. It promotes the image staging built for that commit (same
+   digest, never rebuilt) and deploys `AcademorixVideoWorker-production`.
+3. Step 9 with the production stack's bucket, steps 10–11 for `academorix-video-production`.
+4. Operator console (`ops.academorix.com`) → **Flags** → `video.analysis.runner` → `batch`, only
+   after the video DPIA is signed.
+
+## Costs
+
+| Item | Idle (no video) | Per video hour |
+| --- | --- | --- |
+| Batch compute environments | US$0 (0 vCPU) | — |
+| GPU `g6.xlarge`, on demand (US$0.988/h in me-central-1) | — | US$0.40–1.48 (0.4–1.5 GPU hours) |
+| GPU `g6.xlarge`, spot (assumed ~US$0.40/h; check the Spot price history) | — | US$0.16–0.60 |
+| Start-up per job (instance boot, ~8 GB image pull, weights), ~7 min | — | ~US$0.05 spot / ~US$0.12 on demand |
+| EBS 100 GB gp3 + public IPv4 while running | — | ~US$0.02 |
+| S3 → GPU transfer (same region) | — | US$0 |
+| ECR (two repositories, ≤ 20 images each, shared layers) | ~US$1–3 / month | — |
+| Weights bucket, logs, VPC, S3 gateway endpoint, two budgets | < US$0.50 / month | — |
+| **Total** | **~US$1.5–3.5 / month** | **~US$0.25–0.70 spot, ~US$0.55–1.60 on demand** |
+
+GPU hours per video hour: 1.5 is the planning figure (`docs/plans/video-phase-research-2026-11-12.md`
+§7, conservative); RF-DETR Small at 5 analysis frames a second on an L4 should need about 0.3–0.5.
+The real figure is measured by the first staging jobs: each result reports the GPU seconds the job
+actually used (`video_jobs.gpu_seconds`). At the planning figure on demand, US$150 a month buys
+about 90 video hours.
+
+## For the DPIA
+
+Facts for `docs/policies/dpia-video-analysis.md` (the privacy assessment is edited by its own
+owner; this section is the source):
+
+- **Storage location:** the raw video, the result and any clip stay in the app's private object
+  storage (`care-files`, the Encore environment's region: UAE for `staging-aws` / `prod-aws`). The
+  GPU stack stores no academy data.
+- **Processing location:** AWS `me-central-1` (UAE) by default. If the stack is deployed to
+  `eu-west-1` (Ireland) instead, the video is processed there transiently (owner decision
+  2026-11-12: AI processing may run in the EU or the US; storage stays in the UAE).
+- **Transient processing:** the worker gets presigned GET URLs (1 hour) for the video and presigned
+  PUT URLs (15 minutes) for the result, never bucket credentials. It streams the video to an
+  encrypted EBS volume, analyses it, uploads the result, and deletes its temporary directory (video,
+  frames, spec, result) when the job ends, success or failure. The instance itself is terminated when
+  the queue is empty (scale to zero).
+- **What the worker never gets:** an athlete id, a name, a face crop, a photo or a URL anyone could
+  open later. Its job environment has the job id, the academy's public id, the callback URL and a
+  per-job signing key.
+- **Logs:** CloudWatch `/academorix/video-worker/<env>`, kept 30 days, step names and error codes
+  only (no URL, no spec field, no result number, no video content).
+- **Retention of outputs:** the result object is deleted once loaded into the database; raw video 30
+  days after upload (ADR 0041); derived numbers per the academy's retention.
+- **Model weights:** stored in a private S3 bucket in the GPU region; not personal data (trained on
+  footage without children, ADR 0042).
+- **Access:** the Encore service may only submit, describe and stop jobs on this queue (role assumed
+  from its own runtime role; no keys). CI deploys through GitHub OIDC (no keys). The job role reads
+  the weights only, through the VPC's S3 endpoint.
+- **Sub-processor:** Amazon Web Services (EC2, AWS Batch, ECR, S3, CloudWatch) in the region above.

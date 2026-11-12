@@ -958,6 +958,16 @@ verification lock):
 - the console's shared draft hook, section markers, status words and notices;
 - the ui.md pattern.
 
+An independent review's findings are fixed (tests written, not run): re-admission on every frame and a
+lapsed connection refused on delivery; a refused update ends the connection and the editor says the
+change was not kept; the relay sequence (24 h, rewound when it restarts); compaction only when the
+state equals the stored draft; a read-only academy's snapshot refused; `sync1` rate-limited; the size
+cap measured after applying; a closed draft reloads in 3a's mode after re-reading the flags; the last
+leave persists relayed edits; new ids avoid orphaned keys and start from the latest draft; no empty
+updates relayed; joiners are told of a refused snapshot. `studio-sync` shares the findings on
+re-admission on every frame, the restarted sequence, a read-only academy writing through the live
+document, and the last leave persisting relayed edits: for its owners, not changed here.
+
 Still to do before it can be turned on anywhere:
 
 - run the tests;

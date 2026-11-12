@@ -53,7 +53,7 @@ const coach = () => ({ ...w.coach, tenantID: w.tenantId });
 
 /** The fixture result with player stats: minutes and involvements per metric track, heat maps. */
 function withStats(): VideoResultV1 {
-  const r = structuredClone(VIDEO_FAKE_RESULT_V1) as VideoResultV1;
+  const r: VideoResultV1 = structuredClone(VIDEO_FAKE_RESULT_V1);
   const tracks = [...new Set(r.metrics.map((m) => m.trackId))];
   const conf = new Map(r.metrics.map((m) => [m.trackId, m.confidence]));
   for (const t of tracks) {

@@ -22,6 +22,22 @@ import { ErrorNote, Panel } from "../ui";
  * server answers not_found otherwise).
  */
 
+/** Landmark keys with words in the catalog (VIDEO_BASE_LANDMARKS plus football's own). */
+type LandmarkKey =
+  | "corner_far_left"
+  | "corner_far_right"
+  | "corner_near_right"
+  | "corner_near_left"
+  | "halfway_far"
+  | "halfway_near"
+  | "centre_spot"
+  | "penalty_spot_left"
+  | "penalty_spot_right"
+  | "box_left_far"
+  | "box_left_near"
+  | "box_right_far"
+  | "box_right_near";
+
 export function CalibrationPanel({ match: m }: { match: VideoMatchView }) {
   const on = useFlag("video.analysis.calibration") === true;
   if (!on) return null;
@@ -50,7 +66,7 @@ function Calibration({ matchId }: { matchId: Id<"videoMatch"> }) {
     );
   if (q.isPending) return null;
   const d = q.data;
-  const label = (key: string) => t(`console.video.calibration.landmark.${key}`);
+  const label = (key: string) => t(`console.video.calibration.landmark.${key as LandmarkKey}`);
   const free = d.landmarks.filter((l) => !points.some((p) => p.landmark === l.key));
 
   const mark = (e: MouseEvent<HTMLDivElement>) => {

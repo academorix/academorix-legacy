@@ -5,7 +5,12 @@ import {
   type ApiErrorCode,
   type ApiFieldError,
 } from "../errors";
-import { ERROR_CODE_FIELD, errorCodeOf, isErrorCode, type ErrorCode } from "@academorix/domain";
+import {
+  ERROR_CODE_FIELD,
+  errorCodeOf,
+  hasErrorCodeShape,
+  type ErrorCode,
+} from "@academorix/domain";
 import { APIError as EncoreAPIError } from "../generated/encore-client";
 
 /*
@@ -79,8 +84,13 @@ function fieldErrors(details: unknown): ApiFieldError[] {
     d &&
     typeof d === "object" &&
     typeof (d as ApiFieldError).field === "string" &&
-    // The stable code rides as a pseudo field; it is not a field error.
-    !((d as ApiFieldError).field === ERROR_CODE_FIELD && isErrorCode((d as ApiFieldError).message))
+    // The stable code rides as a pseudo field; it is not a field error. Recognised by its shape,
+    // so a code newer than this build's list still never shows as a field error (the screen then
+    // shows the server's message).
+    !(
+      (d as ApiFieldError).field === ERROR_CODE_FIELD &&
+      hasErrorCodeShape((d as ApiFieldError).message)
+    )
       ? [{ field: (d as ApiFieldError).field, message: String((d as ApiFieldError).message ?? "") }]
       : [],
   );

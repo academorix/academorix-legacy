@@ -67,6 +67,19 @@ export function isErrorCode(v: unknown): v is ErrorCode {
   return typeof v === "string" && (ERROR_CODES as readonly string[]).includes(v);
 }
 
+/**
+ * The shape every stable code has: snake_case with at least one underscore. A real form field
+ * named `code` never sends a message of this shape (a reply-to code's "wait" / "format" /
+ * "mismatch", a discount code's sentence, "auth.twoFactor.invalid"), so a client can tell the
+ * stable-code pseudo field apart even for a code newer than its bundled list.
+ */
+export const ERROR_CODE_SHAPE = /^[a-z][a-z0-9]*_[a-z0-9_]+$/;
+
+/** Whether a `{ field: "code" }` message is a stable code (known to this build or not). */
+export function hasErrorCodeShape(v: unknown): v is string {
+  return typeof v === "string" && ERROR_CODE_SHAPE.test(v);
+}
+
 /** The stable code carried in an error's `details`, if any. */
 export function errorCodeOf(details: unknown): ErrorCode | undefined {
   const list = Array.isArray(details)

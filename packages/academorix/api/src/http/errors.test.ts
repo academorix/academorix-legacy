@@ -1,3 +1,4 @@
+import { ERROR_CODE_SHAPE, ERROR_CODES } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { ApiError, MaintenanceError, NotAvailableError, stableErrorCode } from "../errors";
@@ -71,6 +72,38 @@ describe("toApiError with a stable code", () => {
     ) as HttpApiError;
     expect(e.details.map((d) => d.field)).toEqual(["name", "code"]);
     expect(e.errorCode).toBe("invalid_input");
+  });
+
+  it("drops a code newer than this build's list by its shape, and keeps the server's message", () => {
+    const e = toApiError(
+      new EncoreAPIError(400, {
+        code: ErrCode.InvalidArgument,
+        message: "Choose a date after the term starts",
+        details: { fields: [{ field: "code", message: "people_term_not_started_yet_v9" }] },
+      }),
+    ) as HttpApiError;
+    expect(e.details).toEqual([]);
+    expect(e.message).toBe("Choose a date after the term starts");
+    // Unknown to this build: no code to translate, so a screen shows the server's message.
+    expect(e.errorCode).toBeUndefined();
+  });
+
+  it("keeps the real `code` fields the services send (reply-to, discount code)", () => {
+    const real = ["wait", "format", "expired", "mismatch", "3–20 letters, digits or dashes"];
+    const e = toApiError(
+      new EncoreAPIError(400, {
+        code: ErrCode.InvalidArgument,
+        message: "x",
+        details: { fields: real.map((message) => ({ field: "code", message })) },
+      }),
+    ) as HttpApiError;
+    expect(e.details.map((d) => d.message)).toEqual(real);
+  });
+
+  it("every stable code has the shape the client recognises", () => {
+    expect(ERROR_CODES.filter((c) => !ERROR_CODE_SHAPE.test(c))).toEqual([]);
+    for (const m of ["wait", "auth.twoFactor.invalid", "Code", "a_", "_a", "A_B"])
+      expect(ERROR_CODE_SHAPE.test(m)).toBe(false);
   });
 });
 

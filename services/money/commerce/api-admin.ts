@@ -45,6 +45,7 @@ import {
   type Plan,
 } from "./entities";
 import { connectRow } from "./api-connect";
+import { assertInstalmentPlansAvailable, instalmentPlansAvailable } from "./instalments";
 import { issuerView, resolveIssuer, type IssuerViewWire } from "./issuer";
 import {
   allocate,
@@ -206,7 +207,13 @@ interface UpsertProductRequest extends Idem {
 
 /** `POST /commerce/admin/products` — create or update a catalogue product. */
 export const upsertProduct = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/products" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/products",
+    tags: ["financial"],
+  },
   async (req: UpsertProductRequest): Promise<ProductWire> =>
     guard(async () => {
       const a = me();
@@ -378,7 +385,7 @@ export const quoteOrder = api(
 
 /** `POST /commerce/admin/orders` — `submit: true` issues the invoice (→ pending_payment). */
 export const createOrderEndpoint = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders" },
+  { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders", tags: ["financial"] },
   async (req: DraftRequest & Idem & { submit: boolean }): Promise<OrderViewOutWire> =>
     guard(async () => {
       const a = me();
@@ -476,7 +483,13 @@ export const adminOrder = api(
 
 /** `POST /commerce/admin/orders/transition` — manual transitions (bulk). */
 export const transitionOrders = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders/transition" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/orders/transition",
+    tags: ["financial"],
+  },
   async (
     req: Idem & { orderIds: string[]; to: string; note?: string | null },
   ): Promise<BulkResultWire> =>
@@ -539,7 +552,7 @@ export const recordDeskPayment = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/orders/:id/desk-payment",
-    tags: ["financial"],
+    tags: ["financial", "read-only-exempt"],
   },
   async (
     req: Idem & { id: string; method: "cash" | "card_terminal"; reference: string },
@@ -618,7 +631,13 @@ const RETURN_TARGETS: readonly string[] = [
 
 /** `GET /commerce/admin/refunds` — the approval queue (and history). */
 export const adminRefunds = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/refunds" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/refunds",
+    tags: ["read-only-exempt"],
+  },
   async (req: { status?: Query<"status"> }): Promise<{ refunds: RefundOutWire[] }> =>
     guard(async () => {
       const a = me();
@@ -659,7 +678,7 @@ export const issueRefund = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/refunds",
-    tags: ["financial"],
+    tags: ["financial", "read-only-exempt"],
   },
   async (req: IssueRefundRequest): Promise<RefundOutWire> =>
     guard(async () => {
@@ -704,7 +723,7 @@ export const decideRefunds = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/refunds/decide",
-    tags: ["financial"],
+    tags: ["financial", "read-only-exempt"],
   },
   async (
     req: Idem & { refundIds: string[]; approve: boolean; note?: string | null },
@@ -742,7 +761,7 @@ export const markRefundPaidOutEndpoint = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/refunds/:id/paid-out",
-    tags: ["financial"],
+    tags: ["financial", "read-only-exempt"],
   },
   async (req: Idem & { id: string; reference: string }): Promise<RefundOutWire> =>
     guard(async () => {
@@ -976,7 +995,13 @@ export const addDisputeEvidence = api(
 
 /** `POST /commerce/admin/disputes/:id/submit` — sends the evidence to Stripe (final, once). */
 export const submitDisputeEvidence = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/submit" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/disputes/:id/submit",
+    tags: ["financial"],
+  },
   async (req: Idem & { id: string }): Promise<DisputeOutWire> =>
     guard(async () => {
       const a = me();
@@ -1562,7 +1587,13 @@ interface UpsertDiscountRequest extends Idem {
 
 /** `POST /commerce/admin/discounts` — create or update a discount / promo code. */
 export const upsertDiscount = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/discounts" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/discounts",
+    tags: ["financial"],
+  },
   async (req: UpsertDiscountRequest): Promise<DiscountWire> =>
     guard(async () => {
       const a = me();
@@ -1634,7 +1665,13 @@ export const upsertDiscount = api(
 
 /** `PUT /commerce/admin/discounts/active` (bulk) */
 export const setDiscountsActive = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/admin/discounts/active" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/admin/discounts/active",
+    tags: ["financial"],
+  },
   async (req: Idem & { ids: string[]; active: boolean }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
@@ -1714,6 +1751,7 @@ export const createPaymentPlan = api(
     guard(async () => {
       const a = me();
       staff(a, "payment_plans.manage");
+      assertInstalmentPlansAvailable();
       fromPublicId("invoice", req.invoiceId);
       if (!isIsoDate(req.firstDueOn))
         throw APIError.invalidArgument("The first due date must be a date (YYYY-MM-DD)");
@@ -1976,7 +2014,10 @@ export const commerceSettings = api(
       staff(a, "finance.manage");
       await moveTenantSettings(a.tenantID);
       const s = await read(a, (em) => loadSettings(em));
-      return { ...s, can: { edit: holds(a, "tax.manage") } };
+      return {
+        ...s,
+        can: { edit: holds(a, "tax.manage"), instalments: instalmentPlansAvailable() },
+      };
     }),
 );
 
@@ -2105,7 +2146,7 @@ interface UpsertPlanRequest extends Idem {
 
 /** `POST /commerce/admin/plans` — create or update a membership plan (discounts.manage). */
 export const upsertPlan = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/plans" },
+  { expose: true, auth: true, method: "POST", path: "/commerce/admin/plans", tags: ["financial"] },
   async (req: UpsertPlanRequest): Promise<PlanWire> =>
     guard(async () => {
       const a = me();

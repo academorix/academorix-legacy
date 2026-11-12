@@ -169,6 +169,26 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         ? {}
         : { channels: ["in_app", "push"] as NotificationChannel[] }),
     });
+  else if (m.kind === "payment_received" && m.paid)
+    // Money audit J-L10: a receipt for a part payment too — the amount paid, the balance left and
+    // the invoice number. Deduped on this payment's own event key.
+    intent = notificationIntent("payments", "payment_received", {
+      ...base,
+      dedupeKey: m.dedupeKey,
+      title: "Payment received",
+      body: `Thanks — we received ${money(m.paid)} for ${m.number}. Balance left: ${money(m.amountDue)}.`,
+      data: {
+        invoiceId: m.invoiceId,
+        paymentId: m.dedupeKey,
+        amountMinor: m.paid.amountMinor,
+        currency: m.paid.currency,
+        number: m.number,
+        balanceMinor: m.amountDue.amountMinor,
+      },
+      ...((await receiptsByEmail(m.tenantId, m.payerUserId))
+        ? {}
+        : { channels: ["in_app", "push"] as NotificationChannel[] }),
+    });
   else if (m.kind === "payment_failed")
     intent = notificationIntent("payments", "payment_failed", {
       ...base,

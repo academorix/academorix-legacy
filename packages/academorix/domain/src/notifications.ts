@@ -258,6 +258,8 @@ export interface NotificationPayloads {
     payment_received: {
       invoiceId: string;
       paymentId: string;
+      /** A part payment: what is still owed on the invoice after it (integer minor units). */
+      balanceMinor?: number;
       amountMinor: number;
       currency: string;
       /** Invoice number for the receipt email. */

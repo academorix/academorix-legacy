@@ -20365,5 +20365,6 @@
   "ops.invites.releaseReasonRequired": "Укажите причину от 10 до 500 символов.",
   "ops.invites.releaseDone": "Место основателя освобождено.",
   "ops.invites.releaseNone": "Это приглашение не удерживало места основателя.",
-  "ops.invites.releaseClose": "Закрыть"
+  "ops.invites.releaseClose": "Закрыть",
+  "error.commerce.connectCountryUnavailable": "Оплата картой в вашей стране пока недоступна. Наличные платежи и банковские переводы по-прежнему можно записывать."
 }

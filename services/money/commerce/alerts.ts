@@ -101,7 +101,13 @@ const wire = (r: AlertRow): FinanceAlertWire => ({
 
 /** `GET /commerce/admin/finance-alerts` — open alerts first, newest first (finance.manage). */
 export const financeAlerts = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/finance-alerts" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/finance-alerts",
+    tags: ["read-only-exempt"],
+  },
   async (): Promise<{ alerts: FinanceAlertWire[] }> =>
     guard(async () => {
       const a = me();

@@ -20365,5 +20365,6 @@
   "ops.invites.releaseReasonRequired": "اكتب سببًا من 10 إلى 500 حرف.",
   "ops.invites.releaseDone": "تم تحرير مكان المؤسسين.",
   "ops.invites.releaseNone": "لا تحتفظ هذه الدعوة بأي مكان للمؤسسين.",
-  "ops.invites.releaseClose": "إغلاق"
+  "ops.invites.releaseClose": "إغلاق",
+  "error.commerce.connectCountryUnavailable": "الدفع بالبطاقة غير متاح في بلدكم بعد. يمكنكم مع ذلك تسجيل المدفوعات النقدية والتحويلات المصرفية."
 }

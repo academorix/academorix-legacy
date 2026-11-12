@@ -9,6 +9,7 @@ import { getOrm } from "./orm";
 import { signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
 import { handleStripeWebhook } from "./webhook";
+import { overrideInstalmentPlans } from "./instalments";
 
 /*
  * Ported from the retired fixture adapter's commerce tests + desk-payment.test.ts: VAT by entity,
@@ -43,6 +44,7 @@ let kit: string;
 let pack: string;
 
 beforeAll(async () => {
+  overrideInstalmentPlans(true); // plans are refused by default (money audit J-L4)
   W = await makeWorld("com");
   const p = (b: Partial<Parameters<typeof commerce.upsertProduct>[0]>) =>
     commerce.upsertProduct(

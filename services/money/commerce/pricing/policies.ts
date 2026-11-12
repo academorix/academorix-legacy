@@ -112,7 +112,13 @@ interface PublishPolicyRequest {
 
 /** `POST /commerce/admin/pricing/policies` — publish (or schedule) a new academy-wide version. */
 export const publishPolicyVersion = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/pricing/policies" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/pricing/policies",
+    tags: ["financial"],
+  },
   async (req: PublishPolicyRequest): Promise<PolicyVersionWire> =>
     guard(async () => {
       const a = me();
@@ -194,7 +200,13 @@ interface ArchivePolicyRequest {
 
 /** `PUT /commerce/admin/pricing/policies/:id/archive` — stop a version applying to new bookings (no-op when archived). */
 export const archivePolicyVersion = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/admin/pricing/policies/:id/archive" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/admin/pricing/policies/:id/archive",
+    tags: ["financial"],
+  },
   async (req: ArchivePolicyRequest): Promise<PolicyVersionWire> =>
     guard(async () => {
       const a = me();

@@ -284,7 +284,7 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           // another way, is void, or is part-paid for less) is wallet credit owed to the payer and
           // an alert for staff: the money never vanishes.
           const due = PAYABLE.has(inv.status)
-            ? inv.totalMinor - (await invoicePayments(em, inv.id)).total
+            ? inv.totalMinor - (await invoicePayments(em, inv.id)).settled
             : 0;
           const toInvoice = Math.max(0, Math.min(amount, due));
           const excess = amount - toInvoice;

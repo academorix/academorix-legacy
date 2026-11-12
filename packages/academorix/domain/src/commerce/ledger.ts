@@ -107,6 +107,7 @@ export type LedgerTxnKind =
   | "refund_to_payout"
   | "refund_paid_out"
   | "payment_reversal"
+  | "invoice_credit"
   | "dispute_funds";
 
 export interface LedgerEntry {
@@ -374,7 +375,8 @@ export function invoiceVoidBlocker(status: string, paidMinor: number): string | 
   if (status === "paid") return "This invoice is paid — refund it instead";
   if (!["issued", "overdue", "partially_paid"].includes(status))
     return "Only an open invoice can be voided";
-  if (paidMinor > 0) return "Payments were taken on this invoice — refund them first";
+  if (paidMinor > 0)
+    return "Payments were taken on this invoice — refund them first, or credit its unpaid balance";
   return null;
 }
 
@@ -677,6 +679,7 @@ const TXN_KINDS: readonly LedgerTxnKind[] = [
   "refund_to_payout",
   "refund_paid_out",
   "payment_reversal",
+  "invoice_credit",
   "dispute_funds",
 ];
 

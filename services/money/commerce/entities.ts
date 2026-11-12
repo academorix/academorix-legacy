@@ -233,7 +233,10 @@ export const CreditNoteRow = defineEntity({
     ...tenantColumns(),
     number: p.text(),
     invoiceId: publicIdRef("invoice"),
-    refundId: publicIdRef("refund"),
+    /** Null for a credit note on an invoice's unpaid balance (no refund behind it). */
+    refundId: publicIdRef("refund").nullable(),
+    /** The unpaid balance of a part-paid invoice was credited: no money moved. */
+    invoiceBalance: p.boolean().default(false),
     issuedOn: p.date(),
     reason: p.text(),
     netMinor: minor(),

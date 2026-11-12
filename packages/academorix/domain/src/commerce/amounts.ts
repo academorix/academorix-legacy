@@ -89,3 +89,31 @@ export function providerAmountProblem(amountMinor: number, currency: string): st
     return `Card payments in ${currency.toUpperCase()} must end in 0 (the card provider's rule). Change the amount to a multiple of ${step} minor units.`;
   return null;
 }
+
+/*
+ * The academy's calendar day (money audit D-L6): a document issued in Dubai at 02:00 on 1 January is
+ * dated 1 January, not the UTC 31 December. The zone follows the invoicing entity's country.
+ */
+const TIMEZONE_BY_COUNTRY: Readonly<Record<string, string>> = {
+  AE: "Asia/Dubai",
+  SA: "Asia/Riyadh",
+  BH: "Asia/Bahrain",
+  OM: "Asia/Muscat",
+  KW: "Asia/Kuwait",
+  QA: "Asia/Qatar",
+  EG: "Africa/Cairo",
+};
+
+export const timezoneForCountry = (country: string | null | undefined): string =>
+  (country && TIMEZONE_BY_COUNTRY[country.toUpperCase()]) || "Asia/Dubai";
+
+/** `YYYY-MM-DD` of `now` in `timeZone` (default: the country's zone). */
+export function localDateIn(now: Date, timeZone: string): IsoDate {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+  return parts as IsoDate;
+}

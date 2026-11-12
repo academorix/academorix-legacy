@@ -792,3 +792,46 @@ describe("disputes post to the ledger (audit 1, L2)", () => {
       expect(x.net.amountMinor).toBe(0);
   });
 });
+
+describe("Stripe Connect is offered only where it is available (J-L8)", () => {
+  it("a Saudi academy is refused before any provider call and told cards are not available yet", async () => {
+    const S = await makeWorld("cnsa");
+    const ents = await tenancy.businessEntities({ authData: S.owner });
+    const root = ents.entities.find((e) => e.assignedScopeIds.includes(S.rootScopeId))!;
+    await tenancy.updateBusinessEntity(
+      {
+        idempotencyKey: idem(),
+        id: root.id,
+        patch: { country: "SA", vatNumber: "310122393500003" },
+      },
+      { authData: S.owner },
+    );
+    expect(await commerce.connectStatus({ authData: S.finance })).toMatchObject({
+      connected: false,
+      cardsAvailable: false,
+      connectCountries: ["AE"],
+    });
+    await expect(
+      commerce.startConnectOnboarding({ ...urls, idempotencyKey: idem() }, { authData: S.finance }),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringMatching(/not available in your country yet.*cash and bank transfer/),
+    });
+    await expect(
+      commerce.startConnectOAuth(
+        { redirectUri: "https://app.academorix.test/settings/pay" },
+        { authData: S.owner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    expect(await commerce.connectStatus({ authData: S.finance })).toMatchObject({
+      connected: false,
+    });
+  });
+
+  it("a UAE academy sees cardsAvailable", async () => {
+    const U = await makeWorld("cnae");
+    expect(await commerce.connectStatus({ authData: U.finance })).toMatchObject({
+      cardsAvailable: true,
+    });
+  });
+});

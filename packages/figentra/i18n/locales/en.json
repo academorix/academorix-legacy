@@ -20365,5 +20365,6 @@
   "ops.invites.releaseReasonRequired": "Give a reason of 10 to 500 characters.",
   "ops.invites.releaseDone": "The founding place was freed.",
   "ops.invites.releaseNone": "No founding place was held by this invite.",
-  "ops.invites.releaseClose": "Close"
+  "ops.invites.releaseClose": "Close",
+  "error.commerce.connectCountryUnavailable": "Card payments are not available in your country yet. You can still record cash and bank transfer payments."
 }

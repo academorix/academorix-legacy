@@ -346,6 +346,25 @@ async function forEachTenant(
 }
 
 /**
+ * May the cron issue NEW invoices (renewals, late fees) for this academy? Not while it is suspended,
+ * read-only (trial lapsed, closing) or unpaid past the read-only threshold: the academy cannot act on
+ * a new invoice, and the family should not be billed by a paused academy. Money coming IN is never
+ * paused (see `READ_ONLY_EXEMPT` on the payment endpoints). An unreadable state does not stop billing.
+ */
+export async function mayIssueNewInvoices(tenantId: string): Promise<boolean> {
+  try {
+    const s = await tenancy.planState({ tenantId });
+    return !(s.readOnly || s.suspended || s.staffReadOnly);
+  } catch (e) {
+    warn("plan state unreadable; billing goes on", {
+      tenant: tenantId,
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return true;
+  }
+}
+
+/**
  * Renew one membership row inside a billing writeOp: apply a plan change scheduled for the period
  * end, advance the period and grant the new cycle's allowance. Answers the invoice line, or null
  * when the row isn't due (a rerun, or billed since the scan).
@@ -719,11 +738,15 @@ export const runDunning = api(
     day?: string;
   }): Promise<{ invoicesBilled: number; stepsTaken: number; lateFees: number }> => {
     const day = req.day ?? new Date().toISOString().slice(0, 10);
-    const invoicesBilled = await forEachTenant("membership billing", (t) =>
-      billMemberships(t, day),
+    // A suspended, read-only or unpaid academy is never stopped from RECEIVING money (reminders,
+    // retries, payments, refunds go on); only NEW invoicing is paused: renewals and late fees.
+    const invoicesBilled = await forEachTenant("membership billing", async (t) =>
+      (await mayIssueNewInvoices(t)) ? billMemberships(t, day) : 0,
     );
     const stepsTaken = await forEachTenant("dunning", (t) => runDunningFor(t, day));
-    const lateFees = await forEachTenant("late fees", (t) => runLateFeesFor(t, day));
+    const lateFees = await forEachTenant("late fees", async (t) =>
+      (await mayIssueNewInvoices(t)) ? runLateFeesFor(t, day) : 0,
+    );
     // Spec 058 E.40: suspended memberships give up the sessions they had reserved.
     await forEachTenant("suspension release", (t) => releaseSuspendedReservations(t, day));
     return { invoicesBilled, stepsTaken, lateFees };

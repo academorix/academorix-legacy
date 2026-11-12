@@ -35,7 +35,7 @@ import { upgradeNow } from "./upgrade";
 import { letterheadLogo, letterheadOf } from "./pdf/invoice-document";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
 import { invoicePayments } from "./ledger";
-import { voidInvoice } from "./refunds";
+import { creditInvoiceBalance, voidInvoice } from "./refunds";
 import { loadNames, scopeNames, type Names } from "./names";
 import { getOrm } from "./orm";
 import { buildSnapshot, type InvoiceSnapshot } from "./snapshot";
@@ -117,7 +117,7 @@ async function openDueByMembership(
                 SELECT SUM(-e.amount_minor) FROM ledger_transactions t
                   JOIN ledger_entries e ON e.txn_id = t.id
                  WHERE t.tenant_id = ?::uuid AND t.invoice_id = i.id AND e.account LIKE 'receivable:%'
-                   AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment', 'payment_reversal')), 0) AS due
+                   AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment', 'payment_reversal', 'invoice_credit')), 0) AS due
          FROM invoices i
         WHERE i.status IN ('issued', 'partially_paid', 'overdue'))
      SELECT x.mid::text AS mid, x.currency, SUM(x.due)::text AS due FROM (
@@ -590,7 +590,13 @@ export const familyBilling = api(
 
 /** `GET /commerce/family/invoices` — every invoice of the caller's children and those they pay. */
 export const familyInvoices = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/family/invoices" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/family/invoices",
+    tags: ["read-only-exempt"],
+  },
   async (req: { status?: Query<"status"> }): Promise<{ invoices: InvoiceWire[] }> =>
     guard(async () => {
       const a = me();
@@ -613,7 +619,13 @@ export const familyInvoices = api(
 
 /** `GET /commerce/family/invoices/:id` — one invoice of a child (payer or guardian); else not_found. */
 export const familyInvoice = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/family/invoices/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/family/invoices/:id",
+    tags: ["read-only-exempt"],
+  },
   async ({ id }: { id: string }): Promise<InvoiceWire> =>
     guard(async () => {
       const a = me();
@@ -835,7 +847,13 @@ async function adminInvoiceRows(a: Caller, ids: readonly string[]): Promise<Admi
  * walk-in payment (spec 054 B4). Rows stay limited to the caller's granted scopes.
  */
 export const adminInvoices = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/invoices" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/invoices",
+    tags: ["read-only-exempt"],
+  },
   async (req: {
     status?: Query<"status">;
     payerUserId?: Query<"payerUserId">;
@@ -876,7 +894,13 @@ interface IssueInvoiceRequest extends Idem {
 
 /** `POST /commerce/admin/invoices` — a one-off invoice (finance.manage). Posts to the ledger. */
 export const issueOneOffInvoice = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/invoices" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/invoices",
+    tags: ["financial"],
+  },
   async (req: IssueInvoiceRequest): Promise<AdminInvoiceRowWire> =>
     guard(async () => {
       const a = me();
@@ -944,7 +968,13 @@ interface VoidRequest extends Idem {
  * order's invoice is voided by cancelling the order.
  */
 export const voidInvoices = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/invoices/void" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/invoices/void",
+    tags: ["financial"],
+  },
   async (req: VoidRequest): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
@@ -978,6 +1008,47 @@ export const voidInvoices = api(
             out.ok.push(id);
           }
           return out;
+        },
+      );
+    }),
+);
+
+/**
+ * `POST /commerce/admin/invoices/:id/credit-balance` — credit the unpaid balance of a part-paid
+ * invoice (finance.manage at its scope, reason required): a credit note for the balance, no money
+ * moves, dunning stops. An invoice with nothing paid is voided instead.
+ */
+export const creditInvoiceBalanceEndpoint = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/invoices/:id/credit-balance",
+    tags: ["financial"],
+  },
+  async (
+    req: Idem & { id: string; reason: string },
+  ): Promise<{ creditNoteId: string | null; balance: Money; status: string }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "finance.manage");
+      fromPublicId("invoice", req.id);
+      const reason = req.reason?.trim() ?? "";
+      if (reason.length < 5 || reason.length > 300)
+        throw APIError.invalidArgument("Say why the balance is credited (5–300 characters)");
+      return writeOp(
+        userActor(a),
+        { op: "creditInvoiceBalance", key: req.idempotencyKey, request: { id: req.id, reason } },
+        async (tx) => {
+          const inv = await tx.em.findOne(InvoiceRow, { id: req.id as never });
+          if (!inv || !holds(a, "finance.manage", inv.scopePath))
+            throw APIError.notFound("invoice not found");
+          const r = await creditInvoiceBalance(tx, inv, reason);
+          return {
+            creditNoteId: r.creditNoteId,
+            balance: money(r.balanceMinor, inv.currency),
+            status: inv.status,
+          };
         },
       );
     }),
@@ -1022,7 +1093,7 @@ export const remindInvoices = api(
               out.ok.push(id);
               continue;
             }
-            const due = inv.totalMinor - (await invoicePayments(tx.em, inv.id)).total;
+            const due = inv.totalMinor - (await invoicePayments(tx.em, inv.id)).settled;
             inv.remindedAt = tx.now;
             inv.updatedAt = tx.now;
             await tx.emit({
@@ -1075,7 +1146,7 @@ export const recordInvoicePayment = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/invoices/:id/payments",
-    tags: ["financial"],
+    tags: ["financial", "read-only-exempt"],
   },
   async (req: RecordPaymentRequest): Promise<AdminInvoiceRowWire> =>
     guard(async () => {

@@ -133,14 +133,24 @@ export const walletBalance = async (em: EntityManager, userId: string, currency:
 export async function invoicePayments(
   em: EntityManager,
   invoiceId: string,
-): Promise<{ wallet: number; card: number; desk: number; total: number }> {
+): Promise<{
+  wallet: number;
+  card: number;
+  desk: number;
+  /** Money taken (wallet + card + desk, less reversals). Refundable is limited to this. */
+  total: number;
+  /** An unpaid balance credited by a credit note (no money): it settles the invoice, it is not refundable. */
+  credited: number;
+  /** `total + credited`: what no longer counts as owed. Amount due = invoice total - settled. */
+  settled: number;
+}> {
   const invoiceUuid = fromPublicId("invoice", invoiceId);
   const rows = await em.execute<{ kind: string; s: string }[]>(
     `SELECT t.kind, COALESCE(SUM(-e.amount_minor), 0)::text AS s
        FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
       WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         AND t.invoice_id = ? AND e.account LIKE 'receivable:%'
-        AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment', 'payment_reversal')
+        AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment', 'payment_reversal', 'invoice_credit')
       GROUP BY t.kind`,
     [invoiceUuid],
   );
@@ -152,7 +162,9 @@ export async function invoicePayments(
     card: by("card_payment"),
     desk: by("desk_payment") + by("payment_reversal"),
   };
-  return { ...out, total: out.wallet + out.card + out.desk };
+  const total = out.wallet + out.card + out.desk;
+  const credited = by("invoice_credit");
+  return { ...out, total, credited, settled: total + credited };
 }
 
 /**

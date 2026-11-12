@@ -503,7 +503,8 @@ export interface CommerceSettingsWire {
    * invoice / payment freezes its rate at transaction time, so a change applies from then on.
    */
   reportingCurrency: string | null;
-  can: { edit: boolean };
+  /** `instalments: false` — instalment plans are not available yet: hide the option (money audit J-L4). */
+  can: { edit: boolean; instalments?: boolean };
 }
 
 // --- pilot billing (api-billing.ts) ---------------------------------------------------------------

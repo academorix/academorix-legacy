@@ -100,3 +100,13 @@ describe("two staff recording the same payment never pay an invoice twice", () =
     expect(inv.status).toBe("paid");
   });
 });
+
+describe("invoice numbers under concurrency (money audit)", () => {
+  it("six invoices issued at the same moment get six distinct, consecutive numbers", async () => {
+    const orders = await Promise.all(Array.from({ length: 6 }, () => order()));
+    const numbers = orders.map((o) => o.invoice!.number);
+    expect(new Set(numbers).size).toBe(6);
+    const seq = numbers.map((n) => Number(n.split("-").pop())).sort((a, b) => a - b);
+    for (let i = 1; i < seq.length; i++) expect(seq[i]).toBe(seq[i - 1]! + 1);
+  });
+});

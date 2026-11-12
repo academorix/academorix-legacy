@@ -29,7 +29,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { applyTransition, invoiceEvent, money, zatcaFor } from "./billing";
+import { applyTransition, invoiceEvent, money, syncInvoiceUnderLock, zatcaFor } from "./billing";
 import { freezeFx, frozenFxOfRefund, reportingCurrencyOf } from "./fx";
 import {
   CreditNoteRow,
@@ -163,7 +163,7 @@ export async function refundView(
           number: cn.number,
           invoiceId: cn.invoiceId,
           invoiceNumber: inv?.number ?? "",
-          refundId: cn.refundId,
+          refundId: cn.refundId ?? "",
           issuedOn: cn.issuedOn,
           reason: cn.reason,
           net: money(cn.netMinor, cn.currency),
@@ -351,6 +351,96 @@ export async function voidInvoice(tx: Tx, inv: Invoice, reason: string) {
     reason,
     dedupeKey: `invoice.voided:${inv.id}`,
   });
+}
+
+/**
+ * Credit the UNPAID balance of a part-paid invoice (money audit D-L5): a credit note for the balance
+ * that reverses its revenue and VAT (Dr revenue, Dr vat, Cr receivable), no money moves, the amount
+ * due falls to zero and dunning stops. Nothing paid → the invoice is simply voided. A KSA (ZATCA)
+ * invoice is refused here: its credit note is a cleared e-document, issue it through a refund.
+ */
+export async function creditInvoiceBalance(
+  tx: Tx,
+  inv: Invoice,
+  reason: string,
+): Promise<{ creditNoteId: string | null; balanceMinor: number }> {
+  await syncInvoiceUnderLock(tx, inv);
+  if (!["issued", "partially_paid", "overdue"].includes(inv.status))
+    throw APIError.failedPrecondition("Only an open invoice's unpaid balance can be credited");
+  const pays = await invoicePayments(tx.em, inv.id);
+  const balance = inv.totalMinor - pays.settled;
+  if (balance <= 0) throw APIError.failedPrecondition("Nothing is left to pay on this invoice");
+  if (pays.total === 0) {
+    await voidInvoice(tx, inv, reason);
+    return { creditNoteId: null, balanceMinor: balance };
+  }
+  if (inv.zatca)
+    throw APIError.failedPrecondition(
+      "This invoice is a ZATCA e-invoice: credit its balance with a refund so the credit note is cleared with ZATCA.",
+    );
+  const { em } = tx;
+  const s = await loadSettings(em);
+  const credited = await em.find(CreditNoteRow, { invoiceId: inv.id as never });
+  const debited = await em.find(DebitNoteRow, { invoiceId: inv.id as never });
+  const sum = (xs: { netMinor: number; taxMinor: number }[], k: "netMinor" | "taxMinor") =>
+    xs.reduce((x, c) => x + c[k], 0);
+  const split = creditNoteSplit({
+    refundGross: balance,
+    invoiceNet: inv.totalMinor - inv.taxMinor,
+    invoiceTax: inv.taxMinor,
+    alreadyCreditedNet: sum(credited, "netMinor") - sum(debited, "netMinor"),
+    alreadyCreditedTax: sum(credited, "taxMinor") - sum(debited, "taxMinor"),
+  });
+  const cn = em.create(CreditNoteRow, {
+    id: newPublicId("creditNote"),
+    tenantId: tx.tenantID as never,
+    number: await takeNumber(
+      em,
+      await numberingAt(tx.actor, inv.scopeId, s),
+      "credit_note",
+      inv.entityId ?? null,
+    ),
+    invoiceId: inv.id as never,
+    refundId: null,
+    invoiceBalance: true,
+    issuedOn: tx.today,
+    reason,
+    netMinor: split.net,
+    taxMinor: split.tax,
+    totalMinor: balance,
+    currency: inv.currency,
+    issuerEntityId: (inv.entityId ?? null) as never,
+    zatca: null,
+  });
+  await post(em, {
+    kind: "invoice_credit",
+    memo: `Credit note ${cn.number} · unpaid balance of ${inv.number} (${reason})`,
+    entries: invoiceVoidEntries(inv.payerUserId, split.net, split.tax, inv.currency),
+    ref: { invoiceId: inv.id, orderId: inv.orderId ?? null },
+    costCentre: inv.scopePath,
+    actorUserId: actorUserId(tx.actor),
+    key: `invoice_credit:${inv.id}:${cn.id}`,
+    at: tx.now,
+  });
+  // The balance is settled by the credit: the invoice is closed, dunning (open invoices only) stops.
+  const before = inv.status;
+  inv.status = "paid";
+  inv.paidOn = tx.today;
+  inv.updatedAt = tx.now;
+  await tx.audit({
+    action: "credit_note.issued",
+    scopePath: inv.scopePath,
+    target: { type: "invoice", id: inv.id, label: cn.number, athleteId: inv.athleteId ?? null },
+    changes: [
+      { field: "net", after: split.net, class: "public" },
+      { field: "tax", after: split.tax, class: "public" },
+      { field: "kind", after: "invoice_balance", class: "public" },
+      { field: "status", before, after: inv.status, class: "public" },
+    ],
+    reason,
+    dedupeKey: `credit_note.issued:${cn.id}`,
+  });
+  return { creditNoteId: cn.id, balanceMinor: balance };
 }
 
 export const ORDER_CANCELLED_REASON = "order cancelled";

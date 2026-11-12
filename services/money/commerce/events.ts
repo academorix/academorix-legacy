@@ -30,7 +30,17 @@ export interface InvoiceChangedV1 {
   version: 1;
   dedupeKey: string;
   tenantId: string;
-  kind: "issued" | "paid" | "payment_failed" | "reminder" | "overdue" | "voided";
+  kind:
+    | "issued"
+    | "paid"
+    /** A payment that left something due (a part payment): `paid` is what came in, `amountDue` what is left. */
+    | "payment_received"
+    | "payment_failed"
+    | "reminder"
+    | "overdue"
+    | "voided";
+  /** `payment_received`: the amount this payment brought in (integer minor units). */
+  paid?: MoneyV1;
   invoiceId: string;
   number: string;
   payerUserId: string;

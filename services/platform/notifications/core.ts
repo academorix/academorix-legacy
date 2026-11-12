@@ -900,6 +900,11 @@ export async function emailFor(
         payerFirstName: first,
         kind: "payment",
         amount: money(d, digits),
+        // A part payment's receipt: the balance still owed (money audit J-L10).
+        balance:
+          typeof d.balanceMinor === "number" && d.balanceMinor > 0
+            ? money({ amountMinor: d.balanceMinor, currency: d.currency }, digits)
+            : null,
         reference: str(d.number) ?? str(d.invoiceId),
         url,
         preferencesUrl,

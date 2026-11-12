@@ -4,6 +4,7 @@ import { commerce } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { makeWorld, type World } from "./test-world";
+import { overrideInstalmentPlans } from "./instalments";
 
 /*
  * Row 12.17: a discount that targets `registration` comes off the first membership invoice of
@@ -70,6 +71,7 @@ const plan = (invoiceId: string, promoCode: string | null) =>
   );
 
 beforeAll(async () => {
+  overrideInstalmentPlans(true); // plans are refused by default (money audit J-L4)
   W = await makeWorld("rgd");
   await discount("WELCOME20", ["registration"], 1);
   await discount("KITONLY", ["kit"], null);

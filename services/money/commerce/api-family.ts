@@ -327,7 +327,13 @@ async function myInvoice(em: EntityManager, userId: string, invoiceId: string): 
 
 /** `GET /commerce/invoices` — the caller's invoices (as payer), newest first. */
 export const myInvoices = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/invoices" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/invoices",
+    tags: ["read-only-exempt"],
+  },
   async (): Promise<{ invoices: InvoiceWire[] }> =>
     guard(async () => {
       const a = me();
@@ -345,7 +351,13 @@ export const myInvoices = api(
 
 /** `GET /commerce/invoices/:id` */
 export const invoice = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/invoices/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/invoices/:id",
+    tags: ["read-only-exempt"],
+  },
   async ({ id }: { id: string }): Promise<InvoiceWire> =>
     guard(async () => {
       const a = me();
@@ -403,7 +415,13 @@ async function payableInvoice(
 
 /** `GET /commerce/payment-quote` — amount due, usable wallet credit, saved cards. */
 export const paymentQuote = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/payment-quote" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/payment-quote",
+    tags: ["read-only-exempt"],
+  },
   async (
     req: QuoteRequest,
   ): Promise<{
@@ -446,7 +464,13 @@ interface PayRequest {
  * (a Stripe PaymentIntent; the card part settles when the signed webhook confirms it).
  */
 export const payWithSplit = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/pay", tags: ["financial"] },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/pay",
+    tags: ["financial", "read-only-exempt"],
+  },
   async (req: PayRequest): Promise<PaymentResultWire & { order: OrderRowOutWire | null }> =>
     guard(async () => {
       const a = me();

@@ -22,6 +22,13 @@ export {
   type Formatters,
 } from "./core/format";
 export { createI18n, type I18n, type I18nOptions } from "./core/i18n";
+export {
+  ensurePluralRules,
+  FallbackPluralRules,
+  pluralCategory,
+  type PluralCategory,
+  type PluralType,
+} from "./core/plural-rules";
 export { pseudoLocalize, pseudoLocalizeAst, type PseudoMode } from "./core/pseudo";
 export {
   backSide,

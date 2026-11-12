@@ -12450,7 +12450,7 @@
      "rows"
     ]
    },
-   "source": "services/money/commerce/tax-export.ts:92"
+   "source": "services/money/commerce/tax-export.ts:182"
   },
   {
    "service": "commerce",
@@ -12879,7 +12879,8 @@
        "overpayment_credited",
        "reconciliation_drift",
        "dispute_funds",
-       "refund_payout_due"
+       "refund_payout_due",
+       "issuing_blocked"
       ]
      },
      "providerRef": {
@@ -12932,7 +12933,7 @@
     ],
     "name": "FinanceAlertWire"
    },
-   "source": "services/money/commerce/alerts.ts:127"
+   "source": "services/money/commerce/alerts.ts:128"
   },
   {
    "service": "commerce",
@@ -12969,7 +12970,8 @@
           "overpayment_credited",
           "reconciliation_drift",
           "dispute_funds",
-          "refund_payout_due"
+          "refund_payout_due",
+          "issuing_blocked"
          ]
         },
         "providerRef": {
@@ -13028,7 +13030,7 @@
      "alerts"
     ]
    },
-   "source": "services/money/commerce/alerts.ts:103"
+   "source": "services/money/commerce/alerts.ts:104"
   },
   {
    "service": "commerce",
@@ -29271,7 +29273,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:860"
+   "source": "services/money/commerce/api-family.ts:870"
   },
   {
    "service": "commerce",
@@ -29509,7 +29511,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:780"
+   "source": "services/money/commerce/api-family.ts:790"
   },
   {
    "service": "commerce",
@@ -29746,7 +29748,7 @@
      "cases"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:757"
+   "source": "services/money/commerce/api-family.ts:767"
   },
   {
    "service": "commerce",
@@ -30029,7 +30031,7 @@
     ],
     "name": "CaseOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:804"
+   "source": "services/money/commerce/api-family.ts:814"
   },
   {
    "service": "commerce",
@@ -32628,7 +32630,7 @@
     ],
     "name": "MembershipWire"
    },
-   "source": "services/money/commerce/api-family.ts:946"
+   "source": "services/money/commerce/api-family.ts:956"
   },
   {
    "service": "commerce",
@@ -32887,7 +32889,7 @@
      "memberships"
     ]
    },
-   "source": "services/money/commerce/api-family.ts:905"
+   "source": "services/money/commerce/api-family.ts:915"
   },
   {
    "service": "commerce",
@@ -36276,7 +36278,7 @@
     ],
     "name": "RefundOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:627"
+   "source": "services/money/commerce/api-family.ts:637"
   },
   {
    "service": "commerce",
@@ -36498,7 +36500,7 @@
     ],
     "name": "ReturnOutWire"
    },
-   "source": "services/money/commerce/api-family.ts:678"
+   "source": "services/money/commerce/api-family.ts:688"
   },
   {
    "service": "commerce",
@@ -226415,7 +226417,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:489"
+   "source": "services/platform/tenancy/account.ts:519"
   },
   {
    "service": "tenancy",
@@ -226428,7 +226430,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "financial"
+   ],
    "pathParams": [
     "id"
    ],
@@ -226738,7 +226742,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:515"
+   "source": "services/platform/tenancy/account.ts:545"
   },
   {
    "service": "tenancy",
@@ -226751,7 +226755,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "financial"
+   ],
    "pathParams": [
     "id"
    ],
@@ -226797,6 +226803,10 @@
         ]
        },
        "vatNumber": {
+        "type": "string",
+        "nullable": true
+       },
+       "vatEffectiveFrom": {
         "type": "string",
         "nullable": true
        },
@@ -226949,7 +226959,7 @@
     ],
     "name": "BusinessEntityWire"
    },
-   "source": "services/platform/tenancy/account.ts:395"
+   "source": "services/platform/tenancy/account.ts:403"
   },
   {
    "service": "tenancy",
@@ -227097,7 +227107,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "financial"
+   ],
    "pathParams": [],
    "idempotencyKey": true,
    "fields": [
@@ -227377,7 +227389,7 @@
     ],
     "name": "AccountWire"
    },
-   "source": "services/platform/tenancy/account.ts:548"
+   "source": "services/platform/tenancy/account.ts:578"
   },
   {
    "service": "tenancy",
@@ -236258,7 +236270,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:724"
+   "source": "services/platform/tenancy/account.ts:754"
   },
   {
    "service": "tenancy",
@@ -236379,7 +236391,7 @@
     ],
     "name": "ScopeSettingsWire"
    },
-   "source": "services/platform/tenancy/account.ts:741"
+   "source": "services/platform/tenancy/account.ts:771"
   },
   {
    "service": "tenancy",

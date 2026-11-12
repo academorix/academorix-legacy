@@ -13,7 +13,9 @@ import {
 import { SUPPORT_SESSION_AT_LOAD } from "./support-session";
 
 /*
- * The Intercom Messenger for console staff (spec 046, criteria 6.7–6.11).
+ * The Intercom Messenger for console staff (spec 046, criteria 6.7–6.11). One of the two chat
+ * providers (`support.chat.provider`); it stays working but loads only while the provider is
+ * "intercom" (Chatwoot is chatwoot.ts).
  *
  *   - Loaded only when the server says chat is on for this staff member
  *     (`intercomIdentity().enabled` — the tenant setting, the app id and the identity secret
@@ -71,18 +73,22 @@ function boot(identity: IntercomIdentity): void {
 }
 
 /**
- * Mount once inside the signed-in shell. Returns the identity answer (the help panel shows the
- * chat privacy line from it).
+ * Mounted once inside the signed-in shell through `useSupportChat` (support-chat.ts). `active` is
+ * true only while the platform's chat provider is Intercom (`support.chat.provider`); otherwise
+ * no identity is asked for and nothing loads. Returns the identity answer (the help panel shows
+ * the chat privacy line from it).
  */
-export function useIntercomMessenger(): IntercomIdentity | null {
+export function useIntercomMessenger(active: boolean): IntercomIdentity | null {
   const { locale } = useI18n();
   const { pathname } = useLocation();
   const session = useSupportSession();
   const impersonating = SUPPORT_SESSION_AT_LOAD || Boolean(session.data?.actingFor);
   // Never even ask for an identity while acting for someone, or on a sensitive route.
   const sensitive = isSensitiveRoute(pathname);
-  const identity = useIntercomIdentity(locale, { enabled: !impersonating && !sensitive });
-  const data = identity.data ?? null;
+  const identity = useIntercomIdentity(locale, {
+    enabled: active && !impersonating && !sensitive,
+  });
+  const data = (active ? identity.data : null) ?? null;
 
   const allowed =
     data !== null &&

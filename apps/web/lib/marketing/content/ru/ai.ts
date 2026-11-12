@@ -238,8 +238,9 @@ export const STRINGS: Record<string, string> = {
   "The record it is about shown as its source":
     "Запись, к которой он относится, показана как источник",
   "Check it before anyone uses it": "Проверить перед использованием",
-  "Suggestions are checked against your academy's own data before they reach a screen. Anything that does not fit is dropped, not guessed.":
-    "Рекомендации проверяются против собственных данных вашей академии, прежде чем попадут на экран. Всё, что не подходит, отбрасывается, а не угадывается.",
+  // Review R5 (2026-11-12): what the checks do. DRAFT for the owner's native read.
+  "Before a draft reaches a screen, it is checked for health or safeguarding terms that weren't in the request, for grading or ranking a child, and for the right language. A draft that fails is held back.":
+    "Прежде чем черновик попадёт на экран, он проверяется на медицинские термины и термины о защите детей, которых не было в запросе, на оценки или сравнение ребёнка с другими и на правильный язык. Черновик, не прошедший проверку, не показывается.",
   "Rating suggestions must name a real attribute of the sport and fit its scale":
     "Предложения по оценке должны называть реальный атрибут вида спорта и соответствовать его шкале",
   "The engine never saves ratings: it pre-fills, and a coach decides":

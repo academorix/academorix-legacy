@@ -241,8 +241,9 @@ export const STRINGS: Record<string, string> = {
   "Written in English, Arabic or Russian": "مكتوبة بالعربية أو الإنجليزية أو الروسية",
   "The record it is about shown as its source": "السجل المعني يظهر كمصدر لها",
   "Check it before anyone uses it": "التحقق منها قبل أن يستخدمها أحد",
-  "Suggestions are checked against your academy's own data before they reach a screen. Anything that does not fit is dropped, not guessed.":
-    "تُفحص الاقتراحات مقابل بيانات أكاديميتك قبل أن تصل إلى الشاشة. أي شيء لا يناسب يُلقى، ولا يُخمَّن.",
+  // Review R5 (2026-11-12): what the checks do. DRAFT for the owner's native read.
+  "Before a draft reaches a screen, it is checked for health or safeguarding terms that weren't in the request, for grading or ranking a child, and for the right language. A draft that fails is held back.":
+    "قبل أن تصل المسوّدة إلى الشاشة، تُفحص بحثاً عن مصطلحات صحية أو تتعلق بحماية الأطفال لم ترد في الطلب، وعن أي تقييم أو ترتيب لطفل، وعن صحة اللغة. والمسوّدة التي لا تجتاز الفحص تُحجب.",
   "Rating suggestions must name a real attribute of the sport and fit its scale":
     "اقتراحات التقييم يجب أن تسمّي سمة حقيقية للرياضة وتناسب مقياسها",
   "The engine never saves ratings: it pre-fills, and a coach decides":

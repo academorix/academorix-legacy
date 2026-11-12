@@ -186,8 +186,8 @@ export function ConsoleGate() {
 export function KioskGate() {
   const { status, me } = useSignedOutRedirect();
   useLiveModulesVersion();
-  // Use of the station counts as use of the console, so a desk tab beside it stays signed in.
-  useConsoleActivityBeacon();
+  // No `useConsoleActivityBeacon` here (review M3): people passing the station are not staff using
+  // the console, so what happens on this screen must not keep a desk tab or window signed in.
   if (status !== "ready") return <FullScreenSpinner />;
   return (
     <ConsoleRefine>

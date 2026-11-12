@@ -122,3 +122,20 @@ test("L2: a station whose lock record is gone signs out instead of offering a ne
     /markStationEntry\(window\.localStorage, Date\.now\(\)\)/,
   );
 });
+
+// --- M3 ------------------------------------------------------------------------------------------
+
+test("M3: the station doesn't count as console activity; the console shell still does", () => {
+  const rootPage = source("src/app/root.tsx");
+  const gate = (name) =>
+    new RegExp(`export function ${name}\\(\\) \\{([\\s\\S]*?)\\n\\}\\n`).exec(rootPage)?.[1] ?? "";
+  const station = gate("KioskGate");
+  const console_ = gate("ConsoleGate");
+  assert.ok(station.length > 100 && console_.length > 100, "found both gates");
+  // Calling the beacon on the station is what kept a desk tab's idle sign-out from ever firing.
+  assert.doesNotMatch(station.replace(/\/\/.*$/gm, ""), /useConsoleActivityBeacon/);
+  assert.match(console_, /useConsoleActivityBeacon\(\)/);
+  // Nothing else on the station's route feeds the shared activity timestamp either.
+  for (const f of ["kiosk-view", "kiosk-station", "lock-screen", "pin-pad", "pin-entry"])
+    assert.doesNotMatch(source(`${dir}${f}.tsx`), /noteConsoleActivity|desk-idle/);
+});

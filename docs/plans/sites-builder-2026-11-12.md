@@ -900,6 +900,13 @@ doc.getMap("sections")    section id → Y.Map { __p: page id, __o, kind, …eac
   When it comes back, it joins with a fresh copy, so no stale document is ever merged back after a
   compaction.
 
+**Data residency (owner rule, 2026-11-12: all data stays in the UAE; one environment per region).**
+Every piece of 3b state is per academy and inside its region: `site_live_documents` (marketing
+migration 13) is keyed by tenant with RLS ENABLE + FORCE in the region's own marketing database;
+site-sync keeps only per-tenant cache keyspaces (relay sequence, relay log, live marks) in the region's
+own cache. No global or cross-region table, no topic that leaves the region, no outside processor.
+To be re-checked against the regional-cells ADR when it is published.
+
 ### 18.7 Cursors and selection
 
 - **Section level only, consistent with presence.** Selecting a section shares its id. A section row

@@ -13,7 +13,9 @@ export type ConsentCenterKind =
   | "data_sharing"
   | "marketing"
   | "ai"
-  | "video_analysis";
+  | "video_analysis"
+  // Skills challenges (AI scope wave 2, video.skillsChallenges): first name on team leaderboards.
+  | "leaderboard_name";
 
 export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "photo",
@@ -23,6 +25,7 @@ export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "marketing",
   "ai",
   "video_analysis",
+  "leaderboard_name",
 ];
 
 export const CONSENT_CENTER_LABELS: Record<
@@ -67,6 +70,14 @@ export const CONSENT_CENTER_LABELS: Record<
     description:
       "Cameras at the field may record your child's training and matches so the academy can measure movement, such as distance, speed and sprints, and make short clips for your child's coaches and you. Players are found by shirt number and confirmed by a coach, never by face. Video stays in the UAE and raw video is deleted after 30 days.",
   },
+  // Skills challenges (AI scope wave 2; docs/policies/dpia-video-analysis.md section 12): opt-in,
+  // a guardian decides it per child, an adult athlete for themselves. Without it other families
+  // see an anonymous rank, even when the academy shows names (leaderboardNameGranted).
+  leaderboard_name: {
+    label: "Name on skills leaderboards",
+    description:
+      "When the academy shows names on a team's skills challenge leaderboard, your child's first name may appear next to their score for teammates' families. Without this, other families see only an anonymous rank. Coaches always see the whole team.",
+  },
 };
 
 /**
@@ -87,7 +98,22 @@ export function videoAnalysisGranted(
 }
 
 /** Consent kinds an adult athlete (18+) decides for themselves; a guardian decides every kind. */
-export const SELF_DECIDED_CONSENT_KINDS: readonly ConsentCenterKind[] = ["ai", "video_analysis"];
+export const SELF_DECIDED_CONSENT_KINDS: readonly ConsentCenterKind[] = [
+  "ai",
+  "video_analysis",
+  "leaderboard_name",
+];
+
+/**
+ * Skills challenges: may this athlete's first name appear on a team leaderboard other families
+ * see? Opt-in: only a current `leaderboard_name` yes (and only while the academy shows names).
+ */
+export function leaderboardNameGranted(
+  entries: readonly ConsentEntry[],
+  athleteId: string,
+): boolean {
+  return currentConsents(entries, athleteId).leaderboard_name.granted;
+}
 
 /** C9: may this child's data be sent to Academorix AI? Opt-in: only an explicit, current yes. */
 export function aiConsentGranted(entries: readonly ConsentEntry[], athleteId: string): boolean {

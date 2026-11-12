@@ -737,6 +737,13 @@ export const CAPABILITY_FLAGS = {
   /** AI summaries from the structured video stats (per persona; consent gated). */
   "ai.video.summaries": offEverywhere("Academorix AI: video summaries", true),
   /**
+   * Skills challenges counted from a phone video (AI scope wave 2): a coach sets a challenge, a
+   * guardian or adult athlete records a clip of up to 60 s, the video worker counts or times it
+   * (the local fake runner until the video DPIA is signed), and the result goes on progress and
+   * the team leaderboard. Off: every skills endpoint answers not_found and nothing is scored.
+   */
+  "video.skillsChallenges": offEverywhere("Video: skills challenges from a phone clip", true),
+  /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
    * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint

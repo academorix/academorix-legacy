@@ -3,3 +3,4 @@ export * from "./result-schema";
 export * from "./plan-vs-actual";
 export * from "./wire";
 export { VIDEO_FAKE_RESULT_V1 } from "./fixtures/result-v1";
+export * from "./skills";

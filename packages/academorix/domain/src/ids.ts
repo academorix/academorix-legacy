@@ -377,6 +377,11 @@ export const ID_PREFIX = {
   videoMetric: "vpm",
   /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
   aiExternalUsage: "aex",
+  // --- skills challenges counted from a phone video (AI scope wave 2; video.skillsChallenges) ---
+  /** Skills: one challenge a coach set for a team (keep-ups, wall passes in 30 s, cone dribble …). */
+  skillChallenge: "skc",
+  /** Skills: one recorded attempt at a challenge (a short clip, its scoring and result). */
+  skillAttempt: "ska",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

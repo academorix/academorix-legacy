@@ -1,0 +1,497 @@
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { videoConfident } from "@academorix/domain";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { development, files } from "~encore/clients";
+
+import { tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import {
+  coachedFixture,
+  consentedAthletes,
+  familyAthletes,
+  requireVideoOn,
+  runnerValue,
+  NOT_FOUND,
+} from "./access";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { VideoMatchRow, VideoPlayerMetricRow, VideoTrackIdentityRow } from "./entities";
+import { getOrm } from "./orm";
+import {
+  identitiesWire,
+  linkTrack,
+  matchWire,
+  metricWire,
+  RAW_RETENTION_MS,
+  startWorkflow,
+} from "./pipeline";
+import { runnerFor } from "./runner";
+import type {
+  VideoIdentitiesWire,
+  VideoIdentityWire,
+  VideoMatchWire,
+  VideoSummaryWire,
+  VideoUploadStartWire,
+} from "./wire";
+
+/*
+ * Video analysis endpoints (phase 5a, ADR 0041). All behind `video.analysis` (off: not_found,
+ * nothing starts). Coach endpoints answer only the coach of the fixture's team (competition's
+ * answer, as the caller); families read approved, confident numbers of their own child (an adult
+ * athlete: their own) through `videoSummary`. Tenant and scope come from the session.
+ */
+
+type Caller = ReturnType<typeof tenantCaller>;
+
+/** The audit scope: the caller's own grant path (the team's path is competition's). */
+const scopeOf = (a: Caller) => a.grantedPaths[0] ?? "";
+
+async function caller(): Promise<Caller> {
+  const a = tenantCaller();
+  await requireVideoOn(a);
+  return a;
+}
+
+/** The match, when the caller coaches its fixture's team (else not_found). */
+async function coachedMatch(a: Caller, id: string) {
+  if (!id || !id.startsWith("vmt_")) throw APIError.notFound(NOT_FOUND);
+  fromPublicId("videoMatch", id);
+  const m = await withTenant(await getOrm(), a, (em) =>
+    em.findOne(VideoMatchRow, { id: id as never }),
+  );
+  if (!m) throw APIError.notFound(NOT_FOUND);
+  const fixture = await coachedFixture(a, m.fixtureId);
+  if (fixture.teamId !== m.teamId) throw APIError.notFound(NOT_FOUND);
+  return { m, fixture };
+}
+
+const view = async (a: Caller, id: string) =>
+  withTenant(await getOrm(), a, async (em) =>
+    matchWire(em, await em.findOneOrFail(VideoMatchRow, { id: id as never })),
+  );
+
+const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
+  idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, fn);
+
+/** A coach starts the analysis of one fixture for their team (one per fixture and team). */
+export const createVideoMatch = api(
+  { expose: true, auth: true, method: "POST", path: "/video/matches" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    fixtureId: string;
+  }): Promise<VideoMatchWire> =>
+    guard(async () => {
+      const a = await caller();
+      fromPublicId("fixture", req.fixtureId);
+      const f = await coachedFixture(a, req.fixtureId);
+      return once(a, "createVideoMatch", req.idempotencyKey, async () => {
+        const id = await withTenant(await getOrm(), a, async (em) => {
+          const prior = await em.findOne(VideoMatchRow, {
+            fixtureId: f.fixtureId as never,
+            teamId: f.teamId as never,
+          });
+          if (prior) return prior.id;
+          await em.execute(
+            "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
+            [fromPublicId("tenant", a.tenantID)],
+          );
+          const m = em.create(VideoMatchRow, {
+            id: newPublicId("videoMatch"),
+            tenantId: a.tenantID as never,
+            fixtureId: f.fixtureId as never,
+            teamId: f.teamId as never,
+            sportKey: f.sportKey,
+            teamSide: f.teamSide,
+            startsAt: new Date(f.startsAt),
+            status: "awaiting_upload",
+            videoState: "none",
+            fileId: null,
+            objectKey: null,
+            durationS: null,
+            pitchLengthM: null,
+            pitchWidthM: null,
+            uploadedAt: null,
+            retentionUntil: null,
+            createdBy: a.userID as never,
+            createdAt: new Date(),
+            approvedBy: null,
+            approvedAt: null,
+          });
+          await em.flush();
+          await recordAudit(a, a.tenantID, {
+            action: "video_match.created",
+            scopePath: scopeOf(a),
+            target: { type: "video_match", id: m.id, label: "match video" },
+            changes: [{ field: "fixtureId", after: f.fixtureId, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return m.id;
+        });
+        return view(a, id);
+      });
+    }),
+);
+
+/** The coach's matches for a fixture (none or one per team they coach). */
+export const videoMatches = api(
+  { expose: true, auth: true, method: "GET", path: "/video/matches" },
+  async (req: { fixtureId: Query<string> }): Promise<{ matches: VideoMatchWire[] }> =>
+    guard(async () => {
+      const a = await caller();
+      fromPublicId("fixture", req.fixtureId);
+      const f = await coachedFixture(a, req.fixtureId);
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(VideoMatchRow, {
+          fixtureId: f.fixtureId as never,
+          teamId: f.teamId as never,
+        });
+        return { matches: await Promise.all(rows.map((m) => matchWire(em, m))) };
+      });
+    }),
+);
+
+export const videoMatch = api(
+  { expose: true, auth: true, method: "GET", path: "/video/matches/:id" },
+  async ({ id }: { id: string }): Promise<VideoMatchWire> =>
+    guard(async () => {
+      const a = await caller();
+      await coachedMatch(a, id);
+      return view(a, id);
+    }),
+);
+
+/** A signed multipart upload into the private `match_video` slot (bytes never pass our API). */
+export const requestMatchUpload = api(
+  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/upload" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+    name: string;
+    mime: string;
+    sizeBytes: number;
+  }): Promise<VideoUploadStartWire> =>
+    guard(async () => {
+      const a = await caller();
+      const { m } = await coachedMatch(a, req.id);
+      if (m.videoState !== "none")
+        throw APIError.failedPrecondition("This match already has its video");
+      return once(a, "requestMatchUpload", req.idempotencyKey, async () => {
+        const up = await files.requestVideoUpload(
+          { ownerId: m.id, name: req.name, mime: req.mime, sizeBytes: req.sizeBytes },
+          { authData: a },
+        );
+        await withTenant(await getOrm(), a, async (em) => {
+          const row = await em.findOneOrFail(VideoMatchRow, { id: m.id as never });
+          row.fileId = up.file.id as never;
+          await em.flush();
+        });
+        return {
+          fileId: up.file.id,
+          uploadId: up.uploadId,
+          partSize: up.partSize,
+          parts: up.parts,
+          expiresAt: up.expiresAt,
+        };
+      });
+    }),
+);
+
+/** Every part is up: the video is stored (30 days) and the per-match workflow starts. */
+export const matchUploaded = api(
+  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/uploaded" },
+  async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
+    guard(async () => {
+      const a = await caller();
+      const { m, fixture } = await coachedMatch(a, req.id);
+      // The runner first: anything but the local fake is refused before anything changes.
+      const runner = runnerFor(await runnerValue(a));
+      return once(a, "matchUploaded", req.idempotencyKey, async () => {
+        if (m.videoState === "stored" && m.status !== "awaiting_upload") return view(a, m.id);
+        if (!m.fileId) throw APIError.failedPrecondition("Upload the video first");
+        const done = await files.completeVideoUpload(
+          { ownerId: m.id, fileId: m.fileId },
+          { authData: a },
+        );
+        await withTenant(await getOrm(), a, async (em) => {
+          const row = await em.findOneOrFail(VideoMatchRow, { id: m.id as never });
+          const now = new Date();
+          row.objectKey = done.objectKey;
+          row.videoState = "stored";
+          row.uploadedAt = now;
+          row.retentionUntil = new Date(now.getTime() + RAW_RETENTION_MS);
+          await em.flush();
+          await recordAudit(a, a.tenantID, {
+            action: "video_match.uploaded",
+            scopePath: scopeOf(a),
+            target: { type: "video_match", id: row.id, label: "match video" },
+            changes: [
+              { field: "sizeBytes", after: done.file.sizeBytes, class: "internal" },
+              { field: "runner", after: runner.name, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+        });
+        await startWorkflow(a, m.id, fixture, runner);
+        return view(a, m.id);
+      });
+    }),
+);
+
+export const matchIdentities = api(
+  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/identities" },
+  async ({ id }: { id: string }): Promise<VideoIdentitiesWire> =>
+    guard(async () => {
+      const a = await caller();
+      const { m, fixture } = await coachedMatch(a, id);
+      const consented = await consentedAthletes(
+        a,
+        fixture.roster.map((r) => r.athleteId),
+      );
+      return withTenant(await getOrm(), a, (em) => identitiesWire(em, m, fixture, consented));
+    }),
+);
+
+/**
+ * The coach confirms who a track is (or clears it). Only a roster athlete of our team with a
+ * current video analysis consent can be assigned, to one track of our side at a time.
+ */
+export const setTrackIdentity = api(
+  { expose: true, auth: true, method: "PUT", path: "/video/matches/:id/identities/:trackId" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+    trackId: string;
+    athleteId: string | null;
+  }): Promise<VideoIdentityWire> =>
+    guard(async () => {
+      const a = await caller();
+      const { m, fixture } = await coachedMatch(a, req.id);
+      if (m.status !== "review" && m.status !== "approved")
+        throw APIError.failedPrecondition("The analysis isn't ready for review yet");
+      const athleteId = req.athleteId ?? null;
+      let consented = new Set<string>();
+      if (athleteId) {
+        fromPublicId("athlete", athleteId);
+        if (!fixture.roster.some((r) => r.athleteId === athleteId))
+          throw APIError.invalidArgument("Only a player of this team can be assigned");
+        consented = await consentedAthletes(a, [athleteId]);
+        if (!consented.has(athleteId))
+          throw APIError.failedPrecondition(
+            "This player has no video analysis consent: they stay unidentified",
+          );
+      }
+      return once(a, "setTrackIdentity", req.idempotencyKey, async () =>
+        withTenant(await getOrm(), a, async (em) => {
+          const t = await em.findOne(VideoTrackIdentityRow, {
+            matchId: m.id as never,
+            trackId: req.trackId,
+          });
+          if (!t) throw APIError.notFound(NOT_FOUND);
+          if (t.teamSide !== m.teamSide || t.role === "referee")
+            throw APIError.failedPrecondition("Only a player of our team can be identified");
+          if (athleteId) {
+            const other = await em.findOne(VideoTrackIdentityRow, {
+              matchId: m.id as never,
+              athleteId: athleteId as never,
+              trackId: { $ne: t.trackId },
+            });
+            if (other)
+              throw APIError.failedPrecondition("This player is already linked to another track");
+          }
+          await linkTrack(em, t, athleteId, a.userID);
+          await em.flush();
+          await recordAudit(a, a.tenantID, {
+            action: "video_match.identity_set",
+            scopePath: scopeOf(a),
+            target: { type: "video_match", id: m.id, label: t.trackId },
+            changes: [
+              { field: "trackId", after: t.trackId, class: "internal" },
+              { field: "linked", after: athleteId !== null, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          const all = await identitiesWire(em, m, fixture, consented);
+          return all.identities.find((x) => x.trackId === t.trackId)!;
+        }),
+      );
+    }),
+);
+
+/**
+ * "Review and share": confident numbers of linked, still-consented athletes go to development
+ * (metric readings + coach-approved card suggestions); families see them from here on.
+ */
+export const approveMatch = api(
+  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/approve" },
+  async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
+    guard(async () => {
+      const a = await caller();
+      const { m, fixture } = await coachedMatch(a, req.id);
+      if (m.status === "approved") return view(a, m.id);
+      if (m.status !== "review")
+        throw APIError.failedPrecondition("The analysis isn't ready for review yet");
+      return once(a, "approveMatch", req.idempotencyKey, async () => {
+        const linked = await withTenant(await getOrm(), a, (em) =>
+          em.find(VideoTrackIdentityRow, {
+            matchId: m.id as never,
+            athleteId: { $ne: null },
+          }),
+        );
+        const consented = await consentedAthletes(
+          a,
+          linked.map((t) => t.athleteId as string),
+        );
+        const athletes = await withTenant(await getOrm(), a, async (em) => {
+          const out: {
+            athleteId: string;
+            metrics: { metric: string; value: number; confidence: number }[];
+          }[] = [];
+          for (const t of linked) {
+            const ath = t.athleteId as string;
+            if (!consented.has(ath)) {
+              // Consent ended since the coach linked them: unlinked, nothing is shared.
+              await linkTrack(em, t, null, null);
+              continue;
+            }
+            const ms = await em.find(VideoPlayerMetricRow, {
+              matchId: m.id as never,
+              trackId: t.trackId,
+            });
+            const confident = ms.filter((x) => videoConfident(x.confidence));
+            if (confident.length)
+              out.push({
+                athleteId: ath,
+                metrics: confident.map((x) => ({
+                  metric: x.metric,
+                  value: x.value,
+                  confidence: x.confidence,
+                })),
+              });
+          }
+          await em.flush();
+          return out;
+        });
+        if (athletes.length)
+          await development.recordVideoMeasurements(
+            {
+              matchId: m.id,
+              sportKey: m.sportKey,
+              teamId: fixture.teamId,
+              measuredAt: m.startsAt.toISOString(),
+              athletes,
+            },
+            { authData: a },
+          );
+        await withTenant(await getOrm(), a, async (em) => {
+          const row = await em.findOneOrFail(VideoMatchRow, { id: m.id as never });
+          row.status = "approved";
+          row.approvedBy = a.userID as never;
+          row.approvedAt = new Date();
+          await em.flush();
+          await recordAudit(a, a.tenantID, {
+            action: "video_match.approved",
+            scopePath: scopeOf(a),
+            target: { type: "video_match", id: row.id, label: "match video" },
+            changes: [{ field: "athletes", after: athletes.length, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+        });
+        return view(a, m.id);
+      });
+    }),
+);
+
+/** Delete the analysis and its raw video (approved readings stay in development). */
+export const deleteVideoMatch = api(
+  { expose: true, auth: true, method: "DELETE", path: "/video/matches/:id" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+  }): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      const a = await caller();
+      const { m } = await coachedMatch(a, req.id);
+      return once(a, "deleteVideoMatch", req.idempotencyKey, async () => {
+        await files.purgeMatchVideo({ tenantId: a.tenantID, ownerId: m.id });
+        await withTenant(await getOrm(), a, async (em) => {
+          await em.nativeDelete(VideoMatchRow, { id: m.id as never });
+          await recordAudit(a, a.tenantID, {
+            action: "video_match.deleted",
+            scopePath: scopeOf(a),
+            target: { type: "video_match", id: m.id, label: "match video" },
+            idempotencyKey: req.idempotencyKey,
+          });
+        });
+        return { ok: true };
+      });
+    }),
+);
+
+/**
+ * Approved video numbers for one fixture, per persona: a guardian sees their own children, an
+ * adult athlete themself, the coach of the team every identified player. Only consented,
+ * coach-confirmed athletes and only numbers at or above the family threshold.
+ */
+export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSummaryWire> {
+  fromPublicId("fixture", fixtureId);
+  const matches = await withTenant(await getOrm(), a, (em) =>
+    em.find(VideoMatchRow, { fixtureId: fixtureId as never, status: "approved" }),
+  );
+  if (!matches.length) return { fixtureId, matches: [] };
+  let visible: Map<string, string>;
+  let coach: Awaited<ReturnType<typeof coachedFixture>> | null = null;
+  try {
+    coach = await coachedFixture(a, fixtureId);
+  } catch {
+    coach = null;
+  }
+  if (coach)
+    visible = new Map(coach.roster.map((r) => [r.athleteId, r.name.split(" ")[0] ?? r.name]));
+  else visible = await familyAthletes(a);
+  return withTenant(await getOrm(), a, async (em) => {
+    const out: VideoSummaryWire["matches"] = [];
+    for (const m of matches) {
+      if (coach && coach.teamId !== m.teamId) continue;
+      const linked = await em.find(VideoTrackIdentityRow, {
+        matchId: m.id as never,
+        athleteId: { $in: [...visible.keys()] as never[] },
+      });
+      if (!linked.length) continue;
+      const consented = await consentedAthletes(
+        a,
+        linked.map((t) => t.athleteId as string),
+      );
+      const athletes = [];
+      for (const t of linked) {
+        const ath = t.athleteId as string;
+        if (!consented.has(ath)) continue;
+        const ms = await em.find(
+          VideoPlayerMetricRow,
+          { matchId: m.id as never, trackId: t.trackId },
+          { orderBy: { metric: "asc" } },
+        );
+        const metrics = ms.filter((x) => videoConfident(x.confidence)).map(metricWire);
+        if (metrics.length)
+          athletes.push({ athleteId: ath, firstName: visible.get(ath)!, metrics });
+      }
+      if (athletes.length)
+        out.push({
+          matchId: m.id,
+          sportKey: m.sportKey,
+          approvedAt: (m.approvedAt ?? m.createdAt).toISOString(),
+          athletes,
+        });
+    }
+    return { fixtureId, matches: out };
+  });
+}
+
+export const videoSummary = api(
+  { expose: true, auth: true, method: "GET", path: "/video/fixtures/:fixtureId/summary" },
+  async ({ fixtureId }: { fixtureId: string }): Promise<VideoSummaryWire> =>
+    guard(async () => {
+      const a = await caller();
+      return summaryFor(a, fixtureId);
+    }),
+);

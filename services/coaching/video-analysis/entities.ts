@@ -1,0 +1,134 @@
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/*
+ * video-analysis' tables (migration 1_video.up.sql), all tenant-owned (RLS ENABLE + FORCE).
+ * Structured numbers only: no frames, images, crops, face data or video. The raw video is a
+ * private `match_video` file slot in platform/files, referenced by file id + object key.
+ */
+
+const ts = () => p.datetime().columnType("timestamptz");
+const num = () => p.double().$type<number>().runtimeType("number");
+
+/** One fixture's match under analysis, for one of our teams. */
+export const VideoMatchRow = defineEntity({
+  name: "VideoMatchRow",
+  tableName: "video_matches",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("videoMatch"),
+    ...tenantColumns(),
+    fixtureId: publicIdRef("fixture"),
+    teamId: publicIdRef("team"),
+    sportKey: p.text(),
+    teamSide: p.text(),
+    startsAt: ts(),
+    status: p.text(),
+    videoState: p.text(),
+    fileId: publicIdRef("file").nullable(),
+    objectKey: p.text().nullable(),
+    durationS: p.integer().nullable(),
+    pitchLengthM: num().fieldName("pitch_length_m").nullable(),
+    pitchWidthM: num().fieldName("pitch_width_m").nullable(),
+    uploadedAt: ts().nullable(),
+    retentionUntil: ts().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    approvedBy: publicIdRef("user").nullable(),
+    approvedAt: ts().nullable(),
+  },
+});
+export type VideoMatch = InferEntity<typeof VideoMatchRow>;
+
+/** One analysis job of a match: its stage, runner, attempts and GPU seconds. */
+export const VideoJobRow = defineEntity({
+  name: "VideoJobRow",
+  tableName: "video_jobs",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("videoJob"),
+    ...tenantColumns(),
+    matchId: publicIdRef("videoMatch"),
+    stage: p.text(),
+    status: p.text(),
+    attempts: p.integer().default(0),
+    runner: p.text(),
+    gpuSeconds: p.integer().default(0),
+    credits: p.integer().default(0),
+    errorCode: p.text().nullable(),
+    createdAt: ts(),
+    startedAt: ts().nullable(),
+    finishedAt: ts().nullable(),
+  },
+});
+export type VideoJob = InferEntity<typeof VideoJobRow>;
+
+/** A tracked player: team side, OCR shirt number, and the athlete a coach confirmed (if any). */
+export const VideoTrackIdentityRow = defineEntity({
+  name: "VideoTrackIdentityRow",
+  tableName: "video_track_identities",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("videoTrackIdentity"),
+    ...tenantColumns(),
+    matchId: publicIdRef("videoMatch"),
+    trackId: p.text(),
+    teamSide: p.text(),
+    role: p.text(),
+    shirtNumber: p.integer().nullable(),
+    numberConfidence: num(),
+    avgXM: num().fieldName("avg_x_m"),
+    avgYM: num().fieldName("avg_y_m"),
+    athleteId: publicIdRef("athlete").nullable(),
+    suggestedAthleteId: publicIdRef("athlete").nullable(),
+    confirmedBy: publicIdRef("user").nullable(),
+    confirmedAt: ts().nullable(),
+  },
+});
+export type VideoTrackIdentity = InferEntity<typeof VideoTrackIdentityRow>;
+
+/** One detected event (rules first): kind, time, track, pitch position, confidence. */
+export const VideoEventRow = defineEntity({
+  name: "VideoEventRow",
+  tableName: "video_events",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("videoEvent"),
+    ...tenantColumns(),
+    matchId: publicIdRef("videoMatch"),
+    jobId: publicIdRef("videoJob"),
+    kind: p.text(),
+    tMs: p.integer().fieldName("t_ms"),
+    trackId: p.text().nullable(),
+    xM: num().fieldName("x_m"),
+    yM: num().fieldName("y_m"),
+    confidence: num(),
+  },
+});
+
+/** One per-player metric from a job; `athleteId` only while the track is linked and consented. */
+export const VideoPlayerMetricRow = defineEntity({
+  name: "VideoPlayerMetricRow",
+  tableName: "video_player_metrics",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("videoMetric"),
+    ...tenantColumns(),
+    matchId: publicIdRef("videoMatch"),
+    jobId: publicIdRef("videoJob"),
+    trackId: p.text(),
+    athleteId: publicIdRef("athlete").nullable(),
+    metric: p.text(),
+    value: num(),
+    confidence: num(),
+  },
+});
+export type VideoPlayerMetric = InferEntity<typeof VideoPlayerMetricRow>;
+
+export const ENTITIES = [
+  VideoMatchRow,
+  VideoJobRow,
+  VideoTrackIdentityRow,
+  VideoEventRow,
+  VideoPlayerMetricRow,
+];

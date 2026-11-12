@@ -16,5 +16,6 @@
   "safety": ["known_tenants"],
   "scheduling": ["feed_tokens"],
   "support": ["impersonation_requests", "impersonation_sessions"],
+  "video_analysis": ["known_tenants"],
   "wearables": ["footbar_users", "oauth_states"]
 }

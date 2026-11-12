@@ -1,4 +1,4 @@
-import { recurrenceUntil } from "@academorix/domain";
+import { recurrenceUntil, SITE_GROUP_FLOOR } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
@@ -165,8 +165,10 @@ export const siteTrials = api(
         em.execute<
           { id: string; starts_at: Date | string; ends_at: Date | string; open: boolean }[]
         >(
+          // A trial with fewer places than the group floor never shows whether it is full: the
+          // flip from full to bookable would tell that one person cancelled (review L6).
           `SELECT e.id::text AS id, e.starts_at, e.ends_at,
-                  (e.bookable AND (e.capacity IS NULL OR
+                  (e.bookable AND (e.capacity IS NULL OR e.capacity >= ?) AND (e.capacity IS NULL OR
                     (SELECT count(*) FROM session_bookings b
                       WHERE b.tenant_id = e.tenant_id AND b.event_id = e.id AND b.status = 'booked')
                     < e.capacity)) AS open
@@ -174,7 +176,7 @@ export const siteTrials = api(
             WHERE e.tenant_id = ?::uuid AND e.id = ANY(?::uuid[])
               AND e.kind = 'trial' AND e.status = 'scheduled' AND e.starts_at > now()
             ORDER BY e.starts_at`,
-          [fromPublicId("tenant", req.tenantId), pgArray(ids)],
+          [SITE_GROUP_FLOOR, fromPublicId("tenant", req.tenantId), pgArray(ids)],
         ),
       );
       return {

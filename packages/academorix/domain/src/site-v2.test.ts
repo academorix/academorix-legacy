@@ -324,8 +324,15 @@ describe("publicSiteView", () => {
       "Ali Hassan";
     (d.pages[0] as unknown as Record<string, unknown>).owner = "usr_leak000003";
     d.extra = "per_leak000004";
+    // A page's search fields are picked by name too (review L4).
+    d.pages[0]!.seo = {
+      ...d.pages[0]!.seo,
+      title: { en: "Home" },
+      internalNote: "usr_leak000005",
+    } as never;
     const json = JSON.stringify(publicSiteView(d));
-    expect(json).not.toMatch(/leak|Ali Hassan|"extra"|"owner"|"note"|"who"/);
+    expect(json).not.toMatch(/leak|Ali Hassan|"extra"|"owner"|"note"|"who"|internalNote/);
+    expect(publicSiteView(d).pages[0]!.seo).toEqual({ title: { en: "Home" } });
   });
 
   it("drops a hidden announcement", () => {

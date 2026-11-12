@@ -94,6 +94,17 @@ describe("scheduling site reads", () => {
     expect(JSON.stringify(trials)).not.toContain(SENTINEL);
   });
 
+  it("a trial with fewer places than the floor never says whether it is full (review L6)", async () => {
+    const small = await create(A, { kind: "trial", days: 7 });
+    await scheduling.setSessionBooking(
+      { idempotencyKey: idem(), id: small, bookable: true, capacity: 4 },
+      { authData: A.owner },
+    );
+    const { trials } = await scheduling.siteTrials({ tenantId: A.tenantId, refs: [small] });
+    expect(trials).toHaveLength(1);
+    expect(trials[0]!.bookable).toBe(false);
+  });
+
   it("another academy's tenant gets nothing for A's refs", async () => {
     expect((await scheduling.siteTrials({ tenantId: B.tenantId, refs: [trial] })).trials).toEqual(
       [],

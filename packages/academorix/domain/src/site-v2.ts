@@ -947,7 +947,10 @@ export function publicSiteView(doc: SiteDocumentV2): PublicSiteDocument {
     pages: doc.pages
       .filter((p) => !p.hidden)
       .map((p) => ({
-        ...only(p, ["id", "path", "title", "seo"]),
+        ...only(p, ["id", "path", "title"]),
+        // The page's search fields by name, as the site-level seo: an unknown stored key never
+        // reaches the public view (review L4).
+        ...(p.seo ? { seo: only(p.seo, ["title", "description", "ogImage", "noIndex"]) } : {}),
         sections: p.sections.flatMap((s) =>
           !s.hidden && PUBLIC_KEYS[s.kind] ? [cleanSection(s)] : [],
         ),

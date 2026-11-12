@@ -58,22 +58,22 @@ import type {
  * athlete: their own) through `videoSummary`. Tenant and scope come from the session.
  */
 
-type Caller = ReturnType<typeof tenantCaller>;
+export type Caller = ReturnType<typeof tenantCaller>;
 
 /** A player-stats metric (minutes, involvements): hidden while `video.analysis.playerStats` is off. */
 const isStatsMetric = (metric: string) => VIDEO_PLAYER_STATS_METRICS.includes(metric as never);
 
 /** The audit scope: the caller's own grant path (the team's path is competition's). */
-const scopeOf = (a: Caller) => a.grantedPaths[0] ?? "";
+export const scopeOf = (a: Caller) => a.grantedPaths[0] ?? "";
 
-async function caller(): Promise<Caller> {
+export async function caller(): Promise<Caller> {
   const a = tenantCaller();
   await requireVideoOn(a);
   return a;
 }
 
 /** The match, when the caller coaches its fixture's team (else not_found). */
-async function coachedMatch(a: Caller, id: string) {
+export async function coachedMatch(a: Caller, id: string) {
   if (!id || !id.startsWith("vmt_")) throw APIError.notFound(NOT_FOUND);
   fromPublicId("videoMatch", id);
   const m = await withTenant(await getOrm(), a, (em) =>
@@ -90,7 +90,7 @@ const view = async (a: Caller, id: string) =>
     matchWire(em, await em.findOneOrFail(VideoMatchRow, { id: id as never })),
   );
 
-const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
+export const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>) =>
   idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, fn);
 
 /** A coach starts the analysis of one fixture for their team (one per fixture and team). */

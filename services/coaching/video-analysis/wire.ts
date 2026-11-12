@@ -149,3 +149,76 @@ export interface VideoSummaryWire {
     athletes: VideoSummaryAthleteWire[];
   }[];
 }
+
+// --- Coach Studio moments (video.studioMoment) ------------------------------------------------
+
+export interface VideoMomentPlacementWire {
+  /** player (our side) | opponent | ball */
+  kind: string;
+  trackId: string;
+  /** Pitch metres (x along the length, y across from the far touchline). */
+  xM: number;
+  yM: number;
+  number: number | null;
+  /** Only a coach-confirmed athlete of our roster with a current video analysis consent. */
+  athleteId: string | null;
+  /** That athlete's short name ("Adam H."); empty for everyone else. */
+  label: string;
+}
+
+export interface VideoMomentWire {
+  matchId: string;
+  tMs: number;
+  durationS: number;
+  sportKey: string;
+  pitch: { lengthM: number; widthM: number };
+  /** The Coach Studio surface the board uses; null when the sport has no field board. */
+  surfaceId: string | null;
+  placements: VideoMomentPlacementWire[];
+  /** Players of either side not seen near this moment (or beyond the board's 60 tokens). */
+  leftOut: number;
+  /** Shots in the match, as quick picks for a moment. */
+  keyMoments: { tMs: number; kind: string }[];
+}
+
+export interface VideoMomentBoardWire {
+  boardId: string;
+  title: string;
+  placed: number;
+  leftOut: number;
+}
+
+// --- "Ask about this match" (ai.video.ask): the assistant's read -------------------------------
+
+export interface VideoMatchEventsWire {
+  fixtureId: string;
+  /** Null when our team's match is not analysed yet (or still processing). */
+  match: {
+    matchId: string;
+    sportKey: string;
+    status: string;
+    durationS: number;
+    /** Every track of the match: our side, theirs or unknown; the athlete only when named. */
+    tracks: {
+      trackId: string;
+      /** ours | theirs | unknown */
+      side: string;
+      role: string;
+      shirtNumber: number | null;
+      /** A coach-confirmed athlete of our roster with a current video analysis consent, else null. */
+      athleteId: string | null;
+      firstName: string | null;
+    }[];
+    events: {
+      kind: string;
+      tMs: number;
+      trackId: string | null;
+      xM: number;
+      yM: number;
+      confidence: number;
+    }[];
+    metrics: { trackId: string; metric: string; value: number; confidence: number }[];
+    /** Events beyond the cap (the read returns the first `events.length`). */
+    eventsLeftOut: number;
+  } | null;
+}

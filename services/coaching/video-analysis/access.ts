@@ -44,6 +44,14 @@ export async function playerStatsOn(a: Caller): Promise<boolean> {
   return (await config.capabilityFlag({ key: "video.analysis.playerStats" }, { authData: a })).on;
 }
 
+/**
+ * `video.studioMoment` (tenant, off everywhere): off → the worker is not asked for sampled
+ * positions, any a result carries are dropped at ingest, and the moment endpoints answer not_found.
+ */
+export async function studioMomentOn(a: Caller): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "video.studioMoment" }, { authData: a })).on;
+}
+
 /** The runner flag's value for the caller ("fake" everywhere). */
 export async function runnerValue(a: Caller): Promise<string> {
   return (await config.capabilityText({ key: "video.analysis.runner" }, { authData: a })).value;

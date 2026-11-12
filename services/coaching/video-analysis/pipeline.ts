@@ -15,7 +15,13 @@ import { warn } from "encore.dev/log";
 import { ai, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { calibrationOn, consentedAthletes, playerStatsOn, type CoachedFixture } from "./access";
+import {
+  calibrationOn,
+  consentedAthletes,
+  playerStatsOn,
+  studioMomentOn,
+  type CoachedFixture,
+} from "./access";
 import {
   VideoEventRow,
   VideoJobRow,
@@ -23,6 +29,7 @@ import {
   VideoPlayerMetricRow,
   VideoTrackHeatmapRow,
   VideoTrackIdentityRow,
+  VideoTrackPathRow,
   VideoVenueCalibrationRow,
   type VideoJob,
   type VideoMatch,
@@ -51,6 +58,8 @@ type Caller = AuthData & { tenantID: string };
 type Em = EntityManager;
 
 export const RAW_RETENTION_MS = 30 * 86_400_000;
+/** Sampled positions for Coach Studio moments: one a second (`video.studioMoment`). */
+export const VIDEO_MOMENT_STEP_MS = 1000;
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
 
 export const inTenant = async <T>(tenantId: string, fn: (em: Em) => Promise<T>) =>
@@ -244,6 +253,8 @@ export async function jobSpecFor(
       ...new Set(fixture.roster.map((r) => r.jersey).filter((n): n is number => n !== null)),
     ].slice(0, 60),
     ourSide: m.teamSide === "away" ? "away" : "home",
+    // "Open this moment in Coach Studio": one position a second, only while its flag is on.
+    paths: (await studioMomentOn(a)) ? { stepMs: VIDEO_MOMENT_STEP_MS } : null,
   };
 }
 
@@ -354,6 +365,8 @@ export async function ingestResult(
     ? r.metrics
     : r.metrics.filter((x) => !VIDEO_PLAYER_STATS_METRICS.includes(x.metric));
   const heatmaps = statsOn ? (r.heatmaps ?? []) : [];
+  // Sampled positions only while `video.studioMoment` is on: otherwise dropped here, never stored.
+  const paths = (await studioMomentOn(a)) ? (r.paths ?? []) : [];
   let credits = 0;
   try {
     const metered = await ai.meterExternal(
@@ -386,6 +399,7 @@ export async function ingestResult(
     await em.nativeDelete(VideoEventRow, { matchId: m.id as never });
     await em.nativeDelete(VideoPlayerMetricRow, { matchId: m.id as never });
     await em.nativeDelete(VideoTrackHeatmapRow, { matchId: m.id as never });
+    await em.nativeDelete(VideoTrackPathRow, { matchId: m.id as never });
     for (const t of r.tracks) {
       const ours = t.teamSide === m.teamSide && t.role !== "referee";
       em.create(VideoTrackIdentityRow, {
@@ -429,6 +443,16 @@ export async function ingestResult(
         cols: h.cols,
         rows: h.rows,
         cells: h.cells,
+      });
+    for (const p of paths)
+      em.create(VideoTrackPathRow, {
+        id: newPublicId("videoTrackPath"),
+        tenantId: a.tenantID as never,
+        matchId: m.id,
+        jobId: jobId as never,
+        trackId: p.trackId,
+        stepMs: p.stepMs,
+        xy: [...p.xy],
       });
     for (const x of keptMetrics)
       em.create(VideoPlayerMetricRow, {

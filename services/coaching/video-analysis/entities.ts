@@ -143,6 +143,27 @@ export const VideoTrackHeatmapRow = defineEntity({
 });
 export type VideoTrackHeatmap = InferEntity<typeof VideoTrackHeatmapRow>;
 
+/**
+ * One track's (or the ball's, `trackId` "ball") sampled positions (migration 31,
+ * `video.studioMoment`): a position every `stepMs` from the start, flat x, y pairs in metres, a
+ * null pair while unseen. Positions only, never an image or an athlete id.
+ */
+export const VideoTrackPathRow = defineEntity({
+  name: "VideoTrackPathRow",
+  tableName: "video_track_paths",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("videoTrackPath"),
+    ...tenantColumns(),
+    matchId: publicIdRef("videoMatch"),
+    jobId: publicIdRef("videoJob"),
+    trackId: p.text(),
+    stepMs: p.integer(),
+    xy: p.json<(number | null)[]>(),
+  },
+});
+export type VideoTrackPath = InferEntity<typeof VideoTrackPathRow>;
+
 /** One marked landmark of a calibration: the landmark key and where it is in the video (0..1). */
 export interface CalibrationPointJson {
   landmark: string;
@@ -178,4 +199,5 @@ export const ENTITIES = [
   VideoPlayerMetricRow,
   VideoTrackHeatmapRow,
   VideoVenueCalibrationRow,
+  VideoTrackPathRow,
 ];

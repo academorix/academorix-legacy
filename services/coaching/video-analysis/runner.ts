@@ -63,6 +63,8 @@ export interface VideoJobSpec {
   /** Our squad's shirt numbers: numbers only, never who wears them. */
   squadNumbers?: number[];
   ourSide?: "home" | "away";
+  /** Sampled positions per track and the ball (only while `video.studioMoment` is on). */
+  paths?: { stepMs: number } | null;
   /** The local runner only: the staged file (set by the runner, deleted when the job ends). */
   videoPath?: string;
 }

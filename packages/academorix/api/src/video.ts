@@ -1,0 +1,134 @@
+import type { Id, Iso } from "@academorix/domain";
+
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+/*
+ * Video analysis (phase 5a, ADR 0041; services/coaching/video-analysis). Every endpoint answers
+ * not_found while `video.analysis` is off. Numbers come with their confidence; families see only
+ * approved numbers of their own child at or above `confidenceThreshold`. Never a frame, a face or
+ * a URL to the raw video.
+ */
+
+export type VideoMatchStatus = "awaiting_upload" | "processing" | "review" | "approved" | "failed";
+export type VideoState = "none" | "stored" | "purged";
+
+export interface VideoJobView {
+  id: Id<"videoJob">;
+  stage: string;
+  status: "queued" | "running" | "succeeded" | "failed";
+  attempts: number;
+  runner: string;
+  gpuSeconds: number;
+  credits: number;
+  errorCode: string | null;
+  finishedAt: Iso | null;
+}
+
+export interface VideoMatchView {
+  id: Id<"videoMatch">;
+  fixtureId: Id<"fixture">;
+  teamId: Id<"team">;
+  sportKey: string;
+  teamSide: "home" | "away";
+  startsAt: Iso;
+  status: VideoMatchStatus;
+  videoState: VideoState;
+  durationS: number | null;
+  uploadedAt: Iso | null;
+  retentionUntil: Iso | null;
+  createdAt: Iso;
+  approvedAt: Iso | null;
+  job: VideoJobView | null;
+  /** AI credits per match minute (one decimal); null before a job ran. */
+  creditsPerMatchMinute: number | null;
+  counts: { tracks: number; identified: number; toConfirm: number };
+  confidenceThreshold: number;
+}
+
+export interface VideoMetricView {
+  metric: string;
+  value: number;
+  confidence: number;
+  confident: boolean;
+}
+
+export interface VideoIdentityView {
+  trackId: string;
+  teamSide: "home" | "away" | "unknown";
+  role: "player" | "goalkeeper" | "referee";
+  shirtNumber: number | null;
+  numberConfidence: number;
+  avgXM: number;
+  avgYM: number;
+  ours: boolean;
+  athleteId: Id<"athlete"> | null;
+  athleteName: string | null;
+  suggestedAthleteId: Id<"athlete"> | null;
+  suggestedName: string | null;
+  confirmed: boolean;
+  metrics: readonly VideoMetricView[];
+}
+
+export interface VideoIdentities {
+  matchId: Id<"videoMatch">;
+  teamSide: "home" | "away";
+  pitch: { lengthM: number; widthM: number } | null;
+  identities: readonly VideoIdentityView[];
+  roster: readonly {
+    athleteId: Id<"athlete">;
+    name: string;
+    shirtNumber: number | null;
+    consented: boolean;
+  }[];
+  notConsented: number;
+}
+
+export interface VideoUploadStart {
+  fileId: Id<"file">;
+  uploadId: string;
+  partSize: number;
+  /** Single-use signed part URLs (PUT the bytes with the declared content type). */
+  parts: readonly { partNumber: number; url: string; sizeBytes: number }[];
+  expiresAt: Iso;
+}
+
+export interface VideoSummary {
+  fixtureId: Id<"fixture">;
+  matches: readonly {
+    matchId: Id<"videoMatch">;
+    sportKey: string;
+    approvedAt: Iso;
+    athletes: readonly {
+      athleteId: Id<"athlete">;
+      firstName: string;
+      metrics: readonly VideoMetricView[];
+    }[];
+  }[];
+}
+
+export interface VideoAnalysisApi {
+  /** The coach of the fixture's team starts the analysis (one per fixture and team). */
+  createVideoMatch(input: Idempotent & { fixtureId: Id<"fixture"> }): Promise<VideoMatchView>;
+  videoMatches(fixtureId: Id<"fixture">): Promise<readonly VideoMatchView[]>;
+  videoMatch(id: Id<"videoMatch">): Promise<VideoMatchView>;
+  requestMatchUpload(
+    input: Idempotent & { id: Id<"videoMatch">; name: string; mime: string; sizeBytes: number },
+  ): Promise<VideoUploadStart>;
+  /** Every part is up: the analysis starts (the local fake runner before the video DPIA). */
+  matchUploaded(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
+  matchIdentities(id: Id<"videoMatch">): Promise<VideoIdentities>;
+  setTrackIdentity(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      trackId: string;
+      athleteId: Id<"athlete"> | null;
+    },
+  ): Promise<VideoIdentityView>;
+  /** "Review and share": confident numbers of consented, confirmed players reach development. */
+  approveMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<VideoMatchView>;
+  deleteVideoMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<{ ok: boolean }>;
+  /** Approved numbers for the caller's persona (own child; adult athlete self; the coach's team). */
+  videoSummary(fixtureId: Id<"fixture">): Promise<VideoSummary>;
+}

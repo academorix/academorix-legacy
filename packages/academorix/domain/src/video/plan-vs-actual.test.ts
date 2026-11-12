@@ -80,3 +80,20 @@ describe("planVsActual", () => {
     expect(a.slots.find((s) => s.slotId === "gk")?.shirtNumber).toBe(1);
   });
 });
+
+describe("videoMetricDisplay", () => {
+  it("shows top speed in km/h and distances in whole metres", async () => {
+    const { videoMetricDisplay } = await import("./wire");
+    expect(videoMetricDisplay("top_speed_mps", 7.5)).toEqual({
+      value: 27,
+      unit: "km/h",
+      decimals: 1,
+    });
+    expect(videoMetricDisplay("distance_m", 4120.6)).toEqual({
+      value: 4121,
+      unit: "m",
+      decimals: 0,
+    });
+    expect(videoMetricDisplay("sprints", 3)).toMatchObject({ value: 3, unit: "count" });
+  });
+});

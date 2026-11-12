@@ -453,6 +453,9 @@ export * from "./commerce";
 // --- wearables (Footbar connections, sessions, team load, suggestions, EPTS) ----------
 export * from "./wearables";
 
+// --- video analysis (phase 5a: coach review, signed upload, family summary) -----------------
+export * from "./video";
+
 // --- gate check-in credentials (bands / cards / QR at a gate, row 2.42) ---------------
 export * from "./gate-credentials";
 export * from "./verification";

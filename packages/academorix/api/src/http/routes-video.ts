@@ -1,0 +1,99 @@
+/**
+ * Video analysis routes (phase 5a, ADR 0041; services/coaching/video-analysis). Every endpoint is
+ * not_found while `video.analysis` is off, so screens behind the flag never call them.
+ */
+import type { AcademorixClient } from "../client";
+import type {
+  VideoIdentities,
+  VideoIdentityView,
+  VideoMatchView,
+  VideoSummary,
+  VideoUploadStart,
+} from "../video";
+import type { HttpRoute } from "./routes";
+
+const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
+
+export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
+  createVideoMatch: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches",
+    impl: (c) => (i) =>
+      wire<VideoMatchView>(
+        c.enc.video_analysis.createVideoMatch({
+          idempotencyKey: i.idempotencyKey,
+          fixtureId: i.fixtureId,
+        }),
+      ),
+  },
+  videoMatches: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches",
+    impl: (c) => async (fixtureId) =>
+      (await wire<{ matches: VideoMatchView[] }>(c.enc.video_analysis.videoMatches({ fixtureId })))
+        .matches,
+  },
+  videoMatch: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id",
+    impl: (c) => (id) => wire<VideoMatchView>(c.enc.video_analysis.videoMatch(id)),
+  },
+  requestMatchUpload: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/upload",
+    impl: (c) => (i) =>
+      wire<VideoUploadStart>(
+        c.enc.video_analysis.requestMatchUpload(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          name: i.name,
+          mime: i.mime,
+          sizeBytes: i.sizeBytes,
+        }),
+      ),
+  },
+  matchUploaded: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/uploaded",
+    impl: (c) => (i) =>
+      wire<VideoMatchView>(
+        c.enc.video_analysis.matchUploaded(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  matchIdentities: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/identities",
+    impl: (c) => (id) => wire<VideoIdentities>(c.enc.video_analysis.matchIdentities(id)),
+  },
+  setTrackIdentity: {
+    service: "video-analysis",
+    endpoint: "PUT /video/matches/:id/identities/:trackId",
+    impl: (c) => (i) =>
+      wire<VideoIdentityView>(
+        c.enc.video_analysis.setTrackIdentity(i.id, i.trackId, {
+          idempotencyKey: i.idempotencyKey,
+          athleteId: i.athleteId,
+        }),
+      ),
+  },
+  approveMatch: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/approve",
+    impl: (c) => (i) =>
+      wire<VideoMatchView>(
+        c.enc.video_analysis.approveMatch(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  deleteVideoMatch: {
+    service: "video-analysis",
+    endpoint: "DELETE /video/matches/:id",
+    impl: (c) => (i) =>
+      wire<{ ok: boolean }>(
+        c.enc.video_analysis.deleteVideoMatch(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  videoSummary: {
+    service: "video-analysis",
+    endpoint: "GET /video/fixtures/:fixtureId/summary",
+    impl: (c) => (fixtureId) => wire<VideoSummary>(c.enc.video_analysis.videoSummary(fixtureId)),
+  },
+};

@@ -6,6 +6,8 @@ import { ai, config, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { bufferedStepSocket, remoteModel } from "../../lib/ai/remote-model";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { flagStoreUnreachableForTest } from "../config/store";
+import { AI_PLATFORM_OFF } from "./api";
 import { AiUsageRow } from "./entities";
 import { fakeAi } from "./fake-ai";
 import { getOrm } from "./orm";
@@ -16,7 +18,8 @@ import { WEB_FETCH_TOOL_ID, WEB_OFF, WEB_SEARCH_TOOL_ID } from "./step-call";
  * endpoint with the scripted fake model: off unless the academy's `ai.webSearch` is on AND the
  * operator listed domains; a web step carries instructions and one question only (no function
  * tool, no history, no tool result); the provider's web tools are limited to the operator's
- * domains; sources come back; server tool uses are metered. Records mode is unchanged.
+ * domains; sources come back; server tool uses are metered. Records mode is unchanged. Also the
+ * question's budget: steps in order, read from the question's own `ai_usage` rows.
  * `encore test` can't open the authenticated `ai.step` stream, so each step goes to its buffered
  * twin `ai.stepOnce`: the same `runStep` (step.ts), its frames returned together.
  */
@@ -47,11 +50,15 @@ async function step(o: {
   mode?: "web";
   prompt: unknown[];
   tools?: unknown[];
+  /** The question's id and the steps it already used (default: a new question, step 1). */
+  turnId?: string;
+  stepsUsed?: number;
 }): Promise<{ text: string; sources: string[]; error: string | null }> {
   const model = remoteModel({
     open: async () => bufferedStepSocket((req) => ai.stepOnce(req, { authData: coach })),
     capability: o.mode === "web" ? "assistant.web" : "assistant.chat",
-    turnId: turn(),
+    turnId: o.turnId ?? turn(),
+    ...(o.stepsUsed ? { stepsUsed: o.stepsUsed } : {}),
     ...(o.mode ? { mode: o.mode } : {}),
   });
   const res = await model.doStream({
@@ -206,5 +213,51 @@ describe("ai.step web mode (item 11)", () => {
     const r = await step({ prompt: question() });
     expect(r.sources).toEqual([]);
     expect(llm.stepCalls()[0]!.tools ?? []).toEqual([]);
+  });
+});
+
+describe("ai.step question budget (C17)", () => {
+  it("steps come in order, read from the question's metered steps (no cache to lose)", async () => {
+    const id = turn();
+    llm.scriptSteps([{ text: "one" }, { text: "two" }]);
+    // A step 2 before any step 1 is refused before the model.
+    expect((await step({ prompt: question(), turnId: id, stepsUsed: 1 })).error).toBe(
+      "steps must come in order",
+    );
+    expect(llm.stepCalls()).toHaveLength(0);
+    expect((await step({ prompt: question(), turnId: id })).text).toBe("one");
+    expect((await step({ prompt: question(), turnId: id, stepsUsed: 1 })).text).toBe("two");
+    // Replaying a step that already ran is refused too.
+    expect((await step({ prompt: question(), turnId: id, stepsUsed: 1 })).error).toBe(
+      "steps must come in order",
+    );
+    expect(llm.stepCalls()).toHaveLength(2);
+  });
+});
+
+describe("ai.step and the platform kill switch (ai.engine)", () => {
+  // Every agent model call (chat, help answers, Coach Studio in chat, web questions, titles) is
+  // an ai.step: with the switch off, or the flag store unreadable, no step reaches the model.
+  it("off: refused before the model, nothing metered", async () => {
+    llm.scriptSteps([{ text: "should not run" }]);
+    const usage = () =>
+      getOrm().then((orm) =>
+        withTenant(orm, { tenantID: tenantId }, (em) => em.count(AiUsageRow, {})),
+      );
+    const before = await usage();
+    await globalFlag("ai.engine", false);
+    try {
+      expect((await step({ prompt: question() })).error).toBe(AI_PLATFORM_OFF);
+    } finally {
+      await globalFlag("ai.engine", null);
+    }
+    flagStoreUnreachableForTest(true);
+    try {
+      expect((await step({ prompt: question() })).error).toBe(AI_PLATFORM_OFF);
+    } finally {
+      flagStoreUnreachableForTest(false);
+    }
+    expect(llm.stepCalls()).toHaveLength(0);
+    expect(await usage()).toBe(before);
   });
 });

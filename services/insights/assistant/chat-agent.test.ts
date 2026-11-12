@@ -733,7 +733,9 @@ describe("Coach Studio proposals (item 13, ai.studio.agent)", () => {
     ]);
     const coach = socket(w.coach);
     await coach.s.startTurn(ask("Which boards do I have?"), coach.signal);
-    expect(coach.frames.at(-1)).toMatchObject({ t: "done" });
+    // objectContaining, not toMatchObject: a failure prints the whole frame (an error's code and
+    // message), not just "t".
+    expect(coach.frames.at(-1)).toEqual(expect.objectContaining({ t: "done" }));
     expect(offeredNames()).toContain("my_boards");
     expect(system()).toContain("studio_proposal");
     expect((await assistant.assistantAvailability({ authData: w.coach })).features?.studio).toBe(

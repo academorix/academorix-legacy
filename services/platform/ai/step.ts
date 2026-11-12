@@ -1,17 +1,18 @@
+import { fromPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { config } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { guard } from "../../lib/errors";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
 import { admit, gate, logFailure, meter, rememberModel } from "./api";
-import { turnBudgets } from "./cache";
 import { isTestEnv } from "./config";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
+import { getOrm } from "./orm";
 import { tierOf } from "./routing";
 import {
   admitStep,
   assembleStep,
-  budgetTokens,
   checkTurnFrame,
   checkWebCall,
   isServerToolUse,
@@ -27,6 +28,7 @@ import {
   webTools,
   type StepStreamPart,
   type StepUsage,
+  type TurnBudget,
 } from "./step-call";
 
 /*
@@ -113,6 +115,31 @@ async function turnTokenCap(): Promise<number> {
   return turnTokenCapFrom((await config.capabilityText({ key: "ai.agent.turnTokenCap" })).value);
 }
 
+/**
+ * The question's budget so far, read from its metered steps (`ai_usage`: every step that reached
+ * the provider is one row, ok / error / aborted, written before the step answers). Durable on
+ * purpose: a best-effort cache that dropped or failed to read the entry used to refuse the next
+ * step ("steps must come in order") mid-question. Tokens count as `budgetTokens` does.
+ */
+async function turnBudget(
+  a: AuthData & { tenantID: string },
+  turnId: string,
+): Promise<TurnBudget | undefined> {
+  const rows = await withTenant(await getOrm(), a, (em) =>
+    em.execute<{ steps: number | null; tokens: string | number | null }[]>(
+      `SELECT max(step) AS steps,
+              sum(input_tokens - least(cache_read_tokens, input_tokens)
+                  + ceil(least(cache_read_tokens, input_tokens) / 10.0) + output_tokens) AS tokens
+         FROM ai_usage
+        WHERE tenant_id = ? AND turn_id = ? AND user_id = ?`,
+      [fromPublicId("tenant", a.tenantID), turnId, fromPublicId("user", a.userID)],
+    ),
+  );
+  const r = rows[0];
+  if (!r || r.steps === null) return undefined;
+  return { steps: Number(r.steps), tokens: Number(r.tokens ?? 0) };
+}
+
 const asApiError = (e: unknown): APIError =>
   e instanceof APIError
     ? e
@@ -147,9 +174,7 @@ async function runStep(
         contextRecords: req.contextRecords ?? 0,
       });
     }
-    const budgetKey = { tenant: a.tenantID, user: a.userID, turn: turnId };
-    const budget = await turnBudgets.get(budgetKey).catch(() => undefined);
-    const ok = admitStep(budget, n, await turnTokenCap());
+    const ok = admitStep(await turnBudget(a, turnId), n, await turnTokenCap());
     if (!ok.ok) throw APIError.resourceExhausted(ok.message);
     const x = await guard(() =>
       admit(a, {
@@ -181,13 +206,6 @@ async function runStep(
       cacheWriteTokens: 0,
       serverToolUses: 0,
     };
-    const spend = (u: StepUsage) =>
-      turnBudgets
-        .set(budgetKey, {
-          steps: n,
-          tokens: (budget?.tokens ?? 0) + budgetTokens(u),
-        })
-        .catch(() => undefined);
     try {
       const model = stepModelFor(x.provider, x.model);
       engine.provider = model.provider === "test" ? "test" : x.provider;
@@ -218,25 +236,21 @@ async function runStep(
       }
       if (closed() || abort.signal.aborted) {
         await reader.cancel().catch(() => undefined);
-        await spend(usage);
         await meter(metered, what, engine, usage, "aborted", turn);
         return;
       }
       if (finish?.finishReason.unified === "content-filter") throw new ModelRefusedError();
     } catch (e) {
       if (abort.signal.aborted) {
-        await spend(usage);
         await meter(metered, what, engine, usage, "aborted", turn);
         return;
       }
       const err = logFailure(e, engine, req.capability);
-      await spend(usage);
       await meter(metered, what, engine, usage, "error", turn);
       await send({ t: "error", code: err.code, message: err.message });
       return;
     }
     void rememberModel(engine.provider, engine.model, "callable", 200);
-    await spend(usage);
     const id = await meter(metered, what, engine, usage, "ok", turn);
     await send({ t: "done", id, model: engine.model, usage });
   } catch (e) {

@@ -20,10 +20,11 @@
   ONE model step of a product's tool loop. The loop runs in the product, as the caller, over
   `services/lib/ai/remote-model.ts`; this service still owns every per-step rule — kill switch,
   academy switch, provider + model, `inference_geo`, the allow-list and redaction of everything
-  sent (tool results included, `step-call.ts`), the question's budget (`ai/turn/…` cache: steps in
-  order, ≤ 6, tokens ≤ `ai.agent.turnTokenCap`), limits and the credit (once per question, C2 /
-  C3), one `ai_usage` row per step. It still never executes a tool: tool calls go back as parts.
-  Product provider options never pass; the engine sets them (`stepProviderOptions`).
+  sent (tool results included, `step-call.ts`), the question's budget (read from the question's
+  own `ai_usage` rows, never a cache: steps in order, ≤ 6, tokens ≤ `ai.agent.turnTokenCap`),
+  limits and the credit (once per question, C2 / C3), one `ai_usage` row per step. It still never
+  executes a tool: tool calls go back as parts. Product provider options never pass; the engine
+  sets them (`stepProviderOptions`).
 - `ai.stepOnce` (internal, tests only): `encore test` (v1.58) can't open an authenticated
   streaming endpoint ("401 Unauthorized" on the websocket), so tests run the same `runStep` through
   this buffered entry (`bufferedStepSocket` in `services/lib/ai/remote-model.ts`; the assistant's
@@ -52,7 +53,6 @@
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Caller's user id per call | `ai_usage` | internal | counts + capability + model only; RLS ENABLE+FORCE |
 | A question's turn id + step, cache / server-tool counts (migration 3) | `ai_usage` | internal | counts only; never a prompt, output or tool argument |
-| A question's budget (last step, tokens so far) | cache `ai/turn/:tenant/:user/:turn` | internal | counts only; 30 minutes |
 | Who changed the AI settings | Settings Service (`ai.*` keys; `ai_settings` is the read-only former store, drop after `moveAiToRegistry`) | internal | history records the member; the change is audited |
 | Prompt / output text (may name a child) | memory only | personal | redacted before the provider; never persisted here; `generate` / `stream` are `sensitive: true` (no payloads in traces) |
 | Monthly usage totals | `ai_usage_monthly` | internal | per capability / provider / outcome, no user ids (C7 fold after 13 months); RLS ENABLE+FORCE |

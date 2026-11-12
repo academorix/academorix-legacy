@@ -1,5 +1,5 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, assistant, config, tenancy } from "~encore/clients";
 
@@ -473,6 +473,25 @@ describe("scheduled workflow opt-ins and runs: isolation (ai.workflows.*)", () =
   beforeAll(async () => {
     await briefOn(A.tenantId);
     await briefOn(B.tenantId);
+  });
+  // The runner visits every academy: leave no opt-in or flag behind for workflows.test.ts.
+  afterAll(async () => {
+    for (const t of [A, B]) {
+      await withTenant(await getOrm(), { tenantID: t.tenantId }, (em) =>
+        em.nativeDelete(AssistantWorkflowOptInRow, {}),
+      );
+      await config.setFlagOverride(
+        {
+          idempotencyKey: idem(),
+          layer: "tenant",
+          tenantId: t.tenantId,
+          key: "ai.workflows.coachBrief",
+          value: null,
+          reason: "test",
+        },
+        { authData: operator },
+      );
+    }
   });
 
   it("another academy cannot list or delete A's opt-in (same person, other tenant)", async () => {

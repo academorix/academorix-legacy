@@ -20,7 +20,8 @@ import { I18nManager, KeyboardAvoidingView, Platform, ScrollView, Text, View } f
 import { useToast } from "@/lib/toast";
 import { halfOf, minorToInput, parseMinor } from "@/components/commerce/amount";
 import { ChoiceChip } from "@/components/commerce/choice-chip";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import { serviceCode, toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import { newIdempotencyKey } from "@academorix/api";
 import { HoldToPayButton } from "@/components/commerce/hold-to-pay-button";
 import { canHoldToPay, canSlideToPay } from "@/components/commerce/slide-to-pay";
 import { SlideToPayButton, useScreenReader } from "@/components/commerce/slide-to-pay-button";
@@ -60,6 +61,10 @@ export default function PaySplit() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [sheetBusy, setSheetBusy] = useState(false);
+  // One request key per payment attempt. After `payment_unconfirmed` (the provider did not answer)
+  // the retry reuses it, so the server picks up the same open charge instead of starting another.
+  const [payKey, setPayKey] = useState(newIdempotencyKey);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [walletMinor, setWalletMinor] = useState<number | null>(null);
   const [walletText, setWalletText] = useState("");
   const [methodId, setMethodId] = useState("");
@@ -147,6 +152,7 @@ export default function PaySplit() {
     try {
       const r = await pay.mutateAsync({
         ...target,
+        idempotencyKey: payKey,
         walletMinor: fromWallet,
         paymentMethodId: needsCard && !sheet ? (method?.id ?? null) : null,
       });
@@ -237,7 +243,23 @@ export default function PaySplit() {
         t("mobile.pay.split.paidDetail", { breakdown, balance: formatMoney(r.walletBalance) }),
       );
       router.back();
+      setPayKey(newIdempotencyKey());
+      setUnconfirmed(false);
     } catch (e) {
+      if (serviceCode(e) === "payment_unconfirmed") {
+        // Not a decline: keep the key, refresh the invoice, offer the same request again.
+        setUnconfirmed(true);
+        void Promise.all(
+          ["commerce", "invoices", "invoice", "family"].map((k) =>
+            qc.invalidateQueries({ queryKey: [k] }),
+          ),
+        );
+        toastFailure(toast, t("mobile.pay.split.unconfirmedTitle"), e);
+        return;
+      }
+      // Any other answer is final for this attempt: the next press is a new request.
+      setPayKey(newIdempotencyKey());
+      setUnconfirmed(false);
       toastFailure(toast, t("mobile.pay.split.failed"), e);
     }
   };
@@ -307,6 +329,12 @@ export default function PaySplit() {
               {inputProblem ? <FieldError>{inputProblem}</FieldError> : null}
             </TextField>
           </View>
+        ) : null}
+
+        {unconfirmed ? (
+          <Callout tone="warning" title={t("mobile.pay.split.unconfirmedTitle")}>
+            {t("mobile.money.paymentUnconfirmed")}
+          </Callout>
         ) : null}
 
         {cardOff && academyTakesCards && params.invoiceId ? (

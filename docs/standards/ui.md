@@ -53,6 +53,9 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
 Several choices from a short fixed set (sports, age groups) → `MultiChoiceCards` (HeroUI Pro
 `CheckboxButtonGroup`, `components/platform/multi-choice-cards`; `card` or `chip` size), never
 hand-made `aria-pressed` buttons.
+A section that opens and closes under a header, with actions beside it → `DisclosureSection`
+(HeroUI `Disclosure`, `components/platform/disclosure-section`), never a hand-made `aria-expanded`
+button.
 
 ## 4. Visual rules
 

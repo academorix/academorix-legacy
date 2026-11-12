@@ -64,6 +64,9 @@ const OPUS_5_5: ModelPrice = {
   cacheWrite: 5_000_000,
 };
 
+/** micro-US$ per GPU second for one L4 (US$1.08 / hour): the 2026-11-12.1 table's figure. */
+export const GPU_SECOND_MICROS_L4 = 300;
+
 /** Every table, oldest first. Append a new one for a price change; never edit an old one. */
 export const PRICE_TABLES: readonly PriceTable[] = [
   {
@@ -79,6 +82,24 @@ export const PRICE_TABLES: readonly PriceTable[] = [
     },
     serverToolUse: 10_000,
     gpuSecondMicros: null,
+  },
+  // Video analysis (slice 10, ADR 0041 rule 7): the same model prices, plus GPU seconds.
+  // Owner item: US$1.08 per GPU hour is a planning figure for one L4 (AWS g6.xlarge on demand in
+  // me-central-1, to confirm against the region's price list before the video DPIA sign-off);
+  // only the local fake runs before then, so nothing real is charged at it.
+  {
+    version: "2026-11-12.1",
+    sourceDate: "2026-11-12",
+    effectiveFrom: "2026-11-12T00:00:00.000Z",
+    models: {
+      "claude-sonnet-5-5": SONNET_5_5,
+      "claude-haiku-5-5": HAIKU_5_5,
+      "claude-opus-5-5": OPUS_5_5,
+      "eu.anthropic.claude-sonnet-5-5": SONNET_5_5,
+      "eu.anthropic.claude-haiku-5-5": HAIKU_5_5,
+    },
+    serverToolUse: 10_000,
+    gpuSecondMicros: GPU_SECOND_MICROS_L4,
   },
 ];
 
@@ -144,6 +165,24 @@ export function costMicros(
   const tokens = Math.round((scaled * g.num) / (g.den * 1_000_000));
   return {
     costMicros: tokens + whole(usage.serverToolUses) * table.serverToolUse,
+    priceVersion: table.version,
+    priced: true,
+  };
+}
+
+/**
+ * A video job's GPU cost in whole micro-US$ (ADR 0041 rule 7): seconds × the table's GPU price.
+ * `priced: false` (cost 0) while the table in force has no GPU price: nothing GPU-metered may run.
+ */
+export function gpuCostMicros(
+  gpuSeconds: number,
+  at: Date = new Date(),
+): { costMicros: number; priceVersion: string; priced: boolean } {
+  const table = priceTableAt(at);
+  if (table.gpuSecondMicros === null)
+    return { costMicros: 0, priceVersion: table.version, priced: false };
+  return {
+    costMicros: whole(gpuSeconds) * table.gpuSecondMicros,
     priceVersion: table.version,
     priced: true,
   };

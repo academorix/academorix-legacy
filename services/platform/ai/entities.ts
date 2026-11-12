@@ -70,4 +70,26 @@ export const AiUsageMonthlyRow = defineEntity({
   },
 });
 
-export const ENTITIES = [AiSettingsRow, AiUsageRow, AiUsageMonthlyRow];
+/**
+ * Work metered into AI credits that is not a model call (migration 20): a video job's GPU
+ * seconds. One row per job (`refId`); counts and integer micro-US$ only, no user id.
+ */
+export const AiExternalUsageRow = defineEntity({
+  name: "AiExternalUsageRow",
+  tableName: "ai_external_usage",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiExternalUsage"),
+    ...tenantColumns(),
+    capability: p.text(),
+    provider: p.text(),
+    refId: p.text(),
+    gpuSeconds: p.integer(),
+    costMicros: p.integer(),
+    credits: p.integer(),
+    priceVersion: p.text(),
+    createdAt: ts(),
+  },
+});
+
+export const ENTITIES = [AiSettingsRow, AiUsageRow, AiUsageMonthlyRow, AiExternalUsageRow];

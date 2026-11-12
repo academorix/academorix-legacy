@@ -95,7 +95,7 @@ describe("ai isolation", () => {
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const orm = await getOrm();
-    for (const table of ["ai_settings", "ai_usage"]) {
+    for (const table of ["ai_settings", "ai_usage", "ai_external_usage"]) {
       const n = await withGlobal(orm, (em) =>
         em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM ${table}`),
       );

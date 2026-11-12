@@ -494,7 +494,7 @@ export const unpublishSite = api(
 // --- public live data ----------------------------------------------------------------------------
 
 const DATA_IP = { bucket: "site-data-ip", max: 600, windowMs: 600_000 };
-const DATA_TENANT = { bucket: "site-data-tenant", max: 6000, windowMs: 600_000 };
+export const DATA_TENANT = { bucket: "site-data-tenant", max: 6000, windowMs: 600_000 };
 
 /** The public key of a chosen record: works nowhere else, stable while the salt is (pure). */
 export const publicKey = (salt: string, ref: string): string =>
@@ -680,10 +680,11 @@ export const siteData = api(
       const host = (req.host ?? "").slice(0, 253);
       const live = host ? await publishedV2(host) : null;
       if (!live) throw APIError.notFound("site not found");
-      await hit(sendLimits, DATA_TENANT, live.tenantId);
       const k = { tenant: live.tenantId, version: live.version };
       const cached = await siteDataCache.get(k).catch(() => undefined);
       if (cached) return cached;
+      // Only a miss (a real composition) counts against the academy's budget (review L7).
+      await hit(sendLimits, DATA_TENANT, live.tenantId);
       const { academy } = await tenancy.academyProfile({ tenantId: live.tenantId });
       const data = await liveData(live.tenantId, live.doc, live.salt, academy?.timezone ?? "UTC");
       await siteDataCache.set(k, data).catch(() => undefined);

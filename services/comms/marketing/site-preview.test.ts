@@ -1,17 +1,24 @@
+import { randomBytes } from "node:crypto";
+
 import type { SiteDocumentV2, SiteSectionV2 } from "@academorix/domain";
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, config, iam, identity, marketing, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { rateLimitKey } from "../../lib/rate-limit";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { operatorAuth } from "../../platform/config/test-world";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { sendLimits } from "./cache";
 import { namedRefs } from "./site-references";
+import { DATA_TENANT } from "./site-v2";
 import {
   PREVIEW_TTL_SECONDS,
+  VIEW_HANDLE_TTL_SECONDS,
   previewConsoleOrigin,
   previewGrants,
+  previewViews,
   tokenHash,
   type PreviewGrant,
 } from "./site-preview";
@@ -192,10 +199,31 @@ async function saveDraft(w: World, title: string): Promise<number> {
   ).version;
 }
 
-const mint = (a: AuthData, origin: string | undefined = CONSOLE) =>
-  marketing.mintSitePreview({ origin }, { authData: a });
+const mint = (a: AuthData, origin: string | undefined = CONSOLE, current?: string) =>
+  marketing.mintSitePreview({ origin, current }, { authData: a });
 
-const preview = (host: string, token: string | undefined) => marketing.sitePreview({ host, token });
+/** `GET /sites/preview` exactly as the Worker sends it: `X-Preview-Token` carries what is given. */
+const rawPreview = (host: string, token: string | undefined) =>
+  marketing.sitePreview({ host, token });
+
+/**
+ * The preview through a view handle for `token`: a handle for its grant is seeded directly (the
+ * real trade, `mintPreviewView`, has its own tests below), so every case reads as "the token's
+ * draft". A value that is not a 43-character token (or no value) goes through untouched.
+ */
+const preview = async (host: string, token: string | undefined) => {
+  if (!token || token.length !== 43) return rawPreview(host, token);
+  const handle = randomBytes(24).toString("base64url");
+  await previewViews.set(
+    { hash: tokenHash(handle) },
+    { grant: tokenHash(token), expiresAt: Date.now() + VIEW_HANDLE_TTL_SECONDS * 1000 },
+  );
+  return rawPreview(host, handle);
+};
+
+/** The real trade of a token for a handle. */
+const view = (a: AuthData, token: string | undefined) =>
+  marketing.mintPreviewView({ token }, { authData: a });
 
 let A: World;
 let B: World;
@@ -223,16 +251,25 @@ describe("preview token: minting (plan §10)", () => {
     );
   });
 
-  it("renewal extends the same token; DELETE ends it", async () => {
+  it("renewal with the current token extends the same grant; without it a new token; DELETE ends it", async () => {
     const first = await mint(A.admin);
     expect(first.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    const again = await mint(A.admin);
+    const again = await mint(A.admin, CONSOLE, first.token);
     expect(again.token).toBe(first.token);
     expect(Date.parse(again.expiresAt)).toBeGreaterThanOrEqual(Date.parse(first.expiresAt));
-    // Another console origin is another binding: a new token, and the old one ends.
-    const other = await mint(A.admin, "http://localhost:4200");
-    expect(other.token).not.toBe(first.token);
+    expect((await preview(A.host, first.token)).renderer).toBe("v2");
+    // No token presented (the server keeps only a hash): a new token, and the old one ends.
+    const fresh = await mint(A.admin);
+    expect(fresh.token).not.toBe(first.token);
     expect(await code(preview(A.host, first.token))).toBe("not_found");
+    // A wrong token presented is no renewal either.
+    const wrong = await mint(A.admin, CONSOLE, "w".repeat(43));
+    expect(wrong.token).not.toBe(fresh.token);
+    // Another console origin is another binding: a new token, and the old one ends.
+    const other = await mint(A.admin, "http://localhost:4200", wrong.token);
+    expect(other.token).not.toBe(wrong.token);
+    expect(other.token).not.toBe(first.token);
+    expect(await code(preview(A.host, wrong.token))).toBe("not_found");
     expect((await preview(A.host, other.token)).consoleOrigin).toBe("http://localhost:4200");
     await marketing.endSitePreview({ authData: A.admin });
     expect(await code(preview(A.host, other.token))).toBe("not_found");
@@ -264,6 +301,136 @@ describe("preview token: minting (plan §10)", () => {
     expect(await marketing.siteRecordAccess({ id: E.tenantId }, { authData: E.admin })).toEqual({
       readable: false,
     });
+  });
+});
+
+// Mint, view and read are declared `sensitive: true` in site-preview.ts (Encore traces hold no
+// payload or header of them, review H1); the setting is read by Encore at build time and has no
+// runtime handle here, so it is held by the declarations themselves (no repo precedent tests it).
+describe("preview view handles (review H1)", () => {
+  it("a handle works for its 60 s, then stops (and the token never opens the URL route)", async () => {
+    const { token } = await mint(A.admin);
+    const { handle, expiresAt } = await view(A.admin, token);
+    expect(handle).toMatch(/^[A-Za-z0-9_-]{32}$/);
+    expect(Date.parse(expiresAt) - Date.now()).toBeLessThanOrEqual(VIEW_HANDLE_TTL_SECONDS * 1000);
+    // One render makes several calls: the same handle answers each time inside its 60 s.
+    expect((await rawPreview(A.host, handle)).renderer).toBe("v2");
+    expect((await rawPreview(A.host, handle)).renderer).toBe("v2");
+    // Several handles may live at once.
+    const second = await view(A.admin, token);
+    expect(second.handle).not.toBe(handle);
+    expect((await rawPreview(A.host, second.handle)).renderer).toBe("v2");
+    // After 60 s (its end passed) it answers nothing.
+    await previewViews.set(
+      { hash: tokenHash(handle) },
+      { grant: tokenHash(token), expiresAt: Date.now() - 1 },
+    );
+    expect(await code(rawPreview(A.host, handle))).toBe("not_found");
+  });
+
+  it("a raw token at /sites/preview is not_found: the long-lived token never works through a URL", async () => {
+    const { token } = await mint(A.admin);
+    expect(await code(rawPreview(A.host, token))).toBe("not_found");
+  });
+
+  it("a handle trade needs a live token of the caller's own, with the permission and the flag", async () => {
+    const { token } = await mint(A.admin);
+    expect(await code(view(A.admin, undefined))).toBe("not_found");
+    expect(await code(view(A.admin, "short"))).toBe("not_found");
+    expect(await code(view(A.admin, "z".repeat(43)))).toBe("not_found");
+    // Another academy's member, and another member of the same academy, can't trade it.
+    expect(await code(view(B.admin, token))).toBe("not_found");
+    const other = await member(A, "admin", "Omar Other");
+    expect(await code(view(other.auth, token))).toBe("not_found");
+    // An expired grant, and a member who lost the permission.
+    const old = "o".repeat(43);
+    await previewGrants.set(
+      { hash: tokenHash(old) },
+      {
+        tenant: A.tenantId,
+        user: A.admin.userID,
+        consoleOrigin: CONSOLE,
+        since: "",
+        salt: "salt",
+        expiresAt: Date.now() - 1,
+      },
+    );
+    expect(await code(view(A.admin, old))).toBe("not_found");
+    await previewGrants.delete({ hash: tokenHash(old) });
+    expect(await code(view(A.coach, token))).toBe("not_found");
+  });
+
+  it("a handle from another tenant or user gives not_found for this host", async () => {
+    const mine = await mint(A.admin);
+    const theirs = await mint(B.admin);
+    const handleB = (await view(B.admin, theirs.token)).handle;
+    // B's handle on A's host (and A's on B's): the host's academy is not the grant's.
+    expect(await code(rawPreview(A.host, handleB))).toBe("not_found");
+    const handleA = (await view(A.admin, mine.token)).handle;
+    expect(await code(rawPreview(B.host, handleA))).toBe("not_found");
+    // A handle seeded onto a grant of a member without the permission answers nothing.
+    const coach = await member(A, "coach", "Lina Coach");
+    const t = "c".repeat(43);
+    await previewGrants.set(
+      { hash: tokenHash(t) },
+      {
+        tenant: A.tenantId,
+        user: coach.auth.userID,
+        consoleOrigin: CONSOLE,
+        since: "",
+        salt: "salt",
+        expiresAt: Date.now() + 60_000,
+      },
+    );
+    expect(await code(preview(A.host, t))).toBe("not_found");
+    await previewGrants.delete({ hash: tokenHash(t) });
+  });
+
+  it("DELETE ends the grant, so its handles stop resolving", async () => {
+    const E = await world("pvh");
+    await saveDraft(E, "H's draft");
+    const { token } = await mint(E.admin);
+    const a = await view(E.admin, token);
+    const b = await view(E.admin, token);
+    expect((await rawPreview(E.host, a.handle)).renderer).toBe("v2");
+    await marketing.endSitePreview({ authData: E.admin });
+    expect(await code(rawPreview(E.host, a.handle))).toBe("not_found");
+    expect(await code(rawPreview(E.host, b.handle))).toBe("not_found");
+    expect(await code(view(E.admin, token))).toBe("not_found");
+  });
+
+  it("nothing in the cache holds a plaintext token or handle", async () => {
+    const { token } = await mint(A.admin);
+    const { handle } = await view(A.admin, token);
+    const hold = JSON.stringify([
+      await previewGrants.get({ hash: tokenHash(token) }),
+      await previewViews.get({ hash: tokenHash(handle) }),
+    ]);
+    expect(hold).not.toContain(token);
+    expect(hold).not.toContain(handle);
+    // The grant is keyed by the token's hash; the handle's record names that hash, never the token.
+    expect(hold).toContain(tokenHash(token));
+    // The member index (read through a renewal) keeps only a hash too: a renewal needs the token.
+    const renewed = await mint(A.admin, CONSOLE, token);
+    expect(renewed.token).toBe(token);
+    const blind = await mint(A.admin);
+    expect(blind.token).not.toBe(token);
+  });
+});
+
+describe("GET /sites/data: the per-academy limiter counts only cache misses (review L7)", () => {
+  it("a cached answer costs no budget; a miss costs one", async () => {
+    const L = await world("pvl");
+    const version = await saveDraft(L, "Limited");
+    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: L.owner });
+    const used = async () =>
+      (await sendLimits.get(rateLimitKey(DATA_TENANT, L.tenantId)).catch(() => 0)) ?? 0;
+    const before = await used();
+    await marketing.siteData({ host: L.host }); // a miss: composed, counted once
+    const afterMiss = await used();
+    expect(afterMiss).toBe(before + 1);
+    for (let i = 0; i < 5; i++) await marketing.siteData({ host: L.host }); // cached
+    expect(await used()).toBe(afterMiss);
   });
 });
 

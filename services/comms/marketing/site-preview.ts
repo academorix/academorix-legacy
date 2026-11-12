@@ -35,17 +35,24 @@ import { tid } from "./tenant-sql";
 /*
  * The Website editor's live preview (plan sites-builder-2026-11-12 §10, review F8):
  *
- *   POST   /marketing/site/v2/preview   mint (or renew) the caller's preview token
- *   DELETE /marketing/site/v2/preview   end it (the console calls it on sign-out)
- *   GET    /sites/preview?host=         PUBLIC, for the sites Worker: the DRAFT as the public would
- *                                       see it, authorised only by `X-Preview-Token`
+ *   POST   /marketing/site/v2/preview        mint (or renew) the caller's preview token
+ *   POST   /marketing/site/v2/preview/view   trade the token for a 60 s view handle (the framed URL's)
+ *   DELETE /marketing/site/v2/preview        end the grant (the console calls it on sign-out)
+ *   GET    /sites/preview?host=              PUBLIC, for the sites Worker: the DRAFT as the public would
+ *                                            see it, authorised only by `X-Preview-Token` = a VIEW HANDLE
  *
  * A token is 32 random bytes, kept 10 minutes in marketing's cache under its SHA-256 (the cache
  * key never is the token), bound at mint to { tenant, user, console origin } and to the site's
  * publish stamp. It ends when it expires, on DELETE, when the site is published, reverted or
  * taken offline (the stamp moves), and when its user loses `site.content.edit` or the academy
- * loses `sites.builder` (both re-checked through iam and config on every read). Nothing here logs
- * a token or a path.
+ * loses `sites.builder` (both re-checked through iam and config on every read).
+ *
+ * The token never rides a URL (Cloudflare logs record URLs): the console sends it in a header to
+ * `mintPreviewView`, which answers a handle, 24 random bytes kept 60 s under their SHA-256 and
+ * bound to the token's grant hash. The framed address `/~preview/<handle>/…` carries the handle
+ * only, and `GET /sites/preview` refuses anything but a live handle (a raw token is `not_found`).
+ * No plaintext token or handle is stored anywhere, and nothing here logs one or a path. Mint, view
+ * and read are all `sensitive: true`: Encore traces hold no payload or header of them.
  */
 
 /** How long a token lives; a renewal starts the 10 minutes again. */
@@ -70,10 +77,11 @@ export const previewGrants = new StructKeyspace<{ hash: string }, PreviewGrant>(
 });
 
 /**
- * The member's current token, so a renewal extends the same one and DELETE can end it without
- * the client sending it back. Lives exactly as long as the grant.
+ * The hash of the member's current token, so a renewal (which presents the token) can be matched
+ * and DELETE can end the grant without the client sending anything back. Lives exactly as long
+ * as the grant; holds no usable token (review L1).
  */
-const previewOfMember = new StructKeyspace<{ tenant: string; user: string }, { token: string }>(
+const previewOfMember = new StructKeyspace<{ tenant: string; user: string }, { hash: string }>(
   cluster,
   {
     keyPattern: "marketing/site-preview-member/:tenant/:user",
@@ -81,12 +89,31 @@ const previewOfMember = new StructKeyspace<{ tenant: string; user: string }, { t
   },
 );
 
+/** How long a view handle lives; one render makes several calls inside it. */
+export const VIEW_HANDLE_TTL_SECONDS = 60;
+
+/** What a handle stands for: the grant's hash (never a token), and its own end. */
+export interface PreviewView {
+  grant: string;
+  /** Epoch ms; checked as well as the cache expiry. */
+  expiresAt: number;
+}
+
+/** Handle hash → view. Exported for the tests (an expired or foreign handle is seeded directly). */
+export const previewViews = new StructKeyspace<{ hash: string }, PreviewView>(cluster, {
+  keyPattern: "marketing/site-preview-view/:hash",
+  defaultExpiry: expireInSeconds(VIEW_HANDLE_TTL_SECONDS),
+});
+
 /** The cache key of a token (pure): its SHA-256, so a cache dump holds no usable token. */
 export const tokenHash = (token: string): string =>
   createHash("sha256").update(token).digest("base64url");
 
 /** 32 random bytes, base64url (43 characters). */
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+
+/** 24 random bytes, base64url (32 characters): the shape that tells a handle from a token. */
+const HANDLE = /^[A-Za-z0-9_-]{32}$/;
 
 const SLUG = /^[a-z][a-z0-9-]{2,30}[a-z0-9]$/;
 
@@ -150,14 +177,20 @@ export interface SitePreviewTokenWire {
 }
 
 /**
- * `POST /marketing/site/v2/preview` — the caller's preview token: the same one renewed while it
- * is still good for this console origin and this publish, else a new one (the old one ends).
+ * `POST /marketing/site/v2/preview` — the caller's preview token: the same one renewed while the
+ * request presents it (`X-Preview-Token`) and it is still good for this console origin and this
+ * publish, else a new one (the old one ends). Only the token's hash is kept, so a renewal
+ * without the current token mints a new one.
  * `site.content.edit` and `sites.builder`; the `Origin` must be one of this environment's console
  * origins.
  */
 export const mintSitePreview = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/preview" },
-  async (req: { origin?: Header<"Origin"> }): Promise<SitePreviewTokenWire> =>
+  { expose: true, auth: true, sensitive: true, method: "POST", path: "/marketing/site/v2/preview" },
+  async (req: {
+    origin?: Header<"Origin">;
+    /** The member's current token: present, it is renewed; absent or stale, a new one is minted. */
+    current?: Header<"X-Preview-Token">;
+  }): Promise<SitePreviewTokenWire> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "site.content.edit", null);
@@ -173,20 +206,23 @@ export const mintSitePreview = api(
 
       const current = await previewOfMember.get(member).catch(() => undefined);
       const held = current
-        ? await previewGrants.get({ hash: tokenHash(current.token) }).catch(() => undefined)
+        ? await previewGrants.get({ hash: current.hash }).catch(() => undefined)
         : undefined;
-      // Renew only a token still good for this member, console origin and publish.
+      // Renew only the token the caller presents, still good for this member, console origin and publish.
+      const presented = req.current && TOKEN.test(req.current) ? req.current : null;
       const kept =
+        presented &&
         current &&
+        tokenHash(presented) === current.hash &&
         held &&
         held.tenant === a.tenantID &&
         held.user === a.userID &&
         held.consoleOrigin === consoleOrigin &&
         held.since === since &&
         held.expiresAt > Date.now()
-          ? { token: current.token, salt: held.salt }
+          ? { token: presented, salt: held.salt }
           : null;
-      if (current && !kept) await endToken(current.token);
+      if (current && !kept) await endGrant(current.hash);
 
       const token = kept?.token ?? randomBytes(32).toString("base64url");
       const grant: PreviewGrant = {
@@ -198,18 +234,61 @@ export const mintSitePreview = api(
         expiresAt,
       };
       await previewGrants.set({ hash: tokenHash(token) }, grant);
-      await previewOfMember.set(member, { token });
+      await previewOfMember.set(member, { hash: tokenHash(token) });
       return { token, expiresAt: new Date(expiresAt).toISOString() };
     }),
 );
 
-async function endToken(token: string): Promise<void> {
-  await previewGrants.delete({ hash: tokenHash(token) }).catch(() => undefined);
+/** Ends a grant by its hash; its view handles stop resolving with it. */
+async function endGrant(hash: string): Promise<void> {
+  await previewGrants.delete({ hash }).catch(() => undefined);
+}
+
+const VIEW = { bucket: "site-preview-view", max: 600, windowMs: 600_000 };
+
+export interface SitePreviewViewWire {
+  /** The one segment of the framed URL `/~preview/<handle>/…`; works for 60 s. */
+  handle: string;
+  /** ISO time the handle ends. */
+  expiresAt: string;
 }
 
 /**
- * `DELETE /marketing/site/v2/preview` — end the caller's preview token now (sign-out, closing the
- * editor). Needs no permission or flag: ending your own access must always work.
+ * `POST /marketing/site/v2/preview/view` — trade the member's preview token (`X-Preview-Token`)
+ * for a view handle. The token is checked as `sitePreview` checks it: its grant exists and is not
+ * expired, it is this member's, and they may still edit the site with `sites.builder` on. Every
+ * miss is `not_found`. Several handles may live at once.
+ */
+export const mintPreviewView = api(
+  {
+    expose: true,
+    auth: true,
+    sensitive: true,
+    method: "POST",
+    path: "/marketing/site/v2/preview/view",
+  },
+  async (req: { token?: Header<"X-Preview-Token"> }): Promise<SitePreviewViewWire> =>
+    guard(async () => {
+      const a = me();
+      await hit(sendLimits, VIEW, `${a.tenantID}:${a.userID}`);
+      const token = req.token ?? "";
+      if (!TOKEN.test(token)) throw notFound();
+      const hash = tokenHash(token);
+      const g = await previewGrants.get({ hash }).catch(() => undefined);
+      if (!g || g.expiresAt <= Date.now() || g.tenant !== a.tenantID || g.user !== a.userID)
+        throw notFound();
+      if (!can(a, "site.content.edit", null)) throw notFound();
+      if (!(await config.capabilityFlag({ key: "sites.builder" })).on) throw notFound();
+      const handle = randomBytes(24).toString("base64url");
+      const expiresAt = Date.now() + VIEW_HANDLE_TTL_SECONDS * 1000;
+      await previewViews.set({ hash: tokenHash(handle) }, { grant: hash, expiresAt });
+      return { handle, expiresAt: new Date(expiresAt).toISOString() };
+    }),
+);
+
+/**
+ * `DELETE /marketing/site/v2/preview` — end the caller's preview grant now (sign-out, closing the
+ * editor); the view handles minted from it stop resolving. Needs no permission or flag: ending your own access must always work.
  */
 export const endSitePreview = api(
   { expose: true, auth: true, method: "DELETE", path: "/marketing/site/v2/preview" },
@@ -218,14 +297,14 @@ export const endSitePreview = api(
       const a = me();
       const member = { tenant: a.tenantID, user: a.userID };
       const current = await previewOfMember.get(member).catch(() => undefined);
-      if (current) await endToken(current.token);
+      if (current) await endGrant(current.hash);
       await previewOfMember.delete(member).catch(() => undefined);
     }),
 );
 
 // --- the public read (the sites Worker) ----------------------------------------------------------
 
-/** The draft as the sites Worker draws it on `/~preview/<token>/…`. */
+/** The draft as the sites Worker draws it on `/~preview/<handle>/…`. */
 export interface SitePreviewWire {
   /** The academy fields `/sites/resolve` sends with a v2 site: the live brand, with the member's staged brand laid over it. */
   academy: {
@@ -387,24 +466,27 @@ async function draftFor(g: PreviewGrant): Promise<DraftRow | null> {
 }
 
 /**
- * `GET /sites/preview?host=` — PUBLIC on purpose, for the sites Worker only in practice: the token
- * in `X-Preview-Token` (a header, never the query) is the whole authorisation. Every miss answers
+ * `GET /sites/preview?host=` — PUBLIC on purpose, for the sites Worker only in practice: the view
+ * handle in `X-Preview-Token` (a header, never the query) is the whole authorisation; a raw token
+ * there is `not_found`, so the long-lived token can't be used through a URL. Every miss answers
  * the same `not_found` BEFORE any draft is read: no or malformed token, unknown or expired token,
  * a host of another academy, a member who lost `site.content.edit`, an academy without
  * `sites.builder`, and a publish since mint. Rate-limited per IP and per academy; never cached.
  */
 export const sitePreview = api(
-  { expose: true, auth: false, method: "GET", path: "/sites/preview" },
+  { expose: true, auth: false, sensitive: true, method: "GET", path: "/sites/preview" },
   async (req: {
     host: Query<"host">;
     token?: Header<"X-Preview-Token">;
   }): Promise<SitePreviewWire> =>
     guard(async () => {
       await hitIp(sendLimits, PREVIEW_IP);
-      const token = req.token ?? "";
+      const handle = req.token ?? "";
       const host = (req.host ?? "").slice(0, 253);
-      if (!TOKEN.test(token) || !host) throw notFound();
-      const g = await previewGrants.get({ hash: tokenHash(token) }).catch(() => undefined);
+      if (!HANDLE.test(handle) || !host) throw notFound();
+      const view = await previewViews.get({ hash: tokenHash(handle) }).catch(() => undefined);
+      if (!view || view.expiresAt <= Date.now()) throw notFound();
+      const g = await previewGrants.get({ hash: view.grant }).catch(() => undefined);
       if (!g || g.expiresAt <= Date.now()) throw notFound();
       // The host's academy must be the token's: tenant from the host lookup, never the request.
       const { academy } = await tenancy.academyProfile({ siteHost: host });

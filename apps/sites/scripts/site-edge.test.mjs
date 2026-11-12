@@ -251,7 +251,13 @@ test("the app itself never reads a cookie, and reads Authorization only for the 
 test("the API lookup forwards the host and the visitor IP only", () => {
   const lib = code(read("lib", "site.ts"));
   const call = lib.slice(lib.indexOf("await fetch("), lib.indexOf("if (res.status === 404)"));
-  assert.match(call, /headers: ip \? \{ "X-Forwarded-For": ip \} : undefined/);
+  // The visitor IP goes only with the Worker's edge proof: the API trusts X-Forwarded-For only
+  // with it (without it, it limits by the Worker's own address), and a redirect never carries it.
+  assert.match(
+    call,
+    /headers: ip && proof \? \{ "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof \} : undefined/,
+  );
+  assert.match(call, /redirect: "manual"/);
   assert.equal(/credentials|cookie|authorization/i.test(call), false);
   // The cached answer is keyed by the host tag, never by anything the visitor sent.
   assert.match(call, /tags: \[siteTag\(host\)\]/);

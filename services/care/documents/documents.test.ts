@@ -190,7 +190,12 @@ describe("review queue", () => {
     expect(again.documents).toBe(0);
     // (w's own record now carries people's real expiry — people's document-changed was delivered.)
     const all = await withTenant(await getOrm(), w.W.owner, (em) => em.find(DocRow, {}));
-    expect(all.filter((x) => x.remindersSent.includes(14))).toHaveLength(first.documents);
+    // Each reminded document records exactly one threshold. Which one depends on its expiry: the
+    // record synced from people carries people's own expiry, which can fall in another window
+    // than the 14-day one, so the test counts thresholds, not the 14-day one only.
+    const reminded = all.filter((x) => x.remindersSent.length > 0);
+    expect(reminded).toHaveLength(first.documents);
+    for (const x of reminded) expect(x.remindersSent).toHaveLength(1);
   });
 
   it("archived records leave the queue; deleted ones are gone (people.document-changed)", async () => {

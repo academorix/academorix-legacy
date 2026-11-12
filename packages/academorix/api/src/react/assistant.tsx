@@ -6,6 +6,9 @@ import type { AiHintKind } from "@academorix/domain";
 
 import type {
   AiHints,
+  CreateConnectorGrantInput,
+  SetAcademyAiFeaturesInput,
+  SetAiPermissionsInput,
   AssistantDraftFeedbackInput,
   AssistantRunInput,
   SetAiPreferencesInput,
@@ -41,6 +44,12 @@ export const assistantKeys = {
   /** The Sidekick settings drawer's answer and the caller's own hint counters (plan §4, §5). */
   sidekick: ["assistant", "sidekick"] as const,
   hints: ["assistant", "hints"] as const,
+  /** AI permissions (plan §14): the caller's effective view and the academy's ceiling. */
+  permissions: ["assistant", "permissions"] as const,
+  academyFeatures: ["assistant", "academy-features"] as const,
+  /** Outside assistants: the consent preview and the caller's Connected apps. */
+  connectorConsent: (client: string) => ["assistant", "connectors", "consent", client] as const,
+  connectorGrants: ["assistant", "connectors", "grants"] as const,
 };
 
 /**
@@ -332,5 +341,104 @@ export function useResetAiHints() {
   return useMutation({
     mutationFn: () => api.resetAiHints({ idempotencyKey: newIdempotencyKey() }),
     onSuccess: (h) => qc.setQueryData(assistantKeys.hints, h),
+  });
+}
+
+/**
+ * What Academorix AI may do for me (`ai.permissions`): groups, counts and locked rows, all the
+ * server's answer. Pass `enabled` from `useAssistantAvailability().data?.features?.permissions`.
+ */
+export function useAiPermissions(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.permissions,
+    queryFn: () => api.aiPermissions(),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** Set the caller's preset (+ Custom switches). The tool list follows on the next question. */
+export function useSetAiPermissions() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<SetAiPermissionsInput, "idempotencyKey">) =>
+      api.setAiPermissions({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (v) => {
+      qc.setQueryData(assistantKeys.permissions, v);
+      // Web search and Studio entry points follow the person's permissions.
+      void qc.invalidateQueries({ queryKey: assistantKeys.availability });
+    },
+  });
+}
+
+/** The academy's AI ceiling (owners / admins: pass `enabled` from the Academy tab). */
+export function useAcademyAiFeatures(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.academyFeatures,
+    queryFn: () => api.academyAiFeatures(),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** Switch areas of Academorix AI on or off for the whole academy. */
+export function useSetAcademyAiFeatures() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<SetAcademyAiFeaturesInput, "idempotencyKey">) =>
+      api.setAcademyAiFeatures({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (r) => {
+      qc.setQueryData(assistantKeys.academyFeatures, r);
+      void qc.invalidateQueries({ queryKey: assistantKeys.permissions });
+      void qc.invalidateQueries({ queryKey: assistantKeys.availability });
+    },
+  });
+}
+
+/** The consent screen for one outside assistant (`ai.connectors.consent`). */
+export function useConnectorConsent(client: string, name?: string, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.connectorConsent(client),
+    queryFn: () => api.connectorConsent({ client, ...(name ? { name } : {}) }),
+    enabled: enabled && !!client,
+  });
+}
+
+/** Allow: returns the grant and its token (shown once). */
+export function useCreateConnectorGrant() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<CreateConnectorGrantInput, "idempotencyKey">) =>
+      api.createConnectorGrant({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: assistantKeys.connectorGrants });
+      void qc.invalidateQueries({ queryKey: ["assistant", "connectors", "consent"] });
+    },
+  });
+}
+
+/** Connected apps: the caller's live grants. */
+export function useConnectorGrants(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.connectorGrants,
+    queryFn: () => api.connectorGrants(),
+    enabled,
+  });
+}
+
+/** Revoke one of the caller's grants. */
+export function useRevokeConnectorGrant() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.revokeConnectorGrant({ id }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: assistantKeys.connectorGrants }),
   });
 }

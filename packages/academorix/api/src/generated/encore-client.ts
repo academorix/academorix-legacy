@@ -17071,6 +17071,36 @@ export namespace messaging {
  * and the caller's saved prompts. It never receives safeguarding or medical records.
  */
 export namespace assistant {
+    /**
+     * Only the switches to change.
+     */
+    export interface AcademyFeaturesPatch {
+        chat?: boolean
+        familyBilling?: boolean
+        studio?: boolean
+        scheduledBriefs?: boolean
+        webSearch?: boolean
+        uiTools?: boolean
+        guides?: boolean
+    }
+
+    export interface AcademyFeaturesResponse {
+        features: AcademyFeaturesWire
+    }
+
+    /**
+     * The academy's ceiling switches (spelled out for the Encore parser).
+     */
+    export interface AcademyFeaturesWire {
+        chat: boolean
+        familyBilling: boolean
+        studio: boolean
+        scheduledBriefs: boolean
+        webSearch: boolean
+        uiTools: boolean
+        guides: boolean
+    }
+
     export interface AiDraftWire {
         id: string
         capability: string
@@ -17129,6 +17159,48 @@ export namespace assistant {
     }
 
     export type AiLength = "short" | "detailed"
+
+    export interface AiPermissionGroupWire {
+        id: src.AiPermissionGroupId
+        allowed: number
+        total: number
+        permissions: AiPermissionRowWire[]
+    }
+
+    export interface AiPermissionRowWire {
+        id: src.AiPermissionId
+        kind: src.AiPermissionKind
+        /**
+         * The person's own choice.
+         */
+        chosen: boolean
+
+        /**
+         * What the AI may do (academy ceiling ∩ role ∩ choice).
+         */
+        allowed: boolean
+
+        /**
+         * "academy" when the academy switched the area off (the row can't be turned on).
+         */
+        locked: string | null
+    }
+
+    export interface AiPermissionsWire {
+        preset: src.AiPermissionPreset
+        groups: AiPermissionGroupWire[]
+        allowed: number
+        total: number
+        /**
+         * Rows the academy switched off.
+         */
+        lockedByAcademy: number
+
+        /**
+         * Never on any setting (the "Never on any setting" line).
+         */
+        never: src.AiNeverAction[]
+    }
 
     export interface AiPreferencesWire {
         tone: AiTone
@@ -17511,6 +17583,50 @@ export namespace assistant {
 
     export type ChatOutFrame = agent.AgentOutFrame
 
+    export interface ConnectorConsentWire {
+        clientId: string
+        clientName: string
+        /**
+         * What the app may be allowed (the person picks; at least one).
+         */
+        scopes: src.AiConnectorScope[]
+
+        /**
+         * The grant lasts this many days.
+         */
+        expiresInDays: number
+
+        /**
+         * A live grant for this app already exists (Allow replaces it).
+         */
+        connected: boolean
+    }
+
+    export interface ConnectorGrantCreated {
+        grant: ConnectorGrantWire
+        /**
+         * The connector token: shown once, given to the outside assistant; only its hash is kept.
+         */
+        token: string
+    }
+
+    export interface ConnectorGrantWire {
+        id: string
+        clientId: string
+        clientName: string
+        scopes: src.AiConnectorScope[]
+        createdAt: string
+        expiresAt: string
+        lastUsedAt: string | null
+    }
+
+    export interface CreateGrantRequest {
+        idempotencyKey: string
+        clientId: string
+        clientName?: string
+        scopes: string[]
+    }
+
     /**
      * What is stored on the draft row (`ai_drafts.checks`) so a reviewer can see why it was held.
      */
@@ -17713,6 +17829,20 @@ export namespace assistant {
         subjectKind?: string | null
     }
 
+    export interface SetAcademyFeaturesRequest {
+        idempotencyKey: string
+        features: AcademyFeaturesPatch
+    }
+
+    export interface SetPermissionsRequest {
+        idempotencyKey: string
+        preset: string
+        /**
+         * Custom switches (merged over the stored ones; kept while another preset is chosen).
+         */
+        custom?: { [key: string]: boolean }
+    }
+
     export interface SidekickSettingsWire {
         /**
          * The tabs this person gets, in order (the server's answer).
@@ -17740,7 +17870,7 @@ export namespace assistant {
         guardian: boolean
     }
 
-    export type SidekickTab = "me" | "academy" | "usage" | "history"
+    export type SidekickTab = "me" | "permissions" | "academy" | "usage" | "history"
 
     export interface StructureDraftWire {
         branches: string[]
@@ -17756,10 +17886,12 @@ export namespace assistant {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.academyAiFeatures = this.academyAiFeatures.bind(this)
             this.aiHintDismissed = this.aiHintDismissed.bind(this)
             this.aiHintShown = this.aiHintShown.bind(this)
             this.aiHintUsed = this.aiHintUsed.bind(this)
             this.aiHints = this.aiHints.bind(this)
+            this.aiPermissions = this.aiPermissions.bind(this)
             this.assistantAvailability = this.assistantAvailability.bind(this)
             this.assistantChat = this.assistantChat.bind(this)
             this.assistantDraft = this.assistantDraft.bind(this)
@@ -17772,13 +17904,25 @@ export namespace assistant {
             this.assistantThreads = this.assistantThreads.bind(this)
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
             this.assistantWorkflows = this.assistantWorkflows.bind(this)
+            this.connectorConsent = this.connectorConsent.bind(this)
+            this.connectorGrants = this.connectorGrants.bind(this)
+            this.createConnectorGrant = this.createConnectorGrant.bind(this)
             this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
             this.mcp = this.mcp.bind(this)
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
             this.resetAiHints = this.resetAiHints.bind(this)
+            this.revokeConnectorGrant = this.revokeConnectorGrant.bind(this)
+            this.setAcademyAiFeatures = this.setAcademyAiFeatures.bind(this)
+            this.setAiPermissions = this.setAiPermissions.bind(this)
             this.setAiPreferences = this.setAiPreferences.bind(this)
             this.setAssistantWorkflow = this.setAssistantWorkflow.bind(this)
             this.sidekickSettings = this.sidekickSettings.bind(this)
+        }
+
+        public async academyAiFeatures(): Promise<AcademyFeaturesResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/academy-features`)
+            return await resp.json() as AcademyFeaturesResponse
         }
 
         public async aiHintDismissed(kind: string, params: HintPress): Promise<AiHintsWire> {
@@ -17844,6 +17988,12 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/hints`)
             return await resp.json() as AiHintsWire
+        }
+
+        public async aiPermissions(): Promise<AiPermissionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/permissions`)
+            return await resp.json() as AiPermissionsWire
         }
 
         public async assistantAvailability(): Promise<AssistantAvailabilityWire> {
@@ -18026,6 +18176,49 @@ export namespace assistant {
 }
         }
 
+        public async connectorConsent(params: {
+    client: string
+    name?: string
+}): Promise<ConnectorConsentWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                client: params.client,
+                name:   params.name,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/connectors/consent`, undefined, {query})
+            return await resp.json() as ConnectorConsentWire
+        }
+
+        public async connectorGrants(): Promise<{
+    grants: ConnectorGrantWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/connectors/grants`)
+            return await resp.json() as {
+    grants: ConnectorGrantWire[]
+}
+        }
+
+        public async createConnectorGrant(params: CreateGrantRequest): Promise<ConnectorGrantCreated> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                clientId:   params.clientId,
+                clientName: params.clientName,
+                scopes:     params.scopes,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/connectors/grants`, JSON.stringify(body), {headers})
+            return await resp.json() as ConnectorGrantCreated
+        }
+
         /**
          * DELETE /assistant/threads/:id — the owner deletes their thread and its messages.
          */
@@ -18083,6 +18276,49 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/hints/reset`, undefined, {headers})
             return await resp.json() as AiHintsWire
+        }
+
+        public async revokeConnectorGrant(id: string): Promise<{
+    grant: ConnectorGrantWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/assistant/connectors/grants/${encodeURIComponent(id)}`)
+            return await resp.json() as {
+    grant: ConnectorGrantWire
+}
+        }
+
+        public async setAcademyAiFeatures(params: SetAcademyFeaturesRequest): Promise<AcademyFeaturesResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                features: params.features,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/academy-features`, JSON.stringify(body), {headers})
+            return await resp.json() as AcademyFeaturesResponse
+        }
+
+        public async setAiPermissions(params: SetPermissionsRequest): Promise<AiPermissionsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                custom: params.custom,
+                preset: params.preset,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/permissions`, JSON.stringify(body), {headers})
+            return await resp.json() as AiPermissionsWire
         }
 
         public async setAiPreferences(params: PreferencesRequest): Promise<SidekickSettingsWire> {
@@ -38146,6 +38382,30 @@ export namespace src {
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
     export type AccountModel = "managed" | "byo"
+
+    /**
+     * What an outside assistant may be granted. Paying is never a scope.
+     */
+    export type AiConnectorScope = "billing.read" | "bookings.with_confirmation"
+
+    /**
+     * Never on any setting: the AI points to the control and the person presses it.
+     */
+    export type AiNeverAction = "pay" | "delete" | "send_for_you" | "change_permissions"
+
+    export type AiPermissionGroupId = "answers" | "schedule" | "athletes" | "messages" | "billing" | "studio" | "reports" | "setup" | "app" | "web" | "briefs"
+
+    /**
+     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
+     */
+    export type AiPermissionId = "answers.ask" | "schedule.read" | "schedule.drafts" | "athletes.read" | "athletes.drafts" | "messages.drafts" | "billing.read" | "billing.book" | "studio.drafts" | "reports.drafts" | "setup.drafts" | "app.navigate" | "app.appearance" | "app.ask_first" | "app.guides" | "web.search" | "briefs.scheduled"
+
+    /**
+     * read = answers from records; draft = text the person reviews; act = an action (approval card).
+     */
+    export type AiPermissionKind = "read" | "draft" | "act"
+
+    export type AiPermissionPreset = "read_only" | "ask_first" | "custom"
 
     /**
      * Filters over guardians and adult athletes (3.1, Phase 1 subset).

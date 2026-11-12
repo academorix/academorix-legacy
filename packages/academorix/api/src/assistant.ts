@@ -15,8 +15,15 @@
  */
 import {
   isDeniedAssistantKind,
+  type AiAcademyFeatures,
+  type AiConnectorScope,
   type AiHintKind,
   type AiHintState,
+  type AiNeverAction,
+  type AiPermissionGroupId,
+  type AiPermissionId,
+  type AiPermissionKind,
+  type AiPermissionPreset,
   type Id,
   type Iso,
   type Money,
@@ -351,10 +358,102 @@ export interface AssistantApi extends AiCreditsApi {
   aiHintDismissed(input: AiHintPressInput): Promise<AiHints>;
   /** Settings → Me → Reset: every hint counter back to zero. */
   resetAiHints(input: { idempotencyKey: string }): Promise<AiHints>;
+  /**
+   * What Academorix AI may do for me (`ai.permissions`; not_found while off): the effective view —
+   * groups by role, counts, rows the academy locked, the never-list. All from the server.
+   */
+  aiPermissions(): Promise<AiPermissionsView>;
+  /** The caller's own preset (+ Custom switches); audited with ids and counts. */
+  setAiPermissions(input: SetAiPermissionsInput): Promise<AiPermissionsView>;
+  /** The academy's AI ceiling (owners / admins; permission_denied otherwise). */
+  academyAiFeatures(): Promise<{ features: AiAcademyFeatures }>;
+  /** Switch areas of Academorix AI on or off for the whole academy (owners / admins; audited). */
+  setAcademyAiFeatures(input: SetAcademyAiFeaturesInput): Promise<{ features: AiAcademyFeatures }>;
+  /** Outside assistant consent screen (`ai.connectors.consent`; not_found while off). */
+  connectorConsent(input: { client: string; name?: string }): Promise<ConnectorConsent>;
+  /** Allow: a scoped grant for 90 days; the connector token is returned once. */
+  createConnectorGrant(input: CreateConnectorGrantInput): Promise<ConnectorGrantCreated>;
+  /** Connected apps: the caller's live grants. */
+  connectorGrants(): Promise<{ grants: readonly ConnectorGrant[] }>;
+  /** Revoke one of the caller's grants (another's is not_found). */
+  revokeConnectorGrant(input: { id: string }): Promise<{ grant: ConnectorGrant }>;
+}
+
+/** One row of the Permissions tab (the server's answer). */
+export interface AiPermissionRow {
+  id: AiPermissionId;
+  kind: AiPermissionKind;
+  /** The person's own choice. */
+  chosen: boolean;
+  /** What the AI may do: academy ceiling ∩ role ∩ choice. */
+  allowed: boolean;
+  /** "academy" when the academy switched the area off (the row can't be turned on). */
+  locked: string | null;
+}
+
+export interface AiPermissionGroup {
+  id: AiPermissionGroupId;
+  allowed: number;
+  total: number;
+  permissions: readonly AiPermissionRow[];
+}
+
+export interface AiPermissionsView {
+  preset: AiPermissionPreset;
+  groups: readonly AiPermissionGroup[];
+  allowed: number;
+  total: number;
+  lockedByAcademy: number;
+  /** Never on any setting. */
+  never: readonly AiNeverAction[];
+}
+
+export interface SetAiPermissionsInput {
+  idempotencyKey: string;
+  preset: AiPermissionPreset;
+  /** Custom switches, merged over the stored ones. */
+  custom?: Partial<Record<AiPermissionId, boolean>>;
+}
+
+export interface SetAcademyAiFeaturesInput {
+  idempotencyKey: string;
+  features: Partial<AiAcademyFeatures>;
+}
+
+export interface ConnectorConsent {
+  clientId: string;
+  clientName: string;
+  scopes: readonly AiConnectorScope[];
+  expiresInDays: number;
+  /** A live grant for this app exists (Allow replaces it). */
+  connected: boolean;
+}
+
+export interface ConnectorGrant {
+  id: string;
+  clientId: string;
+  clientName: string;
+  scopes: readonly AiConnectorScope[];
+  createdAt: Iso;
+  expiresAt: Iso;
+  lastUsedAt: Iso | null;
+}
+
+export interface CreateConnectorGrantInput {
+  idempotencyKey: string;
+  clientId: string;
+  clientName?: string;
+  scopes: readonly AiConnectorScope[];
+}
+
+export interface ConnectorGrantCreated {
+  grant: ConnectorGrant;
+  /** Shown once: hand it to the outside assistant. Only its hash is kept. */
+  token: string;
 }
 
 /** The Sidekick settings tabs (plan ai-full-scope §4), in the order the server lists them. */
-export type SidekickTab = "me" | "academy" | "usage" | "history";
+export type SidekickTab = "me" | "permissions" | "academy" | "usage" | "history";
 
 export type AiTone = "friendly" | "formal";
 export type AiLength = "short" | "detailed";

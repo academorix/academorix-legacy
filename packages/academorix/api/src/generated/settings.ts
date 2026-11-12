@@ -6,13 +6,15 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "yooqj1";
+export const SETTINGS_REGISTRY_FINGERPRINT = "lowmpw";
 
 export type SettingKey =
+  | "ai.academy.features"
   | "ai.credits.memberCap"
   | "ai.dictation"
   | "ai.hints.state"
   | "ai.hints.suggest"
+  | "ai.permissions"
   | "ai.preferences.language"
   | "ai.preferences.length"
   | "ai.preferences.tone"
@@ -230,10 +232,12 @@ export type SettingKey =
   | "units.system";
 
 export interface SettingValues {
+  "ai.academy.features": unknown;
   "ai.credits.memberCap": number;
   "ai.dictation": boolean;
   "ai.hints.state": unknown;
   "ai.hints.suggest": boolean;
+  "ai.permissions": unknown;
   "ai.preferences.language": "auto" | "en" | "ar" | "ru";
   "ai.preferences.length": "short" | "detailed";
   "ai.preferences.tone": "friendly" | "formal";
@@ -481,6 +485,51 @@ export interface SettingFormMeta {
 }
 
 export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
+  "ai.academy.features": {
+    "key": "ai.academy.features",
+    "module": "assistant",
+    "type": "json",
+    "default": {
+      "chat": true,
+      "familyBilling": true,
+      "studio": true,
+      "scheduledBriefs": true,
+      "webSearch": true,
+      "uiTools": true,
+      "guides": true
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.academy.features",
+    "description": "setting.ai.academy.features.description",
+    "keywords": [
+      "ai",
+      "academy",
+      "features",
+      "web search",
+      "studio",
+      "briefs"
+    ],
+    "page": "assistant",
+    "group": "academy",
+    "order": 8,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "ai.credits.memberCap": {
     "key": "ai.credits.memberCap",
     "module": "ai",
@@ -612,6 +661,45 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "assistant",
     "group": "preferences",
     "order": 5,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.permissions": {
+    "key": "ai.permissions",
+    "module": "assistant",
+    "type": "json",
+    "default": {
+      "preset": "ask_first",
+      "custom": {}
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.permissions",
+    "description": "setting.ai.permissions.description",
+    "keywords": [
+      "ai",
+      "permissions",
+      "read only",
+      "ask before acting"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 7,
     "control": "custom",
     "customPage": "sidekick",
     "options": [],
@@ -8979,6 +9067,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     "id": "assistant",
     "groups": [
       {
+        "id": "academy",
+        "keys": [
+          "ai.academy.features"
+        ]
+      },
+      {
         "id": "preferences",
         "keys": [
           "ai.preferences.tone",
@@ -8986,7 +9080,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "ai.preferences.language",
           "ai.dictation",
           "ai.hints.suggest",
-          "ai.hints.state"
+          "ai.hints.state",
+          "ai.permissions"
         ]
       }
     ]
@@ -9623,6 +9718,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.frequencyCap",
   "marketing.settings.quietHours",
   "marketing.settings.timezone",
+  "setting.ai.academy.features",
+  "setting.ai.academy.features.description",
   "setting.ai.credits.memberCap",
   "setting.ai.credits.memberCap.description",
   "setting.ai.dictation",
@@ -9630,6 +9727,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ai.hints.state",
   "setting.ai.hints.suggest",
   "setting.ai.hints.suggest.description",
+  "setting.ai.permissions",
+  "setting.ai.permissions.description",
   "setting.ai.preferences.language",
   "setting.ai.preferences.language.description",
   "setting.ai.preferences.length",

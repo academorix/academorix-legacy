@@ -128,6 +128,20 @@ export const OPS2_ROUTE_SERVES = {
   aiHintUsed: fits<Serves<Wire<"assistant", "aiHintUsed">, Out<"aiHintUsed">>>(true),
   aiHintDismissed: fits<Serves<Wire<"assistant", "aiHintDismissed">, Out<"aiHintDismissed">>>(true),
   resetAiHints: fits<Serves<Wire<"assistant", "resetAiHints">, Out<"resetAiHints">>>(true),
+  aiPermissions: fits<Serves<Wire<"assistant", "aiPermissions">, Out<"aiPermissions">>>(true),
+  setAiPermissions:
+    fits<Serves<Wire<"assistant", "setAiPermissions">, Out<"setAiPermissions">>>(true),
+  academyAiFeatures:
+    fits<Serves<Wire<"assistant", "academyAiFeatures">, Out<"academyAiFeatures">>>(true),
+  setAcademyAiFeatures:
+    fits<Serves<Wire<"assistant", "setAcademyAiFeatures">, Out<"setAcademyAiFeatures">>>(true),
+  connectorConsent:
+    fits<Serves<Wire<"assistant", "connectorConsent">, Out<"connectorConsent">>>(true),
+  createConnectorGrant:
+    fits<Serves<Wire<"assistant", "createConnectorGrant">, Out<"createConnectorGrant">>>(true),
+  connectorGrants: fits<Serves<Wire<"assistant", "connectorGrants">, Out<"connectorGrants">>>(true),
+  revokeConnectorGrant:
+    fits<Serves<Wire<"assistant", "revokeConnectorGrant">, Out<"revokeConnectorGrant">>>(true),
   assistantWaitlist:
     fits<Serves<Wire<"assistant", "assistantWaitlist">, Out<"assistantWaitlist">>>(true),
   assistantRequests:

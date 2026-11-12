@@ -174601,6 +174601,21 @@
          "granted",
          "total"
         ]
+       },
+       "video_analysis": {
+        "type": "object",
+        "properties": {
+         "granted": {
+          "type": "number"
+         },
+         "total": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "granted",
+         "total"
+        ]
        }
       },
       "required": [
@@ -174609,7 +174624,8 @@
        "medical_sharing",
        "data_sharing",
        "marketing",
-       "ai"
+       "ai",
+       "video_analysis"
       ]
      }
     },

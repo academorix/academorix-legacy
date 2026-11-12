@@ -13,8 +13,14 @@ Arabic and Russian. Plan: `docs/plans/ai-full-scope-2026-11-11.md` section 10, i
 
 **Every Arabic and Russian text in this file is a DRAFT for the owner's native read**, including the
 live ones in part A: the repo records no native read of them. Arabic is Modern Standard Arabic, with
-vowel marks only where a word could be misread (mostly passive verbs such as يُرسَل). Arabic numbers
-use Arabic-Indic digits (١٨, ٣٠), as the live catalog does.
+vowel marks only where a word could be misread (mostly passive verbs such as يُرسَل).
+
+**Digits in Arabic (default applied 2026-11-12, waiting for Qossai's read).** Consent and legal text
+uses Arabic-Indic digits (١٨, ٣٠), as the approved strings do. AI replies and figures use Latin digits,
+as the product does (`docs/standards/ai-voice-and-tone.md` section 3 says the same).
+
+Model review 2026-11-12 (`NATIVE-READ-AI-AR-RU-2026-11-12`): its fixes and judgement defaults are
+applied below. They are still drafts for Qossai's native read.
 
 **One term per concept** in this file:
 
@@ -83,45 +89,70 @@ accepted the current version, `AI_NOTICE_VERSION = "2026-11-11.3"`
 Opt-in: no decision means no. A guardian decides for a child; an athlete from 18 decides their own.
 English source: `CONSENT_CENTER_LABELS.ai` in `packages/academorix/domain/src/safety/consent.ts`.
 Catalog keys: `mobile.safety.consentKind.ai.label`, `mobile.safety.consentKind.ai.description`,
-`console.care.safety.kit.consentKind.ai`.
+`mobile.safety.consentKind.ai.descriptionSelf`, `console.care.safety.kit.consentKind.ai`.
+
+The text below is the fix/ai-launch version (review F8, 2026-11-12). It changed after the owner's
+11-11 approval: it now also names squad role, shirt number, register status, session balances,
+invoice lines and answers the family reads. **People accept this text, so it needs Qossai's native
+read before it ships.**
 
 **English**
 
 - Label: Academorix AI
-- Description: Your child's first name, age, teams, attendance and assessment results may be sent to
-  Academorix AI (Anthropic's Claude API, in the United States) to draft briefs and suggestions a coach
-  checks. Never medical, safeguarding or message records, and never used to train AI.
+- Description: Your child's first name, age, teams, squad role and shirt number, attendance and
+  register status, assessment results, and your session balances and invoice lines may be sent to
+  Academorix AI (Anthropic's Claude API, in the United States). It drafts briefs and suggestions for
+  coaches, and answers you read directly in the app. Never medical, safeguarding or message records,
+  and never used to train AI.
 
-**Arabic (DRAFT for native read; live)**
+**Arabic (DRAFT for native read; fix/ai-launch)**
 
 - التسمية: ذكاء Academorix الاصطناعي
-- الوصف: قد يُرسَل الاسم الأول لطفلك وعمره وفرقه وحضوره ونتائج تقييماته إلى ذكاء Academorix الاصطناعي
-  (واجهة Claude البرمجية من Anthropic، في الولايات المتحدة) لصياغة موجزات واقتراحات يراجعها المدرّب.
-  لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تُستخدم أبداً لتدريب الذكاء
-  الاصطناعي.
+- الوصف: قد يُرسَل الاسم الأول لطفلك وعمره وفرقه ودوره في الفريق ورقم قميصه وحضوره وحالته في سجل
+  الحضور ونتائج تقييماته، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix الاصطناعي (واجهة Claude
+  البرمجية من Anthropic، في الولايات المتحدة). يصوغ موجزات واقتراحات للمدرّبين، وإجابات تقرؤها مباشرة
+  في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تُستخدم أبداً لتدريب
+  الذكاء الاصطناعي.
 
-**Russian (DRAFT for native read; live)**
+**Russian (DRAFT for native read; fix/ai-launch)**
 
 - Название: ИИ Academorix
-- Описание: Имя ребёнка, его возраст, команды, посещаемость и результаты оценок могут передаваться ИИ
-  Academorix (Claude API компании Anthropic, в США), чтобы готовить сводки и рекомендации, которые
-  проверяет тренер. Никогда — медицинские записи, записи о защите детей или сообщения, и никогда для
-  обучения ИИ.
+- Описание: Имя ребёнка, возраст, команды, роль в составе и номер на футболке, посещаемость и отметки
+  в журнале, результаты оценок, а также ваш остаток занятий и позиции счетов могут передаваться ИИ
+  Academorix (Claude API компании Anthropic, в США). Он готовит сводки и рекомендации для тренеров и
+  ответы, которые вы читаете прямо в приложении. Никогда — медицинские записи, записи о защите детей
+  или сообщения, и никогда для обучения ИИ.
 
-**A2a. Adult athlete wording (new, proposed).** The live description says "your child", but an
-athlete from 18 decides their own `ai` consent. Proposed text for that reader:
+**A2a. Adult athlete wording (fix/ai-launch, review F12).** An athlete from 18 decides their own `ai`
+consent (Settings → Privacy → "Academorix AI and my data"), in the first person. Keys
+`mobile.safety.consentKind.ai.descriptionSelf`, `mobile.safety.consents.introSelf`,
+`mobile.safety.consents.followBodySelf`.
 
-- English: Your first name, age, teams, attendance and assessment results may be sent to Academorix
-  AI (Anthropic's Claude API, in the United States) to draft briefs and suggestions a coach checks.
-  Never medical, safeguarding or message records, and never used to train AI.
-- Arabic (DRAFT for native read): قد يُرسَل اسمك الأول وعمرك وفرقك وحضورك ونتائج تقييماتك إلى ذكاء
-  Academorix الاصطناعي (واجهة Claude البرمجية من Anthropic، في الولايات المتحدة) لصياغة موجزات
-  واقتراحات يراجعها المدرّب. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تُستخدم
+- English: Your first name, age, teams, squad role and shirt number, attendance and register status,
+  assessment results, and your session balances and invoice lines may be sent to Academorix AI
+  (Anthropic's Claude API, in the United States). It drafts briefs and suggestions for your coaches,
+  and answers you read directly in the app. Never medical, safeguarding or message records, and never
+  used to train AI.
+- Arabic (DRAFT for native read): قد يُرسَل اسمك الأول وعمرك وفرقك ودورك في الفريق ورقم قميصك وحضورك
+  وحالتك في سجل الحضور ونتائج تقييماتك، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix الاصطناعي
+  (واجهة Claude البرمجية من Anthropic، في الولايات المتحدة). يصوغ موجزات واقتراحات لمدرّبيك، وإجابات
+  تقرؤها مباشرة في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تُستخدم
   أبداً لتدريب الذكاء الاصطناعي.
-- Russian (DRAFT for native read): Ваше имя, возраст, команды, посещаемость и результаты оценок могут
-  передаваться ИИ Academorix (Claude API компании Anthropic, в США), чтобы готовить сводки и
-  рекомендации, которые проверяет тренер. Никогда — медицинские записи, записи о защите детей или
-  сообщения, и никогда для обучения ИИ.
+- Russian (DRAFT for native read): Ваше имя, возраст, команды, роль в составе и номер на футболке,
+  посещаемость и отметки в журнале, результаты оценок, а также ваш остаток занятий и позиции счетов
+  могут передаваться ИИ Academorix (Claude API компании Anthropic, в США). Он готовит сводки и
+  рекомендации для ваших тренеров и ответы, которые вы читаете прямо в приложении. Никогда —
+  медицинские записи, записи о защите детей или сообщения, и никогда для обучения ИИ.
+- Intro, English: Decide whether Academorix AI may use your data. Every change is recorded with who
+  and when.
+- Intro, Arabic (DRAFT for native read): قرّر ما إذا كان يجوز لذكاء Academorix الاصطناعي استخدام
+  بياناتك. يُسجَّل كل تغيير مع اسم من أجراه ووقته.
+- Intro, Russian (DRAFT for native read): Решите, может ли ИИ Academorix использовать ваши данные.
+  Каждое изменение записывается с указанием, кто и когда его внёс.
+- After a change, English: The academy follows this for you from now on.
+- After a change, Arabic (DRAFT for native read): ستلتزم الأكاديمية بهذا بخصوصك من الآن فصاعدًا.
+- After a change, Russian (DRAFT for native read): С этого момента академия будет соблюдать это
+  решение в отношении вас.
 
 ### A3. Line under every AI text box
 
@@ -152,27 +183,29 @@ Server string `MINOR_AI_OFF` in `services/insights/assistant/minors.ts` (English
 
 ### A6. Health, injury or safeguarding questions
 
-`CANT_HELP` in `services/insights/assistant/chat-agent.ts`. The Arabic and Russian are already marked
-"DRAFT for native read" in the code.
+`CANT_HELP` in `services/insights/assistant/chat-agent.ts` (`agent/local-answers.ts` on
+backlog/ai-phase0, where the name below is applied). The Arabic and Russian are already marked "DRAFT
+for native read" in the code. The name follows open decision 1 (default applied).
 
 - English: Academorix AI can't help with health, injury or safeguarding questions. Please contact the
   academy directly.
-- Arabic (DRAFT for native read; live): لا يستطيع Academorix AI المساعدة في الأسئلة المتعلقة بالصحة أو
-  الإصابات أو حماية الأطفال. يُرجى التواصل مع الأكاديمية مباشرة.
-- Russian (DRAFT for native read; live): Academorix AI не может помочь с вопросами о здоровье, травмах
+- Arabic (DRAFT for native read; live): لا يستطيع ذكاء Academorix الاصطناعي المساعدة في الأسئلة
+  المتعلقة بالصحة أو الإصابات أو حماية الأطفال. يُرجى التواصل مع الأكاديمية مباشرة.
+- Russian (DRAFT for native read; live): ИИ Academorix не может помочь с вопросами о здоровье, травмах
   или защите детей. Пожалуйста, обратитесь в академию напрямую.
 
 ### A7. What AI never sees (mobile)
 
-Keys `mobile.ai.error.denied`, `mobile.ai.sheet.privateScreen`.
+Keys `mobile.ai.error.denied`, `mobile.ai.sheet.privateScreen`. Proposed wording with the name from
+open decision 1 (default applied); the live catalog still says "Academorix AI".
 
 - English: Academorix AI never looks at safeguarding or medical records. · Academorix AI never sees
   safeguarding or medical information, so it has nothing to offer on this screen.
-- Arabic (DRAFT for native read; live): لا يطّلع Academorix AI أبدًا على سجلات الحماية أو السجلات
-  الطبية. · لا يطّلع Academorix AI أبدًا على معلومات الحماية أو المعلومات الطبية، لذلك لا يوجد ما
-  يقدمه في هذه الشاشة.
-- Russian (DRAFT for native read; live): Academorix AI никогда не смотрит записи о защите детей и
-  медицинские данные. · Academorix AI никогда не видит сведения о защите детей и медицинские данные,
+- Arabic (DRAFT for native read): لا يطّلع ذكاء Academorix الاصطناعي أبدًا على سجلات الحماية أو
+  السجلات الطبية. · لا يطّلع ذكاء Academorix الاصطناعي أبدًا على معلومات الحماية أو المعلومات الطبية،
+  لذلك ليس لديه ما يقدّمه في هذه الشاشة.
+- Russian (DRAFT for native read): ИИ Academorix никогда не смотрит записи о защите детей и
+  медицинские данные. · ИИ Academorix никогда не видит сведения о защите детей и медицинские данные,
   поэтому на этом экране он ничем не поможет.
 
 ### A8. Notes on the live texts (for the owner)
@@ -180,11 +213,14 @@ Keys `mobile.ai.error.denied`, `mobile.ai.sheet.privateScreen`.
 1. **The name drifts in Arabic and Russian.** The notice and the consent use ذكاء Academorix الاصطناعي
    and ИИ Academorix. Other live strings (A6, A7, `settings.item.ai.description`,
    `mobile.wallet.ai.description`) keep "Academorix AI" untranslated. Recommended: use the notice and
-   consent form everywhere, because those are the texts people accept.
+   consent form everywhere, because those are the texts people accept. Applied 2026-11-12 in this
+   file (A6, A7), on backlog/ai-phase0 (`CANT_HELP`, workflow inbox titles, `mobile.ai.steps.label`)
+   and on fix/ai-launch-followups (`setting.ai.noticeAccepted.description`); the public website keeps
+   «Academorix AI».
 2. **Wearable data is not named.** `docs/AI.md` section 2.3 allows wearable aggregates (consented
    only) in the coach brief. The AI services do not read wearable data today. If they start to, the
    consent description (A2) and the notice (A1) must name it, and `AI_NOTICE_VERSION` must change.
-3. **Adult athletes** read "your child" today. A2a proposes their own text.
+3. **Adult athletes** have their own first-person text on fix/ai-launch (A2a).
 
 ---
 
@@ -210,16 +246,16 @@ fit every sport with shirt numbers.
 
 - التسمية: تحليل الفيديو
 - الوصف: قد تسجّل الكاميرات في الملعب تدريبات طفلك ومبارياته، لتقيس الأكاديمية حركته، مثل المسافة
-  والسرعة والانطلاقات السريعة، وتُعِدّ مقاطع قصيرة يراها مدرّبو طفلك وأنت. يُتعرَّف على اللاعبين من رقم
-  القميص ويؤكّد المدرّب هويتهم، ولا يُستخدم الوجه أبداً. يبقى الفيديو في الإمارات، ويُحذف الفيديو الخام
-  بعد ٣٠ يوماً.
+  والسرعة والانطلاقات السريعة، وتُعِدّ مقاطع قصيرة لمدرّبي طفلك ولك. يُتعرَّف على اللاعبين من رقم القميص
+  ويؤكّد المدرّب هويتهم، ولا يُتعرَّف عليهم من الوجه أبداً. يبقى الفيديو في الإمارات، ويُحذف الفيديو
+  الخام بعد ٣٠ يوماً.
 
 **Russian (DRAFT for native read)**
 
 - Название: Видеоанализ
-- Описание: Камеры на поле могут записывать тренировки и матчи вашего ребёнка, чтобы академия измеряла
-  его движение — дистанцию, скорость, рывки — и готовила короткие клипы для тренеров ребёнка и для вас.
-  Игроков определяют по номеру на футболке, а тренер подтверждает, кто есть кто; по лицу — никогда.
+- Описание: Камеры на поле могут записывать тренировки и матчи вашего ребёнка, чтобы академия могла
+  измерять показатели его движения — дистанцию, скорость, рывки — и готовить короткие клипы для
+  тренеров ребёнка и для вас. Игроков определяют по номеру на футболке, а тренер подтверждает, кто есть кто; по лицу — никогда.
   Видео хранится в ОАЭ, исходное видео удаляется через 30 дней.
 
 ### B2. Consent Centre (athlete from 18)
@@ -229,12 +265,12 @@ fit every sport with shirt numbers.
   Players are found by shirt number and confirmed by a coach, never by face. Video stays in the UAE
   and raw video is deleted after 30 days.
 - Arabic (DRAFT for native read): قد تسجّل الكاميرات في الملعب تدريباتك ومبارياتك، لتقيس الأكاديمية
-  حركتك، مثل المسافة والسرعة والانطلاقات السريعة، وتُعِدّ مقاطع قصيرة يراها مدرّبوك وأنت. يُتعرَّف على
-  اللاعبين من رقم القميص ويؤكّد المدرّب هويتهم، ولا يُستخدم الوجه أبداً. يبقى الفيديو في الإمارات،
-  ويُحذف الفيديو الخام بعد ٣٠ يوماً.
+  حركتك، مثل المسافة والسرعة والانطلاقات السريعة، وتُعِدّ مقاطع قصيرة لمدرّبيك ولك. يُتعرَّف على
+  اللاعبين من رقم القميص ويؤكّد المدرّب هويتهم، ولا يُتعرَّف عليهم من الوجه أبداً. يبقى الفيديو في
+  الإمارات، ويُحذف الفيديو الخام بعد ٣٠ يوماً.
 - Russian (DRAFT for native read): Камеры на поле могут записывать ваши тренировки и матчи, чтобы
-  академия измеряла ваше движение — дистанцию, скорость, рывки — и готовила короткие клипы для ваших
-  тренеров и для вас. Игроков определяют по номеру на футболке, а тренер подтверждает, кто есть кто;
+  академия могла измерять показатели вашего движения — дистанцию, скорость, рывки — и готовить короткие
+  клипы для ваших тренеров и для вас. Игроков определяют по номеру на футболке, а тренер подтверждает, кто есть кто;
   по лицу — никогда. Видео хранится в ОАЭ, исходное видео удаляется через 30 дней.
 
 ### B3. "How video analysis works" (the guardian's "Learn more")
@@ -271,10 +307,10 @@ fit every sport with shirt numbers.
   للعموم.
 - **أين ولأي مدة.** يُخزَّن الفيديو في الإمارات. ويُحذف الفيديو الخام بعد ٣٠ يوماً. وتُحفظ المقاطع
   والأرقام ما دامت الأكاديمية تحتفظ بسجلات الأداء.
-- **ملخصات الذكاء الاصطناعي.** إذا سمحتَ أيضاً بذكاء Academorix الاصطناعي، يمكنه كتابة ملخص قصير من
-  الأرقام. ولا يتلقى الفيديو أبداً.
-- **Footbar.** إذا كنتَ تشارك أيضاً بيانات Footbar مع الأكاديمية، يمكن دمجها مع أرقام الفيديو.
-- **القرار لك.** عدم اتخاذ قرار يعني الرفض. يمكنك تغيير إجابتك في أي وقت من مركز الموافقات. إذا رفضتَ،
+- **ملخصات الذكاء الاصطناعي.** إذا سمحت أيضاً باستخدام ذكاء Academorix الاصطناعي، يمكنه كتابة ملخص
+  قصير من الأرقام. ولا يتلقى الفيديو أبداً.
+- **Footbar.** إذا كنت تشارك أيضاً بيانات Footbar مع الأكاديمية، يمكن دمجها مع أرقام الفيديو.
+- **القرار لك.** عدم اتخاذ قرار يعني الرفض. يمكنك تغيير إجابتك في أي وقت من مركز الموافقات. إذا رفضت،
   تُحذف مقاطع طفلك وأرقامه، ويُموَّه طفلك في المقاطع التي تراها العائلات الأخرى. قد يظل طفلك ظاهراً في
   الفيديو الخام حتى يُحذف بعد ٣٠ يوماً، ولا يفتحه إلا المدرّبون.
 
@@ -295,7 +331,7 @@ fit every sport with shirt numbers.
 - **Footbar.** Если вы также передаёте академии данные Footbar, их можно объединить с числами из видео.
 - **Ваш выбор.** Нет решения — значит нет. Вы можете изменить ответ в любой момент в Центре согласий.
   Если вы откажетесь, клипы и числа ребёнка будут удалены, а в клипах, которые видят другие семьи,
-  ребёнок будет размыт. Ребёнок может оставаться в исходном видео, пока оно не будет удалено через
+  изображение ребёнка будет размыто. Ребёнок может оставаться в исходном видео, пока оно не будет удалено через
   30 дней; открыть его могут только тренеры.
 
 ### B4. Saying no after a yes (confirmation)
@@ -304,16 +340,17 @@ fit every sport with shirt numbers.
 
 - English: Title: Stop video analysis for {name}? · Body: Their clips and numbers will be deleted. This
   can't be undone. You can allow it again later. · Buttons: Stop video analysis · Keep it on
-- Arabic (DRAFT for native read): العنوان: إيقاف تحليل الفيديو لـ {name}؟ · النص: ستُحذف مقاطعه
-  وأرقامه، ولا يمكن التراجع عن ذلك. يمكنك السماح به مرة أخرى لاحقاً. · الأزرار: إيقاف تحليل الفيديو ·
-  إبقاؤه مفعّلاً
-- Russian (DRAFT for native read): Заголовок: Остановить видеоанализ для {name}? · Текст: Клипы и числа
-  будут удалены. Это нельзя отменить. Позже вы сможете снова разрешить видеоанализ. · Кнопки:
-  Остановить видеоанализ · Оставить
+- Arabic (DRAFT for native read): العنوان: إيقاف تحليل الفيديو لـ{name}؟ · النص: ستُحذف المقاطع
+  والأرقام الخاصة بـ{name}، ولا يمكن التراجع عن ذلك. يمكنك السماح به مرة أخرى لاحقاً. · الأزرار: إيقاف
+  تحليل الفيديو · إبقاؤه مفعّلاً
+- Russian (DRAFT for native read): Заголовок: Остановить видеоанализ для ребёнка ({name})? · Текст:
+  Клипы и числа будут удалены. Это нельзя отменить. Позже вы сможете снова разрешить видеоанализ. ·
+  Кнопки: Остановить видеоанализ · Оставить включённым
 
-The Arabic body uses the masculine form (مقاطعه وأرقامه). A native reader should confirm how the
-product handles gender for a child's name (for example a neutral wording such as "ستُحذف المقاطع
-والأرقام الخاصة بـ {name}").
+The Arabic body uses neutral wording (المقاطع والأرقام الخاصة بـ{name}) instead of a masculine
+ending, so it fits any child (default applied 2026-11-12; open decision 9). The alternative is to pick
+the form from the athlete's recorded gender. The Russian uses the catalog pattern «ребёнка ({name})»
+because a placeholder can't take the genitive.
 
 ### B5. Academy notice (owner or admin turns video analysis on)
 
@@ -339,12 +376,12 @@ event when an owner or admin accepts it.
 - العنوان: قبل تشغيل تحليل الفيديو
 - ما يُسجَّل: فيديو للملعب خلال الحصص والمباريات التي يبدؤها المدرّب. بلا صوت. لا تُوجَّه الكاميرات
   أبداً نحو غرف تبديل الملابس أو دورات المياه أو مواقف السيارات.
-- كيف يُتعرَّف على اللاعبين: من رقم القميص، ويؤكّد المدرّب هويتهم. بلا تعرّف على الوجه.
+- كيف يُتعرَّف على اللاعبين: من رقم القميص، ويؤكّد المدرّب هويتهم. دون استخدام التعرّف على الوجه.
 - أين يُحفظ: يُخزَّن الفيديو في الإمارات، ويُحذف الفيديو الخام بعد ٣٠ يوماً.
-- الأطفال: لا يُقاس أداء الطفل إلا بعد موافقة وليّ أمره على تحليل الفيديو لهذا الطفل. ولا تُحفظ أي
+- الأطفال: لا تُقاس حركة الطفل إلا بعد موافقة وليّ أمره على تحليل الفيديو لهذا الطفل. ولا تُحتسب أي
   أرقام للأطفال الآخرين، ويُموَّهون في المقاطع المشتركة.
-- الغرض: تدريب الرياضيين فقط. لا لتقييم الموظفين أو محاسبتهم، ولا يُنشر للعموم أبداً.
-- ضع لافتة الملعب ليعرف كل من في الملعب أنه مُسجَّل.
+- الغرض: تدريب الرياضيين فقط. لا لتقييم أداء الموظفين أو تأديبهم، ولا يُنشر للعموم أبداً.
+- ضع لافتة الملعب ليعرف كل من في الملعب أنه يخضع للتصوير بالفيديو.
 - مربع الاختيار: قرأتُ هذا وأوافق عليه نيابةً عن الأكاديمية
 - الزر: تشغيل تحليل الفيديو · إلغاء
 
@@ -353,12 +390,13 @@ event when an owner or admin accepts it.
 - Заголовок: Прежде чем включить видеоанализ
 - Что записывается: видео поля во время занятий и матчей, которые запускает тренер. Без звука. Камеры
   никогда не направляются на раздевалки, туалеты и парковки.
-- Как определяют игроков: по номеру на футболке, тренер подтверждает. Без распознавания лиц.
+- Как определяют игроков: по номеру на футболке, с подтверждением тренера. Без распознавания лиц.
 - Где хранится: видео хранится в ОАЭ. Исходное видео удаляется через 30 дней.
-- Дети: ребёнка измеряют только после того, как его опекун разрешит видеоанализ для этого ребёнка. Для
-  остальных детей числа не сохраняются, а в общих клипах они размыты.
-- Цель: только тренировка спортсменов. Не для оценки и наказания сотрудников и никогда не публично.
-- Повесьте табличку у поля, чтобы все знали, что поле записывается.
+- Дети: показатели ребёнка измеряются только после того, как его опекун разрешит видеоанализ для этого
+  ребёнка. Для остальных детей числа не рассчитываются, а в общих клипах их изображение размыто.
+- Цель: только тренировочная работа со спортсменами. Не для оценки или наказания сотрудников; видео
+  никогда не публикуется.
+- Повесьте табличку у поля, чтобы все на поле знали, что ведётся видеозапись.
 - Флажок: Я прочитал(а) это и принимаю от имени академии
 - Кнопка: Включить видеоанализ · Отмена
 
@@ -369,20 +407,21 @@ event when an owner or admin accepts it.
 - English: This field is recorded for coaching. Video is analysed to measure players' movement. No
   face recognition and no sound. Video is kept privately in the UAE, and raw video is deleted after
   30 days. Questions? Ask a coach or contact {academy}.
-- Arabic (DRAFT for native read): هذا الملعب مُسجَّل لأغراض التدريب. يُحلَّل الفيديو لقياس حركة
-  اللاعبين. بلا تعرّف على الوجه وبلا صوت. يُحفظ الفيديو بشكل خاص في الإمارات، ويُحذف الفيديو الخام بعد
-  ٣٠ يوماً. لديك سؤال؟ اسأل أحد المدرّبين أو تواصل مع {academy}.
-- Russian (DRAFT for native read): Это поле записывается для тренировок. Видео анализируется, чтобы
-  измерять движение игроков. Без распознавания лиц и без звука. Видео хранится закрыто в ОАЭ, исходное
-  видео удаляется через 30 дней. Есть вопросы? Спросите тренера или свяжитесь с {academy}.
+- Arabic (DRAFT for native read): يخضع هذا الملعب للتصوير بالفيديو لأغراض التدريب. يُحلَّل الفيديو
+  لقياس حركة اللاعبين، دون تعرّف على الوجه ودون صوت. يُحفظ الفيديو في الإمارات ولا يُتاح للعموم، ويُحذف
+  الفيديو الخام بعد ٣٠ يوماً. لديك سؤال؟ اسأل أحد المدرّبين أو تواصل مع {academy}.
+- Russian (DRAFT for native read): На этом поле ведётся видеозапись для тренировок. Видео
+  анализируется, чтобы измерять движение игроков. Без распознавания лиц и без звука. Видео хранится в
+  закрытом доступе в ОАЭ, исходное видео удаляется через 30 дней. Есть вопросы? Спросите тренера или
+  свяжитесь с {academy}.
 
 ### B7. Staff notice (coaches and staff who work on recorded fields)
 
 - English: Sessions on fields with cameras are recorded for coaching athletes. You may appear in the
   video. It is never used to judge or discipline staff. Raw video is deleted after 30 days.
-- Arabic (DRAFT for native read): تُسجَّل الحصص في الملاعب المزوّدة بكاميرات لأغراض تدريب الرياضيين.
-  قد تظهر في الفيديو. ولا يُستخدم أبداً لتقييم الموظفين أو محاسبتهم. ويُحذف الفيديو الخام بعد ٣٠
-  يوماً.
+- Arabic (DRAFT for native read): تُصوَّر الحصص بالفيديو في الملاعب المزوّدة بكاميرات لأغراض تدريب
+  الرياضيين. قد تظهر في الفيديو. ولا يُستخدم أبداً لتقييم أداء الموظفين أو تأديبهم. ويُحذف الفيديو الخام
+  بعد ٣٠ يوماً.
 - Russian (DRAFT for native read): Занятия на полях с камерами записываются для тренировки
   спортсменов. Вы можете попасть в кадр. Видео никогда не используется для оценки или наказания
   сотрудников. Исходное видео удаляется через 30 дней.
@@ -392,11 +431,11 @@ event when an owner or admin accepts it.
 | Where | English | Arabic (DRAFT for native read) | Russian (DRAFT for native read) |
 | --- | --- | --- | --- |
 | Coach, report header | Players not included (no video analysis consent): {count} | لاعبون غير مشمولين (لا موافقة على تحليل الفيديو): {count} | Не включены (нет согласия на видеоанализ): {count} |
-| Family, no consent | Video analysis is off for {name}. You can allow it in the Consent Centre. | تحليل الفيديو غير مفعّل لـ {name}. يمكنك السماح به من مركز الموافقات. | Видеоанализ для {name} выключен. Его можно разрешить в Центре согласий. |
+| Family, no consent | Video analysis is off for {name}. You can allow it in the Consent Centre. | تحليل الفيديو غير مفعّل لـ{name}. يمكنك السماح به من مركز الموافقات. | Видеоанализ для ребёнка ({name}) выключен. Его можно разрешить в Центре согласий. |
 | Family, waiting for the coach | Results appear after the coach checks them. | تظهر النتائج بعد أن يراجعها المدرّب. | Результаты появятся после проверки тренером. |
 | Next to every number | How sure: high · medium · low | مستوى الثقة: مرتفع · متوسط · منخفض | Уверенность: высокая · средняя · низкая |
 | Family and coach views | Report a mistake | الإبلاغ عن خطأ | Сообщить об ошибке |
-| Experimental numbers (foot) | Experimental: check before you rely on it. | تجريبي: تحقّق منه قبل الاعتماد عليه. | Экспериментально: проверьте, прежде чем полагаться на это. |
+| Experimental numbers (foot) | Experimental: check before you rely on it. | تجريبي: تحقّق منه قبل الاعتماد عليه. | Экспериментальные данные: проверьте, прежде чем на них полагаться. |
 
 The coach header avoids a plural form on purpose, so it reads correctly in Arabic and Russian for any
 count.
@@ -444,13 +483,13 @@ athletes have no Academorix AI, so they never see this button.
 - English: Title: Dictation stays on your phone · Body: Your phone turns your voice into text on the
   device. No recording is sent to Academorix or to the AI provider; only the text you send is. Check
   the text before you send it. Do not include health or safeguarding details. · Button: Got it
-- Arabic (DRAFT for native read): العنوان: يبقى الإملاء على هاتفك · النص: يحوّل هاتفك صوتك إلى نص على
+- Arabic (DRAFT for native read): العنوان: يجري الإملاء على هاتفك فقط · النص: يحوّل هاتفك صوتك إلى نص على
   الجهاز نفسه. لا يُرسَل أي تسجيل صوتي إلى Academorix ولا إلى مزوّد الذكاء الاصطناعي، بل يُرسَل النص
   الذي ترسله أنت فقط. راجع النص قبل إرساله. لا تكتب أي تفاصيل صحية أو تتعلق بحماية الأطفال. · الزر:
   حسناً
-- Russian (DRAFT for native read): Заголовок: Диктовка остаётся на телефоне · Текст: Телефон
+- Russian (DRAFT for native read): Заголовок: Диктовка работает только на телефоне · Текст: Телефон
   превращает голос в текст прямо на устройстве. Запись голоса не отправляется ни в Academorix, ни
-  поставщику ИИ — отправляется только текст, который вы отправите сами. Проверьте текст перед
+  поставщику ИИ — передаётся только текст, который вы отправите сами. Проверьте текст перед
   отправкой. Не указывайте сведения о здоровье и о защите детей. · Кнопка: Понятно
 
 ### C3. System permission texts
@@ -486,13 +525,20 @@ rationale before the microphone permission.
 
 Work starts on the recommended default in brackets.
 
-1. One name for the AI in Arabic and Russian [ذكاء Academorix الاصطناعي and ИИ Academorix everywhere,
-   as in the notice and the consent].
-2. Adult athlete wording for the `ai` consent [use A2a].
+1. One name for the AI in Arabic and Russian [ذكاء Academorix الاصطناعي and ИИ Academorix everywhere
+   in the app and server strings, as in the notice and the consent; the public website keeps
+   «Academorix AI»]. Default applied 2026-11-12.
+2. Adult athlete wording for the `ai` consent [use A2a, now on fix/ai-launch].
 3. Arabic and Russian for the under-18 message (A5) [add them to the server strings as drafts].
 4. All defaults behind part B (raw video 30 days, UAE, no audio, both `video` and `video_analysis`)
    [as in `docs/policies/dpia-video-analysis.md` section 11].
 5. A separate evaluation-set opt-in (B9) [yes, separate from `video_analysis`].
 6. Dictation with no cloud fallback [yes; hide dictation where the device can't do it].
 7. Native read of every Arabic and Russian text in this file, live ones included [before phase 4
-   ships the consent and notice changes].
+   ships the consent and notice changes]. A model review on 2026-11-12 stands in until then; it does
+   not replace Qossai's read of consent and legal text.
+8. Digits in Arabic [Arabic-Indic (١٨, ٣٠) in consent and legal text; Latin in AI replies and
+   figures]. Default applied 2026-11-12.
+9. Gender of a child named by `{name}` in Arabic [neutral wording, B4]. Default applied 2026-11-12.
+10. Russian for "shirt number" [«номер на футболке», as the glossary and the roster column; the live
+    consent used «игровой номер»]. Default applied 2026-11-12.

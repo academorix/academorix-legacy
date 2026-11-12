@@ -21,7 +21,7 @@ export const CURRENCY_COUNTRY = Object.fromEntries(
   Object.entries(SIGNUP_COUNTRY_CURRENCY).map(([c, cur]) => [cur, c]),
 ) as Record<string, SignupCountry>;
 
-/** A radio drawn as a card: the selected one carries the accent border. */
+/** A radio drawn as a card: the selected one carries the mark border (ui.md §4: never volt as a line). */
 export function RadioCard({
   value,
   title,
@@ -35,7 +35,7 @@ export function RadioCard({
 }) {
   return (
     <Radio
-      className="mt-0! w-full rounded-lg border border-separator data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
+      className="mt-0! w-full rounded-lg border border-separator data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40"
       value={value}
     >
       <Radio.Content className="w-full items-start gap-3 p-4">

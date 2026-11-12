@@ -7,26 +7,26 @@ import {
   vatRegistrable,
   type BusinessEntity,
 } from "@academorix/domain";
+import { useCan } from "@academorix/tenancy";
 import {
   Button,
   Description,
   FieldError,
   Input,
   Label,
-  Radio,
   RadioGroup,
   TextField,
 } from "@heroui/react";
+import { useInvalidate } from "@refinedev/core";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 
-import { roleCan } from "@academorix/iam";
-
 import { notify, Notice } from "@/components/platform";
-import { useConsoleSession } from "@/lib/console-session";
 import { errorSentence } from "@/components/platform/notify";
+import { RadioCard } from "@/components/onboarding/journey-shared";
 import { useI18n } from "@/lib/i18n";
 
+import { Field } from "../crud";
 import { formatDate } from "../format";
 
 /*
@@ -123,21 +123,12 @@ export function VatAnswerFields({
       >
         <Label>{t("console.vat.question")}</Label>
         {(["not_registered", "registered"] as const).map((s) => (
-          <Radio
+          <RadioCard
             key={s}
-            className="mt-0! w-full rounded-lg border border-separator data-[selected=true]:border-accent"
+            description={t(`console.vat.answerHint.${s}`)}
+            title={t(`console.vat.answer.${s}`)}
             value={s}
-          >
-            <Radio.Content className="w-full items-start gap-3 p-3">
-              <Radio.Control>
-                <Radio.Indicator />
-              </Radio.Control>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="type-small font-medium">{t(`console.vat.answer.${s}`)}</span>
-                <span className="type-caption text-muted">{t(`console.vat.answerHint.${s}`)}</span>
-              </span>
-            </Radio.Content>
-          </Radio>
+          />
         ))}
       </RadioGroup>
       {registered ? (
@@ -154,15 +145,18 @@ export function VatAnswerFields({
             <Description>{t.dynamic(`console.onb.fees.vatFormat.${country}`, "")}</Description>
             <FieldError>{serverNumberError ?? t("console.onb.fees.taxNumberInvalid")}</FieldError>
           </TextField>
-          <TextField
-            isRequired
-            value={value.effectiveFrom}
-            onChange={(d) => onChange({ ...value, effectiveFrom: d })}
-          >
-            <Label>{t("console.vat.effectiveFrom")}</Label>
-            <Input dir="ltr" type="date" />
-            <Description>{t("console.vat.effectiveFromHint")}</Description>
-          </TextField>
+          <Field
+            field={{
+              name: "vatEffectiveFrom",
+              label: t("console.vat.effectiveFrom"),
+              kind: "date",
+              required: true,
+              description: t("console.vat.effectiveFromHint"),
+            }}
+            value={value.effectiveFrom || null}
+            onBlur={() => undefined}
+            onChange={(d) => onChange({ ...value, effectiveFrom: typeof d === "string" ? d : "" })}
+          />
         </div>
       ) : null}
       {early && lastInvoiceIssuedOn ? (
@@ -189,11 +183,20 @@ const answerOf = (e: BusinessEntity | undefined): VatAnswerValue => ({
  * Settings, Invoicing: the VAT answer for the academy's invoicing entity (the one the server says
  * invoices are issued through). Owners / admins / finance (`finance.manage` reads the status).
  */
-export function VatStatusCard({ entity: given }: { entity?: BusinessEntity } = {}) {
+export function VatStatusCard({
+  entity: given,
+  editable = true,
+}: {
+  entity?: BusinessEntity;
+  /** The page's own answer (Settings, Invoicing `can.edit`); the VAT save also needs `settings.tenant.edit`. */
+  editable?: boolean;
+} = {}) {
   const { t } = useI18n();
   const status = useVatStatus();
   const entities = useBusinessEntities(!given);
   const save = useSetEntityVatStatus();
+  const refine = useInvalidate();
+  const canEdit = useCan("settings.tenant.edit", null) && editable;
   const titleId = useId();
   const entity = given ?? entities.data?.find((e) => e.id === status.data?.entityId);
   // The last-issued date is known for the academy's invoicing entity only.
@@ -221,6 +224,8 @@ export function VatStatusCard({ entity: given }: { entity?: BusinessEntity } = {
     setServerNumberError(null);
     try {
       await save.mutateAsync({ id: entity.id, ...vatAnswerInput(country, value) });
+      // The entity drawers read Refine's list: refresh it so a later save there starts from this.
+      await refine({ resource: "business-entities", invalidates: ["list", "detail"] });
       notify.success(t("console.vat.saved"));
     } catch (e) {
       const field = isApiError(e, "invalid_argument")
@@ -244,22 +249,35 @@ export function VatStatusCard({ entity: given }: { entity?: BusinessEntity } = {
           {t("console.vat.helper", { name: entity.legalName })}
         </p>
       </div>
-      <VatAnswerFields
-        country={country}
-        lastInvoiceIssuedOn={lastIssued}
-        serverNumberError={serverNumberError}
-        value={value}
-        onChange={(v) => {
-          setServerNumberError(null);
-          setValue(v);
-        }}
-      />
+      {canEdit ? (
+        <VatAnswerFields
+          country={country}
+          lastInvoiceIssuedOn={lastIssued}
+          serverNumberError={serverNumberError}
+          value={value}
+          onChange={(v) => {
+            setServerNumberError(null);
+            setValue(v);
+          }}
+        />
+      ) : (
+        <p className="type-small" data-testid="vat-status-readonly">
+          {entity.vatStatus === "registered"
+            ? t("console.vat.summary.registered", {
+                number: entity.vatNumber ?? "—",
+                date: entity.vatEffectiveFrom ? formatDate(entity.vatEffectiveFrom) : "—",
+              })
+            : entity.vatStatus === "not_registered"
+              ? t("console.vat.answer.not_registered")
+              : t("console.onb.fees.vatSummary.unanswered")}
+        </p>
+      )}
       {error ? (
         <p className="type-small text-danger" role="alert">
           {error}
         </p>
       ) : null}
-      {vatRegistrable(country) ? (
+      {vatRegistrable(country) && canEdit ? (
         <Button
           isDisabled={!dirty || !vatAnswerReady(country, value)}
           isPending={save.isPending}
@@ -289,7 +307,7 @@ export function VatReminders({ enabled }: { enabled: boolean }) {
       <Notice
         actions={
           <Link
-            className="type-small font-medium text-accent underline"
+            className="type-small font-medium text-link underline"
             to="/settings/invoicing#vat-status"
           >
             {t("console.vat.banner.action")}
@@ -308,7 +326,7 @@ export function VatReminders({ enabled }: { enabled: boolean }) {
       <Notice
         actions={
           <Link
-            className="type-small font-medium text-accent underline"
+            className="type-small font-medium text-link underline"
             to="/settings/invoicing#vat-status"
           >
             {t("console.vat.threshold.action")}
@@ -330,8 +348,10 @@ export function VatReminders({ enabled }: { enabled: boolean }) {
   return null;
 }
 
-/** The shell's mount: only roles that may answer read the status (the server re-checks). */
+/**
+ * The shell's mount: only people who may answer (`settings.tenant.edit`, the save's permission)
+ * see the reminders; the status read itself needs `finance.manage` (the server re-checks both).
+ */
 export function VatBanner() {
-  const role = useConsoleSession().me?.consoleRole ?? null;
-  return <VatReminders enabled={roleCan(role, "finance.manage")} />;
+  return <VatReminders enabled={useCan("settings.tenant.edit", null)} />;
 }

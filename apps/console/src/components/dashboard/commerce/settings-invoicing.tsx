@@ -879,7 +879,7 @@ export function InvoicingSettingsPage() {
       {!s.can.edit ? (
         <ReadOnlyNote>{t("console.commerce.settings.invoicing.readOnly")}</ReadOnlyNote>
       ) : null}
-      <VatStatusCard />
+      <VatStatusCard editable={s.can.edit} />
       <BusinessEntitiesCard />
       <SettingsCard
         flush

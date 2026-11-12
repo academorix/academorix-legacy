@@ -22,8 +22,8 @@ const okMessage = {
 function recorder(response: () => Response) {
   const bodies: Record<string, unknown>[] = [];
   const urls: string[] = [];
-  const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    urls.push(String(input instanceof Request ? input.url : input));
+  const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+    urls.push(input instanceof Request ? input.url : String(input));
     bodies.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
     return response();
   }) as typeof fetch;

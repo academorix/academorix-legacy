@@ -11,6 +11,8 @@ import { useT } from "@/lib/i18n";
 import { kioskNavigationAllowed } from "@/lib/kiosk-guard";
 import {
   clearPin,
+  clearStationEntry,
+  lockRecordMissing,
   pinStorageKey,
   readPin,
   type LockStorage,
@@ -31,7 +33,8 @@ import { SettingsDialog } from "./settings-dialog";
  * window can't be closed from the keyboard (src-tauri/src/kiosk.rs). Once unlocked it is still
  * family-facing, so leaving it (and changing the PIN) takes the staff PIN again. And while it is
  * open it is a station and nothing else: the page can't navigate to the rest of the console
- * (`useBlocker`: Back, a link, a typed in-app route), only out through its own exits.
+ * (`useBlocker`: Back, a link, a typed in-app route), only out through its own exits. A station
+ * that finds its lock record gone signs out rather than offering to set a new PIN.
  */
 
 /** The device's storage, or null when the browser refuses it (private modes, policy). */
@@ -60,6 +63,11 @@ export function KioskView() {
   const [locked, setLocked] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exitAsked, setExitAsked] = useState(false);
+  // Review L2: no lock record, and nobody opened the station on purpose just now, means the record
+  // was cleared (site data, a sign-out that didn't finish). A PIN set here would let anyone in.
+  const [orphaned] = useState(
+    () => storage !== null && key !== null && lockRecordMissing(storage, key, Date.now()),
+  );
 
   // Review H2: the page leaves only through the station's own exits (`goTo`), or to sign in.
   const leaving = useRef(false);
@@ -107,6 +115,21 @@ export function KioskView() {
     void exitKiosk(goTo, "/front-desk").catch(() => goTo("/front-desk"));
   }, [goTo]);
 
+  useEffect(() => {
+    if (orphaned) void endSession();
+  }, [orphaned, endSession]);
+
+  if (orphaned)
+    return (
+      <main className="grid min-h-dvh place-items-center bg-background px-4">
+        <EmptyState
+          icon={<Lock aria-hidden className="size-6" />}
+          title={t("console.kiosk.title")}
+          why={t("console.kiosk.lock.cleared")}
+        />
+      </main>
+    );
+
   if (!allowed.can || !storage || !key)
     return (
       <main className="grid min-h-dvh place-items-center bg-background px-4">
@@ -131,6 +154,7 @@ export function KioskView() {
         storageKey={key}
         onCancel={leave}
         onPinSaved={(saved) => {
+          clearStationEntry(storage);
           setRecord(saved);
           setLocked(false);
         }}

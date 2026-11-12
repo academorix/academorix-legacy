@@ -20621,5 +20621,6 @@
   "setting.console.singleKeyShortcuts.description": "اختصارات تستخدم مفتاحًا واحدًا دون ⌘ أو Ctrl، مثل J وK للتنقل بين السجلات. أوقفها إذا كنت تستخدم الإدخال الصوتي أو تضغط المفاتيح عن غير قصد؛ تبقى اختصارات ⌘ وCtrl تعمل.",
   "setting.option.singleKeyShortcuts.on": "تشغيل",
   "setting.option.singleKeyShortcuts.off": "إيقاف",
-  "console.routeError.backToStation": "العودة إلى شاشة قفل المحطة"
+  "console.routeError.backToStation": "العودة إلى شاشة قفل المحطة",
+  "console.kiosk.lock.cleared": "تمت إزالة قفل هذه المحطة من الجهاز، لذلك تم تسجيل خروجك. سجّل الدخول مجددًا وافتح محطة تسجيل الحضور لإعدادها."
 }

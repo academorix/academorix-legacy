@@ -20621,5 +20621,6 @@
   "setting.console.singleKeyShortcuts.description": "Сочетания из одной клавиши без ⌘ или Ctrl, например J и K для перехода между записями. Отключите их, если пользуетесь голосовым вводом или случайно нажимаете клавиши; сочетания с ⌘ и Ctrl продолжат работать.",
   "setting.option.singleKeyShortcuts.on": "Вкл.",
   "setting.option.singleKeyShortcuts.off": "Выкл.",
-  "console.routeError.backToStation": "Вернуться на экран блокировки станции"
+  "console.routeError.backToStation": "Вернуться на экран блокировки станции",
+  "console.kiosk.lock.cleared": "Блокировка этой станции была удалена с устройства, поэтому вы вышли из системы. Войдите снова и откройте станцию регистрации, чтобы настроить её."
 }

@@ -104,3 +104,21 @@ test("L1: locking the station (and ending its session) clears every toast", () =
   // `clearAll` is the toast queue's own clear, not a loop over ids the page might have lost.
   assert.match(source("src/components/platform/notify.ts"), /clearAll: \(\) => toast\.clear\(\)/);
 });
+
+// --- L2 ------------------------------------------------------------------------------------------
+
+test("L2: a station whose lock record is gone signs out instead of offering a new PIN", () => {
+  const view = source(`${dir}kiosk-view.tsx`);
+  // Decided once, on mount, from the pure rule (lib/kiosk-lock `lockRecordMissing`).
+  assert.match(view, /lockRecordMissing\(storage, key, Date\.now\(\)\)/);
+  assert.match(view, /if \(orphaned\) void endSession\(\)/);
+  // The "orphaned" screen replaces the lock screen, so "Set a PIN" is never rendered for it.
+  assert.ok(view.indexOf("if (orphaned)") < view.indexOf("<LockScreen"));
+  // The first-run note is spent when the PIN is saved.
+  assert.match(view, /clearStationEntry\(storage\);\s*setRecord\(saved\)/);
+  // Opening the station from the console is what leaves the note.
+  assert.match(
+    source("src/lib/desktop.ts"),
+    /markStationEntry\(window\.localStorage, Date\.now\(\)\)/,
+  );
+});

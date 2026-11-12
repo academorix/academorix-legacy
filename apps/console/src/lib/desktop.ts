@@ -11,6 +11,8 @@ import {
   OPEN_SHORTCUTS_EVENT,
 } from "@/components/platform/events";
 
+import { markStationEntry } from "./kiosk-lock";
+
 /**
  * Desktop (Tauri) bridge. `withGlobalTauri` exposes the API on `window.__TAURI__`, so the web
  * build needs no @tauri-apps import and everything here is a no-op in a browser.
@@ -105,6 +107,13 @@ export type NavigateTo = (path: string, options?: { replace?: boolean }) => void
  * the console (review H2).
  */
 export async function openKiosk(navigate: NavigateTo): Promise<void> {
+  // The press is what allows a first PIN to be set (lib/kiosk-lock.ts); the desktop window
+  // shares this device's storage, so the note is visible to it too.
+  try {
+    markStationEntry(window.localStorage, Date.now());
+  } catch {
+    // Storage blocked: the station says so itself.
+  }
   if (await invokeDesktop("open_kiosk")) return;
   navigate(KIOSK_PATH, { replace: true });
 }

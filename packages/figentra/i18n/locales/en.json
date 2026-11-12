@@ -20621,5 +20621,6 @@
   "setting.console.singleKeyShortcuts.description": "Shortcuts that use one key without ⌘ or Ctrl, such as J and K to move between records. Turn them off if you use speech input or press keys by accident; ⌘ and Ctrl shortcuts keep working.",
   "setting.option.singleKeyShortcuts.on": "On",
   "setting.option.singleKeyShortcuts.off": "Off",
-  "console.routeError.backToStation": "Back to the station lock screen"
+  "console.routeError.backToStation": "Back to the station lock screen",
+  "console.kiosk.lock.cleared": "This station's lock was cleared from the device, so you've been signed out. Sign in again and open the check-in station to set it up."
 }

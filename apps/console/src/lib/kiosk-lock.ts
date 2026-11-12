@@ -216,3 +216,30 @@ export async function changePin(
     record: await savePin(storage, key, newPin, record.idleMinutes, iterations),
   };
 }
+
+/*
+ * Setting a PIN is allowed only when the person opened the station on purpose, from the console
+ * while signed in ("Check-in station"). That press leaves a short-lived note on the device. A
+ * station that finds no PIN and no note (site data cleared, or a typed address) signs out
+ * instead of offering "Set a PIN" to whoever is standing there (review L2).
+ */
+const ENTRY_KEY = "academorix.kiosk.entry.v1";
+export const ENTRY_TTL_MS = 10 * 60_000;
+
+export function markStationEntry(storage: LockStorage, now: number): void {
+  storage.setItem(ENTRY_KEY, String(now));
+}
+
+export function hasFreshStationEntry(storage: LockStorage, now: number): boolean {
+  const at = Number(storage.getItem(ENTRY_KEY));
+  return Number.isFinite(at) && at > 0 && at <= now && now - at <= ENTRY_TTL_MS;
+}
+
+export function clearStationEntry(storage: LockStorage): void {
+  storage.removeItem(ENTRY_KEY);
+}
+
+/** A station with no PIN record must be signed out, unless it was just opened on purpose. */
+export function lockRecordMissing(storage: LockStorage, key: string, now: number): boolean {
+  return readPin(storage, key) === null && !hasFreshStationEntry(storage, now);
+}

@@ -30,6 +30,14 @@ export function stationRedirect(pathname: string, stationOpen: boolean): string 
   return stationOpen && !kioskNavigationAllowed(pathname, false) ? KIOSK_PATH : null;
 }
 
+/**
+ * The station's module-off refusal waits for the module config: until it is known (or `GRACE_MS`
+ * has passed, so a config that never arrives doesn't leave a blank page) nothing is refused (R4).
+ */
+export const GRACE_MS = 3000;
+export const refusalReady = (configKnown: boolean, graceElapsed: boolean): boolean =>
+  configKnown || graceElapsed;
+
 /** A station is open on this device for `owner` (the signed-in member + academy); false when storage is blocked. */
 export function deviceStationOpenFor(owner: string | null): boolean {
   if (!owner) return false;

@@ -1,6 +1,6 @@
 import { Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { EmptyState } from "@/components/platform";
@@ -8,7 +8,9 @@ import { useConsoleSession } from "@/lib/console-session";
 import { exitKiosk, setKioskLocked } from "@/lib/desktop";
 import { identity } from "@/lib/identity";
 import { useT } from "@/lib/i18n";
+import { GRACE_MS, refusalReady } from "@/lib/kiosk-guard";
 import { pinStorageKey } from "@/lib/kiosk-lock";
+import { liveModules, useLiveModulesVersion } from "@/lib/remote-config";
 import { endStationSession } from "@/lib/kiosk-signout";
 
 /*
@@ -23,6 +25,15 @@ export function StationRefusal({ moduleOff }: { moduleOff: boolean }) {
   const { me, signOut } = useConsoleSession();
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  // No flash of the refusal while the module config is still loading (R4): the page that replaces
+  // it is the station itself once the module turns out to be on.
+  useLiveModulesVersion();
+  const [graceElapsed, setGraceElapsed] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setGraceElapsed(true), GRACE_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const ready = !moduleOff || refusalReady(liveModules() !== null, graceElapsed);
   const end = async () => {
     setBusy(true);
     setFailed(false);
@@ -41,6 +52,7 @@ export function StationRefusal({ moduleOff }: { moduleOff: boolean }) {
       () => void navigate("/signed-out", { replace: true }),
     );
   };
+  if (!ready) return <main aria-busy className="min-h-dvh bg-background" />;
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-4">
       <EmptyState

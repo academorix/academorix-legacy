@@ -32,7 +32,12 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
 import { useConsoleActivityBeacon } from "@/lib/desk-idle";
 import { reportError } from "@/lib/error-reporting";
-import { deviceStationOpenFor, routeErrorEscape, stationRedirect } from "@/lib/kiosk-guard";
+import {
+  clearDeviceStationSignOutNote,
+  deviceStationOpenFor,
+  routeErrorEscape,
+  stationRedirect,
+} from "@/lib/kiosk-guard";
 import { pinStorageKey } from "@/lib/kiosk-lock";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
@@ -76,6 +81,22 @@ export function AppRoot() {
   return CONFIG_ERROR ? <ConfigErrorScreen reason={CONFIG_ERROR} /> : <ConfiguredRoot />;
 }
 
+/**
+ * While a check-in station is open on this device for the signed-in member and academy, every route
+ * but the station and the sign-in pages is the station (review N3, P3). It sits at the root, so the
+ * routes outside the console gate (`onboarding/*`, `invite/accept`, `handoff`, `custom-host`) are
+ * held too. The flag is in this origin's storage, so another console host has none; and the session
+ * provider loads no member on the sign-up and invite pages, so those can't be matched to one.
+ */
+function StationHold() {
+  const { me } = useConsoleSession();
+  const held = stationRedirect(
+    useLocation().pathname,
+    deviceStationOpenFor(me?.activeTenantId ? pinStorageKey(me.user.id, me.activeTenantId) : null),
+  );
+  return held ? <Navigate replace to={held} /> : <Outlet />;
+}
+
 function ConfiguredRoot() {
   const navigate = useNavigate();
   return (
@@ -84,7 +105,7 @@ function ConfiguredRoot() {
         {/* Remote config (spec 042): update / maintenance / offline before anything else. */}
         <ConfigGate>
           <ConsoleSessionProvider>
-            <Outlet />
+            <StationHold />
             {/* Row 20.7: the enrolment prompt a refused money moment opens. */}
             <SecondFactorPromptHost />
           </ConsoleSessionProvider>
@@ -143,14 +164,11 @@ export function ConsoleGate() {
   useLiveModulesVersion();
   // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
   useConsoleActivityBeacon();
-  // While a check-in station is open on this device every other route is the station (review N3):
-  // Back from the error page, a reload then Back, a typed address and a new tab all land there.
-  // Only for the member and academy that opened it (review P2): anyone else is not held there.
-  const heldAtStation = stationRedirect(
-    useLocation().pathname,
-    deviceStationOpenFor(me?.activeTenantId ? pinStorageKey(me.user.id, me.activeTenantId) : null),
-  );
-  if (heldAtStation) return <Navigate replace to={heldAtStation} />;
+  // The station hold (review N3, P2, P3) is `StationHold`, at the root above every gate.
+  // A ready session means someone signed in by hand: the station sign-out note is spent (R3).
+  useEffect(() => {
+    if (status === "ready") clearDeviceStationSignOutNote();
+  }, [status]);
 
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);

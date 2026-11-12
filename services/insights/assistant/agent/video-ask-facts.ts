@@ -134,7 +134,7 @@ export function videoAskFacts(
     if (input.side && w.side !== input.side) continue;
     if (numberTracks && !numberTracks.has(t.trackId)) continue;
     const stats: Record<string, unknown> = {};
-    for (const x of m.metrics.filter((x) => x.trackId === t.trackId))
+    for (const x of m.metrics.filter((mx) => mx.trackId === t.trackId))
       stats[x.metric] = {
         value: Math.round(x.value * 100) / 100,
         confidence: Math.round(x.confidence * 100) / 100,

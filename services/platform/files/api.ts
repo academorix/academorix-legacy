@@ -19,6 +19,7 @@ import { fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
 import { dequeueScan, enqueueScan } from "./scan";
 import { issueUploadUrl } from "./upload";
+import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
 /*
@@ -333,7 +334,9 @@ export const downloadUrl = api(
         ((f.purpose === "safeguarding_evidence" &&
           f.ownerId !== null &&
           !f.readers.includes(a.userID)) ||
-          f.purpose === MATCH_VIDEO_PURPOSE);
+          f.purpose === MATCH_VIDEO_PURPOSE ||
+          // A skills challenge clip is sealed the same way (only the worker reads it).
+          f.purpose === SKILL_CLIP_PURPOSE);
       if (!f || !allowed || sealed) throw APIError.notFound("file not found");
       if (f.status !== "clean")
         throw APIError.failedPrecondition(
@@ -445,7 +448,7 @@ export const removeOwnedFiles = api(
         });
         for (const f of rows) {
           // A match video is stored in parts (video-storage.ts).
-          if (f.purpose === MATCH_VIDEO_PURPOSE)
+          if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
             await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
           await careFiles
             .remove(f.objectKey)

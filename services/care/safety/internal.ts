@@ -3,6 +3,7 @@ import {
   assignmentBlockedMessage,
   checkRatio,
   checkStaffAssignment,
+  leaderboardNameGranted,
   videoAnalysisGranted,
   type CredentialKind,
 } from "@academorix/domain";
@@ -561,6 +562,27 @@ export const videoConsents = api(
             return !!x && videoAnalysisGranted(entries, id, ageOf(x) >= 18);
           }),
         };
+      });
+    }),
+);
+
+/**
+ * Skills challenges (video.skillsChallenges): of these athletes in the caller's academy, the ones
+ * whose first name may appear on a team leaderboard other families see (a current
+ * `leaderboard_name` yes; opt-in). The video-analysis service asks only while the academy shows
+ * names; ids in, ids out, nothing else.
+ */
+export const leaderboardConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/leaderboard-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500) throw APIError.invalidArgument("500 athletes per call at most");
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        return { allowed: ids.filter((id) => leaderboardNameGranted(entries, id)) };
       });
     }),
 );

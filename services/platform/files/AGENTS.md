@@ -32,4 +32,5 @@
 | File names, uploader | `files` | pii      | the bytes (scans, photos, attachments) are in the bucket and may be special category |
 | Readers (user ids)   | `files` | internal |                                                                                      |
 | Match video (raw, children on the pitch) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
+| Skills challenge clip (raw, one player, up to 60 s, filmed at home or at training) | `files` (`skill_clip`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public (the recorder included); purged by video-analysis after the academy's retention (≤ 30 days after scoring), on deletion or on a video analysis consent withdrawal; only body keypoints and the ball are derived, never a face |
 | Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |

@@ -96,8 +96,6 @@ const RESERVED: Record<string, string> = {
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by operator assist when it lands.",
   "ai.publicHelp":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the public help chat when it lands.",
-  "ai.studio.sessionDraft":
-    "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the Studio session draft slice when it lands.",
   "match.live":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by Match Day M1 (live scoreboard) when it lands.",
   "match.goalPush":

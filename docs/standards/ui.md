@@ -431,6 +431,47 @@ Academorix AI may move around the app for the person only through the catalogued
 - RTL: arrow keys follow reading order, the bubble aligns to the control's start edge, rows mirror.
 - Guides and UI actions never read the page's markup, text or screenshots: names and route ids only.
 
+### Coach Studio v2 (`studio.layout.v2`)
+
+The board editor's v2 frame (plan §13; the old `CoachStudioShell` stays while the flag is off).
+Console `components/studio/v2`, mobile `components/studio`.
+
+- **Header** — `StudioShellV2`: title, the mode tabs Board · Plan · Lineup · Replay (a `nav`, the
+  current one `aria-current="page"`, the others links), presence avatars (people, then each
+  "Academorix AI for <name>" as a lime-edged avatar with the AI mark and the words working / drafts
+  waiting), Undo / Redo (icon buttons with names), Share, Export, More (Shortcuts, Presentation),
+  Save. Presentation keeps the old full-screen frame.
+- **Tool rail** — `ToolRail` on the start edge, tools grouped by kind (select, people and ball,
+  equipment from `sport(key).studio.equipment`, arrows and lines, areas, notes and measure), each an
+  icon button with its name and shortcut. Things that sit at a point drag onto the board (HTML drag
+  and drop); the keyboard alternative is Enter / Space on the tool, which places it at the board's
+  focus (the selection, else the last pointer, else mid-field) and announces it. The AI tool is a
+  compact `AiAction` at the bottom (mark only, its words in the name). `tool-rail-model.ts` holds the
+  inventory test: every tool of the old layout must stay reachable.
+- **Context bar** — the pitch type from the sport's Studio surfaces with its size in metres, up to
+  five formation chips and More shapes (the full picker in the Inspector), the AI status chip.
+- **Board** — the realistic pitch (`pitch/realistic-surface.tsx`, from the domain's `pitchGeometry`):
+  to-scale regulation lines, goals with nets, mowing stripes, grain, floodlight shading. Its colours
+  are content (`pitch/realistic-paint.ts`, fixed hexes, the same in light and dark) so PNG / PDF /
+  video exports match the screen. A single selection shows a live metres readout; zoom / Fit and a
+  legend (each swatch with words) sit on the board.
+- **Session strip** — under the board: the AI session draft's blocks as steps (focus or hover
+  previews a drill's board draft), then the board's own Timeline (steps, play through).
+- **Side panel** — HeroUI `Tabs`: Inspector · Roster · AI · Comments (stacks under the board below
+  `lg`). Set (swimming, athletics) and sequence (karate, gymnastics) boards use the same frame
+  without the rail and context bar.
+- **AI tab** — `StudioAiPanel`: the prompt input, Draft a session (`AiAction`, only with
+  `ai.studio.sessionDraft`), `AiThinking` while it works then "Worked for Ns" with a step list (counts,
+  never names), one card per draft with Keep / Preview / Discard, Keep all and Stop, and
+  `AiDraftLabel` with the credits so far. A draft someone else changed underneath shows "Changed by
+  <name>, check again" (icon + words, warning tone) and its Keep is disabled. Keep commits one batch
+  with source `ai` (`keepAiDraft`).
+- **AI on the board** (`ai.studio.liveParticipant`) — the AI's cursor is a lime pointer with the
+  AI mark's slanted bars and the label "Academorix AI for <name>"; elements it drafts on get a dashed
+  lime ring. Never generic AI purple or sparkles. The phone draws the same pointer and label over
+  its own field and keeps its own toolbar; its AI drafts card has Keep / Preview / Discard / Stop and
+  the same conflict mark.
+
 ## 5a. Inline help (the info icon)
 
 An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`

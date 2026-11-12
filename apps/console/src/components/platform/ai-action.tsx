@@ -20,6 +20,11 @@ interface AiActionBase {
   /** A request from this action is running: the mark's bars streak. */
   working?: boolean;
   size?: "sm" | "md";
+  /**
+   * Mark only (a narrow tool rail, Coach Studio v2): the words move into the accessible name and
+   * the tooltip; the edge and the mark stay.
+   */
+  compact?: boolean;
   className?: string;
   "data-testid"?: string;
 }
@@ -55,7 +60,7 @@ const FACE =
  *   card, never on a nested surface.
  */
 export function AiAction(props: AiActionProps) {
-  const { action, used = false, working = false, size = "sm", className } = props;
+  const { action, used = false, working = false, size = "sm", compact = false, className } = props;
   const t = useT();
   const [sweep, setSweep] = useState(true);
   const reducedMotion = useAiReducedMotion();
@@ -69,7 +74,9 @@ export function AiAction(props: AiActionProps) {
   };
 
   const label = t("console.ai.action", { action });
-  const face = (
+  const face = compact ? (
+    <AiMark size={16} working={working} />
+  ) : (
     <>
       <AiMark size={16} working={working} />
       <span className="min-w-0 truncate">{action}</span>
@@ -103,6 +110,7 @@ export function AiAction(props: AiActionProps) {
           className={FACE}
           data-testid={props["data-testid"]}
           isDisabled={props.isDisabled}
+          isIconOnly={compact}
           size={size}
           variant="ghost"
           onPress={props.onPress}

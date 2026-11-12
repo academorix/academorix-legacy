@@ -904,6 +904,11 @@ Then: one test pass over everything, one independent safety review (the workflow
     ask-first yes / no questions in `agent/tools/ui.ts` `askFirstQuestion` (en final; ar / ru DRAFT in
     the source) and the tool errors (`UI_LIMIT`, `UI_NOT_OPENABLE`, `UI_UNKNOWN_ANCHOR`,
     `UI_OTHER_APP`, `GUIDE_EMPTY`, `GUIDE_HEALTH`; English, model-facing).
+  - Phase 4 s7-studio (2026-11-12), ar + ru DRAFT for native read: `console.studio.v2.*` (38 keys:
+    modes, panel tabs, rail groups, equipment names, context bar, strip, legend, zoom, More),
+    `console.studio.ai.{kept,keepFailed,readOnly,participant,participants,participantWorking,
+    participantIdle}`, `console.studio.ai.step.*`, `console.studio.ai.v2.*`,
+    `mobile.studio.ai.{participant,participantWorking,participantIdle}`, `mobile.studio.ai.v2.*`.
 - Item 12 brand import UI: built on Settings → Branding in phase 4 s5 (`brand-import-card.tsx`); onboarding entry still left for the onboarding owner. Was: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

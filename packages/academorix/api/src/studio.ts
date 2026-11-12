@@ -54,6 +54,39 @@ export interface StudioAiProposal {
   model: string;
 }
 
+/** One drill's board proposal in a session draft (source `ai`; Keep replays `ops`). */
+export interface StudioSessionDraftProposal {
+  id: string;
+  name: string;
+  source: string;
+  ops: readonly StudioAiOp[];
+  skipped: number;
+  preview: BoardContent;
+}
+
+export interface StudioSessionDraftBlock {
+  id: string;
+  phase: string;
+  title: string;
+  durationMin: number;
+  intensity: number;
+  notes: string | null;
+  proposal: StudioSessionDraftProposal | null;
+}
+
+/** Academorix AI's session draft (`ai.studio.sessionDraft`): nothing is saved. */
+export interface StudioSessionDraft {
+  id: string;
+  objectives: string;
+  minutes: number;
+  blocks: readonly StudioSessionDraftBlock[];
+  /** Athletes whose data could be included (AI consent given) / left out. */
+  consented: number;
+  withheld: number;
+  aiGenerated: boolean;
+  model: string;
+}
+
 export interface StudioTeam extends TeamRef {
   canEdit: boolean;
 }
@@ -294,6 +327,19 @@ export interface StudioApi {
   proposeStudioBoardChanges(
     input: Idempotent & { content: BoardContent; instruction: string; locale: string },
   ): Promise<StudioAiProposal>;
+  /**
+   * Studio session draft (`ai.studio.sessionDraft`; not_found while it is off): warm-up, drills,
+   * game, cool-down for the coach's team, with a board proposal per drill. Nothing is saved.
+   */
+  draftStudioSession(
+    input: Idempotent & {
+      teamId: string;
+      content?: BoardContent | null;
+      focus?: string | null;
+      minutes?: number | null;
+      locale: string;
+    },
+  ): Promise<StudioSessionDraft>;
 
   studioDrills(query?: StudioDrillQuery): Promise<readonly StudioDrillView[]>;
   saveStudioDrill(

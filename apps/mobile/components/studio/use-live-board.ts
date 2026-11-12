@@ -4,6 +4,7 @@ import {
   isEmptyDoc,
   readJson,
   writeJson,
+  type AiAwareWire,
   type DocSessionState,
 } from "@academorix/collaboration";
 import { useLiveBoardsEnabled, useLiveDoc } from "@academorix/api/react";
@@ -27,12 +28,23 @@ export function useLiveBoard({
   canEdit,
   present,
   replacePresent,
+  onRemoteChange,
+  ai = null,
 }: {
   boardId: string;
   canEdit: boolean;
   present: BoardContent;
   replacePresent(next: BoardContent): void;
+  /**
+   * After a remote update: the merged board and who sent it (from the update's `from` peer key;
+   * null = someone the phone can't name). ADR 0039: the AI drafts mark themselves with it.
+   */
+  onRemoteChange?(next: BoardContent, byName: string | null): void;
+  /** This member's AI on the board (ADR 0039): the ids it drafts on; null = none. */
+  ai?: AiAwareWire | null;
 }): DocSessionState | null {
+  const onRemoteRef = useRef(onRemoteChange);
+  onRemoteRef.current = onRemoteChange;
   const { session, state } = useLiveDoc(boardId, useLiveBoardsEnabled());
   const lastSynced = useRef<BoardContent | null>(null);
   const presentRef = useRef(present);
@@ -54,20 +66,34 @@ export function useLiveBoard({
   // doc → screen: first sync, then every remote update.
   useEffect(() => {
     if (!session || !synced) return;
-    const pull = () => {
+    const pull = (byName?: string | null) => {
       if (isEmptyDoc(session.doc)) return;
       if (writable) flush();
       const next = readJson<BoardContent>(session.doc, BOARD_SHAPE);
       lastSynced.current = next;
       replacePresent(next);
+      if (byName !== undefined) onRemoteRef.current?.(next, byName);
     };
     pull();
     const onUpdate = (_u: Uint8Array, origin: unknown) => {
-      if (origin === REMOTE) pull();
+      if (origin === REMOTE) pull(session.peerName(session.remoteFrom));
     };
     session.doc.on("update", onUpdate);
     return () => session.doc.off("update", onUpdate);
   }, [session, synced, writable, flush, replacePresent]);
+
+  // The AI's drafting ids for the other editors (ids only; never persisted).
+  const aiKey = ai ? ai.drafting.join(",") : null;
+  const aiShared = useRef(false);
+  useEffect(() => {
+    if (!session || !synced || !writable) return;
+    // Nothing to share and nothing shared before: send nothing (the flag-off path).
+    if (!ai && !aiShared.current) return;
+    aiShared.current = !!ai;
+    session.setAwareness(null, [], ai);
+    // keyed on the ids, not the object identity
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, synced, writable, aiKey]);
 
   // screen → doc, batched.
   useEffect(() => {

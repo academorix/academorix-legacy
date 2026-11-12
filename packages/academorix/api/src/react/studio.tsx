@@ -214,6 +214,15 @@ export function useProposeStudioBoardChanges() {
       api.proposeStudioBoardChanges({ ...input, idempotencyKey: newIdempotencyKey() }),
   });
 }
+/** Studio session draft (`ai.studio.sessionDraft`): blocks + a proposal per drill. Saves nothing. */
+export function useDraftStudioSession() {
+  const api = useApi();
+  return useMutation({
+    mutationKey: ["studio", "draftStudioSession"],
+    mutationFn: (input: Input<"draftStudioSession">) =>
+      api.draftStudioSession({ ...input, idempotencyKey: newIdempotencyKey() }),
+  });
+}
 export const useSaveStudioDrill = () =>
   useStudioWrite("saveStudioDrill", (api, i) => api.saveStudioDrill(i));
 export const useForkStudioDrill = () =>

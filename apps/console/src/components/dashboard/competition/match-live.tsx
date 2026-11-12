@@ -98,7 +98,7 @@ function OneMatch({ fixtureId }: { fixtureId: string }) {
               : m.teamName}
           </p>
           <p
-            className="text-5xl font-semibold tabular-nums"
+            className="type-display-xl tabular-nums"
             aria-label={t("console.match.live.scoreA11y", {
               ours: m.state.ours,
               theirs: m.state.theirs,

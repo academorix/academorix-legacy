@@ -19,6 +19,7 @@ import {
   useAiSettings,
   useApi,
   useAssistantAvailability,
+  useMyAiCredits,
   useAssistantChat,
   useAssistantDraftFeedback,
   useAssistantRun,
@@ -61,15 +62,19 @@ import { useNavigate } from "react-router";
 
 import { AiMark } from "@/components/platform/ai-mark";
 import { AiNotForRole } from "@/components/platform/ai-not-for-role";
+import { AiStatus } from "@/components/platform/ai-status";
 import { AiThinking } from "@/components/platform/ai-thinking";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
 
+import { formatNumber } from "../datetime";
 import { OverlaySheet } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
 import { ApprovalCard } from "./approval-card";
+import { approvalEditSteps, creditsLine } from "./settings/sidekick-model";
+import { SidekickSettingsGear } from "./settings/sidekick-settings";
 import { AskCard, type AskAnswer } from "./ask-card";
 import { useAssistant, useCurrentAssistantContext } from "./assistant-context";
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
@@ -388,6 +393,14 @@ export function AssistantPanel() {
     else live.turn.deny(turn.approval.token);
   };
 
+  /** Edit: the token is cancelled first (it can never be used), then the owning flow opens. */
+  const editApproval = (turn: Turn) => {
+    const steps = turn.approval ? approvalEditSteps(turn.approval) : null;
+    if (!steps) return;
+    pressApproval(turn, "deny");
+    openScreen(steps[1].open);
+  };
+
   const rate = (turn: Turn, verdict: "useful" | "wrong") => {
     if (!turn.draftId || turn.feedback === verdict) return;
     const before = turn.feedback ?? null;
@@ -532,6 +545,10 @@ export function AssistantPanel() {
             onNew={newChat}
             onOpen={pickThread}
           />
+        ) : null}
+        {availability.data?.features?.settings ? (
+          // The Sidekick settings (`ai.sidekick.settings`): a drawer stacked over the panel.
+          <SidekickSettingsGear onOpenThread={pickThread} />
         ) : null}
         <Button
           isIconOnly
@@ -714,6 +731,7 @@ export function AssistantPanel() {
                           turn={turn}
                           onAnswer={(a, label) => answerAsk(turn, a, label)}
                           onApproval={(press) => pressApproval(turn, press)}
+                          onApprovalEdit={() => editApproval(turn)}
                           onCopy={(s) => void copy(s)}
                           onEdit={(s) => patch(turn.id, { text: s })}
                           onOpen={openScreen}
@@ -798,6 +816,7 @@ function Reply({
   isLast,
   onAnswer,
   onApproval,
+  onApprovalEdit,
   onCopy,
   onEdit,
   onOpen,
@@ -811,6 +830,8 @@ function Reply({
   isLast: boolean;
   onAnswer: (a: AskAnswer, label: string) => void;
   onApproval: (press: "approve" | "deny") => void;
+  /** Edit on the approval card: deny the token, then open the owning flow. */
+  onApprovalEdit: (to: string) => void;
   onCopy: (text: string) => void;
   onEdit: (text: string) => void;
   onOpen: (href: string) => void;
@@ -820,6 +841,8 @@ function Reply({
   const t = useT();
   const [editing, setEditing] = useState(false);
   const running = turn.status === "streaming" || turn.status === "paused";
+  // Paused at the credit limit: the month's credits for the paused state (the server's ledger).
+  const myCredits = useMyAiCredits(turn.status === "failed" && turn.failure === "cap");
   const steps = turn.steps ?? [];
 
   const progress = steps.length ? (
@@ -868,7 +891,12 @@ function Reply({
         {trail}
         {turn.ask ? <AskCard key={turn.ask.askId} ask={turn.ask} onAnswer={onAnswer} /> : null}
         {turn.approval ? (
-          <ApprovalCard key={turn.approval.token} approval={turn.approval} onPress={onApproval} />
+          <ApprovalCard
+            key={turn.approval.token}
+            approval={turn.approval}
+            onEdit={onApprovalEdit}
+            onPress={onApproval}
+          />
         ) : null}
         {turn.ask || turn.approval ? null : turn.text ? (
           // A quick draft's text, or a v1 answer: the chat sends only a checked answer, whole.
@@ -906,6 +934,9 @@ function Reply({
       <>
         {progress}
         {trail}
+        {f === "cap" && !turn.notKept ? (
+          <AiStatus credits={myCredits.data?.used ?? 0} state="paused" />
+        ) : null}
         <ChatMessage.Content className="text-danger" role="alert">
           {turn.notKept
             ? t("console.assistant.threads.notKept")
@@ -950,6 +981,17 @@ function Reply({
         <AiMark size={14} />
         {t("console.assistant.draftNote")}
       </p>
+      {creditsLine(turn, t, formatNumber) ? (
+        // The server's ledger (ai.credits.tokenPriced on, ADR 0038), never the model's words.
+        <p className="type-small text-muted" data-testid="assistant-credits">
+          {creditsLine(turn, t, formatNumber)}
+        </p>
+      ) : null}
+      {turn.nearCap ? (
+        <p className="type-small" role="status">
+          {t("console.ai.credits.nearCap")}
+        </p>
+      ) : null}
       {contextLabel(turn.about, t) ? (
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="type-small text-muted">{t("console.assistant.context")}</span>

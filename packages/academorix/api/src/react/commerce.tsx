@@ -379,6 +379,11 @@ export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
 export const useRecordDeskPayment = () => useCommerceWrite("recordDeskPayment");
 /** Reception: a hosted pay link / QR for an open invoice (a fresh key per press). */
 export const useCreateInvoicePaymentLink = () => useCommerceWrite("createInvoicePaymentLink");
+/**
+ * The payer's own pay link for an open invoice (opens the browser pay page; mobile cards in
+ * production). A fresh key per press; the URL is shown once. Surface `ApiError` messages with a toast.
+ */
+export const useCreateMyInvoicePayLink = () => useCommerceWrite("createMyInvoicePayLink");
 export const useIssueRefund = () => useCommerceWrite("issueRefund");
 export const useDecideRefunds = () => useCommerceWrite("decideRefunds");
 export const useAdvanceReturns = () => useCommerceWrite("advanceReturns");

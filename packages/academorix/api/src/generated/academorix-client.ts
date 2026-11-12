@@ -389,6 +389,7 @@ export const CONTRACT_METHODS = {
   createLadder: { part: "LadderApi", service: "competition", endpoint: "POST /competition/ladders", encore: ["competition.createLadder"], idempotent: true, resource: null, sensitive: false },
   createLead: { part: "EnrollmentApi", service: "people", endpoint: "POST /people/leads", encore: ["people.createLead"], idempotent: true, resource: null, sensitive: false },
   createMarketingTemplate: { part: "MarketingApi", service: "marketing", endpoint: "POST /marketing/templates", encore: ["marketing.createMarketingTemplate"], idempotent: true, resource: null, sensitive: false },
+  createMyInvoicePayLink: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/invoices/:id/pay-link", encore: [], idempotent: true, resource: null, sensitive: false },
   createOrder: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/orders", encore: ["commerce.createOrderEndpoint"], idempotent: true, resource: null, sensitive: false },
   createPaymentPlan: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/payment-plans", encore: ["commerce.createPaymentPlan"], idempotent: true, resource: null, sensitive: false },
   createPrivateBooking: { part: "PrivateSessionsApi", service: "scheduling", endpoint: "POST /private-sessions/bookings", encore: ["scheduling.createPrivateBooking"], idempotent: true, resource: "privateSessions", sensitive: false },

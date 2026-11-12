@@ -353,6 +353,12 @@ export interface PayLink {
   tokenHint: string;
 }
 
+/** A pay link the payer minted for their own invoice (returned once, never stored). */
+export interface PayerPayLink {
+  url: string;
+  expiresAt: string;
+}
+
 export interface CardSetupIntent {
   provider: "stripe" | "fake";
   setupIntentRef: string;
@@ -1043,6 +1049,13 @@ export interface CommerceApi {
    * The URL is returned once — a replayed key is refused, so mint with a fresh key each time.
    */
   createInvoicePaymentLink(input: Idempotent & { invoiceId: Id<"invoice"> }): Promise<PayLink>;
+  /**
+   * The payer's own pay link for one of their open invoices (the app opens it in the browser to
+   * pay by card). Only that invoice's payer; others get not_found. `failed_precondition` when the
+   * invoice is not payable or the academy takes no card links ("pay the academy directly");
+   * `resource_exhausted` after a few links in an hour. Returned once: mint with a fresh key.
+   */
+  createMyInvoicePayLink(input: Idempotent & { invoiceId: Id<"invoice"> }): Promise<PayerPayLink>;
 
   // console: refunds (approval queue)
   adminRefunds(query?: { status?: Refund["status"] }): Promise<readonly RefundView[]>;

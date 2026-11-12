@@ -289,6 +289,7 @@ export function createFixtureClient(
     createLadder: (...args) => run("createLadder", args),
     createLead: (...args) => run("createLead", args),
     createMarketingTemplate: (...args) => run("createMarketingTemplate", args),
+    createMyInvoicePayLink: (...args) => run("createMyInvoicePayLink", args),
     createOrder: (...args) => run("createOrder", args),
     createPaymentPlan: (...args) => run("createPaymentPlan", args),
     createPrivateBooking: (...args) => run("createPrivateBooking", args),

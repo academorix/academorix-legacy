@@ -70,7 +70,8 @@ for (const width of [1440, 375] as const) {
       await openLanding(page, "/ar");
       const card = page.locator("[data-consent-banner]");
       await card.getByRole("button", { name: "تخصيص" }).click(); // consent.choose (ar)
-      const analytics = card.getByRole("switch").first();
+      // By name: the always-on "Necessary" switch comes first in the list and is checked.
+      const analytics = card.getByRole("switch", { name: /^التحليلات$/ });
       const thumbSide = () =>
         analytics.evaluate((input) => {
           const sw = input.closest(".switch")!;

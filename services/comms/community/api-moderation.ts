@@ -56,6 +56,18 @@ import { videoProvider } from "./video/registry";
 import { gatedCaller } from "./gate";
 
 /*
+ * The audit catalogue's name for each moderator decision (`<noun>.<past tense>`): the audit
+ * subscriber refuses an action it does not know, so every decision must map to a catalogued one.
+ */
+const MODERATION_AUDIT_ACTION: Record<CommunityModerationAction, string> = {
+  approve: "community_moderation.approved",
+  remove: "community_moderation.removed",
+  restore: "community_moderation.restored",
+  escalate: "community_moderation.escalated",
+  close: "community_moderation.closed",
+};
+
+/*
  * Report, the moderation queue, moderator decisions and the DSL's oversight. A report hides the
  * item from the reporter at once; a child-safety report holds it for everyone and reaches the
  * safeguarding lead; every decision is audited with ids and the reason, never the content.
@@ -879,7 +891,7 @@ export const decideModeration = api(
             });
             const after = item ? item.state : live!.state;
             await recordAudit(a, a.tenantID, {
-              action: `community_moderation.${action}`,
+              action: MODERATION_AUDIT_ACTION[action],
               scopePath,
               target: { type: `community_${req.targetType}`, id: req.targetId, label: null },
               changes: [

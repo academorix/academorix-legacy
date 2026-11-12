@@ -9,6 +9,26 @@ Plan: `docs/plans/ai-assistant-phases-2026-11-11.md` item 12. Code: `services/pl
 (endpoint), `brand-import-rule.ts` (checks), `brand-context-dev.ts` (client), `brand-provider.ts`
 (key and provider choice), `fake-brand.ts` (the only provider under `encore test`).
 
+## Who may use it: US-region academies only
+
+**Brand import is for US-region academies only** (owner decision 2026-11-12, the same rule as
+Academorix AI).
+
+- **Where processing happens.** context.dev receives the domain. Its processing location is not
+  confirmed yet (step 1 below). It may be used only where the academy's region allows that location.
+  For a US-region academy, that means the United States.
+- **Launch position.** Every academy at launch is in the UAE region. Brand import is off for every
+  one of them, and no request reaches context.dev.
+- **Region rule.** A UAE academy gets no brand import. An academy whose region is unknown gets none
+  either. A region outside the US gets it only if an explicit allow-list names context.dev's location
+  for it. The default is UAE: none.
+- **How launch keeps it off.** The region rule is not in the code yet. Tenancy records a data region
+  per academy (`tenants.data_region`), but its only value is `primary`, the UAE environment, and brand
+  import does not read it. Until the rule is built, the flag `branding.import.contextDev` stays off
+  in every environment. The platform AI kill switch `ai.engine` also stops it.
+- **Condition.** The region rule must be in the code, and refuse an unknown region, before this flag
+  turns on anywhere with real academies.
+
 ## Processing
 
 | Item | Answer |
@@ -49,10 +69,12 @@ Plan: `docs/plans/ai-assistant-phases-2026-11-11.md` item 12. Code: `services/pl
 ## Before the flag turns on (owner)
 
 1. Sign this note, and confirm context.dev's DPA, data region and retention of looked-up domains.
-2. Re-check the two endpoint paths in `brand-context-dev.ts` against docs.context.dev.
-3. Set `ContextDevApiKey` per environment (`encore secret set`). The value stays with the owner.
-4. Add the sub-processor row above to the public list.
-5. Turn `branding.import.contextDev` on, first in development.
+   The region must be one a US-region academy allows (see "Who may use it").
+2. Build the region rule (US-region academies only; unknown region refused) into brand import.
+3. Re-check the two endpoint paths in `brand-context-dev.ts` against docs.context.dev.
+4. Set `ContextDevApiKey` per environment (`encore secret set`). The value stays with the owner.
+5. Add the sub-processor row above to the public list.
+6. Turn `branding.import.contextDev` on, first in development.
 
 The branding page and onboarding UI that call `useBrandImportPreview` are not built. They belong
 to the worker who owns those pages.

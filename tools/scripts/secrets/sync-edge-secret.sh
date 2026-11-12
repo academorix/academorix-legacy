@@ -9,6 +9,9 @@
 #   bash tools/scripts/secrets/sync-edge-secret.sh staging   # staging Workers
 #   bash tools/scripts/secrets/sync-edge-secret.sh prod      # production Workers
 #
+# The value must be EMPTY (proof off) or 32+ random characters. Never a placeholder: the API
+# reads anything shorter than 32 characters as unset.
+#
 # Set EdgeWorkerSharedSecret in Infisical first, run sync-to-encore.sh for the same environment
 # (so the API holds the same value), then run this.
 set -euo pipefail
@@ -29,10 +32,21 @@ if ! value="$(infisical secrets get EdgeWorkerSharedSecret --env="$infisical_env
   exit 1
 fi
 
+# The API reads anything shorter than 32 characters as unset, so such a value would only look
+# configured. Refuse it here (never print it).
+if [[ ${#value} -lt 32 ]]; then
+  unset value
+  echo "EdgeWorkerSharedSecret in Infisical ($infisical_env) is shorter than 32 characters: use 32+ random characters" >&2
+  exit 1
+fi
+
 for app in web sites console; do
   (
     cd "$root/apps/$app"
-    printf '%s' "$value" | pnpm exec wrangler secret put EDGE_WORKER_SHARED_SECRET --env "$wrangler_env" >/dev/null
+    # The top-level Worker takes no --env at all (never an empty one).
+    env_args=()
+    [[ -n "$wrangler_env" ]] && env_args=(--env "$wrangler_env")
+    printf '%s' "$value" | pnpm exec wrangler secret put EDGE_WORKER_SHARED_SECRET ${env_args[@]+"${env_args[@]}"} >/dev/null
   )
   echo "set  EDGE_WORKER_SHARED_SECRET  ->  apps/$app ${wrangler_env:-(production)}"
 done

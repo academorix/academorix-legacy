@@ -75,11 +75,25 @@ let edgeProofReader: () => string | undefined = () => undefined;
  * Each service that serves a public endpoint declares the secret `EdgeWorkerSharedSecret` in its
  * `encore.service.ts` (Encore allows a secret only inside a service, not in lib/) and registers
  * a reader here: `registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret))`. Nothing
- * registered, or the secret unset (local, tests) = no forwarded header is trusted.
+ * registered, or the secret unset (local, tests) = no forwarded header is trusted. The value must
+ * be empty (unset) or 32+ random characters: a shorter value counts as unset (never a placeholder).
  */
 export function registerEdgeProof(reader: () => string | undefined): void {
   edgeProofReader = reader;
 }
+
+/** The shortest expected proof we accept; anything shorter is a placeholder, read as UNSET. */
+export const EDGE_PROOF_MIN_LENGTH = 32;
+
+/**
+ * The expected proof, trimmed (the received one is too), or undefined when it is empty or shorter
+ * than `EDGE_PROOF_MIN_LENGTH`: a short or placeholder value (`changeme`, `__unset__`) is public
+ * knowledge, so trusting it would let any stranger's Worker choose its own bucket again.
+ */
+const usableProof = (v: string | undefined): string | undefined => {
+  const t = v?.trim();
+  return t && t.length >= EDGE_PROOF_MIN_LENGTH ? t : undefined;
+};
 
 const edgeProofSecret = () => edgeProofReader();
 
@@ -113,7 +127,8 @@ export function clientIpFrom(
   };
   const cf = pick("cf-connecting-ip")?.trim();
   const proof = pick(EDGE_PROOF_HEADER)?.trim();
-  const trusted = !!expectedProof && !!proof && sameSecret(proof, expectedProof);
+  const expected = usableProof(expectedProof);
+  const trusted = !!expected && !!proof && sameSecret(proof, expected);
   if (trusted && (!cf || cf === WORKER_SUBREQUEST_IP)) {
     const fwd = pick("x-forwarded-for")?.split(",")[0]?.trim();
     const forwarded = fwd || pick("x-real-ip")?.trim();

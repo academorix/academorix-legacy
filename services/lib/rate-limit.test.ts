@@ -105,6 +105,32 @@ describe("clientIpFrom", () => {
     expect(clientIpFrom(h)).toBe(WORKER_IP);
   });
 
+  it("an expected proof shorter than 32 characters is read as unset (a placeholder is public)", () => {
+    const h = (proof: string) => ({
+      "cf-connecting-ip": WORKER_IP,
+      "x-forwarded-for": "203.0.113.9",
+      "x-academorix-edge-proof": proof,
+    });
+    for (const placeholder of ["changeme", "__unset__", "x".repeat(31)])
+      expect(clientIpFrom(h(placeholder), placeholder)).toBe(WORKER_IP);
+    // exactly 32 characters is accepted
+    expect(clientIpFrom(h("a".repeat(32)), "a".repeat(32))).toBe("203.0.113.9");
+  });
+
+  it("the expected proof is trimmed like the received one (a trailing newline still matches)", () => {
+    const h = {
+      "cf-connecting-ip": WORKER_IP,
+      "x-forwarded-for": "203.0.113.9",
+      "x-academorix-edge-proof": PROOF,
+    };
+    expect(clientIpFrom(h, `${PROOF}\n`)).toBe("203.0.113.9");
+    expect(clientIpFrom(h, `  ${PROOF} `)).toBe("203.0.113.9");
+    // whitespace padding alone never reaches the minimum length
+    expect(
+      clientIpFrom({ ...h, "x-academorix-edge-proof": "short" }, `short${" ".repeat(40)}`),
+    ).toBe(WORKER_IP);
+  });
+
   it("a real connecting address wins over a forwarded one even with the proof", () => {
     expect(
       clientIpFrom(
@@ -261,10 +287,9 @@ describe("Worker egress bucket (interim while EdgeWorkerSharedSecret is unset)",
     const { counter } = memoryCounter();
     const forged = { "cf-connecting-ip": WORKER_IP, "x-forwarded-for": "203.0.113.9" };
     expect(clientIpFrom(forged, undefined)).toBe(WORKER_IP);
-    expect(clientIpFrom({ ...forged, "x-academorix-edge-proof": "wrong" }, "right")).toBe(
-      WORKER_IP,
-    );
-    expect(clientIpFrom({ ...forged, "x-academorix-edge-proof": "right" }, "right")).toBe(
+    const right = "sentinel-edge-proof-right-0a1b2c3d4e5f-never-printed";
+    expect(clientIpFrom({ ...forged, "x-academorix-edge-proof": "wrong" }, right)).toBe(WORKER_IP);
+    expect(clientIpFrom({ ...forged, "x-academorix-edge-proof": right }, right)).toBe(
       "203.0.113.9",
     );
     // the visitor behind a proven Worker is limited at the normal allowance

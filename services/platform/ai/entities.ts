@@ -98,7 +98,10 @@ export const AiMemberCapRow = defineEntity({
   },
 });
 
-/** One sent 80% / 100% alert per (tenant, month, threshold). Migration 4. */
+/**
+ * One sent 80% / 100% alert per (tenant, month, pool, threshold). Migration 4; `pool` (credits |
+ * video) migration 30, so each allowance alerts on its own.
+ */
 export const AiCreditAlertRow = defineEntity({
   name: "AiCreditAlertRow",
   tableName: "ai_credit_alerts",
@@ -109,6 +112,7 @@ export const AiCreditAlertRow = defineEntity({
     month: p.text(),
     threshold: p.integer(),
     sentAt: ts(),
+    pool: p.text().default("credits"),
   },
 });
 
@@ -149,6 +153,33 @@ export const AiPlatformUsageRow = defineEntity({
   },
 });
 
+/**
+ * One Video Analytics job's videos (migration 30): reserved when the job is accepted, settled when
+ * it finishes, released (no longer counted) when it fails or is cancelled. Counts and ids only.
+ */
+export const AiVideoUsageRow = defineEntity({
+  name: "AiVideoUsageRow",
+  tableName: "ai_video_usage",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    refId: p.text(),
+    minutes: p.integer(),
+    videos: p.integer(),
+    planVideos: p.integer(),
+    topUpVideos: p.integer(),
+    /** reserved | settled | released */
+    status: p.text(),
+    /** failed | cancelled | unpaid (released rows only). */
+    releaseReason: p.text().nullable(),
+    createdAt: ts(),
+    settledAt: ts().nullable(),
+    releasedAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
   AiSettingsRow,
   AiUsageRow,
@@ -157,4 +188,5 @@ export const ENTITIES = [
   AiCreditAlertRow,
   AiCreditHoldRow,
   AiPlatformUsageRow,
+  AiVideoUsageRow,
 ];

@@ -86,3 +86,47 @@ describe("AI credit alerts", () => {
     expect(await onAiCreditAlert({ ...alert({}), version: 2 as never })).toEqual([]);
   });
 });
+
+describe("Video Analytics alerts (pool video, owner decision 2026-11-12)", () => {
+  it("are their own kinds and dedupe key, so a credit alert never hides a video alert", async () => {
+    const owner = authAs({ tenantID: W.tenantId, grants: [grant("owner", W.rootPath)] });
+    const v = (threshold: number, used: number) =>
+      alert({ pool: "video", threshold, used, limit: 6, recipientUserIds: [owner.userID] });
+    const i = aiCreditAlertIntent(v(80, 5), "usr_x");
+    expect(i).toMatchObject({
+      category: "account",
+      kind: "ai_video_low",
+      channels: ["in_app", "email"],
+      dedupeKey: "ai_video:2026-11:80",
+      data: { month: "2026-11", used: 5, limit: 6, resetsAt: RESETS },
+    });
+    expect(aiCreditAlertIntent(v(100, 6), "usr_x").kind).toBe("ai_video_used_up");
+    // A credit alert at 80% this month, then the video one: both reach the owner, once each.
+    expect(sent(await onAiCreditAlert(alert({ recipientUserIds: [owner.userID] })))).toBe(1);
+    expect(sent(await onAiCreditAlert(v(80, 5)))).toBe(1);
+    expect(sent(await onAiCreditAlert(v(80, 5)))).toBe(0);
+  });
+
+  it("the copy counts videos and the reset date only", () => {
+    const low = aiCreditAlertCopy({
+      pool: "video",
+      threshold: 80,
+      used: 5,
+      limit: 6,
+      resetsAt: RESETS,
+    });
+    expect(low.body).toBe(
+      "Your academy has used 5 of this month's 6 videos. They reset on 1 December.",
+    );
+    const full = aiCreditAlertCopy({
+      pool: "video",
+      threshold: 100,
+      used: 1,
+      limit: 1,
+      resetsAt: RESETS,
+    });
+    expect(full.title).toBe("This month's Video Analytics videos are used up");
+    expect(full.body).toContain("(1 of 1 video)");
+    expect(full.body).toContain("until 1 December or until you add a video pack");
+  });
+});

@@ -41,6 +41,17 @@
 - Alerts: `maybeAlert` publishes `ai-credit-alert` once per (tenant, month, threshold) at 80% /
   100% (`ai_credit_alerts` unique key); notifications sends in-app + email, never push, numbers
   only. Never put a member, a question or a child in the alert.
+- Two allowances (owner decision 2026-11-12): Sidekick credits (the token-priced credits above;
+  the plan's figure from `aiTokenCreditAllowance(plan, status)` — trial 300, Starter 500, Pro
+  1,000, Business 3,000, Enterprise 10,000 — raised only by `ai.credits.contractAllowance`) and
+  Video Analytics, metered in VIDEOS (`video-allowance.ts`, `video-pool.ts`; one video = up to 120
+  minutes): `reserveVideo` / `settleVideo` / `releaseVideo` (internal, tenant from AuthData,
+  idempotent per job id) under a (tenant, month, video) lock: the academy's own
+  `billing.credits.video.academyCap` → the plan's videos (`videoAnalysisAllowance`, raised only by
+  `ai.video.contractAllowance`) → tenancy's video packs, oldest first; a failed / cancelled job's
+  videos stop counting and pack videos go back to their packs. `ai.video.allowance` off = a
+  reserve writes nothing (`metered: false`). Alerts per pool (`alertPool`); `GET /ai/allowances`
+  is the two meters for owners / admins.
 - Per-capability switch: `ai.capabilities.off` (comma list, parents cover children) is read in
   `gate()` for every generate / stream / step; a listed capability answers `AI_PLATFORM_OFF` before
   anything is spent.
@@ -69,5 +80,6 @@
 | A row's provider cost, credits, price version, conversation id, pool (migration 4) | `ai_usage` | internal | numbers + ids only; the monthly fold keeps credits + cost without the user id |
 | A member's own monthly credit cap and who set it | `ai_member_caps` | internal | owners / admins; audited (`ai_member_cap.changed`, ids + numbers) |
 | A turn's 1-credit hold (user id, turn id) | `ai_credit_holds` | internal | deleted when the step is metered; expires after 10 minutes |
-| Which 80% / 100% alerts were sent (tenant, month, threshold) | `ai_credit_alerts` | internal | no person; recipients are resolved per send and never stored here |
+| Which 80% / 100% alerts were sent (tenant, month, pool, threshold; `pool` migration 30) | `ai_credit_alerts` | internal | no person; recipients are resolved per send and never stored here |
+| Video Analytics usage per job: who started it (user id), the job id, footage minutes, videos and which pool paid, status (migration 30) | `ai_video_usage` | internal | numbers + ids only (no footage, file name, athlete or result); RLS ENABLE + FORCE; audited `video_allowance.reserved` / `.released` (ids + numbers) |
 | Prompt / output text (may name a child)     | memory only    | personal | redacted before the provider; never persisted here |

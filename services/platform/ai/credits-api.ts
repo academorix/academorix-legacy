@@ -6,7 +6,6 @@ import {
   aiCreditResetsAt,
   aiMemberNearCap,
   aiRemainingOf,
-  aiTokenCreditAllowance,
   MAX_AI_MEMBER_CAP,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -23,7 +22,13 @@ import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/sup
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { AiMemberCapRow, AiSettingsRow, AiUsageRow } from "./entities";
-import { academyMemberCap, creditsThisMonth, memberCapOf, tokenPricedOn } from "./ledger";
+import {
+  academyMemberCap,
+  creditsThisMonth,
+  memberCapOf,
+  sidekickAllowance,
+  tokenPricedOn,
+} from "./ledger";
 import { getOrm } from "./orm";
 import type { AiSpendRowWire, AiSpendWire } from "./credits-wire";
 import { CREDIT_ROWS } from "./usage-fold";
@@ -56,9 +61,9 @@ const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? "academy";
 export const MEMBER_CAPS_NEED_TOKEN_PRICING =
   "Member AI credit caps are not available yet: credits are still counted per answer";
 
-async function topUpsLeft(): Promise<number> {
+async function topUpsLeft(tokenPriced: boolean): Promise<number> {
   try {
-    return (await tenancy.aiTopUpBalance()).remaining;
+    return (await tenancy.aiTopUpBalance(tokenPriced ? { tokenPriced } : {})).remaining;
   } catch {
     return 0;
   }
@@ -73,26 +78,27 @@ async function planOf(): Promise<string | null> {
 }
 
 /** The academy's limits this month, in the unit that applies. */
-interface Limits {
+export interface Limits {
   tokenPriced: boolean;
   allowance: number | null;
   academyCap: number | null;
   topUpsLeft: number;
 }
 
-async function limitsOf(a: Tenant): Promise<Limits> {
+export async function limitsOf(a: Tenant): Promise<Limits> {
   const tokenPriced = await tokenPricedOn();
-  const plan = await planOf();
   const settings = await withTenant(await getOrm(), a, (em) => em.findOne(AiSettingsRow, {}));
+  let allowance: number | null;
+  if (tokenPriced) allowance = await sidekickAllowance();
+  else {
+    const plan = await planOf();
+    allowance = plan === null ? null : aiCreditAllowance(plan);
+  }
   return {
     tokenPriced,
-    allowance: tokenPriced
-      ? aiTokenCreditAllowance(plan)
-      : plan === null
-        ? null
-        : aiCreditAllowance(plan),
+    allowance,
     academyCap: settings?.monthlyCap ?? null,
-    topUpsLeft: await topUpsLeft(),
+    topUpsLeft: await topUpsLeft(tokenPriced),
   };
 }
 
@@ -255,7 +261,7 @@ export interface AcademyAiCreditsWire {
   }[];
 }
 
-function canSeeAcademy(a: Tenant): boolean {
+export function canSeeAcademy(a: Tenant): boolean {
   const root = rootOf(a);
   return can(a, "settings.tenant.edit", root) || can(a, "settings.billing.manage", root);
 }

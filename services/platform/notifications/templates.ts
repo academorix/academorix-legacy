@@ -256,6 +256,24 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "announcement",
   },
   {
+    key: "account.ai_video_low",
+    category: "account",
+    name: "Video Analytics at 80%",
+    description:
+      "Owners and admins: the academy used 80% of this month's Video Analytics videos (numbers only, never push)",
+    channels: ["in_app", "email"],
+    emailTemplate: "announcement",
+  },
+  {
+    key: "account.ai_video_used_up",
+    category: "account",
+    name: "Video Analytics used up",
+    description:
+      "Owners and admins: the academy used all of this month's Video Analytics videos (numbers only, never push)",
+    channels: ["in_app", "email"],
+    emailTemplate: "announcement",
+  },
+  {
     key: "marketing.promotion",
     category: "marketing",
     name: "Camps & offers",

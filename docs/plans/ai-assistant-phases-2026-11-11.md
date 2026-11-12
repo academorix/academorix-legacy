@@ -869,6 +869,10 @@ Then: one test pass over everything, one independent safety review (the workflow
   - Phase 4 s1-foundations (2026-11-12), ar + ru DRAFT for native read: `ai.status.{working,done,
     needsApproval,paused,notAllowed,thinking}`, `ai.draftLabel.{text,credits}`, `ai.notForRole`
     (shared by console and mobile; top-level `ai.*`).
+  - Phase 4 s9-auto-stories (2026-11-12), ar + ru DRAFT for native read: every
+    `console.stories.*` and `mobile.stories.*` key, `setting.stories.autoPublishScoreCards{,.description}`,
+    `settingGroup.stories`; and the template captions in `@academorix/domain` stories/templates.ts
+    (`templateCaptions`, ar / ru branches), which reach families when a story is posted.
 - Item 12 left for the branding / onboarding page owner: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

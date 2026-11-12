@@ -45,6 +45,14 @@ frame is still `resource`, `id`, `op`, `at`: no user, no tenant, no content. The
 | `notification`  | `notifications/core.ts` `deliverIntent` (create); `markNotifications` (update) | the recipient only   | `["notifications"]` (inbox, counts / badge, preferences) |
 | `payer_invoice` | `commerce/outbox.ts` on every `invoice-changed`                 | the invoice's payer  | `["commerce"]`, `["family"]`    |
 
+## Match Day channels
+
+Competition announces a `match` notice per channel touched by a batch of the match log:
+`family` (kickoff, goals, period ends, full time) reaches the team's staff and families;
+`staff` (substitutions, cards, notes, shots) staff only; `medical` (an injury flag) staff, and is
+the only match notice a medical-only connection hears. Families never hear the staff or medical
+channel, not even as an id. Published only while `match.live` is on.
+
 ## The client map: record type to query keys (one place)
 
 `LIVE_RESOURCE_KEYS` in `packages/academorix/api/src/react/live.tsx` is the only map from a resource

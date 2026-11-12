@@ -178,6 +178,23 @@ describe("review queue", () => {
   });
 
   it("expiry reminders go once per threshold", async () => {
+    // people's own document-changed events reach this service through its subscription some time
+    // after the world is built, and a changed expiry resets a document's reminders (api.ts). Wait
+    // until those deliveries have landed (three reads a second apart agree), so the reminder
+    // runs below are not raced by a late sync.
+    const expiries = async () =>
+      JSON.stringify(
+        (await withTenant(await getOrm(), w.W.owner, (em) => em.find(DocRow, {})))
+          .map((x) => [x.id, x.expiresOn])
+          .sort(),
+      );
+    let prev = "";
+    for (let i = 0, same = 0; i < 30 && same < 2; i++) {
+      const now = await expiries();
+      same = now === prev ? same + 1 : 0;
+      prev = now;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
     const first = await documents.runExpiryReminders(
       { idempotencyKey: idem() },
       { authData: w.W.frontDesk },
@@ -190,7 +207,12 @@ describe("review queue", () => {
     expect(again.documents).toBe(0);
     // (w's own record now carries people's real expiry — people's document-changed was delivered.)
     const all = await withTenant(await getOrm(), w.W.owner, (em) => em.find(DocRow, {}));
-    expect(all.filter((x) => x.remindersSent.includes(14))).toHaveLength(first.documents);
+    // Each reminded document records exactly one threshold. Which one depends on its expiry: the
+    // record synced from people carries people's own expiry, which can fall in another window
+    // than the 14-day one, so the test counts thresholds, not the 14-day one only.
+    const reminded = all.filter((x) => x.remindersSent.length > 0);
+    expect(reminded).toHaveLength(first.documents);
+    for (const x of reminded) expect(x.remindersSent).toHaveLength(1);
   });
 
   it("archived records leave the queue; deleted ones are gone (people.document-changed)", async () => {

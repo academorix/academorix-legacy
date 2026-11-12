@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { ASSISTANT_MAX_PROMPT } from "@academorix/domain";
+import { ASSISTANT_MAX_PROMPT, isId } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { warn as logWarn } from "encore.dev/log";
@@ -16,6 +16,7 @@ import { Handles, type HandleRecord } from "./agent/handles";
 import { agentInstructions } from "./agent/instructions";
 import { profileOf } from "./agent/profile";
 import { videoSummariesOn } from "./agent/tools/video";
+import { videoAskOn } from "./agent/tools/video-ask";
 import { toolsFor } from "./agent/tools";
 import {
   advance,
@@ -214,6 +215,7 @@ export function firstMessage(
   question: string,
   ctx: { facts: unknown } | null,
   onScreen: string | null,
+  matchOnScreen: string | null = null,
 ): string {
   return [
     ...(ctx
@@ -221,8 +223,23 @@ export function firstMessage(
           `Facts about the record on screen${onScreen ? ` (handle ${onScreen})` : ""} (JSON): ${JSON.stringify(ctx.facts)}`,
         ]
       : []),
+    // "Ask about this match" (`ai.video.ask`): only the handle, never the fixture id.
+    ...(matchOnScreen ? [`The match on screen is handle ${matchOnScreen}.`] : []),
     `Question: ${question}`,
   ].join("\n\n");
+}
+
+/**
+ * The fixture on screen as a handle for `video_match_events`, only while that tool is offered
+ * (`ai.video.ask` on for a US-region academy). No facts are read here: the tool reads as the caller.
+ */
+async function matchOnScreenRecord(
+  a: AuthData,
+  kind: string | null,
+  recordId: string | null,
+): Promise<HandleRecord | null> {
+  if (kind !== "fixture" || !recordId || !isId("fixture", recordId)) return null;
+  return (await videoAskOn(a)) ? { kind: "fixture", id: recordId, label: "this match" } : null;
 }
 
 /** The record on screen as a handle the tools can use (only when its facts were readable). */
@@ -337,6 +354,7 @@ export function agentSession(
     const writes = profile.family && (await flagOn(a, "ai.agent.writeTools"));
     const studio = await studioOn(a);
     const video = await videoSummariesOn(a);
+    const videoAsk = await videoAskOn(a);
     let last = { id: "", model: "" };
     const model = remoteModel({
       open: () => openStep(a),
@@ -351,7 +369,7 @@ export function agentSession(
     });
     const d: TurnDeps = {
       model,
-      tools: toolsFor(a, profile, writes, { studio, video }),
+      tools: toolsFor(a, profile, writes, { studio, video, videoAsk }),
       send,
       signal,
       issueConfirmation: (b) => issueConfirmation(a, b),
@@ -651,6 +669,7 @@ export function agentSession(
         const recordId = f.context?.recordId?.trim() || null;
         const ctx = await guard(() => chatContext(kind, recordId));
         const screen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
+        const match = screen ? null : await matchOnScreenRecord(a, kind, recordId);
         // Item 7: a how-to question gets the public help (flag off: nothing changes).
         const help = wantsHelp(await flagOn(a, HELP_FLAG), question);
         const s = newTurn({
@@ -664,8 +683,8 @@ export function agentSession(
             studio: await studioOn(a),
           }),
           history,
-          question: firstMessage(question, ctx, screen ? "r1" : null),
-          handles: screen ? [["r1", screen]] : [],
+          question: firstMessage(question, ctx, screen ? "r1" : null, match ? "r1" : null),
+          handles: screen ? [["r1", screen]] : match ? [["r1", match]] : [],
         });
         s.records = ctx?.records ?? 0;
         const meta: TurnMeta = {

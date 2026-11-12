@@ -9,6 +9,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { profileOf } from "./agent/profile";
+import { videoAskOn } from "./agent/tools/video-ask";
 import { studioOn, webSearchOn } from "./chat-agent";
 import { AssistantRequestRow, AssistantWaitlistRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
@@ -203,6 +204,11 @@ export interface AssistantFeaturesWire {
   stories: boolean;
   /** Video match analysis (`video.analysis`). */
   video: boolean;
+  /**
+   * "Ask about this match" (`ai.video.ask`, staff only): on only for a US-region academy, the
+   * same rule that offers the chat agent its `video_match_events` tool.
+   */
+  videoAsk: boolean;
 }
 
 /** The boolean flag behind each simple feature (webSearch and studio have their own rules). */
@@ -222,7 +228,10 @@ const FEATURE_FLAG = {
   matchDay: "match.eventLog",
   stories: "stories.auto",
   video: "video.analysis",
-} as const satisfies Record<Exclude<keyof AssistantFeaturesWire, "webSearch" | "studio">, string>;
+} as const satisfies Record<
+  Exclude<keyof AssistantFeaturesWire, "webSearch" | "studio" | "videoAsk">,
+  string
+>;
 
 /** Features only staff see (Coach Studio is staff-only). */
 const STAFF_ONLY = new Set<keyof AssistantFeaturesWire>(["liveBoard", "studioV2"]);
@@ -258,6 +267,7 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
     f[feature] = on[key] === true && (staff || !STAFF_ONLY.has(feature));
   f.webSearch = await webSearchOn(a as Parameters<typeof webSearchOn>[0]);
   f.studio = await studioOn(a as Parameters<typeof studioOn>[0]);
+  f.videoAsk = staff && (await videoAskOn(a));
   return f;
 }
 

@@ -20,6 +20,7 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { PageActions } from "./components/page-actions";
+import { nextChoices } from "./lib/choice";
 import { useT } from "./lib/i18n";
 
 /* Page header + the three states every screen has (docs/standards/ui.md §5). */
@@ -437,7 +438,10 @@ export function ActionError({ error }: { error: unknown }) {
   );
 }
 
-/** Several choices: HeroUI ToggleButtonGroup (multiple), with a visible group label. */
+/**
+ * Several choices: HeroUI ToggleButtonGroup (multiple), with a visible group label. A value not in
+ * `options` is kept as is (see `nextChoices`).
+ */
 export function MultiChoice<T extends string>({
   label,
   value,
@@ -459,9 +463,8 @@ export function MultiChoice<T extends string>({
         selectionMode="multiple"
         size="sm"
         onSelectionChange={(keys) => {
-          // Keep the options' order, so the saved list does not depend on press order.
-          const on = new Set(keys);
-          onChange(options.filter((o) => on.has(o.id)).map((o) => o.id));
+          // Options' order, plus any value this build doesn't know (never dropped on save).
+          onChange(nextChoices(value, options, keys));
         }}
       >
         {options.map((o, i) => (

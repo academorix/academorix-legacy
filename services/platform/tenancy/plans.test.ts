@@ -118,7 +118,10 @@ describe("trial plan", () => {
       )
       .catch((x: unknown) => x);
     expect(e).toMatchObject({ code: "failed_precondition", message: READ_ONLY_REASON });
-    expect(fields(e)).toEqual([{ field: PLAN_STATUS_FIELD, message: "read_only" }]);
+    expect(fields(e)).toEqual([
+      { field: PLAN_STATUS_FIELD, message: "read_only" },
+      { field: "code", message: "academy_read_only" },
+    ]);
     // Reads are untouched.
     await expect(tenancy.academyPlan({ authData: ro })).resolves.toMatchObject({
       status: "read_only",

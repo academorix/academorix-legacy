@@ -9,12 +9,11 @@ import { describe, expect, it } from "vitest";
  * guards in services/lib throw carries a stable code from the shared catalogue. A bare
  * `APIError.<4xx>(...)` here, or a code that is not in the catalogue, fails, so the API sweep's
  * "4xx without a stable error code" cannot grow back. Left out of the lib scan: errors.ts (the
- * helpers themselves) and the error factories that carry their own machine field instead
- * (plan-limits `plan_limit` / `plan_feature`, read-only `plan_status` / `tenant_status`,
- * rate-limit `retryAfter`).
+ * helpers themselves). The error factories (plan-limits, read-only, rate-limit) are scanned too:
+ * they keep their own machine field (`plan_limit`, `plan_status`, `retryAfter` …) and add a code.
  */
 const ROOT = resolve(__dirname, "..");
-const LIB_FACTORIES = new Set(["errors.ts", "plan-limits.ts", "read-only.ts", "rate-limit.ts"]);
+const LIB_FACTORIES = new Set(["errors.ts"]);
 
 function sources(dir: string, top = false): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

@@ -16,6 +16,13 @@ export const PLATFORM_ERROR_CODES = [
   "operator_factor_not_satisfied",
   "workflow_run_not_found",
   "workflow_run_already_finished",
+  // shared error factories (services/lib plan-limits, read-only, rate-limit)
+  "plan_limit_reached",
+  "plan_storage_limit_reached",
+  "plan_feature_not_included",
+  "academy_read_only",
+  "academy_suspended",
+  "rate_limited",
   // activity
   "activity_at_most_1000_ids",
   "activity_at_most_100_records",

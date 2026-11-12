@@ -173,7 +173,7 @@ describe("429 + Retry-After (L.6)", () => {
     expect(JSON.parse(resp.body)).toEqual({
       code: "resource_exhausted",
       message: RATE_LIMITED,
-      details: null,
+      details: { fields: [{ field: "code", message: "rate_limited" }] },
     });
   });
 

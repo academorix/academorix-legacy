@@ -203,7 +203,10 @@ describe("POST /signup/academy", () => {
       )
       .catch((x: unknown) => x);
     expect(e).toMatchObject({ code: "failed_precondition" });
-    expect(detailsOf(e)).toEqual([{ field: PLAN_LIMIT_FIELD, message: "branches" }]);
+    expect(detailsOf(e)).toEqual([
+      { field: PLAN_LIMIT_FIELD, message: "branches" },
+      { field: "code", message: "plan_limit_reached" },
+    ]);
     expect((e as Error).message).toMatch(/15-day trial includes 2 branches\. Choose a plan/);
     // Renaming a branch is not adding one.
     const branch = await withTenant(orm, { tenantID: created.tenantId }, (em) =>

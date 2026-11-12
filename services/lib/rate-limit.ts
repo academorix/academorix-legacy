@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto";
 import type { ServerResponse } from "node:http";
 
+import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { appMeta, currentRequest } from "encore.dev";
 import { APIError, HandlerResponse, middleware } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
+
+import { withCode } from "./errors";
 
 /*
  * Fixed-window rate limits for public (no sign-in) endpoints, over a service's own IntKeyspace
@@ -28,6 +31,11 @@ export interface RateLimitRule {
 
 /** The one message every public limit answers with (clients key their copy off the code). */
 export const RATE_LIMITED = "too many attempts; try again later";
+
+/** The details a 429 body carries: the stable code `rate_limited` (backlog K1), as `withCode` adds it. */
+export const RATE_LIMITED_DETAILS = {
+  fields: [{ field: ERROR_CODE_FIELD, message: "rate_limited" }],
+};
 
 type HeaderBag = Record<string, string | string[] | undefined>;
 
@@ -122,12 +130,12 @@ export function secondsLeft(rule: RateLimitRule, now = Date.now()): number {
 }
 
 /**
- * The error every public limit throws: `resource_exhausted` with the stable message and the
- * seconds to wait in `details.retryAfter`, which `retryAfterHeader` turns into a 429 +
- * `Retry-After` for the HTTP caller.
+ * The error every public limit throws: `resource_exhausted` with the stable message, the stable
+ * code `rate_limited` and the seconds to wait in `details.retryAfter`, which `retryAfterHeader`
+ * turns into a 429 + `Retry-After` for the HTTP caller.
  */
 export const rateLimited = (retryAfter: number) =>
-  APIError.resourceExhausted(RATE_LIMITED).withDetails({ retryAfter });
+  withCode(APIError.resourceExhausted(RATE_LIMITED).withDetails({ retryAfter }), "rate_limited");
 
 /** The `Retry-After` seconds a rate-limit error carries, or null for any other error. */
 export function retryAfterOf(e: unknown): number | null {
@@ -158,7 +166,7 @@ export function rateLimitedResponse(e: unknown): HandlerResponse | null {
   const r = new HandlerResponse({
     code: "resource_exhausted",
     message: RATE_LIMITED,
-    details: null,
+    details: RATE_LIMITED_DETAILS,
   });
   r.status = 429;
   r.header.set("Retry-After", String(s));
@@ -205,7 +213,13 @@ export function writeRateLimited(resp: ServerResponse, retryAfter: number): void
   resp.setHeader("Retry-After", String(Math.max(1, Math.ceil(retryAfter))));
   resp.setHeader("Content-Type", "application/json");
   resp.setHeader("Cache-Control", "no-store");
-  resp.end(JSON.stringify({ code: "resource_exhausted", message: RATE_LIMITED, details: null }));
+  resp.end(
+    JSON.stringify({
+      code: "resource_exhausted",
+      message: RATE_LIMITED,
+      details: RATE_LIMITED_DETAILS,
+    }),
+  );
 }
 
 /**

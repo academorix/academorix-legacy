@@ -63,7 +63,10 @@ describe("Starter plan: 3 staff logins", () => {
     expect((e as Error).message).toMatch(
       /Starter plan includes 3 staff logins\. Upgrade to add more/,
     );
-    expect(fields(e)).toEqual([{ field: PLAN_LIMIT_FIELD, message: "staffLogins" }]);
+    expect(fields(e)).toEqual([
+      { field: PLAN_LIMIT_FIELD, message: "staffLogins" },
+      { field: "code", message: "plan_limit_reached" },
+    ]);
   });
 
   it("the trial runs on Pro's ten", async () => {

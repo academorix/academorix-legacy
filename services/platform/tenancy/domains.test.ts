@@ -289,7 +289,10 @@ describe("custom domains: plan entitlement (row 20.40)", () => {
         (e: { code?: string; details?: { fields?: { field: string; message: string }[] } }) => e,
       );
     expect(err?.code).toBe("failed_precondition");
-    expect(err?.details?.fields).toEqual([{ field: "plan_feature", message: "customDomains" }]);
+    expect(err?.details?.fields).toEqual([
+      { field: "plan_feature", message: "customDomains" },
+      { field: "code", message: "plan_feature_not_included" },
+    ]);
 
     await tenancy.setAcademyPlan({ plan: "business", status: "active" }, C.owner);
     const d = await tenancy.addCustomDomain({ idempotencyKey: idem(), hostname: host }, C.owner);

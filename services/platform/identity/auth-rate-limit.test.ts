@@ -138,7 +138,7 @@ describe("Better Auth per-address limits (L.6)", () => {
     expect(await res.json()).toEqual({
       code: "resource_exhausted",
       message: RATE_LIMITED,
-      details: null,
+      details: { fields: [{ field: "code", message: "rate_limited" }] },
     });
     // another address is unaffected
     expect(

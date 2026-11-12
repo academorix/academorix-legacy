@@ -8,6 +8,7 @@ import {
   clientIpFrom,
   consume,
   RATE_LIMITED,
+  RATE_LIMITED_DETAILS,
   type RateLimitKey,
   type RateLimitRule,
 } from "../../lib/rate-limit";
@@ -85,7 +86,11 @@ export function emailRuleFor(pathname: string): RateLimitRule | null {
 /** 429 + Retry-After with the backend's stable error body. */
 export const tooManyResponse = (retryAfter: number) =>
   new Response(
-    JSON.stringify({ code: "resource_exhausted", message: RATE_LIMITED, details: null }),
+    JSON.stringify({
+      code: "resource_exhausted",
+      message: RATE_LIMITED,
+      details: RATE_LIMITED_DETAILS,
+    }),
     {
       status: 429,
       headers: { "content-type": "application/json", "retry-after": String(retryAfter) },

@@ -283,7 +283,7 @@ describe("provider options (C8) and what goes back", () => {
       { type: "tool-call", toolCallId: "c2", toolName: "web", input: "{}", providerExecuted: true },
       { type: "source", sourceType: "url", id: "s", url: "https://example.com" },
     ];
-    expect(parts.map(outPart)).toEqual([
+    expect(parts.map((p) => outPart(p))).toEqual([
       { type: "stream-start", warnings: [] },
       null,
       null,

@@ -1,5 +1,4 @@
-import { ResourceKpis, SummaryTable } from "@/components/platform";
-import { notify } from "@/components/platform";
+import { notify, Notice, ResourceKpis, SummaryTable } from "@/components/platform";
 import {
   newIdempotencyKey,
   type AdminInvoiceRow,
@@ -23,7 +22,7 @@ import {
 } from "@academorix/domain";
 import { CircleXmark } from "@gravity-ui/icons";
 import { ProgressBar } from "@heroui/react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
@@ -247,6 +246,9 @@ export function PaymentPlansView() {
   const navigate = useNavigate();
   const read = useCommerceCan("orders.manage");
   const manage = useCommerceCan("payment_plans.manage");
+  // Instalment plans are a schedule only for now (money audit J-L4): the server says whether they
+  // may be offered, and refuses creation while they may not.
+  const instalmentsOn = useCommerceSettings().data?.can.instalments !== false;
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "dunning" ? "dunning" : "plans";
   const plansQ = useAdminPaymentPlans();
@@ -301,7 +303,7 @@ export function PaymentPlansView() {
         description={t("console.commerce.plans.description")}
         module="M7"
         primary={
-          manage.can
+          manage.can && instalmentsOn
             ? {
                 label: t("console.commerce.plans.new"),
                 module: "M7",
@@ -312,6 +314,15 @@ export function PaymentPlansView() {
         status="live"
         title={t("console.commerce.plans.title")}
       />
+      {!instalmentsOn ? (
+        <Notice
+          data-testid="instalments-unavailable"
+          kind="info"
+          title={t("console.money.instalments.offTitle")}
+        >
+          {t("console.money.instalments.offBody")}
+        </Notice>
+      ) : null}
       <PageTabs
         ariaLabel={t("console.commerce.plans.tabs")}
         value={tab}
@@ -613,6 +624,12 @@ export function PaymentPlanCreateRoute() {
   const invoices = useAdminInvoices();
   const settings = useCommerceSettings();
   const create = useCreatePaymentPlan();
+  const navigate = useNavigate();
+  // Not offered (the server's answer): back to the list, which says why.
+  useEffect(() => {
+    if (settings.data?.can.instalments === false)
+      void navigate("/commerce/payment-plans", { replace: true });
+  }, [settings.data?.can.instalments, navigate]);
   const data =
     invoices.data && settings.data
       ? {

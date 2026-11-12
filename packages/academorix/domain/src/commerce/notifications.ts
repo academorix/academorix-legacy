@@ -1,6 +1,7 @@
 import { notificationIntent, type NotificationIntent } from "../notifications";
 import { formatMoney, type Money } from "../billing";
 import type { Iso } from "../ids";
+import type { RefundDestination } from "./refunds";
 
 /*
  * Commerce never sends anything: it emits typed `NotificationIntent`s (payments
@@ -31,7 +32,7 @@ export const refundRequestedIntent = (
   });
 
 export const refundDecidedIntent = (
-  i: Base & { refundId: string; approved: boolean; amount: Money; destination: "card" | "wallet" },
+  i: Base & { refundId: string; approved: boolean; amount: Money; destination: RefundDestination },
 ): NotificationIntent =>
   notificationIntent("payments", "refund_decided", {
     dedupeKey: `refund_decided:${i.refundId}`,

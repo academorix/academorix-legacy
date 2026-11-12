@@ -138,7 +138,7 @@ export const seedDemoCardPayment = api(
         if (!pi) {
           if (!PAYABLE.has(inv.status))
             throw APIError.failedPrecondition("This invoice is not payable");
-          const amountMinor = inv.totalMinor - (await invoicePayments(em, inv.id)).total;
+          const amountMinor = inv.totalMinor - (await invoicePayments(em, inv.id)).settled;
           await applyPayment(
             tx,
             inv,

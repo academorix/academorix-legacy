@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { familySafeMessage } from "@/components/commerce/feedback";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { LocalizedFormField } from "@/components/shared/localized-form-field";
 import { StoredFormFields, type StoredFormHandle } from "@/components/shared/stored-form-fields";
@@ -125,7 +126,9 @@ export default function RequestPlace() {
       } else {
         // The academy changed its questions while this was open: load the current ones.
         if (isApiError(e, "failed_precondition")) void options.refetch();
-        setServerError(isApiError(e) ? e.message : t("mobile.auth.error.generic"));
+        setServerError(
+          familySafeMessage(e) ?? (isApiError(e) ? e.message : t("mobile.auth.error.generic")),
+        );
       }
     }
   });

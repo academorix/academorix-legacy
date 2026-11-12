@@ -161,6 +161,10 @@ export const BusinessEntityRow = defineEntity({
     country: p.text(),
     type: p.text(),
     vatNumber: p.text().nullable(),
+    /** unconfirmed (default) | not_registered | registered: only `registered` charges VAT. */
+    vatStatus: p.text().default("unconfirmed"),
+    /** `registered` charges VAT on invoices issued on or after this day; null = always. */
+    vatEffectiveFrom: p.date().nullable(),
     crNumber: p.text().nullable(),
     address: p.text(),
     bankName: p.text().nullable(),

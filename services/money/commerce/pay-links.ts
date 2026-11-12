@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
-import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { providerAmountProblem } from "@academorix/domain";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
@@ -12,10 +13,10 @@ import { methodBlocker } from "./refund-cancel-rules";
 import { refundCancelPolicyAt } from "./tax-policy";
 import { InvoiceRow, OrderRow, PaymentIntentRow, type Invoice } from "./entities";
 import { chargeAccount } from "./api-connect";
+import { chargeIntent, createIntentRow, type ChargeParams } from "./intents";
 import { systemActor, userActor, writeOp } from "./op";
 import { getOrm } from "./orm";
 import { holds, me } from "./shared";
-import { paymentProviderFor } from "./stripe";
 import type { Money } from "./wire";
 
 /*
@@ -122,13 +123,14 @@ async function insertPayLink(
   invoiceId: string,
   createdBy: string | null,
   now: Date,
+  source: "staff" | "payer" | "system" = createdBy ? "staff" : "system",
 ): Promise<{ token: string; expiresAt: Date }> {
   const token = newPayToken();
   const expiresAt = new Date(now.getTime() + PAY_LINK_TTL_DAYS * 86_400_000);
   await em.execute(
     `INSERT INTO invoice_pay_links
-       (token_hash, tenant_id, invoice_id, token_hint, created_by, expires_at, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, now())`,
+       (token_hash, tenant_id, invoice_id, token_hint, created_by, expires_at, created_at, source)
+     VALUES (?, ?, ?, ?, ?, ?, now(), ?)`,
     [
       hashPayToken(token),
       fromPublicId("tenant", tenantID),
@@ -136,6 +138,7 @@ async function insertPayLink(
       token.slice(-4),
       createdBy,
       expiresAt,
+      source,
     ],
   );
   return { token, expiresAt };
@@ -215,6 +218,113 @@ export const createInvoicePaymentLink = api(
       if (!minted)
         throw APIError.failedPrecondition(
           "This link was already created — create a new one to get its address",
+        );
+      return minted;
+    }),
+);
+
+// --- payer: mint a link for one's own invoice ---------------------------------------------------
+
+/** A few links per hour: per payer and per invoice (the token is a credential, not a toy). */
+const PAYER_LINKS_PER_USER_HOUR = 10;
+const PAYER_LINKS_PER_INVOICE_HOUR = 3;
+
+/**
+ * `POST /commerce/invoices/:id/pay-link` — the PAYER mints a hosted pay link for their own open
+ * invoice (the mobile app opens it in the browser where Stripe's card page takes the payment).
+ * The caller must be that invoice's payer (anyone else, a co-guardian or another academy's member,
+ * gets not_found); the invoice must be payable; the academy must take payment links (cards on). The
+ * URL is returned once, never stored, logged or audited. The payer's own earlier link is revoked;
+ * a link staff sent is left alone.
+ */
+export const createMyInvoicePayLink = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/invoices/:id/pay-link",
+    tags: ["financial", "read-only-exempt"],
+  },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+  }): Promise<{ url: string; expiresAt: string }> =>
+    guard(async () => {
+      const a = me();
+      fromPublicId("invoice", req.id);
+      let minted: { url: string; expiresAt: string } | null = null;
+      await writeOp(
+        userActor(a),
+        { op: "createMyInvoicePayLink", key: req.idempotencyKey, request: { id: req.id } },
+        async (tx) => {
+          const inv = await tx.em.findOne(
+            InvoiceRow,
+            { id: req.id as never, payerUserId: a.userID as never },
+            { filters: { scope: false } },
+          );
+          if (!inv) throw APIError.notFound("invoice not found");
+          if (!PAYABLE.has(inv.status))
+            throw APIError.failedPrecondition("This invoice is not payable");
+          if (inv.orderId) {
+            const order = await tx.em.findOne(OrderRow, { id: inv.orderId as never });
+            if (order?.status === "cancelled")
+              throw APIError.failedPrecondition("This invoice is not payable");
+          }
+          if ((await invoiceWire(tx.em, inv)).amountDue.amountMinor <= 0)
+            throw APIError.failedPrecondition("This invoice is not payable");
+          const off = methodBlocker(await refundCancelPolicyAt(tx.actor, inv.scopeId), "payLink");
+          if (off) throw APIError.failedPrecondition(off);
+          const tenantUuid = fromPublicId("tenant", tx.tenantID);
+          const userUuid = fromPublicId("user", a.userID);
+          const counts = await tx.em.execute<{ by_user: string; by_invoice: string }[]>(
+            `SELECT COUNT(*) FILTER (WHERE created_by = ?)::text AS by_user,
+                    COUNT(*) FILTER (WHERE invoice_id = ?)::text AS by_invoice
+               FROM invoice_pay_links
+              WHERE tenant_id = ? AND source = 'payer' AND created_at > now() - interval '1 hour'`,
+            [userUuid, fromPublicId("invoice", inv.id), tenantUuid],
+          );
+          if (
+            Number(counts[0]?.by_user ?? 0) >= PAYER_LINKS_PER_USER_HOUR ||
+            Number(counts[0]?.by_invoice ?? 0) >= PAYER_LINKS_PER_INVOICE_HOUR
+          )
+            throw APIError.resourceExhausted(
+              "You asked for several payment links in the last hour. Use the last one, or try again later.",
+            );
+          // Only this payer's own earlier link: a link staff sent keeps working.
+          await tx.em.execute(
+            `UPDATE invoice_pay_links SET revoked_at = now()
+              WHERE tenant_id = ? AND invoice_id = ? AND source = 'payer' AND created_by = ?
+                AND revoked_at IS NULL`,
+            [tenantUuid, fromPublicId("invoice", inv.id), userUuid],
+          );
+          const { token, expiresAt } = await insertPayLink(
+            tx.em,
+            tx.tenantID,
+            inv.id,
+            userUuid,
+            tx.now,
+            "payer",
+          );
+          await tx.audit({
+            action: "invoice.payment_link_created",
+            scopePath: inv.scopePath,
+            target: { type: "invoice", id: inv.id, label: inv.number },
+            changes: [
+              { field: "source", after: "payer", class: "public" },
+              { field: "expiresAt", after: expiresAt.toISOString(), class: "public" },
+            ],
+          });
+          minted = {
+            url: payLinkUrl(envConfig().siteUrl, token),
+            expiresAt: expiresAt.toISOString(),
+          };
+          // The stored idempotent response carries no token.
+          return { ok: true };
+        },
+      );
+      if (!minted)
+        throw APIError.failedPrecondition(
+          "This link was already created — ask for a new one to get its address",
         );
       return minted;
     }),
@@ -324,21 +434,28 @@ export const payLinkIntent = api(
   }): Promise<PayLinkIntentWire> =>
     guard(async () => {
       const link = await resolveLink(req.token);
-      return writeOp(
+      const phase1 = await writeOp(
         systemActor(link.tenantID, "Payment link"),
         {
           op: "payLinkIntent",
           key: req.idempotencyKey,
           request: { token: hashPayToken(req.token) },
         },
-        async (tx) => {
+        async (
+          tx,
+        ): Promise<
+          | { ready: PayLinkIntentWire; charge: null }
+          | { ready: null; charge: ChargeParams; stripeAccountId: string | null; amount: Money }
+        > => {
           const { em } = tx;
           const inv = await payableLinkInvoice(em, link.invoiceId);
           const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
           if (due <= 0) throw gone();
           const off = methodBlocker(await refundCancelPolicyAt(tx.actor, inv.scopeId), "payLink");
           if (off) throw APIError.failedPrecondition(off);
-          const onAccount = await chargeAccount(em, tx.tenantID, due);
+          const cardProblem = providerAmountProblem(due, inv.currency);
+          if (cardProblem) throw APIError.invalidArgument(cardProblem);
+          const onAccount = await chargeAccount(em, tx.tenantID, due, inv.currency);
           const accountRef = onAccount?.accountRef ?? null;
           const open = (
             await em.find(
@@ -349,58 +466,57 @@ export const payLinkIntent = api(
           ).find((p) => OPEN_INTENT.has(p.status) && (p.accountRef ?? null) === accountRef);
           if (open?.clientSecret)
             return {
-              clientSecret: open.clientSecret,
-              stripeAccountId: accountRef,
-              amount: { amountMinor: due, currency: inv.currency },
+              charge: null,
+              ready: {
+                clientSecret: open.clientSecret,
+                stripeAccountId: accountRef,
+                amount: { amountMinor: due, currency: inv.currency },
+              },
             };
-          const row = em.create(PaymentIntentRow, {
-            id: newPublicId("paymentIntent"),
-            tenantId: tx.tenantID as never,
-            invoiceId: inv.id as never,
-            payerUserId: inv.payerUserId as never,
-            providerRef: "pending",
-            clientSecret: null,
+          // Our row commits before the provider is called (see intents.ts).
+          const row = createIntentRow(tx, {
+            invoiceId: inv.id,
+            payerUserId: inv.payerUserId,
             amountMinor: due,
             currency: inv.currency,
-            status: "creating",
             paymentMethodId: null,
-            accountRef,
-            applicationFeeMinor: onAccount?.applicationFeeMinor ?? 0,
-            createdAt: tx.now,
-            updatedAt: tx.now,
-          });
-          // Last step inside the transaction (as payWithSplit): the webhook reconciles by intent.
-          const created = await (
-            await paymentProviderFor(tx.tenantID)
-          ).createPaymentIntent({
-            amountMinor: due,
-            currency: inv.currency,
-            paymentMethodRef: null,
-            customerRef: null,
             onAccount,
-            metadata: {
-              tenant_id: tx.tenantID,
-              invoice_id: inv.id,
-              payment_intent_id: row.id,
-              payer_user_id: inv.payerUserId,
-              source: "pay_link",
-            },
-            idempotencyKey: `${tx.tenantID}:${tx.key}`,
           });
-          row.providerRef = created.id;
-          row.clientSecret = created.clientSecret;
-          row.status = created.status;
-          await em.execute(
-            `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'payment_intent', now()) ON CONFLICT DO NOTHING`,
-            [created.id, fromPublicId("tenant", tx.tenantID)],
-          );
-          await em.flush();
           return {
-            clientSecret: created.clientSecret,
+            ready: null,
             stripeAccountId: accountRef,
             amount: { amountMinor: due, currency: inv.currency },
+            charge: {
+              rowId: row.id,
+              invoiceId: inv.id,
+              amountMinor: due,
+              currency: inv.currency,
+              paymentMethodRef: null,
+              customerRef: null,
+              onAccount,
+              metadata: {
+                tenant_id: tx.tenantID,
+                invoice_id: inv.id,
+                payment_intent_id: row.id,
+                payer_user_id: inv.payerUserId,
+                source: "pay_link",
+              },
+              idempotencyKey: `${tx.tenantID}:${tx.key}`,
+              offSession: false,
+            },
           };
         },
       );
+      if (phase1.ready) return phase1.ready;
+      const out = await chargeIntent(link.tenantID, phase1.charge);
+      if (!out.clientSecret)
+        throw APIError.failedPrecondition(
+          `The card could not be started (${out.failureCode ?? out.status}). Try again in a moment.`,
+        );
+      return {
+        clientSecret: out.clientSecret,
+        stripeAccountId: phase1.stripeAccountId,
+        amount: phase1.amount,
+      };
     }),
 );

@@ -139,8 +139,25 @@ export function countriesOfCurrencies(
   return out;
 }
 
-/** Minor units → a schema.org decimal price: 2900 → "29", 50 → "0.50". */
-export const ldPrice = (minor: number) => (minor / 100).toFixed(minor % 100 === 0 ? 0 : 2);
+/**
+ * Three-decimal currencies (1 BHD = 1000 fils). Mirrors `currencyExponent` in
+ * `@academorix/domain` (this file stays dependency-free so it is tested without the workspace).
+ */
+const THREE_DECIMAL = new Set(["BHD", "KWD", "OMR", "JOD"]);
+
+/**
+ * Minor units → a schema.org decimal price in the currency's own exponent, with integer math:
+ * 2900 AED → "29", 50 AED → "0.50", 29000 KWD → "29", 12500 BHD → "12.500".
+ */
+export const ldPrice = (minor: number, currency: string) => {
+  const exp = THREE_DECIMAL.has(currency.toUpperCase()) ? 3 : 2;
+  const unit = 10 ** exp;
+  const sign = minor < 0 ? "-" : "";
+  const abs = Math.abs(Math.trunc(minor));
+  const whole = Math.floor(abs / unit);
+  const frac = abs % unit;
+  return frac === 0 ? `${sign}${whole}` : `${sign}${whole}.${String(frac).padStart(exp, "0")}`;
+};
 
 /** A plan as the offers need it: monthly and "from" prices in minor units, per currency. */
 export interface LdPlan {
@@ -159,7 +176,9 @@ export function offersLd(plans: LdPlan[], currency: string, url: string) {
     const from = plan.fromPrice?.[currency];
     if (monthly === undefined && from === undefined) return [];
     const price =
-      monthly !== undefined ? { price: ldPrice(monthly) } : { minPrice: ldPrice(from!) };
+      monthly !== undefined
+        ? { price: ldPrice(monthly, currency) }
+        : { minPrice: ldPrice(from!, currency) };
     return [
       {
         "@type": "Offer",
@@ -186,8 +205,8 @@ export function offersLd(plans: LdPlan[], currency: string, url: string) {
     "@type": "AggregateOffer",
     url,
     priceCurrency: currency,
-    lowPrice: ldPrice(Math.min(...prices)),
-    highPrice: ldPrice(Math.max(...prices)),
+    lowPrice: ldPrice(Math.min(...prices), currency),
+    highPrice: ldPrice(Math.max(...prices), currency),
     offerCount: offers.length,
     offers,
   };

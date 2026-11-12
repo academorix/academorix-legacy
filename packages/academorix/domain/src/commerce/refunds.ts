@@ -9,7 +9,64 @@ import type { CreditNoteId, OrderId, OrderLineId, RefundId, ReturnId } from "./i
  * the approver must not be the requester (four eyes). Requests are idempotent by key.
  */
 
-export type RefundDestination = "card" | "wallet";
+/**
+ * Where a refund goes. `card` returns money to the card (only up to what was captured by card on the
+ * invoice); `wallet` is credit; `cash`, `bank_transfer` and `card_terminal` are paid out BY THE
+ * ACADEMY by hand — recorded as "to be paid out" until staff record who paid it and when.
+ */
+export type RefundDestination = "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal";
+export const MANUAL_REFUND_DESTINATIONS = ["cash", "bank_transfer", "card_terminal"] as const;
+export type ManualRefundDestination = (typeof MANUAL_REFUND_DESTINATIONS)[number];
+export const isManualRefundDestination = (d: string): d is ManualRefundDestination =>
+  (MANUAL_REFUND_DESTINATIONS as readonly string[]).includes(d);
+
+/** What the caller may ask for: `original` = the way the invoice was paid, else wallet credit. */
+export type RefundDestinationRequest = RefundDestination | "original";
+
+/** How much of an invoice was taken through each channel (net of refunds already sent there). */
+export interface PaidByChannel {
+  card: number;
+  cash: number;
+  bank_transfer: number;
+  card_terminal: number;
+}
+
+/** The ledger account a manual payout is taken from. */
+export const PAYOUT_SOURCE_ACCOUNT = {
+  cash: "cash_desk",
+  bank_transfer: "bank",
+  card_terminal: "terminal_clearing",
+} as const;
+
+/**
+ * The destination a refund can really take. `original`: the one channel that covers the amount,
+ * else wallet credit. A named destination that cannot cover the amount is refused with a message
+ * a person can act on (null problem = allowed).
+ */
+export function resolveRefundDestination(
+  requested: RefundDestinationRequest,
+  amountMinor: number,
+  channelLeft: PaidByChannel,
+): { destination: RefundDestination; problem: string | null } {
+  if (requested === "wallet") return { destination: "wallet", problem: null };
+  if (requested === "original") {
+    for (const c of ["card", "cash", "bank_transfer", "card_terminal"] as const)
+      if (channelLeft[c] >= amountMinor) return { destination: c, problem: null };
+    return { destination: "wallet", problem: null };
+  }
+  const left = channelLeft[requested];
+  if (left >= amountMinor) return { destination: requested, problem: null };
+  const way = {
+    card: "by card",
+    cash: "in cash",
+    bank_transfer: "by bank transfer",
+    card_terminal: "on the card terminal",
+  }[requested];
+  return {
+    destination: requested,
+    problem: `Only ${left} (minor units) was paid ${way} on this invoice and is still refundable that way. Refund the rest to wallet credit, or choose the way it was paid.`,
+  };
+}
 
 export type RefundReason =
   | "session_cancelled"

@@ -81,6 +81,10 @@ export const commerceKeys = {
   deferredRevenue: ["commerce", "admin", "entitlements", "deferred"] as const,
   staffExtras: (q: object) => ["commerce", "admin", "extras", q] as const,
   entitlementExceptions: (q: object) => ["commerce", "admin", "exceptions", q] as const,
+  vatStatus: ["commerce", "admin", "vat-status"] as const,
+  financeAlerts: ["commerce", "admin", "finance-alerts"] as const,
+  invoicePayments: (invoiceId: string) =>
+    ["commerce", "admin", "invoice-payments", invoiceId] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -108,10 +112,15 @@ const MONEY_ROOTS = [
 ] as const;
 
 /** A commerce write: adds an idempotency key (reuse it when retrying), refreshes money reads. */
-function useCommerceWrite<K extends keyof AcademorixClient>(method: K) {
+function useCommerceWrite<K extends keyof AcademorixClient>(
+  method: K,
+  /** `gcTime: 0` for a write whose answer is a bearer secret (a pay link): never kept once unused. */
+  opts: { gcTime?: number } = {},
+) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    ...(opts.gcTime !== undefined ? { gcTime: opts.gcTime } : {}),
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,
@@ -382,6 +391,45 @@ export const useInvoicePdf = () => {
   });
 };
 
+/** A credit note's PDF on demand (a download link), like `useInvoicePdf`. */
+export const useCreditNotePdf = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (q: { creditNoteId: string; lang: "en" | "ar" }) => api.creditNotePdf(q),
+  });
+};
+/**
+ * The academy's VAT answer and reminders (`finance.manage`). `enabled: false` for roles that can't
+ * read it, so nothing is fetched and no banner shows.
+ */
+export const useVatStatus = (opts?: { enabled?: boolean }) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.vatStatus,
+    queryFn: () => api.vatStatus(),
+    enabled: opts?.enabled ?? true,
+    retry: false,
+  });
+};
+/** Finance alerts, open ones first (`finance.manage`). */
+export const useFinanceAlerts = (opts?: { enabled?: boolean }) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.financeAlerts,
+    queryFn: () => api.financeAlerts(),
+    enabled: opts?.enabled ?? true,
+  });
+};
+/** The cash / transfer / terminal payments recorded on one invoice (null = nothing fetched). */
+export const useInvoicePayments = (invoiceId: Id<"invoice"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.invoicePayments(invoiceId ?? ""),
+    queryFn: () => api.invoicePayments(invoiceId!),
+    enabled: !!invoiceId,
+  });
+};
+
 // --- console writes -----------------------------------------------------------------------------
 // Console invoices (Finance › Invoices)
 export const useIssueInvoice = () => useCommerceWrite("issueInvoice");
@@ -395,7 +443,29 @@ export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
 export const useRecordDeskPayment = () => useCommerceWrite("recordDeskPayment");
 /** Reception: a hosted pay link / QR for an open invoice (a fresh key per press). */
 export const useCreateInvoicePaymentLink = () => useCommerceWrite("createInvoicePaymentLink");
+/**
+ * The payer's own pay link for an open invoice (opens the browser pay page; mobile cards in
+ * production). A fresh key per press; the URL is shown once. Surface `ApiError` messages with a toast.
+ */
+export const useCreateMyInvoicePayLink = () =>
+  useCommerceWrite("createMyInvoicePayLink", { gcTime: 0 });
 export const useIssueRefund = () => useCommerceWrite("issueRefund");
+/**
+ * The owner's VAT answer for a business entity (`PUT /account/entities/:id/vat-status`): "Not
+ * registered yet" or registered with a tax number and the day VAT applies from. Refreshes the
+ * entities (under "admin") and the console's VAT reminders (under "commerce").
+ */
+export const useSetEntityVatStatus = () => useCommerceWrite("setEntityVatStatus");
+/** A cash / bank transfer / terminal refund was handed back (`invoices.refund`). */
+export const useMarkRefundPaidOut = () => useCommerceWrite("markRefundPaidOut");
+/** Resolve a finance alert with a note (finance.manage). */
+export const useResolveFinanceAlert = () => useCommerceWrite("resolveFinanceAlert");
+/** Reverse a recorded cash / transfer / terminal payment (a reason is required; irreversible). */
+export const useReverseInvoicePayment = () => useCommerceWrite("reverseInvoicePayment");
+/** Credit the unpaid balance of a part-paid invoice (a credit note; no money moves). */
+export const useCreditInvoiceBalance = () => useCommerceWrite("creditInvoiceBalance");
+/** The accountant's CSV of invoices and credit notes in a period (audited; built on the server). */
+export const useExportTaxDocuments = () => useCommerceWrite("exportTaxDocuments");
 export const useDecideRefunds = () => useCommerceWrite("decideRefunds");
 export const useAdvanceReturns = () => useCommerceWrite("advanceReturns");
 export const useAddDisputeEvidence = () => useCommerceWrite("addDisputeEvidence");

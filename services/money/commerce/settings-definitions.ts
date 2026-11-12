@@ -526,7 +526,9 @@ export default defineSettings("commerce", {
   },
   "payments.autopay.allowed": {
     type: "boolean",
-    default: true,
+    // Off until an operator (platform value) or the academy turns it on: no card is charged by the
+    // scheduled run for an academy that has not chosen it (money audit, B1).
+    default: false,
     scopes: ["tenant"],
     permission: EDIT,
     sensitivity: "public",

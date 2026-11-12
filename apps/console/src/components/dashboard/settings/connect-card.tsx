@@ -117,6 +117,8 @@ export function StripeConnectRows() {
     return <SettingsErrorNote error={status.error} onRetry={() => void status.refetch()} />;
 
   const s = status.data;
+  // The server's answer: no Stripe Connect in this academy's country yet (and none linked).
+  const cardsOff = s.cardsAvailable === false && !s.connected;
   const chip = (
     <ViewChip
       label={t.dynamic(`console.settings.connect.state.${s.state}`, s.state)}
@@ -148,19 +150,21 @@ export function StripeConnectRows() {
         <SettingsRows>
           <SettingsRow
             description={
-              inSandbox
-                ? t("console.settings.connect.sandboxBody")
-                : cardPaymentsOn(s.state)
-                  ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
-                  : s.state === "not_started"
-                    ? t("console.settings.connect.startBody")
-                    : t("console.settings.connect.dueBody", { count: s.currentlyDue.length })
+              cardsOff
+                ? t("console.money.cardsUnavailable.body")
+                : inSandbox
+                  ? t("console.settings.connect.sandboxBody")
+                  : cardPaymentsOn(s.state)
+                    ? t("console.settings.connect.activeBody", { account: s.accountRef ?? "—" })
+                    : s.state === "not_started"
+                      ? t("console.settings.connect.startBody")
+                      : t("console.settings.connect.dueBody", { count: s.currentlyDue.length })
             }
             label={t("console.settings.specs.payments.stripeAccount")}
             trailing={
               <span className="flex flex-wrap items-center justify-end gap-2">
                 {chip}
-                {cardPaymentsOn(s.state) || inSandbox ? null : (
+                {cardPaymentsOn(s.state) || inSandbox || cardsOff ? null : (
                   <Button
                     isPending={start.isPending}
                     size="sm"
@@ -172,7 +176,7 @@ export function StripeConnectRows() {
                       : t("console.settings.connect.continue")}
                   </Button>
                 )}
-                {s.state === "not_started" ? (
+                {s.state === "not_started" && !cardsOff ? (
                   <Button
                     isPending={existing.isPending}
                     size="sm"

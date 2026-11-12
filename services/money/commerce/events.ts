@@ -30,7 +30,17 @@ export interface InvoiceChangedV1 {
   version: 1;
   dedupeKey: string;
   tenantId: string;
-  kind: "issued" | "paid" | "payment_failed" | "reminder" | "overdue" | "voided";
+  kind:
+    | "issued"
+    | "paid"
+    /** A payment that left something due (a part payment): `paid` is what came in, `amountDue` what is left. */
+    | "payment_received"
+    | "payment_failed"
+    | "reminder"
+    | "overdue"
+    | "voided";
+  /** `payment_received`: the amount this payment brought in (integer minor units). */
+  paid?: MoneyV1;
   invoiceId: string;
   number: string;
   payerUserId: string;
@@ -63,7 +73,10 @@ export interface RefundChangedV1 {
   invoiceId: string | null;
   payerUserId: string;
   amount: MoneyV1;
-  destination: "card" | "wallet";
+  /** The credit note's number (CN-…) once issued: the family-facing reference, never the internal id. */
+  creditNoteNumber?: string | null;
+  /** card | wallet | cash | bank_transfer | card_terminal (see RefundDestination in the domain). */
+  destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal";
   /** `amount` in the reporting currency at the refund's frozen rate. */
   reporting?: (ReportingFxV1 & { amountMinor: number }) | null;
   occurredAt: string;

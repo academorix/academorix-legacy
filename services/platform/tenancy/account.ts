@@ -5,6 +5,8 @@ import {
   normalizeIban,
   normaliseVatNumber,
   vatNumberValid,
+  localDateIn,
+  timezoneForCountry,
   vatRegistrable,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
@@ -49,6 +51,8 @@ function entityWire(e: BusinessEntity): BusinessEntityWire {
     country: e.country,
     type: e.type,
     vatNumber: e.vatNumber ?? null,
+    vatStatus: (e.vatStatus ?? "unconfirmed") as "unconfirmed",
+    vatEffectiveFrom: e.vatEffectiveFrom ? String(e.vatEffectiveFrom).slice(0, 10) : null,
     crNumber: e.crNumber ?? null,
     address: e.address,
     bankName: e.bankName ?? null,
@@ -216,7 +220,7 @@ interface CreateEntityRequest {
 
 /** `POST /account/entities` */
 export const createBusinessEntity = api(
-  { expose: true, auth: true, method: "POST", path: "/account/entities" },
+  { expose: true, auth: true, method: "POST", path: "/account/entities", tags: ["financial"] },
   async (req: CreateEntityRequest): Promise<BusinessEntityWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -240,6 +244,12 @@ export const createBusinessEntity = api(
               country: req.country,
               type: req.type,
               vatNumber: checkedVatNumber(req.country, req.vatNumber),
+              // A number given at creation is a registered entity (no effective date: always); no
+              // number = unconfirmed until the owner answers (PUT /account/entities/:id/vat-status).
+              vatStatus: checkedVatNumber(req.country, req.vatNumber)
+                ? "registered"
+                : "unconfirmed",
+              vatEffectiveFrom: null,
               crNumber: req.crNumber?.trim() || null,
               address: req.address.trim(),
               status: "active",
@@ -263,6 +273,109 @@ export const createBusinessEntity = api(
     }),
 );
 
+interface SetVatStatusRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+  status: "not_registered" | "registered";
+  /** `registered` only: the tax number (valid for the country). Omit to keep the stored one. */
+  vatNumber?: string | null;
+  /** `registered` only: VAT applies to invoices issued on or after this day. Default: today in the academy's zone. */
+  effectiveFrom?: string | null;
+}
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const maskTail = (n: string | null | undefined) => (n ? `…${n.slice(-4)}` : null);
+
+/**
+ * `PUT /account/entities/:id/vat-status` — the owner's answer to "Is this business registered for
+ * VAT?" (`settings.tenant.edit`). `not_registered` ("Not registered yet") is a valid answer; `registered`
+ * needs a valid number and takes an effective date (default today). Audited with who / when / before /
+ * after; the tax number only as its last 4. Issued invoices never change.
+ */
+export const setEntityVatStatus = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/account/entities/:id/vat-status",
+    tags: ["financial"],
+  },
+  async (req: SetVatStatusRequest): Promise<BusinessEntityWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.edit", null);
+      if (req.status !== "not_registered" && req.status !== "registered")
+        throw APIError.invalidArgument("status is not_registered or registered");
+      if (req.effectiveFrom && !ISO.test(req.effectiveFrom))
+        throw APIError.invalidArgument("The effective date must be YYYY-MM-DD");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "setEntityVatStatus", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
+            if (!e) throw APIError.notFound("business entity not found");
+            const before = {
+              status: e.vatStatus ?? "unconfirmed",
+              from: e.vatEffectiveFrom ? String(e.vatEffectiveFrom).slice(0, 10) : null,
+              number: e.vatNumber ?? null,
+            };
+            if (req.status === "registered") {
+              const number = checkedVatNumber(
+                e.country,
+                req.vatNumber !== undefined ? req.vatNumber : e.vatNumber,
+              );
+              if (!number)
+                throw APIError.invalidArgument(
+                  "Add the tax number to register for VAT",
+                ).withDetails({
+                  fields: [{ field: "vatNumber", message: "required" }],
+                });
+              e.vatNumber = number;
+              e.vatStatus = "registered";
+              e.vatEffectiveFrom = (req.effectiveFrom ??
+                localDateIn(new Date(), timezoneForCountry(e.country))) as never;
+            } else {
+              e.vatStatus = "not_registered";
+              e.vatEffectiveFrom = null;
+            }
+            e.updatedAt = new Date();
+            await em.flush();
+            return { e, before };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "settings.updated",
+            scopePath: a.grantedPaths[0] ?? "root",
+            target: { type: "settings", id: out.e.id, label: out.e.legalName },
+            changes: [
+              {
+                field: "vatStatus",
+                before: out.before.status,
+                after: out.e.vatStatus,
+                class: "public",
+              },
+              {
+                field: "vatEffectiveFrom",
+                before: out.before.from,
+                after: out.e.vatEffectiveFrom ? String(out.e.vatEffectiveFrom).slice(0, 10) : null,
+                class: "public",
+              },
+              {
+                field: "vatNumber",
+                before: maskTail(out.before.number),
+                after: maskTail(out.e.vatNumber),
+                class: "internal",
+              },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return entityWire(out.e);
+        },
+      );
+    }),
+);
+
 interface UpdateEntityRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   id: string;
@@ -271,6 +384,8 @@ interface UpdateEntityRequest {
     country?: string;
     type?: "company" | "individual";
     vatNumber?: string | null;
+    /** With a new tax number: VAT applies to invoices issued on or after this day (default today). */
+    vatEffectiveFrom?: string | null;
     crNumber?: string | null;
     address?: string;
     bankName?: string | null;
@@ -286,7 +401,13 @@ interface UpdateEntityRequest {
 
 /** `PATCH /account/entities/:id` — also archives / restores through `status`. */
 export const updateBusinessEntity = api(
-  { expose: true, auth: true, method: "PATCH", path: "/account/entities/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "PATCH",
+    path: "/account/entities/:id",
+    tags: ["financial"],
+  },
   async (req: UpdateEntityRequest): Promise<BusinessEntityWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -302,7 +423,7 @@ export const updateBusinessEntity = api(
         { tenant: a.tenantID, op: "updateBusinessEntity", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const { iban, documentIds, ...rest } = req.patch;
+          const { iban, documentIds, vatEffectiveFrom, ...rest } = req.patch;
           // Attached before the save (files is another service); a failed save leaves the files
           // owned by the entity but unlisted, which reads nothing new.
           const prevDocs =
@@ -346,12 +467,28 @@ export const updateBusinessEntity = api(
             // that is not touched is never re-judged.
             if (rest.vatNumber !== undefined && (rest.vatNumber ?? null) !== (e.vatNumber ?? null))
               rest.vatNumber = checkedVatNumber(rest.country ?? e.country, rest.vatNumber);
+            const numberBefore = e.vatNumber ?? null;
             em.assign(e, {
               ...rest,
               ...(next === undefined ? {} : { iban: next }),
               ...(documents === undefined ? {} : { documents }),
               updatedAt: new Date(),
             });
+            // A tax number added or changed later is a registration, never a silent 0%: it makes the
+            // entity registered from the given day (default today in the academy's zone). Clearing
+            // the number of a registered entity makes it not registered.
+            if ((e.vatNumber ?? null) !== numberBefore) {
+              if (e.vatNumber && e.vatStatus !== "registered") {
+                if (vatEffectiveFrom && !ISO.test(vatEffectiveFrom))
+                  throw APIError.invalidArgument("The effective date must be YYYY-MM-DD");
+                e.vatStatus = "registered";
+                e.vatEffectiveFrom = (vatEffectiveFrom ??
+                  localDateIn(new Date(), timezoneForCountry(e.country))) as never;
+              } else if (!e.vatNumber && e.vatStatus === "registered") {
+                e.vatStatus = "not_registered";
+                e.vatEffectiveFrom = null;
+              }
+            }
             if (e.verificationStatus !== "unverified" && changed)
               e.verificationStatus = "unverified";
             if (

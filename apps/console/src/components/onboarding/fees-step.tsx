@@ -4,7 +4,8 @@ import {
   useConnectStatus,
   useCreateBusinessEntity,
   useMySecurity,
-  useSaveSettingsValues,
+  useSaveSetting,
+  useSetEntityVatStatus,
   useStartConnectOnboarding,
   useUpdateBusinessEntity,
 } from "@academorix/api/react";
@@ -14,16 +15,13 @@ import {
   normaliseVatNumber,
   onboardingTax,
   ONBOARDING_PAYMENT_METHODS,
-  vatNumberValid,
   vatRegistrable,
-  VAT_STATUSES,
+  type BusinessEntity,
   type OnboardingPaymentMethod,
   type SignupCountry,
-  type VatStatus,
 } from "@academorix/domain";
 import { ArrowRightArrowLeft, Check, CreditCard, LogoApple, Wallet } from "@gravity-ui/icons";
 import {
-  Alert,
   Button,
   Checkbox,
   Chip,
@@ -31,8 +29,8 @@ import {
   FieldError,
   Input,
   Label,
-  RadioGroup,
   Switch,
+  TextArea,
   TextField,
 } from "@heroui/react";
 import { useState, type ComponentType, type SVGProps } from "react";
@@ -41,27 +39,53 @@ import {
   useConnectOAuthReturn,
   useLinkExistingStripe,
 } from "@/components/dashboard/settings/connect-oauth";
-import { LabelAdornment } from "@/components/dashboard/help/field-help";
-import { EnumCombobox } from "@/components/dashboard/pickers";
-import { notify } from "@/components/platform";
+import {
+  vatAnswerInput,
+  vatAnswerReady,
+  VatAnswerFields,
+  type VatAnswerValue,
+} from "@/components/dashboard/settings/vat-status";
+import { notify, Notice } from "@/components/platform";
 import { InlineHelp } from "@/components/platform/inline-help";
 import { isSecondFactorRequired } from "@/components/platform/errors";
 import { openSecurityPrompt } from "@/components/platform/security-prompt";
 import { useI18n } from "@/lib/i18n";
 
 import { payloadDigest } from "./branch-rows";
+import { paymentMethodsSetting } from "./fees-model";
 import type { StepContext } from "./journey-runner";
-import { CURRENCY_COUNTRY, errorText, list, RadioCard, str } from "./journey-shared";
+import { CURRENCY_COUNTRY, errorText, list, str } from "./journey-shared";
 import { SecurityCards } from "./security-cards";
 import { stripeGate } from "./stripe-gate";
 import { ContextNote, StepShell } from "./wizard-frame";
 
 /*
- * The academy journey's fees step (rows 20.6, 20.12; backlog R5-R11): payment methods, the Stripe
- * card, the invoicing entity (created here, or summarised with an in-place edit) and the joining
- * mid-cycle rule. Nothing in the step navigates out: enrolment, the entity edit and every help
- * text open in place. The server stays the judge of Connect (second factor) and of the VAT number.
+ * The academy journey's fees step (rows 20.6, 20.12; backlog R5-R11; money audit J-L6, review
+ * finding 4): payment methods, the Stripe card, the invoicing entity (created here, or summarised
+ * with an in-place edit) and the first-period rule. The entity gets everything issuing needs: the
+ * legal name, the registered address and the VAT answer (`PUT …/vat-status`: "Not registered for
+ * VAT yet", or registered with the number and the day VAT applies from). The answers are written
+ * to the settings commerce reads: `payments.methods` and `billing.prorateFirstPeriod` ("collect
+ * offline" is cash and bank transfer there). Nothing in the step navigates out. The server stays
+ * the judge of Connect (second factor) and of the VAT number.
  */
+
+/** Whether an existing entity has what issuing needs (name, address, a VAT answer). */
+export const entityComplete = (e: BusinessEntity | undefined, country: string): boolean =>
+  !!e &&
+  !!e.legalName.trim() &&
+  !!e.address.trim() &&
+  (!vatRegistrable(country) || e.vatStatus === "registered" || e.vatStatus === "not_registered");
+
+const vatFromAnswers = (a: Answers | null): VatAnswerValue => {
+  const st = str(a, "vatStatus");
+  return {
+    // "exempt" (an older answer) invoices without VAT: not registered.
+    status: st === "registered" ? "registered" : st ? "not_registered" : null,
+    number: str(a, "taxNumber") ?? "",
+    effectiveFrom: str(a, "vatEffectiveFrom") ?? "",
+  };
+};
 
 const METHOD_ICON: Record<OnboardingPaymentMethod, ComponentType<SVGProps<SVGSVGElement>>> = {
   card: CreditCard,
@@ -77,7 +101,8 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
   const structure = useAdminStructure();
   const entities = useBusinessEntities();
   const createEntity = useCreateBusinessEntity();
-  const save = useSaveSettingsValues();
+  const saveVat = useSetEntityVatStatus();
+  const save = useSaveSetting();
   const startConnect = useStartConnectOnboarding();
   const existingStripe = useLinkExistingStripe("/onboarding/academy");
   useConnectOAuthReturn();
@@ -93,14 +118,13 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
   const [legalName, setLegalName] = useState(
     str(a, "legalName") ?? structure.data?.tenant.name ?? "",
   );
-  const [vatStatus, setVatStatus] = useState<VatStatus>(
-    (str(a, "vatStatus") as VatStatus | null) ?? "not_registered",
-  );
-  const [taxNumber, setTaxNumber] = useState(str(a, "taxNumber") ?? "");
-  const [taxTouched, setTaxTouched] = useState(false);
-  const [proration, setProration] = useState(str(a, "proration") ?? "daily");
+  const [address, setAddress] = useState(str(a, "address") ?? "");
+  const [vat, setVat2] = useState<VatAnswerValue>(vatFromAnswers(a));
+  const [prorate, setProrate] = useState(a?.prorateFirstPeriod !== false);
   const wantsCard = methods.includes("card") && !offline;
   const connect = useConnectStatus(wantsCard);
+  // No Stripe Connect in the academy's country yet (server's answer): no Connect button.
+  const cardsOff = connect.data?.cardsAvailable === false && !connect.data.connected;
   const entity = entities.data?.[0];
   const hasEntity = Boolean(entity);
   const updateEntity = useUpdateBusinessEntity();
@@ -117,18 +141,28 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
   // The VAT rule follows the entity's own country once one exists, else the academy's country.
   const vatCountry = entity?.country ?? country;
   const vatCanRegister = vatRegistrable(vatCountry);
+  const complete = entityComplete(entity, vatCountry);
 
   const answers = (over: Record<string, unknown> = {}): Answers =>
     ({
       methods,
       offline,
       legalName,
-      vatStatus,
-      taxNumber,
-      proration,
+      address,
+      vatStatus: vat.status,
+      taxNumber: vat.number,
+      vatEffectiveFrom: vat.effectiveFrom,
+      prorateFirstPeriod: prorate,
       country,
       ...over,
     }) as Answers;
+  const setVat = (v: VatAnswerValue) => {
+    setVat2(v);
+    setVatServerError(null);
+    ctx.setAnswers(
+      answers({ vatStatus: v.status, taxNumber: v.number, vatEffectiveFrom: v.effectiveFrom }),
+    );
+  };
   const toggleMethod = (m: string, on: boolean) => {
     const next = on ? [...methods, m] : methods.filter((x) => x !== m);
     setMethods(next);
@@ -155,22 +189,27 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
   const [connectError, setConnectError] = useState<string | null>(null);
 
   const usedMethods = offline ? methods.filter((m) => !ONLINE(m)) : methods;
-  // VAT is optional: only a registered academy gives a number, checked against its country's
-  // format once typed — never red before the founder has said they're registered.
-  const askNumber = vatCanRegister && vatStatus === "registered" && (!hasEntity || editing);
-  const numberValid = !askNumber || vatNumberValid(vatCountry, taxNumber);
-  const showNumberError = askNumber && (taxTouched || taxNumber.length > 0) && !numberValid;
+  // Issuing needs a legal name, an address and a VAT answer (the server refuses an invoice
+  // without them): ask for all three, and check the number against the country's format.
+  const formReady =
+    legalName.trim().length > 0 && address.trim().length > 0 && vatAnswerReady(vatCountry, vat);
   const vatFieldError = (e: unknown) =>
     isApiError(e, "invalid_argument") ? e.details.find((d) => d.field === "vatNumber") : undefined;
 
   function startEdit() {
     if (!entity) return;
     setLegalName(entity.legalName);
-    setTaxNumber(entity.vatNumber ?? "");
-    setVatStatus(
-      entity.vatNumber ? "registered" : vatStatus === "registered" ? "not_registered" : vatStatus,
-    );
-    setTaxTouched(false);
+    setAddress(entity.address);
+    setVat2({
+      status:
+        entity.vatStatus === "registered"
+          ? "registered"
+          : entity.vatStatus === "not_registered"
+            ? "not_registered"
+            : null,
+      number: entity.vatNumber ?? "",
+      effectiveFrom: entity.vatEffectiveFrom ?? "",
+    });
     setVatServerError(null);
     setEntityError(null);
     setEditing(true);
@@ -180,20 +219,13 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
     if (!entity) return;
     setEntityError(null);
     setVatServerError(null);
-    if (!legalName.trim() || !numberValid) {
-      setTaxTouched(true);
-      return;
-    }
+    if (!formReady) return;
     try {
       await updateEntity.mutateAsync({
         id: entity.id,
-        patch: {
-          legalName: legalName.trim(),
-          ...(vatCanRegister
-            ? { vatNumber: askNumber ? normaliseVatNumber(taxNumber) : null }
-            : {}),
-        },
+        patch: { legalName: legalName.trim(), address: address.trim() },
       });
+      await saveVat.mutateAsync({ id: entity.id, ...vatAnswerInput(vatCountry, vat) });
       setEditing(false);
       notify.success(t("console.onb.fees.entitySaved"));
     } catch (e) {
@@ -205,7 +237,7 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      canContinue={usedMethods.length > 0 && numberValid && !editing}
+      canContinue={usedMethods.length > 0 && !editing && (hasEntity ? complete : formReady)}
       formless
       context={
         <>
@@ -221,28 +253,37 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
       subtitle={t("console.onb.fees.subtitle")}
       title={t("console.onb.fees.title")}
       onContinue={async () => {
+        // The switches commerce reads on every pay path (Settings, Sales & billing).
+        const settingMethods = paymentMethodsSetting(usedMethods, offline);
         await save.mutateAsync({
-          key: "tenant:payments",
-          values: { methods: usedMethods, collectOffline: offline },
-          idempotencyKey: ctx.writeKey(
-            `payments:${payloadDigest({ methods: usedMethods, offline })}`,
-          ),
+          scope: "tenant",
+          key: "payments.methods",
+          value: settingMethods,
+          idempotencyKey: ctx.writeKey(`payments.methods:${payloadDigest(settingMethods)}`),
         });
         await save.mutateAsync({
-          key: "tenant:memberships",
-          values: { proration },
-          idempotencyKey: ctx.writeKey(`memberships:${payloadDigest({ proration })}`),
+          scope: "tenant",
+          key: "billing.prorateFirstPeriod",
+          value: prorate,
+          idempotencyKey: ctx.writeKey(`billing.prorateFirstPeriod:${String(prorate)}`),
         });
-        if (!hasEntity && legalName.trim()) {
+        if (!hasEntity) {
+          const registered = vatCanRegister && vat.status === "registered";
           try {
-            await createEntity.mutateAsync({
+            const created = await createEntity.mutateAsync({
               legalName: legalName.trim(),
               country,
               type: "company",
-              vatNumber: askNumber ? normaliseVatNumber(taxNumber) : null,
+              vatNumber: registered ? normaliseVatNumber(vat.number) : null,
               crNumber: null,
-              address: "",
+              address: address.trim(),
               idempotencyKey: ctx.writeKey("entity"),
+            });
+            // The owner's VAT answer (with the day VAT applies from), so no reminder asks again.
+            await saveVat.mutateAsync({
+              id: created.id,
+              ...vatAnswerInput(country, vat),
+              idempotencyKey: ctx.writeKey(`entity-vat:${payloadDigest(vat)}`),
             });
           } catch (e) {
             // The server checks the VAT number too: show its refusal at the field, stay here.
@@ -308,16 +349,20 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
           </Switch>
         </div>
         {usedMethods.length === 0 ? (
-          <Alert status="warning">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>{t("console.onb.fees.noMethod")}</Alert.Title>
-            </Alert.Content>
-          </Alert>
+          <Notice kind="warning" title={t("console.onb.fees.noMethod")} />
         ) : null}
       </section>
 
-      {wantsCard ? (
+      {wantsCard && cardsOff ? (
+        <Notice
+          data-testid="fees-cards-unavailable"
+          kind="info"
+          title={t("console.money.cardsUnavailable.title")}
+        >
+          {t("console.money.cardsUnavailable.body")}
+        </Notice>
+      ) : null}
+      {wantsCard && !cardsOff ? (
         <section
           aria-labelledby="onb-stripe"
           className="w-full space-y-4 rounded-lg border border-separator bg-surface p-4"
@@ -446,23 +491,32 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
               <dd>{entity?.legalName}</dd>
               <dt className="text-muted">{t("console.onb.fees.entityCountry")}</dt>
               <dd>{t.dynamic(`console.signup.country.${vatCountry}`, vatCountry)}</dd>
+              <dt className="text-muted">{t("console.onb.fees.address")}</dt>
+              <dd className="whitespace-pre-line">
+                {entity?.address.trim() ? entity.address : t("console.onb.fees.addressMissing")}
+              </dd>
               {vatCanRegister ? (
                 <>
                   <dt className="text-muted">{t("console.onb.fees.vatStatus")}</dt>
                   <dd>
-                    {entity?.vatNumber ? (
+                    {entity?.vatStatus === "registered" && entity.vatNumber ? (
                       <span>
                         {t("console.onb.fees.vatSummaryRegistered", {
                           number: entity.vatNumber,
                         })}
                       </span>
+                    ) : entity?.vatStatus === "not_registered" ? (
+                      t("console.onb.fees.vatSummary.not_registered")
                     ) : (
-                      t(`console.onb.fees.vatSummary.${vatStatus}`)
+                      t("console.onb.fees.vatSummary.unanswered")
                     )}
                   </dd>
                 </>
               ) : null}
             </dl>
+            {!complete ? (
+              <Notice kind="warning" title={t("console.onb.fees.entityIncomplete")} />
+            ) : null}
             <Button
               aria-label={t("console.onb.fees.entityEditLabel")}
               size="sm"
@@ -475,6 +529,7 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
         ) : (
           <>
             <TextField
+              isRequired
               value={legalName}
               onChange={(v) => {
                 setLegalName(v);
@@ -484,47 +539,25 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
               <Label>{t("console.onb.fees.legalName")}</Label>
               <Input autoComplete="organization" />
             </TextField>
-            {vatCanRegister ? (
-              <RadioGroup
-                aria-label={t("console.onb.fees.vatStatus")}
-                className="grid gap-2 sm:grid-cols-3"
-                value={vatStatus}
-                onChange={(v) => {
-                  setVatStatus(v as VatStatus);
-                  ctx.setAnswers(answers({ vatStatus: v }));
-                }}
-              >
-                {VAT_STATUSES.map((st) => (
-                  <RadioCard key={st} title={t(`console.onb.fees.vat.${st}`)} value={st} />
-                ))}
-              </RadioGroup>
-            ) : null}
-            {askNumber ? (
-              <TextField
-                isInvalid={showNumberError || vatServerError !== null}
-                value={taxNumber}
-                onBlur={() => setTaxTouched(true)}
-                onChange={(v) => {
-                  setTaxNumber(v);
-                  setVatServerError(null);
-                  ctx.setAnswers(answers({ taxNumber: v }));
-                }}
-              >
-                <Label>{t("console.onb.fees.taxNumber")}</Label>
-                <Input dir="ltr" inputMode="text" />
-                <Description>
-                  {t.dynamic(`console.onb.fees.vatFormat.${vatCountry}`, "")}
-                </Description>
-                <FieldError>{vatServerError ?? t("console.onb.fees.taxNumberInvalid")}</FieldError>
-              </TextField>
-            ) : null}
-            {vatCanRegister && vatStatus !== "registered" ? (
-              <Chip size="sm" variant="soft">
-                {vatStatus === "exempt"
-                  ? t("console.onb.fees.vatExempt")
-                  : t("console.onb.fees.vatLater")}
-              </Chip>
-            ) : null}
+            <TextField
+              isRequired
+              value={address}
+              onChange={(v) => {
+                setAddress(v);
+                ctx.setAnswers(answers({ address: v }));
+              }}
+            >
+              <Label>{t("console.onb.fees.address")}</Label>
+              <TextArea autoComplete="street-address" rows={2} />
+              <Description>{t("console.onb.fees.addressHint")}</Description>
+              <FieldError>{t("console.onb.fees.addressRequired")}</FieldError>
+            </TextField>
+            <VatAnswerFields
+              country={vatCountry}
+              serverNumberError={vatServerError}
+              value={vat}
+              onChange={setVat}
+            />
             {editing ? (
               <div className="space-y-2">
                 {entityError ? (
@@ -534,7 +567,7 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
                 ) : null}
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    isDisabled={!legalName.trim() || !numberValid}
+                    isDisabled={!formReady}
                     isPending={updateEntity.isPending}
                     size="sm"
                     onPress={() => void saveEntity()}
@@ -560,36 +593,26 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
         )}
       </section>
 
-      <LabelAdornment
-        adornment={
-          <InlineHelp
-            label={t("console.onb.fees.proration")}
-            whatItIs={t("console.onb.fees.prorationHint")}
-            extra={
-              <ul className="type-small list-disc space-y-1 ps-4">
-                {(["daily", "none", "next"] as const).map((k) => (
-                  <li key={k}>{t(`console.onb.fees.prorationHelp.${k}`)}</li>
-                ))}
-              </ul>
-            }
-          />
-        }
-      >
-        <EnumCombobox
-          description={t("console.onb.fees.prorationHint")}
-          label={t("console.onb.fees.proration")}
-          options={(["daily", "none", "next"] as const).map((k) => ({
-            id: k,
-            label: t(`console.onb.fees.proration.${k}`),
-          }))}
-          value={proration}
-          onChange={(id) => {
-            if (!id) return;
-            setProration(id);
-            ctx.setAnswers(answers({ proration: id }));
+      <div className="rounded-lg border border-separator p-3">
+        <Switch
+          className="flex-row items-start gap-3"
+          isSelected={prorate}
+          onChange={(on) => {
+            setProrate(on);
+            ctx.setAnswers(answers({ prorateFirstPeriod: on }));
           }}
-        />
-      </LabelAdornment>
+        >
+          <Switch.Content className="items-start">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <span className="flex flex-col gap-0.5">
+              <Label>{t("console.onb.fees.prorateFirst")}</Label>
+              <Description>{t("console.onb.fees.prorateFirstHint")}</Description>
+            </span>
+          </Switch.Content>
+        </Switch>
+      </div>
       <p className="type-small text-muted">{t("console.onb.fees.plansLater")}</p>
     </StepShell>
   );

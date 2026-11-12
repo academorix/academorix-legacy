@@ -111,21 +111,27 @@ export async function siblingOnPayg(tenantId: string): Promise<boolean> {
   return (await (await getClient()).value(tenantId, "pricing.sibling.payg")) === true;
 }
 
-/** `payments.autopay.allowed` (spec 057 V.25): false = the academy takes no automatic card payments. */
+/**
+ * `payments.autopay.allowed` (spec 057 V.25): true = the academy offers automatic card payments.
+ * The registry default is OFF; only an explicit true (the academy's own value or an operator's
+ * platform value) turns it on.
+ */
 export async function autopayAllowed(tenantId: string): Promise<boolean> {
-  return (await (await getClient()).value(tenantId, "payments.autopay.allowed")) !== false;
+  // Read straight from the Settings Service (not the per-process cache): the switch is a money
+  // decision, and a stale cached "off" after the academy turned it on (or "on" after off) is wrong.
+  return autopayAllowedFor(tenantId);
 }
 
-/** The same value without a caller (the dunning cron); unreadable = the default (allowed). */
+/** The same value without a caller (the dunning cron); unreadable = off (never charge on a guess). */
 export async function autopayAllowedFor(tenantId: string): Promise<boolean> {
   try {
     const { entries } = await settings.tenantValuesInternal({
       tenantId,
       prefix: "payments.",
     });
-    return entries.find((e) => e.key === "payments.autopay.allowed")?.value !== false;
+    return entries.find((e) => e.key === "payments.autopay.allowed")?.value === true;
   } catch {
-    return true;
+    return false;
   }
 }
 

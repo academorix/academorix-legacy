@@ -147,6 +147,16 @@ export interface RefundWire {
   resolution: "reissued_to_wallet" | "closed" | null;
   /** `reissued_to_wallet`: the wallet refund made instead. */
   reissuedRefundId: string | null;
+  /**
+   * Cash / bank transfer / card terminal refunds are paid out by the academy by hand: `pending`
+   * means NO money has moved yet (do not tell the family it is refunded); `paid` records who and when.
+   */
+  payout: {
+    status: "pending" | "paid";
+    paidOutBy: string | null;
+    paidOutAt: string | null;
+    reference: string | null;
+  } | null;
 }
 
 export interface DebitNoteWire {
@@ -493,7 +503,8 @@ export interface CommerceSettingsWire {
    * invoice / payment freezes its rate at transaction time, so a change applies from then on.
    */
   reportingCurrency: string | null;
-  can: { edit: boolean };
+  /** `instalments: false` — instalment plans are not available yet: hide the option (money audit J-L4). */
+  can: { edit: boolean; instalments?: boolean };
 }
 
 // --- pilot billing (api-billing.ts) ---------------------------------------------------------------

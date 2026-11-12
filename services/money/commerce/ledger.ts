@@ -6,6 +6,7 @@ import {
   type LedgerAccount,
   type LedgerEntry,
   type LedgerTxnKind,
+  type PaidByChannel,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -132,20 +133,112 @@ export const walletBalance = async (em: EntityManager, userId: string, currency:
 export async function invoicePayments(
   em: EntityManager,
   invoiceId: string,
-): Promise<{ wallet: number; card: number; desk: number; total: number }> {
+): Promise<{
+  wallet: number;
+  card: number;
+  desk: number;
+  /** Money taken (wallet + card + desk, less reversals). Refundable is limited to this. */
+  total: number;
+  /** An unpaid balance credited by a credit note (no money): it settles the invoice, it is not refundable. */
+  credited: number;
+  /** `total + credited`: what no longer counts as owed. Amount due = invoice total - settled. */
+  settled: number;
+}> {
   const invoiceUuid = fromPublicId("invoice", invoiceId);
   const rows = await em.execute<{ kind: string; s: string }[]>(
     `SELECT t.kind, COALESCE(SUM(-e.amount_minor), 0)::text AS s
        FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
       WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         AND t.invoice_id = ? AND e.account LIKE 'receivable:%'
-        AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment')
+        AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment', 'payment_reversal', 'invoice_credit')
       GROUP BY t.kind`,
     [invoiceUuid],
   );
   const by = (k: string) => num(rows.find((r) => r.kind === k)?.s);
-  const out = { wallet: by("wallet_payment"), card: by("card_payment"), desk: by("desk_payment") };
-  return { ...out, total: out.wallet + out.card + out.desk };
+  // A reversal (a cash / transfer / terminal payment recorded in error) is negative: it takes
+  // the amount back out of what was paid, so the invoice owes it again.
+  const out = {
+    wallet: by("wallet_payment"),
+    card: by("card_payment"),
+    desk: by("desk_payment") + by("payment_reversal"),
+  };
+  const total = out.wallet + out.card + out.desk;
+  const credited = by("invoice_credit");
+  return { ...out, total, credited, settled: total + credited };
+}
+
+/**
+ * What card disputes took from the Stripe balance for an invoice and did not give back (withdrawn
+ * less reinstated). The bank already returned that money to the cardholder: it is no longer
+ * refundable, and no longer available to the card channel.
+ */
+export async function invoiceDisputed(em: EntityManager, invoiceId: string): Promise<number> {
+  const rows = await em.execute<{ s: string }[]>(
+    `SELECT COALESCE(SUM(e.amount_minor), 0)::text AS s
+       FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
+      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND t.invoice_id = ? AND t.kind = 'dispute_funds' AND e.account = 'disputes'`,
+    [fromPublicId("invoice", invoiceId)],
+  );
+  return Math.max(0, num(rows[0]?.s));
+}
+
+/**
+ * How much of an invoice each channel can still give back: payments by channel (card = what the
+ * academy's Stripe account captured; cash, bank transfer, card terminal = recorded by staff),
+ * minus reversals, minus refunds already sent that way. Wallet payments are not a channel (they
+ * return to the wallet).
+ */
+export async function refundChannelsLeft(
+  em: EntityManager,
+  invoiceId: string,
+  exceptRefundId?: string,
+): Promise<PaidByChannel> {
+  const invoiceUuid = fromPublicId("invoice", invoiceId);
+  const paid = await em.execute<{ acct: string; s: string }[]>(
+    `SELECT x.acct, SUM(x.amt)::text AS s FROM (
+       SELECT -r.amount_minor AS amt,
+              (SELECT e.account FROM ledger_entries e WHERE e.txn_id = t.id AND e.amount_minor > 0
+                ORDER BY e.amount_minor DESC LIMIT 1) AS acct
+         FROM ledger_transactions t JOIN ledger_entries r ON r.txn_id = t.id
+        WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          AND t.invoice_id = ? AND t.kind IN ('card_payment', 'desk_payment')
+          AND r.account LIKE 'receivable:%' AND r.amount_minor < 0
+       UNION ALL
+       SELECT -r.amount_minor AS amt,
+              (SELECT e.account FROM ledger_entries e WHERE e.txn_id = t.id AND e.amount_minor < 0
+                ORDER BY e.amount_minor LIMIT 1) AS acct
+         FROM ledger_transactions t JOIN ledger_entries r ON r.txn_id = t.id
+        WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          AND t.invoice_id = ? AND t.kind = 'payment_reversal'
+          AND r.account LIKE 'receivable:%' AND r.amount_minor > 0
+     ) x GROUP BY x.acct`,
+    [invoiceUuid, invoiceUuid],
+  );
+  const by = (acct: string) => num(paid.find((r) => r.acct === acct)?.s);
+  const out: PaidByChannel = {
+    card: by("cash"),
+    cash: by("cash_desk"),
+    bank_transfer: by("bank"),
+    card_terminal: by("terminal_clearing"),
+  };
+  const sent = await em.execute<{ destination: string; s: string }[]>(
+    `SELECT destination, SUM(amount_minor)::text AS s FROM refunds
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND invoice_id = ? AND status NOT IN ('rejected', 'failed')
+        AND (?::uuid IS NULL OR id <> ?::uuid)
+      GROUP BY destination`,
+    [
+      invoiceUuid,
+      exceptRefundId ? fromPublicId("refund", exceptRefundId) : null,
+      exceptRefundId ? fromPublicId("refund", exceptRefundId) : null,
+    ],
+  );
+  for (const c of ["card", "cash", "bank_transfer", "card_terminal"] as const)
+    out[c] = Math.max(0, out[c] - num(sent.find((r) => r.destination === c)?.s));
+  // A lost dispute took money from the card balance: it cannot be refunded to the card again.
+  out.card = Math.max(0, out.card - (await invoiceDisputed(em, invoiceId)));
+  return out;
 }
 
 /** Cash rounding taken at the desk on an invoice (drawer minus receivable; + = rounded up). */
@@ -173,6 +266,35 @@ export async function invoiceRefunded(em: EntityManager, invoiceId: string): Pro
     [invoiceUuid],
   );
   return num(rows[0]?.s);
+}
+
+/*
+ * Locks for money that two requests could move at once (audit 1, L5). Transaction-scoped advisory
+ * locks, taken before the amounts are read, so the second request waits for the first to commit and
+ * then sees its postings. Always take the wallet lock before the invoice lock (one order, no
+ * deadlock). The idempotency lock in `writeOp` only serialises the SAME key.
+ */
+
+/** Serialise every spend of one payer's wallet (lots are read, allocated and debited under it). */
+export async function lockPayerWallet(
+  em: EntityManager,
+  tenantId: string,
+  payerUserId: string,
+): Promise<void> {
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+    `${tenantId}|wallet|${payerUserId}`,
+  ]);
+}
+
+/** Serialise every payment, reversal and credit on one invoice (amount due is read under it). */
+export async function lockInvoice(
+  em: EntityManager,
+  tenantId: string,
+  invoiceId: string,
+): Promise<void> {
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+    `${tenantId}|invoice|${invoiceId}`,
+  ]);
 }
 
 /** Wallet-credit lots with what is left of each (amount − allocations), FIFO-ready. */

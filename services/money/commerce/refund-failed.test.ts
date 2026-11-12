@@ -78,10 +78,23 @@ describe("a failed card refund (S.77)", () => {
       { authData: W.owner },
     );
     orderId = o.id;
-    await commerce.recordDeskPayment(
-      { idempotencyKey: idem(), id: o.id, method: "card_terminal", reference: "T-1" },
-      { authData: W.frontDesk },
+    // A real card capture (a card refund needs one): pay by card, the provider confirms by webhook.
+    const paidByCard = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: W.family },
     );
+    expect(
+      await deliver(
+        evt("payment_intent.succeeded", {
+          id: paidByCard.paymentIntent!.providerRef,
+          object: "payment_intent",
+          amount: paidByCard.byCard.amountMinor,
+          currency: "sar",
+          status: "succeeded",
+          metadata: { tenant_id: W.tenantId, invoice_id: paidByCard.invoice.id },
+        }),
+      ),
+    ).toMatchObject({ outcome: "applied" });
     const paidStatus = (await commerce.adminOrder({ id: o.id }, { authData: W.owner })).status;
     const cash = await ledgerSum("cash");
     const refunds = await ledgerSum("refunds");

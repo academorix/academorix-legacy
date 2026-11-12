@@ -4,11 +4,13 @@ import { commerce } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { makeWorld, type World } from "./test-world";
+import { overrideInstalmentPlans } from "./instalments";
 
 /* Business validation answers 4xx; permission is checked before any lookup (wrong-status audit, 2026-10-10). */
 
 let W: World;
 beforeAll(async () => {
+  overrideInstalmentPlans(true); // plans are refused by default (money audit J-L4)
   W = await makeWorld("validation");
 });
 

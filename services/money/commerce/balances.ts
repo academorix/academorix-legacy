@@ -41,7 +41,7 @@ export const athleteBalances = api(
         for (const inv of invoices) {
           if (!inv.athleteId) continue;
           const paid = await invoicePayments(em, inv.id);
-          const due = Math.max(0, inv.totalMinor - paid.total);
+          const due = Math.max(0, inv.totalMinor - paid.settled);
           if (!due) continue;
           const prev = owed.get(inv.athleteId);
           owed.set(inv.athleteId, {

@@ -29,6 +29,7 @@ import {
   SettingsPage,
 } from "../settings/kit";
 import { BusinessEntitiesCard } from "../settings/organization-page";
+import { VatStatusCard } from "../settings/vat-status";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { Bound, fieldErrors, humanize, money, useCommerceToasts } from "./kit";
 
@@ -886,6 +887,7 @@ export function InvoicingSettingsPage() {
       {!s.can.edit ? (
         <ReadOnlyNote>{t("console.commerce.settings.invoicing.readOnly")}</ReadOnlyNote>
       ) : null}
+      <VatStatusCard editable={s.can.edit} />
       <BusinessEntitiesCard />
       <SettingsCard
         flush

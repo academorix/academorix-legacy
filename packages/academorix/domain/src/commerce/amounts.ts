@@ -61,3 +61,59 @@ export function addMonthsIso(d: IsoDate, months: number): IsoDate {
   target.setUTCDate(Math.min(day, last));
   return target.toISOString().slice(0, 10);
 }
+
+/*
+ * Providers that need amounts to end in 0 (Stripe: BHD, JOD, KWD, OMR, TND have three decimals but
+ * only whole hundredths are accepted). ONE rule, decided here and applied where a price is entered
+ * and where an invoice total is computed (`computeTax`), so the screen, the document and the card
+ * charge all show the same number. A charge is never rounded at charge time: an amount that does
+ * not end in 0 is refused (`providerAmountProblem`), not silently changed.
+ */
+const THREE_DECIMAL_STEP_CURRENCIES = new Set(["BHD", "JOD", "KWD", "OMR", "TND"]);
+
+/** The smallest unit a card provider takes for `currency`, in minor units (10 for KWD / BHD / OMR, else 1). */
+export function providerStepMinor(currency: string | undefined | null): number {
+  return currency && THREE_DECIMAL_STEP_CURRENCIES.has(currency.toUpperCase()) ? 10 : 1;
+}
+
+/** `minor` rounded half-up (away from zero) to a multiple of `step`. */
+export function roundToStepMinor(minor: number, step: number): number {
+  if (step <= 1) return minor;
+  return mulDivRound(minor, 1, step) * step;
+}
+
+/** Why `amountMinor` cannot be sent to a card provider in `currency`, or null when it can. */
+export function providerAmountProblem(amountMinor: number, currency: string): string | null {
+  const step = providerStepMinor(currency);
+  if (step > 1 && amountMinor % step !== 0)
+    return `Card payments in ${currency.toUpperCase()} must end in 0 (the card provider's rule). Change the amount to a multiple of ${step} minor units.`;
+  return null;
+}
+
+/*
+ * The academy's calendar day (money audit D-L6): a document issued in Dubai at 02:00 on 1 January is
+ * dated 1 January, not the UTC 31 December. The zone follows the invoicing entity's country.
+ */
+const TIMEZONE_BY_COUNTRY: Readonly<Record<string, string>> = {
+  AE: "Asia/Dubai",
+  SA: "Asia/Riyadh",
+  BH: "Asia/Bahrain",
+  OM: "Asia/Muscat",
+  KW: "Asia/Kuwait",
+  QA: "Asia/Qatar",
+  EG: "Africa/Cairo",
+};
+
+export const timezoneForCountry = (country: string | null | undefined): string =>
+  (country && TIMEZONE_BY_COUNTRY[country.toUpperCase()]) || "Asia/Dubai";
+
+/** `YYYY-MM-DD` of `now` in `timeZone` (default: the country's zone). */
+export function localDateIn(now: Date, timeZone: string): IsoDate {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+  return parts as IsoDate;
+}

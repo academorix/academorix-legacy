@@ -7,6 +7,7 @@ export * from "./amounts";
 export * from "./ledger";
 export * from "./orders";
 export * from "./refunds";
+export * from "./connect-countries";
 export * from "./disputes";
 export * from "./payment-methods";
 export * from "./pricing";

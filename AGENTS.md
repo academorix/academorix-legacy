@@ -50,6 +50,12 @@ pnpm verify                                   # all workspaces
 pnpm --filter @academorix/mobile typecheck    # the app
 ```
 
+**CI is the gate, not the laptop.** `git push` runs a light pre-push (`ci/scripts/pre-push.mjs`):
+typecheck and unit tests of the affected workspaces, plus only the Encore test files of the services
+the push changes (none above 20 files); `FULL_TESTS=1 git push` runs everything. backend.yml runs the
+whole Encore suite in 24 shards and ci.yml runs `verify`. Agents push, then wait with
+`gh pr checks <n> --watch`; never start or re-run a CI run themselves.
+
 ## PII
 
 | Data                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Where                                                                                                                | Notes                                                                                                                                                                                                                                                                                                                                                                                                             |

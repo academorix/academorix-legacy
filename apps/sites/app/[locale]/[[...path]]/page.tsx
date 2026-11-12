@@ -11,6 +11,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { NotFoundView } from "@/components/not-found";
 import { Section, SiteAnchor } from "@/components/sections";
+import { V2Page } from "@/components/v2/page";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
 import {
@@ -22,6 +23,7 @@ import {
   shareImage,
   siteOrigin,
 } from "@/lib/seo";
+import { getLiveData } from "@/lib/live";
 import { currentSite, requestHost, siteIndexable, type PublicSite } from "@/lib/site";
 import {
   DEFAULT_SEGMENT,
@@ -183,6 +185,31 @@ export default async function SitePageRoute({ params }: Props) {
   const r = await resolve(params);
   if (!r) notFound();
   const { found, page, locale, fallback } = r;
+  // The redesigned site (plan sites-builder §5.2): same host, language and page resolution and
+  // the same organization / breadcrumb JSON-LD; the body is drawn by the v2 renderer.
+  if (found.v2) {
+    const at = new Date();
+    const needsLive = found.v2.pages.some(
+      (p) =>
+        p.path === page.path &&
+        p.sections.some((s) =>
+          ["programmes", "schedule", "trials", "fees", "branches"].includes(s.kind),
+        ),
+    );
+    return (
+      <V2Page
+        fallback={fallback}
+        found={found as PublicSite & { v2: NonNullable<PublicSite["v2"]> }}
+        languages={pageLocales(page, fallback)}
+        ld={ldNodes(r, at)}
+        live={needsLive ? await getLiveData(await requestHost()) : null}
+        locale={locale}
+        logo={httpsUrl(found.academy.logoUrl)}
+        now={at}
+        path={page.path}
+      />
+    );
+  }
   const labels = LABELS[locale];
   const now = new Date();
   const ctx = { locale, fallback, labels, now };

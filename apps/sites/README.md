@@ -118,3 +118,30 @@ only: an Advanced certificate), then the deploy. Academies' own website domains 
 (`envConfig().sites.domainTarget` is empty) until the zone routes them to this Worker. Optional: `envConfig().sites.purgeOrigin` and the
 purge token in both places (without them a publish shows within 60 s). Later: buy the separate
 sites domain and move (ADR-0021 §4).
+
+## The redesigned site (v2, behind flags)
+
+Plan `docs/plans/sites-builder-2026-11-12.md`, ADR-0021 §7. Off for every academy in staging and
+production until an operator turns `sites.renderer` (or `sites.builder`) on for one.
+
+- **Which renderer.** `lib/site.ts` asks `GET /sites/resolve?host=…&accept=v2`. The API answers the
+  classic document exactly as before unless the academy's live copy is v2; then `renderer: "v2"`
+  and the public v2 document, which `lib/site.ts` keeps in `found.v2` and also turns into a
+  classic-shaped shell (`classicShell`) so page lookup, SEO, hreflang, the sitemap, robots and the
+  organization / breadcrumb JSON-LD work unchanged. Only the page body (`components/v2/`) and the
+  layout branch on it. A Worker that doesn't send `accept=v2` is served the classic copy: deploy
+  this Worker before the API.
+- **Live data.** Programmes, schedule, trials, fees and branches read `GET /sites/data?host=`
+  (`lib/live.ts`), never cached by the Worker (`no-store`). The answer carries only what the
+  academy chose one by one, under the labels it typed. If it fails, those sections say "not
+  available right now" and the page still answers 200 (no live JSON-LD).
+- **Look.** `public/v2/site.css` and `public/v2/fonts/` (Barlow, Barlow Condensed, Changa; OFL,
+  licences beside them) are static files linked only by v2 pages, so a classic document does not
+  change at all. Server components only; the phone menu, schedule groups and questions are
+  `<details>`. Academy-typed links to other sites get `rel="nofollow ugc noopener noreferrer"`;
+  section anchors are prefixed `s-`.
+- **Checks.** `scripts/site-v2.test.mjs` (view helpers, source guards); `smoke:cf` renders a classic
+  academy and compares its whole document, `<head>` included, with `scripts/fixtures/classic-*.html`
+  (taken from the build before v2 existed; `CLASSIC_SNAPSHOT=capture` retakes them — only when a
+  classic change is intended), then renders a v2 academy and checks its scripts (only Next's own,
+  learnt from the classic pages, JSON-LD and `/_next/` files) and the CSS / font budgets.

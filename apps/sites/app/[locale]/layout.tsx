@@ -11,6 +11,9 @@ import { siteIcon } from "@/lib/seo";
 import { currentSite, type PublicSite } from "@/lib/site";
 import { dirFor, httpsUrl, localeFor, safeColor } from "@/lib/site-url";
 
+/** The redesigned site's stylesheet (a static file; bump `v` when it changes). */
+const V2_STYLESHEET = "/v2/site.css?v=2";
+
 /** The one root layout: `<html lang dir>` in the visited language, the academy's brand colour. */
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
 
@@ -65,6 +68,24 @@ export default async function SiteRootLayout({ children, params }: Props) {
     : undefined;
   // The not-found page has no params of its own: it reads the visited language from here.
   requestState().locale = locale;
+  // The redesigned site: its own static stylesheet and fonts (public/v2), linked only here, so a
+  // classic document does not change at all (plan sites-builder §11).
+  if (found.v2)
+    return (
+      <html
+        data-mode={found.v2.design.mode}
+        data-preset={found.v2.design.preset}
+        data-site="v2"
+        dir={dirFor(locale)}
+        lang={locale}
+        style={style}
+      >
+        <body>
+          <link href={V2_STYLESHEET} precedence="default" rel="stylesheet" />
+          {children}
+        </body>
+      </html>
+    );
   return (
     <html dir={dirFor(locale)} lang={locale} style={style}>
       <body>{children}</body>

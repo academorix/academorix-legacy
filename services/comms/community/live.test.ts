@@ -1,8 +1,9 @@
 import { withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { community } from "~encore/clients";
 
 import { code } from "../../care/safety/test-world";
+import { auditRecorded } from "../../platform/audit/events";
 import { idem } from "../../lib/testing";
 import { LiveRow } from "./entities";
 import { purgeTenant } from "./lifecycle";
@@ -211,10 +212,23 @@ describe("a child-safety report pauses a live stream", () => {
         ),
       ),
     ).toBe("permission_denied");
-    // The safeguarding lead still sees the stream, to review it.
+    // The safeguarding lead still sees the stream, to review it — and that read is logged (L4).
+    const audit = vi.spyOn(auditRecorded, "publish");
+    const viewed = () =>
+      audit.mock.calls.filter(
+        ([m]) =>
+          m.action === "record.viewed" &&
+          m.target.type === "community_live" &&
+          m.target.id === live.id,
+      );
     const lead = await watch(W.dsl, live.id);
     expect(lead.playback).not.toBeNull();
     expect(lead.canEnd).toBe(true);
+    expect(viewed()).toHaveLength(1);
+    expect(viewed()[0]![0]).toMatchObject({
+      actor: { userId: W.dsl.userID },
+      reason: "Safeguarding oversight",
+    });
 
     // Nobody but the lead resumes, ends or removes it — not the reporter, the broadcaster or a moderator.
     // (What a member reported is hidden from them, so the reporter gets "not found".)
@@ -237,11 +251,14 @@ describe("a child-safety report pauses a live stream", () => {
     expect(await code(decide(W.owner, live.id, "approve"))).toBe("permission_denied");
     expect(await code(decide(W.owner, live.id, "remove", "x"))).toBe("permission_denied");
 
-    // The lead resumes it: viewers get the stream back.
+    // The lead resumes it: viewers get the stream back. A running stream is no oversight read.
     await decide(W.dsl, live.id, "approve");
     const back = await watch(W.otherGuardian, live.id);
     expect(back).toMatchObject({ paused: false });
     expect(back.playback).not.toBeNull();
+    await watch(W.dsl, live.id);
+    expect(viewed()).toHaveLength(1);
+    audit.mockRestore();
     await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach));
   });
 

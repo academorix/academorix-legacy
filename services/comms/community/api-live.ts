@@ -169,7 +169,8 @@ export const liveSession = api(
         const provider = videoProvider();
         // Paused for review: no video for anyone but the safeguarding lead, live or replay.
         // A replay of a stream under review is the lead's only (N2).
-        const hidden = !c.canOversee && (!!l.pausedAt || (l.state !== "live" && l.reviewHold));
+        const underReview = !!l.pausedAt || (l.state !== "live" && l.reviewHold);
+        const hidden = !c.canOversee && underReview;
         const ref = hidden
           ? null
           : l.state === "live"
@@ -178,17 +179,24 @@ export const liveSession = api(
               l.state === "ended" && !l.noReplay && l.replayUntil && l.replayUntil > new Date()
               ? l.replayAssetRef
               : null;
-        return {
-          ...view,
-          playback:
-            provider && ref
-              ? await provider.playback({
-                  ref,
-                  userId: a.userID,
-                  ttlSeconds: COMMUNITY_LIMITS.playbackTokenSeconds,
-                })
-              : null,
-        };
+        const playback =
+          provider && ref
+            ? await provider.playback({
+                ref,
+                userId: a.userID,
+                ttlSeconds: COMMUNITY_LIMITS.playbackTokenSeconds,
+              })
+            : null;
+        // Review L4: the lead watching a stream under review is a safeguarding read, logged like
+        // every oversight read (ids only).
+        if (playback && underReview)
+          await recordAudit(a, a.tenantID, {
+            action: "record.viewed",
+            scopePath: l.scopePath,
+            target: { type: "community_live", id: l.id, label: null },
+            reason: "Safeguarding oversight",
+          });
+        return { ...view, playback };
       });
     }),
 );

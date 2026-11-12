@@ -19,6 +19,7 @@ import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
+import { consentChanged } from "./events";
 import { idempotencyStore } from "./cache";
 import {
   ageOf,
@@ -530,6 +531,15 @@ export const setConsent = api(
               { field: req.kind, before: cur.granted, after: req.granted, class: "internal" },
             ],
             idempotencyKey: req.idempotencyKey,
+          });
+          // Assistant forgets its stored drafts about the child on an AI withdrawal (C9).
+          await consentChanged.publish({
+            version: 1,
+            tenantId: a.tenantID,
+            athleteId: x.id,
+            kind: req.kind,
+            granted: req.granted,
+            occurredAt: new Date().toISOString(),
           });
         }
         return consentView(em, x.id, fullName(x));

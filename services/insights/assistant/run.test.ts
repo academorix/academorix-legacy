@@ -5,6 +5,7 @@ import { ai, assistant, people, safety } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { AI_CONSENT_MISSING } from "./ai-consent-rule";
+import { onConsentChanged } from "./consent-withdrawal";
 import { letters } from "../../academy/people/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../academy/scheduling/test-world";
 import { parseAttributeSuggestions } from "./capabilities";
@@ -130,6 +131,33 @@ describe("assistant run", () => {
     await expect(
       run(A.owner, "coach.player-summary", { subjectId: athlete }),
     ).rejects.toMatchObject({ message: AI_CONSENT_MISSING });
+  });
+
+  it("C9: a withdrawal deletes the stored drafts about the child (review F9)", async () => {
+    await enable(A);
+    await aiConsent(true);
+    const r = await run(A.owner, "coach.player-summary", { subjectId: athlete });
+    expect((await assistant.assistantDraft({ id: r.draftId }, { authData: A.owner })).id).toBe(
+      r.draftId,
+    );
+    await aiConsent(false);
+    // The subscription's handler (delivered at least once; run here directly, twice).
+    const msg = {
+      version: 1 as const,
+      tenantId: A.tenantId,
+      athleteId: athlete,
+      kind: "ai",
+      granted: false,
+      occurredAt: new Date().toISOString(),
+    };
+    await onConsentChanged(msg);
+    expect(await onConsentChanged(msg)).toEqual({ drafts: 0 });
+    await expect(
+      assistant.assistantDraft({ id: r.draftId }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // Another kind, or a grant, deletes nothing.
+    expect(await onConsentChanged({ ...msg, kind: "photo" })).toEqual({ drafts: 0 });
+    expect(await onConsentChanged({ ...msg, granted: true })).toEqual({ drafts: 0 });
   });
 
   it("player at-a-glance: first name and age only — no medical notes, surname or guardian", async () => {

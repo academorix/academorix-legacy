@@ -509,8 +509,8 @@ export async function ratioFor(
 }
 
 /**
- * The latest explicit photo and video decision per athlete, read with one query (not the whole
- * history). For community's backfill and periodic reconciliation.
+ * The latest explicit photo, video and marketing decision per athlete, read with one query (not
+ * the whole history). For community's backfill and periodic reconciliation.
  */
 export async function latestMediaConsents(
   em: Em,
@@ -520,7 +520,7 @@ export async function latestMediaConsents(
   >(
     `SELECT DISTINCT ON (athlete_id, kind) athlete_id::text AS athlete_id, kind, granted, at
        FROM consents
-      WHERE kind IN ('photo', 'video')
+      WHERE kind IN ('photo', 'video', 'marketing')
         AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
       ORDER BY athlete_id, kind, at DESC`,
   );

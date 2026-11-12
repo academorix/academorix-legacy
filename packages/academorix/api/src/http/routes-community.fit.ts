@@ -62,4 +62,13 @@ export const COMMUNITY_ROUTE_SERVES = {
   livePreflight: fits<Serves<Wire<"livePreflight">, Out<"livePreflight">>>(true),
   startLiveSession: fits<Serves<Wire<"startLiveSession">, Out<"startLiveSession">>>(true),
   endLiveSession: fits<Serves<Wire<"endLiveSession">, Out<"endLiveSession">>>(true),
+  communityExternalStatus:
+    fits<Serves<Wire<"communityExternalStatus">, Out<"communityExternalStatus">>>(true),
+  communityExternalCheck:
+    fits<Serves<Wire<"communityExternalCheck">, Out<"communityExternalCheck">>>(true),
+  publishPostExternal: fits<Serves<Wire<"publishPostExternal">, Out<"publishPostExternal">>>(true),
+  communityExternalPublications:
+    fits<
+      Serves<Wire<"communityExternalPublications">["items"], Out<"communityExternalPublications">>
+    >(true),
 };

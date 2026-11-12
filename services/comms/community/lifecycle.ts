@@ -1,5 +1,6 @@
 import {
   communityAthleteInAudience,
+  communityExternalWithdrawalApplies,
   communityReplayUntil,
   communityRetention,
   communitySettings,
@@ -22,7 +23,7 @@ import { grantChanged, type GrantChangedV1 } from "../../platform/iam/events";
 import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events";
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
 import { recordSystemAudit } from "./audit-publish";
-import { AthleteFactRow, LiveRow, PostRow, type Post } from "./entities";
+import { AthleteFactRow, ExternalPublicationRow, LiveRow, PostRow, type Post } from "./entities";
 import { communityOnForAcademy } from "./gate";
 import { sendNotices } from "./notify";
 import { getOrm } from "./orm";
@@ -121,7 +122,79 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<{ held: n
   if (posters.length)
     await consentHeld(msg.tenantId, msg.scopePath, msg.athleteId, posters, msg.dedupeKey);
   if (withdrawnFor) await dropReplaysSafely(msg.tenantId, withdrawnFor);
+  if (!msg.photoConsent)
+    await withdrawExternal(msg.tenantId, msg.athleteId, "photo", msg.dedupeKey);
   return { held: posters.length };
+}
+
+/**
+ * Consent withdrawn for an athlete in a post that was shared to the academy's public social
+ * channels (CD-22). We can't take it down there, so every such record is marked "consent
+ * withdrawn" and the academy's owners and admins are told to remove it on the channel. Photo and
+ * Marketing reach every shared post that tagged the athlete; Video only one that carried a clip.
+ * Audit: ids and a count.
+ */
+export async function withdrawExternal(
+  tenantId: string,
+  athleteId: string,
+  kind: string,
+  dedupeKey: string,
+): Promise<number> {
+  const orm = await getOrm();
+  const open = {
+    state: { $in: ["sent", "sending"] },
+    taggedAthleteIds: { $overlap: [athleteId] },
+  };
+  const some = await withTenant(orm, { tenantID: tenantId }, async (em) =>
+    (await em.find(ExternalPublicationRow, open)).some((r) =>
+      communityExternalWithdrawalApplies(kind, r),
+    ),
+  );
+  if (!some) return 0;
+  // Owners and admins: the only holders of `community.publish_external`. Asked before anything
+  // is marked, so a failed lookup fails the message and its redelivery tells them.
+  const holders = await iam.permissionHolders(
+    { permission: "community.publish_external" },
+    system(tenantId),
+  );
+  const recipientUserIds = holders.holders.map((h) => h.userId);
+  if (recipientUserIds.length === 0)
+    error("community: nobody to tell that a shared post must come down", { tenant: tenantId });
+  const hit = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const rows = (await em.find(ExternalPublicationRow, open)).filter((r) =>
+      communityExternalWithdrawalApplies(kind, r),
+    );
+    const at = new Date();
+    for (const r of rows) {
+      r.state = "consent_withdrawn";
+      r.withdrawnAt = at;
+      r.withdrawnKind = kind;
+    }
+    await em.flush();
+    return rows.map((r) => r.postId as string);
+  });
+  if (hit.length === 0) return 0;
+  await recordSystemAudit(tenantId, "Community consent", {
+    action: "community_post.external_consent_withdrawn",
+    scopePath: "",
+    target: { type: "athlete", id: athleteId, label: null, athleteId },
+    changes: [
+      { field: "publications", after: hit.length, class: "internal" },
+      { field: "consent", after: kind, class: "internal" },
+    ],
+    reason: "Consent is no longer on file for a post shared to social channels",
+    dedupeKey: `community.external-consent:${dedupeKey}`,
+  });
+  await sendNotices(
+    [...new Set(hit)].map((postId) => ({
+      kind: "external_consent_withdrawn" as const,
+      recipientUserIds,
+      dedupe: `${postId}:${dedupeKey}`,
+      data: { postId },
+    })),
+    system(tenantId),
+  );
+  return hit.length;
 }
 
 /**
@@ -256,13 +329,18 @@ export const _enrolments = new Subscription(enrollmentChanged, "community-athlet
  * Video answers are kept on the athlete's facts; the strictest of people's consent and these
  * wins (`communityMediaConsent`). A Photo "no" holds every published post and story tagging the
  * athlete; a Video "no" holds those with a clip. Each poster is told to edit or remove it.
+ * The Marketing answer is kept too (CD-22): it holds nothing inside the academy, and a "no" (like
+ * a Photo or Video "no") marks every post already shared to social channels for taking down.
  */
 export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ held: number }> {
-  if (msg.version !== 1 || (msg.kind !== "photo" && msg.kind !== "video")) return { held: 0 };
+  if (msg.version !== 1 || !CENTRE_KINDS.has(msg.kind)) return { held: 0 };
   const on = await communityOnForAcademy(msg.tenantId);
   if (!on && !(await isKnownTenant(msg.tenantId))) return { held: 0 };
   return applyConsentDecision(msg);
 }
+
+/** The Consent Centre answers the community follows: Marketing only for sharing outside (CD-22). */
+const CENTRE_KINDS = new Set(["photo", "video", "marketing"]);
 
 /** One Consent Centre answer applied to the facts and the posts (the event and the re-read). */
 async function applyConsentDecision(msg: {
@@ -277,6 +355,7 @@ async function applyConsentDecision(msg: {
   const posters: { postId: string; userId: string }[] = [];
   let withdrawnFor: { scopePath: string; teamPaths: readonly string[] } | null = null;
   let scopePath = "";
+  let applied = false;
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const cur = await em.findOne(AthleteFactRow, { athleteId: msg.athleteId as never });
     if (!cur) {
@@ -291,12 +370,18 @@ async function applyConsentDecision(msg: {
       if (cur.ccPhotoAt && cur.ccPhotoAt > at) return;
       cur.ccPhoto = msg.granted;
       cur.ccPhotoAt = at;
-    } else {
+    } else if (msg.kind === "video") {
       if (cur.ccVideoAt && cur.ccVideoAt > at) return;
       cur.ccVideo = msg.granted;
       cur.ccVideoAt = at;
+    } else {
+      // Marketing decides only what may leave the academy: nothing inside it is held.
+      if (cur.ccMarketingAt && cur.ccMarketingAt > at) return;
+      cur.ccMarketing = msg.granted;
+      cur.ccMarketingAt = at;
     }
-    if (!msg.granted) {
+    applied = true;
+    if (!msg.granted && msg.kind !== "marketing") {
       const tagged = await em.find(PostRow, {
         state: "published",
         taggedAthleteIds: { $overlap: [msg.athleteId] },
@@ -313,6 +398,8 @@ async function applyConsentDecision(msg: {
   if (posters.length)
     await consentHeld(msg.tenantId, scopePath, msg.athleteId, posters, msg.dedupeKey);
   if (withdrawnFor) await dropReplaysSafely(msg.tenantId, withdrawnFor);
+  if (applied && !msg.granted)
+    await withdrawExternal(msg.tenantId, msg.athleteId, msg.kind, msg.dedupeKey);
   return { held: posters.length };
 }
 
@@ -324,7 +411,7 @@ export const _consentCentre = new Subscription(consentChanged, "community-consen
 
 /**
  * The safety net for a lost `consent-changed` (PR 874 re-review, finding A): re-read the Consent
- * Centre's latest photo and video answers for one academy and apply every one the facts don't
+ * Centre's latest photo, video and marketing answers for one academy and apply every one the facts don't
  * already hold. A withdrawn child's posts come down within one run even if the event never came.
  */
 export async function reconcileConsents(
@@ -337,10 +424,15 @@ export async function reconcileConsents(
   const by = new Map(facts.map((f) => [f.athleteId as string, f]));
   const out = { applied: 0, held: 0 };
   for (const d of decisions) {
-    if (d.kind !== "photo" && d.kind !== "video") continue;
+    if (!CENTRE_KINDS.has(d.kind)) continue;
     const f = by.get(d.athleteId);
     if (!f) continue; // no facts yet: the backfill reads the Consent Centre itself
-    const [have, haveAt] = d.kind === "photo" ? [f.ccPhoto, f.ccPhotoAt] : [f.ccVideo, f.ccVideoAt];
+    const [have, haveAt] =
+      d.kind === "photo"
+        ? [f.ccPhoto, f.ccPhotoAt]
+        : d.kind === "video"
+          ? [f.ccVideo, f.ccVideoAt]
+          : [f.ccMarketing, f.ccMarketingAt];
     const at = new Date(d.at);
     if (haveAt && haveAt >= at && have === d.granted) continue;
     const r = await applyConsentDecision({
@@ -377,7 +469,7 @@ export const reconcileConsentsAll = api(
 );
 
 export const _consentReconcile = new CronJob("community-consent-reconcile", {
-  title: "Community: re-read Consent Centre photo and video answers (catches a lost event)",
+  title: "Community: re-read Consent Centre photo, video and marketing answers (a lost event)",
   every: "15m",
   endpoint: reconcileConsentsAll,
 });
@@ -937,6 +1029,9 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
         "DELETE FROM story_views WHERE tenant_id = ?::uuid AND user_id = ?::uuid",
         "DELETE FROM rules_acceptances WHERE tenant_id = ?::uuid AND user_id = ?::uuid",
         "DELETE FROM clip_uploads WHERE tenant_id = ?::uuid AND user_id = ?::uuid",
+        // Who shared a post to social channels: the record stays, the name goes (CD-22).
+        `UPDATE external_publications SET published_by_name = 'Deleted user'
+          WHERE tenant_id = ?::uuid AND published_by = ?::uuid AND published_by_name <> 'Deleted user'`,
         "DELETE FROM blocks WHERE tenant_id = ?::uuid AND (user_id = ?::uuid OR blocked_user_id = ?::uuid)",
       ]) {
         const r = await em.execute<{ n: number }[]>(

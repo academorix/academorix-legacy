@@ -84,6 +84,9 @@ export const communityKeys = {
   oversightPost: (id: string) => ["community", "oversight", "post", id] as const,
   live: () => ["community", "live"] as const,
   liveSession: (id: string) => ["community", "live", id] as const,
+  external: () => ["community", "external"] as const,
+  externalCheck: (postId: string) => ["community", "external", "post", postId] as const,
+  externalPublications: () => ["community", "external", "publications"] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -267,6 +270,47 @@ export const useModerationQueue = (enabled = true) => {
     enabled,
   });
 };
+
+// --- sharing to the academy's public social channels (decisions.md CD-22) ----------------------------
+
+/** Is sharing to social channels on, is Buffer connected, and which channels does it reach? */
+export const useCommunityExternalStatus = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.external(),
+    queryFn: () => api.communityExternalStatus(),
+    // A missing permission or a closed community is an answer, not something to retry.
+    retry: false,
+    enabled,
+  });
+};
+
+/** Whether one post can go out, every reason it can't, and where it already went. */
+export const useCommunityExternalCheck = (postId: Id<"communityPost"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.externalCheck(postId ?? ""),
+    queryFn: () => api.communityExternalCheck(postId!),
+    // Consent can change at any moment: always ask again when the dialog opens.
+    staleTime: 0,
+    gcTime: 0,
+    enabled: postId !== null,
+  });
+};
+
+/** What was shared to social channels, newest first. */
+export const useCommunityExternalPublications = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: communityKeys.externalPublications(),
+    queryFn: () => api.communityExternalPublications(),
+    retry: false,
+    enabled,
+  });
+};
+
+/** Send one published post's text to the chosen channels (the server checks every rule again). */
+export const usePublishPostExternal = () => useCommunityWrite("publishPostExternal");
 
 /** DSL only; each read is logged, so nothing is kept after the screen closes. */
 export const useCommunityOversight = (

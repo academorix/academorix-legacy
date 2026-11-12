@@ -8,7 +8,7 @@ import {
   type SettingsClient,
 } from "../../lib/settings-client";
 import { settingsChanged } from "../../platform/settings/events";
-import definitions from "./settings-definitions";
+import definitions, { EXTERNAL_TOKEN_KEY } from "./settings-definitions";
 
 /*
  * `community.*` Effective Values for the caller's academy (spec 049 Req 11): read with the
@@ -31,7 +31,8 @@ export const _communitySettingsCache = new Subscription(
   { handler: async (e) => (await getClient()).invalidate(e.tenantId) },
 );
 
-const KEYS = Object.keys(definitions);
+// The Buffer token is a secret: never read with the plain values (`external/registry.ts` reads it).
+const KEYS = Object.keys(definitions).filter((k) => k !== EXTERNAL_TOKEN_KEY);
 
 /** The academy's community settings, clamped and defaulted by the domain. */
 export async function settingsFor(tenantId: string): Promise<CommunitySettings> {

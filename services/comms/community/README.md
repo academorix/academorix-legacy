@@ -18,10 +18,12 @@ for an academy that never had it on.
 | `api-social.ts` | comments and replies, reactions, follows, blocks, rules acceptance |
 | `api-moderation.ts` | report, moderation queue, decisions, DSL oversight (logged) |
 | `api-live.ts` | live sessions: preflight, start, watch, end |
+| `api-external.ts` | sharing one post's text to the academy's own public social channels through Buffer (CD-22): status, per-post check (every reason it can't go out), publish, list of what was sent |
 | `gate.ts` | the module flag, per tenant and user (cached 30 s); `gatedCaller()` |
 | `stream.ts`, `hub.ts`, `fanout.ts`, `events.ts`, `signals.ts` | `GET /community/stream`: ids-only frames (`hello`, `post`, `comment`, `reaction`, `live`, `ping`). A connection takes a viewer snapshot when it opens and hears a frame only when `communityVisible` holds on the item's audience path, author and tagged athletes; a held item is announced to its author only; a viewer who blocked the actor hears nothing. A connection lasts 30 minutes (grants re-read on reconnect). Topic `community-fanout`; relay entries (audience, author, tags) live 60 s in the cache and never reach a client |
 | `lifecycle.ts` | consent withdrawal, leavers, purges (stories, removed media, retention, replays), account erasure |
 | `erasure.ts` | tenant erasure |
+| `external/` | `ExternalPublisher`, the Buffer adapter (GraphQL, injected `fetch`, text only), the fake, the registry (the academy's write-only Buffer key via `settings.readSecret`) |
 | `video/` | `VideoProvider`, the Cloudflare Stream adapter, the fake provider, the registry (ADR 0034) |
 
 Rules live in `@academorix/domain` (`src/community/`) and are unit-tested there.

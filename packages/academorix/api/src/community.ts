@@ -16,12 +16,15 @@
  *
  * Permissions (`@academorix/iam`): `community.view`, `community.participate`, `community.post`,
  * `community.live`, `community.moderate`, `community.oversee` (DSL, restricted — every read
- * logged). Tenant, user and reach come from the session; an audience is a scope path the server
+ * logged), `community.publish_external` (owners and admins, restricted — sending one post's text
+ * to the academy's own public social channels through Buffer; off by default, decisions.md CD-22). Tenant, user and reach come from the session; an audience is a scope path the server
  * checks against the caller's own reach. Hidden everywhere while the `community` module is off.
  */
 import type {
   CommunityAudienceKind,
   CommunityAuthorKind,
+  CommunityExternalMode,
+  CommunityExternalRefusalCode,
   CommunityHoldReason,
   CommunityModerationAction,
   CommunityPostKind,
@@ -157,6 +160,11 @@ export interface CommunityHome {
    * (`moderationContact`, `safeguardingLead`); empty = open (release gate).
    */
   paused: readonly CommunityReadinessGap[];
+  /**
+   * The caller may send a post to the academy's public social channels: the academy switched it
+   * on and the caller's role allows it (owners and admins). Show the action only when true.
+   */
+  externalPublishing: boolean;
   limits: { postChars: number; commentChars: number; images: number; clipSeconds: number };
 }
 
@@ -253,6 +261,61 @@ export type CommunityReadinessGap = "moderationContact" | "safeguardingLead";
 export interface CommunityReadiness {
   ready: boolean;
   missing: readonly CommunityReadinessGap[];
+}
+
+// --- sharing to the academy's public social channels (decisions.md CD-22) ----------------------------
+
+export interface CommunityExternalChannel {
+  id: string;
+  /** The academy's own public name on that channel. */
+  name: string;
+  /** instagram | facebook | … (the provider's word). */
+  service: string;
+  /** False when Buffer can't post there now (disconnected or locked). */
+  usable: boolean;
+}
+
+export type CommunityExternalState = "sending" | "sent" | "failed" | "consent_withdrawn";
+
+/** One post handed to Buffer for one channel. No text and no media: only the text was sent. */
+export interface CommunityExternalPublication {
+  id: string;
+  postId: Id<"communityPost">;
+  provider: string;
+  channelId: string;
+  channelName: string;
+  channelService: string;
+  mode: CommunityExternalMode;
+  /** `consent_withdrawn`: take it down on the social channel (it can't be removed from here). */
+  state: CommunityExternalState;
+  /** The post had photos or a clip: they were not sent. */
+  mediaOmitted: boolean;
+  publishedByName: string;
+  createdAt: Iso;
+  withdrawnAt: Iso | null;
+}
+
+export interface CommunityExternalStatus {
+  /** The academy's `community.externalPublishing` setting. */
+  enabled: boolean;
+  /** The caller's role may send a post out. */
+  canPublish: boolean;
+  /** The academy's Buffer access token is stored (its value is never returned). */
+  connected: boolean;
+  connectedAt: Iso | null;
+  provider: string;
+  channels: readonly CommunityExternalChannel[];
+  /** Why the channels couldn't be read, as a sentence; null when they were. */
+  problem: string | null;
+}
+
+export interface CommunityExternalCheck {
+  allowed: boolean;
+  /** Every reason the post can't go out: fixed sentences, a count at most, never a name. */
+  reasons: readonly { code: CommunityExternalRefusalCode; message: string }[];
+  /** The post has photos or a clip: only its text is sent. */
+  mediaOmitted: boolean;
+  publications: readonly CommunityExternalPublication[];
 }
 
 export interface CommunityApi {
@@ -377,4 +440,19 @@ export interface CommunityApi {
     },
   ): Promise<CommunityLiveStart>;
   endLiveSession(input: Idempotent & { liveId: Id<"communityLive"> }): Promise<CommunityLive>;
+
+  /** Is sharing to social channels on, is Buffer connected, and which channels does it reach? */
+  communityExternalStatus(): Promise<CommunityExternalStatus>;
+  /** Whether one post can go out, every reason it can't, and where it already went. */
+  communityExternalCheck(postId: Id<"communityPost">): Promise<CommunityExternalCheck>;
+  /** Send one published post's text to the chosen channels (a draft in Buffer by default). */
+  publishPostExternal(
+    input: Idempotent & {
+      postId: Id<"communityPost">;
+      channelIds: readonly string[];
+      mode?: CommunityExternalMode;
+    },
+  ): Promise<{ publications: readonly CommunityExternalPublication[] }>;
+  /** What was shared to social channels, newest first. */
+  communityExternalPublications(): Promise<readonly CommunityExternalPublication[]>;
 }

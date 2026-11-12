@@ -84,6 +84,8 @@ export const COMMUNITY_RATE_LIMITS = {
   comment: { max: 30, windowMs: 10 * 60_000 },
   reaction: { max: 120, windowMs: 10 * 60_000 },
   report: { max: 20, windowMs: 60 * 60_000 },
+  /** Sends to the academy's public social channels (CD-22): a person's decision, never a burst. */
+  external: { max: 10, windowMs: 60 * 60_000 },
 } as const;
 
 // --- academy settings ------------------------------------------------------------------------------
@@ -105,6 +107,8 @@ export interface CommunitySettings {
   keepLeaverPosts: boolean;
   /** Days a live replay stays (0 = no replay). */
   replayDays: number;
+  /** The academy lets its owners and admins send a post to its public social channels (CD-22). */
+  externalPublishing: boolean;
 }
 
 export const DEFAULT_COMMUNITY_SETTINGS: CommunitySettings = {
@@ -118,6 +122,7 @@ export const DEFAULT_COMMUNITY_SETTINGS: CommunitySettings = {
   moderationContact: "",
   keepLeaverPosts: false,
   replayDays: 7,
+  externalPublishing: false,
 };
 
 const int = (v: unknown, min: number, max: number, fallback: number) => {
@@ -154,6 +159,7 @@ export function communitySettings(raw: Readonly<Record<string, unknown>>): Commu
     moderationContact: typeof contact === "string" ? contact.trim().slice(0, 200) : "",
     keepLeaverPosts: bool(raw["community.keepLeaverPosts"], d.keepLeaverPosts),
     replayDays: int(raw["community.live.replayDays"], 0, 30, d.replayDays),
+    externalPublishing: bool(raw["community.externalPublishing"], d.externalPublishing),
   };
 }
 
@@ -404,6 +410,25 @@ export function communityMediaConsent(
   if (!f || f.status === "archived") return { photo: false, video: false };
   const photo = f.photoConsent === true && f.ccPhoto !== false;
   return { photo, video: photo && f.ccVideo === true };
+}
+
+/**
+ * May this athlete appear on the academy's public website and social channels (CD-22)? Only with
+ * photo consent AND an explicit Consent Centre Marketing "yes" ("Photos or video of your child
+ * may appear on the academy's website and social channels"). No decision counts as no.
+ */
+export function communityMarketingConsent(
+  f:
+    | {
+        photoConsent: boolean;
+        status: string;
+        ccPhoto?: boolean | null;
+        ccVideo?: boolean | null;
+        ccMarketing?: boolean | null;
+      }
+    | undefined,
+): boolean {
+  return communityMediaConsent(f).photo && f?.ccMarketing === true;
 }
 
 /**
@@ -797,4 +822,114 @@ export function communityCanGoLive(input: {
       ? "1 athlete taking part has no video consent. Confirm the camera will not show them."
       : `${input.athletesWithoutConsent} athletes taking part have no video consent. Confirm the camera will not show them.`;
   return null;
+}
+
+// --- sharing outside the academy (decisions.md CD-22) ---------------------------------------------------------
+
+/**
+ * Why a post can't be sent to the academy's own public social channels. Never automatic: a
+ * person with `community.publish_external` sends one published post at a time, and the server
+ * asks here first. Stories, shares, held or removed posts, anything under review and anything
+ * written by a family member or an under-18 never leave the academy. A child leaves it only with
+ * photo consent and an explicit Marketing "yes" (and a Video "yes" for a clip).
+ */
+export const COMMUNITY_EXTERNAL_REFUSALS = [
+  // The community is read-only (no moderation contact or safeguarding lead): the service adds it.
+  "read_only",
+  "off",
+  "not_connected",
+  "story",
+  "shared",
+  "not_published",
+  "under_review",
+  "minor_author",
+  "author_not_staff",
+  "no_text",
+  "athletes_unconfirmed",
+  "consent_missing",
+] as const;
+export type CommunityExternalRefusalCode = (typeof COMMUNITY_EXTERNAL_REFUSALS)[number];
+
+export interface CommunityExternalRefusal {
+  code: CommunityExternalRefusalCode;
+  /** A fixed sentence: a count at most, never a name. */
+  message: string;
+}
+
+export interface CommunityExternalConsent {
+  photo: boolean;
+  video: boolean;
+  marketing: boolean;
+}
+
+export const COMMUNITY_EXTERNAL_MODES = ["draft", "queue"] as const;
+export type CommunityExternalMode = (typeof COMMUNITY_EXTERNAL_MODES)[number];
+
+/** Every reason this post can't go out, in the order a person should fix them; empty = it may. */
+export function communityExternalRefusals(input: {
+  /** The academy's `community.externalPublishing` setting. */
+  enabled: boolean;
+  /** The academy connected its publishing account. */
+  connected: boolean;
+  post: {
+    kind: CommunityPostKind;
+    state: CommunityState;
+    isShare: boolean;
+    authorKind: CommunityAuthorKind;
+    authorMinor: boolean;
+    body: string;
+    media: readonly { kind: CommunityMediaKind }[];
+    taggedAthleteIds: readonly string[];
+    noAthletesConfirmed: boolean;
+  };
+  /** An open report, a child-safety hold or an escalation nobody closed. */
+  underReview: boolean;
+  /** athlete id → their consents (an athlete missing here has none). */
+  consent: Readonly<Record<string, CommunityExternalConsent>>;
+}): CommunityExternalRefusal[] {
+  const out: CommunityExternalRefusal[] = [];
+  const no = (code: CommunityExternalRefusalCode, message: string) => out.push({ code, message });
+  const { post } = input;
+  if (!input.enabled) no("off", "Sharing to social channels is switched off for this academy");
+  else if (!input.connected) no("not_connected", "Connect the academy's Buffer account first");
+  if (post.kind !== "post") no("story", "Stories stay inside the academy");
+  if (post.isShare) no("shared", "A share of another post stays inside the academy");
+  if (post.state !== "published")
+    no("not_published", "Only a published post can be shared to social channels");
+  if (input.underReview) no("under_review", "This post is under review");
+  if (post.authorMinor)
+    no("minor_author", "A post written by someone under 18 never leaves the academy");
+  else if (post.authorKind !== "staff")
+    no("author_not_staff", "Only posts written by staff can be shared to social channels");
+  if (!post.body.trim())
+    no(
+      "no_text",
+      "This post has no text. Photos and clips are not sent, so there is nothing to share",
+    );
+  const clip = post.media.some((m) => m.kind === "video");
+  if (post.media.length > 0 && post.taggedAthleteIds.length === 0 && !post.noAthletesConfirmed)
+    no("athletes_unconfirmed", "Tag the athletes shown, or confirm that no athletes are shown");
+  const missing = [...new Set(post.taggedAthleteIds)].filter((id) => {
+    const c = input.consent[id];
+    return !c || !c.photo || !c.marketing || (clip && !c.video);
+  }).length;
+  if (missing > 0)
+    no(
+      "consent_missing",
+      missing === 1
+        ? "1 tagged athlete has no consent to appear on the academy's website and social channels"
+        : `${missing} tagged athletes have no consent to appear on the academy's website and social channels`,
+    );
+  return out;
+}
+
+/**
+ * Does a consent withdrawal reach a post already sent out? Photo and Marketing always; Video only
+ * when the post carried a clip.
+ */
+export function communityExternalWithdrawalApplies(
+  kind: string,
+  sent: { hadClip: boolean },
+): boolean {
+  return kind === "photo" || kind === "marketing" || (kind === "video" && sent.hadClip);
 }

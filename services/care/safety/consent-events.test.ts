@@ -85,13 +85,15 @@ describe("safety.consent-changed", () => {
 });
 
 describe("safety.mediaConsents", () => {
-  it("answers the latest photo and video decision per athlete, nothing else", async () => {
+  it("answers the latest photo, video and marketing decision per athlete, nothing else", async () => {
     await set("marketing", true);
+    await set("data_sharing", true);
     await set("photo", false);
     await set("photo", true);
     const { decisions } = await safety.mediaConsents({ authData: w.owner });
     const mine = decisions.filter((d) => d.athleteId === adam);
-    expect(mine.map((d) => d.kind).sort()).toEqual(["photo", "video"]);
+    expect(mine.map((d) => d.kind).sort()).toEqual(["marketing", "photo", "video"]);
+    expect(mine.find((d) => d.kind === "marketing")).toMatchObject({ granted: true });
     expect(mine.find((d) => d.kind === "photo")).toMatchObject({ granted: true });
     expect(mine.find((d) => d.kind === "video")).toMatchObject({ granted: false });
   });

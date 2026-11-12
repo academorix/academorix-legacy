@@ -17,6 +17,7 @@ export const COMMUNITY_NOTICE_KINDS = [
   "moderation_needed",
   "safety_review",
   "readiness_missing",
+  "external_consent_withdrawn",
 ] as const;
 export type CommunityNoticeKind = (typeof COMMUNITY_NOTICE_KINDS)[number];
 
@@ -75,6 +76,11 @@ const NOTICES: Record<CommunityNoticeKind, CommunityNotice> = {
   readiness_missing: {
     title: "The community is read-only",
     body: "Name a moderation contact and a safeguarding lead to reopen posting and live.",
+  },
+  // To owners / admins when consent goes for an athlete in a post sent to social channels (CD-22).
+  external_consent_withdrawn: {
+    title: "Take a post down from your social channels",
+    body: "Consent changed for an athlete in a post shared outside. Remove it there.",
   },
 };
 

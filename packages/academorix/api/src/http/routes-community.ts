@@ -316,4 +316,31 @@ export const COMMUNITY_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.community.endLiveSession(i.liveId, { idempotencyKey: i.idempotencyKey })),
   },
+  communityExternalStatus: {
+    service: "community",
+    endpoint: "GET /community/external",
+    impl: (c) => () => wire(c.enc.community.communityExternalStatus()),
+  },
+  communityExternalCheck: {
+    service: "community",
+    endpoint: "GET /community/posts/:postId/external",
+    impl: (c) => (id) => wire(c.enc.community.communityExternalCheck(id)),
+  },
+  publishPostExternal: {
+    service: "community",
+    endpoint: "POST /community/posts/:postId/external",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.community.publishPostExternal(i.postId, {
+          idempotencyKey: i.idempotencyKey,
+          channelIds: [...i.channelIds],
+          ...(i.mode ? { mode: i.mode } : {}),
+        }),
+      ),
+  },
+  communityExternalPublications: {
+    service: "community",
+    endpoint: "GET /community/external/publications",
+    impl: (c) => async () => wire((await c.enc.community.communityExternalPublications()).items),
+  },
 };

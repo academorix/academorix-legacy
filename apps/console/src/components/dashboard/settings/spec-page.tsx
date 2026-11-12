@@ -23,6 +23,7 @@ import {
   SettingsRows,
   useSettingsDraft,
 } from "./kit";
+import { CommunityExternalCard } from "../community/external";
 import { CommunityReadinessCard } from "../community/readiness";
 import { FrameworkCards } from "./framework/framework-page";
 import { settingsItem } from "./registry";
@@ -152,6 +153,8 @@ export function SpecSettingsPage() {
        * (the moderation contact is one of these rows).
        */}
       {page === "privacy" ? <CommunityReadinessCard /> : null}
+      {/* Sharing to social channels (CD-22): shows only while the community is on. */}
+      {page === "privacy" ? <CommunityExternalCard /> : null}
       {page === "privacy" ? (
         <FrameworkCards groups={["community"]} page="privacy" scope="tenant" />
       ) : null}

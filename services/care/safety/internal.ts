@@ -533,8 +533,9 @@ export const careContext = api(
 
 /** The caller's relationships (guardian of, self athlete, staff record, coached teams). */
 /**
- * The Consent Centre's latest explicit photo and video decisions for every athlete in the
- * caller's academy (community's backfill; `consent-changed` keeps it current). Ids, kinds,
+ * The Consent Centre's latest explicit photo, video and marketing decisions for every athlete in
+ * the caller's academy (community's backfill; `consent-changed` keeps it current). Marketing is
+ * what lets a child appear on the academy's public social channels (spec 055 CD-22). Ids, kinds,
  * answers and times only.
  */
 export const mediaConsents = api(

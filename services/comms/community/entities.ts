@@ -289,6 +289,45 @@ export const AthleteFactRow = defineEntity({
     ccPhotoAt: ts().nullable().fieldName("cc_photo_at"),
     ccVideo: p.boolean().nullable().fieldName("cc_video"),
     ccVideoAt: ts().nullable().fieldName("cc_video_at"),
+    /** The Consent Centre's Marketing answer: website and social channels (CD-22); null = none. */
+    ccMarketing: p.boolean().nullable().fieldName("cc_marketing"),
+    ccMarketingAt: ts().nullable().fieldName("cc_marketing_at"),
+  },
+});
+
+/**
+ * One post handed to the publishing provider for one of the academy's public channels (CD-22).
+ * No text, media or token: ids, the channel's own name, who sent it and when.
+ */
+export const ExternalPublicationRow = defineEntity({
+  name: "ExternalPublicationRow",
+  tableName: "external_publications",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    postId: publicIdRef("communityPost").fieldName("post_id"),
+    provider: p.text(),
+    channelId: p.text().fieldName("channel_id"),
+    channelName: p.text().fieldName("channel_name"),
+    channelService: p.text().fieldName("channel_service"),
+    mode: p.text(),
+    externalRef: p.text().nullable().fieldName("external_ref"),
+    /** sending | sent | failed | consent_withdrawn */
+    state: p.text(),
+    hadMedia: p.boolean().fieldName("had_media"),
+    hadClip: p.boolean().fieldName("had_clip"),
+    /** The athletes the post tagged when it went out (a later withdrawal finds it by these). */
+    taggedAthleteIds: p
+      .array()
+      .columnType("text[]")
+      .defaultRaw("'{}'")
+      .fieldName("tagged_athlete_ids"),
+    publishedBy: publicIdRef("user").fieldName("published_by"),
+    publishedByName: p.text().fieldName("published_by_name"),
+    createdAt: ts().fieldName("created_at"),
+    withdrawnAt: ts().nullable().fieldName("withdrawn_at"),
+    withdrawnKind: p.text().nullable().fieldName("withdrawn_kind"),
   },
 });
 
@@ -306,6 +345,7 @@ export const ENTITIES = [
   AthleteFactRow,
   ClipUploadRow,
   PostVersionRow,
+  ExternalPublicationRow,
 ];
 
 /** Every tenant-owned table (RLS ENABLE + FORCE); `known_tenants` is the one global table. */
@@ -323,6 +363,7 @@ export const TENANT_TABLES = [
   "athlete_facts",
   "clip_uploads",
   "post_versions",
+  "external_publications",
 ] as const;
 
 export type Post = InferEntity<typeof PostRow>;
@@ -331,3 +372,4 @@ export type Reaction = InferEntity<typeof ReactionRow>;
 export type Report = InferEntity<typeof ReportRow>;
 export type Live = InferEntity<typeof LiveRow>;
 export type AthleteFact = InferEntity<typeof AthleteFactRow>;
+export type ExternalPublication = InferEntity<typeof ExternalPublicationRow>;

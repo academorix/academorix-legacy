@@ -7,6 +7,9 @@ import { defineSettings, type SettingSpec } from "@academorix/settings";
  * `./settings-read.ts` and turned into `CommunitySettings` by `@academorix/domain`.
  */
 
+/** The settings key of the academy's Buffer access token (a `secret`: write-only). */
+export const EXTERNAL_TOKEN_KEY = "community.externalPublishing.buffer.token";
+
 const tenantSwitch = (
   key: string,
   def: boolean,
@@ -135,6 +138,35 @@ export default defineSettings("community", {
     group: "community",
     order: 10,
     ui: { min: 0, max: 30, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  },
+  // Sharing a post to the academy's own public social channels (decisions.md CD-22): off by
+  // default; only an owner or admin sends one, and only with every tagged child's consent.
+  "community.externalPublishing": tenantSwitch("community.externalPublishing", false, 11, [
+    "community",
+    "social",
+    "buffer",
+    "publish",
+    "share",
+    "instagram",
+    "facebook",
+  ]),
+  // The academy's own Buffer access token: write-only (sealed under the academy data key), never
+  // returned to a client, logged or audited. Read only by this service (`settings.readSecret`).
+  [EXTERNAL_TOKEN_KEY]: {
+    type: "string",
+    default: null,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "secret",
+    i18n: {
+      label: "setting.community.externalPublishing.buffer.token",
+      description: "setting.community.externalPublishing.buffer.token.description",
+    },
+    keywords: ["community", "social", "buffer", "token", "connect"],
+    page: "privacy",
+    group: "community",
+    order: 12,
     surfaces: ["console"],
   },
 });

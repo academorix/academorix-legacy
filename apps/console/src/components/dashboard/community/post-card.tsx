@@ -1,6 +1,7 @@
 import type { CommunityPostView } from "@academorix/api";
 import {
   ArrowShapeTurnUpRight,
+  ArrowUpFromSquare,
   Comment,
   Flag,
   Pencil,
@@ -31,6 +32,7 @@ import { ReactionBar } from "./reactions";
  */
 export function usePostActions() {
   const t = useT();
+  const { home } = useCommunity();
   return (post: CommunityPostView): ContextMenuAction[] => [
     ...(post.canShare
       ? [
@@ -38,6 +40,17 @@ export function usePostActions() {
             id: "share",
             label: t("console.community.menu.share"),
             icon: <ArrowShapeTurnUpRight aria-hidden className="rtl:-scale-x-100" />,
+          },
+        ]
+      : []),
+    // To the academy's own public channels (CD-22): only when the server says this member may.
+    // Whether this post can go out, and why not, is the server's answer in the sheet.
+    ...(home.externalPublishing && post.kind === "post" && post.state === "published"
+      ? [
+          {
+            id: "external",
+            label: t("console.community.menu.external"),
+            icon: <ArrowUpFromSquare aria-hidden />,
           },
         ]
       : []),

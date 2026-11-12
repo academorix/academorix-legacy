@@ -14554,6 +14554,12 @@ export namespace community {
          */
         paused: string[]
 
+        /**
+         * The caller may send a post to the academy's public social channels: the academy switched it
+         * on and the caller holds `community.publish_external` (CD-22).
+         */
+        externalPublishing: boolean
+
         limits: {
             postChars: number
             commentChars: number
@@ -14568,6 +14574,72 @@ export namespace community {
      * What an academy still needs before its community can take new content (release gate).
      */
     export type CommunityReadinessGap = "moderationContact" | "safeguardingLead"
+
+    export interface ExternalChannelWire {
+        id: string
+        name: string
+        service: string
+        /**
+         * False when Buffer says it can't post there now (disconnected or locked).
+         */
+        usable: boolean
+    }
+
+    export interface ExternalPublicationWire {
+        id: string
+        postId: string
+        provider: string
+        channelId: string
+        channelName: string
+        channelService: string
+        /**
+         * draft | queue
+         */
+        mode: string
+
+        /**
+         * sending | sent | failed | consent_withdrawn
+         */
+        state: string
+
+        /**
+         * The post had photos or a clip: they were not sent.
+         */
+        mediaOmitted: boolean
+
+        publishedByName: string
+        createdAt: string
+        withdrawnAt: string | null
+    }
+
+    export interface ExternalStatusWire {
+        /**
+         * The academy's `community.externalPublishing` setting.
+         */
+        enabled: boolean
+
+        /**
+         * The caller holds `community.publish_external`.
+         */
+        canPublish: boolean
+
+        /**
+         * A Buffer token is stored (never its value).
+         */
+        connected: boolean
+
+        connectedAt: string | null
+        provider: string
+        /**
+         * The account's channels: only for a caller who can publish, while on and connected.
+         */
+        channels: ExternalChannelWire[]
+
+        /**
+         * Why the channels couldn't be read (a fixed sentence), or null.
+         */
+        problem: string | null
+    }
 
     export interface FeedWire {
         items: PostWire[]
@@ -14887,6 +14959,9 @@ export namespace community {
             this.addComment = this.addComment.bind(this)
             this.communityBlocks = this.communityBlocks.bind(this)
             this.communityComments = this.communityComments.bind(this)
+            this.communityExternalCheck = this.communityExternalCheck.bind(this)
+            this.communityExternalPublications = this.communityExternalPublications.bind(this)
+            this.communityExternalStatus = this.communityExternalStatus.bind(this)
             this.communityFeed = this.communityFeed.bind(this)
             this.communityFollows = this.communityFollows.bind(this)
             this.communityHome = this.communityHome.bind(this)
@@ -14905,6 +14980,7 @@ export namespace community {
             this.liveSession = this.liveSession.bind(this)
             this.liveSessions = this.liveSessions.bind(this)
             this.moderationQueue = this.moderationQueue.bind(this)
+            this.publishPostExternal = this.publishPostExternal.bind(this)
             this.reportContent = this.reportContent.bind(this)
             this.requestClipUpload = this.requestClipUpload.bind(this)
             this.setBlock = this.setBlock.bind(this)
@@ -15002,6 +15078,61 @@ export namespace community {
             return await resp.json() as {
     comments: CommentWire[]
 }
+        }
+
+        /**
+         * Whether one post can go out, every reason it can't, and where it already went.
+         */
+        public async communityExternalCheck(postId: string): Promise<{
+    allowed: boolean
+    reasons: {
+        code: string
+        message: string
+    }[]
+    /**
+     * The post has photos or a clip: only its text is sent.
+     */
+    mediaOmitted: boolean
+
+    publications: ExternalPublicationWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/posts/${encodeURIComponent(postId)}/external`)
+            return await resp.json() as {
+    allowed: boolean
+    reasons: {
+        code: string
+        message: string
+    }[]
+    /**
+     * The post has photos or a clip: only its text is sent.
+     */
+    mediaOmitted: boolean
+
+    publications: ExternalPublicationWire[]
+}
+        }
+
+        /**
+         * What was shared to social channels, newest first (ids, channels, who and when; no text).
+         */
+        public async communityExternalPublications(): Promise<{
+    items: ExternalPublicationWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/external/publications`)
+            return await resp.json() as {
+    items: ExternalPublicationWire[]
+}
+        }
+
+        /**
+         * Is sharing to social channels on, is Buffer connected, and which channels does it reach?
+         */
+        public async communityExternalStatus(): Promise<ExternalStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/external`)
+            return await resp.json() as ExternalStatusWire
         }
 
         /**
@@ -15349,6 +15480,35 @@ export namespace community {
             return await resp.json() as {
     items: ModerationItemWire[]
     contact: string
+}
+        }
+
+        /**
+         * Send one published post's text to the chosen channels: as a draft in Buffer (the default) or
+         * into each channel's queue. Refused with every reason while any rule says no.
+         */
+        public async publishPostExternal(postId: string, params: {
+    idempotencyKey: string
+    channelIds: string[]
+    mode?: string
+}): Promise<{
+    publications: ExternalPublicationWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channelIds: params.channelIds,
+                mode:       params.mode,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/community/posts/${encodeURIComponent(postId)}/external`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    publications: ExternalPublicationWire[]
 }
         }
 

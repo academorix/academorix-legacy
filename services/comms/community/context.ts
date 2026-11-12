@@ -258,11 +258,14 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<void> {
     // The Consent Centre's answers (safety.consent-changed keeps them current afterwards).
     const photo = cc.get(`${x.athleteId}:photo`);
     const video = cc.get(`${x.athleteId}:video`);
+    const marketing = cc.get(`${x.athleteId}:marketing`);
     const centre = {
       ccPhoto: photo ? photo.granted : null,
       ccPhotoAt: photo ? new Date(photo.at) : null,
       ccVideo: video ? video.granted : null,
       ccVideoAt: video ? new Date(video.at) : null,
+      ccMarketing: marketing ? marketing.granted : null,
+      ccMarketingAt: marketing ? new Date(marketing.at) : null,
     };
     if (cur) {
       applyCentre(cur, centre);
@@ -319,6 +322,8 @@ function applyCentre(
     ccPhotoAt: Date | null;
     ccVideo: boolean | null;
     ccVideoAt: Date | null;
+    ccMarketing: boolean | null;
+    ccMarketingAt: Date | null;
   },
 ): void {
   if (c.ccPhotoAt && (!row.ccPhotoAt || c.ccPhotoAt > row.ccPhotoAt)) {
@@ -328,6 +333,10 @@ function applyCentre(
   if (c.ccVideoAt && (!row.ccVideoAt || c.ccVideoAt > row.ccVideoAt)) {
     row.ccVideo = c.ccVideo;
     row.ccVideoAt = c.ccVideoAt;
+  }
+  if (c.ccMarketingAt && (!row.ccMarketingAt || c.ccMarketingAt > row.ccMarketingAt)) {
+    row.ccMarketing = c.ccMarketing;
+    row.ccMarketingAt = c.ccMarketingAt;
   }
 }
 

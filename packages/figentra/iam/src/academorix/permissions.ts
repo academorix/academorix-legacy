@@ -166,6 +166,13 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     description: "DSL rota only. Never implied by owner or admin; every read is logged.",
     restricted: true,
   },
+  "community.publish_external": {
+    group: "Community",
+    label: "Share a community post to the academy's public social channels",
+    description:
+      "Owners and admins only, and only while the academy has it switched on. Never reached through a wildcard, an API key or support access. A child leaves the academy only with photo and marketing consent.",
+    restricted: true,
+  },
 
   // --- guardian safety -----------------------------------------------------------------------
   "safety.manage": {

@@ -27,6 +27,7 @@ import { decodeCursor, encodeCursor, fromPublicId, newPublicId } from "@academor
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files } from "~encore/clients";
 
+import { can } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
@@ -104,6 +105,11 @@ export interface CommunityHomeWire {
    * (`moderationContact`, `safeguardingLead`); empty = open.
    */
   paused: string[];
+  /**
+   * The caller may send a post to the academy's public social channels: the academy switched it
+   * on and the caller holds `community.publish_external` (CD-22).
+   */
+  externalPublishing: boolean;
   limits: { postChars: number; commentChars: number; images: number; clipSeconds: number };
 }
 
@@ -126,6 +132,8 @@ export const communityHome = api(
           canComment:
             c.readiness.ready && c.participates && !(c.actor.minor && !c.settings.minorsMayComment),
           paused: [...c.readiness.missing],
+          externalPublishing:
+            c.settings.externalPublishing && can(a, "community.publish_external", null),
           canModerate: moderatesSomewhere,
           canOversee: c.canOversee,
           video,

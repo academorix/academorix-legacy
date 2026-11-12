@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "hls2y9";
+export const SETTINGS_REGISTRY_FINGERPRINT = "oymka8";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -47,6 +47,8 @@ export type SettingKey =
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
   | "community.blockedWords"
+  | "community.externalPublishing"
+  | "community.externalPublishing.buffer.token"
   | "community.keepLeaverPosts"
   | "community.live.replayDays"
   | "community.minors.comments"
@@ -265,6 +267,8 @@ export interface SettingValues {
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
   "community.blockedWords": string;
+  "community.externalPublishing": boolean;
+  "community.externalPublishing.buffer.token": string | null;
   "community.keepLeaverPosts": boolean;
   "community.live.replayDays": number;
   "community.minors.comments": boolean;
@@ -1939,6 +1943,80 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "community",
     "order": 7,
     "control": "textarea",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.externalPublishing": {
+    "key": "community.externalPublishing",
+    "module": "community",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.community.externalPublishing",
+    "description": "setting.community.externalPublishing.description",
+    "keywords": [
+      "community",
+      "social",
+      "buffer",
+      "publish",
+      "share",
+      "instagram",
+      "facebook"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 11,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "community.externalPublishing.buffer.token": {
+    "key": "community.externalPublishing.buffer.token",
+    "module": "community",
+    "type": "string",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "secret",
+    "label": "setting.community.externalPublishing.buffer.token",
+    "description": "setting.community.externalPublishing.buffer.token.description",
+    "keywords": [
+      "community",
+      "social",
+      "buffer",
+      "token",
+      "connect"
+    ],
+    "page": "privacy",
+    "group": "community",
+    "order": 12,
+    "control": "text",
     "customPage": null,
     "options": [],
     "min": null,
@@ -9228,7 +9306,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "community.blockedWords",
           "community.moderationContact",
           "community.keepLeaverPosts",
-          "community.live.replayDays"
+          "community.live.replayDays",
+          "community.externalPublishing",
+          "community.externalPublishing.buffer.token"
         ]
       },
       {
@@ -9480,6 +9560,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.coach.session.reminderMinutes.description",
   "setting.community.blockedWords",
   "setting.community.blockedWords.description",
+  "setting.community.externalPublishing",
+  "setting.community.externalPublishing.buffer.token",
+  "setting.community.externalPublishing.buffer.token.description",
+  "setting.community.externalPublishing.description",
   "setting.community.keepLeaverPosts",
   "setting.community.keepLeaverPosts.description",
   "setting.community.live.replayDays",

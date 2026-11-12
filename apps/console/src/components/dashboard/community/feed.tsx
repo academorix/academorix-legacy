@@ -10,6 +10,7 @@ import { ConfirmDialog } from "../crud";
 import { ViewSegment } from "../layout";
 import { useCommunity, type ModerateTarget, type ReportTarget } from "./kit";
 import { ModerationSheet } from "./moderation";
+import { ExternalShareSheet } from "./external";
 import { PostCard, usePostActions } from "./post-card";
 import { ReportSheet } from "./report";
 import { StoryStrip } from "./stories";
@@ -56,10 +57,12 @@ export function FeedTab() {
   const [deleting, setDeleting] = useState<CommunityPostView | null>(null);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [moderating, setModerating] = useState<ModerateTarget | null>(null);
+  const [sharingOut, setSharingOut] = useState<CommunityPostView | null>(null);
   const posts = useMemo(() => q.data?.pages.flatMap((p) => p.items) ?? [], [q.data]);
 
   const run = (post: CommunityPostView, id: string) => {
     if (id === "share") guard(() => compose({ type: "share", post }));
+    else if (id === "external") setSharingOut(post);
     else if (id === "edit") compose({ type: "edit", post });
     else if (id === "delete") setDeleting(post);
     else if (id === "report")
@@ -158,6 +161,7 @@ export function FeedTab() {
       />
       <ReportSheet target={reporting} onClose={() => setReporting(null)} />
       <ModerationSheet target={moderating} onClose={() => setModerating(null)} />
+      <ExternalShareSheet post={sharingOut} onClose={() => setSharingOut(null)} />
     </div>
   );
 }

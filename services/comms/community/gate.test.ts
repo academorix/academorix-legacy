@@ -107,6 +107,14 @@ function everyEndpoint(
         as(a),
       ),
     endLiveSession: (a) => community.endLiveSession({ idempotencyKey: k(), liveId: postId }, as(a)),
+    communityExternalStatus: (a) => community.communityExternalStatus(as(a)),
+    communityExternalCheck: (a) => community.communityExternalCheck({ postId }, as(a)),
+    publishPostExternal: (a) =>
+      community.publishPostExternal(
+        { idempotencyKey: k(), postId, channelIds: ["chn_fake_instagram"] },
+        as(a),
+      ),
+    communityExternalPublications: (a) => community.communityExternalPublications(as(a)),
   };
 }
 

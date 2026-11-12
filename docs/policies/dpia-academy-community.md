@@ -13,8 +13,8 @@ processed by Cloudflare Stream (ADR 0034) and stays off until the `CloudflareStr
 | Copied from people | Each athlete's first and last name, date of birth, team / branch node, photo consent and own login (`athlete_facts`), to decide who may be tagged and who sees what. Copied only for an academy with the community switched on; an academy that never had it on holds no copy. If it is switched off later, existing rows keep following consent changes (so a held post stays held) and no new athlete is added |
 | Subjects | Athletes (mostly minors), guardians, staff |
 | Special risk | Images and video of children; comments from adults on content showing children; live video |
-| Recipients | Members of the same academy inside the post's audience (team, branch or academy); the child's guardians; moderators; the DSL rota (oversight). **Cloudflare, Inc. as processor of video** (Cloudflare Stream, ADR 0034): clips, live streams and replays, all private (signed playback only) |
-| Lawful basis | Photo consent of every linked guardian (adult athlete: their own) for any media showing an athlete, and for video (clips, live, replays) also an explicit Video "yes" in the Consent Centre — no decision is no (CD-20); legitimate interest of the academy for text-only posts |
+| Recipients | Members of the same academy inside the post's audience (team, branch or academy); the child's guardians; moderators; the DSL rota (oversight). **Cloudflare, Inc. as processor of video** (Cloudflare Stream, ADR 0034): clips, live streams and replays, all private (signed playback only). **Buffer (Buffer Inc.), only for an academy that switches `community.externalPublishing` on and connects its own Buffer account** (CD-22): the text of a post a staff member chooses to send to the academy's own public social channels, and through Buffer the public on those channels; no photo, clip, tag list or name the text doesn't already carry |
+| Lawful basis | Photo consent of every linked guardian (adult athlete: their own) for any media showing an athlete, and for video (clips, live, replays) also an explicit Video "yes" in the Consent Centre — no decision is no (CD-20); legitimate interest of the academy for text-only posts. Sending a post to the academy's public social channels (CD-22): every tagged athlete's photo consent **and** an explicit Consent Centre Marketing "yes" (no decision is no), plus Video "yes" for a post with a clip |
 | Retention | Stories: 24 hours, media deleted within a day. Removed items: media 30 days, text record 7 years with a minor involved, 2 years otherwise. Live replay: 7 days (academy setting, 0–30), deleted earlier when a child of that team or branch loses consent. Media held for withdrawn consent: deleted after 30 days. Items under an open report, a child-safety hold or an escalation keep their media until the review is closed, then 30 days. Edits keep the previous version for as long as the post |
 
 ## Risks and controls
@@ -59,6 +59,7 @@ processed by Cloudflare Stream (ADR 0034) and stays off until the `CloudflareStr
 2. Who moderates, in what time, and the published contact.
 3. Whether guardians and athletes may post at launch (default: staff only).
 4. The retention numbers above.
+5. Sharing to social channels through Buffer (CD-22): confirm Buffer as a recipient the academy chooses (the academy's own account and terms; Academorix holds only its API key, write-only), add it to the privacy notice as "the academy's own social media tools, only if it connects them", and confirm text only in v1.
 
 ---
 
@@ -264,6 +265,30 @@ should change them where they disagree.
 - **Condition the signer accepts:** the copy is needed for the consent gate and is kept while the
   academy's community content exists.
 
+#### 10. Sharing a post to the academy's public social channels (CD-22)
+
+- **Likelihood:** low. **Impact:** high (a child's details on a public channel can't be recalled).
+- **What can happen:** a post about a child leaves the academy for a public channel without a
+  guardian's agreement, or stays there after consent is withdrawn; the academy's Buffer key leaks.
+- **Mitigation in code:** off by default (`community.externalPublishing`); only owners and admins
+  (`community.publish_external`, restricted: never through `*`, an API key or support access), one
+  post at a time, never automatic; never a story, a share, a held or removed post, anything under
+  review, a family member's post or an under-18's post (`communityExternalRefusals`). Every tagged
+  athlete needs photo consent and an explicit Marketing "yes"; media with nobody tagged needs the
+  "no athletes shown" confirmation. **Only the text is sent**: Buffer needs a public, unsigned,
+  long-lived link to fetch a photo, which the community never makes. Each send is recorded
+  (`external_publications`, RLS ENABLE + FORCE, ids and channel names only); a Photo, Marketing or
+  (for a clip) Video "no" marks the record "consent withdrawn" and tells owners and admins to take
+  the post down there. The Buffer key is a write-only settings secret sealed under the academy
+  data key, read per request by the community service only, never returned, logged or audited;
+  Buffer's own error text is never shown or logged (it can echo the post). Tests use a fake.
+- **What is left:** the text itself may name a child; the rule is consent for every tagged athlete,
+  so an untagged child named in the text is the poster's responsibility. A post that already went
+  out can only be taken down by a person on the channel; the record and the notice make sure they
+  are asked. Buffer's terms are the academy's own.
+- **Condition the signer accepts:** academies are told, when they switch it on, to tag every child
+  a post names; the privacy notice names the academy's own social media tools as a recipient.
+
 ### Overall
 
 With the conditions below met, the residual risk of running the academy community for a pilot
@@ -305,7 +330,7 @@ Is consultation with a regulator, or further advice from counsel, needed before 
   consultation is planned.
 
 Review date for this assessment: 30 days after the community is first switched on for a pilot
-academy, and on any change of video provider, of who may post, or of the data copied.
+academy, and on any change of video provider, of who may post, of the data copied, or of what may be sent to social channels (CD-22: media would need a new assessment).
 
 ---
 

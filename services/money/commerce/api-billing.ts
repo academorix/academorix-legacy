@@ -10,7 +10,7 @@ import {
   type ManualPaymentMethod,
   type PayerMembershipAction,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -36,7 +36,9 @@ import { letterheadLogo, letterheadOf } from "./pdf/invoice-document";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
 import { invoicePayments } from "./ledger";
 import { voidInvoice } from "./refunds";
-import { loadNames, type Names } from "./names";
+import { loadNames, scopeNames, type Names } from "./names";
+import { getOrm } from "./orm";
+import { buildSnapshot, type InvoiceSnapshot } from "./snapshot";
 import { systemActor, userActor, writeOp, type Actor } from "./op";
 import { loadSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
@@ -687,6 +689,39 @@ export const invoicePdfAttachment = api(
     }),
 );
 
+/**
+ * Fill the snapshot of an invoice issued before it existed, once, from the entity as it is now. The
+ * database allows setting it only from NULL; a concurrent render that loses the race reads the
+ * winner's value.
+ */
+async function freezeSnapshot(actor: Actor, inv: Invoice): Promise<InvoiceSnapshot> {
+  const [issuer, names, branches] = await Promise.all([
+    resolveIssuer(actor, inv.scopeId, inv.currency),
+    loadNames([], [inv.payerUserId]),
+    scopeNames().catch(() => null),
+  ]);
+  const snap = buildSnapshot(
+    issuer,
+    names.payer(inv.payerUserId).name,
+    branches?.get(inv.scopeId) ?? null,
+  );
+  const orm = await getOrm();
+  const stored = await withTenant(orm, { tenantID: actor.tenantID }, async (em) => {
+    const rows = await em.execute<{ snapshot: InvoiceSnapshot }[]>(
+      `UPDATE invoices SET snapshot = ?::jsonb
+        WHERE id = ? AND snapshot IS NULL RETURNING snapshot`,
+      [JSON.stringify(snap), fromPublicId("invoice", inv.id)],
+    );
+    if (rows[0]) return rows[0].snapshot;
+    const cur = await em.execute<{ snapshot: InvoiceSnapshot | null }[]>(
+      `SELECT snapshot FROM invoices WHERE id = ?`,
+      [fromPublicId("invoice", inv.id)],
+    );
+    return cur[0]?.snapshot ?? snap;
+  });
+  return stored;
+}
+
 /** One invoice row rendered to its PDF file (issuer entity, names, lines) in `lang`. */
 async function invoiceFile(
   actor: Actor,
@@ -694,8 +729,10 @@ async function invoiceFile(
   wire: InvoiceWire,
   lang: InvoiceLang,
 ): Promise<InvoiceFileWire> {
-  const [issuer, names, text, branding] = await Promise.all([
-    resolveIssuer(actor, inv.scopeId, inv.currency),
+  // The supplier and payer as issued (money audit D-B2). An invoice from before the snapshot is
+  // filled once from the entity as it is now, then frozen too.
+  const frozen = inv.snapshot ?? (await freezeSnapshot(actor, inv));
+  const [names, text, branding] = await Promise.all([
     loadNames([inv.athleteId], [inv.payerUserId]),
     // Read at the issuing branch; the registry being unreachable must not stop the PDF.
     pdfTextAt(actor, inv.scopeId, lang).catch(() => ({
@@ -728,13 +765,13 @@ async function invoiceFile(
     amountDueMinor: wire.amountDue.amountMinor,
     rateBps: inv.rateBps,
     notes: inv.notes ?? null,
-    payerName: names.payer(inv.payerUserId).name,
+    payerName: frozen.payer.name || names.payer(inv.payerUserId).name,
     athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : null,
-    issuer: issuer.entity && {
-      legalName: issuer.entity.legalName,
-      address: issuer.entity.address,
-      vatNumber: text.showTaxNumber ? issuer.entity.vatNumber : null,
-      crNumber: issuer.entity.crNumber,
+    issuer: frozen.supplier && {
+      legalName: frozen.supplier.legalName,
+      address: frozen.supplier.address,
+      vatNumber: text.showTaxNumber ? frozen.supplier.vatNumber : null,
+      crNumber: frozen.supplier.crNumber,
     },
     zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,
     footerText: text.footer,

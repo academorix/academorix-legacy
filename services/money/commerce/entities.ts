@@ -9,6 +9,7 @@ import {
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 import type { RegionPriceJson } from "./region-price";
+import type { InvoiceSnapshot } from "./snapshot";
 
 /*
  * commerce entities (defineEntity, no decorators). Money columns are bigint minor units; no
@@ -150,6 +151,8 @@ export const InvoiceRow = defineEntity({
     voidReason: p.text().nullable(),
     remindedAt: tsNull(),
     notes: p.text().nullable(),
+    /** Supplier + payer as at issue (money audit D-B2); null on invoices issued before it. */
+    snapshot: p.json<InvoiceSnapshot>().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
   },

@@ -30,6 +30,8 @@ import {
   type Order,
 } from "./entities";
 import { assertCanIssue, type Issuer } from "./issuer";
+import { loadNames, scopeNames } from "./names";
+import { buildSnapshot } from "./snapshot";
 import { freezeFx, frozenFxOf, reportingCurrencyOf } from "./fx";
 import { invoicePayments, lockInvoice, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
@@ -71,6 +73,18 @@ export interface IssueInput {
    * and the other side of the posting is `opening_balances`, not revenue.
    */
   openingBalance?: boolean;
+}
+
+async function snapshotAtIssue(input: IssueInput) {
+  const [names, branches] = await Promise.all([
+    loadNames([], [input.payerUserId]).catch(() => null),
+    scopeNames().catch(() => null),
+  ]);
+  return buildSnapshot(
+    input.issuer,
+    names?.payer(input.payerUserId).name ?? "",
+    branches?.get(input.scopeId) ?? null,
+  );
 }
 
 /** Issue a tax invoice: line-level VAT by the issuer's regime, the ledger posting, ZATCA data. */
@@ -120,6 +134,8 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     voidReason: null,
     remindedAt: null,
     notes: input.notes ?? null,
+    // Who issued and to whom, as at now: documents render from this, never from the live entity.
+    snapshot: await snapshotAtIssue(input),
     createdAt: tx.now,
     updatedAt: tx.now,
   });

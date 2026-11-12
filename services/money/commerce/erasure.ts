@@ -50,6 +50,8 @@ export const ANONYMISED_TABLES: Readonly<Record<string, Readonly<Record<string, 
     order_id: null,
     notes: null,
     void_reason: null,
+    // The payer's name is frozen in it (money audit D-B2): cleared with the payer.
+    snapshot: null,
   },
   orders: {
     payer_user_id: TOMBSTONE_UUID,

@@ -1,5 +1,5 @@
 import type { Id, SportKey } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import { withIdempotencyKey } from "../endpoint-registry";
@@ -204,6 +204,10 @@ function useStudioWrite<M extends keyof AcademorixClient, R>(
   method: M,
   call: (api: AcademorixClient, input: Input<M> & { idempotencyKey: string }) => Promise<R>,
   alsoInvalidate: readonly (readonly unknown[])[] = [],
+  /** Which "studio" queries the result can't have changed (left alone); default: none. */
+  unaffected?: (key: readonly unknown[], result: R) => boolean,
+  /** Put the result in the cache before the refetches (the next screen reads it at once). */
+  seed?: (qc: QueryClient, result: R) => void,
 ) {
   const api = useApi();
   const qc = useQueryClient();
@@ -213,17 +217,32 @@ function useStudioWrite<M extends keyof AcademorixClient, R>(
       call(api, { ...input, idempotencyKey: newIdempotencyKey() } as Input<M> & {
         idempotencyKey: string;
       }),
-    onSuccess: async () => {
+    onSuccess: async (result: R) => {
+      seed?.(qc, result);
       await Promise.all([
-        qc.invalidateQueries({ queryKey: studioKeys.all }),
+        qc.invalidateQueries({
+          queryKey: studioKeys.all,
+          ...(unaffected ? { predicate: (q) => !unaffected(q.queryKey, result) } : {}),
+        }),
         ...alsoInvalidate.map((k) => qc.invalidateQueries({ queryKey: k })),
       ]);
     },
   });
 }
 
+/**
+ * Saving one board changes that board and the lists, never another board's document: the
+ * Studio home holds one preview query per board, and refetching them all held the caller's
+ * own onSuccess (opening the new board) until every preview had reloaded.
+ */
 export const useSaveStudioBoard = () =>
-  useStudioWrite("saveStudioBoard", (api, i) => api.saveStudioBoard(i));
+  useStudioWrite(
+    "saveStudioBoard",
+    (api, i) => api.saveStudioBoard(i),
+    [],
+    (key, board) => key[1] === "board" && key[2] !== board.id,
+    (qc, board) => qc.setQueryData(studioKeys.board(board.id), board),
+  );
 /** Studio AI: a proposal + preview for the board on screen. Saves nothing, so no invalidation. */
 export function useProposeStudioBoardChanges() {
   const api = useApi();

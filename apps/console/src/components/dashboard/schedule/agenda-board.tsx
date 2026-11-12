@@ -65,16 +65,22 @@ export function SessionMarks({ session }: { session: BoardSession }) {
   );
 }
 
+/*
+ * Text colours are theme tokens, never opacity or the sport colour: Pro paints an unconfirmed
+ * event's text in its accent on a bare column (2.3–3.0:1 in light), and dimming by opacity drops
+ * it further. `foreground` / `muted` reach AA on the 15% sport tint and on the page in both modes;
+ * the dashed edge still says "unconfirmed".
+ */
 function EventBody({ session, timeZone }: { session: BoardSession; timeZone: string }) {
   return (
     <span className="flex h-full min-w-0 flex-col" data-session-id={session.eventId}>
       <span className="flex min-w-0 items-center gap-1">
-        <span className="bidi-name truncate type-caption font-semibold" dir="auto">
+        <span className="bidi-name truncate type-caption font-semibold text-foreground" dir="auto">
           {session.teamName}
         </span>
         <SessionMarks session={session} />
       </span>
-      <span className="bidi-name truncate text-[11px] opacity-80" dir="auto">
+      <span className="bidi-name truncate text-[11px] text-muted" dir="auto">
         {formatClock(session.start, timeZone)} · {session.venue}
       </span>
     </span>

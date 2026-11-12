@@ -9,6 +9,7 @@ import {
   dig,
   expectOk,
   type Json,
+  type JsonObject,
   type Session,
 } from "../support/live/api";
 import { API_URL, demoPassword, isLocalApi } from "../support/live/env";
@@ -89,26 +90,63 @@ async function poll<T>(what: string, read: () => Promise<T | undefined>, ms = 45
   }
 }
 
-async function newSession(owner: LiveApi, teamId: string, title: string, minutes: number) {
-  const created = expectOk(
-    await owner.post("/schedule/sessions", {
-      teamId,
-      kind: "training",
-      title,
-      startLocal: localStart(minutes),
-      durationMinutes: 60,
-      resourceIds: [],
-      coachStaffIds: [],
-      recurrence: null,
-      skipBreaks: false,
-      rsvp: {
-        required: false,
-        opensDaysBefore: 7,
-        closesHoursBefore: 0,
-        reminderHoursBefore: null,
-      },
-      acknowledgeWarnings: true,
+/**
+ * A session with athletes needs at least one coach (scheduling's ratio check blocks it otherwise),
+ * so the draft carries the team's coaches, as the console's New session flow prefills them from
+ * the board. A team coach who is already on another session at that time blocks the slot
+ * (`coach_double_booked`), so the preview picks the first coach set that books cleanly.
+ */
+async function coachesFor(owner: LiveApi, teamId: string, draft: (c: string[]) => JsonObject) {
+  const board = expectOk(
+    await owner.get("/schedule/board", {
+      from: new Date().toISOString(),
+      to: new Date(Date.now() + 86_400_000).toISOString(),
     }),
+    "GET /schedule/board",
+  );
+  const team = asArray(dig(board, "teams")).find((t) => asString(dig(t, "id")) === teamId);
+  const coaches = asArray(dig(team, "coachStaffIds"))
+    .map((c) => asString(c))
+    .filter((c): c is string => !!c);
+  expect(coaches.length, "the seed gives the child's team a coach").toBeGreaterThan(0);
+  const blocks: string[] = [];
+  for (const set of [coaches, ...(coaches.length > 1 ? coaches.map((c) => [c]) : [])]) {
+    const preview = expectOk(
+      await owner.post("/schedule/sessions/preview", draft(set)),
+      "POST /schedule/sessions/preview",
+    );
+    const blocked = asArray(dig(preview, "occurrences"))
+      .flatMap((o) => asArray(dig(o, "conflicts")))
+      .filter((c) => asString(dig(c, "severity")) === "block")
+      .map((c) => asString(dig(c, "message")) ?? "");
+    if (!blocked.length) return set;
+    blocks.push(...blocked);
+  }
+  throw new Error(`no coach of the team can take the session: ${blocks.join("; ")}`);
+}
+
+async function newSession(owner: LiveApi, teamId: string, title: string, minutes: number) {
+  const startLocal = localStart(minutes);
+  const draft = (coachStaffIds: string[]): JsonObject => ({
+    teamId,
+    kind: "training",
+    title,
+    startLocal,
+    durationMinutes: 60,
+    resourceIds: [],
+    coachStaffIds,
+    recurrence: null,
+    skipBreaks: false,
+    rsvp: {
+      required: false,
+      opensDaysBefore: 7,
+      closesHoursBefore: 0,
+      reminderHoursBefore: null,
+    },
+  });
+  const coachStaffIds = await coachesFor(owner, teamId, draft);
+  const created = expectOk(
+    await owner.post("/schedule/sessions", { ...draft(coachStaffIds), acknowledgeWarnings: true }),
     "POST /schedule/sessions",
   );
   const eventId = asString(asArray(dig(created, "eventIds"))[0]);

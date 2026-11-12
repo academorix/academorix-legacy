@@ -321,6 +321,14 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/reports/onboarding"],
     anyOf: ["settings.tenant.edit"],
   },
+  // The full-screen Website editor (sites-builder §3): only who may edit the website opens it (the
+  // server checks site.content.edit and the sites.builder flag on every call as well).
+  {
+    id: "website",
+    what: "the Website editor",
+    paths: ["/website"],
+    anyOf: ["site.content.edit"],
+  },
 
   // Settings sections. `/settings` itself (General, Appearance, Security, Calendar) stays the
   // workspace's; every coded page (`GET /settings/:key`) is `settings.tenant.view` server-side.

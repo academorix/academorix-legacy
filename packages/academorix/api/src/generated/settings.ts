@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "2bkmzi";
+export const SETTINGS_REGISTRY_FINGERPRINT = "9zxzom";
 
 export type SettingKey =
   | "ai.enabled"
@@ -52,6 +52,7 @@ export type SettingKey =
   | "branding.push.academyName"
   | "branding.shortName"
   | "branding.theme"
+  | "branding.themeDraft"
   | "calendar.breaks"
   | "calendar.overlay.enabled"
   | "calendar.season"
@@ -325,6 +326,7 @@ export interface SettingValues {
   "branding.push.academyName": boolean;
   "branding.shortName": string;
   "branding.theme": unknown;
+  "branding.themeDraft": unknown;
   "calendar.breaks": unknown;
   "calendar.overlay.enabled": boolean;
   "calendar.season": unknown;
@@ -2233,6 +2235,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 0,
     "control": "custom",
     "customPage": "branding",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "branding.themeDraft": {
+    "key": "branding.themeDraft",
+    "module": "tenancy",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.branding.themeDraft",
+    "description": "setting.branding.themeDraft.description",
+    "keywords": [
+      "branding",
+      "theme",
+      "website",
+      "staged",
+      "draft"
+    ],
+    "page": "branding",
+    "group": "theme",
+    "order": 1,
+    "control": "custom",
+    "customPage": "website",
     "options": [],
     "min": null,
     "max": null,
@@ -11026,7 +11064,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "theme",
         "keys": [
-          "branding.theme"
+          "branding.theme",
+          "branding.themeDraft"
         ]
       }
     ]
@@ -11860,6 +11899,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.branding.shortName.description",
   "setting.branding.theme",
   "setting.branding.theme.description",
+  "setting.branding.themeDraft",
+  "setting.branding.themeDraft.description",
   "setting.calendar.breaks",
   "setting.calendar.breaks.description",
   "setting.calendar.overlay.enabled",

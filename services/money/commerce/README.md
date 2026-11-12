@@ -175,7 +175,8 @@ Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `p
 suspension release: the payer's mandatory notice), `entitlement-notice` v1 (spec 058 E.29: booking confirmed / cancelled /
 changed, low units at `credits.lowBalanceAt`, allowance renewed, extra approval and charge receipt —
 staged in the fact's own write, keyed on the fact), `extra-session-changed` v1 (E.28: front desk's
-approvals inbox), `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
+approvals inbox), `plan-changed` v1 (every plan create / update: ids, `active` and a time only;
+marketing drops the academy website's cached prices), `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
 Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance-recorded` /

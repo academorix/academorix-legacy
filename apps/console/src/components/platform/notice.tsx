@@ -101,7 +101,7 @@ export function Notice({
   return (
     <div
       className={[
-        "flex flex-wrap items-center gap-x-3 gap-y-2",
+        "flex items-center gap-3",
         spec.surface,
         banner
           ? `border-b px-4 py-2 sm:px-6 ${spec.border}`
@@ -113,11 +113,20 @@ export function Notice({
       role={role ?? (kind === "danger" ? "alert" : "status")}
     >
       <IconCmp aria-hidden className="size-5 shrink-0" />
-      <div className="type-small min-w-0 flex-1">
-        {title ? <p className="font-semibold">{title}</p> : null}
-        {children}
+      {/* Text and actions share one wrapping row between the icon and the close button. The text
+          asks for 14rem before it gives way, so on a phone the actions drop below it instead of
+          squeezing it to one word per line; on a wide screen everything stays on one line. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="type-small min-w-0 grow basis-56" data-slot="notice-body">
+          {title ? <p className="font-semibold">{title}</p> : null}
+          {children}
+        </div>
+        {actions ? (
+          <div className="flex flex-wrap items-center gap-2" data-slot="notice-actions">
+            {actions}
+          </div>
+        ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       {onDismiss ? (
         <Button
           isIconOnly

@@ -130,3 +130,41 @@ export function brandColors(raw: string | null | undefined): BrandColors | null 
     onAccentDark: toHex(textOn(accentDark)),
   };
 }
+
+// --- the redesigned site (public/v2/site.css) ---------------------------------------------------
+
+/** The redesigned site's ink (`--v2-ink` of its light scheme): text on a light brand fill. */
+export const V2_INK = "#1b1d18";
+
+/** The redesigned site's dark grounds: page, raised page, and the black band (footer, dark tone). */
+export const V2_DARK_GROUNDS = ["#0f110d", "#181b15", "#000000"] as const;
+
+/** WCAG 1.4.11: a control's fill against what surrounds it. */
+const UI_CONTRAST = 3;
+
+/**
+ * A filled brand control on the redesigned site's dark grounds (approved 2026-11-12): the brand as
+ * a light fill with ink text, so a primary button keeps its weight at night instead of sinking
+ * into the ground. The brand is kept when ink already reads on it at 4.5:1 (a lime or yellow
+ * brand stays as it is); otherwise it moves towards white in small steps, keeping the hue, until
+ * ink reads on it and the fill stands out from every dark ground at 3:1.
+ */
+export function lightFill(brand: Rgb): Rgb {
+  const ink = parseHex(V2_INK)!;
+  const grounds = V2_DARK_GROUNDS.map((g) => parseHex(g)!);
+  for (let step = 0; step <= 100; step++) {
+    const c = mix(brand, WHITE, step / 100).map(clamp255) as unknown as Rgb;
+    if (
+      contrast(ink, c) >= TEXT_CONTRAST &&
+      Math.min(...grounds.map((g) => contrast(c, g))) >= UI_CONTRAST
+    )
+      return c;
+  }
+  return WHITE;
+}
+
+/** The dark-scheme fill of a redesigned site's brand controls (hex); null when unreadable. */
+export function darkFill(raw: string | null | undefined): string | null {
+  const brand = parseColor(raw);
+  return brand ? toHex(lightFill(brand)) : null;
+}

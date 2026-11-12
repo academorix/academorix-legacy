@@ -87,6 +87,35 @@ export interface ThemingApi {
     preset?: string;
     textSize?: string;
   }): Promise<{ appearance: UserAppearanceWire | null }>;
+  /**
+   * `GET /tenancy/theme/draft` — the brand staged in the Website editor (sites-builder §7.2),
+   * behind `sites.builder`. The website's editors and the brand's editors may read it.
+   */
+  themeDraft(): Promise<ThemeDraftView>;
+  /**
+   * `PATCH /tenancy/theme/draft` — stage a brand for the website's next Publish. Brand editors
+   * (`settings.tenant.edit` + `academyBranding`); a `baseVersion` the Branding page has moved
+   * past answers `aborted`. Audited "Branding (staged)".
+   */
+  stageThemeDraft(input: {
+    idempotencyKey: string;
+    theme: TenantThemeInputWire;
+    baseVersion: number;
+  }): Promise<ThemeDraftView>;
+  /** `DELETE /tenancy/theme/draft` — discard the staged brand. */
+  discardThemeDraft(input: { idempotencyKey: string }): Promise<ThemeDraftView>;
+}
+
+/** The Website editor's staged brand (`/tenancy/theme/draft`). */
+export interface ThemeDraftView {
+  /** The staged theme; null = nothing staged (the published brand applies). */
+  draft: TenantThemeInputWire | null;
+  /** The published brand's version: sent back with the next stage. */
+  baseVersion: number;
+  /** This person may change the brand (`settings.tenant.edit` + `academyBranding`). */
+  canEdit: boolean;
+  /** The Branding page saved after this draft was staged: Publish would refuse it. */
+  stale: boolean;
 }
 
 // ── Member Config selectors (spec 042) ────────────────────────────────────────────────────────

@@ -1,0 +1,745 @@
+import { createHmac, randomBytes } from "node:crypto";
+
+import {
+  SITE_LIVE_KINDS,
+  emptySite,
+  isSiteV2,
+  sitePublishProblems,
+  siteSafetyProblems,
+  upgradeSite,
+  type SiteChoice,
+  type SiteDocument,
+  type SiteDocumentV2,
+  type SiteLiveData,
+  type SiteLiveItem,
+  type SiteLiveKind,
+  type SiteLiveSection,
+  type SiteSectionV2,
+} from "@academorix/domain";
+import { fromPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { commerce, config, scheduling, tenancy } from "~encore/clients";
+
+import { can, requirePermission } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { hit, hitIp } from "../../lib/rate-limit";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore, sendLimits, siteDataCache } from "./cache";
+import { getOrm } from "./orm";
+import { inTenant, me, rootOf, type Caller } from "./shared";
+import { purgeSiteCache } from "./site-purge";
+import { tid } from "./tenant-sql";
+
+/*
+ * The academy website, document v2 (plan sites-builder-2026-11-12 §5–6; ADR-0021 amended). The
+ * Website editor's own endpoints, kept apart from the v1 form editor's on the server (review F4):
+ *
+ *   GET  /marketing/site/v2           the draft as v2 (a v1 draft upgraded on the fly)
+ *   PUT  /marketing/site/v2           save (safety check + every chosen record re-checked as the
+ *                                     caller, F6; one audit per editing session, F9)
+ *   PUT  /marketing/site/v2/publish   safety + completeness + re-check; renderer v2; a brand
+ *                                     staged in the editor goes live with it (tenancy, F7)
+ *   PUT  /marketing/site/v2/revert    back to the last classic site (audited)
+ *   PUT  /marketing/site/unpublish    take the website offline (audited, purges)
+ *   GET  /sites/data?host=            PUBLIC: numbers, times, prices and enums for the records the
+ *                                     academy chose, one by one, keyed by an opaque per-site key;
+ *                                     the words are the academy's own from the published document
+ *
+ * The v2 endpoints need `sites.builder` (server-checked). Tenant from the session, or for the
+ * public read from the host; never from the request.
+ */
+
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+
+const editor = (): Caller => {
+  const a = me();
+  requirePermission(a, "site.content.edit", null);
+  return a;
+};
+
+async function requireBuilder(): Promise<void> {
+  if (!(await config.capabilityFlag({ key: "sites.builder" })).on)
+    throw APIError.failedPrecondition("The Website editor isn't available for this academy");
+}
+
+interface Row {
+  draft: SiteDocument | SiteDocumentV2;
+  published: SiteDocument | SiteDocumentV2 | null;
+  version: number;
+  updated_at: Date;
+  published_at: Date | null;
+  published_renderer: string | null;
+  classic_published: SiteDocument | null;
+  classic_draft: SiteDocument | null;
+  data_salt: string | null;
+}
+
+const COLUMNS = `draft, published, version, updated_at, published_at, published_renderer,
+  classic_published, classic_draft, data_salt`;
+
+async function readRow(em: EntityManager): Promise<Row | null> {
+  const [r] = await em.execute<Row[]>(
+    `SELECT ${COLUMNS} FROM site_documents WHERE tenant_id = ?::uuid`,
+    [tid(em)],
+  );
+  return r ?? null;
+}
+
+const json = (d: unknown) => JSON.stringify(d);
+
+export interface SiteEditorV2Wire {
+  draft: SiteDocumentV2;
+  /** What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live. */
+  published: SiteDocumentV2 | null;
+  renderer: "classic" | "v2" | null;
+  unpublishedChanges: boolean;
+  version: number;
+  updatedAt: string | null;
+  publishedAt: string | null;
+  /** A classic copy exists to go back to. */
+  canRevert: boolean;
+  /** The caller may choose fee plans and show fees (commerce decides, F6). */
+  canShowFees: boolean;
+  canEdit: boolean;
+}
+
+async function view(
+  r: Row | null,
+  a: Caller,
+  fallback?: SiteDocumentV2,
+): Promise<SiteEditorV2Wire> {
+  const draft = r ? upgradeSite(r.draft) : fallback!;
+  const published = r?.published ? upgradeSite(r.published) : null;
+  const renderer = !r?.published
+    ? null
+    : isSiteV2(r.published) || r.published_renderer === "v2"
+      ? "v2"
+      : "classic";
+  const { fees } = await commerce.siteChoicesAllowed({ refs: [] });
+  return {
+    draft,
+    published,
+    renderer,
+    unpublishedChanges: json(draft) !== json(published) || renderer !== "v2",
+    version: r?.version ?? 0,
+    updatedAt: r ? new Date(r.updated_at).toISOString() : null,
+    publishedAt: r?.published_at ? new Date(r.published_at).toISOString() : null,
+    canRevert: !!r?.classic_published,
+    canShowFees: fees,
+    canEdit: can(a, "site.content.edit", null),
+  };
+}
+
+// --- choices are re-checked as the caller (review F6) -----------------------------------------
+
+const liveSections = (doc: SiteDocumentV2) =>
+  doc.pages.flatMap((p, i) =>
+    p.sections.flatMap((s, j) =>
+      (SITE_LIVE_KINDS as readonly string[]).includes(s.kind)
+        ? [{ where: `pages[${i}].sections[${j}]`, s: s as SiteSectionV2 & { items: SiteChoice[] } }]
+        : [],
+    ),
+  );
+
+/**
+ * Every chosen record must be one the caller may read in its owning service (teams and branches
+ * in tenancy, trials in scheduling, plans in commerce), and fees need commerce's say-so. The
+ * calls carry the caller's auth: the owners decide, never marketing.
+ */
+export async function recheckChoices(doc: SiteDocumentV2): Promise<void> {
+  const sections = liveSections(doc);
+  const refs = (kinds: SiteLiveKind[]) => [
+    ...new Set(
+      sections
+        .filter((x) => kinds.includes(x.s.kind as SiteLiveKind))
+        .flatMap((x) => (x.s.items as SiteChoice[]).map((c) => c.ref)),
+    ),
+  ];
+  const structural = refs(["programmes", "schedule", "branches"]);
+  const trials = refs(["trials"]);
+  const plans = refs(["fees"]);
+  const wantsFees =
+    plans.length > 0 || sections.some((x) => x.s.kind === "programmes" && x.s.showFee);
+  const [t, sch, com] = await Promise.all([
+    structural.length ? tenancy.siteChoicesAllowed({ refs: structural }) : { allowed: [] },
+    trials.length ? scheduling.siteChoicesAllowed({ refs: trials }) : { allowed: [] },
+    wantsFees ? commerce.siteChoicesAllowed({ refs: plans }) : { allowed: [], fees: true },
+  ]);
+  if (!com.fees)
+    throw APIError.permissionDenied("Only staff who price plans or run finance can show fees");
+  const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed]);
+  for (const x of sections)
+    for (const [k, c] of (x.s.items as SiteChoice[]).entries())
+      if (!ok.has(c.ref))
+        throw APIError.permissionDenied(`${x.where}.items[${k}]: you can't choose that record`);
+}
+
+const problem = (problems: string[]) =>
+  APIError.invalidArgument(problems[0]!).withDetails({ problems: problems.slice(0, 20) });
+
+// --- editor endpoints ----------------------------------------------------------------------------
+
+/** `GET /marketing/site/v2` */
+export const siteEditorV2 = api(
+  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2" },
+  async (): Promise<SiteEditorV2Wire> =>
+    guard(async () => {
+      const a = editor();
+      await requireBuilder();
+      const r = await inTenant(a, readRow);
+      if (r) return view(r, a);
+      const { academy } = await tenancy.academyProfile({ tenantId: a.tenantID });
+      const locale =
+        (["en", "ar", "ru"] as const).find((l) => l === academy?.defaultLocale) ?? "en";
+      return view(null, a, upgradeSite(emptySite(academy?.name ?? "", locale)));
+    }),
+);
+
+interface SaveV2Request extends Idem {
+  /** The version the editor loaded (0 for a site never saved). */
+  version: number;
+  draft: SiteDocumentV2;
+}
+
+/** An editing session: the first save after 30 minutes idle, or the first after a publish. */
+export const SESSION_GAP_MS = 30 * 60_000;
+
+/** `PUT /marketing/site/v2` — save the draft (autosave). Nothing changes for visitors. */
+export const saveSiteV2 = api(
+  { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2" },
+  async (req: SaveV2Request): Promise<SiteEditorV2Wire> =>
+    guard(async () => {
+      const a = editor();
+      await requireBuilder();
+      if (!isSiteV2(req.draft)) throw APIError.invalidArgument("schema: must be 2");
+      const problems = siteSafetyProblems(req.draft);
+      if (problems.length) throw problem(problems);
+      await recheckChoices(req.draft);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveSiteV2", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const t = tid(em);
+            const user = fromPublicId("user", a.userID);
+            const prev = await readRow(em);
+            if ((prev?.version ?? 0) !== req.version)
+              throw APIError.aborted("The website changed — reload and try again");
+            const [row] = prev
+              ? await em.execute<Row[]>(
+                  // The first v2 save keeps the last v1 draft for the old editor (read-only, F4).
+                  `UPDATE site_documents SET draft = ?::jsonb, version = version + 1, updated_by = ?,
+                     updated_at = now(),
+                     classic_draft = CASE WHEN draft->>'schema' IS NOT NULL THEN classic_draft ELSE draft END
+                   WHERE tenant_id = ?::uuid AND version = ?
+                   RETURNING ${COLUMNS}`,
+                  [json(req.draft), user, t, req.version],
+                )
+              : await em.execute<Row[]>(
+                  `INSERT INTO site_documents (tenant_id, draft, version, updated_by, updated_at)
+                   VALUES (?::uuid, ?::jsonb, 1, ?, now())
+                   ON CONFLICT (tenant_id) DO NOTHING
+                   RETURNING ${COLUMNS}`,
+                  [t, json(req.draft), user],
+                );
+            if (!row) throw APIError.aborted("The website changed — reload and try again");
+            // No audit per autosave (F9): one per editing session.
+            const last = prev ? new Date(prev.updated_at).getTime() : 0;
+            const publishedSince =
+              !!prev?.published_at && new Date(prev.published_at).getTime() >= last;
+            if (!prev || publishedSince || Date.now() - last > SESSION_GAP_MS)
+              await recordAudit(a, a.tenantID, {
+                action: "site.draft_saved",
+                scopePath: rootOf(a),
+                target: { type: "site", id: "website", label: "Website" },
+                idempotencyKey: req.idempotencyKey,
+              });
+            return view(row, a);
+          }),
+      );
+    }),
+);
+
+// --- publish: the site, and the brand staged with it (plan §7.2, review F7) ----------------------
+
+/** How each half of a Publish went. The only half state possible is brand new, site old. */
+export interface SitePublishResultWire {
+  site: "ok" | { error: string };
+  /** "skipped": nothing staged, or the publisher can't change the brand. */
+  brand: "ok" | "skipped" | { error: string };
+}
+
+export interface SitePublishV2Wire extends SiteEditorV2Wire {
+  result: SitePublishResultWire;
+}
+
+const changed = () => APIError.aborted("The website changed — reload and try again");
+
+/**
+ * Step 1, read only: everything the site side can refuse (saved, version, safety and
+ * completeness, every choice re-checked as the caller: grants may have changed). Nothing is
+ * touched, the brand included, when it throws.
+ */
+async function preflight(a: Caller, version: number): Promise<SiteDocumentV2> {
+  return inTenant(a, async (em) => {
+    const cur = await readRow(em);
+    if (!cur) throw APIError.failedPrecondition("Save the website before publishing it");
+    if (cur.version !== version) throw changed();
+    const doc = upgradeSite(cur.draft);
+    const problems = sitePublishProblems(doc);
+    if (problems.length)
+      throw APIError.failedPrecondition(problems[0]!).withDetails({
+        problems: problems.slice(0, 20),
+      });
+    await recheckChoices(doc);
+    return doc;
+  });
+}
+
+const BRAND_FAILED = "The brand couldn't be applied";
+
+/**
+ * Step 2: a staged brand goes live through tenancy, called as the publisher. Tenancy decides
+ * (permission, plan, flag, base version) and is idempotent on the publish key; marketing only
+ * skips the call for someone who can't change the brand at all.
+ */
+async function applyBrand(a: Caller, key: string): Promise<SitePublishResultWire["brand"]> {
+  if (!can(a, "settings.tenant.edit", null)) return "skipped";
+  try {
+    const { applied } = await tenancy.applyThemeDraft({ idempotencyKey: key });
+    return applied ? "ok" : "skipped";
+  } catch (e) {
+    return { error: e instanceof APIError ? e.message : BRAND_FAILED };
+  }
+}
+
+/** Step 3: the preflighted document goes live with the redesigned renderer. */
+async function publishDocument(
+  a: Caller,
+  doc: SiteDocumentV2,
+  version: number,
+  key: string,
+): Promise<SiteEditorV2Wire> {
+  return inTenant(a, async (em) => {
+    const cur = await readRow(em);
+    if (!cur || cur.version !== version) throw changed();
+    if (json(doc) === json(cur.published) && cur.published_renderer === "v2") return view(cur, a);
+    const [r] = await em.execute<Row[]>(
+      `UPDATE site_documents
+          SET published = ?::jsonb, published_renderer = 'v2',
+              classic_published = CASE
+                WHEN published IS NOT NULL AND published->>'schema' IS NULL THEN published
+                ELSE classic_published END,
+              data_salt = COALESCE(data_salt, ?),
+              published_by = ?, published_at = now()
+        WHERE tenant_id = ?::uuid AND version = ?
+        RETURNING ${COLUMNS}`,
+      [
+        json(doc),
+        randomBytes(24).toString("base64url"),
+        fromPublicId("user", a.userID),
+        tid(em),
+        version,
+      ],
+    );
+    if (!r) throw changed();
+    await recordAudit(a, a.tenantID, {
+      action: "site.published",
+      scopePath: rootOf(a),
+      target: { type: "site", id: "website", label: "Website" },
+      changes: [
+        {
+          field: "version",
+          before: cur.published ? "live" : "not live",
+          after: `${r.version} (new design)`,
+          class: "public",
+        },
+      ],
+      idempotencyKey: key,
+    });
+    return view(r, a);
+  });
+}
+
+/**
+ * `PUT /marketing/site/v2/publish` — the saved draft goes live with the redesigned renderer, and
+ * a brand staged in the editor with it. Order (F7): the site is preflighted first, so a site that
+ * can't go live never changes the brand; then the brand; then the site. A refused brand keeps the
+ * site as it is (site new over brand old is never produced); a site that fails after the brand
+ * went live answers brand ok, site error (brand new, site old: accepted, the site reads the brand
+ * live). Refusals before anything changed are thrown as before.
+ */
+export const publishSiteV2 = api(
+  { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/publish" },
+  async (req: Idem & { version: number }): Promise<SitePublishV2Wire> =>
+    guard(async () => {
+      const a = editor();
+      await requireBuilder();
+      const out = await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "publishSiteV2", key: req.idempotencyKey },
+        async (): Promise<SitePublishV2Wire> => {
+          const doc = await preflight(a, req.version);
+          const brand = await applyBrand(a, req.idempotencyKey);
+          const current = async () => view((await inTenant(a, readRow))!, a);
+          if (typeof brand === "object")
+            return {
+              ...(await current()),
+              // The reason travels in the site half too: a dialog that reports the site's
+              // failure first still says why (a stale staged brand, the plan).
+              result: {
+                site: {
+                  error:
+                    brand.error === BRAND_FAILED
+                      ? `Not published: ${BRAND_FAILED.toLowerCase()}`
+                      : `Not published, the brand couldn't be applied: ${brand.error}`,
+                },
+                brand,
+              },
+            };
+          try {
+            const v = await publishDocument(a, doc, req.version, req.idempotencyKey);
+            return { ...v, result: { site: "ok", brand } };
+          } catch (e) {
+            // Nothing changed yet: refuse as before. Once the brand is live, say what happened.
+            if (brand !== "ok") throw e;
+            const error = e instanceof APIError ? e.message : "The website couldn't be published";
+            return { ...(await current()), result: { site: { error }, brand } };
+          }
+        },
+      );
+      // The site reads the brand live, so a brand change alone also refreshes it.
+      if (out.result.site === "ok" || out.result.brand === "ok") await purgeSiteCache(a.tenantID);
+      return out;
+    }),
+);
+
+/** `PUT /marketing/site/v2/revert` — back to the last classic site, live and as the draft. */
+export const revertSite = api(
+  { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/revert" },
+  async (req: Idem): Promise<SiteEditorV2Wire> =>
+    guard(async () => {
+      const a = editor();
+      await requireBuilder();
+      const out = await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "revertSite", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const cur = await readRow(em);
+            if (!cur?.classic_published)
+              throw APIError.failedPrecondition("There is no classic website to go back to");
+            const [r] = await em.execute<Row[]>(
+              `UPDATE site_documents
+                  SET published = classic_published, published_renderer = NULL,
+                      draft = COALESCE(classic_draft, classic_published), version = version + 1,
+                      updated_by = ?, updated_at = now(), published_by = ?, published_at = now()
+                WHERE tenant_id = ?::uuid
+                RETURNING ${COLUMNS}`,
+              [fromPublicId("user", a.userID), fromPublicId("user", a.userID), tid(em)],
+            );
+            await recordAudit(a, a.tenantID, {
+              action: "site.reverted",
+              scopePath: rootOf(a),
+              target: { type: "site", id: "website", label: "Website" },
+              idempotencyKey: req.idempotencyKey,
+            });
+            return view(r!, a);
+          }),
+      );
+      await purgeSiteCache(a.tenantID);
+      return out;
+    }),
+);
+
+/**
+ * `PUT /marketing/site/unpublish` — take the website offline now: visitors get the same
+ * `not_found` as for a site that never existed. The draft and the classic copies stay.
+ * Works for either editor (no `sites.builder` needed: taking a site down must always be possible).
+ */
+export const unpublishSite = api(
+  { expose: true, auth: true, method: "PUT", path: "/marketing/site/unpublish" },
+  async (req: Idem): Promise<{ unpublished: boolean }> =>
+    guard(async () => {
+      const a = editor();
+      const out = await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "unpublishSite", key: req.idempotencyKey },
+        () =>
+          inTenant(a, async (em) => {
+            const rows = await em.execute<{ tenant_id: string }[]>(
+              `UPDATE site_documents SET published = NULL, published_renderer = NULL,
+                 published_by = ?, published_at = now()
+               WHERE tenant_id = ?::uuid AND published IS NOT NULL
+               RETURNING tenant_id`,
+              [fromPublicId("user", a.userID), tid(em)],
+            );
+            if (rows.length)
+              await recordAudit(a, a.tenantID, {
+                action: "site.unpublished",
+                scopePath: rootOf(a),
+                target: { type: "site", id: "website", label: "Website" },
+                idempotencyKey: req.idempotencyKey,
+              });
+            return { unpublished: rows.length > 0 };
+          }),
+      );
+      await purgeSiteCache(a.tenantID);
+      return out;
+    }),
+);
+
+// --- public live data ----------------------------------------------------------------------------
+
+const DATA_IP = { bucket: "site-data-ip", max: 600, windowMs: 600_000 };
+export const DATA_TENANT = { bucket: "site-data-tenant", max: 6000, windowMs: 600_000 };
+
+/** The public key of a chosen record: works nowhere else, stable while the salt is (pure). */
+export const publicKey = (salt: string, ref: string): string =>
+  createHmac("sha256", salt).update(ref).digest("base64url").slice(0, 12);
+
+/** `YYYY-MM-DDTHH:mm` of an instant in an IANA zone (pure). */
+export function wallTime(iso: string, zone: string): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const p = (t: string) => parts.find((x) => x.type === t)?.value ?? "00";
+  return `${p("year")}-${p("month")}-${p("day")}T${p("hour")}:${p("minute")}`;
+}
+
+const words = (c: SiteChoice) => ({
+  label: c.label,
+  description: c.description ?? null,
+  place: c.place ?? null,
+  address: c.address ?? null,
+});
+
+/**
+ * The live payload of a published v2 document (exported for tests). Only records still chosen and
+ * still eligible in their owning service (active, at least six places, not private, trial still to
+ * come, plan active) appear; the order is the academy's.
+ */
+export async function liveData(
+  tenantId: string,
+  doc: SiteDocumentV2,
+  salt: string,
+  timeZone: string,
+): Promise<SiteLiveData> {
+  const sections = liveSections(doc).map((x) => x.s);
+  const refsOf = (kinds: SiteLiveKind[]) => [
+    ...new Set(
+      sections
+        .filter((s) => kinds.includes(s.kind as SiteLiveKind))
+        .flatMap((s) => s.items.map((c) => c.ref)),
+    ),
+  ];
+  const teamRefs = refsOf(["programmes", "schedule"]);
+  const [teams, weeks, trials, branches] = await Promise.all([
+    teamRefs.length ? tenancy.siteTeams({ tenantId, refs: teamRefs }) : { teams: [] },
+    teamRefs.length ? scheduling.siteWeeklySlots({ tenantId, teamRefs }) : { teams: [] },
+    refsOf(["trials"]).length
+      ? scheduling.siteTrials({ tenantId, refs: refsOf(["trials"]) })
+      : { trials: [] },
+    refsOf(["branches"]).length
+      ? tenancy.siteBranches({ tenantId, refs: refsOf(["branches"]) })
+      : { branches: [] },
+  ]);
+  const showsFee = sections.some((s) => s.kind === "programmes" && s.showFee);
+  const planRefs = [
+    ...new Set([
+      ...refsOf(["fees"]),
+      ...(showsFee ? teams.teams.flatMap((t) => t.fee?.planRef ?? []) : []),
+    ]),
+  ];
+  const plans = planRefs.length
+    ? (await commerce.sitePlans({ tenantId, refs: planRefs })).plans
+    : [];
+  const team = new Map(teams.teams.map((t) => [t.ref, t]));
+  const week = new Map(weeks.teams.map((w) => [w.teamRef, w.slots]));
+  const trial = new Map(trials.trials.map((t) => [t.ref, t]));
+  const branch = new Map(branches.branches.map((b) => [b.ref, b]));
+  const plan = new Map(plans.map((p) => [p.ref, p]));
+  const key = (ref: string) => publicKey(salt, ref);
+
+  const out: SiteLiveSection[] = sections.map((s) => {
+    const items: SiteLiveItem[] = s.items.flatMap((c): SiteLiveItem[] => {
+      switch (s.kind) {
+        case "programmes": {
+          const t = team.get(c.ref);
+          if (!t) return [];
+          const p = t.fee ? plan.get(t.fee.planRef) : undefined;
+          return [
+            {
+              key: key(c.ref),
+              ...words(c),
+              minAge: t.minAge,
+              maxAge: t.maxAge,
+              slots: week.get(c.ref) ?? [],
+              fee:
+                // The plan's price today (commerce), not the team's snapshot of it: a repriced
+                // plan shows its new price here as in a fees section. The snapshot is not shown
+                // for a plan commerce no longer lists (inactive: its cadence is unknown too).
+                s.showFee && t.fee && p
+                  ? { amountMinor: p.amountMinor, currency: p.currency, cadence: p.cadence }
+                  : null,
+              availability: t.availability,
+            },
+          ];
+        }
+        case "schedule": {
+          if (!team.has(c.ref)) return [];
+          return [{ key: key(c.ref), ...words(c), slots: week.get(c.ref) ?? [] }];
+        }
+        case "trials": {
+          const t = trial.get(c.ref);
+          if (!t) return [];
+          return [
+            {
+              key: key(c.ref),
+              ...words(c),
+              startsAt: wallTime(t.startsAt, timeZone),
+              endsAt: wallTime(t.endsAt, timeZone),
+              bookable: t.bookable,
+            },
+          ];
+        }
+        case "fees": {
+          const p = plan.get(c.ref);
+          if (!p) return [];
+          return [
+            {
+              key: key(c.ref),
+              ...words(c),
+              fee: { amountMinor: p.amountMinor, currency: p.currency, cadence: p.cadence },
+            },
+          ];
+        }
+        case "branches": {
+          const b = branch.get(c.ref);
+          if (!b) return [];
+          return [{ key: key(c.ref), ...words(c), sports: b.sports, location: b.location }];
+        }
+        default:
+          return [];
+      }
+    });
+    return { sectionId: s.id, kind: s.kind as SiteLiveKind, items };
+  });
+  return { timeZone, sections: out };
+}
+
+/** The published v2 document of the academy a host resolves to, with what keys its cache entry. */
+async function publishedV2(
+  host: string,
+): Promise<{ tenantId: string; doc: SiteDocumentV2; salt: string; version: string } | null> {
+  const { academy } = await tenancy.academyProfile({ siteHost: host });
+  if (!academy) return null;
+  const r = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
+    const [row] = await em.execute<
+      {
+        published: SiteDocument | SiteDocumentV2 | null;
+        published_at: Date | null;
+        published_renderer: string | null;
+        data_salt: string | null;
+      }[]
+    >(
+      `SELECT published, published_at, published_renderer, data_salt FROM site_documents WHERE tenant_id = ?::uuid`,
+      [tid(em)],
+    );
+    return row ?? null;
+  });
+  if (!r?.published || !r.data_salt || !r.published_at || !isSiteV2(r.published)) return null;
+  if (liveSections(r.published).length === 0) return null;
+  return {
+    tenantId: academy.id,
+    doc: r.published,
+    salt: r.data_salt,
+    version: String(new Date(r.published_at).getTime()),
+  };
+}
+
+/**
+ * `GET /sites/data?host=` — PUBLIC on purpose: what the academy chose to show from its records.
+ * `not_found` (the same for every miss) for an unknown host, an unpublished or suspended
+ * academy, a classic site, or a site with no live section. Rate-limited per IP and per academy.
+ * Cached per academy and published version for at most 120 s (no stale answer, F5).
+ */
+export const siteData = api(
+  { expose: true, auth: false, method: "GET", path: "/sites/data" },
+  async (req: { host: Query<"host"> }): Promise<SiteLiveData> =>
+    guard(async () => {
+      await hitIp(sendLimits, DATA_IP);
+      const host = (req.host ?? "").slice(0, 253);
+      const live = host ? await publishedV2(host) : null;
+      if (!live) throw APIError.notFound("site not found");
+      const k = { tenant: live.tenantId, version: live.version };
+      const cached = await siteDataCache.get(k).catch(() => undefined);
+      if (cached) return cached;
+      // Only a miss (a real composition) counts against the academy's budget (review L7).
+      await hit(sendLimits, DATA_TENANT, live.tenantId);
+      const { academy } = await tenancy.academyProfile({ tenantId: live.tenantId });
+      const data = await liveData(live.tenantId, live.doc, live.salt, academy?.timezone ?? "UTC");
+      await siteDataCache.set(k, data).catch(() => undefined);
+      return data;
+    }),
+);
+
+/**
+ * Drop an academy's cached live data at once (a chosen team archived, a trial cancelled, a plan
+ * retired: site-sources.ts). Only the current published version can be cached.
+ */
+export async function dropSiteData(tenantId: string): Promise<void> {
+  const at = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const [row] = await em.execute<{ published_at: Date | null }[]>(
+      `SELECT published_at FROM site_documents WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    );
+    return row?.published_at ?? null;
+  });
+  if (at)
+    await siteDataCache
+      .delete({ tenant: tenantId, version: String(new Date(at).getTime()) })
+      .catch(() => undefined);
+}
+
+/** The academy's published v2 document, or null (site-sources.ts). */
+async function publishedDocument(tenantId: string): Promise<SiteDocumentV2 | null> {
+  const doc = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const [row] = await em.execute<{ published: SiteDocument | SiteDocumentV2 | null }[]>(
+      `SELECT published FROM site_documents WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    );
+    return row?.published ?? null;
+  });
+  return doc && isSiteV2(doc) ? doc : null;
+}
+
+/** True when the academy's published v2 site chose `ref` (site-sources.ts). */
+export async function siteChose(tenantId: string, ref: string): Promise<boolean> {
+  const doc = await publishedDocument(tenantId);
+  return !!doc && liveSections(doc).some((x) => x.s.items.some((c) => c.ref === ref));
+}
+
+/**
+ * True when the published v2 site may show plan `ref`'s price: chosen in a fees section, or any
+ * programme fee (a programme's fee period is its team plan's, which the document doesn't name).
+ */
+export async function siteShowsPlan(tenantId: string, ref: string): Promise<boolean> {
+  const doc = await publishedDocument(tenantId);
+  return (
+    !!doc &&
+    liveSections(doc).some(
+      (x) =>
+        (x.s.kind === "programmes" && !!x.s.showFee) ||
+        (x.s.kind === "fees" && x.s.items.some((c) => c.ref === ref)),
+    )
+  );
+}

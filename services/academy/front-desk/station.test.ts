@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { frontdesk } from "~encore/clients";
 
 import { withTenant } from "@academorix/db";
@@ -297,7 +297,16 @@ describe("station check-in: how the child was found (N4), which session (N5)", (
 });
 
 describe("station lookup rate limit (N9)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("a session may search 30 times a minute; the 31st is refused, and another session isn't affected", async () => {
+    // The limit counts fixed one-minute windows, and 31 searches take ~15 s on CI: at the real
+    // clock they can straddle a minute boundary and the 31st lands in a fresh window. Hold the
+    // clock still so every search counts in the same window.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date());
     const busy = authAs({ tenantID: w.tenantId, grants: w.frontDesk.grants });
     for (let i = 0; i < 30; i++) await frontdesk.stationLookup({ q: "Adam H" }, { authData: busy });
     expect(await code(frontdesk.stationLookup({ q: "Adam H" }, { authData: busy }))).toBe(

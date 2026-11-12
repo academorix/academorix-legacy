@@ -146,6 +146,10 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "schedule.private_session_update": NONE, // capped to in-app + push
   "schedule.booking_confirmed": NONE, // capped to in-app + push
   "schedule.booking_cancelled": NONE, // capped to in-app + push
+  // Academorix AI scheduled workflows: the checked draft stays in the inbox, the push only says
+  // it is ready, so never a text (the coach's brief is staff; the weekly summary is AI content).
+  "schedule.ai_brief_ready": NONE,
+  "schedule.ai_weekly_ready": NONE,
   "rsvp.rsvp_reminder": OPT_IN,
   "rsvp.rsvp_summary": NONE, // staff
   "attendance.marked_absent": OPT_IN,

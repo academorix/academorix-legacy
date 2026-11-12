@@ -61,6 +61,8 @@ export const WRITES_OFF_OR_UNKNOWN =
 export const UNKNOWN_HANDLE = "Unknown record: use a handle from a tool result.";
 export const ASK_ABOUT_HEALTH =
   "Don't ask about health, injuries or safeguarding: answer without it.";
+export const ASK_FAILED_CHECKS =
+  "Ask that again in the person's language, without rating or comparing children.";
 export const NO_CHOICES = "There is nothing to choose from: answer with what you know.";
 export const BLOCKS_ALONE = "Call show_blocks alone, after the other tools have answered.";
 export const DECLINED = "The person declined this change.";
@@ -363,12 +365,21 @@ async function callTool(
         { id: "yes", label: "Yes" },
         { id: "no", label: "No" },
       ];
-    const words = [q.question, ...(q.options ?? []).map((o) => o.label)].join("\n");
-    if (deps.specialTerms(words).length) return done(errorText(ASK_ABOUT_HEALTH));
-    s.asks++;
-    const askId = `ask${s.asks}`;
     const defaults =
       q.default === undefined ? [] : Array.isArray(q.default) ? q.default : [q.default];
+    // The model's own words the person will see: the question, its option labels and a free-text
+    // default (record options are the server's labels, never the model's).
+    const words = [
+      q.question,
+      ...(q.options ?? []).map((o) => o.label),
+      ...(q.mode === "text" ? defaults : []),
+    ].join("\n");
+    if (deps.specialTerms(words).length) return done(errorText(ASK_ABOUT_HEALTH));
+    // The same output checks as the final answer and block labels (checks.ts `checkDraft`: no
+    // rating phrases, the person's language, no special-category word it wasn't sent).
+    if (!deps.check(words, sentText(s), 1)) return done(errorText(ASK_FAILED_CHECKS));
+    s.asks++;
+    const askId = `ask${s.asks}`;
     return {
       kind: "pause",
       pending: {

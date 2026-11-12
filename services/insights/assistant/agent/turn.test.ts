@@ -19,6 +19,7 @@ import {
   ANSWER_STALE,
   APPROVAL_EXPIRED,
   ASK_ABOUT_HEALTH,
+  ASK_FAILED_CHECKS,
   ASK_LIMIT_REACHED,
   DECLINED,
   MAX_STEPS,
@@ -352,6 +353,44 @@ describe("ask_user", () => {
     expect(frames.some((f) => f.t === "ask")).toBe(false);
     expect(o.state.asks).toBe(0);
     expect(JSON.stringify(m.calls[2]!.prompt)).toContain(ASK_ABOUT_HEALTH);
+  });
+});
+
+describe("ask_user goes through the output checks", () => {
+  const ask = (input: unknown) => ({ calls: [{ name: "ask_user", input }] });
+  it("a question or option label failing checkDraft is a tool error; nothing is shown", async () => {
+    const m = scripted([
+      ask({ question: "Which child is the worst on the team?", mode: "yes_no" }),
+      ask({
+        question: "Which one?",
+        mode: "single",
+        options: [
+          { id: "a", label: "Sami" },
+          { id: "b", label: "The worst passer" },
+        ],
+      }),
+      { text: "OK." },
+    ]);
+    const seen: string[] = [];
+    const { d, frames } = deps(m.model, [], {
+      check: (out) => {
+        seen.push(out);
+        return !/worst/.test(out);
+      },
+    });
+    const o = answered(await advance(d, start()));
+    expect(frames.some((f) => f.t === "ask")).toBe(false);
+    expect(o.state.asks).toBe(0);
+    expect(JSON.stringify(m.calls[2]!.prompt)).toContain(ASK_FAILED_CHECKS);
+    // The labels were checked with the question.
+    expect(seen.some((w) => w.includes("The worst passer") && w.includes("Which one?"))).toBe(true);
+  });
+
+  it("a clean question passes and is shown", async () => {
+    const m = scripted([ask({ question: "Which day suits you?", mode: "yes_no" })]);
+    const { d, frames } = deps(m.model, []);
+    paused(await advance(d, start()));
+    expect(frames.some((f) => f.t === "ask" && f.question === "Which day suits you?")).toBe(true);
   });
 });
 

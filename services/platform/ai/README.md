@@ -25,6 +25,15 @@ budget"). A question costs one credit and one per-user rate-limit hit (its first
 counts toward the academy's hourly limit and gets its own `ai_usage` row (`turn_id`, `step`, cache
 tokens). Closing the stream early (Stop) meters the step `aborted`, never a credit.
 
+Model routing and caching (plan item 8, every flag off by default): `tier: "small"` on
+`ai.generate` or a step runs on `ai.anthropic.smallModel` / `ai.bedrock.smallModel` only while
+`ai.routing.smallModel` is on (`routing.ts`), else on the main model; a Haiku-class model gets no
+`fallbacks`. With `ai.promptCaching` on, a step's last tool, system blocks and last message carry
+`cache_control` (≤ 4 breakpoints, `step-call.ts` `assembleStep`); cache reads count at a tenth of
+the question's budget. `cachedContext` on a step (≤ 120 000 characters, redacted) is reference
+text the engine adds as a labelled system block after the product's instructions (the
+assistant's public help corpus, item 7).
+
 Stable refusals: `failed_precondition` "Academorix AI is turned off for this academy",
 `failed_precondition` "AI provider <p> is not configured: set the <Secret> secret",
 `resource_exhausted` "This academy has used this month's AI allowance" / the shared rate-limit

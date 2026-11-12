@@ -428,6 +428,26 @@ API notes, which matter because the current models changed:
 - Silent invalidators to avoid: timestamps, request ids, or unsorted JSON in the system prompt.
   Put dates in the user turn.
 
+**Built (2026-11-12, plan 2026-11-11 items 7 and 8; every flag off by default):**
+
+- **Model routing** (`ai.routing.smallModel`, global, off): a product marks a short task
+  `tier: "small"` on `ai.generate` / `ai.step`; the engine (`services/platform/ai/routing.ts`)
+  runs it on `ai.anthropic.smallModel` (`claude-haiku-5-5`) or `ai.bedrock.smallModel` (empty =
+  main model) only while the flag is on; otherwise the main model, exactly as before. Haiku-class
+  models get no `fallbacks` (C8). First use: a new saved conversation's title, one more step of
+  the same question (`assistant.title`, no tools, no extra credit).
+- **Prompt caching** (`ai.promptCaching`, global, off): on each agent step the engine marks the
+  stable prefix with `cache_control` (ephemeral): the last tool definition (tools sorted by name),
+  each system block (instructions, the help block) and the last message, at most four
+  breakpoints (`step-call.ts` `assembleStep`). A question's token budget counts cache reads at a
+  tenth. One-shot capabilities are not marked (their system text is below the minimum cacheable
+  size).
+- **Help answers** (`ai.helpDocs`, tenant-overridable, off): a how-to question (local EN / AR / RU
+  guess, no model call) carries the public in-product help of the person's language
+  (`services/insights/assistant/generated/help-corpus.ts`, generated from the `help.page.*` /
+  `help.field.*` catalog keys; special-category lines left out) as the engine's `cachedContext`
+  system block, labelled as reference text.
+
 **Batch API** for the family summary (weekly, not latency-sensitive) costs 50% less and stacks
 with caching. The cron submits one batch per tenant (per region) on Sunday night, and a poller
 collects the results into `ai_drafts`.
@@ -488,6 +508,16 @@ Whatever the choice:
   resolved `blocks` and `done` (with the `ai_drafts` id for thumbs up / down). A paused question is
   kept 15 minutes. See docs/plans/ai-assistant-phases-2026-11-11.md §2.3.
 
+- **Scheduled workflows (2026-11-12, plan item 9; `ai.workflows.coachBrief` /
+  `ai.workflows.familyWeekly`, off everywhere, tenant-overridable)**: the coach morning brief
+  (cron 04:00 UTC) and the family weekly summary (Sundays 15:00 UTC) for members who opted in
+  (`GET` / `PUT /assistant/workflows`). One engine call per recipient and period, as the member
+  (internal `identity.memberAuthData`, system jobs only, audited), metered as `workflow.*`,
+  idempotent through `assistant_workflow_runs`; consented children only, never an athlete under
+  18, nothing sent when the checks hold the text. Delivered as an in-app inbox row with the text
+  and a push that only says it is ready. Not the Batch API yet (one call per recipient). Needs the
+  security review of `memberAuthData` before a flag turns on.
+
 ### 2.10 Storage: tenant-owned, RLS
 
 | Table         | Key columns                                                                                                                                                 | Notes                                                                          |
@@ -527,7 +557,9 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 | Academy  | `ai_settings.enabled` (owner/admin, `ai.manage`)                  | engine off for the tenant; every other feature unchanged (matches the landing FAQ) |
 | Academy  | per-assistant toggles; family summaries `off/opt_in/on`           | granular                                                                           |
 | Academy  | `monthly_cap_actions` below the plan allowance                    | cost control for the academy                                                       |
-| Question | `ai.agent.turnTokenCap` (default 60 000 tokens), ≤ 6 steps        | one agent question stops with "This question used its AI budget"; one credit per question |
+| Question | `ai.agent.turnTokenCap` (default 60 000 tokens), ≤ 6 steps        | one agent question stops with "This question used its AI budget"; one credit per question; prompt-cache reads count at a tenth |
+| Platform | `ai.routing.smallModel`, `ai.promptCaching` (global, off)          | small model for short tasks; cache markers on agent steps                          |
+| Academy  | `ai.helpDocs`, `ai.workflows.coachBrief`, `ai.workflows.familyWeekly` (tenant-overridable, off) | help block for how-to questions; scheduled briefs / summaries for opted-in members |
 | Guardian | per-child opt-out of family summaries and of AI processing (§7.3) | athlete dropped from all contexts                                                  |
 
 ---
@@ -699,6 +731,18 @@ Scoring:
 
 The evals run in CI on prompt or model changes (a nightly job with a budget), not on every
 commit.
+
+**Built (2026-11-12, plan item 10): the rule evals.** `services/insights/assistant/evals/`:
+golden cases in `cases/*.json` (prompt, scripted model steps, the person's presses, expected
+properties) run by a pure harness against the fake model with the real rules (minors gate, local
+health / safeguarding answer, instructions per language, the loop core, output checks, approval
+tokens, consent split, block resolver). Sets: safeguarding, minors, consent, languages, blocks,
+ask limits, approval, help. They run on every commit with the service tests (and
+`pnpm --filter @academorix/backend evals`); no provider, no secret. The first run caught a real
+gap: the agent's leak and language checks counted its own instructions and the answer being
+checked as "sent", so an answer that introduced "injury" or was in the wrong language passed;
+fixed (`agent/turn.ts` `sentText`). The model-quality evals
+above (real model, judge) stay a manual operator task.
 
 **Release bar per assistant:**
 

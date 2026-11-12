@@ -18,6 +18,10 @@
   order, ≤ 6, tokens ≤ `ai.agent.turnTokenCap`), limits and the credit (once per question, C2 /
   C3), one `ai_usage` row per step. It still never executes a tool: tool calls go back as parts.
   Product provider options never pass; the engine sets them (`stepProviderOptions`).
+- The engine picks the model, never the product: a product may ask for `tier: "small"`; only
+  the operator's `ai.routing.smallModel` makes it the small model (`routing.ts`). Cache markers
+  and the reference block (`cachedContext`) are added by the engine (`assembleStep`); a product
+  never sends `cacheControl` or other provider options (dropped by the allow-list).
 - Credits: one per question. `ai_usage.step` is null for a one-shot call and 1..6 for a step;
   the cap, the plan allowance, the top-up spend and Settings → AI "calls" count `CREDIT_ROWS`
   (`step IS NULL OR step = 1`, `usage-fold.ts`). Tokens count every row.

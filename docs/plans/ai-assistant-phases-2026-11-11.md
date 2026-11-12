@@ -523,7 +523,17 @@ Tests: `threads.test.ts`, `isolation.test.ts` additions, `erasure.test.ts`, `mig
 (RLS on the new tables), `thread-retention` purge test (all Encore, unrun); pure `title.test.ts`
 (first-60-characters title, never empty).
 
-### Item 7 — Help answers (Phase 2) — planned
+### Item 7 — Help answers (Phase 2) — done (server)
+
+Built (2026-11-12): `help-corpus-build.ts` (pure builder, `looksLikeHowTo`), `help.ts`,
+`scripts/help-corpus-gen.ts` → `generated/help-corpus.ts` (`pnpm --filter @academorix/backend
+help-corpus:gen`), drift test `help-corpus.test.ts`, the engine's `cachedContext` block
+(`step-call.ts` `assembleStep`, labelled reference text), one instruction line when the help goes
+with the question. Flag `ai.helpDocs` is **off everywhere** (launch rule: every new capability off
+by default), not "dev true". Deviations: the corpus is the `help.*` catalog keys only (the
+marketing pages are page-builder documents computed in TypeScript; left); lines with
+special-category words are left out of the corpus; the help goes only with how-to questions
+(staff included), never "always for staff".
 
 Files: add `services/insights/assistant/scripts/gen-help-corpus.mjs` (reads `help.*` keys from
 `packages/figentra/i18n/locales/{en,ar,ru}.json` and the public text of
@@ -540,7 +550,17 @@ Flags: `ai.helpDocs` (boolean; dev true, staging false, production false; tenant
 Tests: corpus drift, the engine marks `cachedContext` with `cacheControl` (step-call test),
 eval case "how do I invite a family" answered with the help text (fake).
 
-### Item 8 — Model routing + prompt caching (Phase 2) — planned
+### Item 8 — Model routing + prompt caching (Phase 2) — done (server)
+
+Built (2026-11-12): `routing.ts` (`pickModel`, `tierOf`), `tier` on `GenerateRequest` and the
+step frame, `routedModel` in `api.ts` (the small-model flags are read only with routing on),
+fallbacks off for Haiku on the one-shot path too, `assembleStep` cache breakpoints (last tool,
+system blocks, last message; ≤ 4) behind `ai.promptCaching`, budget counts cache reads at a tenth
+(`budgetTokens`), model-written conversation titles (`title.ts` `wantsModelTitle` /
+`titleRequest` / `modelTitle`; one more step of the same question, `assistant.title`, no tools, no
+extra credit; `ThreadStore.retitle` keeps a rename by the owner). `ai.promptCaching` is **off
+everywhere** (launch rule). Left: small-model classification of help vs records questions (the
+local `looksLikeHowTo` guess is used, no model call) and short drafts on the small tier.
 
 Files: `services/platform/ai/api.ts` (`tier` on `GenerateRequest` and step frames; `modelIdFor(p,
 tier)` reads `ai.anthropic.smallModel` / `ai.bedrock.smallModel`, empty = main model);
@@ -556,7 +576,21 @@ production false; global).
 Tests: `api` tier selection (pure part), fallbacks omitted for Haiku, cache markers ≤ 4 and on the
 last tool + stable system block, `ai_usage` cache columns filled from provider metadata.
 
-### Item 9 — Scheduled workflows (Phase 2) — planned
+### Item 9 — Scheduled workflows (Phase 2) — done (server + API hooks; coach brief, family weekly)
+
+Built (2026-11-12): `identity.memberAuthData` (`services/platform/identity/member-auth.ts`; system
+jobs only, purpose allow-list, audited — Encore cannot name the calling service, so "service-name
+allow-list" became "no AuthData on the call + purpose allow-list"), migration
+`4_workflow_runs.up.sql` (`assistant_workflow_optins` + `assistant_workflow_runs`, RLS), ids
+`awo` / `awr`, `workflows/rules.ts` (periods, eligibility, copy, intents), `workflows/runner.ts`,
+`workflows/api.ts` (`GET` / `PUT /assistant/workflows`, retention), crons
+`assistant-coach-brief`, `assistant-family-weekly`, `assistant-workflow-run-retention`,
+notification kinds `schedule.ai_brief_ready` / `schedule.ai_weekly_ready` (in the existing
+`schedule` category, not a new `ai` category: a new category reshapes every preference matrix),
+contract `assistantWorkflows` / `setAssistantWorkflow`, hooks `useAssistantWorkflows` /
+`useSetAssistantWorkflow`, member erasure. The opt-in is an assistant table (the runner must list
+opted-in members; a user setting cannot be listed across members). Left: term-report drafts
+(`ai.workflows.termReports` not added); the console / mobile opt-in toggles (UI); the Batch API.
 
 Files: add `services/insights/assistant/workflows/` : `coach-brief.ts`, `family-weekly.ts`,
 `term-reports.ts`, `runner.ts` (per tenant with the flag on → per opted-in subject: one call, as the
@@ -604,7 +638,15 @@ Tests: runner idempotency (second run sends nothing), skip reasons, push text ha
 i18n: notification copy in the server's notification copy table (follow `lib/notify-intents.ts`);
 console preference labels `console.settings.notifications.ai.*`, mobile `mobile.settings.notifications.ai.*`.
 
-### Item 10 — Eval sets in CI (Phase 2) — planned
+### Item 10 — Eval sets in CI (Phase 2) — done (rule evals)
+
+Built (2026-11-12): `evals/harness.ts` (pure; the chat agent's rules in order against a scripted
+fake model and a fixed world), `evals/cases/*.json` (safeguarding, minors, consent, languages,
+blocks, ask limits, approval, help), `evals/evals.test.ts` (runs with the service tests and
+`pnpm --filter @academorix/backend evals`). Found and fixed: the agent's leak and language checks counted
+its own instructions and the answer being checked as sent text, so they passed every answer
+(`agent/turn.ts` `sentText`). Left: the "web mode" set (item 11 not
+built) and `evals/run-live.mjs` (manual real-model script, not written).
 
 Files: add `services/insights/assistant/evals/cases/*.json` (golden prompt, scripted model steps,
 expected properties) and `evals/evals.test.ts` (pure: runs `runTurn` with the fake model and the
@@ -802,6 +844,10 @@ Then: one test pass over everything, one independent safety review (the workflow
     `mobile.ai.threads.{back,cancel,delete,deleteBody,deleteConfirm,deleteTitle,deleted,empty,
     listFailed,loadFailed,loading,menu,messages,new,notKept,open,refused,rename,renameLabel,
     renamed,save,saved}`. Most copy the console drafts word for word.
+  - Phase 2 backend (2026-11-12): no i18n catalog keys. Server strings DRAFT for native read:
+    `WORKFLOW_COPY.{coach_brief,family_weekly}.{ar,ru}.{pushTitle,pushBody,inboxTitle}` in
+    `services/insights/assistant/workflows/rules.ts`; `CANT_HELP.ar` / `.ru` moved to
+    `services/insights/assistant/agent/local-answers.ts`.
 - Owner: sign the brand import DPIA draft before `branding.import.contextDev` turns on; confirm the
   workflow opt-in wording; confirm `ai.agent.turnTokenCap` (60 000 tokens: roughly $0.13 to $0.30 on Sonnet 5.5
   at the US price, depending on the output share) after a week of staging usage.

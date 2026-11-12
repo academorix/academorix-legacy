@@ -67,6 +67,53 @@ const LOADERS: Record<string, () => Promise<Record<string, string>>> = {
   ru: () => import("@academorix/i18n/locales/ru.json").then((m) => m.default),
 };
 
+/*
+ * The help copy (`help.*`) and the walkthrough stories (`story.*`) are not in the entry's
+ * catalogue: each is a chunk per language (`virtual:console-i18n/<ns>-<locale>`, vite.config.ts)
+ * fetched the first time a screen asks for it with `useDeferredCatalog(ns)`. English always loads
+ * with it: it is the fallback for every key.
+ */
+export type DeferredNamespace = "help" | "story";
+const DEFERRED_LOADERS: Record<
+  DeferredNamespace,
+  Record<string, () => Promise<Record<string, string>>>
+> = {
+  help: {
+    en: () => import("virtual:console-i18n/help-en").then((m) => m.default),
+    ar: () => import("virtual:console-i18n/help-ar").then((m) => m.default),
+    ru: () => import("virtual:console-i18n/help-ru").then((m) => m.default),
+  },
+  story: {
+    en: () => import("virtual:console-i18n/story-en").then((m) => m.default),
+    ar: () => import("virtual:console-i18n/story-ar").then((m) => m.default),
+    ru: () => import("virtual:console-i18n/story-ru").then((m) => m.default),
+  },
+};
+
+interface DeferredContextValue {
+  request: (ns: DeferredNamespace) => void;
+  isReady: (ns: DeferredNamespace) => boolean;
+}
+
+// Outside ConsoleI18n (tests, stories) there is nothing to wait for.
+const DeferredContext = createContext<DeferredContextValue>({
+  request: () => undefined,
+  isReady: () => true,
+});
+
+/**
+ * Loads a deferred namespace (once) and reports whether its strings are in the catalogue for the
+ * active language. Until then a screen renders its quiet state (nothing, or its own fallback).
+ * `enabled: false` neither loads nor waits.
+ */
+export function useDeferredCatalog(ns: DeferredNamespace, enabled = true): boolean {
+  const { request, isReady } = useContext(DeferredContext);
+  useEffect(() => {
+    if (enabled) request(ns);
+  }, [enabled, request, ns]);
+  return enabled ? isReady(ns) : false;
+}
+
 const DigitsContext = createContext<{ digits: Digits; setDigits: (d: Digits) => void }>({
   digits: "latn",
   setDigits: () => undefined,
@@ -141,6 +188,46 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
       live = false;
     };
   }, [needed, catalogs]);
+  // Deferred namespaces (help / story): requested by screens, fetched for the active language and
+  // English, merged into the catalogues below. Keys are `<ns>:<catalog>`.
+  const [wanted, setWanted] = useState<ReadonlySet<DeferredNamespace>>(() => new Set());
+  const [extra, setExtra] = useState<Catalogs>({});
+  const loading = useRef(new Set<string>());
+  const request = useCallback(
+    (ns: DeferredNamespace) => setWanted((prev) => (prev.has(ns) ? prev : new Set(prev).add(ns))),
+    [],
+  );
+  useEffect(() => {
+    for (const ns of wanted) {
+      for (const cat of new Set(["en", needed])) {
+        const key = `${ns}:${cat}`;
+        const load = DEFERRED_LOADERS[ns][cat];
+        if (!load || loading.current.has(key)) continue;
+        loading.current.add(key);
+        load()
+          .then((c) => setExtra((prev) => ({ ...prev, [key]: c })))
+          // Offline / chunk gone: the keys show their code fallback rather than blocking the screen.
+          .catch(() => setExtra((prev) => ({ ...prev, [key]: {} })));
+      }
+    }
+  }, [wanted, needed]);
+  const merged = useMemo(() => {
+    const out: Catalogs = { ...catalogs };
+    for (const [key, dict] of Object.entries(extra)) {
+      const cat = key.slice(key.indexOf(":") + 1);
+      if (out[cat]) out[cat] = { ...out[cat], ...dict };
+    }
+    return out;
+  }, [catalogs, extra]);
+  const deferredValue = useMemo<DeferredContextValue>(
+    () => ({
+      request,
+      isReady: (ns) =>
+        Boolean(extra[`${ns}:en`]) &&
+        (Boolean(extra[`${ns}:${needed}`]) || !DEFERRED_LOADERS[ns][needed]),
+    }),
+    [request, extra, needed],
+  );
   // Keep showing the last ready language while the next one loads (no English flash).
   const [shown, setShown] = useState<AcademorixLocale | null>(null);
   const ready = Boolean(catalogs[needed]) || !LOADERS[needed];
@@ -159,17 +246,19 @@ export function ConsoleI18n({ children }: { children: ReactNode }) {
   return (
     <LocalePersistContext.Provider value={persistValue}>
       <DigitsContext.Provider value={digitsValue}>
-        <I18nProvider
-          syncDocument
-          catalogs={catalogs}
-          digits={digits}
-          locale={activeLocale}
-          locales={ACADEMORIX_LOCALES}
-          onLocaleChange={setLocale}
-          onMissing={warnMissing}
-        >
-          <AriaLocale>{children}</AriaLocale>
-        </I18nProvider>
+        <DeferredContext.Provider value={deferredValue}>
+          <I18nProvider
+            syncDocument
+            catalogs={merged}
+            digits={digits}
+            locale={activeLocale}
+            locales={ACADEMORIX_LOCALES}
+            onLocaleChange={setLocale}
+            onMissing={warnMissing}
+          >
+            <AriaLocale>{children}</AriaLocale>
+          </I18nProvider>
+        </DeferredContext.Provider>
       </DigitsContext.Provider>
     </LocalePersistContext.Provider>
   );

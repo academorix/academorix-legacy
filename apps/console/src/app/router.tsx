@@ -429,6 +429,11 @@ const StudioLineup = named(
   "LineupBuilderRoute",
 );
 const StudioEventMap = named(() => import("@/components/studio/event-map"), "EventMapRoute");
+// The academy Website editor (sites-builder §3): full screen, behind `sites.builder` inside.
+const WebsiteEditor = named(
+  () => import("@/components/website/website-route"),
+  "WebsiteEditorRoute",
+);
 
 // Front desk (M9): reception board, visitor log + day passes, approvals inbox.
 const Reception = named(
@@ -1264,6 +1269,14 @@ export const routes: RouteObject[] = [
             element: (
               <RoutePage>
                 <StudioEventMap />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "website",
+            element: (
+              <RoutePage>
+                <WebsiteEditor />
               </RoutePage>
             ),
           },

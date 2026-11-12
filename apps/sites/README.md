@@ -118,3 +118,85 @@ only: an Advanced certificate), then the deploy. Academies' own website domains 
 (`envConfig().sites.domainTarget` is empty) until the zone routes them to this Worker. Optional: `envConfig().sites.purgeOrigin` and the
 purge token in both places (without them a publish shows within 60 s). Later: buy the separate
 sites domain and move (ADR-0021 §4).
+
+## The redesigned site (v2, behind flags)
+
+Plan `docs/plans/sites-builder-2026-11-12.md`, ADR-0021 §7. Off for every academy in staging and
+production until an operator turns `sites.renderer` (or `sites.builder`) on for one.
+
+- **Which renderer.** `lib/site.ts` asks `GET /sites/resolve?host=…&accept=v2`. The API answers the
+  classic document exactly as before unless the academy's live copy is v2; then `renderer: "v2"`
+  and the public v2 document, which `lib/site.ts` keeps in `found.v2` and also turns into a
+  classic-shaped shell (`classicShell`) so page lookup, SEO, hreflang, the sitemap, robots and the
+  organization / breadcrumb JSON-LD work unchanged. Only the page body (`components/v2/`) and the
+  layout branch on it. A Worker that doesn't send `accept=v2` is served the classic copy: deploy
+  this Worker before the API.
+- **Live data.** Programmes, schedule, trials, fees and branches read `GET /sites/data?host=`
+  (`lib/live.ts`), never cached by the Worker (`no-store`). The answer carries only what the
+  academy chose one by one, under the labels it typed. If it fails, those sections say "not
+  available right now" and the page still answers 200 (no live JSON-LD).
+- **Look.** `public/v2/site.css` and `public/v2/fonts/` (Barlow, Barlow Condensed, Changa; OFL,
+  licences beside them) are static files linked only by v2 pages, so a classic document does not
+  change at all. Server components only; the phone menu, schedule groups and questions are
+  `<details>`. Academy-typed links to other sites get `rel="nofollow ugc noopener noreferrer"`;
+  section anchors are prefixed `s-`.
+- **Checks.** `scripts/site-v2.test.mjs` (view helpers, source guards); `smoke:cf` renders a classic
+  academy and compares its whole document, `<head>` included, with `scripts/fixtures/classic-*.html`
+  (taken from the build before v2 existed; `CLASSIC_SNAPSHOT=capture` retakes them — only when a
+  classic change is intended), then renders a v2 academy and checks its scripts (only Next's own,
+  learnt from the classic pages, JSON-LD and `/_next/` files) and the CSS / font budgets.
+
+## The editor's preview (Stage 3a, R1)
+
+Plan §10. The console's Website editor frames the **draft** from this Worker, so the preview is drawn
+by the same v2 components as the published site. Nothing answers unless the API knows the token,
+and only the `sites.builder`-gated `POST /marketing/site/v2/preview` mints one (10 minutes, bound to
+the academy, the member and one console origin; ended on sign-out, Publish and a permission change).
+
+| URL | Serves |
+| --- | --- |
+| `/~preview/<token>/<path>` | the draft page, in the site's default language |
+| `/ar/~preview/<token>/<path>` (`en`, `ru`) | the draft page in that language |
+| `/preview-bridge.js` | the static bridge script (preview pages only) |
+
+- **Route.** `next.config.mjs` rewrites the address to `app/site-preview/[locale]/[token]/…`. The
+  rules are listed **after** the site's catch-all: Next and OpenNext apply every matching
+  `beforeFiles` rule in turn, so they match what the catch-all made of the address (`/_/~preview/…`)
+  and nothing rewrites their output again. A direct visit to `/site-preview/…` is an ordinary
+  (missing) site path; `/_/~preview/<token>` reaches the route too, but outside the R1 path rule, so
+  it keeps the site's own headers (unframable) and shows a token holder nothing more.
+  `lib/preview-site.ts` asks `GET /sites/preview?host=` with the token in **`X-Preview-Token`**,
+  never in a query, `no-store`; a malformed token is a 404 without a call. The answer is the draft's
+  public view, its live data and the console origin; `not_found` (unknown, expired or ended token,
+  another academy's host) is a plain 404 — the Worker does not fill it with the published site's
+  not-found view. Our code never logs the path or the token; Cloudflare's request log records URLs,
+  and the 10-minute token life is the accepted bound.
+- **Headers (R1, `lib/preview.ts`).** Only for a pathname matching `^/(?:(?:en|ar|ru)/)?~preview/`
+  **and** a 200 answer: `frame-ancestors <console origin>` in place of `'none'`, no
+  `X-Frame-Options`, `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow` (in production
+  too). The origin is the `data-console-origin` the page was rendered with (from the API answer),
+  re-checked in the Worker against the environment's consoles: production `app.` / `console.` /
+  `<slug>.academorix.com`, staging `staging.console.academorix.com`, development
+  `http://localhost:<port>`. Never a site host, a path or a wildcard; anything else leaves the page
+  unframable. Every other path and status keeps exactly today's headers (`custom-worker.mjs` sends
+  preview paths down their own branch).
+- **Bridge (`public/preview-bridge.js`).** Same origin (`script-src 'self'`), no inline script. It
+  reads the console origin from `<html data-console-origin>` and uses it as the `postMessage` target
+  and the only accepted `event.origin` (from the parent window only). Messages carry a type and a
+  section id, never content:
+  the console's shapes (`apps/console/src/components/website/website-model.ts`, `ToPreview` /
+  `FromPreview`; change both together):
+  - editor → preview `{ source: "academorix-editor", type: "select", sectionId: string | null }`
+    (null clears) and `{ source: "academorix-editor", type: "reload" }` (after a save);
+  - preview → editor `{ source: "academorix-preview", type: "ready" }` and
+    `{ source: "academorix-preview", type: "select", sectionId }` (a click in a section).
+
+  A section id is `^[a-z0-9_-]{2,24}$` (the domain's rule). Sections are found by comparing their
+  `data-section` value with the id, never by building a selector. Selected is a solid outline; it
+  survives the reload after a save in the page's own history entry (`history.replaceState`).
+  Links in the draft don't leave it (only `#…` anchors move) and forms never submit.
+- **Checks.** `scripts/site-preview.test.mjs` (path rule, console origins, the header exception on a
+  200 only, the Worker wiring, the rewrites applied as OpenNext chains them, the token in a header, the bridge's rules);
+  `smoke:cf` runs a third academy: a valid token answers 200 with the R1 headers and only Next's
+  scripts plus the bridge; a wrong or malformed token, a missing draft page and the host's published
+  pages answer with today's headers exactly, and the published pages never load the bridge.

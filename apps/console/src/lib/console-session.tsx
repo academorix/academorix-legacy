@@ -1,5 +1,5 @@
 import { isApiError } from "@academorix/api";
-import { queryKeys, useApi, useMe } from "@academorix/api/react";
+import { endSitePreviewIfOpen, queryKeys, useApi, useMe } from "@academorix/api/react";
 import type { Me } from "@academorix/domain";
 import {
   isIdentityError,
@@ -369,6 +369,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     clearConsoleTours(me?.user.id);
     // This browser's push subscription goes too (row 11.17), revoked while the session still works.
     await unsubscribeWebPush((token) => api.unregisterPushDevice({ token })).catch(() => undefined);
+    // A Website editor preview token this tab holds ends with the session (sites-builder §10).
+    await endSitePreviewIfOpen(api);
     try {
       await endSession();
     } finally {

@@ -896,6 +896,13 @@ Then: one test pass over everything, one independent safety review (the workflow
     notice copy (`workflows/term-reports-rule.ts`), the public help refusal line
     (`public-help-rule.ts` `PUBLIC_CANT_HELP`) and the website help chat words
     (`apps/web/components/marketing/help-chat-copy.ts`), each marked DRAFT in the source.
+  - Wave 2 lane allowances (2026-11-12), ar + ru DRAFT for native read: `console.ai.allowances.*`
+    (21) and `mobile.ai.allowances.*` (18: the two meters "Sidekick" / "Video Analytics", used /
+    allowance / packs, pack lists, "nearly used up", "Packs are bought in the console");
+    `setting.billing.credits.video.academyCap`; the website's AI plan answer and the two pricing
+    comparison rows (`apps/web/lib/marketing/content/{ar,ru}/{ai,pricing}.ts`). Server strings
+    (English only): `videoPauseMessage` (`services/platform/ai/video-pool.ts`), the video alert copy
+    in `services/platform/notifications/ai-credits.ts`, `VIDEO_PACKS_OFF` (tenancy).
 - Item 12 brand import UI: built on Settings → Branding in phase 4 s5 (`brand-import-card.tsx`); onboarding entry still left for the onboarding owner. Was: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

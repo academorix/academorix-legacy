@@ -218,6 +218,20 @@ an academy removes all of its video and video data in the order of `docs/policie
 metric, before each release.
 **Cost:** GPU minutes are metered into AI credits ("per match minute") and shown to owners.
 
+## 10a. Video Analytics allowance metering (DRAFT, added 2026-11-12)
+
+The academy's monthly Video Analytics allowance (owner decision 2026-11-12) is counted in videos.
+
+| Item | Answer |
+| --- | --- |
+| Data | Per video job: the job id, the footage length in minutes, the videos it counts as (one per 120 minutes), which pool paid (plan or packs), its state (reserved, finished, given back) and the user id of the staff member who started it (`ai_video_usage`, platform AI service). Pack purchases: pack, videos, amount, currency, the paid Checkout id and who bought it (`video_top_ups`); which pack paid which job (`video_top_up_spends`). No footage, file name, frame, athlete, track or result is stored or sent for metering. |
+| Purpose | Count each academy's videos against its plan and packs, refuse a job past the limit with a clear line, give videos back when a job fails or is cancelled, and alert owners at 80% and 100%. |
+| Who sees it | Owners and admins who can edit academy settings or billing: the month's totals in Settings → AI (counts only, never who started a job). The audit log (ids and numbers). Platform operators only inside a support session. Families and athletes never. |
+| Region and processors | All in the academy's region (UAE, me-central-1, with the rest of its data). Pack payments go through the platform Stripe account as the existing AI packs do (amount and pack only). No AI provider is involved. |
+| Retention | Usage rows are kept with the academy's AI usage (13 months by default, `retention.ai.usageMonths`) and erased with the academy; pack rows follow billing records. |
+| Consent rule | None needed for metering itself: it holds no child's data. Starting a video job keeps every consent rule in §6. |
+| Flag | `ai.video.allowance` (off everywhere; with it off nothing is written). Packs on sale: `billing.packs.video` (off). |
+
 ## 11. Open decisions for the owner
 
 Work starts on the recommended default in brackets.

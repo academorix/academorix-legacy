@@ -26,7 +26,7 @@ import { errorSentence } from "@/components/platform/notify";
 import { RadioCard } from "@/components/onboarding/journey-shared";
 import { useI18n } from "@/lib/i18n";
 
-import { Field } from "../crud";
+import { Field } from "../crud/resource-form";
 import { formatDate } from "../format";
 
 /*

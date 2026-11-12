@@ -153,6 +153,11 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   curricula: ["/development/curricula", ["drills", "development-overview", "teams"]],
   gradings: ["/development/gradings", ["progress", "awards", "teams"]],
   ladders: ["/competition/ladders", ["competitions", "fixtures", "standings"]],
+  // #828 session-funding pages (help-content.test: every live top-level page has a help page).
+  pricing: ["/finance/pricing", ["booking-policies", "memberships", "entitlements"]],
+  "booking-policies": ["/finance/booking-policies", ["pricing", "entitlements", "exceptions"]],
+  entitlements: ["/finance/entitlements", ["exceptions", "memberships", "pricing"]],
+  exceptions: ["/finance/exceptions", ["entitlements", "booking-policies", "invoices"]],
   settings: ["/settings", ["structure", "sports", "plans"]],
 };
 

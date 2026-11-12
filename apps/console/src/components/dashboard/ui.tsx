@@ -1,11 +1,10 @@
 import { Card, Skeleton, Spinner } from "@heroui/react";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 
 import { ErrorState } from "@/components/platform/error-state";
 import { useT } from "@/lib/i18n";
 
-import { KpiStripSkeleton } from "./analytics/kpi-strip";
 import { TitleWithHelp } from "./help/page-help";
 import type { PageHelpId } from "./help/registry";
 
@@ -134,13 +133,34 @@ function SkeletonFrame({
   );
 }
 
+// The KPI primitive pulls HeroUI Pro's chart kit (recharts, ~125 KiB gzip) and the page skeleton
+// renders on the first load: load its tiles on demand, with plain tiles until then (row 30).
+const KpiStripSkeleton = lazy(() =>
+  import("./analytics/kpi-strip").then((m) => ({ default: m.KpiStripSkeleton })),
+);
+
+function PlainKpiTiles() {
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="space-y-3 rounded-2xl bg-surface p-4">
+          <Skeleton className="h-3 w-24 rounded-sm" />
+          <Skeleton className="h-7 w-20 rounded-sm" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** A dashboard / overview: a row of KPI tiles, then `rows` list rows. */
 export function KpiSkeleton({ rows = 5, label }: SkeletonProps) {
   const t = useT();
   return (
     <SkeletonFrame className="space-y-6 py-2" label={label}>
       {/* The tiles are the KPI primitive's own loading state (E23), not hand-drawn frames. */}
-      <KpiStripSkeleton label={label ?? t("console.state.loading")} />
+      <Suspense fallback={<PlainKpiTiles />}>
+        <KpiStripSkeleton label={label ?? t("console.state.loading")} />
+      </Suspense>
       <div className="space-y-3">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex items-center gap-3">

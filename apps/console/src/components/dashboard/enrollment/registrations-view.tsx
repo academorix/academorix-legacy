@@ -62,6 +62,7 @@ import {
   StatusChip,
   useEnrollmentLabels,
 } from "./kit";
+import { TrialistVideoSection } from "../trials/trial-video";
 
 /*
  * /enrollment/registrations — requests for a place from the family app, the academy's
@@ -669,6 +670,9 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
           />
         </DrawerSection>
         {r.form ? <RegistrationAnswers form={r.form} /> : null}
+        {/* Trial-day video (video.trialDay): the trialist's clips and stats when this request
+            came from a trial; hidden for anyone the server doesn't answer. */}
+        <TrialistVideoSection registrationId={r.id} />
         {r.status === "declined" && r.declineReason ? (
           <DrawerSection title={t("console.enrollment.registrations.declinedSection")}>
             <p className="type-small">{r.declineReason}</p>

@@ -101,6 +101,10 @@ const Trials = named(trialsPage, "TrialsView");
 const TrialInviteFlow = named(trialsPage, "TrialInviteRoute");
 const TrialSlotCreate = named(trialsPage, "TrialSlotCreateRoute");
 const TrialCandidate = named(trialsPage, "TrialCandidateRoute");
+const TrialVideo = named(
+  () => import("@/components/dashboard/trials/trial-video"),
+  "TrialVideoRoute",
+);
 const privateSessionsPage = () =>
   import("@/components/dashboard/private-sessions/private-sessions-view");
 const PrivateSessions = named(privateSessionsPage, "PrivateSessionsView");
@@ -847,6 +851,8 @@ export const routes: RouteObject[] = [
             children: [
               { path: "invite", element: <TrialInviteFlow /> },
               { path: "sessions/new", element: <TrialSlotCreate /> },
+              // Trial-day video (video.trialDay): the session's footage, reviewers only.
+              { path: "sessions/:slotId/video", element: <TrialVideo /> },
               { path: ":candidateId", element: <TrialCandidate /> },
             ],
           },

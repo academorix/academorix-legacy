@@ -45,6 +45,7 @@ import { useTrialLabels } from "./labels";
 import { TrialStageBoard } from "./trial-board";
 import { fieldHelp } from "../help/registry";
 import { useEnrollmentLabels } from "../enrollment/kit";
+import { TrialistVideoSection, TrialVideoConsentSection, TrialVideoLink } from "./trial-video";
 
 /*
  * /teams/trials — the trial board (canvas): invite → attend → outcome (offer / waitlist /
@@ -300,6 +301,7 @@ function Sessions({
                   })}
                   {s.past ? ` · ${t("console.enrollment.trials.came", { count: s.attended })}` : ""}
                 </span>
+                <TrialVideoLink slotId={s.id} />
                 {board.can.invite && !s.past && !full ? (
                   <Button
                     className="min-h-11 sm:min-h-9"
@@ -604,6 +606,8 @@ export function TrialCandidateRoute() {
                 </p>
               )}
             </DrawerSection>
+            <TrialVideoConsentSection c={c} />
+            <TrialistVideoSection candidateId={c.id} />
             {c.registrationId ? (
               <DrawerSection title={t("console.enrollment.trials.registration")}>
                 {teamScoped ? (

@@ -400,18 +400,43 @@ export function vatNumberValid(country: string, raw: string): boolean {
 export function entityTaxRegime(
   country: string,
   vatNumber: string | null | undefined,
+  /** The owner's answer on the entity; omitted = decided by the number alone (older callers). */
+  status?: "unconfirmed" | "not_registered" | "registered" | null,
+  /** `registered`: VAT applies from this day; null / omitted = always. */
+  effectiveFrom?: string | null,
+  /** The day the invoice is issued (the academy's calendar day). Omitted = no date check. */
+  day?: string,
 ): { regime: TaxRegime; vatStatus: "registered" | "not_registered" | "invalid" } {
   const base = taxRegimeFor(country);
+  const none = {
+    regime: { ...base, rateBps: 0, name: "No VAT", eInvoicing: null },
+    vatStatus: "not_registered" as const,
+  };
+  // `unconfirmed` behaves as not registered: no VAT, the document is an "Invoice".
+  if (status === "unconfirmed" || status === "not_registered") return none;
   const given = vatNumber?.trim();
-  if (!given)
-    return {
-      regime: { ...base, rateBps: 0, name: "No VAT", eInvoicing: null },
-      vatStatus: "not_registered",
-    };
+  if (!given) return none;
   if (vatRegistrable(country) && !vatNumberValid(country, given))
     return { regime: base, vatStatus: "invalid" };
+  // Registered from a day: an invoice issued before it carries no VAT (issued ones never change).
+  if (status === "registered" && effectiveFrom && day && day < effectiveFrom) return none;
   return { regime: base, vatStatus: "registered" };
 }
+
+/**
+ * Mandatory VAT registration thresholds per country, for the gentle "you may need to register"
+ * reminder only (never a legal conclusion). Countries not listed have no reminder: leave them
+ * empty rather than guess. UAE: AED 375,000 of taxable supplies over the previous 12 months
+ * (Federal Decree-Law 8 of 2017 and Cabinet Decision 52 of 2017, Article 7; Federal Tax Authority).
+ */
+export const VAT_REGISTRATION_THRESHOLDS: Readonly<
+  Record<string, { amountMinor: number; currency: string }>
+> = {
+  AE: { amountMinor: 37_500_000, currency: "AED" },
+};
+
+/** The share of the threshold at which the reminder starts (80%). */
+export const VAT_THRESHOLD_REMINDER_BPS = 8_000;
 
 // --- academy: staff invites (owner asks 2026-10-17 §5, Linear-style) ---------------------------
 

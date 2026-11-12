@@ -260,6 +260,8 @@ export async function onRefunds(m: RefundChangedV1): Promise<void> {
     refundId: m.refundId,
     amountMinor: m.amount.amountMinor,
     currency: m.amount.currency,
+    // The credit note number is the reference the family sees (money audit D-L1), never refund_….
+    ...(m.creditNoteNumber ? { creditNoteNumber: m.creditNoteNumber } : {}),
   };
   const intent =
     m.kind === "failed"
@@ -285,13 +287,19 @@ export async function onRefunds(m: RefundChangedV1): Promise<void> {
             title: m.kind === "processed" ? "Refund issued" : "Refund request declined",
             body:
               m.kind === "processed"
-                ? `${money(m.amount)} is on its way ${m.destination === "card" ? "to your card (5–10 days)" : "to your wallet"}.`
+                ? m.destination === "card"
+                  ? `${money(m.amount)} is on its way to your card (5–10 days).`
+                  : m.destination === "wallet"
+                    ? `${money(m.amount)} is on its way to your wallet.`
+                    : `${money(m.amount)} has been paid back to you by the academy.`
                 : "Your refund request was declined. Open the order for details.",
             data: {
               ...data,
               approved: m.kind === "processed",
               ...(m.kind === "processed"
-                ? more({ destination: m.destination === "card" ? "card" : "wallet" })
+                ? m.destination === "card" || m.destination === "wallet"
+                  ? more({ destination: m.destination })
+                  : {}
                 : {}),
             },
           });

@@ -1,5 +1,7 @@
 import {
   entityTaxRegime,
+  localDateIn,
+  timezoneForCountry,
   maskTaxNumber,
   missingTaxDetails,
   taxRegimeFor,
@@ -26,6 +28,8 @@ export interface Issuer {
     country: string;
     type: string;
     vatNumber: string | null;
+    vatStatus?: string;
+    vatEffectiveFrom?: string | null;
     crNumber: string | null;
     address: string;
   } | null;
@@ -85,7 +89,15 @@ export async function resolveIssuer(
       regionId: r.regionId,
     };
   const e = r.entity;
-  const tax = entityTaxRegime(e.country, e.vatNumber);
+  // The academy's calendar day decides whether a registration date has been reached.
+  const day = localDateIn(new Date(), timezoneForCountry(e.country));
+  const tax = entityTaxRegime(
+    e.country,
+    e.vatNumber,
+    e.vatStatus as "unconfirmed" | "not_registered" | "registered" | undefined,
+    e.vatEffectiveFrom,
+    day,
+  );
   return {
     entity: {
       id: e.id,
@@ -93,6 +105,8 @@ export async function resolveIssuer(
       country: e.country,
       type: e.type,
       vatNumber: e.vatNumber,
+      vatStatus: e.vatStatus,
+      vatEffectiveFrom: e.vatEffectiveFrom,
       crNumber: e.crNumber,
       address: e.address,
     },

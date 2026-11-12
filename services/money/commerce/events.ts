@@ -73,6 +73,8 @@ export interface RefundChangedV1 {
   invoiceId: string | null;
   payerUserId: string;
   amount: MoneyV1;
+  /** The credit note's number (CN-…) once issued: the family-facing reference, never the internal id. */
+  creditNoteNumber?: string | null;
   /** card | wallet | cash | bank_transfer | card_terminal (see RefundDestination in the domain). */
   destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal";
   /** `amount` in the reporting currency at the refund's frozen rate. */

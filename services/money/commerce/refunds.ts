@@ -490,9 +490,13 @@ export async function refundEvent(
     kind === "processed" || kind === "failed"
       ? await frozenFxOfRefund(tx.em, `refund:${r.id}`)
       : null;
+  const creditNote = r.creditNoteId
+    ? await tx.em.findOne(CreditNoteRow, { id: r.creditNoteId as never })
+    : null;
   return {
     version: 1 as const,
     dedupeKey: `refund-${kind}:${r.id}`,
+    creditNoteNumber: creditNote?.number ?? null,
     tenantId: tx.tenantID,
     kind,
     refundId: r.id,

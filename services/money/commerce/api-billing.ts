@@ -21,10 +21,12 @@ import { applyPayment, invoiceEvent, invoiceWire, issueInvoice, money, PAYABLE }
 import { cancelNoticeBlocker, methodBlocker } from "./refund-cancel-rules";
 import { pdfTextAt, refundCancelPolicyAt } from "./tax-policy";
 import {
+  CreditNoteRow,
   InvoiceRow,
   MembershipRow,
   PaymentMethodRow,
   PlanRow,
+  type CreditNoteE,
   type Invoice,
   type Membership,
   type Plan,
@@ -677,6 +679,42 @@ export const invoicePdf = api(
 );
 
 /**
+ * `GET /commerce/credit-notes/:id/pdf` — a credit note as a document (en / ar): "Tax Credit Note"
+ * when VAT applies, the original invoice's number and date, the reason, negative amounts. Readable
+ * by the payer, a guardian of the athlete and finance staff of the scope; anyone else not_found.
+ */
+export const creditNotePdf = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/credit-notes/:id/pdf" },
+  async (req: { id: string; lang?: Query<"lang"> }): Promise<InvoiceFileWire> =>
+    guard(async () => {
+      const a = me();
+      fromPublicId("creditNote", req.id);
+      if (req.lang && req.lang !== "en" && req.lang !== "ar")
+        throw APIError.invalidArgument("lang is en or ar");
+      const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
+      const got = await read(a, async (em) => {
+        const cn = await em.findOne(CreditNoteRow, { id: req.id as never });
+        const inv = cn
+          ? await em.findOne(
+              InvoiceRow,
+              { id: cn.invoiceId as never },
+              { filters: { scope: false } },
+            )
+          : null;
+        return cn && inv && { cn, inv, wire: await invoiceWire(em, inv) };
+      });
+      if (!got) throw APIError.notFound("credit note not found");
+      const { cn, inv, wire } = got;
+      if (inv.payerUserId !== a.userID && !holds(a, "finance.manage", inv.scopePath)) {
+        const kids = await myChildIds();
+        if (!inv.athleteId || !kids.includes(inv.athleteId))
+          throw APIError.notFound("credit note not found");
+      }
+      return invoiceFile(userActor(a), inv, wire, lang, cn);
+    }),
+);
+
+/**
  * Internal (expose: false): the invoice PDF that notifications attaches to the
  * `payments.invoice_issued` e-mail. The caller is the tenant's system identity (no person), so
  * there is no per-person check; the tenant comes from AuthData and RLS bounds the row.
@@ -740,6 +778,8 @@ async function invoiceFile(
   inv: Invoice,
   wire: InvoiceWire,
   lang: InvoiceLang,
+  /** A credit note of this invoice: the document is the credit note (money audit D-L1). */
+  credit?: CreditNoteE | null,
 ): Promise<InvoiceFileWire> {
   // The supplier and payer as issued (money audit D-B2). An invoice from before the snapshot is
   // filled once from the entity as it is now, then frozen too.
@@ -764,11 +804,15 @@ async function invoiceFile(
     issuedOn: inv.issuedOn,
     dueOn: inv.dueOn,
     currency: inv.currency,
-    lines: wire.lines.map((l) => ({
+    lines: wire.lines.map((l, i) => ({
       description: l.description,
       quantity: l.quantity,
       unitMinor: l.unit.amountMinor,
       totalMinor: l.total.amountMinor,
+      // As stored at issue: discount, net before VAT and VAT per line (money audit D-L3).
+      discountMinor: inv.lines[i]?.discountMinor,
+      netMinor: inv.lines[i]?.netMinor,
+      taxMinor: inv.lines[i]?.taxMinor,
     })),
     subtotalMinor: inv.subtotalMinor,
     discountMinor: inv.discountMinor,
@@ -790,10 +834,40 @@ async function invoiceFile(
     refundPolicy: text.refundPolicy,
     academy: letterheadOf(branding),
   };
+  if (credit) {
+    // The credit note on the original's frozen supplier and payer: its own number and date, the
+    // original's number and date, the reason, and the credited net / VAT / total (printed negative).
+    data.number = credit.number;
+    data.issuedOn = credit.issuedOn;
+    data.status = "issued";
+    data.lines = [
+      {
+        description: `${credit.reason} · ${inv.number}`,
+        quantity: 1,
+        unitMinor: credit.netMinor,
+        discountMinor: 0,
+        netMinor: credit.netMinor,
+        taxMinor: credit.taxMinor,
+        totalMinor: credit.totalMinor,
+      },
+    ];
+    data.subtotalMinor = credit.netMinor;
+    data.discountMinor = 0;
+    data.taxMinor = credit.taxMinor;
+    data.totalMinor = credit.totalMinor;
+    data.amountDueMinor = credit.totalMinor;
+    data.notes = null;
+    data.zatcaQr = null;
+    data.creditNote = {
+      originalNumber: inv.number,
+      originalDate: String(inv.issuedOn),
+      reason: credit.reason,
+    };
+  }
   if (data.academy) data.academy.logo = await letterheadLogo(branding);
   const bytes = await renderInvoicePdf(data, lang);
   return {
-    filename: `${inv.number}-${lang}.pdf`,
+    filename: `${credit?.number ?? inv.number}-${lang}.pdf`,
     contentType: "application/pdf",
     content: Buffer.from(bytes).toString("base64"),
   };

@@ -915,7 +915,7 @@ export async function emailFor(
         payerFirstName: first,
         kind: d.approved === true ? "refund_approved" : "refund_declined",
         amount: money(d, digits),
-        reference: str(d.refundId),
+        reference: str(d.creditNoteNumber) ?? str(d.refundId),
         url,
         preferencesUrl,
       });

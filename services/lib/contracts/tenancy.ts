@@ -97,6 +97,10 @@ export interface BusinessEntityWire {
   country: string;
   type: string;
   vatNumber: string | null;
+  /** unconfirmed | not_registered | registered (only `registered` charges VAT). */
+  vatStatus?: "unconfirmed" | "not_registered" | "registered";
+  /** `registered`: VAT applies to invoices issued on or after this day (YYYY-MM-DD); null = always. */
+  vatEffectiveFrom?: string | null;
   crNumber: string | null;
   address: string;
   bankName?: string | null;

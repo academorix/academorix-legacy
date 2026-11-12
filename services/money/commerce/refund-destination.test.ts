@@ -151,3 +151,29 @@ describe("cash / bank transfer / terminal refunds are paid out by the academy", 
     expect(w.payout).toBeNull();
   });
 });
+
+describe("the credit note is a document and the family's reference (money audit D-L1)", () => {
+  it("a credit note PDF for the payer and finance, not another academy; the refund event carries its number", async () => {
+    const o = await paid("cash");
+    const r = await refund(o.id, "wallet", 1_050);
+    const cn = r.creditNote!;
+    expect(cn.number).toMatch(/^CN-/);
+    const staff = await commerce.creditNotePdf({ id: cn.id }, { authData: W.finance });
+    expect(staff.filename).toBe(`${cn.number}-en.pdf`);
+    expect(staff.contentType).toBe("application/pdf");
+    expect(
+      (await commerce.creditNotePdf({ id: cn.id, lang: "ar" }, { authData: W.family })).filename,
+    ).toBe(`${cn.number}-ar.pdf`);
+    const other = await makeWorld("rfdo");
+    await expect(
+      commerce.creditNotePdf({ id: cn.id }, { authData: other.finance }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const events = await withTenant(await getOrm(), W.owner, (em) =>
+      em.execute<{ payload: { creditNoteNumber?: string; kind: string } }[]>(
+        `SELECT payload FROM event_outbox WHERE topic = 'refund-changed' AND payload->>'refundId' = ?`,
+        [r.id],
+      ),
+    );
+    expect(events.map((e) => e.payload.creditNoteNumber)).toContain(cn.number);
+  });
+});

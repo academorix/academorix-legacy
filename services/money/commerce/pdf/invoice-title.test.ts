@@ -51,3 +51,54 @@ describe("the document title follows whether VAT is charged", () => {
     expect(text(InvoiceDocument({ data: withVat, lang: "en" }))).toMatch(/VAT \(5%\)/);
   });
 });
+
+describe("columns add up and a credit note is its own document (money audit D-L3, D-L1)", () => {
+  const withVat: InvoicePdfData = {
+    ...base,
+    rateBps: 500,
+    lines: [
+      {
+        description: "Term fee",
+        quantity: 1,
+        unitMinor: 10_000,
+        discountMinor: 1_000,
+        netMinor: 9_000,
+        taxMinor: 450,
+        totalMinor: 9_450,
+      },
+    ],
+    subtotalMinor: 10_000,
+    discountMinor: 1_000,
+    taxMinor: 450,
+    totalMinor: 9_450,
+    amountDueMinor: 9_450,
+  };
+  const render = (d: InvoicePdfData) => text(InvoiceDocument({ data: d, lang: "en" }));
+
+  it("each row shows unit, discount, net, VAT and total; the footer rows sum to the total", () => {
+    const t = render(withVat);
+    for (const v of ["100.00", "10.00", "90.00", "4.50", "94.50"]) expect(t).toContain(v);
+    expect(t).toContain("Total before VAT");
+  });
+
+  it("prices that include VAT say so and show the VAT as 'of which'", () => {
+    const t = render({ ...withVat, subtotalMinor: 9_450, discountMinor: 0 });
+    expect(t).toContain("Prices include VAT");
+    expect(t).toMatch(/of which VAT \(5%\)/);
+  });
+
+  it("a credit note: 'Tax Credit Note' with the original invoice, negative amounts, no amount due", () => {
+    const cn = {
+      ...withVat,
+      number: "CN-00001",
+      creditNote: { originalNumber: "INV-00007", originalDate: "2026-11-01", reason: "Child left" },
+    };
+    expect(title(cn, "en")).toBe("Tax Credit Note CN-00001");
+    expect(title(cn, "ar")).toContain("إشعار دائن ضريبي");
+    const t = render(cn);
+    expect(t).toContain("INV-00007");
+    expect(t).toContain("-AED 94.50");
+    expect(t).not.toContain("Amount due");
+    expect(title({ ...cn, rateBps: 0, taxMinor: 0 }, "en")).toBe("Credit Note CN-00001");
+  });
+});

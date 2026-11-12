@@ -268,7 +268,14 @@ export interface NotificationPayloads {
     refund_issued: { invoiceId: string; amountMinor: number; currency: string };
     // commerce (agent-commerce) — additive
     refund_requested: { refundId: string; orderId?: string; amountMinor: number; currency: string };
-    refund_decided: { refundId: string; approved: boolean; amountMinor: number; currency: string };
+    refund_decided: {
+      refundId: string;
+      approved: boolean;
+      amountMinor: number;
+      currency: string;
+      /** The credit note's number: the reference the family sees (never the internal id). */
+      creditNoteNumber?: string;
+    };
     /** The card refund couldn't be returned to the card; the academy follows up. No card details. */
     refund_failed: { refundId: string; orderId?: string; amountMinor: number; currency: string };
     wallet_credit_added: {

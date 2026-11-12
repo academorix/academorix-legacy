@@ -90,7 +90,8 @@ describe("configFor", () => {
     });
     expect(c.calendar).toEqual({
       google: "689451457252-tasgisch92t67e1ltmrvh9vgkngpepi4.apps.googleusercontent.com",
-      microsoft: "",
+      // One Entra app ("Academorix Calendar") serves every environment.
+      microsoft: "bf43b1f7-80cf-4605-afd5-132335a1289d",
     });
     expect(c.personRegistryEnabled).toBe(false);
   });
@@ -106,6 +107,13 @@ describe("configFor", () => {
     expect(c.footbar.clientId).toBe("");
     expect(c.footbar.sandbox).toBe(false);
     expect(c.footbar.tier).toBe("discovery");
+    expect(c.signIn.google).toBe(
+      "526761810384-n0pho34v4bt5habgumkv4ddak6elek49.apps.googleusercontent.com",
+    );
+    expect(c.calendar).toEqual({
+      google: "526761810384-dpf2m3i0q2gh63b4idtj9lso3nrgjsqu.apps.googleusercontent.com",
+      microsoft: "bf43b1f7-80cf-4605-afd5-132335a1289d",
+    });
     expect(c.personRegistryEnabled).toBe(false);
   });
 

@@ -1014,6 +1014,8 @@ export const communityOversightPost = api(
           { targetType: "post", targetId: uuid },
           { orderBy: { at: "asc" } },
         );
+        // S4: the table refuses a read without this (the lead's oversight, checked above).
+        await em.execute("select set_config('app.community_oversight', 'on', true)");
         const versions = await em.find(
           PostVersionRow,
           { postId: uuid },

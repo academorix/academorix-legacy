@@ -48,7 +48,11 @@ export async function onTenantErasure(
     "community",
     await getOrm(),
     msg,
-    { globalTables: { known_tenants: "tenant_id" } },
+    {
+      globalTables: { known_tenants: "tenant_id" },
+      // post_versions refuses a read without it (review S4); the delete must see the rows.
+      restrictedSettings: ["app.community_oversight"],
+    },
   );
 }
 

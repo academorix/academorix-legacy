@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { community } from "~encore/clients";
 
@@ -68,6 +68,28 @@ describe("editing a post", () => {
     );
     const seen = await community.communityOversightPost({ postId: p.id }, as(W.dsl));
     expect(seen.versions.map((v) => v.body)).toEqual(["First"]);
+    expect(seen.versions[0]?.taggedAthletes).toBe(0);
+  });
+
+  it("the database itself refuses a read of an earlier version outside oversight (S4)", async () => {
+    const p = await post(W.coach, W.u10.path, {
+      body: "Before",
+      taggedAthleteIds: [W.adam],
+    });
+    await edit(W.coach, p.id, { body: "After" });
+    const count = async (oversight: boolean) =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+        if (oversight) await em.execute("select set_config('app.community_oversight', 'on', true)");
+        const [r] = await em.execute<{ n: number }[]>(
+          "SELECT count(*)::int AS n FROM post_versions WHERE post_id = ?::uuid",
+          [fromPublicId("communityPost", p.id)],
+        );
+        return r!.n;
+      });
+    expect(await count(false)).toBe(0);
+    expect(await count(true)).toBe(1);
+    const seen = await community.communityOversightPost({ postId: p.id }, as(W.dsl));
+    expect(seen.versions).toMatchObject([{ body: "Before", taggedAthletes: 1 }]);
   });
 
   it("a post under an open report, held for child safety or escalated can't be edited", async () => {

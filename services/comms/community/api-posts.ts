@@ -49,7 +49,6 @@ import {
   ClipUploadRow,
   ModerationRow,
   PostRow,
-  PostVersionRow,
   ReportRow,
   StoryViewRow,
   type MediaJson,
@@ -759,16 +758,23 @@ export const updatePost = api(
               tagged.some((t) => !p.taggedAthleteIds.includes(t));
             if (changed) {
               // What it said before stays on record for as long as the post does.
-              em.create(PostVersionRow, {
-                id: randomUUID(),
-                tenantId: a.tenantID as never,
-                postId: postUuid,
-                body: p.body,
-                taggedAthleteIds: [...p.taggedAthleteIds],
-                state: p.state,
-                replacedAt: new Date(),
-                replacedBy: a.userID as never,
-              });
+              // Written, never read back here: only oversight may read a version (S4: the table
+              // refuses a read without `app.community_oversight`), so no RETURNING.
+              await em.execute(
+                `INSERT INTO post_versions
+                   (id, tenant_id, post_id, body, tagged_athlete_ids, state, replaced_at, replaced_by)
+                 VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?::text[], ?, ?, ?::uuid)`,
+                [
+                  randomUUID(),
+                  fromPublicId("tenant", a.tenantID),
+                  postUuid,
+                  p.body,
+                  `{${p.taggedAthleteIds.map((t) => `"${t}"`).join(",")}}`,
+                  p.state,
+                  new Date(),
+                  fromPublicId("user", a.userID),
+                ],
+              );
               // The publish rule runs again: an under-18's or pre-moderated author's edit waits.
               const next = communityStateAfterEdit({
                 state: p.state as "published" | "held",

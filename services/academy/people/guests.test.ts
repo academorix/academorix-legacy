@@ -70,7 +70,16 @@ describe("guest athletes", () => {
   });
 
   it("a replay with the same Idempotency-Key returns the same guest", async () => {
-    const body = request();
+    // Another child: the first test already registered Noor, and a second Noor Visitor with the
+    // same date of birth is refused as a duplicate before any idempotency replay matters.
+    const body = request({
+      athlete: {
+        firstName: "Rami",
+        lastName: "Visitor",
+        dateOfBirth: "2015-09-12",
+        gender: "male",
+      },
+    });
     const first = await people.registerGuestAthlete(body, { authData: A.frontDesk });
     const again = await people.registerGuestAthlete(body, { authData: A.frontDesk });
     expect(again.athlete.id).toBe(first.athlete.id);

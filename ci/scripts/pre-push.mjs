@@ -8,10 +8,13 @@
  *   3. the Encore test files of the services the push changes (and any test file it changes),
  *      up to PRE_PUSH_ENCORE_MAX files (default 20); above that, CI runs them.
  *
- * "What the push changes" is `git diff <base> HEAD`, where <base> is the merge-base with the branch's
- * push target (@{push}) or, for a branch not pushed yet, with origin/integrate/launch (then
- * origin/main). turbo gets the same base (TURBO_SCM_BASE), so --affected no longer compares
- * against a stale local `main`.
+ * "What the push changes" is `git diff <base> <pushed sha>`. <base> is the merge-base with the remote
+ * sha git is about to replace (lefthook hands the hook's stdin over: `--stdin`); for a new branch, the
+ * merge-base with @{push}, origin/<branch>, origin/integrate/launch, then origin/main. turbo gets the
+ * same range (TURBO_SCM_BASE / TURBO_SCM_HEAD): with turbo's default base (`main`) a branch of
+ * integrate/launch, hundreds of commits from main, ran every package's tests on every push. A push
+ * that changes nothing a workspace depends on (docs, .github) runs no typecheck and no test; with
+ * no base at all the hook checks nothing and leaves it to CI.
  *
  *   FULL_TESTS=1 git push              the old hook: typecheck + every test of the affected workspaces
  *                                      (the whole Encore suite when the backend is affected)
@@ -21,13 +24,28 @@
  * waits for it, unless a parent process already holds it (`heavy.sh git push`).
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DEFAULT_HEAVY =
   "/private/tmp/claude-501/-Users-akouta-Projects-figentra-products-academorix-legacy/5fabe35d-155b-4f12-9b4b-220391203f4a/scratchpad/heavy.sh";
-const BASE_CANDIDATES = ["@{push}", "origin/integrate/launch", "origin/main"];
+const FALLBACK_BASES = ["origin/integrate/launch", "origin/main"];
+const ZERO = /^0+$/;
+
+/** The lines git hands a pre-push hook: `<local ref> <local sha> <remote ref> <remote sha>`. */
+export function parsePushRefs(text) {
+  return (text ?? "")
+    .split("\n")
+    .map((l) => l.trim().split(/\s+/))
+    .filter((f) => f.length === 4)
+    .map(([localRef, localSha, remoteRef, remoteSha]) => ({
+      localRef,
+      localSha,
+      remoteRef,
+      remoteSha,
+    }));
+}
 
 /**
  * Which Encore test files a change set should run locally.
@@ -104,13 +122,55 @@ function git(args, cwd) {
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
-export function pushBase(cwd, explicit) {
-  for (const ref of explicit ? [explicit] : BASE_CANDIDATES) {
-    if (!git(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], cwd)) continue;
-    const base = git(["merge-base", ref, "HEAD"], cwd);
-    if (base) return { ref, base };
+/**
+ * The range a push adds: { ref, base, head } (base = a merge-base), `{ deleteOnly: true }` when the
+ * push only deletes refs, or null when no base can be found.
+ */
+export function pushRange(cwd, { refs = [], explicit } = {}) {
+  const has = (rev) => Boolean(git(["rev-parse", "--verify", "--quiet", `${rev}^{commit}`], cwd));
+  const updates = refs.filter((r) => !ZERO.test(r.localSha));
+  if (refs.length > 0 && updates.length === 0) return { deleteOnly: true };
+  const headSha = git(["rev-parse", "HEAD"], cwd);
+  const pushed = updates.find((r) => r.localSha === headSha) ?? updates[0];
+  const head = pushed?.localSha ?? "HEAD";
+  const candidates = [];
+  if (explicit) candidates.push(explicit);
+  else {
+    if (pushed && !ZERO.test(pushed.remoteSha)) candidates.push(pushed.remoteSha);
+    const branch = pushed?.localRef?.startsWith("refs/heads/")
+      ? pushed.localRef.slice("refs/heads/".length)
+      : git(["rev-parse", "--abbrev-ref", "HEAD"], cwd);
+    candidates.push(branch && branch !== "HEAD" ? `${branch}@{push}` : "@{push}");
+    if (branch && branch !== "HEAD") candidates.push(`origin/${branch}`);
+    candidates.push(...FALLBACK_BASES);
+  }
+  for (const ref of candidates) {
+    if (!has(ref)) continue;
+    const base = git(["merge-base", ref, head], cwd);
+    if (base) return { ref, base, head };
   }
   return null;
+}
+
+/** Workspaces turbo would run `task` in for this range, or null if turbo could not say. */
+function affected(repo, env, task, extra = []) {
+  const r = spawnSync(
+    "pnpm",
+    ["exec", "turbo", "run", task, "--affected", ...extra, "--dry=json"],
+    {
+      cwd: repo,
+      env,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    },
+  );
+  if (r.status !== 0) return null;
+  try {
+    const tasks = JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))).tasks ?? [];
+    return [...new Set(tasks.filter((t) => t.task === task).map((t) => t.package))].sort();
+  } catch {
+    return null;
+  }
 }
 
 /** True when a parent process is the lock script (it holds the lock; waiting again would deadlock). */
@@ -137,6 +197,16 @@ function main() {
   const argv = process.argv.slice(2);
   const dry = argv.includes("--dry-run");
   const baseArg = argv.includes("--base") ? argv[argv.indexOf("--base") + 1] : undefined;
+  // git writes the pushed refs to the hook's stdin; lefthook passes them on (use_stdin). Read them
+  // once, before the lock re-runs this script, and hand them over in the environment.
+  let refsText = process.env.PRE_PUSH_REFS;
+  if (refsText === undefined && argv.includes("--stdin") && !process.stdin.isTTY) {
+    try {
+      refsText = readFileSync(0, "utf8");
+    } catch {
+      refsText = "";
+    }
+  }
   const full = Boolean(process.env.FULL_TESTS) && process.env.FULL_TESTS !== "0";
 
   const heavy = process.env.HEAVY_SH ?? DEFAULT_HEAVY;
@@ -144,7 +214,7 @@ function main() {
     console.log(`pre-push: waiting for the shared heavy-job lock (${heavy})`);
     const r = spawnSync("sh", [heavy, process.execPath, fileURLToPath(import.meta.url), ...argv], {
       stdio: "inherit",
-      env: { ...process.env, PRE_PUSH_IN_HEAVY: "1" },
+      env: { ...process.env, PRE_PUSH_IN_HEAVY: "1", PRE_PUSH_REFS: refsText ?? "" },
     });
     process.exit(r.status ?? 1);
   }
@@ -157,21 +227,25 @@ function main() {
     return;
   }
 
-  const found = pushBase(repo, baseArg);
-  const env = { ...process.env };
-  let changed = [];
-  if (found) {
-    env.TURBO_SCM_BASE = found.base;
-    env.TURBO_SCM_HEAD = "HEAD";
-    changed = (git(["diff", "--name-only", found.base, "HEAD"], repo) ?? "")
-      .split("\n")
-      .filter(Boolean);
-    console.log(
-      `pre-push: ${changed.length} files changed since ${found.ref} (merge-base ${found.base.slice(0, 9)})`,
-    );
-  } else {
-    console.log("pre-push: no base found (no @{push}, origin/integrate/launch or origin/main)");
+  const found = pushRange(repo, { refs: parsePushRefs(refsText), explicit: baseArg });
+  if (found?.deleteOnly) {
+    console.log("pre-push: the push only deletes refs; nothing to check");
+    return;
   }
+  if (!found) {
+    console.log(
+      "pre-push: no base to compare with (no remote ref, @{push} or origin/integrate/launch)",
+    );
+    console.log("pre-push: nothing checked here; CI runs the full gate");
+    return;
+  }
+  const env = { ...process.env, TURBO_SCM_BASE: found.base, TURBO_SCM_HEAD: found.head };
+  const changed = (git(["diff", "--name-only", found.base, found.head], repo) ?? "")
+    .split("\n")
+    .filter(Boolean);
+  console.log(
+    `pre-push: ${changed.length} files changed since ${found.ref} (merge-base ${found.base.slice(0, 9)})`,
+  );
 
   const servicesDir = join(repo, "services");
   const max = Number(process.env.PRE_PUSH_ENCORE_MAX ?? 20);
@@ -188,19 +262,30 @@ function main() {
   else if (plan.deferred) console.log(`Encore tests: ${plan.deferred} more run in CI`);
   if (plan.files.length) console.log(`Encore test files to run here (${plan.files.length}):`);
   for (const f of plan.files) console.log(`  services/${f}`);
+  const noBackend = ["--filter=!@academorix/backend"];
+  const typecheck = affected(repo, env, "typecheck");
+  const tests = affected(repo, env, "test", noBackend);
+  const say = (task, list) =>
+    console.log(
+      list === null
+        ? `${task}: turbo could not list the affected workspaces; running turbo --affected`
+        : list.length
+          ? `${task} (${list.length}): ${list.join(", ")}`
+          : `${task}: no workspace affected`,
+    );
+  say("typecheck", typecheck);
+  say("unit tests", tests);
   if (dry) {
-    console.log("\n--dry-run: would run");
-    console.log("  turbo run typecheck --affected");
-    console.log("  turbo run test --affected --filter=!@academorix/backend");
-    if (plan.files.length) console.log(`  (services) encore test ${plan.files.join(" ")}`);
+    console.log("\n--dry-run: nothing run");
+    if (plan.files.length)
+      console.log(`  would run (services) encore test ${plan.files.join(" ")}`);
     return;
   }
 
-  run("pnpm", ["exec", "turbo", "run", "typecheck", "--affected"], { cwd: repo, env });
-  run("pnpm", ["exec", "turbo", "run", "test", "--affected", "--filter=!@academorix/backend"], {
-    cwd: repo,
-    env,
-  });
+  if (typecheck === null || typecheck.length)
+    run("pnpm", ["exec", "turbo", "run", "typecheck", "--affected"], { cwd: repo, env });
+  if (tests === null || tests.length)
+    run("pnpm", ["exec", "turbo", "run", "test", "--affected", ...noBackend], { cwd: repo, env });
   if (plan.files.length === 0) return;
   if (spawnSync("encore", ["version"], { stdio: "ignore" }).status !== 0) {
     console.log("Encore CLI not found: skipping the local Encore tests (CI runs them)");

@@ -21,4 +21,6 @@ pre-commit:
 pre-push:
   commands:
     checks:
-      run: node ci/scripts/pre-push.mjs
+      # git's "<local ref> <local sha> <remote ref> <remote sha>" lines: the range this push adds.
+      use_stdin: true
+      run: node ci/scripts/pre-push.mjs --stdin

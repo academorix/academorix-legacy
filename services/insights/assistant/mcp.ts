@@ -256,13 +256,24 @@ async function callTool(
         ],
         a,
       );
+      // C9: an invoice about a child without AI consent is dropped whole and counted.
       const facts = billingFacts(ent.children, inv.invoices, allowed).facts as {
         invoices: { number: string }[];
+        invoicesWithoutAiConsent?: number;
       };
+      const withheld = facts.invoicesWithoutAiConsent ?? 0;
       const n = arg(args, "invoiceNumber");
       const list = n ? facts.invoices.filter((i) => i.number === n) : facts.invoices;
-      if (n && !list.length) return toolError(`No invoice ${n} for this payer.`);
-      return text(JSON.stringify(list), { invoices: list });
+      if (n && !list.length)
+        return toolError(
+          inv.invoices.some((i) => i.number === n)
+            ? AI_CONSENT_MISSING
+            : `No invoice ${n} for this payer.`,
+        );
+      return text(JSON.stringify(list), {
+        invoices: list,
+        ...(withheld ? { invoicesWithoutAiConsent: withheld } : {}),
+      });
     }
     case "booking_quote":
     case "book_session": {

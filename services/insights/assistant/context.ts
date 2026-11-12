@@ -246,7 +246,10 @@ const amount = (m: Money) => formatMoney(m);
 export function billingFacts(
   allChildren: readonly BillingChild[],
   invoices: readonly BillingInvoice[],
-  /** C9: athletes with AI consent; the others' names and balances are held back. */
+  /**
+   * C9: athletes with AI consent. The others' names and balances are held back, and so are
+   * their invoices (lines, amounts, dates): dropped whole and counted, never sent masked.
+   */
   allowed?: ReadonlySet<string>,
 ): BuiltContext {
   const consent = allowed
@@ -263,7 +266,13 @@ export function billingFacts(
       }, text),
       heldBack.flatMap((c) => [c.athleteName, firstName(c.athleteName)]),
     );
-  const recent = invoices.slice(0, BILLING_INVOICES);
+  // An invoice about a child without AI consent is left out whole (a family-level invoice with
+  // no child stays); only the count is sent.
+  const sendable = allowed
+    ? invoices.filter((i) => !i.athleteId || allowed.has(i.athleteId))
+    : [...invoices];
+  const invoicesWithheld = invoices.length - sendable.length;
+  const recent = sendable.slice(0, BILLING_INVOICES);
   return {
     facts: {
       children: children.map((c) => ({
@@ -315,6 +324,7 @@ export function billingFacts(
         amountDue: amount(i.amountDue),
       })),
       ...(consent.withheld ? { childrenWithoutAiConsent: consent.withheld } : {}),
+      ...(invoicesWithheld ? { invoicesWithoutAiConsent: invoicesWithheld } : {}),
     },
     records: children.length + recent.length,
   };

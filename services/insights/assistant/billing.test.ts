@@ -133,6 +133,64 @@ describe("billingFacts", () => {
   });
 });
 
+describe("billingFacts with per-child AI consent (C9, review F7)", () => {
+  const second = {
+    ...children[0]!,
+    athleteId: "ath_two",
+    athleteName: "Omar Nasser",
+  } as Children[number];
+  const omarInvoice = {
+    ...invoices[0]!,
+    id: "inv_omar",
+    number: "INV-0043",
+    athleteId: "ath_two",
+    lines: [
+      {
+        description: "U10 football monthly fee — OMAR",
+        quantity: 1,
+        unit: aed(45_000),
+        total: aed(45_000),
+      },
+    ],
+  } as Invoices[number];
+  const family = {
+    ...invoices[0]!,
+    id: "inv_family",
+    number: "INV-0044",
+    athleteId: null,
+  } as Invoices[number];
+
+  it("drops a child's invoices whole when the child has no AI consent, and counts them", () => {
+    const ctx = billingFacts(
+      [children[0]!, second],
+      [...invoices, omarInvoice, family],
+      new Set(["ath_one"]),
+    );
+    const json = JSON.stringify(ctx.facts);
+    const f = ctx.facts as { invoices: { number: string }[]; invoicesWithoutAiConsent?: number };
+    expect(f.invoices.map((i) => i.number)).toEqual(["INV-0042", "INV-0044"]);
+    expect(f.invoicesWithoutAiConsent).toBe(1);
+    // Not masked and sent: nothing of the invoice is there (a differently spelt name either).
+    expect(json).not.toContain("INV-0043");
+    expect(json).not.toContain("monthly fee");
+    expect(json).not.toContain("OMAR");
+    expect(json).not.toContain("Omar");
+    expect(json).not.toContain("450");
+  });
+
+  it("no consent for anyone: only family-level invoices and the counts", () => {
+    const f = billingFacts([children[0]!, second], [...invoices, omarInvoice, family], new Set())
+      .facts as {
+      invoices: { number: string }[];
+      invoicesWithoutAiConsent?: number;
+      childrenWithoutAiConsent?: number;
+    };
+    expect(f.invoices.map((i) => i.number)).toEqual(["INV-0044"]);
+    expect(f.invoicesWithoutAiConsent).toBe(2);
+    expect(f.childrenWithoutAiConsent).toBe(2);
+  });
+});
+
 describe("billingActions", () => {
   const inv = (id: string, status: string, due: number, dueOn: string) =>
     ({

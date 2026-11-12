@@ -17094,8 +17094,20 @@ export namespace marketing {
         expiresAt: string
     }
 
+    export interface SitePreviewViewWire {
+        /**
+         * The one segment of the framed URL `/~preview/<handle>/…`; works for 60 s.
+         */
+        handle: string
+
+        /**
+         * ISO time the handle ends.
+         */
+        expiresAt: string
+    }
+
     /**
-     * The draft as the sites Worker draws it on `/~preview/<token>/…`.
+     * The draft as the sites Worker draws it on `/~preview/<handle>/…`.
      */
     export interface SitePreviewWire {
         /**
@@ -17292,6 +17304,7 @@ export namespace marketing {
             this.marketingReportCsv = this.marketingReportCsv.bind(this)
             this.marketingSettings = this.marketingSettings.bind(this)
             this.marketingTemplates = this.marketingTemplates.bind(this)
+            this.mintPreviewView = this.mintPreviewView.bind(this)
             this.mintSitePreview = this.mintSitePreview.bind(this)
             this.myMarketingConsent = this.myMarketingConsent.bind(this)
             this.myReferral = this.myReferral.bind(this)
@@ -17579,8 +17592,8 @@ export namespace marketing {
         }
 
         /**
-         * `DELETE /marketing/site/v2/preview` — end the caller's preview token now (sign-out, closing the
-         * editor). Needs no permission or flag: ending your own access must always work.
+         * `DELETE /marketing/site/v2/preview` — end the caller's preview grant now (sign-out, closing the
+         * editor); the view handles minted from it stop resolving. Needs no permission or flag: ending your own access must always work.
          */
         public async endSitePreview(): Promise<void> {
             await this.baseClient.callTypedAPI("DELETE", `/marketing/site/v2/preview`)
@@ -17660,17 +17673,43 @@ export namespace marketing {
         }
 
         /**
-         * `POST /marketing/site/v2/preview` — the caller's preview token: the same one renewed while it
-         * is still good for this console origin and this publish, else a new one (the old one ends).
+         * `POST /marketing/site/v2/preview/view` — trade the member's preview token (`X-Preview-Token`)
+         * for a view handle. The token is checked as `sitePreview` checks it: its grant exists and is not
+         * expired, it is this member's, and they may still edit the site with `sites.builder` on. Every
+         * miss is `not_found`. Several handles may live at once.
+         */
+        public async mintPreviewView(params: {
+    token?: string
+}): Promise<SitePreviewViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-preview-token": params.token,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/v2/preview/view`, undefined, {headers})
+            return await resp.json() as SitePreviewViewWire
+        }
+
+        /**
+         * `POST /marketing/site/v2/preview` — the caller's preview token: the same one renewed while the
+         * request presents it (`X-Preview-Token`) and it is still good for this console origin and this
+         * publish, else a new one (the old one ends). Only the token's hash is kept, so a renewal
+         * without the current token mints a new one.
          * `site.content.edit` and `sites.builder`; the `Origin` must be one of this environment's console
          * origins.
          */
         public async mintSitePreview(params: {
     origin?: string
+    /**
+     * The member's current token: present, it is renewed; absent or stale, a new one is minted.
+     */
+    current?: string
 }): Promise<SitePreviewTokenWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
-                origin: params.origin,
+                origin:            params.origin,
+                "x-preview-token": params.current,
             })
 
             // Now make the actual call to the API
@@ -18076,8 +18115,9 @@ export namespace marketing {
         }
 
         /**
-         * `GET /sites/preview?host=` — PUBLIC on purpose, for the sites Worker only in practice: the token
-         * in `X-Preview-Token` (a header, never the query) is the whole authorisation. Every miss answers
+         * `GET /sites/preview?host=` — PUBLIC on purpose, for the sites Worker only in practice: the view
+         * handle in `X-Preview-Token` (a header, never the query) is the whole authorisation; a raw token
+         * there is `not_found`, so the long-lived token can't be used through a URL. Every miss answers
          * the same `not_found` BEFORE any draft is read: no or malformed token, unknown or expired token,
          * a host of another academy, a member who lost `site.content.edit`, an academy without
          * `sites.builder`, and a publish since mint. Rate-limited per IP and per academy; never cached.

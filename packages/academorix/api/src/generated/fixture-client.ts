@@ -486,6 +486,7 @@ export function createFixtureClient(
     messageLeads: (...args) => run("messageLeads", args),
     messageThread: (...args) => run("messageThread", args),
     mintSitePreview: (...args) => run("mintSitePreview", args),
+    mintSitePreviewView: (...args) => run("mintSitePreviewView", args),
     moveBranchToRegion: (...args) => run("moveBranchToRegion", args),
     moveLead: (...args) => run("moveLead", args),
     moveSession: (...args) => run("moveSession", args),

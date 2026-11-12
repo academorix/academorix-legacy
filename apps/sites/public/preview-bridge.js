@@ -11,7 +11,8 @@
 // The shapes are the console's (apps/console/src/components/website/website-model.ts, ToPreview /
 // FromPreview / readPreviewMessage); change both sides together:
 //   editor → preview  { source: "academorix-editor", type: "select", sectionId: string | null }
-//                     { source: "academorix-editor", type: "reload" }
+//   (no "reload": after a save the console loads the frame again from a fresh view handle, since a
+//   handle lives 60 s and reloading this address would ask with an expired one)
 //   preview → editor  { source: "academorix-preview", type: "ready" }
 //                     { source: "academorix-preview", type: "select", sectionId }
 (function () {
@@ -92,9 +93,6 @@
       const selected = select(id);
       if (selected) reveal(selected);
       remember(id);
-    } else if (data.type === "reload") {
-      // The draft was saved: draw it again in place (the browser keeps the scroll position).
-      window.location.reload();
     }
   });
 

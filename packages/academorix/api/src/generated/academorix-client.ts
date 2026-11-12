@@ -588,6 +588,7 @@ export const CONTRACT_METHODS = {
   messageLeads: { part: "EnrollmentApi", service: "people", endpoint: "POST /people/leads/message", encore: ["people.messageLeads"], idempotent: true, resource: null, sensitive: false },
   messageThread: { part: "MessagingApi", service: "messaging", endpoint: "GET /messages/threads/:threadId", encore: ["messaging.messageThread"], idempotent: false, resource: null, sensitive: false },
   mintSitePreview: { part: "MarketingApi", service: "marketing", endpoint: "POST /marketing/site/v2/preview", encore: ["marketing.mintSitePreview"], idempotent: false, resource: null, sensitive: false },
+  mintSitePreviewView: { part: "MarketingApi", service: "marketing", endpoint: "POST /marketing/site/v2/preview/view", encore: ["marketing.mintPreviewView"], idempotent: false, resource: null, sensitive: false },
   moveBranchToRegion: { part: "RegionsApi", service: "tenancy", endpoint: "PUT /tenancy/regions/move", encore: ["tenancy.moveBranchToRegion"], idempotent: true, resource: "regions", sensitive: false },
   moveLead: { part: "EnrollmentApi", service: "people", endpoint: "PUT /people/leads/:id/stage", encore: ["people.moveLead"], idempotent: true, resource: null, sensitive: false },
   moveSession: { part: "CoreApi", service: "scheduling", endpoint: "POST /schedule/move", encore: ["scheduling.moveSession"], idempotent: true, resource: null, sensitive: false },

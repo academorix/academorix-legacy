@@ -374,13 +374,14 @@ test("the bridge speaks the console's message shapes (website-model.ts) and its 
   assert.match(src, /const FROM = "academorix-preview";/);
   assert.match(src, /const TO = "academorix-editor";/);
   assert.match(model, /source: "academorix-editor"; type: "select"; sectionId: string \| null/);
-  assert.match(model, /source: "academorix-editor"; type: "reload"/);
+  // No reload message any more: the console loads a fresh handle instead (review H1).
+  assert.doesNotMatch(model, /type: "reload"/);
   assert.match(model, /d\.source !== "academorix-preview"/);
   assert.match(model, /d\.type === "select" && typeof d\.sectionId === "string"/);
-  // Editor → preview: select (null clears) and reload; preview → editor: ready and select.
+  // Editor → preview: select (null clears); preview → editor: ready and select.
   assert.match(src, /data\.type === "select"/);
   assert.match(src, /const id = asId\(data\.sectionId\);\s*const selected = select\(id\);/);
-  assert.match(src, /data\.type === "reload"[\s\S]*?window\.location\.reload\(\)/);
+  assert.doesNotMatch(src, /window\.location\.reload\(\)/);
   assert.match(src, /send\("select", id\)/);
   assert.match(src, /send\("ready"\)/);
   assert.match(src, /message\.sectionId = sectionId/);

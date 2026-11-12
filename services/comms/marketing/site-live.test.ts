@@ -384,11 +384,20 @@ describe("the snapshot (§18.4)", () => {
 
     // A plan chosen: writes resume without the member reconnecting.
     await tenancy.choosePlan({ idempotencyKey: idem(), plan: "pro" }, { authData: C.owner });
+    expect(await marketing.siteLiveAccess({ authData: C.admin })).toEqual({
+      readable: true,
+      readOnly: false,
+    });
+    // As the hub sends it, the whole copy: this one holds the refused "ro-1" edit, which the next
+    // edit builds on, so a lone edit would wait on a change the server never kept.
+    edit(one.doc, addText("rw-2", "Writable again"));
     const back = await marketing.saveSiteLiveDocument(
-      { update: edit(one.doc, addText("rw-2", "Writable again")) },
+      { update: toBase64(Y.encodeStateAsUpdate(one.doc)) },
       { authData: C.admin },
     );
+    expect(back.problem).toBeNull();
     expect(back.saved).toBe(true);
+    expect(JSON.stringify(await draftOf(C.admin))).toContain("Writable again");
   });
 
   it("a suspended academy is refused at admission and by the snapshot, read fresh (M1)", async () => {

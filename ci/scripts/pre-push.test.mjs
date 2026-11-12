@@ -6,7 +6,26 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { parsePushRefs, planEncoreTests, pushRange } from "./pre-push.mjs";
+import { fileURLToPath } from "node:url";
+import { insideHeavy, parsePushRefs, planEncoreTests, pushRange } from "./pre-push.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+test("the lock counts as held under HEAVY_LOCK_HELD=1 or below a heavy.sh process", () => {
+  assert.equal(insideHeavy({ HEAVY_LOCK_HELD: "1" }), true);
+  // Not below heavy.sh: the test runner's parents.
+  assert.equal(insideHeavy({}), false);
+  // Below a heavy.sh that does not export HEAVY_LOCK_HELD (the deadlock of a wrapped push).
+  const dir = mkdtempSync(join(tmpdir(), "heavy-"));
+  writeFileSync(join(dir, "heavy.sh"), '#!/bin/sh\n"$@"\n');
+  const probe = `import(${JSON.stringify(join(here, "pre-push.mjs"))}).then((m) => console.log(m.insideHeavy({})))`;
+  const out = execFileSync(
+    "sh",
+    [join(dir, "heavy.sh"), "sh", "-c", `"${process.execPath}" -e '${probe}'`],
+    { encoding: "utf8", env: { ...process.env, HEAVY_LOCK_HELD: "" } },
+  );
+  assert.equal(out.trim(), "true");
+});
 
 const ZERO = "0".repeat(40);
 

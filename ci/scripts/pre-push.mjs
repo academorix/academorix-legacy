@@ -21,7 +21,10 @@
  *   node ci/scripts/pre-push.mjs --dry-run [--base <rev>]   print the plan, run nothing
  *
  * One heavy job at a time: when the shared lock script exists (HEAVY_SH, default below), the run
- * waits for it, unless a parent process already holds it (`heavy.sh git push`).
+ * takes the lock through it. Re-entrant, so a wrapped push (`heavy.sh git push`) and a bare
+ * `git push` both work: the lock counts as held when HEAVY_LOCK_HELD=1 is set (a heavy.sh that
+ * exports it to its command) or when any ancestor process is heavy.sh (one that doesn't). Waiting
+ * for a lock our own parent holds would never end.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -174,11 +177,15 @@ function affected(repo, env, task, extra = []) {
 }
 
 /** True when a parent process is the lock script (it holds the lock; waiting again would deadlock). */
-function insideHeavy() {
-  let pid = process.ppid;
+export function insideHeavy(env = process.env, startPid = process.ppid) {
+  if (env.HEAVY_LOCK_HELD === "1") return true;
+  let pid = startPid;
   for (let i = 0; i < 30 && pid > 1; i++) {
-    const r = spawnSync("ps", ["-o", "ppid=,command=", "-p", String(pid)], { encoding: "utf8" });
-    const m = /^\s*(\d+)\s+(.*)$/.exec(r.stdout ?? "");
+    const r = spawnSync("ps", ["-ww", "-o", "ppid=,command=", "-p", String(pid)], {
+      encoding: "utf8",
+    });
+    // trim(): ps ends with a newline, and without the m flag `$` matches only at the very end.
+    const m = /^(\d+)\s+(.*)$/s.exec((r.stdout ?? "").trim());
     if (!m) return false;
     if (m[2].includes("heavy.sh")) return true;
     pid = Number(m[1]);
@@ -214,7 +221,12 @@ function main() {
     console.log(`pre-push: waiting for the shared heavy-job lock (${heavy})`);
     const r = spawnSync("sh", [heavy, process.execPath, fileURLToPath(import.meta.url), ...argv], {
       stdio: "inherit",
-      env: { ...process.env, PRE_PUSH_IN_HEAVY: "1", PRE_PUSH_REFS: refsText ?? "" },
+      env: {
+        ...process.env,
+        // Not HEAVY_LOCK_HELD: that would tell heavy.sh the lock is already ours.
+        PRE_PUSH_IN_HEAVY: "1",
+        PRE_PUSH_REFS: refsText ?? "",
+      },
     });
     process.exit(r.status ?? 1);
   }

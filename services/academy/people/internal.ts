@@ -339,7 +339,11 @@ export const selfAthleteAge = api(
       const a = tenantCaller();
       return withTenant(await getOrm(), a, async (em) => {
         const self = await em.findOne(AthleteRow, { userId: a.userID as never });
-        return { age: self ? ageOn(String(self.dateOfBirth).slice(0, 10), new Date()) : null };
+        if (!self) return { age: null };
+        const age = ageOn(String(self.dateOfBirth).slice(0, 10), new Date());
+        // NaN would cross the wire as null ("no athlete record" = adult rules): an unreadable
+        // date answers 0 instead, so the minors rule (DPIA C10) fails closed.
+        return { age: Number.isFinite(age) ? age : 0 };
       });
     }),
 );

@@ -1,5 +1,6 @@
 import { API_KEY_GROUPS } from "@academorix/iam";
 import {
+  activity,
   assistant,
   iam,
   identity,
@@ -94,6 +95,10 @@ export const seedPlatform: DemoAreaSeed = async (ctx) => {
   await block("api key", () => seedApiKey(ctx));
   await block("custom field", () => seedCustomField(ctx));
   await block("notification extras", () => seedNotificationExtras(ctx));
+  await block("custom role", () => seedCustomRole(ctx));
+  await block("policies", () => seedPolicies(ctx));
+  await block("announcement reads", () => seedAnnouncementReads(ctx));
+  await block("app sessions", () => seedAppSessions(ctx));
 
   if (failures.length) throw new Error(failures.join("; "));
   return done.join(", ") || "nothing new";
@@ -696,4 +701,129 @@ async function seedNotificationExtras(ctx: DemoSeedContext): Promise<string | nu
     out.push("1 finished export job");
   }
   return out.length ? out.join(", ") : null;
+}
+
+// --- iam: a custom role --------------------------------------------------------------------------
+
+/** A role the owner defined for the front office: read access to people, nothing wider. */
+async function seedCustomRole(ctx: DemoSeedContext): Promise<string | null> {
+  const owner = ctx.as(OWNER, [["owner", ctx.rootPath]]);
+  const name = "Front office (read only)";
+  const { items } = await iam.listCustomRoles(owner);
+  if (items.some((r) => r.name === name)) return null;
+  await iam.createCustomRole(
+    {
+      idempotencyKey: ctx.key("custom-role", "front-office"),
+      name,
+      description: "Sees people and the schedule; changes nothing.",
+      groups: { users_access: "read" },
+    },
+    owner,
+  );
+  return "1 custom role";
+}
+
+// --- tenancy: policy texts -----------------------------------------------------------------------
+
+const TERMS_TEXT =
+  "Elite Sports Academy terms of enrolment. Families pay each period in advance. A place is held " +
+  "until the first session of the period; missed sessions are not refunded but can be made up " +
+  "within the term when the coach agrees.";
+const TERMS_NEXT =
+  `${TERMS_TEXT} Families give 14 days' notice before leaving a squad, and the academy may ` +
+  "move a child to a better-fitting squad after a conversation with the guardian.";
+const REFUND_TEXT =
+  "Refunds. Fees paid for a period that did not start are refunded in full. Once a period has " +
+  "started, the academy refunds the sessions the family could not attend because the academy " +
+  "cancelled them.";
+
+/**
+ * The academy's own policy texts (row E10): the terms published as version 1 with a newer draft
+ * waiting, and the refund policy still a draft. (The starter texts are off until counsel
+ * approves them, so the owner wrote these.)
+ */
+async function seedPolicies(ctx: DemoSeedContext): Promise<string | null> {
+  const owner = ctx.as(OWNER, [["owner", ctx.rootPath]]);
+  const { policies } = await tenancy.policies(owner);
+  const terms = policies.find((p) => p.kind === "terms");
+  const refund = policies.find((p) => p.kind === "refund");
+  const out: string[] = [];
+  if (!terms?.published) {
+    await tenancy.savePolicyDraft(
+      { idempotencyKey: ctx.key("policy", "terms-v1"), kind: "terms", body: TERMS_TEXT },
+      owner,
+    );
+    await tenancy.publishPolicy(
+      { idempotencyKey: ctx.key("policy", "terms-publish-1"), kind: "terms" },
+      owner,
+    );
+    out.push("terms v1");
+  }
+  if (!terms?.draft) {
+    await tenancy.savePolicyDraft(
+      { idempotencyKey: ctx.key("policy", "terms-v2"), kind: "terms", body: TERMS_NEXT },
+      owner,
+    );
+    out.push("terms draft");
+  }
+  if (!refund?.draft && !refund?.published) {
+    await tenancy.savePolicyDraft(
+      { idempotencyKey: ctx.key("policy", "refund-draft"), kind: "refund", body: REFUND_TEXT },
+      owner,
+    );
+    out.push("refund draft");
+  }
+  return out.length ? out.join(", ") : null;
+}
+
+// --- notifications: announcement receipts ---------------------------------------------------------
+
+/** Sara opened the academy's latest announcement (a read receipt: only recipients leave one). */
+async function seedAnnouncementReads(ctx: DemoSeedContext): Promise<string | null> {
+  const sara = ctx.as(GUARDIAN, [["guardian", ctx.rootPath]]);
+  const rows = new Map(
+    (await notifications.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+      t.table,
+      t.rows,
+    ]),
+  );
+  if (rows.get("announcement_reads")) return null;
+  let { items } = await notifications.announcements(sara);
+  if (!items.length) {
+    // The announcement the dev seed sent did not reach her (no household yet): send one to
+    // every guardian, then open it.
+    await notifications.sendAnnouncement(
+      {
+        idempotencyKey: ctx.key("announcement", "season-welcome"),
+        audience: { scopeIds: [], teamIds: [], personas: ["guardian"] },
+        channels: ["in_app"],
+        title: "Welcome to the new season",
+        body: "Training is back. Check the schedule in the app and RSVP for each session.",
+        pinned: false,
+        sendAt: null,
+      },
+      ctx.as(OWNER, [["owner", ctx.rootPath]]),
+    );
+    ({ items } = await notifications.announcements(sara));
+  }
+  const latest = items[0];
+  if (!latest) throw new Error("Sara received no announcement to open");
+  await notifications.markAnnouncementRead({ announcementId: latest.id }, sara);
+  return "1 announcement read";
+}
+
+// --- activity: app sessions ----------------------------------------------------------------------
+
+/** Sara's phone and the owner's console opened the app today (the first ping of the day). */
+async function seedAppSessions(ctx: DemoSeedContext): Promise<string | null> {
+  const rows = new Map(
+    (await activity.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+      t.table,
+      t.rows,
+    ]),
+  );
+  if (rows.get("app_sessions")) return null;
+  await activity.appPing({ surface: "mobile" }, ctx.as(GUARDIAN, [["guardian", ctx.rootPath]]));
+  await activity.appPing({ surface: "console" }, ctx.as(OWNER, [["owner", ctx.rootPath]]));
+  return "2 app sessions";
 }

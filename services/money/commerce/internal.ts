@@ -9,7 +9,7 @@ import {
   type LedgerAccount,
   type LedgerTxnKind,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
@@ -29,18 +29,17 @@ import {
 import {
   InvoiceRow,
   MembershipRow,
-  PaymentIntentRow,
   PaymentMethodRow,
   PaymentPlanRow,
   PlanRow,
   type Membership,
 } from "./entities";
 import { backfillFxFor } from "./fx-backfill";
-import { resolveIssuer } from "./issuer";
+import { raiseIssuingBlockedAlert, resolveIssuer } from "./issuer";
 import { runLateFeesFor } from "./late-fee";
 import { RESIDENT_PRICE_LABEL, residentPriceFor } from "./resident-pricing";
-import { post, transactions, type LedgerTxnRow } from "./ledger";
-import { systemActor, userActor, writeOp, type Actor, type Tx } from "./op";
+import { lockInvoice, post, transactions, type LedgerTxnRow } from "./ledger";
+import { systemActor, tenantRoot, userActor, writeOp, type Actor, type Tx } from "./op";
 import { getOrm } from "./orm";
 import { recordMembershipRedemption, registrationPromo } from "./orders";
 import { walkInPayerOf } from "./walk-in";
@@ -48,8 +47,8 @@ import { knownTenants } from "./outbox";
 import { loadSettings, type Settings } from "./settings";
 import { moveTenantSettings } from "./settings-move";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
+import { chargeIntent, createIntentRow, type ChargeParams } from "./intents";
 import { customerRefOf } from "./stripe-customers";
-import { paymentProviderFor } from "./stripe";
 import { planWire } from "./views";
 import { reconcileTenant } from "./reconcile";
 import { regionalPlanPrice } from "./region-price";
@@ -356,6 +355,65 @@ async function forEachTenant(
 }
 
 /**
+ * The daily guarantee for the `issuing_blocked` alert: the academy's root entity and the entity of
+ * every branch with a membership due today are checked, and each one that cannot issue gets its alert
+ * (awaited, one per entity per day). Independent of the fast path that fires after a refusal.
+ */
+export async function alertBlockedIssuers(tenantId: string, day: string): Promise<void> {
+  const actor = systemActor(tenantId, "Membership billing");
+  try {
+    const { scopeIds, root } = await withTenant(
+      await getOrm(),
+      { tenantID: tenantId },
+      async (em) => ({
+        scopeIds: (
+          await em.execute<{ s: string }[]>(
+            `SELECT DISTINCT scope_id::text AS s FROM memberships
+            WHERE status IN ('active', 'past_due') AND next_bill_on <= ?::date`,
+            [day],
+          )
+        ).map((r) => toPublicId("scope", r.s)),
+        root: await tenantRoot({ em, actor }),
+      }),
+    );
+    const settingsCurrency = (
+      await withTenant(await getOrm(), { tenantID: tenantId }, (em) => loadSettings(em))
+    ).currency;
+    const seen = new Set<string>();
+    for (const target of [{ path: root }, ...scopeIds]) {
+      const issuer = await resolveIssuer(actor, target, settingsCurrency);
+      if (!issuer.entity || seen.has(issuer.entity.id)) continue;
+      seen.add(issuer.entity.id);
+      await raiseIssuingBlockedAlert(tenantId, issuer, day);
+    }
+  } catch (e) {
+    warn("issuing check failed", {
+      tenant: tenantId,
+      error: e instanceof Error ? e.message : "unknown",
+    });
+  }
+}
+
+/**
+ * May the cron issue NEW invoices (renewals, late fees) for this academy? Not while it is suspended,
+ * read-only (trial lapsed, closing) or unpaid past the read-only threshold: the academy cannot act on
+ * a new invoice, and the family should not be billed by a paused academy. Money coming IN is never
+ * paused (see `READ_ONLY_EXEMPT` on the payment endpoints). An unreadable state does not stop billing.
+ */
+export async function mayIssueNewInvoices(tenantId: string): Promise<boolean> {
+  try {
+    const s = await tenancy.planState({ tenantId });
+    return !(s.readOnly || s.suspended || s.staffReadOnly);
+  } catch (e) {
+    warn("plan state unreadable; billing goes on", {
+      tenant: tenantId,
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return true;
+  }
+}
+
+/**
  * Renew one membership row inside a billing writeOp: apply a plan change scheduled for the period
  * end, advance the period and grant the new cycle's allowance. Answers the invoice line, or null
  * when the row isn't due (a rerun, or billed since the scan).
@@ -539,144 +597,187 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
 /**
  * Dunning for one tenant on `day`: open invoices past due → `overdue`; each due step of the
  * schedule taken once (dunning_steps): reminders and final notice → an invoice-changed event
- * (notifications sends them), retries → an off-session PaymentIntent on the autopay card,
- * suspend → the membership goes past_due. Instalment plans are refreshed.
+ * (notifications sends them), retries → a PaymentIntent on the autopay card, suspend → the
+ * membership goes past_due. Instalment plans are refreshed.
+ *
+ * One transaction PER INVOICE (audit 1, B1): an invoice's steps, its dunning record and our own
+ * payment-intent row commit together BEFORE the provider is called; the charge then happens
+ * outside any transaction (`chargeIntent`), so a decline, a 3-D Secure demand or a crash on one
+ * family's card can never roll back another invoice, lose a payment record, or stop the
+ * reminders and suspensions of the rest of the academy. Each invoice's key is deterministic per
+ * day, each charge's provider idempotency key per invoice attempt: a re-run replays, never
+ * charges twice.
  */
 export async function runDunningFor(tenantId: string, day: string): Promise<number> {
   const actor = systemActor(tenantId, "Dunning");
-  // Deterministic per day + tenant: a replayed cron run replays instead of re-running; each
-  // invoice's step is also deduplicated by dunning_steps, each posting by its own key.
-  return writeOp(
-    actor,
-    { op: "dunning", key: `dunning:${day}:${tenantId}`, request: { day } },
-    async (tx: Tx) => {
-      const { em } = tx;
-      const s = await loadSettings(em);
-      let n = 0;
-      const open = await em.find(InvoiceRow, {
-        status: { $in: ["issued", "partially_paid", "overdue"] },
-      });
-      const walkIn = await walkInPayerOf(em); // the desk's walk-in payer is never chased
-      // `payments.autopay.allowed` off: reminders only, no card is charged.
-      const autopayOn = await autopayAllowedFor(tenantId);
-      for (const inv of open) {
-        if (inv.payerUserId === walkIn) continue;
-        const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
-        if (due === 0) continue;
-        if (inv.dueOn < day && inv.status !== "overdue") {
-          inv.status = "overdue";
-          await tx.emit({
-            topic: "invoice-changed",
-            message: await invoiceEvent(tx, inv, "overdue", due),
+  const orm = await getOrm();
+  const ids = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const open = await em.find(InvoiceRow, {
+      status: { $in: ["issued", "partially_paid", "overdue"] },
+    });
+    const walkIn = await walkInPayerOf(em); // the desk's walk-in payer is never chased
+    return open.filter((i) => i.payerUserId !== walkIn).map((i) => i.id as string);
+  });
+  // `payments.autopay.allowed` off (the default until an operator or the academy turns it on):
+  // reminders only, no card is charged.
+  const autopayOn = await autopayAllowedFor(tenantId);
+  let n = 0;
+  for (const id of ids) {
+    try {
+      const r = await writeOp(
+        actor,
+        { op: "dunningInvoice", key: `dunning:${day}:${id}`, request: { day, id } },
+        (tx) => dunningInvoiceStep(tx, id, day, autopayOn),
+      );
+      n += r.steps;
+      if (r.charge) {
+        const out = await chargeIntent(tenantId, r.charge);
+        if (out.failureCode)
+          warn("autopay charge not taken", {
+            tenant: tenantId,
+            invoice: id,
+            code: out.failureCode,
           });
-          for (const mid of await membershipsOfInvoice(em, inv)) {
-            const m = await em.findOne(MembershipRow, { id: mid as never });
-            if (m && m.status === "active") m.status = "past_due";
-          }
-        }
-        // Direct charges: only a card saved on the account the retry is charged on can be used.
-        const onAccountRef = await chargeAccountRef(em).catch(() => undefined);
-        const card =
-          onAccountRef === undefined || !autopayOn
-            ? null
-            : await em.findOne(PaymentMethodRow, {
-                userId: inv.payerUserId as never,
-                autopay: true,
-                removedAt: null,
-                accountRef: onAccountRef,
-              });
-        const dueSteps = dunningSchedule(inv.dueOn, s.dunning, !!card).filter((x) => x.on <= day);
-        const latest = dueSteps.at(-1);
-        const firstCharge = firstAutopayOffset(s.dunning, !!card);
-        for (const step of dueSteps) {
-          const taken = await em.execute<{ n: number }[]>(
-            `INSERT INTO dunning_steps (tenant_id, invoice_id, action, day_offset, taken_on)
-           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?::date)
-           ON CONFLICT DO NOTHING RETURNING 1 AS n`,
-            [fromPublicId("invoice", inv.id), step.action, step.dayOffset, day],
-          );
-          if (taken.length === 0) continue;
-          // Only the latest due step acts (a missed older step is recorded, not replayed late),
-          // except suspension, which always applies once reached.
-          if (step !== latest && step.action !== "suspend") continue;
-          n++;
-          if (step.action === "reminder" || step.action === "final_notice")
-            await tx.emit({
-              topic: "invoice-changed",
-              message: await invoiceEvent(
-                tx,
-                inv,
-                "reminder",
-                due,
-                step.dayOffset,
-                `invoice-reminder:${inv.id}:${step.action}:${step.dayOffset}`,
-                firstCharge !== null && step.dayOffset < firstCharge
-                  ? addDaysIso(inv.dueOn, firstCharge)
-                  : undefined,
-              ),
-            });
-          else if (step.action === "retry" && card) {
-            const onAccount = await chargeAccount(em, tx.tenantID, due);
-            const created = await (
-              await paymentProviderFor(tx.tenantID)
-            ).createPaymentIntent({
-              amountMinor: due,
-              currency: inv.currency,
-              paymentMethodRef: card.providerRef,
-              customerRef: await customerRefOf(em, inv.payerUserId, onAccount?.accountRef ?? null),
-              onAccount,
-              metadata: {
-                tenant_id: tenantId,
-                invoice_id: inv.id,
-                dunning: String(step.dayOffset),
-              },
-              idempotencyKey: `${tenantId}:dunning:${inv.id}:${step.dayOffset}`,
-            });
-            em.create(PaymentIntentRow, {
-              id: newPublicId("paymentIntent"),
-              tenantId: tenantId as never,
-              invoiceId: inv.id as never,
-              payerUserId: inv.payerUserId as never,
-              providerRef: created.id,
-              clientSecret: null,
-              amountMinor: due,
-              currency: inv.currency,
-              status: created.status,
-              paymentMethodId: card.id as never,
-              accountRef: onAccount?.accountRef ?? null,
-              applicationFeeMinor: onAccount?.applicationFeeMinor ?? 0,
-              createdAt: tx.now,
-              updatedAt: tx.now,
-            });
-            await em.execute(
-              `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'payment_intent', now()) ON CONFLICT DO NOTHING`,
-              [created.id, fromPublicId("tenant", tenantId)],
-            );
-          } else if (step.action === "suspend") {
-            for (const mid of await membershipsOfInvoice(em, inv)) {
-              const m = await em.findOne(MembershipRow, { id: mid as never });
-              if (!m || m.status === "cancelled" || m.status === "paused") continue;
-              m.status = "paused";
-              await tx.audit({
-                action: "membership.suspended",
-                scopePath: m.scopePath,
-                target: { type: "membership", id: m.id, athleteId: m.athleteId, label: m.planName },
-                changes: [{ field: "status", after: "paused", class: "public" }],
-                reason: `Invoice ${inv.number} unpaid ${step.dayOffset} days`,
-                dedupeKey: `membership.suspended:${m.id}:${inv.id}`,
-              });
-            }
-          }
-        }
       }
-      for (const p of await em.find(PaymentPlanRow, { status: "active" })) {
+    } catch (e) {
+      // One invoice failing never stops the others (it is retried by tomorrow's run).
+      error("dunning invoice failed", {
+        tenant: tenantId,
+        invoice: id,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+    }
+  }
+  await writeOp(
+    actor,
+    { op: "dunningPlans", key: `dunning-plans:${day}:${tenantId}`, request: { day } },
+    async (tx) => {
+      for (const p of await tx.em.find(PaymentPlanRow, { status: "active" })) {
         const fresh = refreshPlan(planWire(p) as never, day);
         p.instalments = fresh.instalments.map((i) => ({ ...i, amount: { ...i.amount } }));
         p.status = fresh.status;
       }
-      return n;
     },
   );
+  return n;
+}
+
+/** One invoice's dunning on `day`, in its own transaction; returns the charge to make after commit. */
+async function dunningInvoiceStep(
+  tx: Tx,
+  invoiceId: string,
+  day: string,
+  autopayOn: boolean,
+): Promise<{ steps: number; charge: ChargeParams | null }> {
+  const { em } = tx;
+  const tenantId = tx.tenantID;
+  await lockInvoice(em, tenantId, invoiceId);
+  const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
+  if (!inv || !["issued", "partially_paid", "overdue"].includes(inv.status))
+    return { steps: 0, charge: null };
+  const s = await loadSettings(em);
+  let n = 0;
+  let charge: ChargeParams | null = null;
+  const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
+  if (due === 0) return { steps: 0, charge: null };
+  if (inv.dueOn < day && inv.status !== "overdue") {
+    inv.status = "overdue";
+    await tx.emit({
+      topic: "invoice-changed",
+      message: await invoiceEvent(tx, inv, "overdue", due),
+    });
+    for (const mid of await membershipsOfInvoice(em, inv)) {
+      const m = await em.findOne(MembershipRow, { id: mid as never });
+      if (m && m.status === "active") m.status = "past_due";
+    }
+  }
+  // Direct charges: only a card saved on the account the retry is charged on can be used.
+  const onAccountRef = await chargeAccountRef(em).catch(() => undefined);
+  const card =
+    onAccountRef === undefined || !autopayOn
+      ? null
+      : await em.findOne(PaymentMethodRow, {
+          userId: inv.payerUserId as never,
+          autopay: true,
+          removedAt: null,
+          accountRef: onAccountRef,
+        });
+  const dueSteps = dunningSchedule(inv.dueOn, s.dunning, !!card).filter((x) => x.on <= day);
+  const latest = dueSteps.at(-1);
+  const firstCharge = firstAutopayOffset(s.dunning, !!card);
+  for (const step of dueSteps) {
+    const taken = await em.execute<{ n: number }[]>(
+      `INSERT INTO dunning_steps (tenant_id, invoice_id, action, day_offset, taken_on)
+           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?::date)
+           ON CONFLICT DO NOTHING RETURNING 1 AS n`,
+      [fromPublicId("invoice", inv.id), step.action, step.dayOffset, day],
+    );
+    if (taken.length === 0) continue;
+    // Only the latest due step acts (a missed older step is recorded, not replayed late),
+    // except suspension, which always applies once reached.
+    if (step !== latest && step.action !== "suspend") continue;
+    n++;
+    if (step.action === "reminder" || step.action === "final_notice")
+      await tx.emit({
+        topic: "invoice-changed",
+        message: await invoiceEvent(
+          tx,
+          inv,
+          "reminder",
+          due,
+          step.dayOffset,
+          `invoice-reminder:${inv.id}:${step.action}:${step.dayOffset}`,
+          firstCharge !== null && step.dayOffset < firstCharge
+            ? addDaysIso(inv.dueOn, firstCharge)
+            : undefined,
+        ),
+      });
+    else if (step.action === "retry" && card) {
+      const onAccount = await chargeAccount(em, tx.tenantID, due, inv.currency);
+      // Our row first: it commits with this step, before the provider is called.
+      const row = createIntentRow(tx, {
+        invoiceId: inv.id,
+        payerUserId: inv.payerUserId,
+        amountMinor: due,
+        currency: inv.currency,
+        paymentMethodId: card.id,
+        onAccount,
+      });
+      charge = {
+        rowId: row.id,
+        invoiceId: inv.id,
+        amountMinor: due,
+        currency: inv.currency,
+        paymentMethodRef: card.providerRef,
+        customerRef: await customerRefOf(em, inv.payerUserId, onAccount?.accountRef ?? null),
+        onAccount,
+        metadata: {
+          tenant_id: tenantId,
+          invoice_id: inv.id,
+          payment_intent_id: row.id,
+          dunning: String(step.dayOffset),
+        },
+        // One provider key per invoice attempt: a retry can never charge twice.
+        idempotencyKey: `${tenantId}:dunning:${inv.id}:${step.dayOffset}`,
+        offSession: true,
+      };
+    } else if (step.action === "suspend") {
+      for (const mid of await membershipsOfInvoice(em, inv)) {
+        const m = await em.findOne(MembershipRow, { id: mid as never });
+        if (!m || m.status === "cancelled" || m.status === "paused") continue;
+        m.status = "paused";
+        await tx.audit({
+          action: "membership.suspended",
+          scopePath: m.scopePath,
+          target: { type: "membership", id: m.id, athleteId: m.athleteId, label: m.planName },
+          changes: [{ field: "status", after: "paused", class: "public" }],
+          reason: `Invoice ${inv.number} unpaid ${step.dayOffset} days`,
+          dedupeKey: `membership.suspended:${m.id}:${inv.id}`,
+        });
+      }
+    }
+  }
+  return { steps: n, charge };
 }
 
 /** Internal: run membership billing + dunning for every tenant (the daily cron's body). */
@@ -686,11 +787,18 @@ export const runDunning = api(
     day?: string;
   }): Promise<{ invoicesBilled: number; stepsTaken: number; lateFees: number }> => {
     const day = req.day ?? new Date().toISOString().slice(0, 10);
-    const invoicesBilled = await forEachTenant("membership billing", (t) =>
-      billMemberships(t, day),
-    );
+    // A suspended, read-only or unpaid academy is never stopped from RECEIVING money (reminders,
+    // retries, payments, refunds go on); only NEW invoicing is paused: renewals and late fees.
+    const invoicesBilled = await forEachTenant("membership billing", async (t) => {
+      if (!(await mayIssueNewInvoices(t))) return 0;
+      // A blocked academy always gets its alert at least once a day, whether or not anything was due.
+      await alertBlockedIssuers(t, day);
+      return billMemberships(t, day);
+    });
     const stepsTaken = await forEachTenant("dunning", (t) => runDunningFor(t, day));
-    const lateFees = await forEachTenant("late fees", (t) => runLateFeesFor(t, day));
+    const lateFees = await forEachTenant("late fees", async (t) =>
+      (await mayIssueNewInvoices(t)) ? runLateFeesFor(t, day) : 0,
+    );
     // Spec 058 E.40: suspended memberships give up the sessions they had reserved.
     await forEachTenant("suspension release", (t) => releaseSuspendedReservations(t, day));
     return { invoicesBilled, stepsTaken, lateFees };

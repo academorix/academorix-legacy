@@ -223,9 +223,21 @@ test("the brand is the node, the company its legal name and parentOrganization",
 });
 
 test("prices are decimal strings from minor units", () => {
-  assert.equal(ldPrice(2900), "29");
-  assert.equal(ldPrice(50), "0.50");
-  assert.equal(ldPrice(12250), "122.50");
+  assert.equal(ldPrice(2900, "AED"), "29");
+  assert.equal(ldPrice(50, "AED"), "0.50");
+  assert.equal(ldPrice(12250, "USD"), "122.50");
+});
+
+test("three-decimal currencies use their own exponent (1 KWD = 1000 fils)", () => {
+  assert.equal(ldPrice(29000, "KWD"), "29");
+  assert.equal(ldPrice(12500, "BHD"), "12.500");
+  assert.equal(ldPrice(5, "OMR"), "0.005");
+  assert.equal(ldPrice(12250, "kwd"), "12.250");
+});
+
+test("a KWD plan's offer is not ten times too high", () => {
+  const kwd = offersLd([{ name: "Starter", monthly: { KWD: 29000 } }], "KWD", "https://a.test/p");
+  assert.equal(kwd.offers[0].price, "29");
 });
 
 test("offers roll up per currency; a from-price plan carries minPrice", () => {

@@ -943,6 +943,11 @@ export async function emailFor(
         payerFirstName: first,
         kind: "payment",
         amount: money(d, digits),
+        // A part payment's receipt: the balance still owed (money audit J-L10).
+        balance:
+          typeof d.balanceMinor === "number" && d.balanceMinor > 0
+            ? money({ amountMinor: d.balanceMinor, currency: d.currency }, digits)
+            : null,
         reference: str(d.number) ?? str(d.invoiceId),
         url,
         preferencesUrl,
@@ -953,7 +958,7 @@ export async function emailFor(
         payerFirstName: first,
         kind: d.approved === true ? "refund_approved" : "refund_declined",
         amount: money(d, digits),
-        reference: str(d.refundId),
+        reference: str(d.creditNoteNumber) ?? str(d.refundId),
         url,
         preferencesUrl,
       });

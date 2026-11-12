@@ -10,7 +10,7 @@ import {
   type ManualPaymentMethod,
   type PayerMembershipAction,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -21,10 +21,12 @@ import { applyPayment, invoiceEvent, invoiceWire, issueInvoice, money, PAYABLE }
 import { cancelNoticeBlocker, methodBlocker } from "./refund-cancel-rules";
 import { pdfTextAt, refundCancelPolicyAt } from "./tax-policy";
 import {
+  CreditNoteRow,
   InvoiceRow,
   MembershipRow,
   PaymentMethodRow,
   PlanRow,
+  type CreditNoteE,
   type Invoice,
   type Membership,
   type Plan,
@@ -35,8 +37,10 @@ import { upgradeNow } from "./upgrade";
 import { letterheadLogo, letterheadOf } from "./pdf/invoice-document";
 import { renderInvoicePdf, type InvoiceLang, type InvoicePdfData } from "./pdf/invoice-pdf";
 import { invoicePayments } from "./ledger";
-import { voidInvoice } from "./refunds";
-import { loadNames, type Names } from "./names";
+import { creditInvoiceBalance, voidInvoice } from "./refunds";
+import { loadNames, scopeNames, type Names } from "./names";
+import { getOrm } from "./orm";
+import { buildSnapshot, type InvoiceSnapshot } from "./snapshot";
 import { systemActor, userActor, writeOp, type Actor } from "./op";
 import { loadSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
@@ -115,7 +119,7 @@ async function openDueByMembership(
                 SELECT SUM(-e.amount_minor) FROM ledger_transactions t
                   JOIN ledger_entries e ON e.txn_id = t.id
                  WHERE t.tenant_id = ?::uuid AND t.invoice_id = i.id AND e.account LIKE 'receivable:%'
-                   AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment')), 0) AS due
+                   AND t.kind IN ('card_payment', 'wallet_payment', 'desk_payment', 'payment_reversal', 'invoice_credit')), 0) AS due
          FROM invoices i
         WHERE i.status IN ('issued', 'partially_paid', 'overdue'))
      SELECT x.mid::text AS mid, x.currency, SUM(x.due)::text AS due FROM (
@@ -595,7 +599,13 @@ export const familyBilling = api(
 
 /** `GET /commerce/family/invoices` — every invoice of the caller's children and those they pay. */
 export const familyInvoices = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/family/invoices" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/family/invoices",
+    tags: ["read-only-exempt"],
+  },
   async (req: { status?: Query<"status"> }): Promise<{ invoices: InvoiceWire[] }> =>
     guard(async () => {
       const a = me();
@@ -618,7 +628,13 @@ export const familyInvoices = api(
 
 /** `GET /commerce/family/invoices/:id` — one invoice of a child (payer or guardian); else not_found. */
 export const familyInvoice = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/family/invoices/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/family/invoices/:id",
+    tags: ["read-only-exempt"],
+  },
   async ({ id }: { id: string }): Promise<InvoiceWire> =>
     guard(async () => {
       const a = me();
@@ -670,6 +686,42 @@ export const invoicePdf = api(
 );
 
 /**
+ * `GET /commerce/credit-notes/:id/pdf` — a credit note as a document (en / ar): "Tax Credit Note"
+ * when VAT applies, the original invoice's number and date, the reason, negative amounts. Readable
+ * by the payer, a guardian of the athlete and finance staff of the scope; anyone else not_found.
+ */
+export const creditNotePdf = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/credit-notes/:id/pdf" },
+  async (req: { id: string; lang?: Query<"lang"> }): Promise<InvoiceFileWire> =>
+    guard(async () => {
+      const a = me();
+      fromPublicId("creditNote", req.id);
+      if (req.lang && req.lang !== "en" && req.lang !== "ar")
+        throw coded.invalidArgument("commerce_lang_is_en_or_ar", "lang is en or ar");
+      const lang: InvoiceLang = req.lang === "ar" ? "ar" : "en";
+      const got = await read(a, async (em) => {
+        const cn = await em.findOne(CreditNoteRow, { id: req.id as never });
+        const inv = cn
+          ? await em.findOne(
+              InvoiceRow,
+              { id: cn.invoiceId as never },
+              { filters: { scope: false } },
+            )
+          : null;
+        return cn && inv && { cn, inv, wire: await invoiceWire(em, inv) };
+      });
+      if (!got) throw coded.notFound("commerce_credit_note_not_found", "credit note not found");
+      const { cn, inv, wire } = got;
+      if (inv.payerUserId !== a.userID && !holds(a, "finance.manage", inv.scopePath)) {
+        const kids = await myChildIds();
+        if (!inv.athleteId || !kids.includes(inv.athleteId))
+          throw coded.notFound("commerce_credit_note_not_found", "credit note not found");
+      }
+      return invoiceFile(userActor(a), inv, wire, lang, cn);
+    }),
+);
+
+/**
  * Internal (expose: false): the invoice PDF that notifications attaches to the
  * `payments.invoice_issued` e-mail. The caller is the tenant's system identity (no person), so
  * there is no per-person check; the tenant comes from AuthData and RLS bounds the row.
@@ -694,15 +746,52 @@ export const invoicePdfAttachment = api(
     }),
 );
 
+/**
+ * Fill the snapshot of an invoice issued before it existed, once, from the entity as it is now. The
+ * database allows setting it only from NULL; a concurrent render that loses the race reads the
+ * winner's value.
+ */
+async function freezeSnapshot(actor: Actor, inv: Invoice): Promise<InvoiceSnapshot> {
+  const [issuer, names, branches] = await Promise.all([
+    resolveIssuer(actor, inv.scopeId, inv.currency),
+    loadNames([], [inv.payerUserId]),
+    scopeNames().catch(() => null),
+  ]);
+  const snap = buildSnapshot(
+    issuer,
+    names.payer(inv.payerUserId).name,
+    branches?.get(inv.scopeId) ?? null,
+  );
+  const orm = await getOrm();
+  const stored = await withTenant(orm, { tenantID: actor.tenantID }, async (em) => {
+    const rows = await em.execute<{ snapshot: InvoiceSnapshot }[]>(
+      `UPDATE invoices SET snapshot = ?::jsonb
+        WHERE id = ? AND snapshot IS NULL RETURNING snapshot`,
+      [JSON.stringify(snap), fromPublicId("invoice", inv.id)],
+    );
+    if (rows[0]) return rows[0].snapshot;
+    const cur = await em.execute<{ snapshot: InvoiceSnapshot | null }[]>(
+      `SELECT snapshot FROM invoices WHERE id = ?`,
+      [fromPublicId("invoice", inv.id)],
+    );
+    return cur[0]?.snapshot ?? snap;
+  });
+  return stored;
+}
+
 /** One invoice row rendered to its PDF file (issuer entity, names, lines) in `lang`. */
 async function invoiceFile(
   actor: Actor,
   inv: Invoice,
   wire: InvoiceWire,
   lang: InvoiceLang,
+  /** A credit note of this invoice: the document is the credit note (money audit D-L1). */
+  credit?: CreditNoteE | null,
 ): Promise<InvoiceFileWire> {
-  const [issuer, names, text, branding] = await Promise.all([
-    resolveIssuer(actor, inv.scopeId, inv.currency),
+  // The supplier and payer as issued (money audit D-B2). An invoice from before the snapshot is
+  // filled once from the entity as it is now, then frozen too.
+  const frozen = inv.snapshot ?? (await freezeSnapshot(actor, inv));
+  const [names, text, branding] = await Promise.all([
     loadNames([inv.athleteId], [inv.payerUserId]),
     // Read at the issuing branch; the registry being unreachable must not stop the PDF.
     pdfTextAt(actor, inv.scopeId, lang).catch(() => ({
@@ -722,11 +811,15 @@ async function invoiceFile(
     issuedOn: inv.issuedOn,
     dueOn: inv.dueOn,
     currency: inv.currency,
-    lines: wire.lines.map((l) => ({
+    lines: wire.lines.map((l, i) => ({
       description: l.description,
       quantity: l.quantity,
       unitMinor: l.unit.amountMinor,
       totalMinor: l.total.amountMinor,
+      // As stored at issue: discount, net before VAT and VAT per line (money audit D-L3).
+      discountMinor: inv.lines[i]?.discountMinor,
+      netMinor: inv.lines[i]?.netMinor,
+      taxMinor: inv.lines[i]?.taxMinor,
     })),
     subtotalMinor: inv.subtotalMinor,
     discountMinor: inv.discountMinor,
@@ -735,23 +828,53 @@ async function invoiceFile(
     amountDueMinor: wire.amountDue.amountMinor,
     rateBps: inv.rateBps,
     notes: inv.notes ?? null,
-    payerName: names.payer(inv.payerUserId).name,
+    payerName: frozen.payer.name || names.payer(inv.payerUserId).name,
     athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : null,
-    issuer: issuer.entity && {
-      legalName: issuer.entity.legalName,
-      address: issuer.entity.address,
-      vatNumber: text.showTaxNumber ? issuer.entity.vatNumber : null,
-      crNumber: issuer.entity.crNumber,
+    issuer: frozen.supplier && {
+      legalName: frozen.supplier.legalName,
+      address: frozen.supplier.address,
+      vatNumber: text.showTaxNumber ? frozen.supplier.vatNumber : null,
+      crNumber: frozen.supplier.crNumber,
     },
     zatcaQr: typeof inv.zatca?.qr === "string" ? inv.zatca.qr : null,
     footerText: text.footer,
     refundPolicy: text.refundPolicy,
     academy: letterheadOf(branding),
   };
+  if (credit) {
+    // The credit note on the original's frozen supplier and payer: its own number and date, the
+    // original's number and date, the reason, and the credited net / VAT / total (printed negative).
+    data.number = credit.number;
+    data.issuedOn = credit.issuedOn;
+    data.status = "issued";
+    data.lines = [
+      {
+        description: `${credit.reason} · ${inv.number}`,
+        quantity: 1,
+        unitMinor: credit.netMinor,
+        discountMinor: 0,
+        netMinor: credit.netMinor,
+        taxMinor: credit.taxMinor,
+        totalMinor: credit.totalMinor,
+      },
+    ];
+    data.subtotalMinor = credit.netMinor;
+    data.discountMinor = 0;
+    data.taxMinor = credit.taxMinor;
+    data.totalMinor = credit.totalMinor;
+    data.amountDueMinor = credit.totalMinor;
+    data.notes = null;
+    data.zatcaQr = null;
+    data.creditNote = {
+      originalNumber: inv.number,
+      originalDate: String(inv.issuedOn),
+      reason: credit.reason,
+    };
+  }
   if (data.academy) data.academy.logo = await letterheadLogo(branding);
   const bytes = await renderInvoicePdf(data, lang);
   return {
-    filename: `${inv.number}-${lang}.pdf`,
+    filename: `${credit?.number ?? inv.number}-${lang}.pdf`,
     contentType: "application/pdf",
     content: Buffer.from(bytes).toString("base64"),
   };
@@ -805,7 +928,13 @@ async function adminInvoiceRows(a: Caller, ids: readonly string[]): Promise<Admi
  * walk-in payment (spec 054 B4). Rows stay limited to the caller's granted scopes.
  */
 export const adminInvoices = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/invoices" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/invoices",
+    tags: ["read-only-exempt"],
+  },
   async (req: {
     status?: Query<"status">;
     payerUserId?: Query<"payerUserId">;
@@ -846,7 +975,13 @@ interface IssueInvoiceRequest extends Idem {
 
 /** `POST /commerce/admin/invoices` — a one-off invoice (finance.manage). Posts to the ledger. */
 export const issueOneOffInvoice = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/invoices" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/invoices",
+    tags: ["financial"],
+  },
   async (req: IssueInvoiceRequest): Promise<AdminInvoiceRowWire> =>
     guard(async () => {
       const a = me();
@@ -928,7 +1063,13 @@ interface VoidRequest extends Idem {
  * order's invoice is voided by cancelling the order.
  */
 export const voidInvoices = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/invoices/void" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/invoices/void",
+    tags: ["financial"],
+  },
   async (req: VoidRequest): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
@@ -962,6 +1103,50 @@ export const voidInvoices = api(
             out.ok.push(id);
           }
           return out;
+        },
+      );
+    }),
+);
+
+/**
+ * `POST /commerce/admin/invoices/:id/credit-balance` — credit the unpaid balance of a part-paid
+ * invoice (finance.manage at its scope, reason required): a credit note for the balance, no money
+ * moves, dunning stops. An invoice with nothing paid is voided instead.
+ */
+export const creditInvoiceBalanceEndpoint = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/invoices/:id/credit-balance",
+    tags: ["financial"],
+  },
+  async (
+    req: Idem & { id: string; reason: string },
+  ): Promise<{ creditNoteId: string | null; balance: Money; status: string }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "finance.manage");
+      fromPublicId("invoice", req.id);
+      const reason = req.reason?.trim() ?? "";
+      if (reason.length < 5 || reason.length > 300)
+        throw coded.invalidArgument(
+          "commerce_say_why_balance_is_credited_5_300",
+          "Say why the balance is credited (5–300 characters)",
+        );
+      return writeOp(
+        userActor(a),
+        { op: "creditInvoiceBalance", key: req.idempotencyKey, request: { id: req.id, reason } },
+        async (tx) => {
+          const inv = await tx.em.findOne(InvoiceRow, { id: req.id as never });
+          if (!inv || !holds(a, "finance.manage", inv.scopePath))
+            throw coded.notFound("commerce_invoice_not_found", "invoice not found");
+          const r = await creditInvoiceBalance(tx, inv, reason);
+          return {
+            creditNoteId: r.creditNoteId,
+            balance: money(r.balanceMinor, inv.currency),
+            status: inv.status,
+          };
         },
       );
     }),
@@ -1006,7 +1191,7 @@ export const remindInvoices = api(
               out.ok.push(id);
               continue;
             }
-            const due = inv.totalMinor - (await invoicePayments(tx.em, inv.id)).total;
+            const due = inv.totalMinor - (await invoicePayments(tx.em, inv.id)).settled;
             inv.remindedAt = tx.now;
             inv.updatedAt = tx.now;
             await tx.emit({
@@ -1059,7 +1244,7 @@ export const recordInvoicePayment = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/invoices/:id/payments",
-    tags: ["financial"],
+    tags: ["financial", "read-only-exempt"],
   },
   async (req: RecordPaymentRequest): Promise<AdminInvoiceRowWire> =>
     guard(async () => {

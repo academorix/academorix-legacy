@@ -320,6 +320,10 @@ export function topUpSessionForm(
     "line_items[0][quantity]": 1,
     "line_items[0][price_data][currency]": p.currency.toLowerCase(),
     "line_items[0][price_data][unit_amount]": p.amountMinor,
+    // The pack price is before VAT, like the plans (owner decision 2026-11-11): Stripe Tax adds
+    // VAT on top. Without it an inline price's tax behaviour is unspecified and Checkout refuses
+    // automatic tax for it, or counts the VAT inside the price.
+    "line_items[0][price_data][tax_behavior]": "exclusive",
     "line_items[0][price_data][product_data][name]": `Academorix AI credits · ${p.credits}`,
     "line_items[0][price_data][product_data][metadata][pack]": p.pack,
     success_url: p.successUrl,

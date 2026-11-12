@@ -1,6 +1,12 @@
+import { ACADEMORIX_CATALOGS } from "@academorix/i18n/definitions";
 import { describe, expect, it } from "vitest";
 
-import { checklistItems, shouldPromptVerify, VERIFY_SNOOZE_MS } from "./first-run";
+import {
+  CHECKLIST_LABELS,
+  checklistItems,
+  shouldPromptVerify,
+  VERIFY_SNOOZE_MS,
+} from "./first-run";
 
 describe("verify-email prompt", () => {
   it("prompts only for an unverified address, and not again for a week after Skip", () => {
@@ -52,5 +58,15 @@ describe("first-run checklist", () => {
       { id: "verifyEmail", done: true },
       { id: "notifications", done: false },
     ]);
+  });
+  // Walkthrough 2026-11-11: the Arabic Home listed "أكمل الإعداد" twice (setup and arrival).
+  it("words every row differently in every language", () => {
+    for (const [code, catalog] of Object.entries(ACADEMORIX_CATALOGS)) {
+      const labels = Object.values(CHECKLIST_LABELS).map(
+        (k) => (catalog as Record<string, string>)[k],
+      );
+      expect([code, labels.every(Boolean)]).toEqual([code, true]);
+      expect([code, new Set(labels).size]).toEqual([code, labels.length]);
+    }
   });
 });

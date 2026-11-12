@@ -23,6 +23,7 @@ import {
   walletAccount,
   type CreditSource,
   type DiscountTarget,
+  type RefundDestinationRequest,
 } from "@academorix/domain";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -45,11 +46,14 @@ import {
   type CaseE,
   type Plan,
 } from "./entities";
+import { connectRow } from "./api-connect";
+import { assertInstalmentPlansAvailable, instalmentPlansAvailable } from "./instalments";
 import { issuerView, resolveIssuer, type IssuerViewWire } from "./issuer";
 import {
   allocate,
   grantsRemaining,
   invoiceDeskRounding,
+  lockPayerWallet,
   post,
   trialBalance,
   walletBalance,
@@ -70,6 +74,7 @@ import {
 import {
   createRefund,
   decideRefund,
+  markRefundPaidOut,
   refundView,
   settleCancelledOrderInvoice,
   targetOf,
@@ -139,6 +144,15 @@ import type {
  * withScope over the caller's granted paths.
  */
 
+const REFUND_DESTINATION_REQUESTS: readonly string[] = [
+  "card",
+  "wallet",
+  "cash",
+  "bank_transfer",
+  "card_terminal",
+  "original",
+];
+
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 async function bulk<T extends string>(
@@ -195,7 +209,13 @@ interface UpsertProductRequest extends Idem {
 
 /** `POST /commerce/admin/products` — create or update a catalogue product. */
 export const upsertProduct = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/products" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/products",
+    tags: ["financial"],
+  },
   async (req: UpsertProductRequest): Promise<ProductWire> =>
     guard(async () => {
       const a = me();
@@ -377,7 +397,7 @@ export const quoteOrder = api(
 
 /** `POST /commerce/admin/orders` — `submit: true` issues the invoice (→ pending_payment). */
 export const createOrderEndpoint = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders" },
+  { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders", tags: ["financial"] },
   async (req: DraftRequest & Idem & { submit: boolean }): Promise<OrderViewOutWire> =>
     guard(async () => {
       const a = me();
@@ -475,7 +495,13 @@ export const adminOrder = api(
 
 /** `POST /commerce/admin/orders/transition` — manual transitions (bulk). */
 export const transitionOrders = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders/transition" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/orders/transition",
+    tags: ["financial"],
+  },
   async (
     req: Idem & { orderIds: string[]; to: string; note?: string | null },
   ): Promise<BulkResultWire> =>
@@ -557,7 +583,7 @@ export const recordDeskPayment = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/orders/:id/desk-payment",
-    tags: ["financial"],
+    tags: ["financial", "read-only-exempt"],
   },
   async (
     req: Idem & { id: string; method: "cash" | "card_terminal"; reference: string },
@@ -646,7 +672,13 @@ const RETURN_TARGETS: readonly string[] = [
 
 /** `GET /commerce/admin/refunds` — the approval queue (and history). */
 export const adminRefunds = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/refunds" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/refunds",
+    tags: ["read-only-exempt"],
+  },
   async (req: { status?: Query<"status"> }): Promise<{ refunds: RefundOutWire[] }> =>
     guard(async () => {
       const a = me();
@@ -670,7 +702,12 @@ interface IssueRefundRequest extends Idem {
   orderId?: string | null;
   invoiceId?: string | null;
   amountMinor: number;
-  destination: "card" | "wallet";
+  /**
+   * `card` only up to what was captured by card on the invoice; `wallet`; `cash`, `bank_transfer`,
+   * `card_terminal` are paid out by the academy by hand (recorded until staff mark them paid);
+   * `original` = the way the invoice was paid when that can cover it, else wallet credit.
+   */
+  destination: RefundDestinationRequest;
   reason: string;
   note: string;
 }
@@ -682,16 +719,16 @@ export const issueRefund = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/refunds",
-    tags: ["financial"],
+    tags: ["financial", "read-only-exempt"],
   },
   async (req: IssueRefundRequest): Promise<RefundOutWire> =>
     guard(async () => {
       const a = me();
       staff(a, "refunds.request");
-      if (req.destination !== "card" && req.destination !== "wallet")
+      if (!REFUND_DESTINATION_REQUESTS.includes(req.destination))
         throw coded.invalidArgument(
-          "commerce_destination_is_card_or_wallet",
-          "destination is card or wallet",
+          "commerce_destination_is_card_wallet_cash_bank_transfer",
+          "destination is card, wallet, cash, bank_transfer, card_terminal or original",
         );
       const done = await writeOp(
         userActor(a),
@@ -728,7 +765,7 @@ export const decideRefunds = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/refunds/decide",
-    tags: ["financial"],
+    tags: ["financial", "read-only-exempt"],
   },
   async (
     req: Idem & { refundIds: string[]; approve: boolean; note?: string | null },
@@ -752,6 +789,44 @@ export const decideRefunds = api(
           },
         ).then(() => undefined),
       );
+    }),
+);
+
+/**
+ * `POST /commerce/admin/refunds/:id/paid-out` — staff record that a cash / bank transfer / card
+ * terminal refund was handed back (who: the caller, when: now, plus a reference). Until then the
+ * refund is booked but NO money has moved and the family is not told it is refunded.
+ */
+export const markRefundPaidOutEndpoint = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/refunds/:id/paid-out",
+    tags: ["financial", "read-only-exempt"],
+  },
+  async (req: Idem & { id: string; reference: string }): Promise<RefundOutWire> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "invoices.refund");
+      fromPublicId("refund", req.id);
+      const done = await writeOp(
+        userActor(a),
+        {
+          op: "refundPaidOut",
+          key: req.idempotencyKey,
+          request: { id: req.id, ref: req.reference },
+        },
+        async (tx) => {
+          const r = await tx.em.findOne(RefundRow, { id: req.id as never });
+          if (!r) throw coded.notFound("commerce_refund_not_found", "refund not found");
+          await markRefundPaidOut(tx, r, req.reference);
+          await tx.em.flush();
+          return refundView(tx.em, r, await loadSettings(tx.em), a.userID, true);
+        },
+      );
+      const [out] = await presentRefunds(a, async () => [done]);
+      return out!;
     }),
 );
 
@@ -826,7 +901,8 @@ export const advanceReturns = api(
                 orderId: o.id,
                 invoiceId: null,
                 amountMinor: perUnit * r.quantity,
-                destination: "card",
+                // The way the invoice was paid; wallet credit when that cannot cover it.
+                destination: "original",
                 reason: "kit_return",
                 note: `Return of ${r.itemName}`,
                 requestedBy: "staff",
@@ -1010,7 +1086,13 @@ export const addDisputeEvidence = api(
 
 /** `POST /commerce/admin/disputes/:id/submit` — sends the evidence to Stripe (final, once). */
 export const submitDisputeEvidence = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/submit" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/disputes/:id/submit",
+    tags: ["financial"],
+  },
   async (req: Idem & { id: string }): Promise<DisputeOutWire> =>
     guard(async () => {
       const a = me();
@@ -1083,7 +1165,13 @@ export const submitDisputeEvidence = api(
 
 /** `POST /commerce/admin/disputes/accept` — concede (bulk). */
 export const acceptDisputes = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/accept" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/disputes/accept",
+    tags: ["financial"],
+  },
   async (req: Idem & { disputeIds: string[] }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
@@ -1100,6 +1188,14 @@ export const acceptDisputes = api(
                 "commerce_this_dispute_cannot_be_accepted_now",
                 "This dispute can't be accepted now",
               );
+            // Concede at the provider too: otherwise it keeps waiting for evidence until the deadline.
+            await (
+              await paymentProviderFor(tx.tenantID)
+            ).closeDispute({
+              disputeRef: d.providerRef,
+              accountRef: (await connectRow(tx.em))?.account_ref ?? null,
+              idempotencyKey: `${tx.tenantID}:dispute-close:${d.id}`,
+            });
             d.status = "accepted";
             d.closedAt = tx.now;
             await tx.audit({
@@ -1417,7 +1513,8 @@ async function caseOutcome(tx: Tx, c: CaseE, outcome: CaseOutcomeWire) {
       orderId: c.orderId,
       invoiceId: null,
       amountMinor: outcome.amount.amountMinor,
-      destination: "card",
+      // The way the invoice was paid; wallet credit when that cannot cover it.
+      destination: "original",
       reason: "service_quality",
       note: `Case ${c.number}: ${outcome.summary}`,
       requestedBy: "staff",
@@ -1490,6 +1587,7 @@ export const adjustWallet = api(
             postingKey = `credit_grant:${g.id}`;
           } else {
             // A debit consumes lots FIFO like a spend, so what's left per lot stays exact.
+            await lockPayerWallet(tx.em, tx.tenantID, req.payerUserId);
             const lots = await grantsRemaining(tx.em, req.payerUserId, currency, tx.today);
             if (-req.amountMinor > usableCredit(lots))
               throw coded.failedPrecondition(
@@ -1619,7 +1717,13 @@ interface UpsertDiscountRequest extends Idem {
 
 /** `POST /commerce/admin/discounts` — create or update a discount / promo code. */
 export const upsertDiscount = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/discounts" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/discounts",
+    tags: ["financial"],
+  },
   async (req: UpsertDiscountRequest): Promise<DiscountWire> =>
     guard(async () => {
       const a = me();
@@ -1696,7 +1800,13 @@ export const upsertDiscount = api(
 
 /** `PUT /commerce/admin/discounts/active` (bulk) */
 export const setDiscountsActive = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/admin/discounts/active" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/admin/discounts/active",
+    tags: ["financial"],
+  },
   async (req: Idem & { ids: string[]; active: boolean }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
@@ -1776,6 +1886,7 @@ export const createPaymentPlan = api(
     guard(async () => {
       const a = me();
       staff(a, "payment_plans.manage");
+      assertInstalmentPlansAvailable();
       fromPublicId("invoice", req.invoiceId);
       if (!isIsoDate(req.firstDueOn))
         throw coded.invalidArgument(
@@ -2061,7 +2172,10 @@ export const commerceSettings = api(
       staff(a, "finance.manage");
       await moveTenantSettings(a.tenantID);
       const s = await read(a, (em) => loadSettings(em));
-      return { ...s, can: { edit: holds(a, "tax.manage") } };
+      return {
+        ...s,
+        can: { edit: holds(a, "tax.manage"), instalments: instalmentPlansAvailable() },
+      };
     }),
 );
 
@@ -2200,7 +2314,7 @@ interface UpsertPlanRequest extends Idem {
 
 /** `POST /commerce/admin/plans` — create or update a membership plan (discounts.manage). */
 export const upsertPlan = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/plans" },
+  { expose: true, auth: true, method: "POST", path: "/commerce/admin/plans", tags: ["financial"] },
   async (req: UpsertPlanRequest): Promise<PlanWire> =>
     guard(async () => {
       const a = me();

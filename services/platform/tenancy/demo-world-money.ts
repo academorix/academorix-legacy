@@ -23,7 +23,7 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  *               PaymentIntent + Stripe customer) and disputed, voided, overdue (backdated, then
  *               the real dunning sweep → dunning_steps, one late fee → late_fees), on a
  *               3-instalment payment plan
- *   refunds     one small staff refund (processed at once → credit note, back to the wallet),
+ *   refunds     one small staff refund of the desk cash (processed at once → credit note, a finance alert to pay it out),
  *               ONE over the AED 500 approval threshold left pending a second approver
  *   orders      a kit order with WELCOME10 (discount_redemptions), paid at the desk
  *   settings    commerce (refund threshold, terms), ZATCA sandbox profile for the Saudi entity,
@@ -121,6 +121,7 @@ export const seedMoney: DemoAreaSeed = async (ctx) => {
     );
     await block("waitlist + freeze", () => seedWaitlistAndFreeze(ctx, owner, hessa, payers[0]!));
     await block("family invoice", () => seedFamilyInvoice(ctx, owner, karim, payers[0]!));
+    await block("entitlement activity", () => seedEntitlementActivity(ctx, owner, payers[0]!));
   }
   await block("finance", () => seedFinance(ctx, karim));
   await block("budgets", () => seedBudgets(ctx, owner, karim));
@@ -428,6 +429,9 @@ async function seedPlan(
   inv: Invoicing,
   payer: Payer,
 ): Promise<string | null> {
+  // Instalment plans are refused until instalments are really built (money audit J-L4); the
+  // settings answer says so. Until then a part payment is the way to take money in pieces.
+  if (!(await commerce.commerceSettings(karim)).can.instalments) return null;
   const { invoice } = await inv({
     key: "season-fee",
     payer,
@@ -453,8 +457,8 @@ async function seedPlan(
 
 /**
  * Hessa takes cash at the desk for an open membership invoice; Karim then refunds AED 50 of it
- * for a cancelled session — under the threshold, so it is processed at once: a credit note and
- * the money back in the family's wallet.
+ * for a cancelled session — under the threshold, so it is processed at once: a credit note, and
+ * a finance alert to hand the cash back.
  */
 async function seedDeskCashAndCreditNote(
   ctx: DemoSeedContext,
@@ -504,7 +508,9 @@ async function seedDeskCashAndCreditNote(
       idempotencyKey: ctx.key("refund-small", target.id),
       invoiceId: target.id,
       amountMinor: 5_000,
-      destination: "wallet",
+      // Cash taken at the desk goes back as cash, paid out by the academy by hand: booked at
+      // once (credit note) with a finance alert until someone records the payout.
+      destination: open ? "cash" : "wallet",
       reason: "session_cancelled",
       note,
     },
@@ -883,6 +889,83 @@ async function seedFamilyInvoice(
     );
   const r = await commerce.runDunning({});
   return `family invoice (${r.invoicesBilled} renewals billed)`;
+}
+
+/**
+ * Spec 058 E.14 / E.16 / E.28 from the attendance side: on three past U10 sessions, Adam is
+ * marked present on his pack (a unit consumed, its deferred revenue recognised), a team-mate with
+ * no pack becomes an extra, and a late mark from a second device lost to the register (a conflict
+ * for staff). Then Sara agrees to pay for Adam's extras, up to twice a month. Commerce's private
+ * writer calls the same functions the attendance subscriptions do (it never reaches a provider).
+ */
+async function seedEntitlementActivity(
+  ctx: DemoSeedContext,
+  owner: Caller,
+  sara: Payer,
+): Promise<string | null> {
+  const out: string[] = [];
+  const com = await rowsOf(commerce.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  const adam = sara.children.find((c) => c.name.startsWith("Adam")) ?? sara.children[0];
+  if (!adam) throw new Error("Sara has no child on record");
+  const { teams } = await tenancy.structureTeams(owner);
+  const u10 = teams.find((t) => t.name === "U10 Boys" && t.status === "active");
+  if (!u10) throw new Error('no active team "U10 Boys"');
+
+  if (
+    !com("extra_sessions") ||
+    !com("deferred_revenue_postings") ||
+    !com("entitlement_exceptions")
+  ) {
+    const { roster } = await people.teamRoster({ teamId: u10.teamId }, owner);
+    const mate = roster.find((r) => r.athleteId !== adam.id);
+    if (!mate) throw new Error("U10 Boys has no team-mate for Adam");
+    const now = ctx.now.getTime();
+    const { items } = await scheduling.events(
+      {
+        from: new Date(now - 30 * 86_400_000).toISOString(),
+        to: new Date(now - 3_600_000).toISOString(),
+        teamId: u10.teamId,
+      },
+      owner,
+    );
+    const past = items
+      .map((i) => i.event)
+      .filter(
+        (e) => e.kind === "training" && e.status !== "cancelled" && Date.parse(e.endsAt) < now,
+      )
+      .sort((x, y) => Date.parse(x.startsAt) - Date.parse(y.startsAt))
+      .slice(-3);
+    if (past.length < 3) throw new Error("fewer than three past U10 training sessions");
+    const r = await commerce.seedDemoEntitlements({
+      tenantId: ctx.tenantId,
+      packAthleteId: adam.id,
+      extraAthleteId: mate.athleteId,
+      sessions: past.map((e) => ({
+        id: e.id,
+        scopePath: u10.scopePath,
+        occurredAt: e.endsAt,
+      })),
+    });
+    out.push(
+      `1 pack session recognised (${r.recognisedMinor} fils), extra ${r.extraStatus}, 1 conflict`,
+    );
+  }
+
+  if (!com("extra_authorizations")) {
+    await commerce.giveExtraAuthorization(
+      {
+        idempotencyKey: ctx.key("extra-authorization", adam.id),
+        athleteId: adam.id,
+        scope: "standing",
+        maxPerMonth: 2,
+        capMinor: 20_000,
+        consentVersion: "extras-2026-10",
+      },
+      ctx.as(GUARDIAN, [["guardian", ctx.rootPath]]),
+    );
+    out.push("1 extra authorization");
+  }
+  return out.length ? out.join(", ") : null;
 }
 
 // --- finance: budgets, a staff file --------------------------------------------------------------

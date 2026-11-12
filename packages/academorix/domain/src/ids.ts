@@ -177,6 +177,8 @@ export const ID_PREFIX = {
   paymentIntent: "pit",
   /** Commerce: one provider outcome (succeeded / failed) for a payment intent, kept for reports. */
   paymentAttempt: "pat",
+  /** Commerce: a finance alert (an unmatched payment, a drift) staff must look at. */
+  financeAlert: "fal",
   /** Finance: an expense or reimbursement claim. */
   expense: "exp",
   /** Finance: an expense category. */

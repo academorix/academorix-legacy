@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { checkoutSessionForm, priceForm, priceLookupKey } from "./billing-provider";
+import {
+  checkoutSessionForm,
+  priceForm,
+  priceLookupKey,
+  topUpSessionForm,
+} from "./billing-provider";
 
 /* Row 20.13: the Checkout Session turns on Stripe Tax, wallets (dynamic methods) and the trial. */
 
@@ -65,6 +70,23 @@ describe("priceForm", () => {
     expect(f.tax_behavior).toBe("exclusive");
     expect(f.unit_amount).toBe(24_900);
     expect(f.currency).toBe("aed");
+  });
+
+  it("prices an AI top-up pack before VAT too (tax_behavior exclusive on the inline price)", () => {
+    const f = topUpSessionForm({
+      customerRef: "cus_1",
+      tenantId: "ten_1",
+      pack: "ai_500",
+      credits: 500,
+      amountMinor: 24_900,
+      currency: "AED",
+      purchasedBy: "usr_1",
+      successUrl: "https://app.academorix.test/ok",
+      cancelUrl: "https://app.academorix.test/no",
+      idempotencyKey: "k",
+    });
+    expect(f["line_items[0][price_data][tax_behavior]"]).toBe("exclusive");
+    expect(f["automatic_tax[enabled]"]).toBe("true");
   });
 
   it("looks prices up by a key that says before VAT, so an older price without it is not reused", () => {

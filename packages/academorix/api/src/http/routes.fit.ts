@@ -312,6 +312,8 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"commerce", "createInvoicePaymentLink">, Out<"createInvoicePaymentLink">>>(
       true,
     ),
+  createMyInvoicePayLink:
+    fits<Serves<Wire<"commerce", "createMyInvoicePayLink">, Out<"createMyInvoicePayLink">>>(true),
   openCase: fits<Serves<Wire<"commerce", "openCase">, Out<"openCase">>>(true),
   replyToCase: fits<Serves<Wire<"commerce", "replyToCase">, Out<"replyToCase">>>(true),
   addDisputeEvidence:

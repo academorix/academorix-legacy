@@ -2,13 +2,14 @@ import { parseZatcaQr } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { commerce } from "~encore/clients";
+import { commerce, settings } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { getOrm } from "./orm";
 import { signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
 import { handleStripeWebhook } from "./webhook";
+import { overrideInstalmentPlans } from "./instalments";
 
 /*
  * Ported from the retired fixture adapter's commerce tests + desk-payment.test.ts: VAT by entity,
@@ -43,6 +44,7 @@ let kit: string;
 let pack: string;
 
 beforeAll(async () => {
+  overrideInstalmentPlans(true); // plans are refused by default (money audit J-L4)
   W = await makeWorld("com");
   const p = (b: Partial<Parameters<typeof commerce.upsertProduct>[0]>) =>
     commerce.upsertProduct(
@@ -352,7 +354,7 @@ describe("refunds: threshold, four eyes, never more than paid, credit notes", ()
         idempotencyKey: idem(),
         orderId: o.id,
         amountMinor: 60_000,
-        destination: "card",
+        destination: "original", // the terminal payment's way back (a card refund needs a card capture)
         reason: "billing_error",
         note: "Charged twice",
       },
@@ -720,7 +722,7 @@ describe("wallet adjustments, orders, cards, discounts and settings (fixture par
         idempotencyKey: idem(),
         orderId: o.id,
         amountMinor: 60_000,
-        destination: "card",
+        destination: "original", // the terminal payment's way back (a card refund needs a card capture)
         reason: "billing_error",
         note: "Charged twice",
       },
@@ -791,6 +793,11 @@ describe("wallet adjustments, orders, cards, discounts and settings (fixture par
   });
 
   it("stores only brand / last 4 / expiry + provider ref; one default; one autopay", async () => {
+    // Autopay is off by default (money audit, B1): the academy turns it on first.
+    await settings.putValue(
+      { idempotencyKey: idem(), scope: "tenant", key: "payments.autopay.allowed", value: true },
+      { authData: W.owner },
+    );
     const card = {
       provider: "stripe" as const,
       brand: "visa",

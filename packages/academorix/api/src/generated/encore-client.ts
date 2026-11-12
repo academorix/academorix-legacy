@@ -20644,8 +20644,12 @@ export namespace commerce {
          */
         reportingCurrency: string | null
 
+        /**
+         * `instalments: false` — instalment plans are not available yet: hide the option (money audit J-L4).
+         */
         can: {
             edit: boolean
+            instalments?: boolean
         }
     }
 
@@ -20687,6 +20691,17 @@ export namespace commerce {
         paused: boolean
 
         updatedAt: string | null
+        /**
+         * Can this academy take card payments at all? False when its country is not one where Stripe
+         * Connect is available yet (`CONNECT_COUNTRIES`): the console hides "Connect Stripe" and says cash /
+         * bank transfer recording still works. Only `connectStatus` computes it for the caller's academy.
+         */
+        cardsAvailable: boolean
+
+        /**
+         * The countries where Connect is offered (ISO alpha-2).
+         */
+        connectCountries: string[]
     }
 
     export interface CreateCaseRequest {
@@ -20906,6 +20921,22 @@ export namespace commerce {
         paymentMethods: SavedPaymentMethodWire[]
     }
 
+    export type FinanceAlertKind = "unmatched_payment" | "overpayment_credited" | "reconciliation_drift" | "dispute_funds" | "refund_payout_due" | "issuing_blocked"
+
+    export interface FinanceAlertWire {
+        id: string
+        kind: FinanceAlertKind
+        providerRef: string | null
+        invoiceId: string | null
+        payerUserId: string | null
+        amountMinor: number | null
+        currency: string | null
+        detail: string
+        createdAt: string
+        resolvedAt: string | null
+        resolution: string | null
+    }
+
     export interface FreezeRequest {
         idempotencyKey: string
         from: string
@@ -20971,6 +21002,24 @@ export namespace commerce {
         quantity: number
         unit: Money
         total: Money
+    }
+
+    export interface InvoicePaymentWire {
+        /**
+         * ltx_… — the payment's ledger transaction.
+         */
+        id: string
+
+        at: string
+        method: "cash" | "bank_transfer" | "card_terminal" | "other"
+        amount: Money
+        /**
+         * The memo posted with it (method, invoice number, the reference staff typed).
+         */
+        memo: string
+
+        recordedBy: string | null
+        reversed: boolean
     }
 
     export interface InvoiceWire {
@@ -21073,7 +21122,13 @@ export namespace commerce {
         orderId?: string | null
         invoiceId?: string | null
         amountMinor: number
-        destination: "card" | "wallet"
+        /**
+         * `card` only up to what was captured by card on the invoice; `wallet`; `cash`, `bank_transfer`,
+         * `card_terminal` are paid out by the academy by hand (recorded until staff mark them paid);
+         * `original` = the way the invoice was paid when that can cover it, else wallet credit.
+         */
+        destination: RefundDestinationRequest
+
         reason: string
         note: string
         idempotencyKey: string
@@ -21629,6 +21684,18 @@ export namespace commerce {
         idempotencyKey: string
     }
 
+    /**
+     * Where a refund goes. `card` returns money to the card (only up to what was captured by card on the
+     * invoice); `wallet` is credit; `cash`, `bank_transfer` and `card_terminal` are paid out BY THE
+     * ACADEMY by hand — recorded as "to be paid out" until staff record who paid it and when.
+     */
+    export type RefundDestination = "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal"
+
+    /**
+     * What the caller may ask for: `original` = the way the invoice was paid, else wallet credit.
+     */
+    export type RefundDestinationRequest = RefundDestination | "original"
+
     export interface RefundOutWire {
         orderNumber: string | null
         invoiceNumber: string | null
@@ -21678,6 +21745,17 @@ export namespace commerce {
          * `reissued_to_wallet`: the wallet refund made instead.
          */
         reissuedRefundId: string | null
+
+        /**
+         * Cash / bank transfer / card terminal refunds are paid out by the academy by hand: `pending`
+         * means NO money has moved yet (do not tell the family it is refunded); `paid` records who and when.
+         */
+        payout: {
+            status: "pending" | "paid"
+            paidOutBy: string | null
+            paidOutAt: string | null
+            reference: string | null
+        } | null
     }
 
     export interface RegionPriceJson {
@@ -21690,7 +21768,7 @@ export namespace commerce {
         idempotencyKey: string
         orderId: string
         amountMinor: number
-        destination: "card" | "wallet"
+        destination: "card" | "wallet" | "original"
         reason: string
         note: string
     }
@@ -21730,6 +21808,11 @@ export namespace commerce {
             note: string | null
         }[]
         refundId: string | null
+    }
+
+    export interface ReversePaymentRequest {
+        idempotencyKey: string
+        reason: string
     }
 
     export interface SavedPaymentMethodWire {
@@ -21882,6 +21965,43 @@ export namespace commerce {
         sessions: number | null
         active: boolean
         idempotencyKey: string
+    }
+
+    export interface VatStatusWire {
+        entityId: string | null
+        vatStatus: "unconfirmed" | "not_registered" | "registered"
+        /**
+         * `registered`: VAT applies to invoices issued on or after this day; null = always.
+         */
+        vatEffectiveFrom: string | null
+
+        /**
+         * True while the entity's answer is `unconfirmed`: show the "Confirm your VAT status" banner.
+         */
+        vatStatusNeedsConfirming: boolean
+
+        /**
+         * True when not registered and the trailing 12 months of invoices reach 80% of the threshold.
+         */
+        vatThresholdNear: boolean
+
+        /**
+         * The reminder's threshold (integer minor units) and what was invoiced; null where none is set.
+         */
+        threshold: {
+            amountMinor: number
+            currency: string
+        } | null
+
+        invoicedLast12Months: {
+            amountMinor: number
+            currency: string
+        } | null
+        /**
+         * The newest invoice issued through the entity (YYYY-MM-DD). Registering from an earlier day does
+         * not change issued invoices; the console shows a clear warning before a date before this one.
+         */
+        lastInvoiceIssuedOn: string | null
     }
 
     export interface VoidRequest {
@@ -22121,23 +22241,29 @@ export namespace commerce {
             this.createCardSetup = this.createCardSetup.bind(this)
             this.createCase = this.createCase.bind(this)
             this.createInvoicePaymentLink = this.createInvoicePaymentLink.bind(this)
+            this.createMyInvoicePayLink = this.createMyInvoicePayLink.bind(this)
             this.createOrderEndpoint = this.createOrderEndpoint.bind(this)
             this.createPaygRate = this.createPaygRate.bind(this)
             this.createPaymentPlan = this.createPaymentPlan.bind(this)
             this.creditForecast = this.creditForecast.bind(this)
+            this.creditInvoiceBalanceEndpoint = this.creditInvoiceBalanceEndpoint.bind(this)
+            this.creditNotePdf = this.creditNotePdf.bind(this)
             this.decideExtraSession = this.decideExtraSession.bind(this)
             this.decideExtraSessions = this.decideExtraSessions.bind(this)
             this.decideRefunds = this.decideRefunds.bind(this)
             this.deferredRevenueSummary = this.deferredRevenueSummary.bind(this)
+            this.exportTaxDocuments = this.exportTaxDocuments.bind(this)
             this.familyBilling = this.familyBilling.bind(this)
             this.familyInvoice = this.familyInvoice.bind(this)
             this.familyInvoices = this.familyInvoices.bind(this)
+            this.financeAlerts = this.financeAlerts.bind(this)
             this.freezeMembership = this.freezeMembership.bind(this)
             this.fxRates = this.fxRates.bind(this)
             this.giveExtraAuthorization = this.giveExtraAuthorization.bind(this)
             this.grantException = this.grantException.bind(this)
             this.importOpeningBalances = this.importOpeningBalances.bind(this)
             this.invoice = this.invoice.bind(this)
+            this.invoicePaymentsList = this.invoicePaymentsList.bind(this)
             this.invoicePdf = this.invoicePdf.bind(this)
             this.invoicingSettings = this.invoicingSettings.bind(this)
             this.issueOneOffInvoice = this.issueOneOffInvoice.bind(this)
@@ -22150,6 +22276,7 @@ export namespace commerce {
             this.listPolicyVersions = this.listPolicyVersions.bind(this)
             this.listPriceVersions = this.listPriceVersions.bind(this)
             this.listPricingOffers = this.listPricingOffers.bind(this)
+            this.markRefundPaidOutEndpoint = this.markRefundPaidOutEndpoint.bind(this)
             this.membershipPauseSuggestion = this.membershipPauseSuggestion.bind(this)
             this.membershipPlans = this.membershipPlans.bind(this)
             this.membershipRecommendation = this.membershipRecommendation.bind(this)
@@ -22182,6 +22309,8 @@ export namespace commerce {
             this.resolutionCase = this.resolutionCase.bind(this)
             this.resolveEntitlementException = this.resolveEntitlementException.bind(this)
             this.resolveEntitlementExceptions = this.resolveEntitlementExceptions.bind(this)
+            this.resolveFinanceAlert = this.resolveFinanceAlert.bind(this)
+            this.reverseInvoicePayment = this.reverseInvoicePayment.bind(this)
             this.revokeExtraAuthorization = this.revokeExtraAuthorization.bind(this)
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
             this.searchCommerce = this.searchCommerce.bind(this)
@@ -22204,6 +22333,7 @@ export namespace commerce {
             this.upsertDiscount = this.upsertDiscount.bind(this)
             this.upsertPlan = this.upsertPlan.bind(this)
             this.upsertProduct = this.upsertProduct.bind(this)
+            this.vatStatus = this.vatStatus.bind(this)
             this.voidInvoices = this.voidInvoices.bind(this)
             this.wallet = this.wallet.bind(this)
             this.zatcaPreview = this.zatcaPreview.bind(this)
@@ -23001,6 +23131,33 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/invoices/:id/pay-link` — the PAYER mints a hosted pay link for their own open
+         * invoice (the mobile app opens it in the browser where Stripe's card page takes the payment).
+         * The caller must be that invoice's payer (anyone else, a co-guardian or another academy's member,
+         * gets not_found); the invoice must be payable; the academy must take payment links (cards on). The
+         * URL is returned once, never stored, logged or audited. The payer's own earlier link is revoked;
+         * a link staff sent is left alone.
+         */
+        public async createMyInvoicePayLink(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/invoices/${encodeURIComponent(id)}/pay-link`, undefined, {headers})
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
+        }
+
+        /**
          * `POST /commerce/admin/orders` — `submit: true` issues the invoice (→ pending_payment).
          */
         public async createOrderEndpoint(params: {
@@ -23102,6 +23259,56 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/credit-forecast`)
             return await resp.json() as entitlements.CreditForecastWire
+        }
+
+        /**
+         * `POST /commerce/admin/invoices/:id/credit-balance` — credit the unpaid balance of a part-paid
+         * invoice (finance.manage at its scope, reason required): a credit note for the balance, no money
+         * moves, dunning stops. An invoice with nothing paid is voided instead.
+         */
+        public async creditInvoiceBalanceEndpoint(id: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    creditNoteId: string | null
+    balance: Money
+    status: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/${encodeURIComponent(id)}/credit-balance`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    creditNoteId: string | null
+    balance: Money
+    status: string
+}
+        }
+
+        /**
+         * `GET /commerce/credit-notes/:id/pdf` — a credit note as a document (en / ar): "Tax Credit Note"
+         * when VAT applies, the original invoice's number and date, the reason, negative amounts. Readable
+         * by the payer, a guardian of the athlete and finance staff of the scope; anyone else not_found.
+         */
+        public async creditNotePdf(id: string, params: {
+    lang?: string
+}): Promise<InvoiceFileWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                lang: params.lang,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/credit-notes/${encodeURIComponent(id)}/pdf`, undefined, {query})
+            return await resp.json() as InvoiceFileWire
         }
 
         /**
@@ -23208,6 +23415,40 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/exports/tax-documents` — `{ from, to }` (inclusive, ≤ 400 days).
+         */
+        public async exportTaxDocuments(params: {
+    idempotencyKey: string
+    from: string
+    to: string
+}): Promise<{
+    filename: string
+    contentType: string
+    content: string
+    rows: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                from: params.from,
+                to:   params.to,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/exports/tax-documents`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    filename: string
+    contentType: string
+    content: string
+    rows: number
+}
+        }
+
+        /**
          * `GET /commerce/family` — memberships (with their plan) of the caller's children and the
          * memberships they pay, their open invoices and saved cards. `GET /people/family` is the other
          * half; the client composes `family()` from both.
@@ -23244,6 +23485,19 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/family/invoices`, undefined, {query})
             return await resp.json() as {
     invoices: InvoiceWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/finance-alerts` — open alerts first, newest first (finance.manage).
+         */
+        public async financeAlerts(): Promise<{
+    alerts: FinanceAlertWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/finance-alerts`)
+            return await resp.json() as {
+    alerts: FinanceAlertWire[]
 }
         }
 
@@ -23362,6 +23616,19 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/invoices/${encodeURIComponent(id)}`)
             return await resp.json() as InvoiceWire
+        }
+
+        /**
+         * `GET /commerce/admin/invoices/:id/payments` — the cash / transfer / terminal payments on an invoice.
+         */
+        public async invoicePaymentsList(id: string): Promise<{
+    payments: InvoicePaymentWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/invoices/${encodeURIComponent(id)}/payments`)
+            return await resp.json() as {
+    payments: InvoicePaymentWire[]
+}
         }
 
         /**
@@ -23580,6 +23847,30 @@ export namespace commerce {
             return await resp.json() as {
     offers: pricing.OfferWire[]
 }
+        }
+
+        /**
+         * `POST /commerce/admin/refunds/:id/paid-out` — staff record that a cash / bank transfer / card
+         * terminal refund was handed back (who: the caller, when: now, plus a reference). Until then the
+         * refund is booked but NO money has moved and the family is not told it is refunded.
+         */
+        public async markRefundPaidOutEndpoint(id: string, params: {
+    idempotencyKey: string
+    reference: string
+}): Promise<RefundOutWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reference: params.reference,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/refunds/${encodeURIComponent(id)}/paid-out`, JSON.stringify(body), {headers})
+            return await resp.json() as RefundOutWire
         }
 
         /**
@@ -24322,6 +24613,58 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/finance-alerts/:id/resolve` — a note is required; audited.
+         */
+        public async resolveFinanceAlert(id: string, params: {
+    idempotencyKey: string
+    resolution: string
+}): Promise<FinanceAlertWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                resolution: params.resolution,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/finance-alerts/${encodeURIComponent(id)}/resolve`, JSON.stringify(body), {headers})
+            return await resp.json() as FinanceAlertWire
+        }
+
+        /**
+         * `POST /commerce/admin/invoices/:id/payments/:paymentId/reverse` — `finance.manage` at the
+         * invoice's scope, a reason of at least 5 characters, once per payment.
+         */
+        public async reverseInvoicePayment(id: string, paymentId: string, params: ReversePaymentRequest): Promise<{
+    invoiceId: string
+    status: string
+    amountDue: Money
+    reversed: Money
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}/reverse`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    invoiceId: string
+    status: string
+    amountDue: Money
+    reversed: Money
+}
+        }
+
+        /**
          * `PUT /commerce/extras/authorizations/:id/revoke` — the payer withdraws (or staff with
          * `extras.decide` do for them). Extras already charged under it stay authorized.
          */
@@ -24838,6 +25181,15 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/products`, JSON.stringify(body), {headers})
             return await resp.json() as ProductWire
+        }
+
+        /**
+         * `GET /commerce/admin/vat-status` — the caller's academy's invoicing entity (its root scope's).
+         */
+        public async vatStatus(): Promise<VatStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/vat-status`)
+            return await resp.json() as VatStatusWire
         }
 
         /**
@@ -35522,6 +35874,20 @@ export namespace tenancy {
         unchanged: string[]
     }
 
+    export interface SetVatStatusRequest {
+        idempotencyKey: string
+        status: "not_registered" | "registered"
+        /**
+         * `registered` only: the tax number (valid for the country). Omit to keep the stored one.
+         */
+        vatNumber?: string | null
+
+        /**
+         * `registered` only: VAT applies to invoices issued on or after this day. Default: today in the academy's zone.
+         */
+        effectiveFrom?: string | null
+    }
+
     export type SettingsValue = string | number | boolean | string[] | null
 
     /**
@@ -35791,6 +36157,11 @@ export namespace tenancy {
             country?: string
             type?: "company" | "individual"
             vatNumber?: string | null
+            /**
+             * With a new tax number: VAT applies to invoices issued on or after this day (default today).
+             */
+            vatEffectiveFrom?: string | null
+
             crNumber?: string | null
             address?: string
             bankName?: string | null
@@ -35947,6 +36318,7 @@ export namespace tenancy {
             this.seedWorld = this.seedWorld.bind(this)
             this.sendReplyToCode = this.sendReplyToCode.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
+            this.setEntityVatStatus = this.setEntityVatStatus.bind(this)
             this.setScopeLevels = this.setScopeLevels.bind(this)
             this.setSportAttributes = this.setSportAttributes.bind(this)
             this.setSportEnabled = this.setSportEnabled.bind(this)
@@ -37684,6 +38056,30 @@ export namespace tenancy {
         }
 
         /**
+         * `PUT /account/entities/:id/vat-status` — the owner's answer to "Is this business registered for
+         * VAT?" (`settings.tenant.edit`). `not_registered` ("Not registered yet") is a valid answer; `registered`
+         * needs a valid number and takes an effective date (default today). Audited with who / when / before /
+         * after; the tax number only as its last 4. Issued invoices never change.
+         */
+        public async setEntityVatStatus(id: string, params: SetVatStatusRequest): Promise<contracts.BusinessEntityWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                effectiveFrom: params.effectiveFrom,
+                status:        params.status,
+                vatNumber:     params.vatNumber,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/account/entities/${encodeURIComponent(id)}/vat-status`, JSON.stringify(body), {headers})
+            return await resp.json() as contracts.BusinessEntityWire
+        }
+
+        /**
          * Change the levels the tenant uses. `dryRun` returns the preview; a commit applies it in one step.
          */
         public async setScopeLevels(params: SetScopeLevelsRequest): Promise<contracts.ScopeLevelsResultWire> {
@@ -39220,6 +39616,16 @@ export namespace contracts {
         country: string
         type: string
         vatNumber: string | null
+        /**
+         * unconfirmed | not_registered | registered (only `registered` charges VAT).
+         */
+        vatStatus?: "unconfirmed" | "not_registered" | "registered"
+
+        /**
+         * `registered`: VAT applies to invoices issued on or after this day (YYYY-MM-DD); null = always.
+         */
+        vatEffectiveFrom?: string | null
+
         crNumber: string | null
         address: string
         bankName?: string | null

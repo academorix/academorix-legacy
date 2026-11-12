@@ -621,4 +621,8 @@ export const PLATFORM_ERROR_CODES = [
   "identity_site_origin_refused",
   "identity_that_sign_in_expired_start_again_from",
   "settings_key_written_by_its_owner",
+  // added with the integrate/launch merge (fifth launch merge: main 0632905a2)
+  "tenancy_add_tax_number_to_register_for_vat",
+  "tenancy_effective_date_must_be_yyyy_mm_dd",
+  "tenancy_status_is_not_registered_or_registered",
 ] as const;

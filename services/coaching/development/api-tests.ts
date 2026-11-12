@@ -63,6 +63,7 @@ import {
   today,
   type Caller,
   type Em,
+  visibleAthleteOr404,
 } from "./model";
 import { getOrm } from "./orm";
 import { tellReviewers } from "./suggestion-hand-off";
@@ -613,6 +614,8 @@ export const pbSuggestions = api(
       if (!isStaffView(a)) return { suggestions: [] };
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
+        // An unknown or other-tenant athlete is not_found, never an empty queue.
+        if (req.athleteId) await visibleAthleteOr404(em, await loadViewer(em, a), req.athleteId);
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
         if (req.athleteId) where.athleteId = req.athleteId;
@@ -784,6 +787,7 @@ export const wearableSuggestions = api(
       const a = tenantCaller();
       if (!isStaffView(a)) return { suggestions: [] };
       return withTenant(await getOrm(), a, async (em) => {
+        if (req.athleteId) await visibleAthleteOr404(em, await loadViewer(em, a), req.athleteId);
         const where: Record<string, unknown> = { source: "wearable" };
         if (req.status) where.status = req.status;
         if (req.athleteId) where.athleteId = req.athleteId;

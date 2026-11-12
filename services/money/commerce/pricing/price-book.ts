@@ -341,7 +341,13 @@ interface PublishPriceRequest {
 
 /** `POST /commerce/admin/pricing/versions` — publish (or schedule) a new price version. */
 export const publishPriceVersion = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/pricing/versions" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/pricing/versions",
+    tags: ["financial"],
+  },
   async (req: PublishPriceRequest): Promise<PriceVersionWire> =>
     guard(async () => {
       const a = me();
@@ -428,7 +434,13 @@ interface ArchiveRequest {
 
 /** `PUT /commerce/admin/pricing/versions/:id/archive` — stop a version applying (no-op when archived). */
 export const archivePriceVersion = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/admin/pricing/versions/:id/archive" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/admin/pricing/versions/:id/archive",
+    tags: ["financial"],
+  },
   async (req: ArchiveRequest): Promise<PriceVersionWire> =>
     guard(async () => {
       const a = me();
@@ -501,7 +513,13 @@ interface CreateRateRequest {
 
 /** `POST /commerce/admin/pricing/rates` — a PAYG rate head; price it with a version. */
 export const createPaygRate = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/pricing/rates" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/pricing/rates",
+    tags: ["financial"],
+  },
   async (req: CreateRateRequest): Promise<PaygRateWire> =>
     guard(async () => {
       const a = me();
@@ -544,7 +562,13 @@ export const createPaygRate = api(
 
 /** `PUT /commerce/admin/pricing/rates/:id/archive` — stop new sales at this rate (no-op when archived). */
 export const archivePaygRate = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/admin/pricing/rates/:id/archive" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/admin/pricing/rates/:id/archive",
+    tags: ["financial"],
+  },
   async (req: ArchiveRequest): Promise<PaygRateWire> =>
     guard(async () => {
       const a = me();
@@ -641,7 +665,13 @@ interface PublishRuleRequest {
 
 /** `POST /commerce/admin/pricing/credit-rules` — publish a credit-rule version. */
 export const publishCreditRule = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/pricing/credit-rules" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/pricing/credit-rules",
+    tags: ["financial"],
+  },
   async (req: PublishRuleRequest): Promise<CreditRuleVersionWire> =>
     guard(async () => {
       const a = me();

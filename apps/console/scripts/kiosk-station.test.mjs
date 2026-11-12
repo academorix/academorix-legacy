@@ -93,3 +93,14 @@ test("H2: the console's two ways in open the station with a replace navigation",
       file,
     );
 });
+
+// --- L1 ------------------------------------------------------------------------------------------
+
+test("L1: locking the station (and ending its session) clears every toast", () => {
+  const view = source(`${dir}kiosk-view.tsx`);
+  const lock = /const lock = useCallback\(\(\) => \{([\s\S]*?)\}, \[\]\);/.exec(view)?.[1] ?? "";
+  assert.match(lock, /notify\.clearAll\(\);[\s\S]*setLocked\(true\)/);
+  assert.match(view, /const endSession = useCallback\(async \(\) => \{\s*notify\.clearAll\(\);/);
+  // `clearAll` is the toast queue's own clear, not a loop over ids the page might have lost.
+  assert.match(source("src/components/platform/notify.ts"), /clearAll: \(\) => toast\.clear\(\)/);
+});

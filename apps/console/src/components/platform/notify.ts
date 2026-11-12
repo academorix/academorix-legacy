@@ -102,6 +102,8 @@ export const notify = {
     return toast.danger(message, options("danger", { ...o, ...(action ? { action } : {}) }));
   },
   close: (id: string) => toast.close(id),
+  /** Every toast on screen, queued or showing (the check-in station clears them when it locks). */
+  clearAll: () => toast.clear(),
 };
 
 /** The sentence `notify.apiError` would show, for inline use (form-level errors). */

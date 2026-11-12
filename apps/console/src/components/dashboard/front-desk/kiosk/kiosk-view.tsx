@@ -4,7 +4,7 @@ import { Button } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker, useNavigate } from "react-router";
 
-import { EmptyState } from "@/components/platform";
+import { EmptyState, notify } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
 import { exitKiosk, setKioskLocked, type NavigateTo } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
@@ -87,12 +87,15 @@ export function KioskView() {
   const lock = useCallback(() => {
     setSettingsOpen(false);
     setExitAsked(false);
+    // Review L1: a toast ("Pickup blocked", a name) must not sit over the lock screen.
+    notify.clearAll();
     setLocked(true);
   }, []);
   useIdleLock(record?.idleMinutes ?? 0, record !== null && !locked, lock);
 
   // Signing out clears this device's PIN: the next sign-in sets a new one.
   const endSession = useCallback(async () => {
+    notify.clearAll();
     if (storage && key) clearPin(storage, key);
     await setKioskLocked(false).catch(() => undefined);
     await signOut().catch(() => undefined);

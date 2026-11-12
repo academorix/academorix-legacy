@@ -10,9 +10,9 @@ import "../../../tools/scripts/ts-resolve.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { UI_ROUTE_IDS, UI_ROUTES, UI_CREATE_FLOWS, RECORD_TYPE_KEYS } =
+const { UI_ROUTE_IDS, UI_ROUTES, UI_CREATE_FLOWS, UI_SHEET_KINDS, UI_SHEETS, RECORD_TYPE_KEYS } =
   await import("@academorix/domain");
-const { CONSOLE_ROUTES, CONSOLE_CREATE, listPath, recordPath, routeIdOfPath } =
+const { CONSOLE_ROUTES, CONSOLE_SHEETS, CONSOLE_CREATE, listPath, recordPath, routeIdOfPath } =
   await import("../src/components/platform/ui-tools/registry.ts");
 const { announcementFor, CONSOLE_GLOBAL_ACTIONS, hasUndo, listOnPath, planUiOp, statusOf, undoOp } =
   await import("../src/components/platform/ui-tools/runner-model.ts");
@@ -27,6 +27,12 @@ test("every console route id has a path; mobile-only ones have none", () => {
       Object.hasOwn(CONSOLE_ROUTES, id),
       UI_ROUTES[id].apps.includes("console"),
       `route ${id}`,
+    );
+  for (const k of UI_SHEET_KINDS)
+    assert.equal(
+      Object.hasOwn(CONSOLE_SHEETS, k),
+      UI_SHEETS[k].apps.includes("console"),
+      `sheet ${k}`,
     );
   for (const f of UI_CREATE_FLOWS) assert.match(CONSOLE_CREATE[f], /^\//);
   for (const r of RECORD_TYPE_KEYS) assert.match(recordPath(r, "x_1"), /^\//);

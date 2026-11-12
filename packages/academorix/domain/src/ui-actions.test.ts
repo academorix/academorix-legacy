@@ -1,18 +1,8 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import { AI_PERMISSIONS } from "./ai-permissions";
 import { RECORD_TYPE_KEYS } from "./records";
-import {
-  checkUiFrame,
-  NEVER_UI_WORDS,
-  UI_ACTION_NAMES,
-  UI_ACTIONS,
-  UI_CREATE_FLOWS,
-  uiTierOf,
-} from "./ui-actions";
+import { checkUiFrame, NEVER_UI_WORDS, UI_ACTION_NAMES, UI_ACTIONS, uiTierOf } from "./ui-actions";
 import {
   drawerApps,
   isListFilterValue,
@@ -23,17 +13,6 @@ import {
   UI_ROUTES,
   UI_SHEET_KINDS,
 } from "./ui-routes";
-
-const repo = join(import.meta.dirname, "../../../..");
-const read = (p: string) => readFileSync(join(repo, p), "utf8");
-const CONSOLE_REGISTRY = read("apps/console/src/components/platform/ui-tools/registry.ts");
-const MOBILE_REGISTRY = read("apps/mobile/lib/ui-tools/registry.ts");
-/** Whether a registry source maps `id` (a quoted key or a bare identifier key). */
-const maps = (src: string, id: string) =>
-  new RegExp(
-    `(^|[\\s{,])(${JSON.stringify(id).replace(/[.]/g, "\\.")}|${id.replace(/[.]/g, "\\.")}):`,
-    "m",
-  ).test(src);
 
 describe("UI action catalogue (ADR 0037)", () => {
   it("has no 'never' action: nothing that submits, pays, deletes, sends or changes permissions", () => {
@@ -151,25 +130,11 @@ describe("route and drawer registry: every id has a target in each app it names"
     expect([...UI_DRAWER_KINDS].sort()).toEqual([...RECORD_TYPE_KEYS, ...UI_SHEET_KINDS].sort());
   });
 
-  it("console registry maps every console route, drawer kind and create flow", () => {
-    for (const id of UI_ROUTE_IDS)
-      expect([id, maps(CONSOLE_REGISTRY, id)]).toEqual([
-        id,
-        (UI_ROUTES[id].apps as readonly string[]).includes("console"),
-      ]);
-    for (const k of UI_SHEET_KINDS)
-      if (drawerApps(k).includes("console"))
-        expect([k, maps(CONSOLE_REGISTRY, k)]).toEqual([k, true]);
-    for (const f of UI_CREATE_FLOWS) expect([f, maps(CONSOLE_REGISTRY, f)]).toEqual([f, true]);
-  });
-
-  it("mobile registry maps every mobile route and sheet, and nothing marked console-only", () => {
-    for (const id of UI_ROUTE_IDS)
-      expect([id, maps(MOBILE_REGISTRY, id)]).toEqual([
-        id,
-        (UI_ROUTES[id].apps as readonly string[]).includes("mobile"),
-      ]);
-    for (const k of UI_SHEET_KINDS)
-      expect([k, maps(MOBILE_REGISTRY, k)]).toEqual([k, drawerApps(k).includes("mobile")]);
+  // Each app checks its own map against these ids: apps/console/scripts/ui-tools.test.mjs and
+  // apps/mobile/lib/ui-tools/registry.test.ts (a route or sheet id is in both apps or marked
+  // one-app here; drawerApps / UI_ROUTES[id].apps say which).
+  it("every route, sheet and record kind names at least one app", () => {
+    for (const id of UI_ROUTE_IDS) expect(UI_ROUTES[id].apps.length).toBeGreaterThan(0);
+    for (const k of UI_DRAWER_KINDS) expect(drawerApps(k).length).toBeGreaterThan(0);
   });
 });

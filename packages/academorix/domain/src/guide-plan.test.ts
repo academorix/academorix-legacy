@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { GUIDE_MANIFEST } from "./generated/guide-manifest";
 import { GUIDE_ANCHOR_DEFS, type GuideManifestEntry } from "./guide-anchors";
-import { ComposeGuideInput, GuidePlanWire, missingAnchors, planGuide } from "./guide-plan";
+import {
+  ComposeGuideInput,
+  GuidePlanWire,
+  missingAnchors,
+  planGuide,
+  type GuidePlan,
+} from "./guide-plan";
 import { UI_DRAWER_KINDS, UI_ROUTE_IDS } from "./ui-routes";
 
 const MANIFEST: Record<string, GuideManifestEntry> = {
@@ -114,7 +120,7 @@ describe("compose_guide plans (plan §15)", () => {
         { kind: "spotlight", route: null, anchor: "header.gone", text: "Gone" },
       ],
     });
-    expect(missingAnchors(plan, MANIFEST)).toEqual(["header.gone"]);
+    expect(missingAnchors(plan as GuidePlan, MANIFEST)).toEqual(["header.gone"]);
   });
 });
 

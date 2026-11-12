@@ -469,12 +469,19 @@ preview is deferred.
     `console.` in production, the staging console host in staging, `http://localhost:<port>` in
     development.
   - Never a wildcard, never a site host.
-  - Renewal extends the same token.
+  - Renewal extends the same token when the request presents it in `X-Preview-Token`; only the
+    token's hash is stored, so a renewal without it mints a new token.
   - Sign-out (the console calls `DELETE …/preview`), Publish, and a permission change (re-checked on every
     read through iam's internal permission check) end it.
-- **Route on the Worker:** `/~preview/<token>/<path>`. The Worker sends the token to the API in
-  `X-Preview-Token` (`GET /sites/preview?host=`), never in a query. Our code never logs the path.
-  Cloudflare's request log records URLs; the 10-minute TTL is the accepted bound.
+- **View handle (review H1):** the token never rides a URL. The console sends it in a header to
+  `POST /marketing/site/v2/preview/view` (`sensitive`, `sites.builder`), which validates it as the
+  read would and answers `{ handle, expiresAt }`: 24 random bytes, base64url (32 characters), kept 60 s
+  under its SHA-256 and bound to the token's grant hash. Several handles may live at once. DELETE ends
+  the grant, so its handles stop resolving. Mint, view and the read are `sensitive: true`.
+- **Route on the Worker:** `/~preview/<handle>/<path>`. The Worker sends the handle to the API in
+  `X-Preview-Token` (`GET /sites/preview?host=`), never in a query; a raw token there is `not_found`.
+  Our code never logs the path. Cloudflare's request log records URLs, which now hold only a handle
+  that is dead after 60 s. Preview pages send `Referrer-Policy: no-referrer` (review L3).
 - **Answer:**
   - The API checks that the token's tenant equals the host's tenant.
   - It returns the draft through `upgradeSite` → `publicSiteView` with live data for the draft's choices,
@@ -484,6 +491,7 @@ preview is deferred.
   - **Path:** only for a pathname matching `^/(?:(?:en|ar|ru)/)?~preview/`.
   - **Status:** only on a **200** answer.
   - **Headers:**
+    - `Referrer-Policy: no-referrer`;
     - `frame-ancestors <the token's console origin>` (passed from the API answer, re-validated against
       the env list in the Worker), and no `X-Frame-Options`;
     - `Cache-Control: no-store`;

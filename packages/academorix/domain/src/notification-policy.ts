@@ -141,6 +141,7 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "schedule.fixture_result": OPT_IN,
   "schedule.fixture_moved": OPT_IN,
   "schedule.session_waitlist_offer": OPT_IN,
+  "schedule.booking_changed": OPT_IN, // spec 058: the academy cancelled a booked session
   "schedule.coach_session_reminder": NONE, // staff
   "schedule.private_session_update": NONE, // capped to in-app + push
   "schedule.booking_confirmed": NONE, // capped to in-app + push
@@ -169,6 +170,11 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "payments.refund_failed": OPT_IN,
   "payments.wallet_credit_added": OPT_IN,
   "payments.session_units_expiring": OPT_IN,
+  // Spec 058 session units and extras: family billing notices, like the units-expiring one.
+  "payments.session_units_low": OPT_IN,
+  "payments.session_allowance_renewed": OPT_IN,
+  "payments.extra_session_approval": OPT_IN,
+  "payments.extra_session_charged": OPT_IN,
   "payments.order_updated": OPT_IN,
   "payments.return_updated": OPT_IN,
   "payments.case_updated": OPT_IN,

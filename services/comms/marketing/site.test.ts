@@ -1,8 +1,9 @@
 import type { SiteDocument } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { marketing, tenancy } from "~encore/clients";
+import { files, marketing, tenancy } from "~encore/clients";
 
 import { idem, testSlug } from "../../lib/testing";
+import { publicFavicon } from "./site";
 import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
 
 /*
@@ -136,6 +137,47 @@ describe("academy website", () => {
       ["brandColor", "country", "defaultLocale", "logoUrl", "name", "slug", "theme"].sort(),
     );
     expect(wire.academy).not.toHaveProperty("id");
+  });
+
+  it("serves the favicon a browser can load: an https one as is, an upload only by its public copy", async () => {
+    await tenancy.saveTenantTheme(
+      {
+        idempotencyKey: idem(),
+        theme: {
+          logo: { light: null, dark: null },
+          favicon: "https://cdn.example.test/icon.png",
+          primary: "#1D4ED8",
+          accent: null,
+          radius: "lg",
+          fontId: null,
+          defaultMode: "system",
+          allowUserMode: true,
+        },
+      },
+      { authData: A.owner },
+    );
+    expect((await marketing.resolveSite({ host: hostA })).academy.theme?.favicon).toBe(
+      "https://cdn.example.test/icon.png",
+    );
+    // An uploaded favicon is a `fil_…` ref: the public answer carries its brand-assets copy once
+    // files says it is public (clean + attached to this academy: files' public-brand-asset.test.ts),
+    // never the ref. Anything files won't vouch for is no favicon at all.
+    const { file } = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "brand_logo",
+        name: "icon.png",
+        mime: "image/png",
+        sizeBytes: 10,
+      },
+      { authData: A.owner },
+    );
+    expect(await publicFavicon(A.tenantId, file.id)).toBeNull();
+    expect(await publicFavicon(B.tenantId, file.id)).toBeNull();
+    expect(await publicFavicon(A.tenantId, "https://cdn.example.test/i.png")).toBe(
+      "https://cdn.example.test/i.png",
+    );
+    expect(await publicFavicon(A.tenantId, null)).toBeNull();
   });
 
   it("needs site.content.edit", async () => {

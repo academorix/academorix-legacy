@@ -2,7 +2,7 @@ import type { SiteDocument, SiteDocumentV2, SiteSectionV2 } from "@academorix/do
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, config, marketing, scheduling, tenancy } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { operatorAuth } from "../../platform/config/test-world";
 import {
   dayFromNow,
@@ -240,6 +240,8 @@ describe("website v2: publish and the public live data (F1, F5)", () => {
       { authData: A.owner },
     );
     expect(pub.renderer).toBe("v2");
+    // Nothing staged for the brand: the site half only (plan §7.2).
+    expect(pub.result).toEqual({ site: "ok", brand: "skipped" });
     // An older Worker (no accept=v2) and no classic copy: the same not_found as no site.
     expect(await code(marketing.resolveSite({ host: A.host }))).toBe("not_found");
     const r = await marketing.resolveSite({ host: A.host, accept: "v2" });
@@ -364,6 +366,172 @@ describe("website v2: way back and take-down (F4, F5)", () => {
       await code(marketing.unpublishSite({ idempotencyKey: idem() }, { authData: D.coach })),
     ).toBe("permission_denied");
   });
+});
+
+describe("website v2: one Publish with the staged brand (plan §7.2, F7)", () => {
+  const brand = (primary: string) => ({
+    logo: { light: null, dark: null },
+    favicon: null,
+    primary,
+    accent: null,
+    radius: "lg",
+    fontId: "geist",
+    defaultMode: "system",
+    allowUserMode: true,
+  });
+  const heroOnly = (title: string): SiteSectionV2[] => [
+    { id: "hero", kind: "hero", title: { en: title }, background: "pattern" },
+  ];
+  const stage = async (w: World, primary: string) => {
+    const { baseVersion } = await tenancy.themeDraft({ authData: w.owner });
+    return tenancy.stageThemeDraft(
+      { idempotencyKey: idem(), theme: brand(primary), baseVersion },
+      { authData: w.owner },
+    );
+  };
+  const saveHero = (w: World, title: string, version: number, by = w.owner) =>
+    marketing.saveSiteV2(
+      { idempotencyKey: idem(), version, draft: doc(w, heroOnly(title)) },
+      { authData: by },
+    );
+
+  it("applies the staged brand, then publishes the site; a replay changes nothing", async () => {
+    const F = await world("swf");
+    const staged = await stage(F, "#0F766E");
+    expect(staged.draft?.primary).toMatch(/^oklch\(/);
+    await saveHero(F, "Train like a falcon", 0);
+    const key = idem();
+    const pub = await marketing.publishSiteV2(
+      { idempotencyKey: key, version: 1 },
+      { authData: F.owner },
+    );
+    expect(pub.result).toEqual({ site: "ok", brand: "ok" });
+    expect(pub.renderer).toBe("v2");
+    // The brand is live for everyone, and nothing is staged any more.
+    expect((await tenancy.tenantTheme({ authData: F.coach })).theme?.primary).toBe(
+      staged.draft?.primary,
+    );
+    expect((await tenancy.themeDraft({ authData: F.owner })).draft).toBeNull();
+    // A retried Publish (same key) answers the same and applies nothing twice.
+    const again = await marketing.publishSiteV2(
+      { idempotencyKey: key, version: 1 },
+      { authData: F.owner },
+    );
+    expect(again.result).toEqual(pub.result);
+  });
+
+  it("skips the brand for a website editor who can't change it; the staged brand waits", async () => {
+    const G = await world("swg");
+    await stage(G, "#7C2D12");
+    // Website rights only: no `settings.tenant.edit`.
+    const web = authAs({
+      tenantID: G.tenantId,
+      grants: [{ ...grant("owner", G.rootPath), role: null, permission: "site.content.edit" }],
+    });
+    await saveHero(G, "Train like a falcon", 0, web);
+    const pub = await marketing.publishSiteV2(
+      { idempotencyKey: idem(), version: 1 },
+      { authData: web },
+    );
+    expect(pub.result).toEqual({ site: "ok", brand: "skipped" });
+    expect(pub.renderer).toBe("v2");
+    expect((await tenancy.tenantTheme({ authData: G.owner })).theme).toBeNull();
+    expect((await tenancy.themeDraft({ authData: G.owner })).draft).not.toBeNull();
+    // And tenancy itself refuses that caller, whatever marketing asks (tenancy decides).
+    expect(await code(tenancy.applyThemeDraft({ idempotencyKey: idem() }, { authData: web }))).toBe(
+      "permission_denied",
+    );
+  });
+
+  it("a site that can't go live leaves the brand untouched", async () => {
+    const H = await world("swh");
+    await stage(H, "#1E3A8A");
+    // Saved half-typed (no hero title): fine as a draft, refused at Publish.
+    await saveHero(H, "", 0);
+    expect(
+      await code(
+        marketing.publishSiteV2({ idempotencyKey: idem(), version: 1 }, { authData: H.owner }),
+      ),
+    ).toBe("failed_precondition");
+    // An editor working on an old copy: refused before anything is touched too.
+    expect(
+      await code(
+        marketing.publishSiteV2({ idempotencyKey: idem(), version: 0 }, { authData: H.owner }),
+      ),
+    ).toBe("aborted");
+    expect((await tenancy.tenantTheme({ authData: H.owner })).theme).toBeNull();
+    expect((await tenancy.themeDraft({ authData: H.owner })).draft).not.toBeNull();
+    expect(await code(marketing.resolveSite({ host: H.host, accept: "v2" }))).toBe("not_found");
+  });
+
+  it("a refused brand keeps the site as it was (never site new over brand old)", async () => {
+    const J = await world("swj");
+    await stage(J, "#065F46");
+    // The old Branding page saves after the stage: the staged brand is out of date.
+    await tenancy.saveTenantTheme(
+      { idempotencyKey: idem(), theme: brand("#9D174D") },
+      { authData: J.owner },
+    );
+    await saveHero(J, "Train like a falcon", 0);
+    const pub = await marketing.publishSiteV2(
+      { idempotencyKey: idem(), version: 1 },
+      { authData: J.owner },
+    );
+    expect(typeof pub.result.brand).toBe("object");
+    expect(typeof pub.result.site).toBe("object");
+    // The site half says why too (the dialog reports the site's failure first).
+    expect((pub.result.site as { error: string }).error).toContain("Branding page");
+    expect(pub.renderer).toBeNull();
+    expect(await code(marketing.resolveSite({ host: J.host, accept: "v2" }))).toBe("not_found");
+    // The Branding page's save stands; the staged brand is kept for review.
+    const draft = await tenancy.themeDraft({ authData: J.owner });
+    expect(draft.stale).toBe(true);
+    expect(draft.draft).not.toBeNull();
+  });
+});
+
+describe("website v2: a plan change drops the cached live data (§13 follow-up)", () => {
+  /** Poll well inside the 120 s cache life: passing proves the purge, not the expiry. */
+  const until = async (ok: () => Promise<boolean>, ms = 45_000) => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      if (await ok()) return;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    throw new Error("the cached site data was not dropped in time");
+  };
+  const fees = async (w: World) =>
+    (await marketing.siteData({ host: w.host })).sections.find((s) => s.sectionId === "fees")!
+      .items;
+  const plan = (w: World, priceMinor: number, active: boolean) =>
+    commerce.upsertPlan(
+      {
+        idempotencyKey: idem(),
+        id: w.plan,
+        name: `Staff rate ${SENTINEL}`,
+        cadence: "monthly",
+        priceMinor,
+        currency: "AED",
+        description: `For the Haddad family ${SENTINEL}`,
+        active,
+      },
+      { authData: w.owner },
+    );
+
+  it("a repriced plan shows its new price, and a retired one leaves the site, at once", async () => {
+    const K = await world("swk");
+    await marketing.saveSiteV2(
+      { idempotencyKey: idem(), version: 0, draft: doc(K) },
+      { authData: K.owner },
+    );
+    await marketing.publishSiteV2({ idempotencyKey: idem(), version: 1 }, { authData: K.owner });
+    // Read once: the answer is now cached for this published version.
+    expect((await fees(K))[0]?.fee?.amountMinor).toBe(65_000);
+    await plan(K, 70_000, true);
+    await until(async () => (await fees(K))[0]?.fee?.amountMinor === 70_000);
+    await plan(K, 70_000, false);
+    await until(async () => (await fees(K)).length === 0);
+  }, 120_000);
 });
 
 describe("flags off: exactly as before (plan §11)", () => {

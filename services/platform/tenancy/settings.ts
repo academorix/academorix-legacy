@@ -371,6 +371,32 @@ export default defineSettings("tenancy", {
     ui: { customPage: "branding" },
     surfaces: ["console"],
   },
+  // Plan sites-builder §7.2 (review F7): the theme staged in the Website editor's Brand tab,
+  // `{ version: 1, theme, baseVersion, base }`, applied to `branding.theme` at the website's
+  // Publish. Written only through `/tenancy/theme/draft` (permission, plan, `sites.builder` and
+  // the same validation as `PATCH /tenancy/theme`); the generic route is closed to academies.
+  "branding.themeDraft": {
+    type: "json",
+    default: null,
+    scopes: ["tenant"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      v === null || (typeof v === "object" && !Array.isArray(v))
+        ? null
+        : "must be a staged theme object or null",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.themeDraft",
+      description: "setting.branding.themeDraft.description",
+    },
+    keywords: ["branding", "theme", "website", "staged", "draft"],
+    page: "branding",
+    group: "theme",
+    order: 1,
+    ui: { customPage: "website" },
+    surfaces: ["console"],
+  },
   "branding.fallback": {
     type: "boolean",
     default: false,

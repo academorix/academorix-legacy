@@ -87,3 +87,48 @@ export async function writeStoredTheme(
   // reset would otherwise be undone by the next read copying the column again).
   await clearColumn(tenantId);
 }
+
+/*
+ * The staged theme of the Website editor's Brand tab (plan sites-builder §7.2, review F7): the
+ * operator-only key `branding.themeDraft`, written only through theme-draft.ts (its permission,
+ * plan and flag checks) and applied at the website's Publish. It never paints anything until
+ * then: every reader of the academy's brand reads `branding.theme`.
+ */
+export const THEME_DRAFT_KEY = "branding.themeDraft";
+
+export interface ThemeState {
+  /** The stored theme (raw: pass it to `themeWire` / `storedTheme`). */
+  theme: unknown;
+  /** Its Setting Values row version (0 = never saved, or reset to the baseline). */
+  version: number;
+  /** The staged theme (raw: read it with theme-draft.ts), or null. */
+  draft: unknown;
+}
+
+/**
+ * The stored theme with its version, and the staged theme, in one read. Unlike
+ * `readStoredTheme`, an unreachable Settings Service is an error here: a staged theme is never
+ * compared against, or applied over, a guess.
+ */
+export async function readThemeState(tenantId: string, legacy: unknown): Promise<ThemeState> {
+  await moveLegacyColumn(tenantId, legacy);
+  const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "branding." });
+  const theme = entries.find((e) => e.key === THEME_KEY);
+  return {
+    theme: theme?.value ?? null,
+    version: theme?.rowVersion ?? 0,
+    draft: entries.find((e) => e.key === THEME_DRAFT_KEY)?.value ?? null,
+  };
+}
+
+/** Stage (or discard, `draft` null) an academy's theme as `by` (a `usr_…`). */
+export async function writeThemeDraft(
+  tenantId: string,
+  draft: Record<string, unknown> | null,
+  by: string,
+): Promise<void> {
+  await settings.importLegacyOverrides({
+    rows: [{ layer: "tenant", tenantId, key: THEME_DRAFT_KEY, value: draft }],
+    actor: by,
+  });
+}

@@ -13,6 +13,7 @@ import {
   invoiceChanged,
   membershipSuspended,
   paymentAttemptRecorded,
+  planChanged,
   refundChanged,
   sessionUnitsExpiring,
   walletCredited,
@@ -20,6 +21,7 @@ import {
   type InvoiceChangedV1,
   type MembershipSuspendedV1,
   type PaymentAttemptRecordedV1,
+  type PlanChangedV1,
   type RefundChangedV1,
   type SessionUnitsExpiringV1,
   type WalletCreditedV1,
@@ -42,7 +44,8 @@ export type OutboxMessage =
   | { topic: "wallet-credited"; message: WalletCreditedV1 }
   | { topic: "session-units-expiring"; message: SessionUnitsExpiringV1 }
   | { topic: "membership-suspended"; message: MembershipSuspendedV1 }
-  | { topic: "commerce-notice"; message: CommerceNoticeV1 };
+  | { topic: "commerce-notice"; message: CommerceNoticeV1 }
+  | { topic: "plan-changed"; message: PlanChangedV1 };
 
 export async function stage(em: EntityManager, tenantId: string, m: OutboxMessage): Promise<void> {
   await outbox.emit(em, tenantId, m.topic, m.message);
@@ -94,6 +97,9 @@ async function publish(m: OutboxMessage): Promise<void> {
       return;
     case "commerce-notice":
       await commerceNotice.publish(m.message);
+      return;
+    case "plan-changed":
+      await planChanged.publish(m.message);
       return;
   }
 }

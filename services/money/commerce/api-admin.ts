@@ -2058,6 +2058,7 @@ export const upsertPlan = api(
           };
           let p = req.id ? await tx.em.findOne(PlanRow, { id: req.id as never }) : null;
           if (req.id && !p) throw APIError.notFound("plan not found");
+          const kind = p ? "updated" : "created";
           if (p) Object.assign(p, fields, regionPrices ? { regionPrices } : {});
           else
             p = tx.em.create(PlanRow, {
@@ -2077,6 +2078,19 @@ export const upsertPlan = api(
                 ? [{ field: "regionPrices", after: regionPrices.length, class: "public" as const }]
                 : []),
             ],
+          });
+          // Committed with the plan: the academy website drops a cached price at once.
+          await tx.emit({
+            topic: "plan-changed",
+            message: {
+              version: 1,
+              dedupeKey: `plan-changed:${p.id}:${tx.key}`,
+              tenantId: tx.tenantID,
+              planId: p.id,
+              kind,
+              active: p.active,
+              occurredAt: tx.now.toISOString(),
+            },
           });
           return planOut(p);
         },

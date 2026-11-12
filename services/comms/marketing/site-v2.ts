@@ -39,7 +39,8 @@ import { tid } from "./tenant-sql";
  *   GET  /marketing/site/v2           the draft as v2 (a v1 draft upgraded on the fly)
  *   PUT  /marketing/site/v2           save (safety check + every chosen record re-checked as the
  *                                     caller, F6; one audit per editing session, F9)
- *   PUT  /marketing/site/v2/publish   safety + completeness + re-check; renderer v2
+ *   PUT  /marketing/site/v2/publish   safety + completeness + re-check; renderer v2; a brand
+ *                                     staged in the editor goes live with it (tenancy, F7)
  *   PUT  /marketing/site/v2/revert    back to the last classic site (audited)
  *   PUT  /marketing/site/unpublish    take the website offline (audited, purges)
  *   GET  /sites/data?host=            PUBLIC: numbers, times, prices and enums for the records the
@@ -261,69 +262,156 @@ export const saveSiteV2 = api(
     }),
 );
 
-/** `PUT /marketing/site/v2/publish` — the saved draft goes live with the redesigned renderer. */
+// --- publish: the site, and the brand staged with it (plan §7.2, review F7) ----------------------
+
+/** How each half of a Publish went. The only half state possible is brand new, site old. */
+export interface SitePublishResultWire {
+  site: "ok" | { error: string };
+  /** "skipped": nothing staged, or the publisher can't change the brand. */
+  brand: "ok" | "skipped" | { error: string };
+}
+
+export interface SitePublishV2Wire extends SiteEditorV2Wire {
+  result: SitePublishResultWire;
+}
+
+const changed = () => APIError.aborted("The website changed — reload and try again");
+
+/**
+ * Step 1, read only: everything the site side can refuse (saved, version, safety and
+ * completeness, every choice re-checked as the caller: grants may have changed). Nothing is
+ * touched, the brand included, when it throws.
+ */
+async function preflight(a: Caller, version: number): Promise<SiteDocumentV2> {
+  return inTenant(a, async (em) => {
+    const cur = await readRow(em);
+    if (!cur) throw APIError.failedPrecondition("Save the website before publishing it");
+    if (cur.version !== version) throw changed();
+    const doc = upgradeSite(cur.draft);
+    const problems = sitePublishProblems(doc);
+    if (problems.length)
+      throw APIError.failedPrecondition(problems[0]!).withDetails({
+        problems: problems.slice(0, 20),
+      });
+    await recheckChoices(doc);
+    return doc;
+  });
+}
+
+const BRAND_FAILED = "The brand couldn't be applied";
+
+/**
+ * Step 2: a staged brand goes live through tenancy, called as the publisher. Tenancy decides
+ * (permission, plan, flag, base version) and is idempotent on the publish key; marketing only
+ * skips the call for someone who can't change the brand at all.
+ */
+async function applyBrand(a: Caller, key: string): Promise<SitePublishResultWire["brand"]> {
+  if (!can(a, "settings.tenant.edit", null)) return "skipped";
+  try {
+    const { applied } = await tenancy.applyThemeDraft({ idempotencyKey: key });
+    return applied ? "ok" : "skipped";
+  } catch (e) {
+    return { error: e instanceof APIError ? e.message : BRAND_FAILED };
+  }
+}
+
+/** Step 3: the preflighted document goes live with the redesigned renderer. */
+async function publishDocument(
+  a: Caller,
+  doc: SiteDocumentV2,
+  version: number,
+  key: string,
+): Promise<SiteEditorV2Wire> {
+  return inTenant(a, async (em) => {
+    const cur = await readRow(em);
+    if (!cur || cur.version !== version) throw changed();
+    if (json(doc) === json(cur.published) && cur.published_renderer === "v2") return view(cur, a);
+    const [r] = await em.execute<Row[]>(
+      `UPDATE site_documents
+          SET published = ?::jsonb, published_renderer = 'v2',
+              classic_published = CASE
+                WHEN published IS NOT NULL AND published->>'schema' IS NULL THEN published
+                ELSE classic_published END,
+              data_salt = COALESCE(data_salt, ?),
+              published_by = ?, published_at = now()
+        WHERE tenant_id = ?::uuid AND version = ?
+        RETURNING ${COLUMNS}`,
+      [
+        json(doc),
+        randomBytes(24).toString("base64url"),
+        fromPublicId("user", a.userID),
+        tid(em),
+        version,
+      ],
+    );
+    if (!r) throw changed();
+    await recordAudit(a, a.tenantID, {
+      action: "site.published",
+      scopePath: rootOf(a),
+      target: { type: "site", id: "website", label: "Website" },
+      changes: [
+        {
+          field: "version",
+          before: cur.published ? "live" : "not live",
+          after: `${r.version} (new design)`,
+          class: "public",
+        },
+      ],
+      idempotencyKey: key,
+    });
+    return view(r, a);
+  });
+}
+
+/**
+ * `PUT /marketing/site/v2/publish` — the saved draft goes live with the redesigned renderer, and
+ * a brand staged in the editor with it. Order (F7): the site is preflighted first, so a site that
+ * can't go live never changes the brand; then the brand; then the site. A refused brand keeps the
+ * site as it is (site new over brand old is never produced); a site that fails after the brand
+ * went live answers brand ok, site error (brand new, site old: accepted, the site reads the brand
+ * live). Refusals before anything changed are thrown as before.
+ */
 export const publishSiteV2 = api(
   { expose: true, auth: true, method: "PUT", path: "/marketing/site/v2/publish" },
-  async (req: Idem & { version: number }): Promise<SiteEditorV2Wire> =>
+  async (req: Idem & { version: number }): Promise<SitePublishV2Wire> =>
     guard(async () => {
       const a = editor();
       await requireBuilder();
       const out = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "publishSiteV2", key: req.idempotencyKey },
-        () =>
-          inTenant(a, async (em) => {
-            const cur = await readRow(em);
-            if (!cur) throw APIError.failedPrecondition("Save the website before publishing it");
-            if (cur.version !== req.version)
-              throw APIError.aborted("The website changed — reload and try again");
-            const doc = upgradeSite(cur.draft);
-            // Both checks at publish (F4), and the choices again: grants may have changed.
-            const problems = sitePublishProblems(doc);
-            if (problems.length)
-              throw APIError.failedPrecondition(problems[0]!).withDetails({
-                problems: problems.slice(0, 20),
-              });
-            await recheckChoices(doc);
-            if (json(doc) === json(cur.published) && cur.published_renderer === "v2")
-              return view(cur, a);
-            const [r] = await em.execute<Row[]>(
-              `UPDATE site_documents
-                  SET published = ?::jsonb, published_renderer = 'v2',
-                      classic_published = CASE
-                        WHEN published IS NOT NULL AND published->>'schema' IS NULL THEN published
-                        ELSE classic_published END,
-                      data_salt = COALESCE(data_salt, ?),
-                      published_by = ?, published_at = now()
-                WHERE tenant_id = ?::uuid AND version = ?
-                RETURNING ${COLUMNS}`,
-              [
-                json(doc),
-                randomBytes(24).toString("base64url"),
-                fromPublicId("user", a.userID),
-                tid(em),
-                req.version,
-              ],
-            );
-            if (!r) throw APIError.aborted("The website changed — reload and try again");
-            await recordAudit(a, a.tenantID, {
-              action: "site.published",
-              scopePath: rootOf(a),
-              target: { type: "site", id: "website", label: "Website" },
-              changes: [
-                {
-                  field: "version",
-                  before: cur.published ? "live" : "not live",
-                  after: `${r.version} (new design)`,
-                  class: "public",
+        async (): Promise<SitePublishV2Wire> => {
+          const doc = await preflight(a, req.version);
+          const brand = await applyBrand(a, req.idempotencyKey);
+          const current = async () => view((await inTenant(a, readRow))!, a);
+          if (typeof brand === "object")
+            return {
+              ...(await current()),
+              // The reason travels in the site half too: a dialog that reports the site's
+              // failure first still says why (a stale staged brand, the plan).
+              result: {
+                site: {
+                  error:
+                    brand.error === BRAND_FAILED
+                      ? `Not published: ${BRAND_FAILED.toLowerCase()}`
+                      : `Not published, the brand couldn't be applied: ${brand.error}`,
                 },
-              ],
-              idempotencyKey: req.idempotencyKey,
-            });
-            return view(r, a);
-          }),
+                brand,
+              },
+            };
+          try {
+            const v = await publishDocument(a, doc, req.version, req.idempotencyKey);
+            return { ...v, result: { site: "ok", brand } };
+          } catch (e) {
+            // Nothing changed yet: refuse as before. Once the brand is live, say what happened.
+            if (brand !== "ok") throw e;
+            const error = e instanceof APIError ? e.message : "The website couldn't be published";
+            return { ...(await current()), result: { site: { error }, brand } };
+          }
+        },
       );
-      await purgeSiteCache(a.tenantID);
+      // The site reads the brand live, so a brand change alone also refreshes it.
+      if (out.result.site === "ok" || out.result.brand === "ok") await purgeSiteCache(a.tenantID);
       return out;
     }),
 );
@@ -618,8 +706,8 @@ export async function dropSiteData(tenantId: string): Promise<void> {
       .catch(() => undefined);
 }
 
-/** True when the academy's published v2 site chose `ref` (site-sources.ts). */
-export async function siteChose(tenantId: string, ref: string): Promise<boolean> {
+/** The academy's published v2 document, or null (site-sources.ts). */
+async function publishedDocument(tenantId: string): Promise<SiteDocumentV2 | null> {
   const doc = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const [row] = await em.execute<{ published: SiteDocument | SiteDocumentV2 | null }[]>(
       `SELECT published FROM site_documents WHERE tenant_id = ?::uuid`,
@@ -627,7 +715,27 @@ export async function siteChose(tenantId: string, ref: string): Promise<boolean>
     );
     return row?.published ?? null;
   });
+  return doc && isSiteV2(doc) ? doc : null;
+}
+
+/** True when the academy's published v2 site chose `ref` (site-sources.ts). */
+export async function siteChose(tenantId: string, ref: string): Promise<boolean> {
+  const doc = await publishedDocument(tenantId);
+  return !!doc && liveSections(doc).some((x) => x.s.items.some((c) => c.ref === ref));
+}
+
+/**
+ * True when the published v2 site may show plan `ref`'s price: chosen in a fees section, or any
+ * programme fee (a programme's fee period is its team plan's, which the document doesn't name).
+ */
+export async function siteShowsPlan(tenantId: string, ref: string): Promise<boolean> {
+  const doc = await publishedDocument(tenantId);
   return (
-    !!doc && isSiteV2(doc) && liveSections(doc).some((x) => x.s.items.some((c) => c.ref === ref))
+    !!doc &&
+    liveSections(doc).some(
+      (x) =>
+        (x.s.kind === "programmes" && !!x.s.showFee) ||
+        (x.s.kind === "fees" && x.s.items.some((c) => c.ref === ref)),
+    )
   );
 }

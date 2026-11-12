@@ -1,9 +1,10 @@
 import { Subscription } from "encore.dev/pubsub";
 
 import { sessionChanged } from "../../academy/scheduling/events";
+import { planChanged } from "../../money/commerce/events";
 import { teamChanged } from "../../platform/tenancy/events";
 import { trialSessionChanged } from "../../academy/scheduling/events";
-import { dropSiteData, siteChose } from "./site-v2";
+import { dropSiteData, siteChose, siteShowsPlan } from "./site-v2";
 
 /*
  * A record an academy chose for its website changed at the source (plan §6.1, review F5): the
@@ -12,8 +13,8 @@ import { dropSiteData, siteChose } from "./site-v2";
  * ignored. The read model filters by the owners' current state anyway (an archived team, a
  * cancelled trial, a retired plan never appears), so this only shortens the window.
  *
- * Plans: commerce publishes no plan topic today; a retired plan disappears at the end of the
- * 120 s cache (sitePlans reads active plans only). A direct call from commerce is a follow-up.
+ * Plans: commerce's `plan-changed` (created, renamed, repriced, retired): dropped when the site
+ * shows that plan's price, in a fees section or as any programme fee.
  */
 
 export const _siteTeams = new Subscription(teamChanged, "marketing-site-team-changed", {
@@ -32,5 +33,11 @@ export const _siteSessions = new Subscription(sessionChanged, "marketing-site-se
 export const _siteTrials = new Subscription(trialSessionChanged, "marketing-site-trial-changed", {
   handler: async (m) => {
     if (await siteChose(m.tenantId, m.session.id)) await dropSiteData(m.tenantId);
+  },
+});
+
+export const _sitePlans = new Subscription(planChanged, "marketing-site-plan-changed", {
+  handler: async (m) => {
+    if (await siteShowsPlan(m.tenantId, m.planId)) await dropSiteData(m.tenantId);
   },
 });

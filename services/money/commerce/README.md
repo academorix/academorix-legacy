@@ -168,7 +168,8 @@ a ZATCA (SA) entity. The facility-hire cancel path shares `voidExternalOrder` (e
 Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `payment-attempt-recorded` v1 (row 2.20: one per
 `payment_intent.succeeded` / `.payment_failed`, stored in `payment_attempts`), `wallet-credited` v1,
 `session-units-expiring` v1, `membership-suspended` v1 (once per suspension, from the daily
-suspension release: the payer's mandatory notice), `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
+suspension release: the payer's mandatory notice), `plan-changed` v1 (every plan create / update: ids,
+`active` and a time only; marketing drops the academy website's cached prices), `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
 cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
 Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance-recorded` /

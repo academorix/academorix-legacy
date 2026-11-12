@@ -146,6 +146,19 @@ describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md 
   });
 });
 
+describe("assistant phase 3 flags (docs/plans/ai-assistant-phases-2026-11-11.md items 11–13)", () => {
+  it("web search is off everywhere, with no domains, and only an academy pilot can turn it on", () => {
+    for (const env of ["development", "staging", "production"] as const) {
+      expect(defaultFlags(env)["ai.webSearch"], env).toBe(false);
+      expect(defaultFlags(env)["ai.webSearch.allowedDomains"], env).toBe("");
+    }
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.webSearch", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.webSearch.allowedDomains", "tenant", "x.com")).toBe(
+      "not_overridable",
+    );
+  });
+});
+
 describe("verification provider kill switch", () => {
   it("is off in production until the launch gate, on elsewhere, and global only", () => {
     expect(defaultFlags("production")["verification.provider.didit"]).toBe(false);

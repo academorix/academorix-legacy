@@ -25,6 +25,14 @@
 - Credits: one per question. `ai_usage.step` is null for a one-shot call and 1..6 for a step;
   the cap, the plan allowance, the top-up spend and Settings → AI "calls" count `CREDIT_ROWS`
   (`step IS NULL OR step = 1`, `usage-fold.ts`). Tokens count every row.
+- Web mode (`mode: "web"` on a step, plan item 11): the engine, never the product, adds the
+  provider's web search + fetch (`webTools`, server tools the provider runs) limited to the
+  operator's `ai.webSearch.allowedDomains`, and only while `ai.webSearch` is on for the academy
+  (checked before the budget, limits and credit). The step may carry instructions and ONE question
+  only (`checkWebCall`: no function tool, no history, no tool result, no reference block), so a
+  web page never shares a step with records or a write tool. Claude API only (refused on Bedrock),
+  main model only. Sources pass back as checked http(s) links (`webSource`); server tool calls and
+  results never do; their count is metered (`server_tool_uses`).
 
 ## PII
 

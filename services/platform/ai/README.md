@@ -34,6 +34,14 @@ the question's budget. `cachedContext` on a step (≤ 120 000 characters, redact
 text the engine adds as a labelled system block after the product's instructions (the
 assistant's public help corpus, item 7).
 
+Web mode (plan item 11, off by default): a step with `mode: "web"` gets the Claude API's web
+search (`web_search_20260209`, ≤ 3 uses) and web fetch (`web_fetch_20260318`, ≤ 2 uses) limited to
+`ai.webSearch.allowedDomains` (comma list, `services/lib/ai/web-domains.ts`), only while
+`ai.webSearch` is on for the academy and the list is not empty; otherwise `failed_precondition`
+"Web search is not available" before anything is spent. The call may hold system text and one
+question only; Bedrock answers "Web search runs on the Claude API only". `source` parts come back
+(http(s) only); provider-run tool calls are counted into `server_tool_uses`, never forwarded.
+
 Stable refusals: `failed_precondition` "Academorix AI is turned off for this academy",
 `failed_precondition` "AI provider <p> is not configured: set the <Secret> secret",
 `resource_exhausted` "This academy has used this month's AI allowance" / the shared rate-limit

@@ -29,6 +29,7 @@ export interface RemoteStepRequest {
   contextRecords?: number;
   tier?: string;
   cachedContext?: string | null;
+  mode?: string;
 }
 export interface RemoteStepFrame {
   t: string;
@@ -85,6 +86,8 @@ export interface RemoteModelOptions {
   tier?: "main" | "small";
   /** Reference text for the engine's cached system block (the public help corpus). */
   cachedContext?: string | null;
+  /** "web": the engine's no-record mode (item 11); the product sends only instructions + question. */
+  mode?: "records" | "web";
   onStepDone?: (d: RemoteStepDone) => void;
 }
 
@@ -143,6 +146,7 @@ export function remoteModel(o: RemoteModelOptions): RemoteModel {
             contextRecords: o.contextRecords?.() ?? 0,
             ...(o.tier && o.tier !== "main" ? { tier: o.tier } : {}),
             ...(o.cachedContext ? { cachedContext: o.cachedContext } : {}),
+            ...(o.mode === "web" ? { mode: "web" } : {}),
           });
           let ended = false;
           for await (const f of sock) {

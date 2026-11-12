@@ -2,6 +2,7 @@ import { api, APIError } from "encore.dev/api";
 import { config } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
+import { parseAllowedDomains } from "../../lib/ai/web-domains";
 import { admit, gate, logFailure, meter, rememberModel } from "./api";
 import { turnBudgets } from "./cache";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
@@ -11,12 +12,18 @@ import {
   assembleStep,
   budgetTokens,
   checkTurnFrame,
+  checkWebCall,
+  isServerToolUse,
   parseCachedContext,
   outPart,
   parseStepCall,
   StepCallError,
+  stepModeOf,
   stepUsage,
   turnTokenCapFrom,
+  WEB_NOT_ON_BEDROCK,
+  WEB_OFF,
+  webTools,
   type StepStreamPart,
   type StepUsage,
 } from "./step-call";
@@ -63,6 +70,13 @@ export interface StepRequestFrame {
    * `ai.promptCaching` is on. Never academy records.
    */
   cachedContext?: string | null;
+  /**
+   * "records" (default) or "web" (item 11, the no-record mode): the engine adds the provider's
+   * web search + fetch limited to the operator's `ai.webSearch.allowedDomains`, and refuses the
+   * step unless `ai.webSearch` is on for the academy, the provider is the Claude API, and the
+   * call carries only instructions and one question (no function tools, history or tool results).
+   */
+  mode?: string;
 }
 
 export interface StepFrame {
@@ -79,6 +93,18 @@ export interface StepFrame {
 /** Prompt caching (item 8): the operator's `ai.promptCaching` flag, global. */
 async function promptCaching(): Promise<boolean> {
   return (await config.capabilityFlag({ key: "ai.promptCaching" })).on;
+}
+
+/**
+ * Web mode (item 11): the domains the provider's web tools may open, or null when web mode is
+ * off for this academy (`ai.webSearch`, tenant-overridable) or the operator's list is empty.
+ */
+async function webDomains(): Promise<string[] | null> {
+  if (!(await config.capabilityFlag({ key: "ai.webSearch" })).on) return null;
+  const domains = parseAllowedDomains(
+    (await config.capabilityText({ key: "ai.webSearch.allowedDomains" })).value,
+  );
+  return domains.length ? domains : null;
 }
 
 /** The question's token cap: the operator's `ai.agent.turnTokenCap` (default 60 000). */
@@ -128,15 +154,31 @@ export const step = api.streamInOut<StepRequestFrame, StepFrame>(
         const { turnId, step: n } = checkTurnFrame(req.turnId, req.step);
         const call = parseStepCall(req.call);
         const reference = parseCachedContext(req.cachedContext);
+        const mode = stepModeOf(req.mode);
+        let domains: string[] | null = null;
+        if (mode === "web") {
+          // Checked before the budget, the limits and the credit: refused = nothing spent.
+          domains = await webDomains();
+          if (!domains) throw APIError.failedPrecondition(WEB_OFF);
+          checkWebCall(call, reference.text);
+        }
         const budgetKey = { tenant: a.tenantID, user: a.userID, turn: turnId };
         const budget = await turnBudgets.get(budgetKey).catch(() => undefined);
         const ok = admitStep(budget, n, await turnTokenCap());
         if (!ok.ok) throw APIError.resourceExhausted(ok.message);
         const x = await guard(() =>
-          admit(a, { chargesCredit: n === 1, userLimit: n === 1, tier: tierOf(req.tier) }),
+          admit(a, {
+            chargesCredit: n === 1,
+            userLimit: n === 1,
+            // Web mode always runs on the main model (the web tools need it, C13).
+            tier: mode === "web" ? "main" : tierOf(req.tier),
+          }),
         );
+        if (domains && x.provider !== "anthropic")
+          throw APIError.failedPrecondition(WEB_NOT_ON_BEDROCK);
         const metered = { ...x, redactions: call.redactions + reference.redactions };
         const sent = assembleStep(call, reference.text, await promptCaching());
+        const tools = domains ? webTools(domains) : sent.tools;
         const what = {
           capability: req.capability,
           contextRecords: Math.max(0, Math.trunc(req.contextRecords ?? 0)),
@@ -166,22 +208,26 @@ export const step = api.streamInOut<StepRequestFrame, StepFrame>(
           engine.model = model.modelId;
           const res = await model.doStream({
             prompt: sent.prompt,
-            ...(sent.tools.length ? { tools: sent.tools, toolChoice: call.toolChoice } : {}),
+            ...(tools.length
+              ? { tools, toolChoice: domains ? { type: "auto" } : call.toolChoice }
+              : {}),
             maxOutputTokens: call.maxOutputTokens,
             providerOptions: stepProviderOptions(x.provider, x.inferenceGeo, x.model),
             abortSignal: abort.signal,
           });
           const reader = res.stream.getReader();
           let finish: Extract<StepStreamPart, { type: "finish" }> | null = null;
+          let serverToolUses = 0;
           for (;;) {
             const { done, value } = await reader.read();
             if (done) break;
             if (value.type === "error") throw value.error;
+            if (isServerToolUse(value)) serverToolUses++;
             if (value.type === "finish") {
               finish = value;
-              usage = stepUsage(value.usage);
+              usage = { ...stepUsage(value.usage), serverToolUses };
             }
-            const p = outPart(value);
+            const p = outPart(value, mode);
             if (p && !(await send({ t: "part", part: JSON.stringify(p) }))) break;
           }
           if (closed || abort.signal.aborted) {

@@ -1,0 +1,208 @@
+import { newPublicId, withTenant } from "@academorix/db";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
+import { ai, config, tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { remoteModel, type RemoteStepSocket } from "../../lib/ai/remote-model";
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { AiUsageRow } from "./entities";
+import { fakeAi } from "./fake-ai";
+import { getOrm } from "./orm";
+import { WEB_FETCH_TOOL_ID, WEB_OFF, WEB_SEARCH_TOOL_ID } from "./step-call";
+
+/*
+ * ai.step's web mode (docs/plans/ai-assistant-phases-2026-11-11.md item 11), through the real
+ * endpoint with the scripted fake model: off unless the academy's `ai.webSearch` is on AND the
+ * operator listed domains; a web step carries instructions and one question only (no function
+ * tool, no history, no tool result); the provider's web tools are limited to the operator's
+ * domains; sources come back; server tool uses are metered. Records mode is unchanged.
+ */
+
+const llm = fakeAi();
+const operator: AuthData = {
+  ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+  secondFactor: "totp",
+};
+let tenantId = "";
+let coach: AuthData;
+
+const globalFlag = (key: string, value: boolean | string | null) =>
+  config.setFlagOverride(
+    { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+    { authData: operator },
+  );
+const tenantFlag = (key: string, value: boolean | null) =>
+  config.setFlagOverride(
+    { idempotencyKey: idem(), layer: "tenant", tenantId, key, value, reason: "test" },
+    { authData: operator },
+  );
+
+const turn = () => crypto.randomUUID();
+
+/** One web (or records) step through ai.step; returns the text, sources and the error, if any. */
+async function step(o: {
+  mode?: "web";
+  prompt: unknown[];
+  tools?: unknown[];
+}): Promise<{ text: string; sources: string[]; error: string | null }> {
+  const model = remoteModel({
+    open: () => ai.step({ authData: coach }) as unknown as Promise<RemoteStepSocket>,
+    capability: o.mode === "web" ? "assistant.web" : "assistant.chat",
+    turnId: turn(),
+    ...(o.mode ? { mode: o.mode } : {}),
+  });
+  const res = await model.doStream({
+    prompt: o.prompt as never,
+    ...(o.tools ? { tools: o.tools as never } : {}),
+  });
+  const reader = res.stream.getReader();
+  const out = { text: "", sources: [] as string[], error: null as string | null };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (value.type === "text-delta") out.text += value.delta;
+    if (value.type === "source" && value.sourceType === "url") out.sources.push(value.url);
+    if (value.type === "error") out.error = (value.error as Error).message;
+  }
+  return out;
+}
+
+const question = (q = "What does the offside rule say?") => [
+  { role: "system", content: "Answer from the public web only." },
+  { role: "user", content: [{ type: "text", text: q }] },
+];
+
+beforeAll(async () => {
+  const t = await tenancy.provisionTenant({
+    accountId: null,
+    accountName: "web group",
+    slug: testSlug("aiweb"),
+    name: "web academy",
+    businessType: "academy",
+    brandColor: "#123456",
+    reportingCurrency: "AED",
+    sports: [],
+    flags: {},
+    scopeConfig: { enabled: ["academy", "team"] },
+  });
+  tenantId = t.tenantId;
+  const owner = authAs({
+    tenantID: tenantId,
+    userID: newPublicId("user"),
+    grants: [grant("owner", t.rootPath)],
+  });
+  coach = authAs({
+    tenantID: tenantId,
+    userID: newPublicId("user"),
+    grants: [grant("coach", t.rootPath)],
+  });
+  await ai.updateAiSettings(
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: AI_NOTICE_VERSION,
+      enabled: true,
+      provider: "anthropic",
+      monthlyCap: null,
+    },
+    { authData: owner },
+  );
+});
+
+afterEach(() => llm.restore());
+afterAll(async () => {
+  await tenantFlag("ai.webSearch", null);
+  await globalFlag("ai.webSearch.allowedDomains", null);
+});
+
+describe("ai.step web mode (item 11)", () => {
+  it("flag off: a web step is refused before any model call and costs nothing", async () => {
+    llm.scriptSteps([{ text: "should not run" }]);
+    const before = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      em.count(AiUsageRow, {}),
+    );
+    const r = await step({ mode: "web", prompt: question() });
+    expect(r.error).toBe(WEB_OFF);
+    expect(llm.stepCalls()).toHaveLength(0);
+    const after = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      em.count(AiUsageRow, {}),
+    );
+    expect(after).toBe(before);
+  });
+
+  it("flag on but no domains: still off (never 'any domain')", async () => {
+    await tenantFlag("ai.webSearch", true);
+    await globalFlag("ai.webSearch.allowedDomains", "");
+    llm.scriptSteps([{ text: "should not run" }]);
+    expect((await step({ mode: "web", prompt: question() })).error).toBe(WEB_OFF);
+    expect(llm.stepCalls()).toHaveLength(0);
+  });
+
+  it("on: the provider gets its web tools for the operator's domains only, and nothing else", async () => {
+    await tenantFlag("ai.webSearch", true);
+    await globalFlag("ai.webSearch.allowedDomains", "theifab.com, https://bad.example/x");
+    llm.scriptSteps([
+      {
+        text: "A player is offside when nearer the goal line than the ball and the second-last opponent.",
+        searches: 2,
+        sources: [{ url: "https://www.theifab.com/laws/latest/offside", title: "Law 11" }],
+      },
+    ]);
+    const r = await step({ mode: "web", prompt: question() });
+    expect(r.error).toBeNull();
+    expect(r.sources).toEqual(["https://www.theifab.com/laws/latest/offside"]);
+    const sent = llm.stepCalls()[0]!;
+    const tools = (sent.tools ?? []) as {
+      type: string;
+      id?: string;
+      args?: { allowedDomains?: string[] };
+    }[];
+    expect(tools.every((t) => t.type === "provider")).toBe(true);
+    expect(tools.map((t) => t.id).sort()).toEqual([WEB_FETCH_TOOL_ID, WEB_SEARCH_TOOL_ID].sort());
+    for (const t of tools) expect(t.args?.allowedDomains).toEqual(["theifab.com"]);
+    // Instructions and the question: nothing else reached the provider.
+    expect(sent.prompt.map((m) => m.role)).toEqual(["system", "user"]);
+    const row = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      em.findOne(AiUsageRow, { capability: "assistant.web" }, { orderBy: { createdAt: "desc" } }),
+    );
+    expect(row?.serverToolUses).toBe(2);
+  });
+
+  it("on: a web step with a record tool, history or a tool result is refused (no model call)", async () => {
+    await tenantFlag("ai.webSearch", true);
+    await globalFlag("ai.webSearch.allowedDomains", "theifab.com");
+    llm.scriptSteps([{ text: "should not run" }]);
+    const withTool = await step({
+      mode: "web",
+      prompt: question(),
+      tools: [
+        {
+          type: "function",
+          name: "children",
+          description: "The caller's children",
+          inputSchema: { type: "object", properties: {} },
+        },
+      ],
+    });
+    expect(withTool.error).toMatch(/no function tools/);
+    const withHistory = await step({
+      mode: "web",
+      prompt: [
+        { role: "user", content: [{ type: "text", text: "Who is in my team?" }] },
+        { role: "assistant", content: [{ type: "text", text: "Sami and Lena." }] },
+        { role: "user", content: [{ type: "text", text: "Rules?" }] },
+      ],
+    });
+    expect(withHistory.error).toMatch(/one question/);
+    expect(llm.stepCalls()).toHaveLength(0);
+  });
+
+  it("records mode is unchanged with web search on: no web tools, no sources", async () => {
+    await tenantFlag("ai.webSearch", true);
+    await globalFlag("ai.webSearch.allowedDomains", "theifab.com");
+    llm.scriptSteps([{ text: "ok", sources: [{ url: "https://www.theifab.com/" }] }]);
+    const r = await step({ prompt: question() });
+    expect(r.sources).toEqual([]);
+    expect(llm.stepCalls()[0]!.tools ?? []).toEqual([]);
+  });
+});

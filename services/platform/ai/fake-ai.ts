@@ -53,9 +53,14 @@ const providerError = (status: number) =>
   });
 
 /** One scripted model step for `scriptSteps` (ai.step). */
+/** Web mode (item 11): sources the provider's web tools found, and how many searches ran. */
+interface ScriptedWeb {
+  sources?: { url: string; title?: string }[];
+  searches?: number;
+}
 export type ScriptedStep =
-  | { text: string; toolCalls?: { name: string; input: unknown }[] }
-  | { toolCalls: { name: string; input: unknown }[]; text?: string }
+  | ({ text: string; toolCalls?: { name: string; input: unknown }[] } & ScriptedWeb)
+  | ({ toolCalls: { name: string; input: unknown }[]; text?: string } & ScriptedWeb)
   | { refuse: true }
   | { fail: number };
 
@@ -64,6 +69,23 @@ function scriptedParts(s: ScriptedStep, o: StepCallOptions, n: number): StepStre
   const parts: StepStreamPart[] = [{ type: "stream-start", warnings: [] }];
   let out = 0;
   if ("refuse" in s) return [...parts, fakeFinish("content-filter", promptWords(o), 0)];
+  for (let i = 0; i < (s.searches ?? 0); i++)
+    parts.push({
+      type: "tool-call",
+      toolCallId: `srv_${n}_${i}`,
+      toolName: "web_search",
+      input: JSON.stringify({ query: "scripted" }),
+      providerExecuted: true,
+    });
+  (s.sources ?? []).forEach((src, i) =>
+    parts.push({
+      type: "source",
+      sourceType: "url",
+      id: `src_${n}_${i}`,
+      url: src.url,
+      ...(src.title ? { title: src.title } : {}),
+    }),
+  );
   if (s.text) {
     parts.push(
       { type: "text-start", id: `t${n}` },

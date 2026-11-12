@@ -122,6 +122,28 @@ describe("remoteModel", () => {
     expect(e.closed()).toBe(2);
   });
 
+  it("sends mode web only when the product asks for it (item 11); records mode adds nothing", async () => {
+    const records = fakeEngine([textStep("ok")]);
+    await streamText({
+      model: remoteModel({ open: records.open, capability: "assistant.chat", turnId: TURN }),
+      prompt: "q",
+      maxRetries: 0,
+    }).text;
+    expect("mode" in records.sent[0]!).toBe(false);
+    const web = fakeEngine([textStep("ok")]);
+    await streamText({
+      model: remoteModel({
+        open: web.open,
+        capability: "assistant.web",
+        turnId: TURN,
+        mode: "web",
+      }),
+      prompt: "q",
+      maxRetries: 0,
+    }).text;
+    expect(web.sent[0]!.mode).toBe("web");
+  });
+
   it("continues the step count of a resumed question", async () => {
     const e = fakeEngine([textStep("ok")]);
     const model = remoteModel({

@@ -286,9 +286,10 @@ export function stepUsage(u: Extract<StepStreamPart, { type: "finish" }>["usage"
 
 /**
  * The stream parts the product may see, re-built field by field (provider metadata, raw chunks,
- * reasoning, files and sources are dropped). Null = drop the part.
+ * reasoning, files, server tool calls and results are dropped; in web mode a source passes as a
+ * checked link). Null = drop the part.
  */
-export function outPart(p: StepStreamPart): StepStreamPart | null {
+export function outPart(p: StepStreamPart, mode: StepMode = "records"): StepStreamPart | null {
   switch (p.type) {
     case "stream-start":
       return { type: "stream-start", warnings: [] };
@@ -312,6 +313,9 @@ export function outPart(p: StepStreamPart): StepStreamPart | null {
         toolName: p.toolName,
         input: p.input,
       };
+    case "source":
+      // Web mode only (item 11): its server tools' sources pass as checked links.
+      return mode === "web" ? webSource(p) : null;
     case "response-metadata":
       return {
         type: "response-metadata",
@@ -443,3 +447,89 @@ export function budgetTokens(u: StepUsage): number {
   const read = Math.max(0, Math.min(u.cacheReadTokens, u.inputTokens));
   return u.inputTokens - read + Math.ceil(read / 10) + u.outputTokens;
 }
+
+// --- web mode (item 11) ---------------------------------------------------------------------------
+
+/**
+ * A step's mode. "records" (the default) is the product's own tool loop. "web" is the no-record
+ * mode: the engine adds the provider's web search + web fetch (server tools, run by the provider)
+ * and the product may send only its instructions and one question: no function tools, no earlier
+ * turns, no tool results, no reference block. So a web page never shares a step with academy
+ * records or a write tool.
+ */
+export type StepMode = "records" | "web";
+
+export function stepModeOf(v: unknown): StepMode {
+  if (v === undefined || v === null || v === "" || v === "records") return "records";
+  if (v === "web") return "web";
+  throw new StepCallError("mode must be records or web");
+}
+
+/** The Anthropic server tools web mode uses (C13: the dynamic-filtering versions). */
+export const WEB_SEARCH_TOOL_ID = "anthropic.web_search_20260209";
+export const WEB_FETCH_TOOL_ID = "anthropic.web_fetch_20260318";
+export const WEB_SEARCH_MAX_USES = 3;
+export const WEB_FETCH_MAX_USES = 2;
+
+export const WEB_OFF = "Web search is not available";
+export const WEB_NOT_ON_BEDROCK = "Web search runs on the Claude API only";
+
+type ProviderTool = Extract<NonNullable<StepCallOptions["tools"]>[number], { type: "provider" }>;
+
+/** The provider's web tools, limited to the operator's domains (never the product's). */
+export function webTools(allowedDomains: readonly string[]): ProviderTool[] {
+  if (!allowedDomains.length) throw new StepCallError(WEB_OFF);
+  return [
+    {
+      type: "provider",
+      id: WEB_FETCH_TOOL_ID,
+      name: "web_fetch",
+      args: { maxUses: WEB_FETCH_MAX_USES, allowedDomains: [...allowedDomains] },
+    },
+    {
+      type: "provider",
+      id: WEB_SEARCH_TOOL_ID,
+      name: "web_search",
+      args: { maxUses: WEB_SEARCH_MAX_USES, allowedDomains: [...allowedDomains] },
+    },
+  ];
+}
+
+/**
+ * What a web step may carry: system text and exactly one user message (the question), no
+ * function tools and no reference block. Anything else is refused before a provider is called.
+ */
+export function checkWebCall(call: ParsedStepCall, cachedContext: string | null): void {
+  if (call.tools.length) throw new StepCallError("a web step takes no function tools");
+  if (cachedContext) throw new StepCallError("a web step takes no reference block");
+  const users = call.prompt.filter((m) => m.role === "user");
+  if (users.length !== 1 || call.prompt.some((m) => m.role !== "system" && m.role !== "user"))
+    throw new StepCallError("a web step carries one question and nothing else");
+}
+
+/** A web source the product may show: http(s) only, the title trimmed. Null = drop it. */
+export function webSource(
+  p: Extract<StepStreamPart, { type: "source" }>,
+): Extract<StepStreamPart, { type: "source" }> | null {
+  if (p.sourceType !== "url") return null;
+  let url: URL;
+  try {
+    url = new URL(p.url);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (url.username || url.password) return null;
+  const title = typeof p.title === "string" ? p.title.trim().slice(0, 200) : "";
+  return {
+    type: "source",
+    sourceType: "url",
+    id: String(p.id).slice(0, 128),
+    url: url.toString().slice(0, 2_000),
+    ...(title ? { title } : {}),
+  };
+}
+
+/** A part the provider ran itself (a web search or fetch): counted, never forwarded. */
+export const isServerToolUse = (p: StepStreamPart): boolean =>
+  p.type === "tool-call" && p.providerExecuted === true;

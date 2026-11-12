@@ -7,17 +7,24 @@ import {
   CACHED_CONTEXT_HEADER,
   CACHED_CONTEXT_MAX,
   checkTurnFrame,
+  checkWebCall,
+  isServerToolUse,
   MAX_CACHE_BREAKPOINTS,
   parseCachedContext,
   outPart,
   parseStepCall,
   STEP_MAX_OUTPUT,
   StepCallError,
+  stepModeOf,
   stepProviderOptions,
   stepUsage,
   supportsFallbacks,
   turnTokenCapFrom,
   TURN_BUDGET_SPENT,
+  WEB_FETCH_TOOL_ID,
+  WEB_OFF,
+  WEB_SEARCH_TOOL_ID,
+  webTools,
   type StepStreamPart,
 } from "./step-call";
 
@@ -398,5 +405,123 @@ describe("fallbacks for the small tier (C8)", () => {
     expect(stepProviderOptions("anthropic", "us", "claude-sonnet-5-5")).toEqual({
       anthropic: { inferenceGeo: "us", fallbacks: "default" },
     });
+  });
+});
+
+describe("web mode (item 11)", () => {
+  const question = (q = "What are the offside rules?") =>
+    parseStepCall(
+      JSON.stringify({
+        prompt: [
+          { role: "system", content: "Answer from the web." },
+          { role: "user", content: [{ type: "text", text: q }] },
+        ],
+      }),
+    );
+
+  it("mode is records unless the product says web; anything else is refused", () => {
+    expect(stepModeOf(undefined)).toBe("records");
+    expect(stepModeOf("records")).toBe("records");
+    expect(stepModeOf("web")).toBe("web");
+    expect(() => stepModeOf("browse")).toThrow(StepCallError);
+  });
+
+  it("the web tools are the provider's search + fetch, limited to the operator's domains", () => {
+    const tools = webTools(["fifa.com"]);
+    expect(tools.map((t) => t.id).sort()).toEqual([WEB_FETCH_TOOL_ID, WEB_SEARCH_TOOL_ID].sort());
+    for (const t of tools) {
+      expect(t.type).toBe("provider");
+      expect(t.args.allowedDomains).toEqual(["fifa.com"]);
+    }
+    expect(tools.find((t) => t.id === WEB_SEARCH_TOOL_ID)!.args.maxUses).toBe(3);
+    expect(tools.find((t) => t.id === WEB_FETCH_TOOL_ID)!.args.maxUses).toBe(2);
+    // No domains: web mode is off, never "any domain".
+    expect(() => webTools([])).toThrow(WEB_OFF);
+  });
+
+  it("a web step carries instructions and one question only", () => {
+    expect(() => checkWebCall(question(), null)).not.toThrow();
+    // A function tool (a record reader or a write) never shares a step with web pages.
+    expect(() => checkWebCall({ ...question(), tools: [tool("my_teams") as never] }, null)).toThrow(
+      /no function tools/,
+    );
+    // Nor the help block, earlier turns or tool results.
+    expect(() => checkWebCall(question(), "help text")).toThrow(/no reference block/);
+    const withHistory = parseStepCall(
+      JSON.stringify({
+        prompt: [
+          { role: "system", content: "x" },
+          { role: "user", content: [{ type: "text", text: "Who is in my team?" }] },
+          { role: "assistant", content: [{ type: "text", text: "Sami and Lena." }] },
+          { role: "user", content: [{ type: "text", text: "Rules?" }] },
+        ],
+      }),
+    );
+    expect(() => checkWebCall(withHistory, null)).toThrow(/one question/);
+    const withResult = parseStepCall(
+      JSON.stringify({
+        prompt: [
+          { role: "user", content: [{ type: "text", text: "Rules?" }] },
+          {
+            role: "assistant",
+            content: [{ type: "tool-call", toolCallId: "c1", toolName: "children", input: {} }],
+          },
+          {
+            role: "tool",
+            content: [
+              {
+                type: "tool-result",
+                toolCallId: "c1",
+                toolName: "children",
+                output: { type: "json", value: [{ name: "Sami" }] },
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(() => checkWebCall(withResult, null)).toThrow(/one question/);
+  });
+
+  it("sources pass as checked links; server tool calls and results never reach the product", () => {
+    const src = (url: string, title?: string): StepStreamPart => ({
+      type: "source",
+      sourceType: "url",
+      id: "s1",
+      url,
+      ...(title ? { title } : {}),
+      providerMetadata: { anthropic: { encrypted: "x" } },
+    });
+    // Records mode never forwards a source (the existing allow-list, unchanged).
+    expect(outPart(src("https://www.fifa.com/laws"))).toBeNull();
+    expect(outPart(src("https://www.fifa.com/laws", " Laws "), "web")).toEqual({
+      type: "source",
+      sourceType: "url",
+      id: "s1",
+      url: "https://www.fifa.com/laws",
+      title: "Laws",
+    });
+    expect(outPart(src("javascript:alert(1)"), "web")).toBeNull();
+    expect(outPart(src("https://user:pw@fifa.com/"), "web")).toBeNull();
+    const serverCall: StepStreamPart = {
+      type: "tool-call",
+      toolCallId: "srv1",
+      toolName: "web_search",
+      input: "{}",
+      providerExecuted: true,
+    };
+    expect(isServerToolUse(serverCall)).toBe(true);
+    expect(outPart(serverCall, "web")).toBeNull();
+    expect(
+      outPart(
+        {
+          type: "tool-result",
+          toolCallId: "srv1",
+          toolName: "web_search",
+          result: [],
+        } as StepStreamPart,
+        "web",
+      ),
+    ).toBeNull();
   });
 });

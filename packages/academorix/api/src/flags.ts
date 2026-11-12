@@ -587,6 +587,35 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Web search in the assistant (docs/plans/ai-assistant-phases-2026-11-11.md item 11): a person
+   * can ask a question "on the web". That question runs in the no-record mode: only the question
+   * goes to the model (no academy records, no earlier messages, no tools that read or change
+   * anything), the Claude API's web search / fetch open only the domains below, and the answer
+   * shows its sources. Off: the web choice is ignored (the question is answered as usual) and the
+   * engine refuses a web step. Tenant-overridable for a pilot. Claude API only (not Bedrock).
+   */
+  "ai.webSearch": {
+    label: "Academorix AI: web search (no academy records)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * The public domains web search may open, a comma list ("fifa.com, uefa.com"). Empty = web
+   * search stays off even with `ai.webSearch` on. Plain hostnames only (no scheme, path, IP or
+   * localhost; anything else is ignored), at most 20. Global only.
+   */
+  "ai.webSearch.allowedDomains": {
+    label: "Academorix AI: web search domains (comma list)",
+    kind: "capability",
+    type: "string",
+    default: { development: "", staging: "", production: "" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Amazon Bedrock as an AI provider. Owner decision 2026-11-11: Academorix AI launches on the
    * Claude API (Anthropic), because Claude on Bedrock is not available to the owner's AWS
    * accounts. Off everywhere: Settings → AI lists the Claude API only, saving "bedrock" is

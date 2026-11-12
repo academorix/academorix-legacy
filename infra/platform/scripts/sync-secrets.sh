@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Copy the owner-filled infra secrets from Infisical into AWS Secrets Manager (runbook §4).
+#
+# A HUMAN runs this, with AWS credentials allowed secretsmanager:PutSecretValue on academorix/*.
+# Values flow Infisical → stdin of `aws secretsmanager put-secret-value`; they are never printed,
+# written to a file or put on a command line. Infisical is the source of truth: change a value
+# there, run this again, then run the infra-platform workflow with `restart` ticked.
+#
+#   bash infra/platform/scripts/sync-secrets.sh            # every entry whose Infisical value exists
+#   bash infra/platform/scripts/sync-secrets.sh OPS_SMTP_PASSWORD STATUS_SLACK_WEBHOOK_URL
+#
+# Infisical: environment `prod`, path /infra (override with INFISICAL_ENV / INFISICAL_PATH).
+set -euo pipefail
+INFISICAL_ENV="${INFISICAL_ENV:-prod}"
+INFISICAL_PATH="${INFISICAL_PATH:-/infra}"
+command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
+command -v aws >/dev/null || { echo "aws CLI not found" >&2; exit 1; }
+
+# Infisical name | AWS region | Secrets Manager name
+MAP="
+OPS_TUNNEL_TOKEN|me-central-1|academorix/ops/production/cloudflare-tunnel-token
+OPS_SMTP_PASSWORD|me-central-1|academorix/ops/production/smtp-password
+OPS_STAGING_TUNNEL_TOKEN|me-central-1|academorix/ops/staging/cloudflare-tunnel-token
+OPS_STAGING_SMTP_PASSWORD|me-central-1|academorix/ops/staging/smtp-password
+STATUS_TUNNEL_TOKEN|eu-west-1|academorix/status/cloudflare-tunnel-token
+STATUS_SMTP_PASSWORD|eu-west-1|academorix/status/smtp-password
+STATUS_SLACK_WEBHOOK_URL|eu-west-1|academorix/status/slack-webhook-url
+CI_CACHE_TUNNEL_TOKEN|me-central-1|academorix/ci-cache/cloudflare-tunnel-token
+"
+only=" $* "
+while IFS='|' read -r name region id; do
+  [ -z "$name" ] && continue
+  [ -n "${*:-}" ] && [[ "$only" != *" $name "* ]] && continue
+  if ! infisical secrets get "$name" --env "$INFISICAL_ENV" --path "$INFISICAL_PATH" --plain --silent >/dev/null 2>&1; then
+    echo "skip  $name (not in Infisical $INFISICAL_ENV:$INFISICAL_PATH)"
+    continue
+  fi
+  infisical secrets get "$name" --env "$INFISICAL_ENV" --path "$INFISICAL_PATH" --plain --silent \
+    | tr -d '\n' \
+    | aws secretsmanager put-secret-value --region "$region" --secret-id "$id" \
+      --secret-string file:///dev/stdin >/dev/null
+  echo "set   $id ($region) from $name"
+done <<<"$MAP"

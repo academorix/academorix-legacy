@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Console Sidekick reply</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:oklch(0.5 0.14 136)}a:hover{color:oklch(0.33 0.09 138)}
+.paper{--ring:0 0 0 1px oklch(0.135 0.006 125 / 0.06),0 1px 2px 0 oklch(0.135 0.006 125 / 0.06);--bg:oklch(0.985 0.008 120);--surface:oklch(1 0 0);--surface2:oklch(0.955 0.008 120);--fg:oklch(0.2 0.012 120);--muted:oklch(0.46 0.012 120);--border:oklch(0.87 0.008 120);--mark:oklch(0.5 0.14 136);--volt:oklch(0.92 0.209 130);--volt100:oklch(0.975 0.058 128);--onvolt:oklch(0.2 0.012 120);--keyline:oklch(0.2 0.012 120)}
+</style>
+</helmet>
+<div class="paper" style="width:1280px;height:900px;box-sizing:border-box;display:flex;background:var(--bg);color:var(--fg);font-family:Barlow,ui-sans-serif,system-ui,sans-serif;position:relative;overflow:hidden">
+
+<nav aria-label="Console" style="width:232px;flex-shrink:0;border-right:1px solid var(--border);padding:20px 16px;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;align-items:center;gap:10px;padding:4px 8px 16px;font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;font-size:20px">Northfield Academy</div>
+<a href="#" style="padding:8px;border-radius:6px;color:var(--fg);text-decoration:none;font-size:14px">Today</a>
+<a href="#" style="padding:8px;border-radius:6px;color:var(--fg);text-decoration:none;font-size:14px;background:var(--surface2);font-weight:600">Schedule</a>
+<a href="#" style="padding:8px;border-radius:6px;color:var(--fg);text-decoration:none;font-size:14px">Athletes</a>
+<a href="#" style="padding:8px;border-radius:6px;color:var(--fg);text-decoration:none;font-size:14px">Finance</a>
+<a href="#" style="padding:8px;border-radius:6px;color:var(--fg);text-decoration:none;font-size:14px">Messages</a>
+</nav>
+
+<main style="flex:1;padding:28px 524px 28px 32px;display:flex;flex-direction:column;gap:18px;min-width:0">
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px"><div><p style="margin:0;font-size:13px;color:var(--muted)">Schedule · Teams</p><h1 style="margin:2px 0 0;font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;font-size:32px">U12 Lions · Attendance</h1></div><span style="font-size:13px;color:var(--muted)">This week · 3–9 Nov</span></div>
+<dl style="margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<div style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><dt style="font-size:13px;color:var(--muted)">Attendance this week</dt><dd style="margin:0;display:flex;align-items:baseline;gap:8px"><strong style="font-family:'Barlow Condensed',Barlow,sans-serif;font-size:34px;line-height:1">84%</strong><span style="display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:600;color:oklch(0.5 0.17 35)"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 7l10 10M17 9v8H9"></path></svg>6 pts vs last week</span></dd></div>
+<div style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><dt style="font-size:13px;color:var(--muted)">Missed both sessions</dt><dd style="margin:0;display:flex;align-items:baseline;gap:8px"><strong style="font-family:'Barlow Condensed',Barlow,sans-serif;font-size:34px;line-height:1">3</strong><span style="font-size:12.5px;color:var(--muted)">of 22 players</span></dd></div>
+<div style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><dt style="font-size:13px;color:var(--muted)">Sessions held</dt><dd style="margin:0;display:flex;align-items:baseline;gap:8px"><strong style="font-family:'Barlow Condensed',Barlow,sans-serif;font-size:34px;line-height:1">2</strong><span style="font-size:12.5px;color:var(--muted)">of 2 planned</span></dd></div>
+<div style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><dt style="font-size:13px;color:var(--muted)">Term attendance</dt><dd style="margin:0;display:flex;align-items:center;gap:10px"><strong style="font-family:'Barlow Condensed',Barlow,sans-serif;font-size:34px;line-height:1">89%</strong><svg viewBox="0 0 120 32" width="120" height="32" role="img" aria-label="Term trend, 9 weeks, from 92% to 84%"><polyline points="0,8 15,6 30,9 45,7 60,10 75,9 90,12 105,14 120,20" fill="none" stroke="oklch(0.5 0.14 136)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></polyline><circle cx="120" cy="20" r="3" fill="oklch(0.5 0.14 136)"></circle></svg></dd></div>
+</dl>
+<section aria-labelledby="register" style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;overflow:hidden">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)"><h2 id="register" style="margin:0;font-size:15px;font-weight:700">Register</h2><div style="display:flex;gap:6px"><span style="height:28px;padding:0 10px;border-radius:6px;background:var(--surface2);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center">All 22</span><span style="height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--border);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center">Missed · 3</span></div></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;font-size:14px">
+<span style="padding:9px 16px;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--surface2)">Player</span><span style="padding:9px 8px;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--surface2)">Mon 3</span><span style="padding:9px 8px;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--surface2)">Wed 5</span>
+<span style="padding:10px 16px;border-top:1px solid var(--border)">Adam K.</span><span style="padding:10px 8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:5px;color:oklch(0.5 0.14 136);font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>In</span><span style="padding:10px 8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:5px;color:oklch(0.5 0.14 136);font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>In</span>
+<span style="padding:10px 16px;border-top:1px solid var(--border)">Layla H.</span><span style="padding:10px 8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:5px;color:oklch(0.5 0.17 35);font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Out</span><span style="padding:10px 8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:5px;color:oklch(0.5 0.17 35);font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Out</span>
+<span style="padding:10px 16px;border-top:1px solid var(--border)">Lina M.</span><span style="padding:10px 8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:5px;color:oklch(0.5 0.14 136);font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>In</span><span style="padding:10px 8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:5px;color:var(--muted);font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l2 2"></path></svg>Late</span>
+<span style="padding:10px 16px;border-top:1px solid var(--border)">Omar S.</span><span style="padding:10px 8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:5px;color:oklch(0.5 0.17 35);font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Out</span><span style="padding:10px 8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:5px;color:oklch(0.5 0.17 35);font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Out</span>
+<span style="padding:10px 16px;border-top:1px solid var(--border)">Yousef A.</span><span style="padding:10px 8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:5px;color:oklch(0.5 0.17 35);font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Out</span><span style="padding:10px 8px;border-top:1px solid var(--border);display:flex;align-items:center;gap:5px;color:oklch(0.5 0.17 35);font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Out</span>
+</div>
+</section>
+</main>
+
+<aside aria-label="Academorix AI" style="position:absolute;top:16px;right:16px;bottom:16px;width:468px;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 18px 48px oklch(0.2 0.012 120 / 0.14);display:flex;flex-direction:column;overflow:hidden">
+
+<header style="display:flex;align-items:center;gap:8px;padding:14px 14px 12px 18px;border-bottom:1px solid var(--border)">
+<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>
+<button type="button" aria-label="Conversations: Attendance follow-up" style="flex:1;display:flex;align-items:center;gap:6px;border:0;background:none;padding:6px 4px;font:600 15px Barlow,sans-serif;color:var(--fg);cursor:pointer;text-align:start">Attendance follow-up<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+<button type="button" aria-label="Academorix AI settings" style="width:36px;height:36px;border:0;border-radius:4px;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+<button type="button" aria-label="New chat" style="width:36px;height:36px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+<button type="button" aria-label="Close Academorix AI" style="width:36px;height:36px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</header>
+
+<div style="flex:1;overflow:hidden;padding:18px;display:flex;flex-direction:column;gap:14px">
+
+<div style="align-self:flex-end;max-width:80%;background:var(--surface2);border-radius:8px 8px 2px 8px;padding:10px 14px;font-size:14px;line-height:1.45">Who missed both sessions this week? Draft a note to their guardians.</div>
+
+<button type="button" aria-expanded="false" style="align-self:flex-start;display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;font:500 13px Barlow,sans-serif;color:var(--muted);cursor:pointer"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Worked for 6s · read attendance, checked AI consent, asked 1 question<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+
+<p style="margin:0;font-size:14.5px;line-height:1.5">Three players missed both sessions (Mon 3 and Wed 5 Nov). Their guardians have allowed Academorix AI.</p>
+
+<div style="border:1px solid var(--border);border-radius:6px;overflow:hidden">
+<div style="padding:10px 14px;background:var(--surface2);font-size:12.5px;font-weight:600;color:var(--muted)">U12 Lions · missed 2 of 2</div>
+<a href="#" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--border);color:var(--fg);text-decoration:none;font-size:14px"><span>Layla H.</span><span style="color:var(--muted);font-size:13px">last came 29 Oct ›</span></a>
+<a href="#" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--border);color:var(--fg);text-decoration:none;font-size:14px"><span>Omar S.</span><span style="color:var(--muted);font-size:13px">last came 27 Oct ›</span></a>
+<a href="#" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--border);color:var(--fg);text-decoration:none;font-size:14px"><span>Yousef A.</span><span style="color:var(--muted);font-size:13px">last came 29 Oct ›</span></a>
+</div>
+
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>You picked the tone: <strong style="color:var(--fg);font-weight:600">Friendly check-in</strong></div>
+
+<section aria-labelledby="approve-title" style="border:1.5px solid var(--keyline);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 id="approve-title" style="margin:0;font-size:15px;font-weight:700">Send to 4 guardians?</h2><span style="font-size:12px;font-weight:600;color:var(--muted)">Needs your approval</span></div>
+<p style="margin:0;font-size:13.5px;line-height:1.5;color:var(--fg);background:var(--surface2);border-radius:6px;padding:10px 12px">Hi, we missed [first name] at training on Monday and Wednesday. Is everything OK? Our next session is Mon 10 Nov at 5 pm. Coach Sami</p>
+<div style="display:flex;gap:8px">
+<button type="button" style="height:40px;padding:0 16px;border-radius:4px;border:1.5px solid var(--keyline);background:var(--volt);color:var(--onvolt);font:600 14px Barlow,sans-serif;cursor:pointer">Send</button>
+<button type="button" style="height:40px;padding:0 14px;border-radius:4px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font:600 14px Barlow,sans-serif;cursor:pointer">Edit draft</button>
+<button type="button" style="height:40px;padding:0 14px;border-radius:4px;border:0;background:none;color:var(--muted);font:600 14px Barlow,sans-serif;cursor:pointer">Cancel</button>
+</div>
+</section>
+
+<div style="display:flex;align-items:center;justify-content:space-between">
+<div style="display:flex;gap:2px">
+<button type="button" aria-label="Copy" style="width:32px;height:32px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h8"></path></svg></button>
+<button type="button" aria-label="Good answer" style="width:32px;height:32px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 10v11M7 10l4-8a3 3 0 0 1 3 3v4h5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 17.6 21H7"></path></svg></button>
+<button type="button" aria-label="Wrong answer" style="width:32px;height:32px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 14V3M17 14l-4 8a3 3 0 0 1-3-3v-4H5a2 2 0 0 1-2-2.3l1.4-8A2 2 0 0 1 6.4 3H17"></path></svg></button>
+<button type="button" aria-label="Regenerate" style="width:32px;height:32px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"></path></svg></button>
+</div>
+<span style="font-size:12.5px;color:var(--muted)">4 credits · 409 of 1,000 left this month</span>
+</div>
+
+</div>
+
+<footer style="padding:12px 18px 14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
+<label style="display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:4px;padding:6px 6px 6px 14px;background:var(--surface)">
+<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Ask Academorix AI</span>
+<input type="text" placeholder="Ask Academorix AI…" style="flex:1;border:0;outline:none;background:none;font:400 14.5px Barlow,sans-serif;color:var(--fg);min-width:0">
+<button type="button" aria-label="Send" style="width:36px;height:36px;border-radius:4px;border:0;background:var(--volt);color:var(--onvolt);cursor:pointer;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></button>
+</label>
+<p style="margin:0;font-size:12px;color:var(--muted);text-align:center">AI drafts can be wrong; check before you send. Don't type health or safeguarding details.</p>
+</footer>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

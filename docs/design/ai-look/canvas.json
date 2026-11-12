@@ -1,0 +1,149 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-12T01:30:00Z" },
+  "title": "Academorix AI look",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "AI mark, AI action and hint \u2014 Paper and Night"
+    },
+    "Sidekick.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Console: Sidekick reply with blocks, approval and credits"
+    },
+    "Coach.dc.html": {
+      "x": 0,
+      "y": 1020,
+      "w": 390,
+      "h": 844,
+      "title": "Coach app (Paper): ask_user and credits"
+    },
+    "Parent.dc.html": {
+      "x": 470,
+      "y": 1020,
+      "w": 390,
+      "h": 844,
+      "title": "Parent app (Night): AI hint on a task"
+    },
+    "Usage.dc.html": {
+      "x": 940,
+      "y": 1020,
+      "w": 1280,
+      "h": 900,
+      "title": "Console: AI credits and usage"
+    },
+    "Studio.dc.html": {
+      "x": 2720,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Coach Studio (real toolbox): AI drafting drills, live cursors"
+    },
+    "Drive.dc.html": {
+      "x": 2300,
+      "y": 1020,
+      "w": 1280,
+      "h": 900,
+      "title": "AI drives the interface: navigate, drawer, language, mode"
+    },
+    "Sports.dc.html": {
+      "x": 3660,
+      "y": 1020,
+      "w": 1440,
+      "h": 1080,
+      "title": "Coach Studio across sports: field board, set builder, sequence"
+    },
+    "Athlete.dc.html": {
+      "x": 0,
+      "y": 2220,
+      "w": 390,
+      "h": 844,
+      "title": "Athlete app 18+ (Night): my match, measured (phase 5 preview)"
+    },
+    "ParentMatch.dc.html": {
+      "x": 470,
+      "y": 2220,
+      "w": 390,
+      "h": 844,
+      "title": "Parent app in Arabic (RTL): own child's match summary"
+    },
+    "CoachReport.dc.html": {
+      "x": 940,
+      "y": 2220,
+      "w": 1280,
+      "h": 900,
+      "title": "Coach match report: plan versus play (phase 5 preview)"
+    },
+    "Settings.dc.html": {
+      "x": 2300,
+      "y": 2220,
+      "w": 1600,
+      "h": 900,
+      "title": "Sidekick settings (gear \u2192 stacked drawer) by role: owner, coach, guardian"
+    },
+    "Permissions.dc.html": {
+      "x": 0,
+      "y": 3240,
+      "w": 1440,
+      "h": 900,
+      "title": "Sidekick permissions: presets, groups, connected assistants"
+    },
+    "Guide.dc.html": {
+      "x": 1520,
+      "y": 3240,
+      "w": 1280,
+      "h": 900,
+      "title": "AI-composed guide: spotlight walkthrough from guide anchors"
+    },
+    "MatchMode.dc.html": {
+      "x": 0,
+      "y": 4260,
+      "w": 390,
+      "h": 844,
+      "title": "Coach match mode: event pad, fair minutes, AI half-time"
+    },
+    "LiveScore.dc.html": {
+      "x": 470,
+      "y": 4260,
+      "w": 390,
+      "h": 844,
+      "title": "Family live scoreboard and goal alerts"
+    },
+    "Stories.dc.html": {
+      "x": 940,
+      "y": 4260,
+      "w": 1440,
+      "h": 900,
+      "title": "Auto stories: drafts, consent checks, approval"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Sidekick.dc.html",
+    "Studio.dc.html",
+    "Coach.dc.html",
+    "Parent.dc.html",
+    "Usage.dc.html",
+    "Drive.dc.html",
+    "Sports.dc.html",
+    "Athlete.dc.html",
+    "ParentMatch.dc.html",
+    "CoachReport.dc.html",
+    "Settings.dc.html",
+    "Permissions.dc.html",
+    "Guide.dc.html",
+    "MatchMode.dc.html",
+    "LiveScore.dc.html",
+    "Stories.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coach Studio across sports</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:oklch(0.92 0.209 130)}a:hover{color:oklch(0.975 0.058 128)}
+.night{--ring:0 0 0 1px oklch(0.26 0.006 125);--bg:oklch(0.145 0.006 125);--surface:oklch(0.19 0.006 125);--surface2:oklch(0.23 0.006 125);--fg:oklch(0.97 0.002 125);--muted:oklch(0.745 0.005 125);--border:oklch(0.34 0.006 125);--mark:oklch(0.92 0.209 130);--volt:oklch(0.92 0.209 130);--onvolt:oklch(0.2 0.012 120)}
+</style>
+</helmet>
+<div class="night" style="width:1440px;height:1080px;box-sizing:border-box;background:var(--bg);color:var(--fg);font-family:Barlow,ui-sans-serif,system-ui,sans-serif;padding:36px 40px;display:flex;flex-direction:column;gap:22px">
+<header style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px">
+<div><p style="margin:0;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Coach Studio · every sport</p><h1 style="margin:4px 0 0;font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;font-size:38px;line-height:1">One Studio, three ways to plan</h1></div>
+<p style="margin:0;max-width:560px;font-size:14px;color:var(--muted);line-height:1.5">The sport decides the mode, the surfaces and the equipment (from <code style="font-size:13px">sport(key).studio</code>). Field sports get a board drawn to scale; swimming and athletics get a set builder; karate and gymnastics get a sequence. Academorix AI drafts in each.</p>
+</header>
+
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;flex:1">
+
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:16px">Padel</strong><span style="font-size:11.5px;font-weight:700;color:var(--muted)">FIELD BOARD</span></div>
+<svg viewBox="0 0 220 120" role="img" aria-label="Padel court 20 by 10 metres with glass walls, two players each side, AI drafting a lob" style="width:100%;border-radius:6px;background:#2e5a88">
+<rect x="10" y="10" width="200" height="100" fill="#3a6ea5"></rect>
+<g stroke="rgba(255,255,255,0.95)" stroke-width="1.4" fill="none"><rect x="10" y="10" width="200" height="100"></rect><line x1="40.5" y1="10" x2="40.5" y2="110"></line><line x1="179.5" y1="10" x2="179.5" y2="110"></line><line x1="40.5" y1="60" x2="179.5" y2="60"></line></g>
+<g stroke="rgba(190,225,255,0.7)" stroke-width="3.5"><line x1="10" y1="10" x2="10" y2="110"></line><line x1="210" y1="10" x2="210" y2="110"></line><line x1="10" y1="10" x2="50" y2="10"></line><line x1="170" y1="10" x2="210" y2="10"></line><line x1="10" y1="110" x2="50" y2="110"></line><line x1="170" y1="110" x2="210" y2="110"></line></g>
+<line x1="110" y1="6" x2="110" y2="114" stroke="#f2f2f2" stroke-width="2.2"></line>
+<g stroke="#141612" stroke-width="1.2"><circle cx="70" cy="38" r="6" fill="#c6f432"></circle><circle cx="70" cy="84" r="6" fill="#c6f432"></circle><circle cx="155" cy="40" r="6" fill="#e5484d"></circle><circle cx="160" cy="82" r="6" fill="#e5484d"></circle></g>
+<circle cx="78" cy="38" r="2.4" fill="#e9ff6b" stroke="#141612" stroke-width="0.8"></circle>
+<path d="M80 38 Q130 0 190 30" fill="none" stroke="#c6f432" stroke-width="1.6" stroke-dasharray="4 3"></path>
+</svg>
+<p style="margin:0;font-size:12.5px;color:var(--muted)">20 × 10 m · glass walls · cones, discs, balls</p>
+<p style="margin:0;display:flex;gap:6px;align-items:flex-start;font-size:13px"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="color:var(--mark);flex-shrink:0;margin-top:2px"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>"Draft a lob-and-net drill for doubles"</p>
+</article>
+
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:16px">Tennis</strong><span style="font-size:11.5px;font-weight:700;color:var(--muted)">FIELD BOARD</span></div>
+<svg viewBox="0 0 258 130" role="img" aria-label="Tennis court with doubles and singles lines, a ladder and target cones" style="width:100%;border-radius:6px;background:#2e5a88">
+<rect x="10" y="10" width="237.7" height="109.7" fill="#3a6ea5"></rect>
+<g stroke="rgba(255,255,255,0.95)" stroke-width="1.4" fill="none"><rect x="10" y="10" width="237.7" height="109.7"></rect><line x1="10" y1="23.7" x2="247.7" y2="23.7"></line><line x1="10" y1="106" x2="247.7" y2="106"></line><line x1="64.9" y1="23.7" x2="64.9" y2="106"></line><line x1="192.9" y1="23.7" x2="192.9" y2="106"></line><line x1="64.9" y1="64.9" x2="192.9" y2="64.9"></line><line x1="10" y1="64.9" x2="14" y2="64.9"></line><line x1="243.7" y1="64.9" x2="247.7" y2="64.9"></line></g>
+<line x1="128.9" y1="5" x2="128.9" y2="125" stroke="#f2f2f2" stroke-width="2.2"></line>
+<g stroke="#ffffff" stroke-width="1"><rect x="24" y="96" width="34" height="9" fill="none"></rect><line x1="32.5" y1="96" x2="32.5" y2="105"></line><line x1="41" y1="96" x2="41" y2="105"></line><line x1="49.5" y1="96" x2="49.5" y2="105"></line></g>
+<g fill="#ff8a1f" stroke="#141612" stroke-width="0.6"><path d="M214 30l4-8 4 8z"></path><path d="M214 96l4-8 4 8z"></path></g>
+<circle cx="40" cy="60" r="6" fill="#c6f432" stroke="#141612" stroke-width="1.2"></circle>
+<path d="M46 60 Q130 20 216 32" fill="none" stroke="#c6f432" stroke-width="1.6" stroke-dasharray="4 3"></path>
+</svg>
+<p style="margin:0;font-size:12.5px;color:var(--muted)">Doubles court · ladder, cones, discs</p>
+<p style="margin:0;display:flex;gap:6px;align-items:flex-start;font-size:13px"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="color:var(--mark);flex-shrink:0;margin-top:2px"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>"Serve targets for the U14 group"</p>
+</article>
+
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:16px">Basketball</strong><span style="font-size:11.5px;font-weight:700;color:var(--muted)">FIELD BOARD</span></div>
+<svg viewBox="0 0 170 160" role="img" aria-label="Basketball half court with key, free-throw circle and three-point line, a pick-and-roll drawn" style="width:100%;max-height:200px;border-radius:6px;background:#9e6c41">
+<rect x="10" y="10" width="150" height="140" fill="#c48a55"></rect>
+<g stroke="rgba(255,255,255,0.95)" stroke-width="1.4" fill="none"><rect x="10" y="10" width="150" height="140"></rect><rect x="60.5" y="10" width="49" height="58"></rect><circle cx="85" cy="68" r="18"></circle><path d="M19 10L19 39.9A67.5 67.5 0 0 0 151 39.9L151 10"></path><path d="M70 150A15 15 0 0 1 100 150"></path></g>
+<line x1="76" y1="22" x2="94" y2="22" stroke="#ffffff" stroke-width="2"></line><circle cx="85" cy="25.8" r="3" fill="none" stroke="#ff8a1f" stroke-width="1.4"></circle>
+<g stroke="#141612" stroke-width="1.2"><circle cx="85" cy="112" r="6" fill="#c6f432"></circle><circle cx="118" cy="86" r="6" fill="#c6f432"></circle><circle cx="100" cy="100" r="6" fill="#e5484d"></circle></g>
+<path d="M118 86 Q104 96 92 106" fill="none" stroke="#fff27a" stroke-width="1.6" stroke-dasharray="4 3"></path>
+<path d="M85 106 Q70 70 76 44" fill="none" stroke="#c6f432" stroke-width="1.6" stroke-dasharray="4 3"></path>
+</svg>
+<p style="margin:0;font-size:12.5px;color:var(--muted)">Full or half court · cones, discs, mannequins</p>
+<p style="margin:0;display:flex;gap:6px;align-items:flex-start;font-size:13px"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="color:var(--mark);flex-shrink:0;margin-top:2px"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>"Show a pick-and-roll against a drop"</p>
+</article>
+
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:16px">Volleyball</strong><span style="font-size:11.5px;font-weight:700;color:var(--muted)">FIELD BOARD</span></div>
+<svg viewBox="0 0 200 110" role="img" aria-label="Volleyball court 18 by 9 metres with attack lines and a 5-1 rotation" style="width:100%;border-radius:6px;background:#a9763f">
+<rect x="10" y="10" width="180" height="90" fill="#d29a5e"></rect>
+<g stroke="rgba(255,255,255,0.95)" stroke-width="1.4" fill="none"><rect x="10" y="10" width="180" height="90"></rect><line x1="70" y1="10" x2="70" y2="100"></line><line x1="130" y1="10" x2="130" y2="100"></line></g>
+<line x1="100" y1="4" x2="100" y2="106" stroke="#f2f2f2" stroke-width="2.4"></line>
+<g stroke="#141612" stroke-width="1.2" fill="#c6f432"><circle cx="85" cy="25" r="5.5"></circle><circle cx="85" cy="55" r="5.5"></circle><circle cx="85" cy="85" r="5.5"></circle><circle cx="40" cy="25" r="5.5"></circle><circle cx="40" cy="55" r="5.5"></circle><circle cx="40" cy="85" r="5.5"></circle></g>
+<g font-family="Barlow,sans-serif" font-size="6.5" font-weight="700" fill="#141612" text-anchor="middle"><text x="85" y="27.3">4</text><text x="85" y="57.3">3</text><text x="85" y="87.3">2</text><text x="40" y="27.3">5</text><text x="40" y="57.3">6</text><text x="40" y="87.3">1</text></g>
+<g fill="none" stroke="#c6f432" stroke-width="1.4" stroke-dasharray="3 3"><circle cx="160" cy="30" r="7"></circle><circle cx="160" cy="80" r="7"></circle></g>
+</svg>
+<p style="margin:0;font-size:12.5px;color:var(--muted)">Rotations 1–6 · cones, discs, balls</p>
+<p style="margin:0;display:flex;gap:6px;align-items:flex-start;font-size:13px"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="color:var(--mark);flex-shrink:0;margin-top:2px"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>"Serve-receive for rotation 1, 5-1"</p>
+</article>
+
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:16px">Swimming</strong><span style="font-size:11.5px;font-weight:700;color:var(--muted)">SET BUILDER</span></div>
+<svg viewBox="0 0 270 120" role="img" aria-label="25 metre pool with six lanes and swimmers in lanes 2 to 5" style="width:100%;border-radius:6px;background:#d9dfe3">
+<defs><linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2f9be0"></stop><stop offset="100%" stop-color="#1b6fae"></stop></linearGradient></defs>
+<rect x="10" y="10" width="250" height="100" fill="url(#water)"></rect>
+<g stroke="#ffffff" stroke-width="2" stroke-dasharray="5 5"><line x1="10" y1="26.7" x2="260" y2="26.7"></line><line x1="10" y1="43.3" x2="260" y2="43.3"></line><line x1="10" y1="60" x2="260" y2="60"></line><line x1="10" y1="76.7" x2="260" y2="76.7"></line><line x1="10" y1="93.3" x2="260" y2="93.3"></line></g>
+<g stroke="#e5484d" stroke-width="2" stroke-dasharray="5 5" stroke-dashoffset="5"><line x1="10" y1="26.7" x2="260" y2="26.7"></line><line x1="10" y1="43.3" x2="260" y2="43.3"></line><line x1="10" y1="60" x2="260" y2="60"></line><line x1="10" y1="76.7" x2="260" y2="76.7"></line><line x1="10" y1="93.3" x2="260" y2="93.3"></line></g>
+<g stroke="#0d3a5e" stroke-width="2.2" opacity="0.7"><line x1="30" y1="35" x2="240" y2="35"></line><line x1="30" y1="51.7" x2="240" y2="51.7"></line><line x1="30" y1="68.3" x2="240" y2="68.3"></line><line x1="30" y1="85" x2="240" y2="85"></line></g>
+<g stroke="#141612" stroke-width="1.1"><circle cx="120" cy="35" r="5" fill="#c6f432"></circle><circle cx="96" cy="51.7" r="5" fill="#c6f432"></circle><circle cx="150" cy="68.3" r="5" fill="#c6f432"></circle><circle cx="72" cy="85" r="5" fill="#c6f432"></circle></g>
+</svg>
+<ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;font-size:13px">
+<li style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;background:var(--surface2)"><span>Warm-up · 200 free easy</span><span style="color:var(--muted)">200 m</span></li>
+<li style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;background:var(--surface2)"><span>Kick · 6 × 50 on 1:10</span><span style="color:var(--muted)">300 m</span></li>
+<li style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;border:1.5px dashed var(--mark)"><span style="display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Main · 8 × 100 free on 1:45</span><span style="color:var(--muted)">800 m</span></li>
+<li style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;background:var(--surface2)"><span>Cool-down · 100 choice</span><span style="color:var(--muted)">100 m</span></li>
+</ol>
+<p style="margin:0;font-size:12.5px;color:var(--muted)">Total 1,400 m · lanes, intervals, strokes</p>
+</article>
+
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:16px">Athletics</strong><span style="font-size:11.5px;font-weight:700;color:var(--muted)">SET BUILDER</span></div>
+<svg viewBox="0 0 300 140" role="img" aria-label="400 metre track with lanes and a 200 metre rep highlighted" style="width:100%;border-radius:6px;background:#1f3d2a">
+<rect x="14" y="10" width="272" height="120" rx="60" fill="#b5502f"></rect>
+<rect x="44" y="34" width="212" height="72" rx="36" fill="#2f7a4b"></rect>
+<g fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1"><rect x="19" y="14" width="262" height="112" rx="56"></rect><rect x="24" y="18" width="252" height="104" rx="52"></rect><rect x="29" y="22" width="242" height="96" rx="48"></rect><rect x="34" y="26" width="232" height="88" rx="44"></rect><rect x="39" y="30" width="222" height="80" rx="40"></rect></g>
+<path d="M90 120 L210 120 A48 48 0 0 0 210 22" fill="none" stroke="#c6f432" stroke-width="3" stroke-dasharray="6 4"></path>
+<circle cx="90" cy="120" r="5" fill="#c6f432" stroke="#141612" stroke-width="1.1"></circle>
+</svg>
+<ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;font-size:13px">
+<li style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;background:var(--surface2)"><span>Drills · A-skips, B-skips</span><span style="color:var(--muted)">10 min</span></li>
+<li style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;border:1.5px dashed var(--mark)"><span style="display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>6 × 200 m at 32 s · 90 s rest</span><span style="color:var(--muted)">1,200 m</span></li>
+<li style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;background:var(--surface2)"><span>Strides · 4 × 80 m</span><span style="color:var(--muted)">320 m</span></li>
+</ol>
+<p style="margin:0;font-size:12.5px;color:var(--muted)">Reps, distances, target times, rest</p>
+</article>
+
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:16px">Karate</strong><span style="font-size:11.5px;font-weight:700;color:var(--muted)">SEQUENCE</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<div style="background:var(--surface2);border-radius:6px;padding:9px 10px;display:flex;flex-direction:column;gap:3px"><span style="font-size:11px;font-weight:700;color:var(--muted)">1 · LEFT</span><strong style="font-size:13.5px">Gedan-barai</strong><span style="font-size:12px;color:var(--muted)">front stance</span></div>
+<div style="background:var(--surface2);border-radius:6px;padding:9px 10px;display:flex;flex-direction:column;gap:3px"><span style="font-size:11px;font-weight:700;color:var(--muted)">2 · FORWARD</span><strong style="font-size:13.5px">Oi-zuki</strong><span style="font-size:12px;color:var(--muted)">step punch</span></div>
+<div style="background:var(--surface2);border-radius:6px;padding:9px 10px;display:flex;flex-direction:column;gap:3px"><span style="font-size:11px;font-weight:700;color:var(--muted)">3 · TURN 180°</span><strong style="font-size:13.5px">Gedan-barai</strong><span style="font-size:12px;color:var(--muted)">front stance</span></div>
+<div style="border:1.5px dashed var(--mark);border-radius:6px;padding:9px 10px;display:flex;flex-direction:column;gap:3px"><span style="font-size:11px;font-weight:700;color:var(--mark)">4 · AI DRAFT</span><strong style="font-size:13.5px">Tettsui-uchi</strong><span style="font-size:12px;color:var(--muted)">hammer fist</span></div>
+<div style="background:var(--surface2);border-radius:6px;padding:9px 10px;display:flex;flex-direction:column;gap:3px"><span style="font-size:11px;font-weight:700;color:var(--muted)">5 · FORWARD</span><strong style="font-size:13.5px">Oi-zuki</strong><span style="font-size:12px;color:var(--muted)">step punch</span></div>
+<div style="background:var(--surface2);border-radius:6px;padding:9px 10px;display:flex;flex-direction:column;gap:3px"><span style="font-size:11px;font-weight:700;color:var(--muted)">6 · KIAI</span><strong style="font-size:13.5px">Age-uke × 3</strong><span style="font-size:12px;color:var(--muted)">rising block</span></div>
+</div>
+<p style="margin:0;font-size:12.5px;color:var(--muted)">Kata steps with direction, stance and timing; belt-level checklist</p>
+<p style="margin:0;display:flex;gap:6px;align-items:flex-start;font-size:13px"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="color:var(--mark);flex-shrink:0;margin-top:2px"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>"Break Heian Shodan into teaching steps"</p>
+</article>
+
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:16px">Gymnastics</strong><span style="font-size:11.5px;font-weight:700;color:var(--muted)">SEQUENCE</span></div>
+<div role="tablist" aria-label="Apparatus" style="display:flex;gap:4px"><span style="height:26px;padding:0 9px;border-radius:6px;background:var(--surface2);font-size:12px;font-weight:600;display:inline-flex;align-items:center">Beam</span><span style="height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--border);font-size:12px;color:var(--muted);display:inline-flex;align-items:center">Floor</span><span style="height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--border);font-size:12px;color:var(--muted);display:inline-flex;align-items:center">Bars</span><span style="height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--border);font-size:12px;color:var(--muted);display:inline-flex;align-items:center">Vault</span></div>
+<svg viewBox="0 0 280 60" role="img" aria-label="Beam with five elements marked along it" style="width:100%"><rect x="10" y="26" width="260" height="8" rx="3" fill="#c9a77a"></rect><g fill="#6b5a44"><rect x="40" y="34" width="6" height="22"></rect><rect x="234" y="34" width="6" height="22"></rect></g><g stroke="#141612" stroke-width="1"><circle cx="30" cy="20" r="5" fill="#c6f432"></circle><circle cx="85" cy="20" r="5" fill="#c6f432"></circle><circle cx="140" cy="20" r="5" fill="none" stroke="#c6f432" stroke-dasharray="2 2"></circle><circle cx="195" cy="20" r="5" fill="#c6f432"></circle><circle cx="250" cy="20" r="5" fill="#c6f432"></circle></g></svg>
+<ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;font-size:13px">
+<li style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;background:var(--surface2)"><span>Mount · step-on</span><span style="color:var(--muted)">A</span></li>
+<li style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;background:var(--surface2)"><span>Split leap</span><span style="color:var(--muted)">A</span></li>
+<li style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;border:1.5px dashed var(--mark)"><span style="display:flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Full turn on one foot</span><span style="color:var(--muted)">A</span></li>
+<li style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;background:var(--surface2)"><span>Cartwheel · dismount</span><span style="color:var(--muted)">A</span></li>
+</ol>
+</article>
+
+</div>
+<p style="margin:0;font-size:13px;color:var(--muted)">Also on the field board: football 11 / 9 / 7 / 5 (full, half and third pitch), futsal, handball and an open field for any other sport.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

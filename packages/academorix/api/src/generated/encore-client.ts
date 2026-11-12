@@ -25462,7 +25462,8 @@ export namespace ai {
         canManage: boolean
 
         /**
-         * The provider calls run on now (provider-policy.ts: Bedrock off → the Claude API).
+         * The provider calls run on now (provider-policy.ts: Bedrock off → the Claude API). This and
+         * the rest are for staff with settings.tenant.view; null / [] / false for everyone else.
          */
         provider: string | null
 

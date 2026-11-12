@@ -114,6 +114,15 @@ const RESERVED: Record<string, string> = {
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the auto stories captions slice when it lands.",
   "video.analysis.runner":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video analysis slice (fake runner) when it lands.",
+  // Read through a helper or a constant, so the literal-key scan can't see the read:
+  "ai.agent.writeTools":
+    'Read by insights/assistant/chat-agent.ts through its flagOn(a, "ai.agent.writeTools") helper.',
+  "ai.helpDocs":
+    "Read by insights/assistant/chat-agent.ts as flagOn(a, HELP_FLAG); HELP_FLAG is in insights/assistant/help.ts.",
+  "ai.workflows.coachBrief":
+    "Read by the scheduled workflows through the WORKFLOW_FLAG map in insights/assistant/workflows/rules.ts.",
+  "ai.workflows.familyWeekly":
+    "Read by the scheduled workflows through the WORKFLOW_FLAG map in insights/assistant/workflows/rules.ts.",
   "ai.video.summaries":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video summaries slice when it lands.",
 };

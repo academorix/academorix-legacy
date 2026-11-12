@@ -201,6 +201,7 @@ export function fakeAi() {
       overrideEngine(null);
       overrideStepModel(null);
       overrideBedrockConverse(null);
+      bedrockCalls.length = 0; // a new test starts with no recorded Bedrock calls
     },
   };
 }

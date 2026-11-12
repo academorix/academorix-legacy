@@ -203,6 +203,7 @@ describe("Bedrock: a one-shot call runs GLM-5 in eu-north-1 through the Converse
   });
 
   it("the Claude API row has no Region (its location is inference_geo)", async () => {
+    llm.scriptBedrock([{ text: "should not run" }]); // any Bedrock call would be recorded
     await globalFlag("ai.provider.default", "anthropic");
     await gen(D.coach);
     const row = await lastRow(D.tenantId);

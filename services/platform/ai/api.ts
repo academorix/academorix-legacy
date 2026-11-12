@@ -62,7 +62,7 @@ import {
 import { AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
-import { pickModel, smallModelFlag, tierOf, type ModelTier } from "./routing";
+import { pickModel, tierOf, type ModelTier } from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
 import { paidFrom, rowCredits } from "./credits";
 import {
@@ -150,8 +150,11 @@ async function bedrockRegion(): Promise<string> {
  * call (switchable without a deploy), else the code default (config.ts MODEL_ID).
  */
 async function modelIdFor(p: AiProvider): Promise<string> {
-  const key = p === "bedrock" ? "ai.bedrock.model" : "ai.anthropic.model";
-  return (await config.capabilityText({ key })).value.trim() || MODEL_ID[p];
+  const flag =
+    p === "bedrock"
+      ? await config.capabilityText({ key: "ai.bedrock.model" })
+      : await config.capabilityText({ key: "ai.anthropic.model" });
+  return flag.value.trim() || MODEL_ID[p];
 }
 
 /**
@@ -163,7 +166,12 @@ export async function routedModel(p: AiProvider, tier: ModelTier): Promise<strin
   const mainId = await modelIdFor(p);
   let id = mainId;
   if (tier === "small" && (await config.capabilityFlag({ key: "ai.routing.smallModel" })).on) {
-    const smallId = (await config.capabilityText({ key: smallModelFlag(p) })).value;
+    // Literal keys (one per provider) so the flag catalogue check sees both reads.
+    const smallId = (
+      p === "bedrock"
+        ? await config.capabilityText({ key: "ai.bedrock.smallModel" })
+        : await config.capabilityText({ key: "ai.anthropic.smallModel" })
+    ).value;
     id = pickModel({ tier, routingOn: true, mainId, smallId }).modelId;
   }
   // Bedrock runs GLM-5 only (bedrock-policy.ts): any other id from a flag is refused, never run.

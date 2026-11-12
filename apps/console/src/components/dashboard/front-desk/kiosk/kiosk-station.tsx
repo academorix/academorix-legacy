@@ -118,8 +118,10 @@ export function KioskStation({
     else if (next.tone === "warning" || next.tone === "danger") beep(false);
   }, []);
 
+  // `method` "code": a card or QR token checks in. "name": a printed display id (`ATH-000123`) is
+  // sequential and guessable, so it counts as typing a name and only records "arrived" (review P4).
   const checkInAthlete = useCallback(
-    async (athleteId: string) => {
+    async (athleteId: string, method: "code" | "name" = "code") => {
       const plan = planCheckIn(sessions, athleteId);
       switch (plan.kind) {
         case "not_expected":
@@ -152,16 +154,24 @@ export function KioskStation({
             const done = await checkIn.mutateAsync({
               eventId: plan.session.eventId,
               athleteId: plan.row.athleteId,
-              method: "code",
+              method,
             });
-            say({
-              tone: "success",
-              title: t("console.kiosk.result.checkedIn", { name: done.label }),
-              detail: t("console.kiosk.result.checkedInDetail", {
-                title: plan.session.title,
-                time: timeOf(plan.session.startsAt),
-              }),
-            });
+            say(
+              done.state === "arrived"
+                ? {
+                    tone: "success",
+                    title: t("console.kiosk.result.arrived", { name: done.label }),
+                    detail: t("console.kiosk.result.arrivedDetail"),
+                  }
+                : {
+                    tone: "success",
+                    title: t("console.kiosk.result.checkedIn", { name: done.label }),
+                    detail: t("console.kiosk.result.checkedInDetail", {
+                      title: plan.session.title,
+                      time: timeOf(plan.session.startsAt),
+                    }),
+                  },
+            );
           } catch (e) {
             say({ tone: "danger", title: t("console.kiosk.result.failed"), detail: errorText(e) });
           }
@@ -217,7 +227,7 @@ export function KioskStation({
             title: t("console.kiosk.result.notAthlete"),
             detail: t("console.kiosk.result.notAthleteDetail"),
           });
-        await checkInAthlete(record.publicId);
+        await checkInAthlete(record.publicId, target.display ? "name" : "code");
       } catch (e) {
         say(
           isApiError(e, "not_found")

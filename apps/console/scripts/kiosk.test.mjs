@@ -48,12 +48,25 @@ test("a pickup code, bare or in the family app's QR, goes to the pickup check", 
 
 test("an athlete id, a display id and a record QR resolve to an athlete or a record", () => {
   assert.deepEqual(scan.classifyScan("ath_01HZX"), { kind: "athlete", athleteId: "ath_01HZX" });
-  assert.deepEqual(scan.classifyScan(" ATH-000123 "), { kind: "record", ref: "ATH-000123" });
+  // P4: a printed display id is sequential and guessable, so it is marked `display`.
+  assert.deepEqual(scan.classifyScan(" ATH-000123 "), {
+    kind: "record",
+    ref: "ATH-000123",
+    display: true,
+  });
   assert.deepEqual(scan.classifyScan("https://console.academorix.com/r/qr_Zk3-9x_Tq"), {
     kind: "record",
     ref: "qr_Zk3-9x_Tq",
+    display: false,
   });
-  assert.deepEqual(scan.classifyScan("tok_abc123XYZ"), { kind: "record", ref: "tok_abc123XYZ" });
+  assert.deepEqual(scan.classifyScan("tok_abc123XYZ"), {
+    kind: "record",
+    ref: "tok_abc123XYZ",
+    display: false,
+  });
+  // A card's `ath_` id is not a display id.
+  assert.equal(scan.classifyScan("ath_01HZX").display, undefined);
+  assert.equal(scan.classifyScan("https://c.example/r/ATH-000123")?.display, true);
 });
 
 test("anything else is unreadable, never sent on", () => {

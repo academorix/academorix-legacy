@@ -13,12 +13,13 @@
  * never a name) and decide.
  */
 import type { StationSession } from "@academorix/api";
-import { parsePickupQr, recordTypeOf, type ArrivalState } from "@academorix/domain";
+import { parseDisplayId, parsePickupQr, recordTypeOf, type ArrivalState } from "@academorix/domain";
 
 export type ScanTarget =
   | { kind: "pickup"; code: string }
   | { kind: "athlete"; athleteId: string }
-  | { kind: "record"; ref: string };
+  /** `display`: a printed, sequential display id (`ATH-000123`), which anyone can guess or show. */
+  | { kind: "record"; ref: string; display: boolean };
 
 /** What a record reference may contain: nothing that could shape a request. */
 const REF = /^[A-Za-z0-9._~-]{4,200}$/;
@@ -36,7 +37,7 @@ export function classifyScan(raw: string): ScanTarget | null {
     try {
       const m = /^\/r\/([^/]+)\/?$/.exec(new URL(text).pathname);
       const ref = m ? decodeURIComponent(m[1]!) : "";
-      return REF.test(ref) ? { kind: "record", ref } : null;
+      return REF.test(ref) ? { kind: "record", ref, display: parseDisplayId(ref) !== null } : null;
     } catch {
       return null;
     }
@@ -44,7 +45,9 @@ export function classifyScan(raw: string): ScanTarget | null {
 
   if (ATHLETE_ID.test(text) && recordTypeOf(text) === "athlete")
     return { kind: "athlete", athleteId: text };
-  return REF.test(text) ? { kind: "record", ref: text } : null;
+  return REF.test(text)
+    ? { kind: "record", ref: text, display: parseDisplayId(text) !== null }
+    : null;
 }
 
 /** An expected athlete as the station knows them: an id and a state. */

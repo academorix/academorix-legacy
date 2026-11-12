@@ -312,6 +312,12 @@ export namespace attendance {
 
     export interface MarkRequest {
         idempotencyKey: string
+        /**
+         * When the mark was taken on the device (ISO date-time). The offline queue sends the time the
+         * coach made the mark, not the time it got through. Omitted = now.
+         */
+        observedAt?: string
+
         athleteId: string
         status: string
         method?: string
@@ -624,8 +630,10 @@ export namespace attendance {
 
         /**
          * One athlete's mark (the quick "late" / "absent" actions and the offline queue's unit). No
-         * version: marks for different athletes never conflict; the same athlete's last write wins.
-         * Refused once the register is confirmed.
+         * register version: marks for different athletes never conflict. For the same athlete the
+         * newest observation stays: a mark observed before the one on the register is `aborted` when
+         * it says something else (a correction made after a queued mark wins) and is a no-op when it
+         * agrees. Refused once the register is confirmed.
          */
         public async markAthlete(eventId: string, params: MarkRequest): Promise<AttendanceSheetWire> {
             // Convert our params into the objects we need for the request
@@ -639,6 +647,7 @@ export namespace attendance {
                 method:      params.method,
                 minutesLate: params.minutesLate,
                 note:        params.note,
+                observedAt:  params.observedAt,
                 status:      params.status,
             }
 

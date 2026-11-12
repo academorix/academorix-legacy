@@ -32,7 +32,11 @@ import { recordChanged } from "../../platform/live/events";
  *   - submit by the head coach (or a manager) confirms and locks; an assistant's submit waits
  *     for `lock` — or is sent back (`reject`, back to draft with a note); a confirmed register
  *     is never edited;
- *   - every write is idempotent on its key, durably (the offline queue replays for days).
+ *   - every write is idempotent on its key, durably (the offline queue replays for days);
+ *   - a per-athlete mark carries when it was observed on the device. The newest observation of
+ *     an athlete on a session stays: an older one that says something else is `aborted` (the
+ *     phone lists it as a conflict), so a queued mark replayed late never overwrites a later
+ *     correction, and publishes nothing to commerce.
  */
 
 const STATUSES = ["present", "late", "absent", "excused"] as const;
@@ -285,12 +289,38 @@ function checkMark(m: MarkInput, roster: Set<string>) {
     throw APIError.invalidArgument("keep notes under 280 characters");
 }
 
+/**
+ * When a queued mark was observed. No time = now (a mark made online). A time ahead of the
+ * server's clock counts as now, so a phone with a fast clock can't lock out later marks; there
+ * is no lower bound (the queue replays for days) because an old mark only ever loses.
+ */
+export function observedAtOrNow(iso: string | undefined, now = Date.now()): Date {
+  if (iso === undefined) return new Date(now);
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) throw APIError.invalidArgument("observedAt must be an ISO date-time");
+  return new Date(Math.min(t, now));
+}
+
+/** A queued mark loses when the athlete's mark was observed after it. */
+export function isStaleObservation(
+  row: Pick<Mark, "observedAt"> | undefined,
+  observed: Date,
+): boolean {
+  return !!row?.observedAt && row.observedAt.getTime() > observed.getTime();
+}
+
+/**
+ * Write one mark. `observedAt` is set when the write is an observation of this athlete: always
+ * for a per-athlete mark (`observed`), and for a register save only on the marks it changes (a
+ * full register carries every row, most of them untouched).
+ */
 export function applyMark(
   em: EntityManager,
   a: AuthData & { tenantID: string },
   reg: Register,
   existing: Map<string, Mark>,
   m: MarkInput,
+  observed?: Date,
 ) {
   const row = existing.get(m.athleteId);
   const now = new Date();
@@ -302,8 +332,15 @@ export function applyMark(
     updatedBy: a.userID as never,
     updatedAt: now,
   };
-  if (row) Object.assign(row, values);
-  else
+  if (row) {
+    const changed =
+      row.status !== values.status ||
+      row.method !== values.method ||
+      (row.note ?? null) !== values.note ||
+      (row.minutesLate ?? null) !== values.minutesLate;
+    Object.assign(row, values);
+    if (observed || changed) row.observedAt = observed ?? now;
+  } else
     em.create(MarkRow, {
       eventId: reg.eventId,
       athleteId: m.athleteId as never,
@@ -311,6 +348,7 @@ export function applyMark(
       scopeId: reg.scopeId,
       scopePath: reg.scopePath,
       ...values,
+      observedAt: observed ?? now,
     });
 }
 
@@ -585,12 +623,19 @@ export const saveAttendance = api(
 interface MarkRequest extends MarkInput {
   idempotencyKey: Header<"Idempotency-Key">;
   eventId: string;
+  /**
+   * When the mark was taken on the device (ISO date-time). The offline queue sends the time the
+   * coach made the mark, not the time it got through. Omitted = now.
+   */
+  observedAt?: string;
 }
 
 /**
  * One athlete's mark (the quick "late" / "absent" actions and the offline queue's unit). No
- * version: marks for different athletes never conflict; the same athlete's last write wins.
- * Refused once the register is confirmed.
+ * register version: marks for different athletes never conflict. For the same athlete the
+ * newest observation stays: a mark observed before the one on the register is `aborted` when
+ * it says something else (a correction made after a queued mark wins) and is a no-op when it
+ * agrees. Refused once the register is confirmed.
  */
 export const markAthlete = api(
   { expose: true, auth: true, method: "POST", path: "/attendance/:eventId/marks" },
@@ -608,6 +653,7 @@ export const markAthlete = api(
       checkOpen(s);
       await checkNotClosed(a, s);
       checkMark(req, new Set(s.roster.map((r) => r.athleteId)));
+      const observed = observedAtOrNow(req.observedAt);
       let outcomes: Outcome[] = [];
       const { result, fresh } = await durable(a, "markAthlete", req.idempotencyKey, async (em) => {
         const reg = await ensureRegister(em, a, s);
@@ -622,7 +668,15 @@ export const markAthlete = api(
             })
           ).map((m) => [m.athleteId as string, m]),
         );
-        applyMark(em, a, reg, existing, req);
+        const current = existing.get(req.athleteId);
+        if (isStaleObservation(current, observed)) {
+          // Older and in agreement: nothing to write. Older and different: the newer one stays.
+          if (current!.status === req.status) return sheet(em, s, acc, dflt);
+          throw APIError.aborted(
+            "someone else updated this athlete's mark after yours — reload and check the register",
+          );
+        }
+        applyMark(em, a, reg, existing, req, observed);
         reg.version += 1;
         reg.updatedAt = new Date();
         await em.flush();
@@ -835,6 +889,8 @@ export const correctMark = api(
         mark.minutesLate = req.status === "late" ? (req.minutesLate ?? null) : null;
         mark.updatedBy = a.userID as never;
         mark.updatedAt = now;
+        // A correction is the newest observation: a queued mark replayed later loses to it.
+        mark.observedAt = now;
         reg.version += 1;
         reg.updatedAt = now;
         await em.flush();

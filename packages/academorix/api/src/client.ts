@@ -394,9 +394,13 @@ export interface CoreApi {
       reason: string;
     },
   ): Promise<AttendanceSheet>;
-  /** One athlete's mark; no version, last write wins. The offline queue's unit. */
+  /**
+   * One athlete's mark; the offline queue's unit. `observedAt` is when the device took the mark
+   * (ISO; omitted = now). The newest observation of an athlete stays: an older one that says
+   * something else is refused with `aborted` (reload the register).
+   */
   markAttendance(
-    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark },
+    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark; observedAt?: string },
   ): Promise<AttendanceSheet>;
   updateAttributes(
     input: Idempotent & { enrollmentId: Id<"enrollment">; values: AttributeValues },

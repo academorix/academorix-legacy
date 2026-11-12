@@ -1484,6 +1484,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           status: i.mark.status,
           method: i.mark.method,
           note: i.mark.note,
+          observedAt: i.observedAt,
         }),
       ),
   },

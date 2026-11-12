@@ -145,6 +145,15 @@ export function wipeableQueueStorage(storage: QueueStorage) {
   };
 }
 
+/**
+ * When the person made the change (ISO), sent with a replayed attendance mark: the entry's
+ * enqueue time, never the send time. A newer mark for the same athlete replaces the entry (and
+ * its time); `retry` keeps it, so retrying can't push an old mark over a newer correction.
+ */
+export function observedAtOf(entry: Pick<QueueEntry, "createdAt">): string {
+  return new Date(entry.createdAt).toISOString();
+}
+
 /** Exponential backoff with a cap: min(2000 * 2^attempts, 60000). */
 export function nextDelayMs(attempts: number): number {
   return Math.min(2000 * Math.pow(2, attempts), 60000);

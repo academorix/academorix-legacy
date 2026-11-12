@@ -33,6 +33,7 @@ import {
   type QueuePayload,
   type QueueSender,
   nextDelayMs,
+  observedAtOf,
 } from "./mutation-queue";
 import { openDeviceQueueStorage } from "./queue-device";
 import { useSession } from "./session";
@@ -76,6 +77,9 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
           method: payload.method,
           note: payload.note,
         },
+        // When the coach took the mark, not when the phone got signal back: the server keeps
+        // the newest observation and refuses this one if someone changed the mark since.
+        observedAt: observedAtOf(entry),
       });
     } else if (payload.kind === "rsvp.respond") {
       await api.respondRsvp({

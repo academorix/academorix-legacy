@@ -115,6 +115,37 @@ describe("CommunityHub", () => {
   });
 });
 
+/* Review 2026-11-12, F6: switching the community off for an academy ends its open streams. */
+describe("CommunityHub.closeTenant", () => {
+  it("ends every connection of that tenant, on this and on any other instance, and no other tenant's", async () => {
+    const { hub, relay } = setup();
+    const ended: string[] = [];
+    const open = (id: string, tenantID: string) =>
+      hub.open({
+        id,
+        viewer: { tenantID, userID: `usr_${id}`, view: viewerOf(`usr_${id}`) },
+        send: () => undefined,
+        end: () => ended.push(id),
+      });
+    await open("a1", "tenant-a");
+    await open("a2", "tenant-a");
+    await open("b1", "tenant-b");
+    await hub.closeTenant("tenant-a");
+    expect(ended.sort()).toEqual(["a1", "a2"]);
+    expect(hub.size("tenant-a")).toBe(0);
+    expect(hub.size("tenant-b")).toBe(1);
+
+    // Another instance hears it through the relay only (`deliver`).
+    await open("a3", "tenant-a");
+    hub.deliver("tenant-a", 99, { control: "close", at: new Date().toISOString() });
+    expect(ended).toContain("a3");
+    expect(hub.size("tenant-a")).toBe(0);
+    expect(relay.watching.has("tenant-a")).toBe(false);
+    // A close for one tenant is never a frame for anyone.
+    expect(hub.size("tenant-b")).toBe(1);
+  });
+});
+
 describe("community realtime through the endpoints", () => {
   let W: CommunityWorld;
   let X: CommunityWorld;

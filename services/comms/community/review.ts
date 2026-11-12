@@ -34,6 +34,49 @@ export async function reviewOf(em: Em, targetType: string, uuid: string): Promis
 export const underReview = (r: ReviewState, holdReason: string | null) =>
   r.openReports > 0 || r.escalationOpen || holdReason === "child_safety";
 
+/**
+ * The items of one kind under CHILD-SAFETY review: an open child-safety report or an open
+ * escalation (review 2026-11-12, B1). Their author is told nothing about it — no hold reason and
+ * no removal reason — so the subject of a concern is never tipped off. A `child_safety` hold
+ * reason counts too (`authorReasonHidden`).
+ */
+export async function childSafetyReviewed(
+  em: Em,
+  targetType: "post" | "comment",
+  uuids: readonly string[],
+): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (uuids.length === 0) return out;
+  const [reports, actions] = await Promise.all([
+    em.find(ReportRow, {
+      targetType,
+      targetId: { $in: [...uuids] },
+      state: "open",
+      reason: "child_safety",
+    }),
+    em.find(
+      ModerationRow,
+      { targetType, targetId: { $in: [...uuids] } },
+      { orderBy: { at: "asc" } },
+    ),
+  ]);
+  for (const r of reports) out.add(r.targetId);
+  const open = new Map<string, boolean>();
+  for (const x of actions) {
+    if (x.action === "escalate") open.set(x.targetId, true);
+    else if (x.closesReview) open.set(x.targetId, false);
+  }
+  for (const [id, o] of open) if (o) out.add(id);
+  return out;
+}
+
+/** Whether the AUTHOR must not be told why their item is held or was removed (B1). */
+export const authorReasonHidden = (
+  item: { holdReason?: string | null },
+  uuid: string,
+  reviewed: ReadonlySet<string>,
+) => item.holdReason === "child_safety" || reviewed.has(uuid);
+
 /** The item ids of one kind with an escalation still open, for the queue. */
 export async function openEscalations(em: Em, targetType: string): Promise<string[]> {
   const rows = await em.find(

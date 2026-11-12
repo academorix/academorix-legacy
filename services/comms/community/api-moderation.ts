@@ -13,8 +13,6 @@ import {
 } from "@academorix/domain";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { warn } from "encore.dev/log";
-import { safety } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -22,6 +20,7 @@ import { removeComment } from "./api-social";
 import { removePost } from "./api-posts";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { escalationSummary, handOffConcern, reportSummary } from "./concerns";
 import { canModerate, run, tagFacts, type Ctx, type Em, consentFor } from "./context";
 import {
   CommentRow,
@@ -97,32 +96,6 @@ const safetyReview = (
 function concernAthlete(c: Ctx, tagged: readonly string[]): string | null {
   const own = [...c.viewer.childIds, ...(c.viewer.selfAthleteId ? [c.viewer.selfAthleteId] : [])];
   return tagged.find((t) => own.includes(t)) ?? tagged[0] ?? null;
-}
-
-/** Hand a child-safety report to the safeguarding service (its rules, DSL routing, audit). */
-async function raiseConcern(
-  key: string,
-  athleteId: string | null,
-  summary: string,
-): Promise<string | null> {
-  if (!athleteId) return null;
-  try {
-    const r = await safety.raiseConcern({
-      idempotencyKey: `community:${key}`.slice(0, 128),
-      athleteId,
-      category: "online",
-      severity: "high",
-      summary,
-    });
-    return r.reference;
-  } catch (e) {
-    // The item is held and in the queue either way; the hand-off is retried by a moderator's
-    // "escalate". Never fail the report because the concern couldn't be raised.
-    warn("community: safeguarding hand-off failed", {
-      error: e instanceof Error ? e.message : String(e),
-    });
-    return null;
-  }
 }
 
 export const reportContent = api(
@@ -226,11 +199,14 @@ export const reportContent = api(
               }
             }
             if (outcome.escalate && !row.concernRef)
-              row.concernRef = await raiseConcern(
-                req.idempotencyKey,
-                concernAthlete(c, t.taggedAthleteIds),
-                `Reported in the academy community as a child-safety concern (${t.type} ${t.id}). Open the community moderation queue to see it.`,
-              );
+              // M1: always a safeguarding case, raised as the system (a comment carries the tags
+              // of the post it sits on; a live stream or an untagged post names no athlete).
+              row.concernRef = await handOffConcern(a.tenantID, {
+                key: req.idempotencyKey,
+                athleteId: concernAthlete(c, t.taggedAthleteIds),
+                raisedBy: a.userID,
+                summary: reportSummary(t.type, t.id),
+              });
             // A post under child-safety review that was shared to social channels must come down
             // there too (CD-22): its records are marked with the report.
             if (reason === "child_safety" && t.type === "post" && t.post)
@@ -432,6 +408,13 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
   for (const p of myPosts) {
     const uuid = fromPublicId("communityPost", p.id);
     const r = reportsOf(open, "post", uuid);
+    // B1: a moderator never finds their OWN item under child-safety review in their queue (they
+    // can't decide it, and the row would tell the subject of a concern about the report).
+    if (
+      p.authorUserId === c.a.userID &&
+      (r.safety || openPostEsc.includes(uuid) || p.holdReason === "child_safety")
+    )
+      continue;
     out.push({
       targetType: "post",
       targetId: p.id,
@@ -463,6 +446,11 @@ async function queueItems(em: Em, c: Ctx): Promise<ModerationItemWire[]> {
     if (!on || !reviews(c, on.scopePath)) continue;
     const uuid = fromPublicId("communityComment", m.id);
     const r = reportsOf(open, "comment", uuid);
+    if (
+      m.authorUserId === c.a.userID &&
+      (r.safety || openCommentEsc.includes(uuid) || m.holdReason === "child_safety")
+    )
+      continue;
     out.push({
       targetType: "comment",
       targetId: m.id,
@@ -862,12 +850,20 @@ export const decideModeration = api(
                   `escalated:${req.idempotencyKey}`,
                 ),
               );
-              const tagged = post?.taggedAthleteIds ?? [];
-              concernRef = await raiseConcern(
-                req.idempotencyKey,
-                concernAthlete(c, tagged),
-                `A community moderator escalated a ${req.targetType} (${req.targetId}): ${reason}`,
-              );
+              // A comment carries the tags of the post it sits on.
+              const escalatedTags =
+                post?.taggedAthleteIds ??
+                (parentOfComment && "taggedAthleteIds" in parentOfComment
+                  ? parentOfComment.taggedAthleteIds
+                  : []);
+              // M1 / L5: always a case, as the system, with ids only (the moderator's reason
+              // stays in the community's own moderation trail).
+              concernRef = await handOffConcern(a.tenantID, {
+                key: req.idempotencyKey,
+                athleteId: concernAthlete(c, escalatedTags),
+                raisedBy: a.userID,
+                summary: escalationSummary(req.targetType, req.targetId),
+              });
             }
             em.create(ModerationRow, {
               id: newPublicId("communityModeration") as never,

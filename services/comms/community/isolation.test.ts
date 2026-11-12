@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { community } from "~encore/clients";
+import { community, files } from "~encore/clients";
 
 import { code } from "../../care/safety/test-world";
 import { idem } from "../../lib/testing";
@@ -111,6 +111,191 @@ describe("community isolation", () => {
 
   it("an athlete of another academy can't be tagged", async () => {
     expect(await code(post(B.owner, B.rootPath, { taggedAthleteIds: [A.adam] }))).toBe("not_found");
+  });
+
+  /* Review 2026-11-12, S3: one case per endpoint that was not covered. */
+  it("updatePost: B can't edit A's post", async () => {
+    expect(
+      await code(
+        community.updatePost(
+          { idempotencyKey: idem(), postId: postA, body: "Edited from B" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    const still = await community.communityPost({ postId: postA }, { authData: A.owner });
+    expect(still.body).toBe("A only");
+  });
+
+  it("deleteComment: B can't delete A's comment", async () => {
+    expect(
+      await code(
+        community.deleteComment(
+          { idempotencyKey: idem(), commentId: commentA },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    const kept = await community.communityComments(
+      { targetType: "post", targetId: postA },
+      { authData: A.owner },
+    );
+    expect(kept.comments.map((c) => c.id)).toContain(commentA);
+  });
+
+  it("setReaction on a post: B can't react to A's post", async () => {
+    expect(
+      await code(
+        community.setReaction(
+          { idempotencyKey: idem(), targetType: "post", targetId: postA, emoji: "👏" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    const seen = await community.communityPost({ postId: postA }, { authData: A.owner });
+    expect(seen.reactions).toEqual([]);
+  });
+
+  it("viewStory: B can't mark A's story seen", async () => {
+    const up = await community.requestClipUpload({ idempotencyKey: idem() }, { authData: A.owner });
+    const story = await post(A.owner, A.rootPath, {
+      kind: "story",
+      body: "",
+      clipAssetRef: up.assetRef,
+      noAthletesConfirmed: true,
+    });
+    expect(await code(community.viewStory({ postId: story.id }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+  });
+
+  it("communityTaggable: B gets nobody for an audience of A", async () => {
+    // The same answer as for a path that doesn't exist: nothing about A is told.
+    expect(
+      await code(community.communityTaggable({ scopePath: A.u10.path }, { authData: B.owner })),
+    ).toBe("permission_denied");
+    expect(
+      await code(community.communityTaggable({ scopePath: "no.such.path" }, { authData: B.owner })),
+    ).toBe("permission_denied");
+    const own = await community.communityTaggable({ scopePath: B.u10.path }, { authData: B.owner });
+    expect(own.athletes.map((x) => x.athleteId)).not.toContain(A.adam);
+  });
+
+  it("photos: a file uploaded in A can't be put on a post in B", async () => {
+    const up = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "community_media",
+        name: "a.png",
+        mime: "image/png",
+        sizeBytes: 4,
+      },
+      { authData: A.owner },
+    );
+    expect(
+      await code(post(B.owner, B.rootPath, { fileIds: [up.file.id], noAthletesConfirmed: true })),
+    ).toBe("not_found");
+  });
+
+  describe("live", () => {
+    let liveA = "";
+    beforeAll(async () => {
+      liveA = (
+        await community.startLiveSession(
+          {
+            idempotencyKey: idem(),
+            scopePath: A.u10.path,
+            title: "A's match",
+            cameraExcludesConfirmed: true,
+          },
+          { authData: A.headCoach },
+        )
+      ).id;
+    });
+
+    it("liveSessions: B's list holds none of A's sessions", async () => {
+      for (const authData of [B.owner, B.headCoach, B.guardian]) {
+        const list = await community.liveSessions({ authData });
+        expect(list.sessions.map((x) => x.id)).not.toContain(liveA);
+      }
+    });
+
+    it("liveSession: B on A's session is not_found (no playback token)", async () => {
+      expect(await code(community.liveSession({ liveId: liveA }, { authData: B.owner }))).toBe(
+        "not_found",
+      );
+      expect(await code(community.liveSession({ liveId: liveA }, { authData: B.dsl }))).toBe(
+        "not_found",
+      );
+    });
+
+    it("livePreflight and startLiveSession: an audience of A is never B's", async () => {
+      expect(
+        await code(community.livePreflight({ scopePath: A.u10.path }, { authData: B.owner })),
+      ).toBe("not_found");
+      expect(
+        await code(
+          community.startLiveSession(
+            {
+              idempotencyKey: idem(),
+              scopePath: A.u10.path,
+              title: "From B",
+              cameraExcludesConfirmed: true,
+            },
+            { authData: B.owner },
+          ),
+        ),
+      ).toBe("not_found");
+    });
+
+    it("endLiveSession: B can't end A's stream, and it is still live", async () => {
+      expect(
+        await code(
+          community.endLiveSession(
+            { idempotencyKey: idem(), liveId: liveA },
+            { authData: B.owner },
+          ),
+        ),
+      ).toBe("not_found");
+      const seen = await community.liveSession({ liveId: liveA }, { authData: A.headCoach });
+      expect(seen.state).toBe("live");
+    });
+
+    it("comments, reactions and reports on A's stream are not_found for B", async () => {
+      const b = { authData: B.owner };
+      expect(
+        await code(community.communityComments({ targetType: "live", targetId: liveA }, b)),
+      ).toBe("not_found");
+      expect(
+        await code(
+          community.addComment(
+            { idempotencyKey: idem(), targetType: "live", targetId: liveA, body: "x" },
+            b,
+          ),
+        ),
+      ).toBe("not_found");
+      expect(
+        await code(
+          community.setReaction(
+            { idempotencyKey: idem(), targetType: "live", targetId: liveA, emoji: "👏" },
+            b,
+          ),
+        ),
+      ).toBe("not_found");
+      expect(
+        await code(
+          community.reportContent(
+            {
+              idempotencyKey: idem(),
+              targetType: "live",
+              targetId: liveA,
+              reason: "child_safety",
+            },
+            { authData: B.guardian },
+          ),
+        ),
+      ).toBe("not_found");
+    });
   });
 
   it("stream: B's connection is never told about A's post, comment or reaction", async () => {

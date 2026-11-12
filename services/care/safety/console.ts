@@ -127,6 +127,9 @@ function requireConsole(a: Caller) {
 // --- safeguarding cases (restricted) ------------------------------------------------------------
 
 /** Run with the case table opened (RLS `app.safeguarding = 'on'`) — only after the rota check. */
+/** The name a case shows when it names no child (a community report on an untagged item). */
+const NO_ATHLETE = "No athlete named";
+
 async function withCases<T>(em: Em, fn: () => Promise<T>): Promise<T> {
   await em.execute("select set_config('app.safeguarding', 'on', true)");
   return fn();
@@ -158,9 +161,11 @@ export const safeguardingCases = api(
           );
         const kids = await athletesById(
           em,
-          mine.map((c) => c.athleteId),
+          mine.map((c) => c.athleteId).filter((id): id is NonNullable<typeof id> => !!id),
         );
-        const name = (id: string) => {
+        // A case from the community may name no child (an untagged post, a live stream).
+        const name = (id: string | null | undefined) => {
+          if (!id) return NO_ATHLETE;
           const k = kids.get(id);
           return k ? fullName(k) : "Athlete";
         };
@@ -191,8 +196,8 @@ async function caseOr404(em: Em, a: Caller, id: string): Promise<Case> {
 }
 
 async function detail(em: Em, c: Case): Promise<SafeguardingCaseDetailWire> {
-  const x = await em.findOne(AthleteRow, { id: c.athleteId as never });
-  return caseDetail(c, x ? fullName(x) : "Athlete", await dslRota(em));
+  const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
+  return caseDetail(c, x ? fullName(x) : c.athleteId ? "Athlete" : NO_ATHLETE, await dslRota(em));
 }
 
 export const safeguardingCase = api(
@@ -203,7 +208,7 @@ export const safeguardingCase = api(
       return withTenant(await getOrm(), a, async (em) => {
         await enrolInRota(em, a);
         const c = await caseOr404(em, a, id);
-        const x = await em.findOne(AthleteRow, { id: c.athleteId as never });
+        const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
         if (x)
           await recordAccess(
             em,
@@ -243,7 +248,7 @@ export const caseEvidenceUrl = api(
         const c = await caseOr404(em, a, caseId);
         if (!(c.evidenceFileIds ?? []).includes(fileId))
           throw APIError.notFound("evidence not found");
-        const x = await em.findOne(AthleteRow, { id: c.athleteId as never });
+        const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
         if (x)
           await recordAccess(
             em,
@@ -335,12 +340,14 @@ export const updateSafeguardingCase = api(
         c.version += 1;
         await recordAudit(a, a.tenantID, {
           action: "safeguarding_case.updated",
-          scopePath: (await em.findOne(AthleteRow, { id: c.athleteId as never }))?.scopePath ?? "",
+          scopePath: c.athleteId
+            ? ((await em.findOne(AthleteRow, { id: c.athleteId as never }))?.scopePath ?? "")
+            : "",
           target: {
             type: "safeguarding_case",
             id: c.id,
             label: c.reference,
-            athleteId: c.athleteId,
+            ...(c.athleteId ? { athleteId: c.athleteId } : {}),
           },
           changes: [
             { field: "status", before: before.status, after: c.status, class: "special" },

@@ -257,6 +257,8 @@ export const LiveRow = defineEntity({
     reviewHold: p.boolean().default(false).fieldName("review_hold"),
     /** When the lead closed that review: the recording's deletion window starts (N1). */
     reviewClosedAt: ts().nullable().fieldName("review_closed_at"),
+    /** Consent was withdrawn for a child of this audience: never a replay again (M4). */
+    noReplay: p.boolean().default(false).fieldName("no_replay"),
   },
 });
 

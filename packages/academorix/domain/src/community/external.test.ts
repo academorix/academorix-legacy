@@ -218,6 +218,15 @@ describe("communityNamesInText", () => {
     expect(named("")).toEqual([]);
   });
 
+  it("finds the first name with the last initial, the form the app shows for an under-18 (S2)", () => {
+    expect(named("Well done Adam H. (U10)")).toEqual([["ath_adam", "ath_adam2"]]);
+    expect(named("Player of the match: Zoé M")).toEqual([["ath_zoe"]]);
+    expect(named("Молодец, Иван П.!")).toEqual([["ath_ivan"]]);
+    // Another initial, or the initial inside a word, is not that child.
+    expect(named("Well done Adam K.")).toEqual([]);
+    expect(named("Adam has scored")).toEqual([]);
+  });
+
   it("each distinct name is one entry", () => {
     expect(named("Adam Haddad and Zoé Müller")).toHaveLength(2);
   });

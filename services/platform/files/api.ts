@@ -371,6 +371,11 @@ export const attachFiles = api(
             throw APIError.failedPrecondition("This file failed the virus scan");
           if (f.status === "unscannable")
             throw APIError.failedPrecondition("This file couldn't be checked for viruses");
+          // A community photo belongs to one post for good (review 2026-11-12, H1): attaching it
+          // to another record would stop it signing for the post it is evidence on, take it out
+          // of that post's purge and publish it again. Indistinguishable from a missing file.
+          if (f.purpose === "community_media" && f.ownerId && f.ownerId !== req.ownerId)
+            throw APIError.notFound("file not found");
           f.ownerId = req.ownerId;
           f.readers = [...new Set([...f.readers, ...req.readers])];
           out.push(f);
@@ -444,6 +449,29 @@ export const fileInfo = api(
       return withTenant(await getOrm(), a, async (em) => ({
         files: req.fileIds.length
           ? (await em.find(FileRow, { id: { $in: req.fileIds as never[] } })).map(fileWire)
+          : [],
+      }));
+    }),
+);
+
+/**
+ * Which record each file is attached to (null: not attached yet). For an owner service that must
+ * refuse a file already attached elsewhere before it writes anything (community photos, H1).
+ */
+export const fileOwners = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/owners" },
+  async (req: {
+    fileIds: string[];
+  }): Promise<{ owners: { fileId: string; ownerId: string | null }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      for (const id of req.fileIds) fromPublicId("file", id);
+      return withTenant(await getOrm(), a, async (em) => ({
+        owners: req.fileIds.length
+          ? (await em.find(FileRow, { id: { $in: req.fileIds as never[] } })).map((f) => ({
+              fileId: f.id as string,
+              ownerId: f.ownerId ?? null,
+            }))
           : [],
       }));
     }),

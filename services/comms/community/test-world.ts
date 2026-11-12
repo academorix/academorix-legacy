@@ -131,6 +131,7 @@ interface PostOver {
   sharedPostId?: string;
   commentsOff?: boolean;
   clipAssetRef?: string;
+  fileIds?: string[];
 }
 
 /** A text post by `authData` to `scopePath`. */

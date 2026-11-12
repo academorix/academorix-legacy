@@ -27,6 +27,7 @@ import {
   DEFAULT_COMMUNITY_SETTINGS,
   normaliseCommunityText,
   parseBlockedWords,
+  communityContactDetails,
   screenCommunityText,
   searchCommunityEmoji,
   summarizeCommunityReactions,
@@ -557,6 +558,55 @@ describe("the text filter", () => {
   it("an academy's own word ending in * holds any ending", () => {
     expect(screenCommunityText("total loserish play", ["loser*"]).flagged).toBe(true);
     expect(screenCommunityText("total loserish play", ["loser"]).flagged).toBe(false);
+  });
+});
+
+describe("the text filter: apostrophes and contact details (review 2026-11-12, M6)", () => {
+  it("matches a grooming phrase written without its apostrophe, or with a curly one", () => {
+    expect(screenCommunityText("don't tell anyone").flagged).toBe(true);
+    expect(screenCommunityText("dont tell anyone").flagged).toBe(true);
+    expect(screenCommunityText("DONT TELL YOUR MUM ok").flagged).toBe(true);
+    expect(screenCommunityText("don\u2019t tell your parents").flagged).toBe(true);
+    expect(screenCommunityText("I don't know the score").flagged).toBe(false);
+  });
+
+  it("finds a phone number, an email, a link and an @handle in the text as written", () => {
+    expect(communityContactDetails("my number is 050 123 4567")).toBe(1);
+    expect(communityContactDetails("+971 (50) 123-4567")).toBe(1);
+    expect(
+      communityContactDetails("\u0660\u0665\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667"),
+    ).toBe(1);
+    expect(communityContactDetails("write to kid.coach+1@example.com")).toBe(1);
+    expect(communityContactDetails("see https://example.com/x")).toBe(1);
+    expect(communityContactDetails("snapchat.com/add/someone")).toBe(1);
+    expect(communityContactDetails("add me @coach_omar")).toBe(1);
+    expect(communityContactDetails("mail a@b.co or call 0501234567, @handle")).toBe(3);
+  });
+
+  it("leaves scores, times, dates, seasons and ages alone", () => {
+    for (const ok of [
+      "We won 3-1 today",
+      "Training at 17:00 on pitch 2",
+      "Match on 2026-11-14",
+      "The 2025-2026 season starts",
+      "U10 and U12, 25 players, 4 goals",
+      "Well done, team!",
+    ])
+      expect(communityContactDetails(ok), ok).toBe(0);
+  });
+
+  it("is part of the verdict only when asked (comments, family posts), as a count", () => {
+    const text = "dont tell your mum, my number is 050 123 4567";
+    expect(screenCommunityText(text, [], { contactDetails: true })).toEqual({
+      flagged: true,
+      hits: 2,
+    });
+    expect(screenCommunityText("call the office on 04 123 4567")).toEqual({
+      flagged: false,
+      hits: 0,
+    });
+    expect(screenCommunityText("04 123 4567", [], { contactDetails: true }).flagged).toBe(true);
+    expect(screenCommunityText("Great game", [], { contactDetails: true }).flagged).toBe(false);
   });
 });
 

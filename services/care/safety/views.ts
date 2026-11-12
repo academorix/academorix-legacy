@@ -376,7 +376,7 @@ export function caseRow(c: Case, athleteName: string): SafeguardingCaseRowWire {
   return {
     id: c.id,
     reference: c.reference,
-    athleteId: c.athleteId,
+    athleteId: c.athleteId ?? null,
     athleteName,
     category: c.category,
     severity: c.severity,

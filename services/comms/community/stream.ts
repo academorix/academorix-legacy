@@ -52,7 +52,13 @@ export const stream = api.streamOut<CommunityFrame>(
     const ping = setInterval(() => send({ t: "ping" }), PING_MS);
     const lifetime = setTimeout(stop, MAX_LIFETIME_MS);
     try {
-      await hub.open({ id, viewer: { tenantID: a.tenantID, userID: a.userID, view }, send });
+      await hub.open({
+        id,
+        viewer: { tenantID: a.tenantID, userID: a.userID, view },
+        send,
+        // Switched off for the academy: the connection ends; a reconnect is refused (F6).
+        end: stop,
+      });
       send({ t: "hello" });
       await done;
     } finally {

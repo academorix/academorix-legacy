@@ -1,11 +1,14 @@
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { community, iam, safety } from "~encore/clients";
+import { community, files, iam, safety } from "~encore/clients";
 
 import { code } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
-import { PostRow } from "./entities";
+import { FileRow } from "../../platform/files/entities";
+import { getOrm as filesOrm } from "../../platform/files/orm";
+import { reconcileConcerns } from "./concerns";
+import { PostRow, ReportRow } from "./entities";
 import * as fanout from "./fanout";
 import * as notify from "./notify";
 import { resetReadinessCache } from "./readiness";
@@ -309,5 +312,253 @@ describe("N5: an escalated post's media waits for the lead", () => {
     expect(
       Math.round((closed.mediaPurgeAt!.getTime() - closed.removedAt!.getTime()) / 86_400_000),
     ).toBe(30);
+  });
+});
+
+/*
+ * Review 2026-11-12, B1: the author of an item under child-safety review is never told so. No
+ * hold reason and no removal reason reaches them (the apps then say only that a moderator is
+ * checking it); the moderators and the safeguarding lead still read the reason.
+ */
+describe("B1: the author is not told about a child-safety report", () => {
+  const mine = (who: AuthData, id: string) => community.communityPost({ postId: id }, as(who));
+  const queueItem = async (who: AuthData, id: string) =>
+    (await community.moderationQueue(as(who))).items.find((i) => i.targetId === id);
+
+  it("a post reported for child safety reads as held with no reason to its author", async () => {
+    const p = await post(W.coach, W.u10.path, { body: "Reported for safety" });
+    await report(W.guardian, "post", p.id);
+    const own = await mine(W.coach, p.id);
+    expect(own.state).toBe("held");
+    expect(own.holdReason).toBeNull();
+    // The reviewers still see why.
+    expect((await queueItem(W.dsl, p.id))?.holdReason).toBe("child_safety");
+    expect((await queueItem(W.admin, p.id))?.post?.holdReason).toBe("child_safety");
+  });
+
+  it("a post held for ordinary reports hides that reason once it is sent to the safeguarding lead", async () => {
+    const p = await post(W.coach, W.u10.path, { body: "Threshold first" });
+    await setSetting(W, "community.reportThreshold", 1);
+    try {
+      await report(W.otherGuardian, "post", p.id, "spam");
+      expect((await mine(W.coach, p.id)).holdReason).toBe("reports");
+      await decide(W.admin, "post", p.id, "escalate", "Look at this one");
+      expect((await mine(W.coach, p.id)).holdReason).toBeNull();
+    } finally {
+      await setSetting(W, "community.reportThreshold", 3);
+    }
+  });
+
+  it("once a moderator removes it, the author no longer finds it (so no removal reason either)", async () => {
+    const p = await post(W.coach, W.u10.path, { body: "Removed under review" });
+    await report(W.guardian, "post", p.id);
+    await decide(W.admin, "post", p.id, "remove", "Reported as a risk to a child");
+    expect(await code(mine(W.coach, p.id))).toBe("not_found");
+  });
+
+  it("an escalated post tells its author nothing either", async () => {
+    const p = await post(W.coach, W.u10.path, { body: "Escalated quietly" });
+    await decide(W.admin, "post", p.id, "escalate", "Look at this");
+    expect((await mine(W.coach, p.id)).holdReason).toBeNull();
+  });
+
+  it("a comment reported for child safety reads as held with no reason to its author", async () => {
+    const host = await post(W.coach, W.u10.path, { body: "Host for a comment" });
+    const c = await community.addComment(
+      { idempotencyKey: idem(), targetType: "post", targetId: host.id, body: "A reply" },
+      as(W.headCoach),
+    );
+    await report(W.guardian, "comment", c.id);
+    const list = await community.communityComments(
+      { targetType: "post", targetId: host.id },
+      as(W.headCoach),
+    );
+    const own = list.comments.find((x) => x.id === c.id);
+    expect(own?.state).toBe("held");
+    expect(own?.holdReason).toBeNull();
+    expect((await queueItem(W.dsl, c.id))?.holdReason).toBe("child_safety");
+  });
+
+  it("a moderator's own item under child-safety review is not in their own queue", async () => {
+    const p = await post(W.admin, W.rootPath, { body: "A moderator's own post" });
+    await report(W.guardian, "post", p.id);
+    expect(await queueItem(W.admin, p.id)).toBeUndefined();
+    expect(await queueItem(W.dsl, p.id)).toBeDefined();
+    expect((await mine(W.admin, p.id)).holdReason).toBeNull();
+  });
+});
+
+/*
+ * Review 2026-11-12, H1 / S1: a photo belongs to one post for good. Putting the same file on a new
+ * post used to re-own it: the held post's photo stopped signing for the safeguarding lead, left
+ * that post's purge, and was published again.
+ */
+describe("H1: a photo on a post can't be put on another post", () => {
+  /** A scanned-clean community photo uploaded by `who` (the scan itself is the files service's). */
+  async function photo(who: AuthData) {
+    const r = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "community_media",
+        name: "match.png",
+        mime: "image/png",
+        sizeBytes: 4,
+      },
+      as(who),
+    );
+    await withTenant(await filesOrm(), who, async (em) => {
+      const row = await em.findOneOrFail(FileRow, { id: r.file.id as never });
+      row.status = "clean";
+    });
+    return r.file.id;
+  }
+  const ownerOf = async (who: AuthData, fileId: string) =>
+    withTenant(await filesOrm(), who, async (em) => {
+      const row = await em.findOneOrFail(FileRow, { id: fileId as never });
+      return row.ownerId ?? null;
+    });
+
+  it("the photo of a post held for child safety stays with it", async () => {
+    const fileId = await photo(W.coach);
+    const first = await post(W.coach, W.u10.path, {
+      body: "With a photo",
+      fileIds: [fileId],
+      noAthletesConfirmed: true,
+    });
+    expect(await ownerOf(W.coach, fileId)).toBe(first.id);
+    await report(W.guardian, "post", first.id);
+
+    // The author tries to publish the same photo again on a new post.
+    expect(
+      await code(
+        post(W.coach, W.u10.path, {
+          body: "The same photo again",
+          fileIds: [fileId],
+          noAthletesConfirmed: true,
+        }),
+      ),
+    ).toBe("not_found");
+    expect(await ownerOf(W.coach, fileId)).toBe(first.id);
+    // The files service refuses it too, whoever asks.
+    expect(
+      await code(
+        files.attachFiles({ fileIds: [fileId], ownerId: "cpo_other", readers: [] }, as(W.coach)),
+      ),
+    ).toBe("not_found");
+    expect(await ownerOf(W.coach, fileId)).toBe(first.id);
+    // Attaching it to the post that already owns it is a no-op (a retried request).
+    await files.attachFiles({ fileIds: [fileId], ownerId: first.id, readers: [] }, as(W.coach));
+    expect(await ownerOf(W.coach, fileId)).toBe(first.id);
+  });
+
+  it("the same goes for a removed post's photo and for a published one", async () => {
+    const fileId = await photo(W.coach);
+    const first = await post(W.coach, W.u10.path, {
+      body: "Removed later",
+      fileIds: [fileId],
+      noAthletesConfirmed: true,
+    });
+    await decide(W.admin, "post", first.id, "remove", "Not for here");
+    expect(
+      await code(
+        post(W.coach, W.u10.path, { body: "Again", fileIds: [fileId], noAthletesConfirmed: true }),
+      ),
+    ).toBe("not_found");
+    const other = await photo(W.coach);
+    await post(W.coach, W.u10.path, { body: "Up", fileIds: [other], noAthletesConfirmed: true });
+    expect(
+      await code(
+        post(W.coach, W.u10.path, { body: "Twice", fileIds: [other], noAthletesConfirmed: true }),
+      ),
+    ).toBe("not_found");
+  });
+});
+
+/*
+ * Review 2026-11-12, M1: every child-safety report and escalation opens a safeguarding case,
+ * whoever reports it and whether or not a child is tagged. The hand-off runs as the system (the
+ * reporter's relation to the child is not asked) and carries ids only.
+ */
+describe("M1: a child-safety report always opens a safeguarding case", () => {
+  const cases = async () => {
+    const q = await safety.safeguardingCases(as(W.dsl));
+    return [...q.queue, ...q.closed];
+  };
+  it("an untagged post reported by a parent with no child in it opens a case that names no athlete", async () => {
+    const p = await post(W.coach, W.u10.path, { body: "Nobody tagged" });
+    const before = (await cases()).length;
+    await report(W.otherGuardian, "post", p.id);
+    const all = await cases();
+    expect(all.length).toBe(before + 1);
+    expect(
+      all.filter((c) => c.raisedByName === "Academy community" && c.athleteId === null).length,
+    ).toBeGreaterThanOrEqual(1);
+    // The reporter is never named on the case.
+    expect(all.map((c) => c.raisedByName)).not.toContain(W.otherGuardian.displayName);
+  });
+
+  it("a post tagging another family's child opens a case about that child", async () => {
+    const p = await post(W.coach, W.u10.path, {
+      body: "Tagged",
+      taggedAthleteIds: [W.adam],
+      noAthletesConfirmed: false,
+    });
+    const before = (await cases()).filter((c) => c.athleteId === W.adam).length;
+    await report(W.otherGuardian, "post", p.id);
+    expect((await cases()).filter((c) => c.athleteId === W.adam).length).toBe(before + 1);
+  });
+
+  it("a comment's report carries the tags of the post it sits on", async () => {
+    const host = await post(W.coach, W.u10.path, { body: "Host", taggedAthleteIds: [W.kid1] });
+    const c = await community.addComment(
+      { idempotencyKey: idem(), targetType: "post", targetId: host.id, body: "A comment" },
+      as(W.headCoach),
+    );
+    const before = (await cases()).filter((x) => x.athleteId === W.kid1).length;
+    await report(W.otherGuardian, "comment", c.id);
+    expect((await cases()).filter((x) => x.athleteId === W.kid1).length).toBe(before + 1);
+  });
+
+  it("an escalation opens a case whose summary carries ids only, never the moderator's words", async () => {
+    const p = await post(W.coach, W.u10.path, { body: "Escalated, no tags" });
+    const before = new Set((await cases()).map((c) => c.id));
+    await decide(W.admin, "post", p.id, "escalate", "My private reason for the lead");
+    const opened = (await cases()).filter((c) => !before.has(c.id));
+    expect(opened).toHaveLength(1);
+    const detail = await safety.safeguardingCase({ id: opened[0]!.id }, as(W.dsl));
+    expect(detail.summary).toContain(p.id);
+    expect(detail.summary).not.toContain("My private reason");
+  });
+
+  it("a failed hand-off still lands the report, and the 15-minute job raises the case", async () => {
+    const p = await post(W.coach, W.u10.path, { body: "Hand-off down" });
+    const down = vi
+      .spyOn(safety, "raiseCommunityConcern")
+      .mockRejectedValueOnce(new Error("safety is down"));
+    let held = false;
+    try {
+      held = (await report(W.guardian, "post", p.id)).held;
+    } finally {
+      down.mockRestore();
+    }
+    expect(held).toBe(true);
+    const row = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+        const mine = await em.find(ReportRow, {
+          reporterUserId: W.guardian.userID as never,
+          reason: "child_safety",
+          state: "open",
+          concernRef: null,
+        });
+        return mine.length;
+      });
+    expect(await row()).toBeGreaterThanOrEqual(1);
+    const before = (await cases()).length;
+    const r = await reconcileConcerns(W.tenantId);
+    expect(r.raised).toBeGreaterThanOrEqual(1);
+    expect(await row()).toBe(0);
+    expect((await cases()).length).toBe(before + r.raised);
+    // A second run has nothing left to raise.
+    expect((await reconcileConcerns(W.tenantId)).raised).toBe(0);
   });
 });

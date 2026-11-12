@@ -1,10 +1,15 @@
-import { communityNotice, type CommunityNoticeKind } from "@academorix/domain";
+import {
+  communityAthleteInAudience,
+  communityNotice,
+  type CommunityNoticeKind,
+} from "@academorix/domain";
 import { error, warn } from "encore.dev/log";
-import { iam, notifications, safety } from "~encore/clients";
+import { iam, notifications, people, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import type { Em } from "./context";
-import { FollowRow } from "./entities";
+import { authAs } from "../../lib/synthetic-auth";
+import { AthleteFactRow, FollowRow } from "./entities";
 
 /*
  * Community notifications (spec 055 Req 8): fixed wording per kind (`communityNotice`), ids in
@@ -70,10 +75,67 @@ export async function sendNotices(
   return false;
 }
 
-/** Members who follow this node (opt-in), minus `except`. */
-export async function followersOf(em: Em, scopePath: string, except: string): Promise<string[]> {
+/**
+ * Members who follow this node (opt-in), minus `except` — and only those who can still see it
+ * NOW (review 2026-11-12, M5). A follow is checked when it is made; a guardian whose link was
+ * suspended since (a custody dispute), a family whose child left the team, or staff whose access
+ * was revoked must not hear "a live stream has started" for the child's team. Kept:
+ *   - staff holding `community.view` on a current grant (iam);
+ *   - an athlete with their own login who is in this audience now;
+ *   - a guardian of an athlete in this audience now, by safety's care read model or people's
+ *     active links, unless people holds that link as pending or suspended (people owns the status).
+ * A lookup that fails drops the followers it could not confirm: a missed "new post" notice is
+ * harmless, a notice to someone who lost access is not.
+ */
+export async function followersOf(
+  em: Em,
+  scopePath: string,
+  except: string,
+  tenantId: string,
+): Promise<string[]> {
   const rows = await em.find(FollowRow, { scopePath }, { limit: 5000 });
-  return [...new Set(rows.map((r) => r.userId as string))].filter((u) => u !== except);
+  const followers = [...new Set(rows.map((r) => r.userId as string))].filter((u) => u !== except);
+  if (followers.length === 0) return [];
+  const as = { authData: authAs({ tenantID: tenantId, name: "Community" }) };
+  const allowed = new Set<string>();
+
+  try {
+    const staff = await iam.permissionHolders({ permission: "community.view" }, as);
+    for (const h of staff.holders) allowed.add(h.userId);
+  } catch (e) {
+    warn("community: follower staff lookup failed; staff followers are skipped", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+
+  try {
+    const facts = (await em.find(AthleteFactRow, { status: "active" })).filter((f) =>
+      communityAthleteInAudience(f, scopePath),
+    );
+    const inAudience = new Set(facts.map((f) => f.athleteId as string));
+    for (const f of facts) if (f.selfUserId) allowed.add(f.selfUserId as string);
+    if (inAudience.size) {
+      const ids = [...inAudience];
+      const pairs = new Set<string>();
+      const [active, inactive] = await Promise.all([
+        people.guardianChildrenInternal({ tenantId }),
+        people.guardianChildrenInternal({ tenantId, inactive: true }),
+      ]);
+      for (const l of active.links)
+        if (inAudience.has(l.athleteId)) pairs.add(`${l.userId}:${l.athleteId}`);
+      for (let i = 0; i < ids.length && i < 5000; i += 500) {
+        const care = await safety.careContext({ athleteIds: ids.slice(i, i + 500) }, as);
+        for (const x of care.athletes) for (const g of x.guardianUserIds) pairs.add(`${g}:${x.id}`);
+      }
+      for (const l of inactive.links) pairs.delete(`${l.userId}:${l.athleteId}`);
+      for (const pair of pairs) allowed.add(pair.slice(0, pair.indexOf(":")));
+    }
+  } catch (e) {
+    warn("community: follower family lookup failed; family followers are skipped", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+  return followers.filter((u) => allowed.has(u));
 }
 
 /** Who to tell that the moderation queue has something new (console roles with the permission). */

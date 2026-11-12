@@ -23,13 +23,22 @@ import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events"
 import { flagOverrideChanged, type FlagOverrideChangedV1 } from "../../platform/config/events";
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
 import { recordSystemAudit } from "./audit-publish";
-import { AthleteFactRow, ExternalPublicationRow, LiveRow, PostRow, type Post } from "./entities";
+import { reconcileConcerns } from "./concerns";
+import {
+  AthleteFactRow,
+  ExternalPublicationRow,
+  LiveRow,
+  PostRow,
+  type Live,
+  type Post,
+} from "./entities";
 import {
   EXTERNAL_OPEN,
   markConsentWithdrawn,
   reconcileExternal,
   sendTakeDownNotices,
 } from "./external-records";
+import { hub } from "./fanout";
 import { communityOnForAcademy, forgetTenant } from "./gate";
 import { sendNotices } from "./notify";
 import { getOrm } from "./orm";
@@ -255,13 +264,23 @@ async function dropReplaysShowing(
   athlete: { scopePath: string; teamPaths: readonly string[] },
 ): Promise<number> {
   const orm = await getOrm();
-  const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
-    em.find(LiveRow, { state: "ended", replayPurgedAt: null }),
-  );
+  // M4: first, in one write, every session the child may be in — running or ended — is marked
+  // "no replay". The mark is what every read checks and what the hourly purge retries from, so
+  // a stream still running, or a provider delete that fails below, can't leave a replay. (A
+  // session not started yet is not marked: going live counts the children without consent then.)
+  const rows = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const all = await em.find(LiveRow, {
+      state: { $in: ["live", "ended"] },
+      replayPurgedAt: null,
+    });
+    const hit = all.filter((l) => communityAthleteInAudience(athlete, l.scopePath));
+    for (const l of hit) l.noReplay = true;
+    await em.flush();
+    return hit.filter((l) => l.state === "ended");
+  });
   let n = 0;
   for (const l of rows) {
     if (!l.replayAssetRef && !l.streamRef) continue;
-    if (!communityAthleteInAudience(athlete, l.scopePath)) continue;
     // Evidence under child-safety review is never deleted by a job (N1); it has no public replay.
     if (liveEvidenceHeld(l)) continue;
     if (l.streamRef) await videoProvider()?.deleteStream(l.streamRef);
@@ -597,6 +616,15 @@ export const reconcileConsentsAll = api(
           error: e instanceof Error ? e.message : "unknown",
         });
       }
+      // M1: a child-safety report whose safeguarding case could not be opened is raised again.
+      try {
+        await reconcileConcerns(tenantId);
+      } catch (e) {
+        error("community concern reconcile failed for a tenant", {
+          tenant: tenantId,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+      }
       try {
         out.applied += (await reconcileConsents(tenantId)).applied;
         out.tenants++;
@@ -630,16 +658,26 @@ export const _consentReconcile = new CronJob("community-consent-reconcile", {
  */
 export async function onFlagOverrideChanged(
   msg: FlagOverrideChangedV1,
-): Promise<{ purged: number }> {
+): Promise<{ purged: number; liveEnded: number }> {
+  const nothing = { purged: 0, liveEnded: 0 };
   if (msg.version !== 1 || msg.layer !== "tenant" || msg.key !== "community" || !msg.subject)
-    return { purged: 0 };
-  if (msg.after !== null && msg.after !== "false") return { purged: 0 };
+    return nothing;
+  if (msg.after !== null && msg.after !== "false") return nothing;
   const tenantId = msg.subject;
-  if (!(await isKnownTenant(tenantId))) return { purged: 0 };
+  if (!(await isKnownTenant(tenantId))) return nothing;
   // Still on for the academy (another layer, or switched back on since): nothing goes.
-  if (await communityOnForAcademy(tenantId, { fresh: true })) return { purged: 0 };
+  if (await communityOnForAcademy(tenantId, { fresh: true })) return nothing;
   // Members' 30-second answers on this instance go too, so no request copies the facts back.
   forgetTenant(tenantId);
+  // F6: nothing keeps running once it is off. Every live stream is ended at the provider (the
+  // recording follows the usual rules: evidence under review is kept), and every open stream
+  // connection of the academy is closed on every instance; a reconnect is refused by the gate.
+  // A failure here throws, so the message is redelivered and it is tried again.
+  const running = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.find(LiveRow, { state: "live" }),
+  );
+  const liveEnded = await endLiveSessions(tenantId, running);
+  await hub.closeTenant(tenantId);
   const purged = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const n = await em.nativeDelete(AthleteFactRow, {});
     await em.execute("UPDATE known_tenants SET facts_synced_at = NULL WHERE tenant_id = ?", [
@@ -647,16 +685,19 @@ export async function onFlagOverrideChanged(
     ]);
     return n;
   });
-  if (purged)
+  if (purged || liveEnded)
     await recordSystemAudit(tenantId, "Community switched off", {
       action: "community_facts.purged",
       scopePath: "",
       target: { type: "settings", id: "flag:community", label: null },
-      changes: [{ field: "athleteFacts", after: purged, class: "internal" }],
+      changes: [
+        { field: "athleteFacts", after: purged, class: "internal" },
+        { field: "liveSessionsEnded", after: liveEnded, class: "internal" },
+      ],
       reason: "The community was switched off for the academy",
       dedupeKey: `community.facts-purged:${tenantId}:${msg.occurredAt}`,
     });
-  return { purged };
+  return { purged, liveEnded };
 }
 
 export const _switchedOff = new Subscription(flagOverrideChanged, "community-switched-off", {
@@ -795,6 +836,61 @@ const DEPENDENTS = `
              (target_type = 'post' AND target_id IN (SELECT id FROM gone))
              OR (target_type = 'comment' AND target_id IN (SELECT id FROM c))))
   , v AS (DELETE FROM story_views WHERE tenant_id = ?::uuid AND post_id IN (SELECT id FROM gone))`;
+
+/**
+ * End live sessions without their broadcaster: a stream nobody ended (the hourly job), and every
+ * running stream when the community is switched off for the academy (F6). The provider stops the
+ * broadcast; the recording follows the usual rules — evidence under review is kept (N1), no
+ * replay after a consent withdrawal (M4), otherwise the academy's replay window.
+ */
+export async function endLiveSessions(
+  tenantId: string,
+  rows: readonly Live[],
+  now = new Date(),
+): Promise<number> {
+  if (rows.length === 0) return 0;
+  const orm = await getOrm();
+  let n = 0;
+  let replayDays = communitySettings({}).replayDays;
+  try {
+    const set = await settings.effectiveInternal({ scope: "tenant" }, system(tenantId));
+    replayDays = communitySettings(
+      Object.fromEntries(set.entries.map((e) => [e.key, e.value])),
+    ).replayDays;
+  } catch {
+    // The default window applies; the replay purge still deletes it on time.
+  }
+  for (const l of rows) {
+    const ended = l.streamRef
+      ? ((await videoProvider()?.endStream(l.streamRef)) ?? { replayAssetRef: null })
+      : { replayAssetRef: null };
+    const held = liveEvidenceHeld(l);
+    // No replay after a consent withdrawal during the stream (M4).
+    const until = held || l.noReplay ? null : communityReplayUntil(now, replayDays);
+    // Evidence under review keeps its recording (N1); otherwise the academy's window applies.
+    let purged = false;
+    if (!held && !until && l.streamRef) {
+      try {
+        await videoProvider()?.deleteStream(l.streamRef);
+        purged = true;
+      } catch (e) {
+        // With `no_replay` the hourly purge deletes it; without, let the job fail and rerun.
+        if (!l.noReplay) throw e;
+      }
+    }
+    await withTenant(orm, { tenantID: tenantId }, async (em) => {
+      const row = await em.findOneOrFail(LiveRow, { id: l.id as never });
+      row.state = "ended";
+      row.endedAt = now;
+      row.replayAssetRef = held || until || !purged ? ended.replayAssetRef : null;
+      row.replayUntil = until;
+      if (!held && !until && purged) row.replayPurgedAt = now;
+      await em.flush();
+    });
+    n++;
+  }
+  return n;
+}
 
 /** One academy's due purges. */
 export async function purgeTenant(tenantId: string, now = new Date()): Promise<PurgeResult> {
@@ -1005,36 +1101,7 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
       startedAt: { $lte: new Date(now.getTime() - STALE_LIVE_HOURS * 3_600_000) },
     }),
   );
-  if (stale.length) {
-    let replayDays = communitySettings({}).replayDays;
-    try {
-      const set = await settings.effectiveInternal({ scope: "tenant" }, system(tenantId));
-      replayDays = communitySettings(
-        Object.fromEntries(set.entries.map((e) => [e.key, e.value])),
-      ).replayDays;
-    } catch {
-      // The default window applies; the replay purge below still deletes it on time.
-    }
-    for (const l of stale) {
-      const ended = l.streamRef
-        ? ((await videoProvider()?.endStream(l.streamRef)) ?? { replayAssetRef: null })
-        : { replayAssetRef: null };
-      const held = liveEvidenceHeld(l);
-      const until = held ? null : communityReplayUntil(now, replayDays);
-      // Evidence under review keeps its recording (N1); otherwise the academy's window applies.
-      if (!held && !until && l.streamRef) await videoProvider()?.deleteStream(l.streamRef);
-      await withTenant(orm, { tenantID: tenantId }, async (em) => {
-        const row = await em.findOneOrFail(LiveRow, { id: l.id as never });
-        row.state = "ended";
-        row.endedAt = now;
-        row.replayAssetRef = held || until ? ended.replayAssetRef : null;
-        row.replayUntil = until;
-        if (!held && !until) row.replayPurgedAt = now;
-        await em.flush();
-      });
-      out.liveEnded++;
-    }
-  }
+  out.liveEnded += await endLiveSessions(tenantId, stale, now);
 
   // 5. Live replays past the academy's window: every recording of the stream, and the stream
   //    itself, are deleted at the provider — found by the stream, so a recording the provider
@@ -1046,7 +1113,8 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
           AND (stream_ref IS NOT NULL OR replay_asset_ref IS NOT NULL)
           -- Evidence under child-safety review waits for the lead (N1).
           AND NOT (review_hold AND review_closed_at IS NULL)
-          AND (replay_until <= ?
+          -- M4: consent withdrawn for a child of the audience: deleted now, retried every run.
+          AND (no_replay OR replay_until <= ?
                OR (replay_until IS NULL AND COALESCE(review_closed_at, ended_at)
                      <= ?::timestamptz - interval '30 days'))`,
       [t, now, now],
@@ -1057,7 +1125,8 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
     else if (r.replay_asset_ref) await videoProvider()?.deleteAsset(r.replay_asset_ref);
     await withTenant(orm, { tenantID: tenantId }, (em) =>
       em.execute(
-        `UPDATE live_sessions SET replay_asset_ref = NULL, replay_purged_at = now()
+        `UPDATE live_sessions SET replay_asset_ref = NULL, replay_until = NULL,
+                replay_purged_at = now()
           WHERE tenant_id = ?::uuid AND id = ?::uuid`,
         [t, r.id],
       ),
@@ -1137,7 +1206,8 @@ export const _purge = new CronJob("community-purge", {
 
 /**
  * Account erasure: in every academy, the member's posts are deleted with their media (a post
- * under an open report is kept, anonymised, until its retention ends), their comments stay with
+ * under an open report, or with a comment under it that is evidence or a minor's, is kept,
+ * anonymised, until its retention ends: review 2026-11-12, B2), their comments stay with
  * the author shown as "Deleted user", and their reactions, follows, blocks, story views and
  * rules acceptance are deleted. Idempotent: a redelivery changes zero rows.
  */
@@ -1150,19 +1220,48 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
     const t = fromPublicId("tenant", tenantId);
     // Evidence is anonymised, never deleted (finding 7): a post under an open report, held for
     // child safety or escalated keeps its media too; a removed post still inside its retention
-    // keeps its text record and loses its media now. Everything else is deleted.
+    // keeps its text record and loses its media now.
+    //
+    // Review 2026-11-12, B2: deleting a post deletes every comment under it, with their reports
+    // and moderation trail. So a post is ALSO kept, anonymised, when a comment under it is
+    //   - evidence: held, under an open report, or escalated (the post keeps its media: it is the
+    //     context of the review, and the item stays in the safeguarding lead's queue); or
+    //   - a minor's, or involves a minor, and is still inside its 7 years (CD-19).
+    // Such a post is taken out of sight (removed, as if its author deleted it: never restored)
+    // and given a retention date, so the purge deletes it later and gives each comment its own
+    // date (`c0` in `purgeTenant`). Only a post with none of these is deleted now.
     const KEEP = `(
-          id IN (SELECT target_id FROM reports WHERE tenant_id = ?::uuid
+          p.id IN (SELECT target_id FROM reports WHERE tenant_id = p.tenant_id
                   AND target_type = 'post' AND state = 'open')
-       OR id IN (SELECT target_id FROM moderation_actions WHERE tenant_id = ?::uuid
+       OR p.id IN (SELECT target_id FROM moderation_actions WHERE tenant_id = p.tenant_id
                   AND target_type = 'post' AND action = 'escalate')
-       OR COALESCE(hold_reason, '') = 'child_safety')`;
+       OR COALESCE(p.hold_reason, '') = 'child_safety')`;
+    const COMMENT_EVIDENCE = `EXISTS (SELECT 1 FROM comments cm
+          WHERE cm.tenant_id = p.tenant_id AND cm.target_type = 'post' AND cm.target_id = p.id
+            AND (cm.state = 'held'
+              OR cm.id IN (SELECT target_id FROM reports WHERE tenant_id = p.tenant_id
+                            AND target_type = 'comment' AND state = 'open')
+              OR cm.id IN (SELECT target_id FROM moderation_actions WHERE tenant_id = p.tenant_id
+                            AND target_type = 'comment' AND action = 'escalate')))`;
+    const MINOR_COMMENTS = `EXISTS (SELECT 1 FROM comments cm
+          WHERE cm.tenant_id = p.tenant_id AND cm.target_type = 'post' AND cm.target_id = p.id
+            AND (cm.author_minor OR cm.involves_minor)
+            AND COALESCE(cm.retain_until, cm.created_at + interval '7 years') > now())`;
     const mine = await withTenant(orm, { tenantID: tenantId }, (em) =>
-      em.execute<{ id: string; evidence: boolean; in_retention: boolean }[]>(
-        `SELECT id::text AS id, ${KEEP} AS evidence,
-                (state = 'removed' AND COALESCE(retain_until > now(), false)) AS in_retention
-           FROM posts WHERE tenant_id = ?::uuid AND author_user_id = ?::uuid`,
-        [t, t, t, u],
+      em.execute<
+        {
+          id: string;
+          evidence: boolean;
+          in_retention: boolean;
+          comment_evidence: boolean;
+          minor_comments: boolean;
+        }[]
+      >(
+        `SELECT p.id::text AS id, ${KEEP} AS evidence,
+                (p.state = 'removed' AND COALESCE(p.retain_until > now(), false)) AS in_retention,
+                ${COMMENT_EVIDENCE} AS comment_evidence, ${MINOR_COMMENTS} AS minor_comments
+           FROM posts p WHERE p.tenant_id = ?::uuid AND p.author_user_id = ?::uuid`,
+        [t, u],
       ),
     );
     const posts = mine.length
@@ -1170,9 +1269,17 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
           em.find(PostRow, { authorUserId: msg.userId as never }),
         )
       : [];
-    const evidence = new Set(
-      mine.filter((m) => m.evidence).map((m) => toPublicId("communityPost", m.id)),
+    const pg = (ids: readonly string[]) => `{${ids.join(",")}}`;
+    // Kept as a row; kept with its media; taken out of sight now; kept 7 years, not 2.
+    const keepRows = mine.filter(
+      (m) => m.evidence || m.in_retention || m.comment_evidence || m.minor_comments,
     );
+    const keepMedia = mine.filter((m) => m.evidence || m.comment_evidence).map((m) => m.id);
+    const hide = mine
+      .filter((m) => !m.evidence && !m.in_retention && (m.comment_evidence || m.minor_comments))
+      .map((m) => m.id);
+    const minorYears = mine.filter((m) => m.minor_comments).map((m) => m.id);
+    const evidence = new Set(keepMedia.map((id) => toPublicId("communityPost", id)));
     for (const p of posts)
       if (!p.mediaPurgedAt && !evidence.has(p.id)) await dropMedia(tenantId, p);
     // Clips this member uploaded but never posted: deleted at the provider before the rows go
@@ -1189,22 +1296,43 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
       await em.execute("select set_config('app.erasing', 'on', true)");
       const [{ n: kept } = { n: 0 }] = await em.execute<{ n: number }[]>(
         `WITH k AS (UPDATE posts SET author_name = 'Deleted user',
-                      media = CASE WHEN ${KEEP} THEN media ELSE '[]'::jsonb END,
-                      media_purged_at = CASE WHEN ${KEEP} THEN media_purged_at
-                                             ELSE COALESCE(media_purged_at, now()) END
+                      media = CASE WHEN id = ANY(?::uuid[]) THEN media ELSE '[]'::jsonb END,
+                      media_purged_at = CASE WHEN id = ANY(?::uuid[]) THEN media_purged_at
+                                             ELSE COALESCE(media_purged_at, now()) END,
+                      state = CASE WHEN id = ANY(?::uuid[]) THEN 'removed' ELSE state END,
+                      removed_at = CASE WHEN id = ANY(?::uuid[])
+                                        THEN COALESCE(removed_at, now()) ELSE removed_at END,
+                      removed_by = CASE WHEN id = ANY(?::uuid[])
+                                        THEN COALESCE(removed_by, author_user_id) ELSE removed_by END,
+                      retain_until = CASE WHEN id = ANY(?::uuid[]) THEN COALESCE(retain_until,
+                                            now() + CASE WHEN involves_minor OR id = ANY(?::uuid[])
+                                                         THEN interval '7 years'
+                                                         ELSE interval '2 years' END)
+                                          ELSE retain_until END
                       WHERE tenant_id = ?::uuid AND author_user_id = ?::uuid
                         AND author_name <> 'Deleted user'
-                        AND (${KEEP} OR (state = 'removed' AND COALESCE(retain_until > now(), false))) RETURNING id)
+                        AND id = ANY(?::uuid[]) RETURNING id)
          SELECT count(*)::int AS n FROM k`,
-        [t, t, t, t, t, u, t, t],
+        [
+          pg(keepMedia),
+          pg(keepMedia),
+          pg(hide),
+          pg(hide),
+          pg(hide),
+          pg(hide),
+          pg(minorYears),
+          t,
+          u,
+          pg(keepRows.map((m) => m.id)),
+        ],
       );
       const [{ n: posts } = { n: 0 }] = await em.execute<{ n: number }[]>(
         `WITH gone AS (DELETE FROM posts WHERE tenant_id = ?::uuid AND author_user_id = ?::uuid
-                         AND NOT (${KEEP} OR (state = 'removed' AND COALESCE(retain_until > now(), false)))
+                         AND NOT (id = ANY(?::uuid[]))
                          RETURNING id)
          ${DEPENDENTS}
          SELECT count(*)::int AS n FROM gone`,
-        [t, u, t, t, t, t, t, t, t],
+        [t, u, pg(keepRows.map((m) => m.id)), t, t, t, t, t],
       );
       const [{ n: comments } = { n: 0 }] = await em.execute<{ n: number }[]>(
         `WITH a AS (UPDATE comments SET author_name = 'Deleted user'

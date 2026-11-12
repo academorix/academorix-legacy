@@ -84,6 +84,28 @@
   Russian lists; the Arabic and Russian ones are a DRAFT for a native speaker's review
   (decisions.md CD-23). Never put a person's or child's name in a list, and never log or audit a
   matched term (the hit count only).
+- After the independent review of 2026-11-12 (keep these true):
+  - **The author is never told about a child-safety review** (B1): `postViews` / `commentViews`
+    answer no `holdReason` and no `removedReason` to the author of an item held for child safety,
+    under an open child-safety report or escalated (`authorReasonHidden` in `review.ts`); a
+    moderator's own such item is left out of their queue.
+  - **Account erasure never deletes evidence or a minor's comment** (B2): a post with a comment
+    under it that is held, reported or escalated, or a minor's inside its 7 years, is kept,
+    anonymised and removed from sight (`onAccountErased`).
+  - **A photo belongs to one post for good** (H1): `mediaFor` refuses a file that is already
+    attached (`files.fileOwners`), and `files.attachFiles` refuses to re-own `community_media`.
+  - **Every child-safety report and escalation opens a safeguarding case** (M1, CD-26):
+    `handOffConcern` in `concerns.ts` calls `safety.raiseCommunityConcern` as the system, with
+    ids only; `reconcileConcerns` (15-minute job) raises what failed. Never call
+    `safety.raiseConcern` (the reporter's own right) from here.
+  - **Consent withdrawn = no replay** (M4): `live_sessions.no_replay` is set for every session
+    of the child's audience first; every read checks it and the hourly purge deletes from it.
+  - **Followers are checked when the notice goes** (M5): `followersOf` keeps current staff
+    (iam), athletes in the audience and guardians with an active link only.
+  - **Contact details hold a comment or a family post** (M6, CD-25): pass
+    `{ contactDetails: … }` to `screenCommunityText`.
+  - **Switched off = nothing running** (F6): `onFlagOverrideChanged` ends every live stream
+    (`endLiveSessions`) and closes the academy's stream connections (`hub.closeTenant`).
 - The stream (`stream.ts`) sends ids only, never text, a name or an emoji; who hears a frame is
   decided per connection with `communityVisible`, the same rule as the lists.
 

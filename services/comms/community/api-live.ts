@@ -98,6 +98,8 @@ async function liveViews(em: Em, c: Ctx, rows: readonly Live[]): Promise<LiveWir
       replayUntil:
         !l.pausedAt &&
         !l.reviewHold &&
+        // Consent withdrawn for a child of the audience: no replay (M4).
+        !l.noReplay &&
         l.replayAssetRef &&
         l.replayUntil &&
         l.replayUntil > new Date()
@@ -144,6 +146,7 @@ export const liveSessions = api(
             l.state !== "ended" ||
             (!l.pausedAt &&
               !l.reviewHold &&
+              !l.noReplay &&
               l.replayAssetRef &&
               l.replayUntil &&
               l.replayUntil > now),
@@ -171,7 +174,8 @@ export const liveSession = api(
           ? null
           : l.state === "live"
             ? l.streamRef
-            : l.state === "ended" && l.replayUntil && l.replayUntil > new Date()
+            : // M4: a replay is read only while no consent was withdrawn for its audience.
+              l.state === "ended" && !l.noReplay && l.replayUntil && l.replayUntil > new Date()
               ? l.replayAssetRef
               : null;
         return {
@@ -316,7 +320,7 @@ export const startLiveSession = api(
         events.push(liveEvent(l, a.userID));
         notices.push({
           kind: "live_started",
-          recipientUserIds: await followersOf(em, audience.scopePath, a.userID),
+          recipientUserIds: await followersOf(em, audience.scopePath, a.userID, a.tenantID),
           dedupe: l.id,
           data: { liveId: l.id },
         });
@@ -371,10 +375,17 @@ export const endLiveSession = api(
                 l.replayUntil = new Date(
                   at.getTime() + COMMUNITY_LIMITS.removedMediaDays * 86_400_000,
                 );
-              } else if (!until) {
-                // The academy keeps no replay: delete the recordings at the provider straight away.
-                if (l.streamRef) await provider?.deleteStream(l.streamRef);
-                l.replayPurgedAt = at;
+              } else if (!until || l.noReplay) {
+                // The academy keeps no replay, or consent was withdrawn for a child of the
+                // audience while it ran (M4): delete the recordings at the provider straight away.
+                // A failed delete is the hourly purge's to retry (`no_replay`).
+                try {
+                  if (l.streamRef) await provider?.deleteStream(l.streamRef);
+                  l.replayPurgedAt = at;
+                } catch (e) {
+                  if (!l.noReplay) throw e;
+                  l.replayAssetRef = ended.replayAssetRef;
+                }
               } else {
                 l.replayAssetRef = ended.replayAssetRef;
                 // Set even when the provider hasn't listed the recording yet: the purge deletes

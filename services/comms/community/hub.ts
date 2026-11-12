@@ -46,6 +46,17 @@ export interface Connection {
   id: string;
   viewer: { tenantID: string; userID: string; view: CommunityViewer };
   send(frame: CommunityFrame): void;
+  /** Ends the connection (the stream handler's `stop`): the community was switched off (F6). */
+  end?(): void;
+}
+
+/**
+ * Not a notice: tells every instance to end its connections for the tenant. Sent when the
+ * community is switched off for an academy; it carries nothing else.
+ */
+export interface CommunityControl {
+  control: "close";
+  at: string;
 }
 
 /** The slice of `RoomRelay` the hub uses. */
@@ -93,8 +104,32 @@ export class CommunityHub {
     await this.relay.publish(tenantId, event);
   }
 
+  /**
+   * End every connection of one tenant, on every instance (F6: the community was switched off
+   * for the academy). Goes through the relay like a notice, so instances that hold connections
+   * for the tenant all hear it; a reconnect is then refused by the flag gate.
+   */
+  async closeTenant(tenantId: string): Promise<void> {
+    const control: CommunityControl = { control: "close", at: new Date().toISOString() };
+    await this.relay.publish(tenantId, control as unknown as CommunityEvent);
+    // This instance at once, whatever the relay does.
+    this.endAll(tenantId);
+  }
+
+  private endAll(tenant: string): void {
+    // Removing an entry while iterating a Map is safe: it is simply not visited again.
+    for (const c of this.byTenant.get(tenant)?.values() ?? []) {
+      c.end?.();
+      this.close(c.id);
+    }
+  }
+
   /** The relay's delivery callback: one notice for `room` (= tenant id). */
   deliver(room: string, _seq: number, e: unknown): void {
+    if (isClose(e)) {
+      this.endAll(room);
+      return;
+    }
     if (!isCommunityEvent(e)) return;
     // Defense in depth: reject events that name another tenant (the relay never delivers these).
     const obj = e as CommunityEvent & { tenantId?: unknown };
@@ -133,6 +168,9 @@ export function mayHear(c: Connection, e: CommunityEvent, now: Date): boolean {
     now,
   );
 }
+
+const isClose = (e: unknown): e is CommunityControl =>
+  typeof e === "object" && e !== null && (e as Partial<CommunityControl>).control === "close";
 
 function isCommunityEvent(e: unknown): e is CommunityEvent {
   if (typeof e !== "object" || e === null) return false;

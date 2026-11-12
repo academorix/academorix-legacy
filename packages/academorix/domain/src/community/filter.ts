@@ -319,16 +319,20 @@ const ARABIC_FORMS: Record<string, string> = {
  * also through NFKD); look-alike digits mapped; repeats squeezed.
  */
 export function normaliseCommunityText(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, "")
-    .replace(/[\u0649\u0629\u0671\u06cc\u06a9]/g, (c) => ARABIC_FORMS[c] ?? c)
-    .replace(/ё/g, "е")
-    .replace(/[013457@$]/g, (c) => LEET[c] ?? c)
-    .replace(/(\p{L})\1{2,}/gu, "$1")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
+  return (
+    text
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, "")
+      .replace(/[\u0649\u0629\u0671\u06cc\u06a9]/g, (c) => ARABIC_FORMS[c] ?? c)
+      .replace(/ё/g, "е")
+      // An apostrophe joins: "don't" and "dont" are one word, so both spellings match (M6).
+      .replace(/['\u2019\u02bc\u0060]/g, "")
+      .replace(/[013457@$]/g, (c) => LEET[c] ?? c)
+      .replace(/(\p{L})\1{2,}/gu, "$1")
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim()
+  );
 }
 
 /** Latin letters (and a digit) that pass for Cyrillic ones: "cyka", "xyй", "6лядь". */
@@ -367,17 +371,53 @@ function termPattern(term: string): RegExp | null {
 
 const builtInPatterns = BUILT_IN.map(termPattern).filter((p): p is RegExp => p !== null);
 
-/** The built-in filter: whole-word (or whole-phrase) matches on normalised text. */
+/*
+ * Contact details (review 2026-11-12, M6; CD-11: no private contact through the community). The
+ * word lists run on normalised text, where digits become letters and "@" and "." disappear, so a
+ * phone number, an email address, a link or an @handle went through unseen. This check reads the
+ * text as written. It answers how many KINDS it found (never the value): safe to log and audit.
+ */
+const DIGITS: Record<string, string> = {};
+for (let i = 0; i < 10; i++) {
+  DIGITS[String.fromCharCode(0x0660 + i)] = String(i); // Arabic-Indic
+  DIGITS[String.fromCharCode(0x06f0 + i)] = String(i); // Persian
+}
+const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/u;
+const LINK =
+  /(?:https?:\/\/|www\.)\S+|\b[\p{L}\p{N}-]+\.(?:com|net|org|me|io|app|co|ae|sa|qa|ru|link|gg|ly)\b/iu;
+const HANDLE = /(?:^|[\s(,;:])@[\p{L}\p{N}_.]{3,}/u;
+/** A date (2026-11-12) or a season (2025-2026) is not a phone number. */
+const NOT_PHONE = /\b\d{4}-\d{2}-\d{2}\b|\b(?:19|20)\d{2}\s*[-\u2013/]\s*(?:19|20)\d{2}\b/g;
+const PHONE = /(?:\+|00)?\d[\d\s().\-\u2013]{5,}\d/g;
+
+export function communityContactDetails(text: string): number {
+  const raw = text.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) => DIGITS[c] ?? c);
+  let kinds = 0;
+  if (EMAIL.test(raw)) kinds++;
+  if (LINK.test(raw.replace(EMAIL, " "))) kinds++;
+  if (HANDLE.test(raw)) kinds++;
+  const numbers = raw.replace(NOT_PHONE, " ").match(PHONE) ?? [];
+  if (numbers.some((n) => n.replace(/\D/g, "").length >= 7)) kinds++;
+  return kinds;
+}
+
+/**
+ * The built-in filter: whole-word (or whole-phrase) matches on normalised text. With
+ * `contactDetails` (every comment, and a family member's post) a phone number, an email address,
+ * a link or an @handle in the text as written counts too.
+ */
 export function screenCommunityText(
   text: string,
   blockedWords: readonly string[] = [],
+  opts: { contactDetails?: boolean } = {},
 ): CommunityTextVerdict {
+  const contact = opts.contactDetails ? communityContactDetails(text) : 0;
   const base = normaliseCommunityText(text);
-  if (base === "") return { flagged: false, hits: 0 };
+  if (base === "") return { flagged: contact > 0, hits: contact };
   const hays = [` ${base} `, ` ${cyrillicised(base)} `];
   const own = blockedWords.map(termPattern).filter((p): p is RegExp => p !== null);
   const seen = new Set<string>();
-  let hits = 0;
+  let hits = contact;
   for (const p of [...builtInPatterns, ...own]) {
     if (seen.has(p.source)) continue;
     seen.add(p.source);

@@ -771,6 +771,11 @@ export const guardianChildrenInternal = api(
     tenantId: string;
     /** One guardian only (usr_…): their children, for the sibling order (spec 058 E.35). */
     userId?: string;
+    /**
+     * The links that are NOT active instead (pending or suspended), ids only: for a service that
+     * must stop addressing a guardian whose link was suspended (community follows, M5).
+     */
+    inactive?: boolean;
   }): Promise<{
     links: { userId: string; athleteId: string; enrolledOn: string | null; active: boolean }[];
   }> =>
@@ -778,7 +783,7 @@ export const guardianChildrenInternal = api(
       if (req.userId) fromPublicId("user", req.userId);
       return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
         const rows = await em.find(GuardianLinkRow, {
-          status: "active",
+          status: req.inactive ? { $ne: "active" } : "active",
           ...(req.userId ? { userId: req.userId as never } : {}),
         });
         // The athlete's record date stands for the enrolment date; archived athletes aren't live.
@@ -800,7 +805,7 @@ export const guardianChildrenInternal = api(
               userId: r.userId,
               athleteId: r.athleteId,
               enrolledOn: x ? x.createdAt.toISOString().slice(0, 10) : null,
-              active: athletes ? !!x && x.status !== "archived" : true,
+              active: req.inactive ? false : athletes ? !!x && x.status !== "archived" : true,
             };
           }),
         };

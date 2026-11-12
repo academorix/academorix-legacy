@@ -396,11 +396,18 @@ async function mediaFor(
   if (ids.length > COMMUNITY_LIMITS.images)
     throw APIError.invalidArgument(`Add up to ${COMMUNITY_LIMITS.images} photos`);
   if (ids.length) {
-    const info = await files.fileInfo({ fileIds: ids });
+    const [info, owned] = await Promise.all([
+      files.fileInfo({ fileIds: ids }),
+      files.fileOwners({ fileIds: ids }),
+    ]);
+    const attached = new Set(owned.owners.filter((o) => o.ownerId !== null).map((o) => o.fileId));
     for (const id of ids) {
       const f = info.files.find((x) => x.id === id);
       // Someone else's upload is indistinguishable from one that doesn't exist.
       if (!f || f.uploadedBy !== c.a.userID) throw APIError.notFound("file not found");
+      // H1: a photo already on a post (held, removed, under review, or simply published) can't
+      // be put on another one: it would leave the first post, and its review, without it.
+      if (attached.has(id)) throw APIError.notFound("file not found");
       if (f.purpose !== MEDIA_PURPOSE || !f.mime.startsWith("image/"))
         throw APIError.invalidArgument("Add photos (JPEG, PNG, HEIC or WebP)");
       out.push({ kind: "image", fileId: id });
@@ -536,7 +543,11 @@ export const createPost = api(
             if (!gate.ok)
               throw APIError.failedPrecondition(gate.reason ?? "Photo consent is missing");
 
-            const verdict = screenCommunityText(body, c.settings.blockedWords);
+            const verdict = screenCommunityText(body, c.settings.blockedWords, {
+              // M6: a family member's post with a phone number, an email, a link or an @handle
+              // is held; staff posts carry the academy's own contact details and links.
+              contactDetails: c.actor.kind !== "staff",
+            });
             const publish = communityPublishState({
               actor: c.actor,
               authorModerates: canModerate(a, audience.scopePath),
@@ -610,7 +621,7 @@ export const createPost = api(
             if (p.state === "published")
               notices.push({
                 kind: kind === "story" ? "story_published" : "post_published",
-                recipientUserIds: await followersOf(em, audience.scopePath, a.userID),
+                recipientUserIds: await followersOf(em, audience.scopePath, a.userID, a.tenantID),
                 dedupe: p.id,
                 data: { postId: p.id },
               });
@@ -737,7 +748,11 @@ export const updatePost = api(
             });
             if (!gate.ok && !(p.sharedPostId && tagged.length === 0))
               throw APIError.failedPrecondition(gate.reason ?? "Photo consent is missing");
-            const verdict = screenCommunityText(body, c.settings.blockedWords);
+            const verdict = screenCommunityText(body, c.settings.blockedWords, {
+              // M6: a family member's post with a phone number, an email, a link or an @handle
+              // is held; staff posts carry the academy's own contact details and links.
+              contactDetails: c.actor.kind !== "staff",
+            });
             const changed =
               body !== p.body ||
               tagged.length !== p.taggedAthleteIds.length ||

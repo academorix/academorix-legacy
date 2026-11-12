@@ -340,7 +340,8 @@ export interface SafeguardingNoteWire {
 export interface SafeguardingCaseRowWire {
   id: string;
   reference: string;
-  athleteId: string;
+  /** Null: a community report on an item with no tagged athlete. */
+  athleteId: string | null;
   athleteName: string;
   category: string;
   severity: string;

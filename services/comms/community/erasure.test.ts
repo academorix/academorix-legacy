@@ -1,4 +1,4 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { community } from "~encore/clients";
 
@@ -8,7 +8,7 @@ import { TENANT_TABLES } from "./entities";
 import { onTenantErasure } from "./erasure";
 import { onAccountErased } from "./lifecycle";
 import { getOrm } from "./orm";
-import { communityWorld, post, type CommunityWorld } from "./test-world";
+import { communityWorld, post, setSetting, type CommunityWorld } from "./test-world";
 
 /*
  * Erasure. Academy erasure (`due`) hard-deletes this academy's rows and only them — the
@@ -91,6 +91,115 @@ describe("community account erasure", () => {
     expect((await onAccountErased({ version: 1, userId: A.coach.userID })).tenants).toBe(0);
     // Someone who never used the community touches nothing.
     expect((await onAccountErased({ version: 1, userId: newPublicId("user") })).tenants).toBe(0);
+  });
+});
+
+/*
+ * Review 2026-11-12, B2: deleting a post deletes the comments under it. Account erasure therefore
+ * keeps, anonymised and out of sight, a post with a comment that is evidence (held, reported,
+ * escalated) or a minor's comment inside its 7 years (CD-19).
+ */
+describe("account erasure keeps evidence and minors' comments (B2)", () => {
+  const sql = async <T>(tenantId: string, q: string, params: unknown[] = []) =>
+    withTenant(await getOrm(), { tenantID: tenantId }, (em) => em.execute<T[]>(q, params));
+  const postRow = async (id: string) =>
+    (
+      await sql<{
+        state: string;
+        author_name: string;
+        years: number | null;
+        removed_by_author: boolean;
+      }>(
+        A.tenantId,
+        `SELECT state, author_name, removed_by = author_user_id AS removed_by_author,
+                round(extract(epoch FROM retain_until - now()) / 31557600)::int AS years
+           FROM posts WHERE id = ?::uuid`,
+        [fromPublicId("communityPost", id)],
+      )
+    )[0];
+  const commentCount = async (postId: string) =>
+    (
+      await sql<{ n: number }>(
+        A.tenantId,
+        "SELECT count(*)::int AS n FROM comments WHERE target_type = 'post' AND target_id = ?::uuid",
+        [fromPublicId("communityPost", postId)],
+      )
+    )[0]!.n;
+
+  it("a comment held for a child-safety report survives its author's erasure, with the report and the queue item", async () => {
+    const p = await post(A.headCoach, A.u10.path, { body: "The head coach's own post" });
+    const reply = await community.addComment(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, body: "A reply to a child" },
+      { authData: A.headCoach },
+    );
+    await community.addComment(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, body: "A parent's comment" },
+      { authData: A.guardian },
+    );
+    await community.reportContent(
+      {
+        idempotencyKey: idem(),
+        targetType: "comment",
+        targetId: reply.id,
+        reason: "child_safety",
+      },
+      { authData: A.guardian },
+    );
+    expect((await onAccountErased({ version: 1, userId: A.headCoach.userID })).tenants).toBe(1);
+
+    // The post is kept, anonymised and out of sight; nothing under it was deleted.
+    const row = await postRow(p.id);
+    expect(row).toMatchObject({
+      state: "removed",
+      author_name: "Deleted user",
+      removed_by_author: true,
+    });
+    expect(row!.years).toBeGreaterThanOrEqual(2);
+    expect(await commentCount(p.id)).toBe(2);
+    expect(
+      (
+        await sql<{ n: number }>(
+          A.tenantId,
+          "SELECT count(*)::int AS n FROM reports WHERE target_type = 'comment' AND target_id = ?::uuid AND state = 'open'",
+          [fromPublicId("communityComment", reply.id)],
+        )
+      )[0]!.n,
+    ).toBe(1);
+    // Still the safeguarding lead's to decide.
+    const queue = await community.moderationQueue({ authData: A.dsl });
+    const item = queue.items.find((i) => i.targetId === reply.id);
+    expect(item?.author.name).toBe("Deleted user");
+    // No member finds the post any more.
+    const feed = await community.communityFeed({}, { authData: A.owner });
+    expect(feed.items.map((x) => x.id)).not.toContain(p.id);
+    // Redelivery changes nothing.
+    expect((await onAccountErased({ version: 1, userId: A.headCoach.userID })).tenants).toBe(0);
+    expect(await commentCount(p.id)).toBe(2);
+  });
+
+  it("a minor's comment keeps its 7 years when the post's author is erased", async () => {
+    await setSetting(A, "community.minors.comments", true);
+    await setSetting(A, "community.minors.holdForApproval", false);
+    const p = await post(A.admin, A.rootPath, { body: "An admin's post, no minor in it" });
+    const fromTeen = await community.addComment(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, body: "Great session" },
+      { authData: A.teen },
+    );
+    expect(fromTeen.state).toBe("published");
+    const plain = await post(A.admin, A.rootPath, { body: "An admin's post, an adult's comment" });
+    await community.addComment(
+      { idempotencyKey: idem(), targetType: "post", targetId: plain.id, body: "Thanks" },
+      { authData: A.guardian },
+    );
+    expect((await onAccountErased({ version: 1, userId: A.admin.userID })).tenants).toBe(1);
+
+    const row = await postRow(p.id);
+    expect(row).toMatchObject({ state: "removed", author_name: "Deleted user" });
+    expect(row!.years).toBe(7);
+    expect(await commentCount(p.id)).toBe(1);
+    // A post with nothing to keep under it is still deleted, with its comments.
+    expect(await postRow(plain.id)).toBeUndefined();
+    expect(await commentCount(plain.id)).toBe(0);
   });
 });
 

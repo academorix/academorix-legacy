@@ -264,7 +264,8 @@ export interface ConcernReceipt {
 export interface SafeguardingCaseRow {
   id: string;
   reference: string;
-  athleteId: Id<"athlete">;
+  /** Null: a community report on an item with no tagged athlete. */
+  athleteId: Id<"athlete"> | null;
   athleteName: string;
   category: ConcernCategory;
   severity: ConcernSeverity;

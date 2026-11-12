@@ -23,6 +23,7 @@ import {
   type MediaJson,
   type Post,
 } from "./entities";
+import { authorReasonHidden, childSafetyReviewed } from "./review";
 import { videoProvider } from "./video/registry";
 
 /*
@@ -319,6 +320,19 @@ export async function postViews(
   ]);
   const countOf = new Map(counts.map((r) => [r.target_id, r.n]));
 
+  // B1: the author of an item under child-safety review is never told so (no reasons at all).
+  const hushed = review
+    ? new Set<string>()
+    : await childSafetyReviewed(
+        em,
+        "post",
+        posts
+          .filter((p) => p.authorUserId === c.a.userID)
+          .map((p) => fromPublicId("communityPost", p.id)),
+      );
+  const reasonsFor = (p: Post, uuid: string, mine: boolean) =>
+    review || (mine && !authorReasonHidden(p, uuid, hushed));
+
   const usable = (o: Post | undefined) =>
     !!o &&
     (review || (visiblePost(c, o, now) && o.state === "published")) &&
@@ -330,7 +344,13 @@ export async function postViews(
     const mine = p.authorUserId === c.a.userID;
     const staffHere = c.actor.kind === "staff" && staffAllowed(c.a, "community.post", p.scopePath);
     const moderates = canModerate(c.a, p.scopePath);
-    const shown = communityTagsShownTo(p.taggedAthleteIds, c.viewer, staffHere || moderates);
+    // M2: the safeguarding lead (`community.oversee`, not `moderate`) reviewing an item must see
+    // which children it shows; only in the review lists, never in the member feed.
+    const shown = communityTagsShownTo(
+      p.taggedAthleteIds,
+      c.viewer,
+      staffHere || moderates || (review && c.canOversee),
+    );
     const why = communityCanComment({
       actor: c.actor,
       mayTakePart: c.participates,
@@ -345,7 +365,7 @@ export async function postViews(
       id: p.id,
       kind: p.kind,
       state: p.state,
-      holdReason: mine || review ? (p.holdReason ?? null) : null,
+      holdReason: reasonsFor(p, uuid, mine) ? (p.holdReason ?? null) : null,
       author: authorOf(p),
       mine,
       body: p.body,
@@ -399,7 +419,7 @@ export async function postViews(
       canEdit: mine && p.state !== "removed",
       canDelete: mine && p.state !== "removed",
       canModerate: moderates,
-      removedReason: mine || review ? (p.removedReason ?? null) : null,
+      removedReason: reasonsFor(p, uuid, mine) ? (p.removedReason ?? null) : null,
     };
   });
 }
@@ -435,15 +455,27 @@ export async function commentViews(
       c.a.userID,
     );
   };
+  // B1: as for posts, the author of a comment under child-safety review is told no reason.
+  const hushed = review
+    ? new Set<string>()
+    : await childSafetyReviewed(
+        em,
+        "comment",
+        visible
+          .filter((r) => r.authorUserId === c.a.userID)
+          .map((r) => fromPublicId("communityComment", r.id)),
+      );
   const base = (r: Comment) => {
     const mine = r.authorUserId === c.a.userID;
+    const told =
+      review || (mine && !authorReasonHidden(r, fromPublicId("communityComment", r.id), hushed));
     return {
       id: r.id as string,
       author: authorOf(r),
       mine,
       body: r.body,
       state: r.state,
-      holdReason: mine || review ? (r.holdReason ?? null) : null,
+      holdReason: told ? (r.holdReason ?? null) : null,
       createdAt: r.createdAt.toISOString(),
       reactions: reactionsOf(r),
       canReport: !mine && r.state === "published",

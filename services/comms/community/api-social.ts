@@ -125,7 +125,10 @@ export const addComment = api(
             if (why) throw APIError.permissionDenied(why);
             if (t.post?.kind === "story")
               throw APIError.permissionDenied("Stories have no comments");
-            const verdict = screenCommunityText(req.body, c.settings.blockedWords);
+            const verdict = screenCommunityText(req.body, c.settings.blockedWords, {
+              // M6: contact details in a comment are held for a moderator, whoever writes them.
+              contactDetails: true,
+            });
             const st = communityCommentState({
               actor: c.actor,
               textFlagged: verdict.flagged,

@@ -990,8 +990,9 @@ function nameKey(s: string): string {
 }
 
 /**
- * The athletes a text names in full: first name then last name (or last then first) as whole
- * words, whatever the case, accents or punctuation between them. One entry per distinct name,
+ * The athletes a text names: first name then last name (or last then first) as whole words, or
+ * the first name with the last name's initial ("Sara A."), whatever the case, accents or
+ * punctuation between them. One entry per distinct name,
  * holding every athlete who bears it (two children can share a name). A first name alone is not
  * matched: it is too often an ordinary word, and the sender confirms the rest by reading.
  */
@@ -1006,7 +1007,15 @@ export function communityNamesInText(
     const first = nameKey(a.firstName);
     const last = nameKey(a.lastName);
     if (!first || !last) continue;
-    if (!body.includes(` ${first} ${last} `) && !body.includes(` ${last} ${first} `)) continue;
+    // Also the short form the app itself shows for an under-18 ("Sara A."): the first name
+    // followed by the last name's initial as a word of its own (review 2026-11-12, S2).
+    const initial = [...last][0]!;
+    if (
+      !body.includes(` ${first} ${last} `) &&
+      !body.includes(` ${last} ${first} `) &&
+      !body.includes(` ${first} ${initial} `)
+    )
+      continue;
     const key = `${first} ${last}`;
     byName.set(key, [...(byName.get(key) ?? []), a.athleteId]);
   }

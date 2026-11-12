@@ -1,5 +1,5 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { community } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -206,6 +206,89 @@ describe("media goes on time (finding 8, CD-13)", () => {
       true,
     );
     await setFacts(W, W.adam, { photoConsent: true });
+  });
+
+  /* Review 2026-11-12, M4. */
+  it("M4: consent withdrawn while the stream is running: it ends with no replay at all", async () => {
+    const live = await community.startLiveSession(
+      {
+        idempotencyKey: idem(),
+        scopePath: W.u10.path,
+        title: "Running when consent went",
+        cameraExcludesConfirmed: true,
+      },
+      as(W.headCoach),
+    );
+    await setFacts(W, W.adam, { photoConsent: false });
+    try {
+      const ended = await community.endLiveSession(
+        { idempotencyKey: idem(), liveId: live.id },
+        as(W.headCoach),
+      );
+      expect(ended.replayUntil).toBeNull();
+      const l = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.findOneOrFail(LiveRow, { id: live.id as never }),
+      );
+      expect(l.noReplay).toBe(true);
+      expect(l.replayPurgedAt).not.toBeNull();
+      expect(fakeVideo.calls.some((c) => c.op === "deleteStream" && c.ref === l.streamRef)).toBe(
+        true,
+      );
+      expect(
+        (await community.liveSession({ liveId: live.id }, as(W.guardian))).playback,
+      ).toBeNull();
+    } finally {
+      await setFacts(W, W.adam, { photoConsent: true });
+    }
+  });
+
+  it("M4: a failed provider delete leaves no playable replay, and the hourly purge deletes it", async () => {
+    const live = await community.startLiveSession(
+      {
+        idempotencyKey: idem(),
+        scopePath: W.u10.path,
+        title: "Provider down at withdrawal",
+        cameraExcludesConfirmed: true,
+      },
+      as(W.headCoach),
+    );
+    await community.endLiveSession({ idempotencyKey: idem(), liveId: live.id }, as(W.headCoach));
+    expect(
+      (await community.liveSession({ liveId: live.id }, as(W.guardian))).playback,
+    ).not.toBeNull();
+    const liveRow = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.findOneOrFail(LiveRow, { id: live.id as never }),
+      );
+    const down = vi
+      .spyOn(fakeVideo, "deleteStream")
+      .mockRejectedValue(new Error("provider is down"));
+    try {
+      await setFacts(W, W.adam, { photoConsent: false });
+    } finally {
+      down.mockRestore();
+    }
+    try {
+      const marked = await liveRow();
+      expect(marked.noReplay).toBe(true);
+      // The recording is still at the provider, but nobody is given it.
+      expect(marked.replayPurgedAt).toBeNull();
+      const seen = await community.liveSession({ liveId: live.id }, as(W.guardian));
+      expect(seen.playback).toBeNull();
+      expect(seen.replayUntil).toBeNull();
+      const list = await community.liveSessions(as(W.guardian));
+      expect(list.sessions.map((x) => x.id)).not.toContain(live.id);
+      // The next hourly purge deletes it, inside its replay window.
+      await purgeTenant(W.tenantId);
+      const gone = await liveRow();
+      expect(gone.replayPurgedAt).not.toBeNull();
+      expect(gone.replayAssetRef).toBeNull();
+      expect(fakeVideo.calls.some((c) => c.op === "deleteStream" && c.ref === gone.streamRef)).toBe(
+        true,
+      );
+    } finally {
+      await setFacts(W, W.adam, { photoConsent: true });
+    }
   });
 
   it("a stream nobody ended is ended by the job, and its recording is deleted when the window ends", async () => {

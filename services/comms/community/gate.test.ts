@@ -338,8 +338,31 @@ describe("community gate: switched off, the athlete facts copy goes", () => {
     // The coach's "on" is cached (30 s); switching off must not let their next request copy
     // the facts straight back.
     await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach));
+    // F6: a stream running when the community is switched off is ended, not left recording.
+    const running = await community.startLiveSession(
+      {
+        idempotencyKey: idem(),
+        scopePath: W.u10.path,
+        title: "Running at switch-off",
+        cameraExcludesConfirmed: true,
+      },
+      as(W.headCoach),
+    );
     await setCommunity(W.tenantId, false, true);
     await vi.waitFor(async () => expect(await factCount()).toBe(0), { timeout: 8000 });
+    await vi.waitFor(
+      async () => {
+        const l = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+          em.findOneOrFail(LiveRow, { id: running.id as never }),
+        );
+        expect(l.state).toBe("ended");
+        expect(l.endedAt).not.toBeNull();
+        expect(fakeVideo.calls.some((c) => c.op === "endStream" && c.ref === l.streamRef)).toBe(
+          true,
+        );
+      },
+      { timeout: 8000 },
+    );
     expect(await synced()).toBe(false);
     await expect(
       community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach)),

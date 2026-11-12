@@ -7,8 +7,17 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   and no workflow starts. `video.analysis.runner` (global text): only `"fake"` runs; `runnerFor`
   refuses `"batch"` (the stub) and anything else before a job is created. Keep both off / fake until
   the owner signs the video DPIA and the detector licence (ADR 0042).
-- **No real provider.** `runner.ts`: `LocalFakeRunner` (the shared fixture result) is the only runner
-  that runs; `BatchRunner` throws "not configured until the video DPIA is signed". Storage is the
+- **No outside provider.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default);
+  `LocalWorkerRunner` ("rfdetr") runs `workers/video-analysis` as a subprocess of
+  `~/.cache/academorix/video-venv` with the weights under `~/.cache/academorix/video-models/` — local
+  and test environments only, refused on any cloud or without the venv / weights, nothing leaves the
+  machine; `BatchRunner` throws "not configured until the video DPIA is signed".
+- **Calibration and player stats have their own flags** (`video.analysis.calibration`,
+  `video.analysis.playerStats`, tenant, off everywhere). Calibration off: its endpoints are
+  not_found and the job spec has none (numbers stay below the family threshold). Stats off:
+  `ingestResult` drops minutes, involvements and heat maps; reads and approval hide stored ones.
+- **The worker gets numbers only**: pitch, thresholds (`sportVideo`), the calibration resolved to
+  metres, the squad's shirt numbers and our side. Never an athlete id, a name or a URL. Storage is the
   files service's local fake (`platform/files/video-storage.ts`). A real runner or bucket reads its
   credentials through `readAppSecret` only.
 - **No faces, no frames.** Identity is a shirt number read by OCR plus a coach's confirmation. No
@@ -42,3 +51,5 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |
 | Job record (stage, runner, attempts, GPU seconds, credits, error code) | `video_jobs` | internal | the team's coaches | no frames, no logs with content |
 | Known tenants | `known_tenants` | internal | the retention cron | global by design: tenant uuid only |
+| Heat maps (track id, grid of per-mille shares of time; migration 30) | `video_track_heatmaps` | pii (while the track is linked) | the team's coaches (`video.analysis.playerStats` on) | positions only, never an image; deleted with the match; dropped at ingest while the flag is off |
+| Venue calibrations (venue name, sport, landmark keys with u / v shares of the frame, pitch size, who set it; migration 30) | `video_venue_calibrations` | internal | the academy's coaches of that venue's fixtures | never a frame; set by a coach in their own browser; replaced on re-marking |

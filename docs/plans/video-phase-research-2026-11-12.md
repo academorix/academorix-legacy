@@ -232,6 +232,18 @@ which needs the owner's decision and a DPIA line.
 | Language (report and summaries, spread over the match) | 0.0020 | 0.0040 | 0.0060 |
 | **Total** | **≈ 0.03** | **≈ 0.05** | **≈ 0.09** |
 
+**First measurement (AI scope wave 2, 2026-11-12; ADR 0042 "Components and licences").** The real
+pipeline (RF-DETR Small, ByteTrack, PaddleOCR on the shirt area, 5 fps) on an Apple M5 laptop (MPS
+for the detector, CPU for OCR, unoptimised PyTorch) took **1.49 s per video second**, about **89
+minutes of machine time per video hour**; the detector alone ran at 11.9 frames/s (≈ 25 minutes per
+video hour at 5 fps), OCR was 54 % of the run. Projection for `g6.xlarge` (NVIDIA L4, not yet
+measured): RF-DETR Small is a few milliseconds a frame there and OCR moves to the GPU, so **about 10
+GPU-minutes per video hour at 5 fps, about 20 at 10 fps** (0.17-0.33 GPU-minutes per match minute),
+well under the 1.5 planning figure. Until a g6 run is measured, plan on **0.5 GPU-minutes per match
+minute** (30 per video hour): about US$0.008 per match minute for the GPU line, which takes the
+planning total to about US$0.035 per match minute (≈ 3.5 credits). The tiled ball pass, if added,
+roughly doubles the detector share.
+
 GPU and egress are the two numbers to measure first. Spot capacity for Batch could lower the GPU line
 (it can be interrupted, and Spot prices were not in the price list).
 

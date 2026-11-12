@@ -241,3 +241,29 @@ Work starts on the recommended default in brackets.
 16. Which AWS services run in me-central-1 (ingest, GPU) [verify first; no move out of the UAE without
     sign-off].
 17. Under-18 athletes seeing their own numbers directly [no; through the guardian, as for AI].
+
+## 12. Draft addition (AI scope wave 2, 2026-11-12): the real detector, venue calibration and player stats
+
+Status: **draft for the owner.** Built behind flags that are off in development, staging and
+production. Nothing below runs on a cloud: the real detector runs only as a subprocess on a
+developer's machine (runner `"rfdetr"`), on adult professional sample footage, until this DPIA and
+ADR 0042 are signed. Academy footage is never sent to Roboflow or any other third party.
+
+| Processing | Data | Purpose | Who sees it | Retention | Consent rule | Flag |
+| --- | --- | --- | --- | --- | --- | --- |
+| Real detection, tracking, team and shirt-number reading (RF-DETR Small, ByteTrack, kit colour, PaddleOCR) | Decoded frames in memory only (an ffmpeg pipe, never written); boxes, kit colours and OCR reads inside the job; out: track ids, team side, shirt number + confidence, positions | Find players, follow them, read numbers so a coach can confirm who is who | Nobody sees frames; coaches see the result | Frames: the life of the job. The staged video copy, job spec and result: a private temp directory deleted when the job ends. Raw video: 30 days (unchanged) | As section 6: only athletes with a current `video_analysis` (and, for a child, `video`) consent can be suggested or linked; everyone else stays an anonymous track | `video.analysis` + `video.analysis.runner = "rfdetr"` (developer machine only; refused on every cloud) |
+| Squad shirt numbers to the worker | The team's shirt numbers (integers only), our side | Narrow OCR to numbers our squad wears | The worker | The job | — (no person in it) | as above |
+| Venue calibration | Landmark keys with their place in the video as 0..1 shares of the frame, pitch size, the venue name, who set it, when | Turn positions into metres; without it numbers stay below the family threshold | The academy's coaches of that venue's fixtures | Until re-marked or the academy is closed | — (no person in it); the coach marks it in their own browser, the video never leaves their computer for this | `video.analysis.calibration` (tenant, off everywhere) |
+| Player stats | Per linked athlete: minutes on the pitch, involvements (times nearest the ball), a heat map grid; plus the existing distance, sprints (the sport's thresholds from `sportVideo`), top speed | Coaching; after the coach's approval, development readings and coach-approved PlayerCard suggestions | Coaches (all, with confidence); families: their own child's approved numbers at or above 0.7 confidence; heat maps are coach-only | Like the other derived numbers (the academy's retention); deleted on consent withdrawal or erasure | Section 6 consent, re-checked at link, approval and every family read | `video.analysis.playerStats` (tenant, off everywhere): off → dropped at ingest, hidden everywhere |
+
+**Model and data provenance.** The detector weights are the owner's fine-tune of RF-DETR Small
+(Apache-2.0) on a public football dataset of **adult professional match broadcast frames** (see ADR
+0042, "Components and licences"). No academy footage, and no footage of children, was used to train
+them, and none is sent anywhere to train or evaluate. The local end-to-end check used one openly
+licensed clip of an adult international match (CC BY-SA 4.0), with the near stands blacked out
+before use, kept under `~/.cache/academorix/video-samples/` and never committed or uploaded.
+
+**Accuracy caveat for children.** The weights were trained on adult professional broadcasts. Youth
+football (smaller players, phone cameras, training bibs) is a different domain; before any academy
+use the evaluation set of section 10 (consented, per age group) must show the accuracy targets.
+Until then the runner stays off on every cloud.

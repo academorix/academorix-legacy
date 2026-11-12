@@ -72,8 +72,82 @@
 
 `ci/scripts/check-ai-deps.mjs` fails the build when `ultralytics` or `boxmot` (both AGPL-3.0) appears
 in any `package.json` or in `workers/video-analysis/pyproject.toml` / `requirements*.txt`. The worker
-skeleton runs a scripted fake detector behind the `Detector` interface
-(`workers/video-analysis/worker/detectors/`) until this ADR is signed off.
+runs a scripted fake detector behind the `Detector` interface (`workers/video-analysis/worker/detectors/`)
+by default; the real RF-DETR runner (`"rfdetr"`, wave 2) runs only on a developer machine until this
+ADR is signed off.
+
+## Components and licences (AI scope wave 2, 2026-11-12)
+
+The real pipeline behind runner `"rfdetr"` (`workers/video-analysis/worker/real.py`), as built and
+run on a developer machine. Shipped code uses only Apache-2.0, MIT and BSD components.
+
+| Component | Version | Licence | Role |
+| --- | --- | --- | --- |
+| `rfdetr` (RF-DETR Small) | 1.12.1 | Apache-2.0 | detector (code; the Small size is in Roboflow's Apache-2.0 range) |
+| Fine-tuned weights `rfdetr-small-football-v2` | Roboflow training `figentras-workspace/football-players-detection-3zvbc-amqln-2-rfdetr-small-t1` | ours (see below) | ball, goalkeeper, player, referee; per-class thresholds 0.33 / 0.62 / 0.22 / 0.60 |
+| `supervision` ByteTrack | 0.29.1 | MIT | tracking (deprecated in supervision; the follow-up is `ByteTrackTracker` from Roboflow's Apache-2.0 `trackers` 2.7.0) |
+| `paddleocr` / `paddlepaddle` + PP-OCRv5 mobile recogniser | 3.7.0 / 3.3.1 | Apache-2.0 | shirt numbers on the shirt area, read from a local model directory |
+| `torch` / `torchvision` | 2.15.0 / 0.29.2 | BSD-3-Clause | runtime |
+| `transformers` | 5.22.2 | Apache-2.0 | rfdetr's backbone code |
+| `opencv-python-headless` | 5.0.0.93 | Apache-2.0 | resize, homography helpers |
+| `numpy` / `pydantic` | 2.3.5 / 2.14.3 | BSD-3-Clause / MIT | maths, the result schema |
+| ffmpeg / ffprobe | system build, subprocess only | LGPL build in the worker image (check flags before release) | decode at the analysis rate into a pipe |
+
+Hashes and sources are in `docs/policies/third-party-models.md` (the register of rule 4, started
+here). `ci/scripts/check-ai-deps.mjs` scans `requirements-ml.txt` too.
+
+**Roboflow terms for the trained weights.** Roboflow's licensing page (version effective
+2026-10-27) lists RF-DETR Nano, Small, Medium and Large as Apache-2.0: "yes, anywhere, self-hosted
+included, with no license fee"; XL, 2XL, Atto, Femto and Pico are under the Platform Model License
+1.0 and need the Enterprise add-on for commercial self-hosting. Our weights are a Small fine-tune,
+so the base is Apache-2.0. Roboflow's Terms of Service (last modified 2024-05-03) say the customer
+keeps ownership of content it uploads (section 23.B), give Roboflow a licence to use private
+project content "for our internal business purposes, such as internal research, optimization,
+training and improving the Services" (section 4.b), say nothing specific about downloaded trained
+weights, and forbid re-hosting downloaded datasets without permission (section 5). Consequences:
+(1) the weights are used only inside our pipeline and never re-hosted as a dataset; (2) because
+anything uploaded to Roboflow may be used for Roboflow's own training, **academy footage is never
+uploaded to Roboflow** (or any other third party) — training and evaluation on academy footage, if
+the owner ever allows it, happens on our own GPUs in me-central-1. Counsel confirms (rule 7).
+
+**Training data licence.** The weights were trained on a fork of Roboflow Universe
+`roboflow-jvuqo/football-players-detection-3zvbc` (adult professional broadcast frames; classes
+ball, goalkeeper, player, referee). Its Universe copies list **CC BY 4.0** (attribution: Roboflow,
+"football-players-detection" dataset). The original project page refused the automated check
+(HTTP 403) and the Roboflow connector was not connected during this slice, so the owner confirms
+the licence field in the Roboflow app (`figentras-workspace` → the project → Overview → License).
+The frames are widely reported to come from the DFL Bundesliga Data Shootout competition videos;
+if so, that source's terms also apply — owner and counsel to check before production use.
+
+**The dropped class.** The owner's export dropped a class named like Roboflow's export notice
+("This dataset was exported…", 4,610 boxes). Whether those boxes were real players needs the
+dataset's annotations, which this slice could not open (connector disconnected); left for the
+owner (Roboflow → the project → Classes → that class → view its images). What the weights show:
+the checkpoint has five class logits (id 0 plus ball, goalkeeper,
+player, referee as ids 1-4). Over 17 frames of the sample at a 0.01 threshold, id 0 produced **no
+detection at all**, while players (id 3) gave 1,371 candidates (331 above 0.3). So the dropped class
+carries no learned signal in these weights: it was removed before training, and if its 4,610 boxes
+were really players they were simply missing from training (which would lower player recall, not
+add a wrong class). The pipeline ignores id 0 either way.
+
+**Measured on this Mac (Apple M5, 16 GB; RF-DETR Small on MPS).** One CC BY-SA 4.0 clip of an adult
+international match (France v Germany, 2018, 1080p, 16.9 s; near stands blacked out; kept under
+`~/.cache/academorix/video-samples/`, never committed), analysed at 5 frames per second:
+
+| Measure | Value |
+| --- | --- |
+| Frames analysed | 85 (5 fps over 16.9 s, 1920 x 1080) |
+| Whole run, wall clock (model load, decode, detect, track, OCR, stats) | 25.2 s = **3.4 frames/s**, **1.49 s per video second** |
+| Detector alone (RF-DETR Small, MPS, unoptimised PyTorch) | 7.1 s = **11.9 frames/s** (about 84 ms a frame) |
+| ByteTrack | 0.18 s |
+| Shirt-number OCR (PaddleOCR on CPU, about once a second per track) | 13.5 s for 135 reads, 44 numbers read (the biggest stage) |
+| Detections per class (total / per frame) | player 1,779 / 20.9; goalkeeper 10 / 0.12; ball 12 / 0.14; referee 3 / 0.04 |
+| Tracking stability | 70 tracks started, 39 kept (seen 1 s or more), mean kept track 4.8 s, median 21 people a frame: **1.86 tracks per person** (a hand-held, panning camera breaks tracks; fragments with the same shirt number are joined) |
+
+Reading: players are found reliably on a wide shot; the ball (a few pixels at this distance) is
+found on about one frame in seven at the 0.33 threshold, so ball events and involvements are weak
+on a far camera (the research plan's tiled ball pass is the follow-up). Re-measure with
+`workers/video-analysis/tests/test_e2e_rfdetr.py` (it writes `last-run-report.json`).
 
 ## Alternatives considered
 

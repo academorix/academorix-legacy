@@ -14,6 +14,7 @@ import {
   rememberLink,
   rememberTap,
   routeFor,
+  systemPathFor,
   takePendingTap,
 } from "./deep-link";
 
@@ -164,6 +165,26 @@ describe("routeFor", () => {
       pathname: "/coming-soon",
       params: { module: "financeOps" },
     });
+  });
+});
+
+describe("systemPathFor (review F9)", () => {
+  const hiddenAt = (p: string) => (p.startsWith("/community") ? ("community" as const) : null);
+  it("sends a link into a module that is off straight to Coming soon", () => {
+    expect(systemPathFor("https://academorix.com/community/live/clv_1", hiddenAt)).toBe(
+      "/coming-soon?module=community",
+    );
+    expect(systemPathFor("academorix://community", hiddenAt)).toBe("/coming-soon?module=community");
+    expect(systemPathFor("/community/moderation?x=1", hiddenAt)).toBe(
+      "/coming-soon?module=community",
+    );
+  });
+  it("leaves every other link as it came", () => {
+    expect(systemPathFor("https://academorix.com/events/x", hiddenAt)).toBe(
+      "https://academorix.com/events/x",
+    );
+    expect(systemPathFor("/events/x", hiddenAt)).toBe("/events/x");
+    expect(systemPathFor("not a url", hiddenAt)).toBe("not a url");
   });
 });
 

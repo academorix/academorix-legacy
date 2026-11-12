@@ -143,6 +143,18 @@ export function routeFor(path: string, hiddenAt: (path: string) => ModuleKey | n
   return hidden ? { pathname: "/coming-soon", params: { module: hidden } } : path;
 }
 
+/**
+ * An incoming system URL as the router should open it (`+native-intent`): a route whose module is
+ * off here goes straight to "Coming soon", so its screen never mounts (and asks the server) for
+ * one render before the layout's redirect (review 2026-11-12, F9). Anything else is unchanged.
+ */
+export function systemPathFor(url: string, hiddenAt: (path: string) => ModuleKey | null): string {
+  const path = appPathOf(url);
+  if (!path) return url;
+  const target = routeFor(path, hiddenAt);
+  return typeof target === "string" ? url : `/coming-soon?module=${target.params.module}`;
+}
+
 /** Whether a path needs a session (and so is worth resuming after sign-in). */
 export function needsSession(path: string): boolean {
   const p = path.split("?")[0] ?? path;

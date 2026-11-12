@@ -27,6 +27,7 @@ import {
 } from "react";
 
 import { THEME_DEFS, THEME_STORAGE_PREFIX } from "./theme-defs";
+import { BRAND_RESET_EVENT, resetAcademyBrand } from "./theme-reset";
 
 /*
  * The console's theme runtime (spec 043). Inputs: the active academy's Tenant Theme Input and
@@ -56,6 +57,17 @@ export function appearanceChangedAt(): string | null {
 }
 
 const storage = createThemeStorage(THEME_STORAGE_PREFIX);
+
+/**
+ * The academy's session ended (sign-out, expiry): drop its stored themes and live brand, back to
+ * the Academorix baseline. Keeps the light / dark preference. The provider hears the event and
+ * forgets the academy it holds, so nothing re-applies or re-stores it.
+ */
+export function clearAcademyBrand(): void {
+  if (typeof document === "undefined") return;
+  resetAcademyBrand(storage, document.documentElement, document);
+  window.dispatchEvent(new Event(BRAND_RESET_EVENT));
+}
 
 interface ThemeState {
   /** The applied mode. */
@@ -139,6 +151,17 @@ export function ThemeProvider({
     const on = () => setOsDark(mq.matches);
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
+  }, []);
+
+  useEffect(() => {
+    const on = () => {
+      setTenantId(null);
+      setTenantInput(null);
+      setPreviewInput(null);
+      setFed(true);
+    };
+    window.addEventListener(BRAND_RESET_EVENT, on);
+    return () => window.removeEventListener(BRAND_RESET_EVENT, on);
   }, []);
 
   const output = useMemo(

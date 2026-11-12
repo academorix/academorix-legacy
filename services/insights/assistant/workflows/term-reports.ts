@@ -1,0 +1,290 @@
+import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { api, APIError } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import { ai, config, development, identity, notifications, people, tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../../lib/auth-data";
+import { authAs } from "../../../lib/synthetic-auth";
+import { aiAllowedAthletes } from "../ai-consent";
+import { logAiAccess } from "../ai-access-log";
+import { profileOf } from "../agent/profile";
+import { progressFacts } from "../agent/tools/family-rule";
+import { systemPrompt, userPrompt, type AssistantLocale } from "../capabilities";
+import { checkDraft } from "../checks";
+import { athleteContext } from "../context";
+import { saveDraft } from "../drafts";
+import { AssistantWorkflowRunRow } from "../entities";
+import { callerIsMinorAthlete } from "../minors";
+import { getOrm } from "../orm";
+import { aiPermits } from "../permissions";
+import {
+  coachesOf,
+  isTermKey,
+  TERM_REPORT_CAPABILITY,
+  TERM_REPORT_KIND,
+  TERM_REPORT_PURPOSE,
+  TERM_REPORT_TASK,
+  TERM_REPORTS_FLAG,
+  termIntents,
+  termPeriod,
+} from "./term-reports-rule";
+
+/*
+ * Term report drafts (plan ai-full-scope §11, phases plan item 9; pure rules in
+ * term-reports-rule.ts). Operator-triggered for one academy and term — no cron — and only while
+ * the academy's `ai.workflows.termReports` flag is on (off everywhere: the run reads nothing and
+ * calls no model).
+ *
+ * For each coach of an active team (team snapshots from tenancy):
+ *   1. the coach's real AuthData from identity (C10, purpose `ai.workflow.term_report`, read-only);
+ *      still staff, not an athlete under 18, AI on for the academy, their AI permissions allow
+ *      athlete drafts;
+ *   2. the rosters of the teams they coach, AS THE COACH; only athletes with AI consent (C9);
+ *   3. per athlete: claim the run row (academy × term report × athlete × term + coach — a re-run
+ *      writes nothing), the allow-listed facts as the coach (context.ts `athleteContext` +
+ *      goals' kinds and pace), one engine call as the coach (`workflow.term-report`: kill switch,
+ *      academy switch, credits, redaction, metering), the output checks (regenerated once, then
+ *      held), the family access-log line;
+ *   4. the text kept as the COACH's AI draft (subject = the athlete) — never sent to a family;
+ *   5. one "ready to review" notification to the coach: the push names no child.
+ */
+
+type Caller = AuthData & { tenantID: string; userID: string };
+
+const SYSTEM = "Academorix AI workflows";
+const MAX_TERM_ATHLETES = 120;
+
+const asLocale = (v: string | undefined): AssistantLocale => (v === "ar" || v === "ru" ? v : "en");
+
+export interface TermRunResult {
+  /** "off" when the academy's flag is off (nothing read, no model call). */
+  status: "ran" | "off";
+  coaches: number;
+  drafted: number;
+  held: number;
+  skipped: number;
+  already: number;
+  failed: number;
+}
+
+const empty = (status: TermRunResult["status"]): TermRunResult => ({
+  status,
+  coaches: 0,
+  drafted: 0,
+  held: 0,
+  skipped: 0,
+  already: 0,
+  failed: 0,
+});
+
+async function flagOn(tenantId: string): Promise<boolean> {
+  try {
+    return (
+      await config.capabilityFlag(
+        { key: TERM_REPORTS_FLAG },
+        { authData: authAs({ tenantID: tenantId, name: SYSTEM }) },
+      )
+    ).on;
+  } catch {
+    return false; // fail closed
+  }
+}
+
+/** Claim one athlete's draft for this term and coach; null when already claimed. */
+async function claim(
+  tenantId: string,
+  athleteId: string,
+  termKey: string,
+  coachUserId: string,
+): Promise<string | null> {
+  return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const id = newPublicId("aiWorkflowRun");
+    const now = new Date();
+    const res = await em.execute<{ id: string }[]>(
+      `INSERT INTO assistant_workflow_runs
+         (id, tenant_id, kind, subject_id, period_key, status, created_at, updated_at)
+       VALUES (?::uuid, ?::uuid, ?, ?::uuid, ?, 'pending', ?, ?)
+       ON CONFLICT (tenant_id, kind, subject_id, period_key) DO NOTHING
+       RETURNING id::text AS id`,
+      [
+        fromPublicId("aiWorkflowRun", id),
+        fromPublicId("tenant", tenantId),
+        TERM_REPORT_KIND,
+        fromPublicId("athlete", athleteId),
+        termPeriod(termKey, fromPublicId("user", coachUserId)),
+        now,
+        now,
+      ],
+    );
+    return res.length ? id : null;
+  });
+}
+
+async function settle(
+  tenantId: string,
+  runId: string,
+  o: {
+    status: "sent" | "skipped" | "failed";
+    reason?: string | null;
+    draftId?: string;
+    callId?: string;
+  },
+) {
+  await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const r = await em.findOne(AssistantWorkflowRunRow, { id: runId });
+    if (!r) return;
+    em.assign(r, {
+      status: o.status,
+      reason: o.reason ?? null,
+      draftId: o.draftId ?? null,
+      callId: o.callId ?? null,
+      updatedAt: new Date(),
+    });
+    await em.flush();
+  });
+}
+
+/**
+ * One coach's term: drafts for the consented athletes on the teams they coach. `a` is the coach's
+ * own AuthData (identity's member AuthData in the run; tests pass the coach directly).
+ */
+export async function termReportsForCoach(
+  a: Caller,
+  teamIds: readonly string[],
+  termKey: string,
+  locale: AssistantLocale,
+): Promise<Omit<TermRunResult, "status" | "coaches">> {
+  const out = { drafted: 0, held: 0, skipped: 0, already: 0, failed: 0 };
+  if (!profileOf(a).staff || (await callerIsMinorAthlete(a))) return { ...out, skipped: 1 };
+  if (!(await aiPermits(a, "athletes.drafts"))) return { ...out, skipped: 1 };
+  if (!(await ai.availability({ authData: a })).on) return { ...out, skipped: 1 };
+  const rosters = await Promise.all(
+    teamIds.map((teamId) =>
+      people
+        .teamRoster({ teamId }, { authData: a })
+        .then((r) => r.roster)
+        .catch(() => []),
+    ),
+  );
+  const ids = [...new Set(rosters.flat().map((r) => r.athleteId))].slice(0, MAX_TERM_ATHLETES);
+  const allowed = ids.length ? await aiAllowedAthletes(ids, a) : new Set<string>();
+  for (const athleteId of ids) {
+    if (!allowed.has(athleteId)) continue; // C9: no consent, no read, no draft
+    const runId = await claim(a.tenantID, athleteId, termKey, a.userID);
+    if (!runId) {
+      out.already++;
+      continue;
+    }
+    try {
+      const ctx = await athleteContext(athleteId, a);
+      const goals = await development
+        .athleteGoals({ athleteId }, { authData: a })
+        .catch(() => null);
+      const facts = {
+        ...(ctx.facts as Record<string, unknown>),
+        goals: goals ? progressFacts({ firstName: "", age: null }, null, goals).goals : [],
+      };
+      const prompt = userPrompt(TERM_REPORT_TASK, { ...ctx, facts }, null);
+      const generate = () =>
+        ai.generate(
+          {
+            capability: TERM_REPORT_CAPABILITY,
+            system: systemPrompt(locale),
+            prompt,
+            maxOutputTokens: 700,
+            contextRecords: ctx.records,
+          },
+          { authData: a },
+        );
+      let res = await generate();
+      let checks = checkDraft(res.text, prompt, locale, 1);
+      if (!checks.pass) {
+        res = await generate();
+        checks = checkDraft(res.text, prompt, locale, 2);
+      }
+      const draftId = await saveDraft(a, {
+        capability: TERM_REPORT_CAPABILITY,
+        subjectKind: "athlete",
+        subjectId: athleteId,
+        locale,
+        status: checks.pass ? "generated" : "held",
+        content: checks.pass ? res.text : "",
+        checks,
+        model: res.model,
+        callId: res.id,
+      });
+      await logAiAccess(a, [athleteId], "term_report");
+      await settle(a.tenantID, runId, {
+        status: checks.pass ? "sent" : "skipped",
+        reason: checks.pass ? null : "held",
+        draftId,
+        callId: res.id,
+      });
+      if (checks.pass) out.drafted++;
+      else out.held++;
+    } catch (e) {
+      warn("term report draft failed", {
+        error: e instanceof APIError ? e.code : e instanceof Error ? e.name : "error",
+      });
+      await settle(a.tenantID, runId, { status: "failed", reason: "error" }).catch(() => undefined);
+      out.failed++;
+    }
+  }
+  if (out.drafted > 0)
+    await notifications.emitIntents(
+      { intents: termIntents({ coachUserId: a.userID, termKey, count: out.drafted, locale }) },
+      { authData: authAs({ tenantID: a.tenantID, name: SYSTEM }) },
+    );
+  return out;
+}
+
+/** One academy and term: every coach of an active team (flag checked first). */
+export async function runTermReports(
+  tenantId: string,
+  termKey: string,
+  locale: AssistantLocale = "en",
+): Promise<TermRunResult> {
+  if (!(await flagOn(tenantId))) return empty("off");
+  const { teams } = await tenancy.structureTeams({
+    authData: authAs({ tenantID: tenantId, name: SYSTEM }),
+  });
+  const result = empty("ran");
+  for (const [userId, teamIds] of coachesOf(teams)) {
+    result.coaches++;
+    try {
+      const { authData } = await identity.memberAuthData({
+        tenantId,
+        userId,
+        purpose: TERM_REPORT_PURPOSE,
+      });
+      if (!authData?.tenantID) {
+        result.skipped++;
+        continue;
+      }
+      const r = await termReportsForCoach(authData as Caller, teamIds, termKey, locale);
+      result.drafted += r.drafted;
+      result.held += r.held;
+      result.skipped += r.skipped;
+      result.already += r.already;
+      result.failed += r.failed;
+    } catch (e) {
+      warn("term reports failed for a coach", { error: e instanceof Error ? e.name : "error" });
+      result.failed++;
+    }
+  }
+  return result;
+}
+
+/**
+ * Internal, operator-triggered (no cron): draft one academy's term reports for its coaches.
+ * Off unless the academy's `ai.workflows.termReports` flag is on.
+ */
+export const runAssistantTermReports = api(
+  { expose: false, method: "POST", path: "/internal/assistant/workflows/term-reports" },
+  async (req: { tenantId: string; termKey: string; locale?: string }): Promise<TermRunResult> => {
+    if (!tryFromPublicId("tenant", req.tenantId)) throw APIError.invalidArgument("unknown academy");
+    if (!isTermKey(req.termKey))
+      throw APIError.invalidArgument("termKey looks like 2026-T1 or 2026-autumn");
+    return runTermReports(req.tenantId, req.termKey, asLocale(req.locale));
+  },
+);

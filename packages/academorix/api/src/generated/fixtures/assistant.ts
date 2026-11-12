@@ -23,6 +23,8 @@ export const aiSettingsFixture: Res<ai.ServiceClient, "aiSettings"> = {
       id: "id",
       configured: false,
       secretName: "secretName",
+      model: "model",
+      modelStatus: "callable",
     },
   ],
   usage: null,
@@ -39,6 +41,8 @@ export const updateAiSettingsFixture: Res<ai.ServiceClient, "updateAiSettings"> 
       id: "id",
       configured: false,
       secretName: "secretName",
+      model: "model",
+      modelStatus: "callable",
     },
   ],
   usage: null,
@@ -77,5 +81,9 @@ export const assistantRunFixture: Res<assistant.ServiceClient, "assistantRun"> =
 export const assistantFixtures = {
   "ai.aiSettings": { method: "GET", path: "/ai/settings", response: aiSettingsFixture },
   "ai.updateAiSettings": { method: "PUT", path: "/ai/settings", response: updateAiSettingsFixture },
-  "assistant.assistantRun": { method: "POST", path: "/assistant/run", response: assistantRunFixture },
+  "assistant.assistantRun": {
+    method: "POST",
+    path: "/assistant/run",
+    response: assistantRunFixture,
+  },
 } as const;

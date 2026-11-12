@@ -400,6 +400,44 @@ describe("saved conversations: isolation, retention, erasure (ai.threads)", () =
     expect(await count()).toEqual({ threads: 0, messages: 0 });
   });
 
+  it("each message goes 90 days after it was written, even in a thread still in use", async () => {
+    const R = await academy("asstmsg");
+    await threadsOn(R.tenantId);
+    const id = await conversation(R.coach, "How did Sami do on Tuesday?");
+    const orm = await getOrm();
+    const day = 86_400_000;
+    const later = new Date(Date.now() + 60 * day);
+    // The same thread used again 60 days later.
+    await withTenant(orm, { tenantID: R.tenantId }, async (em) => {
+      em.create(AssistantMessageRow, {
+        id: newPublicId("aiMessage"),
+        tenantId: R.tenantId,
+        threadId: id,
+        userId: R.coach.userID,
+        role: "user",
+        kind: "message",
+        text: "Plan Saturday",
+        status: "done",
+        toolNames: [],
+        createdAt: later,
+      });
+      const t = await em.findOneOrFail(AssistantThreadRow, { id });
+      em.assign(t, { lastMessageAt: later });
+      await em.flush();
+    });
+    const r = await assistant.purgeOldThreads({
+      at: new Date(Date.now() + 91 * day).toISOString(),
+    });
+    expect(r.messages).toBeGreaterThanOrEqual(2);
+    const left = await withTenant(orm, { tenantID: R.tenantId }, async (em) => ({
+      thread: await em.findOne(AssistantThreadRow, { id }),
+      texts: (await em.find(AssistantMessageRow, { threadId: id })).map((m) => m.text),
+    }));
+    expect(left.texts).toEqual(["Plan Saturday"]);
+    // The title drawn from the purged first question goes with it.
+    expect(left.thread?.title).toBe("Plan Saturday");
+  });
+
   it("a member's account erased: their threads and messages go in every academy; others stay", async () => {
     const E = await academy("asstthe");
     await threadsOn(E.tenantId);

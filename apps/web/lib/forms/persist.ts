@@ -45,6 +45,8 @@ export async function persistLead<K extends FormKind>(
   try {
     const res = await fetch(`${mode.baseURL}/public/marketing/website-leads`, {
       method: "POST",
+      // A redirect must never carry the proof header to another host.
+      redirect: "manual",
       headers: {
         "Content-Type": "application/json",
         // Forwarded only with our Worker's proof (the EDGE_WORKER_SHARED_SECRET binding the owner

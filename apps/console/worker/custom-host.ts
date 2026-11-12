@@ -159,6 +159,11 @@ export async function proxyApi(
   // A visitor can send these two headers themselves: drop them, then set only what we vouch for.
   headers.delete("x-forwarded-for");
   headers.delete(EDGE_PROOF_HEADER);
+  // Cloudflare reads a same-zone subrequest's CF-Connecting-IP from x-real-ip: never the visitor's
+  // own value, always the address the edge saw for this request.
+  headers.delete("x-real-ip");
+  const connecting = req.headers.get("cf-connecting-ip")?.trim();
+  if (connecting) headers.set("x-real-ip", connecting);
   for (const [k, v] of Object.entries(clientIpHeaders(req, edgeProof))) headers.set(k, v);
   const token = readCookie(req, SESSION_COOKIE);
   // An operator's support session sends its own bearer (lib/support-session.ts); keep it.

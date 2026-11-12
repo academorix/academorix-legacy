@@ -60,6 +60,8 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
   const proof = process.env.EDGE_WORKER_SHARED_SECRET;
   const res = await fetch(`${origin}/sites/resolve?host=${encodeURIComponent(host)}`, {
     headers: ip && proof ? { "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof } : undefined,
+    // A redirect must never carry the proof header to another host.
+    redirect: "manual",
     next: { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host)] },
   });
   if (res.status === 404) return null;

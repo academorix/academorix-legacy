@@ -180,6 +180,22 @@ test("the API proxy forwards the visitor address only with the Worker's proof, n
   assert.equal(seen.get("x-academorix-edge-proof"), null);
 });
 
+test("the API proxy sets x-real-ip from cf-connecting-ip and drops a visitor-sent one", async () => {
+  let seen;
+  globalThis.fetch = async (url, init) => {
+    seen = new Headers(init.headers);
+    return new Response("{}");
+  };
+  await route("https://portal.example.com/api/identity/me", {
+    headers: { "cf-connecting-ip": "203.0.113.9", "x-real-ip": "1.2.3.4" },
+  });
+  assert.equal(seen.get("x-real-ip"), "203.0.113.9");
+  await route("https://portal.example.com/api/identity/me", {
+    headers: { "x-real-ip": "1.2.3.4" },
+  });
+  assert.equal(seen.get("x-real-ip"), null);
+});
+
 test("the API proxy refuses a write from another origin", async () => {
   globalThis.fetch = async () => assert.fail("must not reach the API");
   const res = await route("https://portal.example.com/api/identity/switch-tenant", {

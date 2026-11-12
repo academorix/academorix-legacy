@@ -1,5 +1,6 @@
 import { resolveAppEnv, type ShareSnapshot } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
+import { edgeForwardHeaders } from "../edge-headers";
 
 /**
  * Resolves a share token to its public snapshot. Server only (route files and OG images).
@@ -27,6 +28,9 @@ export async function resolveShare(token: string): Promise<ShareSnapshot | null>
   const origin = mode.baseURL;
   try {
     const res = await fetch(`${origin}/public/shares/${encodeURIComponent(token)}`, {
+      headers: await edgeForwardHeaders(),
+      // A redirect must never carry the proof header to another host.
+      redirect: "manual",
       next: { revalidate: 60, tags: [`share:${token}`] },
     });
     if (!res.ok) return null;

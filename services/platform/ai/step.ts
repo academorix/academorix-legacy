@@ -1,17 +1,18 @@
+import { fromPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { config } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
+import type { AuthData } from "../../lib/auth-data";
+import { coded, guard } from "../../lib/errors";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
 import { admit, gate, logFailure, meterRow, rememberModel } from "./api";
-import { turnBudgets } from "./cache";
 import { isTestEnv } from "./config";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
+import { getOrm } from "./orm";
 import { tierOf } from "./routing";
 import {
   admitStep,
   assembleStep,
-  budgetTokens,
   checkTurnFrame,
   checkWebCall,
   isServerToolUse,
@@ -27,6 +28,7 @@ import {
   webTools,
   type StepStreamPart,
   type StepUsage,
+  type TurnBudget,
 } from "./step-call";
 
 /*
@@ -121,11 +123,36 @@ async function turnTokenCap(): Promise<number> {
   return turnTokenCapFrom((await config.capabilityText({ key: "ai.agent.turnTokenCap" })).value);
 }
 
+/**
+ * The question's budget so far, read from its metered steps (`ai_usage`: every step that reached
+ * the provider is one row, ok / error / aborted, written before the step answers). Durable on
+ * purpose: a best-effort cache that dropped or failed to read the entry used to refuse the next
+ * step ("steps must come in order") mid-question. Tokens count as `budgetTokens` does.
+ */
+async function turnBudget(
+  a: AuthData & { tenantID: string },
+  turnId: string,
+): Promise<TurnBudget | undefined> {
+  const rows = await withTenant(await getOrm(), a, (em) =>
+    em.execute<{ steps: number | null; tokens: string | number | null }[]>(
+      `SELECT max(step) AS steps,
+              sum(input_tokens - least(cache_read_tokens, input_tokens)
+                  + ceil(least(cache_read_tokens, input_tokens) / 10.0) + output_tokens) AS tokens
+         FROM ai_usage
+        WHERE tenant_id = ? AND turn_id = ? AND user_id = ?`,
+      [fromPublicId("tenant", a.tenantID), turnId, fromPublicId("user", a.userID)],
+    ),
+  );
+  const r = rows[0];
+  if (!r || r.steps === null) return undefined;
+  return { steps: Number(r.steps), tokens: Number(r.tokens ?? 0) };
+}
+
 const asApiError = (e: unknown): APIError =>
   e instanceof APIError
     ? e
     : e instanceof StepCallError
-      ? APIError.invalidArgument(e.message)
+      ? coded.invalidArgument("ai_step_call_invalid", e.message)
       : APIError.internal("the step failed");
 
 /**
@@ -149,16 +176,14 @@ async function runStep(
     if (mode === "web") {
       // Checked before the budget, the limits and the credit: refused = nothing spent.
       domains = await webDomains();
-      if (!domains) throw APIError.failedPrecondition(WEB_OFF);
+      if (!domains) throw coded.failedPrecondition("ai_web_off", WEB_OFF);
       checkWebCall(call, reference.text, {
         capability: req.capability,
         contextRecords: req.contextRecords ?? 0,
       });
     }
-    const budgetKey = { tenant: a.tenantID, user: a.userID, turn: turnId };
-    const budget = await turnBudgets.get(budgetKey).catch(() => undefined);
-    const ok = admitStep(budget, n, await turnTokenCap());
-    if (!ok.ok) throw APIError.resourceExhausted(ok.message);
+    const ok = admitStep(await turnBudget(a, turnId), n, await turnTokenCap());
+    if (!ok.ok) throw coded.resourceExhausted("ai_turn_budget_exhausted", ok.message);
     const x = await guard(() =>
       admit(a, {
         chargesCredit: n === 1,
@@ -169,7 +194,7 @@ async function runStep(
       }),
     );
     if (domains && x.provider !== "anthropic")
-      throw APIError.failedPrecondition(WEB_NOT_ON_BEDROCK);
+      throw coded.failedPrecondition("ai_web_not_on_bedrock", WEB_NOT_ON_BEDROCK);
     const metered = { ...x, redactions: call.redactions + reference.redactions };
     const sent = assembleStep(call, reference.text, await promptCaching());
     const tools = domains ? webTools(domains) : sent.tools;
@@ -193,13 +218,6 @@ async function runStep(
       cacheWriteTokens: 0,
       serverToolUses: 0,
     };
-    const spend = (u: StepUsage) =>
-      turnBudgets
-        .set(budgetKey, {
-          steps: n,
-          tokens: (budget?.tokens ?? 0) + budgetTokens(u),
-        })
-        .catch(() => undefined);
     try {
       const model = stepModelFor(x.provider, x.model);
       engine.provider = model.provider === "test" ? "test" : x.provider;
@@ -230,25 +248,21 @@ async function runStep(
       }
       if (closed() || abort.signal.aborted) {
         await reader.cancel().catch(() => undefined);
-        await spend(usage);
         await meter(usage, "aborted");
         return;
       }
       if (finish?.finishReason.unified === "content-filter") throw new ModelRefusedError();
     } catch (e) {
       if (abort.signal.aborted) {
-        await spend(usage);
         await meter(usage, "aborted");
         return;
       }
       const err = logFailure(e, engine, req.capability);
-      await spend(usage);
       await meter(usage, "error");
       await send({ t: "error", code: err.code, message: err.message });
       return;
     }
     void rememberModel(engine.provider, engine.model, "callable", 200);
-    await spend(usage);
     const row = await meter(usage, "ok");
     await send({ t: "done", id: row.id, model: engine.model, usage, credits: row.credits });
   } catch (e) {
@@ -258,7 +272,7 @@ async function runStep(
 }
 
 export const step = api.streamInOut<StepRequestFrame, StepFrame>(
-  { expose: false, auth: true, path: "/ai/step" },
+  { expose: false, auth: true, path: "/ai/step", sensitive: true },
   async (s) => {
     const it = s[Symbol.asyncIterator]();
     const abort = new AbortController();
@@ -311,9 +325,10 @@ export const STEP_ONCE_TESTS_ONLY = "ai.stepOnce is for tests only";
  * refused before anything is read, so production keeps the one streaming path.
  */
 export const stepOnce = api<StepRequestFrame, StepOnceResponse>(
-  { expose: false, auth: true, method: "POST", path: "/ai/step-once" },
+  { expose: false, auth: true, method: "POST", path: "/ai/step-once", sensitive: true },
   async (req) => {
-    if (!isTestEnv()) throw APIError.failedPrecondition(STEP_ONCE_TESTS_ONLY);
+    if (!isTestEnv())
+      throw coded.failedPrecondition("ai_step_once_tests_only", STEP_ONCE_TESTS_ONLY);
     const frames: StepFrame[] = [];
     const abort = new AbortController();
     try {

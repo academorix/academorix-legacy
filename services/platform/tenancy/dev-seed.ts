@@ -19,8 +19,14 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { ScopeRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { getOrm } from "./orm";
-import { seedDemoWorld, type DemoWorldResult } from "./dev-seed-world";
+import {
+  LAST_WORLD_PART,
+  seedDemoWorld,
+  type DemoWorldPart,
+  type DemoWorldResult,
+} from "./dev-seed-world";
 import { publishScope } from "./tree";
+import { coded } from "../../lib/errors";
 
 /*
  * Seed data, gated by the seed policy (services/lib/seed/policy.ts) against Encore's environment:
@@ -70,7 +76,8 @@ export function isDemoTenantRow(row: { flags: Record<string, boolean> | null }):
 
 /** Refuses (as not_found) a seed this environment must never load. */
 function assertSeedAllowed(kind: SeedKind): void {
-  if (!seedAllowed(appMeta().environment, kind)) throw APIError.notFound("not found");
+  if (!seedAllowed(appMeta().environment, kind))
+    throw coded.notFound("tenancy_not_found", "not found");
 }
 
 interface SeedRequest {
@@ -92,9 +99,13 @@ export const seed = api(
   // (staging seeds only through the key-protected POST /ops/seed-demo).
   { expose: true, auth: false, method: "POST", path: "/dev/seed", sensitive: true },
   async (req: SeedRequest): Promise<SeedResult> => {
-    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (!openDevSeedAllowed(appMeta().environment))
+      throw coded.notFound("tenancy_not_found", "not found");
     if (req.demoPassword !== undefined && req.demoPassword.length < 12)
-      throw APIError.invalidArgument("demoPassword must be at least 12 characters");
+      throw coded.invalidArgument(
+        "tenancy_demopassword_must_be_at_least_12",
+        "demoPassword must be at least 12 characters",
+      );
     return seedDemoTenancy(
       { password: req.demoPassword ?? null, useDemoPasswordSecret: false },
       { coachCredentials: true },
@@ -130,6 +141,13 @@ export interface SeedDemoTenancyOptions {
   slugs?: readonly string[];
   /** People an earlier step already created (by email): reused without another identity call. */
   users?: readonly { email: string; userId: string }[];
+  /**
+   * Only this slice of the world build (dev-seed-world.ts DemoWorldPart). The review run's steps
+   * pass one each so no delivery holds the whole build; every slice after `foundation` leaves
+   * the academy's tree, memberships and grants alone and continues the half-built copy.
+   * Omitted = everything in one call.
+   */
+  part?: DemoWorldPart;
 }
 
 /** The demo world's tenancy part: users, tenants, trees, memberships, grants, Elite's records. */
@@ -138,12 +156,14 @@ export async function seedDemoTenancy(
   opts: SeedDemoTenancyOptions = {},
 ): Promise<SeedResult> {
   if (opts.review) {
-    if (!reviewSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (!reviewSeedAllowed(appMeta().environment))
+      throw coded.notFound("tenancy_not_found", "not found");
   } else assertSeedAllowed("demo");
   const world = opts.world ?? buildDemoWorld();
   const signInEmails = new Set(
     (opts.world ? world.demoAccounts : DEMO_ACCOUNTS).map((a) => a.email.toLowerCase()),
   );
+  const later = opts.part !== undefined && opts.part !== "foundation";
   const orm = await getOrm();
   const out: SeedResult = { tenants: [], users: [], grants: 0, passwordAccounts: 0, world: null };
   const emails = new Map<string, string>();
@@ -266,7 +286,8 @@ export async function seedDemoTenancy(
     }
     out.tenants.push({ slug: seedTenant.slug, tenantId, created, nodes: scopeIds.size });
     if (!created && !resume) continue;
-    if (resume) info("demo seed: resuming a half-built demo academy", { slug: seedTenant.slug });
+    if (resume && !later)
+      info("demo seed: resuming a half-built demo academy", { slug: seedTenant.slug });
 
     // 2. Memberships + grants.
     // The seed is a bootstrap actor: it holds every role at the root so iam's delegation
@@ -279,7 +300,7 @@ export async function seedDemoTenancy(
       name: "Dev seed",
     });
     // A grant's idempotency key lives in a per-instance cache: on a resume, look at the grants.
-    const held = resume ? await heldGrants(seeder) : new Set<string>();
+    const held = resume && !later ? await heldGrants(seeder) : new Set<string>();
     const give = async (userId: string, role: string, path: string) => {
       const r = fromDomainRole(role);
       const node = tree.find((x) => x.path === path);
@@ -297,7 +318,8 @@ export async function seedDemoTenancy(
       out.grants++;
     };
     if (seedTenant.id === world.tenant.id) {
-      for (const u of world.users) {
+      // Memberships and grants belong to the foundation slice: a later one starts at the records.
+      for (const u of later ? [] : world.users) {
         const userId = userIds.get(u.id);
         if (!userId) continue;
         const personas = world.personas.get(u.id) ?? [];
@@ -319,6 +341,10 @@ export async function seedDemoTenancy(
           await give(userId, consoleRole, path);
         }
         if (personas.includes("family")) await give(userId, "parent_guardian", root.path);
+        // An athlete with their own login (Zain, Maya): the `athlete` role, every permission of
+        // it `self`-conditioned, so the root grant reaches their own record only. Without it
+        // people's athlete reads answered them not_found (the mobile athlete screens).
+        if (personas.includes("athlete")) await give(userId, "athlete", root.path);
         // The demo DSL rota: a separate, restricted `dsl` grant (owner never implies it).
         if (DEMO_DSL_USER_IDS.includes(u.id)) await give(userId, "dsl", root.path);
         if (staff)
@@ -341,9 +367,11 @@ export async function seedDemoTenancy(
         emails,
         coachCredentials: opts.coachCredentials === true,
         lean: opts.review === true,
+        part: opts.part,
       });
-      if (out.world.failed === 0) await markSeeded(tenantId);
-    } else {
+      if (out.world.failed === 0 && (!opts.part || opts.part === LAST_WORLD_PART))
+        await markSeeded(tenantId);
+    } else if (!later) {
       for (const m of world.tenancy.memberships.filter((x) => x.tenantId === seedTenant.id)) {
         const userId = userIds.get(m.userId);
         if (!userId) continue;
@@ -418,7 +446,10 @@ export const seedTestAcademy = api(
     if (!ownerRole) throw APIError.internal("no owner role");
     const ownerName = req.ownerName.trim();
     if (!ownerName || !req.ownerEmail.includes("@"))
-      throw APIError.invalidArgument("ownerEmail and ownerName are required");
+      throw coded.invalidArgument(
+        "tenancy_owneremail_and_ownername_are_required",
+        "ownerEmail and ownerName are required",
+      );
     const orm = await getOrm();
     const [given = ownerName, ...rest] = ownerName.split(/\s+/);
     const owner = await identity.createUser({

@@ -1,5 +1,6 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
+import { coded } from "../../../lib/errors";
 import { error as logError, warn } from "encore.dev/log";
 import { ai, config, identity, notifications } from "~encore/clients";
 
@@ -275,9 +276,11 @@ export const runAssistantWorkflow = api(
     kind: string;
     at?: string;
   }): Promise<{ academies: number; sent: number; skipped: number; failed: number }> => {
-    if (!isWorkflowKind(req.kind)) throw APIError.invalidArgument("unknown workflow");
+    if (!isWorkflowKind(req.kind))
+      throw coded.invalidArgument("assistant_unknown_workflow", "unknown workflow");
     const now = req.at ? new Date(req.at) : new Date();
-    if (Number.isNaN(now.getTime())) throw APIError.invalidArgument("at must be a date");
+    if (Number.isNaN(now.getTime()))
+      throw coded.invalidArgument("assistant_at_must_be_date", "at must be a date");
     return runWorkflowAt(req.kind, now);
   },
 );

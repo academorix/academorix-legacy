@@ -14,7 +14,7 @@ export const NEW_CHAT: Record<string, string> = {
   // DRAFT for native read
   ar: "محادثة جديدة",
   // DRAFT for native read
-  ru: "Новый чат",
+  ru: "Новый диалог",
 };
 
 const neutral = (locale: string) => NEW_CHAT[locale] ?? NEW_CHAT.en!;

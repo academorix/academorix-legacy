@@ -10,7 +10,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
-import { clsx } from "clsx";
+import { FillMeter } from "@/components/platform/fill-meter";
 import type { ReactNode } from "react";
 import { EnumCombobox } from "./pickers";
 
@@ -136,22 +136,14 @@ export function CapacityBar({
 }) {
   const t = useT();
   if (!max) return <span className="text-muted">—</span>;
-  const pct = Math.min(100, (current / max) * 100);
   return (
     <div className={compact ? "w-16" : "w-full"}>
-      <div
-        aria-label={t("console.structure.capacity.progress", { current, max })}
-        aria-valuemax={max}
-        aria-valuemin={0}
-        aria-valuenow={current}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-surface-secondary"
-        role="progressbar"
-      >
-        <div
-          className={clsx("h-full", current > max ? "bg-danger" : "bg-accent")}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+      <FillMeter
+        label={t("console.structure.capacity.progress", { current, max })}
+        max={max}
+        tone={current > max ? "danger" : "accent"}
+        value={current}
+      />
       {compact ? null : (
         <span className="type-data type-small text-muted">
           {current} / {max}

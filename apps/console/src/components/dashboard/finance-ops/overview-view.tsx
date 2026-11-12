@@ -10,10 +10,11 @@ import {
 import { currencyExponent, expenseAccount, formatMoney } from "@academorix/domain";
 import { CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 import { BarChart } from "@heroui-pro/react/bar-chart";
-import { Button, Chip } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { SummaryTable } from "@/components/platform";
+import { StatusChip } from "@/components/platform/status";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
@@ -23,7 +24,10 @@ import { ModuleChip } from "../crud";
 import { PageShell, ViewSwitcher } from "../layout";
 import { ErrorNote, Panel, KpiSkeleton } from "../ui";
 import { Bound, NoAccess, Pill, useCommerceToasts } from "../commerce/kit";
-import { downloadText, recentMonths, useFinanceCan, useMonthLabel } from "./kit";
+import { exportQueuedMessage } from "../notifications/running-jobs";
+import { recentMonths, useFinanceCan, useMonthLabel } from "./kit";
+import { useAllOfLevel } from "@academorix/tenancy";
+import { FinanceAlertsPanel, useTaxExport } from "./money-alerts";
 
 /*
  * /finance/overview — a P&L-style view per branch and period, read straight off the
@@ -31,7 +35,8 @@ import { downloadText, recentMonths, useFinanceCan, useMonthLabel } from "./kit"
  * when an invoice is issued; expenses when approved; payroll when a run is approved.
  * Nothing here is stored — every figure is a sum of ledger entries. Budgets (row 2.60) are the
  * one input: a branch × category × month amount compared with the ledger's actuals. The
- * ledger journal CSV for the period downloads from the header.
+ * ledger journal CSV for the period is queued from the header (row 20.14) and offered for
+ * download in the notification centre when it is ready.
  */
 
 type Preset = "month" | "last" | "quarter" | "ytd";
@@ -56,6 +61,7 @@ const SERIES = [
 
 export function FinanceOverviewView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const monthLabel = useMonthLabel();
   const allowed = useFinanceCan("finance.manage");
   const setup = useFinanceSetup();
@@ -65,12 +71,16 @@ export function FinanceOverviewView() {
   const period = range(preset);
   const q = useFinanceOverview({ ...period, branchId: branch }, allowed.can);
   const ledger = useExportLedgerJournal();
+  const taxExport = useTaxExport();
   const { toastError } = useCommerceToasts();
   const exportLedger = async () => {
     try {
-      const f = await ledger.mutateAsync(period);
-      downloadText(f.filename, f.content, f.contentType);
-      notify.success(t("console.finance.overview.ledgerExport.done"), { description: f.filename });
+      // Row 20.14: a background job — the bell's "Running" group follows it and the finished
+      // job offers the file there.
+      await ledger.mutateAsync(period);
+      notify.info(t("console.finance.overview.ledgerExport.queued"), {
+        description: exportQueuedMessage(t),
+      });
     } catch (e) {
       toastError(e, t("console.finance.overview.ledgerExport.failed"));
     }
@@ -102,6 +112,15 @@ export function FinanceOverviewView() {
           >
             {t("console.finance.overview.ledgerExport.button")}
           </Button>
+          <Button
+            aria-label={t("console.money.taxExport.aria")}
+            isPending={taxExport.isPending}
+            size="sm"
+            variant="secondary"
+            onPress={() => void taxExport(period)}
+          >
+            {t("console.money.taxExport.button")}
+          </Button>
           <ModuleChip module="M11" status="live" />
         </div>
       }
@@ -114,7 +133,7 @@ export function FinanceOverviewView() {
               label: t("console.finance.overview.branch"),
               kind: "select",
               options: [
-                { id: "", label: t("console.finance.overview.allBranches") },
+                { id: "", label: allOf("branch", t("console.finance.overview.allBranches")) },
                 ...(setup.data?.branches ?? []).map((b) => ({ id: b.id, label: b.name })),
               ],
             }}
@@ -141,16 +160,19 @@ export function FinanceOverviewView() {
             onChange={(v: string) => setPreset(v as Preset)}
           />
           {o ? (
-            <Chip color={o.ledgerBalanced ? "success" : "danger"} size="sm" variant="soft">
-              <Chip.Label>
-                {o.ledgerBalanced
+            <StatusChip
+              icon={o.ledgerBalanced ? CircleCheck : CircleExclamation}
+              label={`${
+                o.ledgerBalanced
                   ? t("console.finance.overview.ledgerBalanced")
-                  : t("console.finance.overview.ledgerUnbalanced")}{" "}
-                · {t("console.finance.overview.transactions", { count: o.transactions })}
-              </Chip.Label>
-            </Chip>
+                  : t("console.finance.overview.ledgerUnbalanced")
+              } · ${t("console.finance.overview.transactions", { count: o.transactions })}`}
+              tone={o.ledgerBalanced ? "success" : "danger"}
+            />
           ) : null}
         </div>
+
+        <FinanceAlertsPanel />
 
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />

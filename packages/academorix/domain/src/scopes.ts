@@ -163,8 +163,8 @@ export const ACADEMORIX_SCOPE_TYPES = defineScopeTypes([
   { key: "academy", label: "Academy", pluralLabel: "Academies", allowedParents: [], icon: "house" },
   {
     key: "organization",
-    label: "Organization",
-    pluralLabel: "Organizations",
+    label: "Organisation",
+    pluralLabel: "Organisations",
     allowedParents: ["academy"],
     icon: "briefcase",
     optional: true,

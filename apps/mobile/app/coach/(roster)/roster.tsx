@@ -23,6 +23,7 @@ import { SpeedMeter } from "@/components/viz/speed-meter";
 import { dayLabel, time } from "@/lib/format";
 import { sportPictogram } from "@/lib/programme";
 import { localizedSport } from "@/lib/domain-labels";
+import { useAllOfLevel } from "@academorix/tenancy";
 import { useI18n } from "@/lib/i18n";
 
 type TeamFilter = "all" | "active" | "archived";
@@ -129,6 +130,7 @@ function TeamCard({
 /** Roster — the teams (squads) this coach is assigned to; each opens its roster. */
 export default function CoachRoster() {
   const { t } = useI18n();
+  const allOf = useAllOfLevel();
   const q = useMyTeams();
   // Tablets (width ≥ 600): the team list and the selected team's page side by side.
   const wide = useIsWide();
@@ -138,7 +140,7 @@ export default function CoachRoster() {
   // Bottom toolbar on iOS, Pro Segment on Android (row 4.23): which teams to list.
   const [show, setShow] = useState<TeamFilter>("all");
   const options = [
-    { value: "all", label: t("mobile.coach.roster.filterAll") },
+    { value: "all", label: allOf("team", t("mobile.coach.roster.filterAll")) },
     { value: "active", label: t("mobile.coach.roster.filterActive") },
     { value: "archived", label: t("mobile.coach.roster.archived") },
   ] as const;

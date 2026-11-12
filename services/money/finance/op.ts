@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
+import { coded } from "../../lib/errors";
 
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { createOutbox } from "@academorix/workflows";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
@@ -60,9 +62,13 @@ export async function writeOp<T>(
   spec: { op: string; key: string | undefined; request: unknown },
   fn: (tx: Tx) => Promise<T>,
 ): Promise<T> {
-  if (!spec.key) throw APIError.invalidArgument("Idempotency-Key header is required");
+  if (!spec.key)
+    throw coded.invalidArgument("idempotency_key_required", "Idempotency-Key header is required");
   if (!KEY.test(spec.key))
-    throw APIError.invalidArgument("Idempotency-Key must be 8–160 characters [A-Za-z0-9_.:-]");
+    throw coded.invalidArgument(
+      "finance_idempotency_key_must_be_8_160_characters",
+      "Idempotency-Key must be 8–160 characters [A-Za-z0-9_.:-]",
+    );
   const key = spec.key;
   const hash = createHash("sha256").update(canonical(spec.request)).digest("hex");
   const out = await withTenant(await getOrm(), a, async (em) => {
@@ -80,7 +86,10 @@ export async function writeOp<T>(
     );
     if (hit[0]) {
       if (hit[0].request_hash !== hash)
-        throw APIError.failedPrecondition("This Idempotency-Key was used for a different request");
+        throw coded.failedPrecondition(
+          "finance_this_idempotency_key_was_used",
+          "This Idempotency-Key was used for a different request",
+        );
       return { replay: true, value: hit[0].response as T };
     }
     const now = new Date();
@@ -91,11 +100,7 @@ export async function writeOp<T>(
       today: now.toISOString().slice(0, 10),
       audit: async (input) => {
         const m: AuditRecordedV1 = auditMessage(a, a.tenantID, { idempotencyKey: key, ...input });
-        await em.execute(
-          `INSERT INTO outbox (id, tenant_id, topic, message, created_at)
-           VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'audit-recorded', ?::jsonb, now())`,
-          [fromPublicId("event", newPublicId("event")), JSON.stringify(m)],
-        );
+        await outbox.emit(em, a.tenantID, "audit-recorded", m);
       },
       post: async (p) => {
         await em.execute(
@@ -127,24 +132,19 @@ export async function writeOp<T>(
   return out.value;
 }
 
+/** The workflows library's outbox over `event_outbox` (14.18): audit events, in order per tenant. */
+const outbox = createOutbox({
+  getOrm,
+  publish: async (_topic, payload) => {
+    await auditRecorded.publish(payload as AuditRecordedV1);
+  },
+  onDeferred: (e) => warn("finance outbox drain deferred", { error: String(e) }),
+});
+
 /** Publish pending audit events and deliver pending ledger postings for a tenant. */
 export async function deliver(a: Caller): Promise<{ published: number; posted: number }> {
   const orm = await getOrm();
-  const published = await withTenant(orm, a, async (em) => {
-    const tenantUuid = fromPublicId("tenant", a.tenantID);
-    const rows = await em.execute<{ id: string; message: AuditRecordedV1 }[]>(
-      `SELECT id::text AS id, message FROM outbox WHERE tenant_id = ?::uuid AND published_at IS NULL ORDER BY created_at LIMIT 500 FOR UPDATE SKIP LOCKED`,
-      [tenantUuid],
-    );
-    for (const r of rows) {
-      await auditRecorded.publish(r.message);
-      await em.execute(
-        `UPDATE outbox SET published_at = now() WHERE id = ? AND tenant_id = ?::uuid`,
-        [r.id, tenantUuid],
-      );
-    }
-    return rows.length;
-  });
+  const published = await outbox.drain(a.tenantID);
   const tenantUuidForPostings = fromPublicId("tenant", a.tenantID);
   const pending = await withTenant(orm, a, (em) =>
     em.execute<StagedPosting[]>(

@@ -79,8 +79,12 @@ describe("account notices (trial ended, failed payment, operator actions)", () =
         accountNotice({ dedupeKey: "trial-ended:live", recipientUserIds: [u] }),
       );
       const first = await deliverIntent(W.tenantId, intent!);
+      // This member's notices only: in the full suite other files deliver to other people while
+      // this test runs, and their inbox updates are published through the same topic.
       const mine = () =>
-        spy.mock.calls.map((c) => c[0]).filter((e) => e.resource === "notification");
+        spy.mock.calls
+          .map((c) => c[0])
+          .filter((e) => e.resource === "notification" && e.userId === u);
       expect(mine()).toHaveLength(1);
       expect(mine()[0]).toMatchObject({
         version: 1,
@@ -213,6 +217,55 @@ describe("commerce notices", () => {
     );
     expect(i!.body + i!.title).not.toMatch(/injur|medical|physio/i);
   });
+
+  it("an order or return update goes to the payer only, in-app + push, never the item (NL6)", async () => {
+    const [payer, finance] = [owner(), owner()];
+    const [order] = commerceNoticeIntents(
+      notice({
+        kind: "order_updated",
+        payerUserId: payer,
+        refId: "ord_1",
+        status: "fulfilled",
+        orderNumber: "ORD-0042",
+      }),
+      [finance],
+    );
+    expect(order).toMatchObject({
+      recipientUserId: payer,
+      kind: "order_updated",
+      channels: ["in_app", "push"],
+      data: { orderId: "ord_1", status: "fulfilled" },
+    });
+    expect(order!.title).toContain("ORD-0042");
+    const [ret] = commerceNoticeIntents(
+      notice({
+        kind: "return_updated",
+        payerUserId: payer,
+        refId: "ret_1",
+        orderId: "ord_1",
+        status: "approved",
+        orderNumber: "ORD-0042",
+      }),
+      [finance],
+    );
+    expect(ret).toMatchObject({
+      recipientUserId: payer,
+      kind: "return_updated",
+      channels: ["in_app", "push"],
+      data: { returnId: "ret_1", orderId: "ord_1", status: "approved" },
+    });
+    expect(ret!.body).toBe("Your return for order ORD-0042 is approved.");
+    // A status nobody is told about (paid, refunded) and a return without its order: silent.
+    for (const m of [
+      notice({ kind: "order_updated", payerUserId: payer, status: "pending_payment" }),
+      notice({ kind: "return_updated", payerUserId: payer, status: "refunded", orderId: "ord_1" }),
+      notice({ kind: "return_updated", payerUserId: payer, status: "approved" }),
+    ])
+      expect(commerceNoticeIntents(m, [finance])).toEqual([]);
+    const r = await deliverIntent(W.tenantId, order!);
+    expect(decisionOf(r, "in_app").action).toBe("send");
+    expect(decisionOf(r, "email").action).toBe("skip");
+  });
 });
 
 describe("private sessions and bookings", () => {
@@ -261,7 +314,8 @@ describe("private sessions and bookings", () => {
       eventId: "evt_1",
       title: "U10 training",
       startsAt: AT,
-      athleteId: "ath_1",
+      // A real athlete id: the inbox row stores it as a uuid.
+      athleteId: newPublicId("athlete"),
       guardianUserIds: [u],
       at: AT,
     });

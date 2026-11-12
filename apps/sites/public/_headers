@@ -1,0 +1,11 @@
+# Static assets are answered by the assets binding before the Worker runs, so they get their
+# headers here (same values as security-headers.mjs; scripts/site-edge.test.mjs checks it).
+# This file is the same in every environment, so X-Robots-Tag is set for all of them: these
+# are the frame's own files (scripts, styles, the default icon and share image), never academy
+# content, and none of them belongs in search. Pages get theirs from the Worker (staging only).
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex

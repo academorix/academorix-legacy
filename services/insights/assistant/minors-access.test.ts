@@ -7,6 +7,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { MINOR_AI_OFF } from "./minors";
+import { handleMcp, MCP_AI_OFF } from "./mcp";
 
 /*
  * DPIA C10: an athlete under 18 gets no Academorix AI, decided from the server's own date of
@@ -77,5 +78,25 @@ describe("athletes under 18 get no AI (DPIA C10)", () => {
       available: true,
       reason: null,
     });
+  });
+});
+
+describe("C10 on the MCP billing tools (review tests)", () => {
+  it("an athlete under 18 is refused on every method but ping; an adult is answered", async () => {
+    for (const method of ["initialize", "tools/list", "tools/call"]) {
+      const r = await handleMcp(teen, {
+        jsonrpc: "2.0",
+        id: 1,
+        method,
+        ...(method === "tools/call" ? { params: { name: "child_balances", arguments: {} } } : {}),
+      });
+      expect(r).toMatchObject({ error: { code: MCP_AI_OFF, message: MINOR_AI_OFF } });
+    }
+    expect(await handleMcp(teen, { jsonrpc: "2.0", id: 2, method: "ping" })).toMatchObject({
+      result: {},
+    });
+    expect(await handleMcp(adult, { jsonrpc: "2.0", id: 3, method: "tools/list" })).toHaveProperty(
+      "result",
+    );
   });
 });

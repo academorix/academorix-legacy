@@ -40,14 +40,16 @@ import {
   Star,
 } from "@gravity-ui/icons";
 import { Button, Tabs } from "@heroui/react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useNavigate, useParams } from "react-router";
 
 import { ActivityTimeline } from "@/components/platform/activity-timeline";
+import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
+import { athleteEditPatch } from "./edit-patch";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import type { FieldValue } from "../crud/types";
@@ -55,8 +57,10 @@ import { BandChip, Sparkline, TrendMark } from "../development/kit";
 import {
   DrawerFacts,
   DrawerSection,
+  RecordPagerControl,
   ResourceDrawer,
   RouteDrawer,
+  useRouteRecordMove,
   useStackedOverlay,
 } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
@@ -138,6 +142,7 @@ export function AthleteProfileRoute() {
 
 function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const q = useAdminAthlete(id);
+  const move = useRouteRecordMove(id);
   const coach = useIsTeamScoped();
   const tr = useT();
   const navigate = useNavigate();
@@ -146,6 +151,10 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const editFlow = useMemo(() => makeEditFlow(tr), [tr]);
   const update = useUpdateAthlete();
   const [editSession, setEditSession] = useState(0);
+  // The athlete as the edit form loaded it: a save sends only what differs from this, with its
+  // version, so a form left open can't put old values back over a colleague's change.
+  const editBase = useRef<AdminAthleteDetail["athlete"] | null>(null);
+  const [editConflict, setEditConflict] = useState(false);
   // The assistant may summarise this athlete (never their medical or safeguarding records).
   useAssistantContext(
     q.data
@@ -274,8 +283,16 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const alerts = d.documents.filter((x) => x.status !== "valid" && !x.archivedAt).length;
   const active = d.enrollments.filter((e) => e.endedOn === null);
   const openEdit = () => {
+    editBase.current = q.data?.athlete ?? null;
     setEditSession((s) => s + 1);
     stack.setIsOpen("profile-edit", true);
+  };
+  // "Reload their changes": fetch the newer record, then open the form again on top of it.
+  const reloadEdit = async () => {
+    setEditConflict(false);
+    const fresh = await q.refetch();
+    editBase.current = fresh.data?.athlete ?? null;
+    setEditSession((s) => s + 1);
   };
 
   const tabs: readonly { id: TabId; label: string; badge?: number }[] = [
@@ -340,6 +357,13 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   return (
     <>
       <Person360
+        // Previous / next through the athletes list page as filtered and sorted (T18).
+        pager={
+          <RecordPagerControl
+            className="bg-background/70 backdrop-blur"
+            spec={{ list: "athletes", id, onMove: move }}
+          />
+        }
         menu={{
           actions: menuActions,
           onAction: (k) => {
@@ -440,20 +464,32 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
           mode={{ kind: "stacked", id: "profile-edit" }}
           subtitle={name}
           onSubmit={async (v) => {
-            await update.mutateAsync({
-              athleteId: d.athlete.id,
-              patch: {
-                firstName: v.firstName.trim(),
-                lastName: v.lastName.trim(),
-                dateOfBirth: v.dateOfBirth as IsoDate,
-                gender: v.gender as Gender,
-                medicalNotes: v.medicalNotes.trim() || null,
-              },
-            });
+            const base = editBase.current ?? d.athlete;
+            try {
+              await update.mutateAsync({
+                athleteId: d.athlete.id,
+                patch: athleteEditPatch(base, v) as Partial<
+                  Pick<
+                    AdminAthleteDetail["athlete"],
+                    "firstName" | "lastName" | "dateOfBirth" | "gender" | "medicalNotes"
+                  >
+                >,
+                expectedVersion: base.version ?? 0,
+              });
+            } catch (e) {
+              // Someone saved this athlete first: the Conflict Warning, and the form stays open.
+              if ((e as { code?: string } | null)?.code === "aborted") setEditConflict(true);
+              throw e;
+            }
             notify.success(tr("console.athletes.profile.edit.saved"));
           }}
         />
       ) : null}
+      <ConflictDialog
+        isOpen={editConflict}
+        onCancel={() => setEditConflict(false)}
+        onReload={() => void reloadEdit()}
+      />
       <StatusActionDialog
         action={statusAction}
         isOpen={statusAction !== null}

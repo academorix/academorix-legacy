@@ -37,6 +37,9 @@ const TENANT_TABLES = [
   "athlete_match_stats",
   "athlete_season_stats",
   "milestone_awards",
+  "event_outbox",
+  "grading_sessions",
+  "grading_candidates",
 ];
 
 /**

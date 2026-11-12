@@ -1,16 +1,18 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
 import { recordAudit } from "./audit-publish";
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 import { assertBranchRoom, liveBranchCount, planOf } from "./plans";
 import { assertPlanRoom } from "../../lib/plan-limits";
-import { activateNode, buildSnapshot, nodeWire, planLevels, publishScope, saveNode } from "./tree";
+import { ScopeRow } from "./entities";
+import { buildSnapshot, nodeWire, planLevels, publishScope, saveNode } from "./tree";
+import { driveProvision, startProvisionIn } from "./workflows";
 import type {
   ScopeLevelsResultWire,
   ScopeNodeWire,
@@ -61,32 +63,38 @@ export const saveScopeNode = api(
               "SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND id = ?",
               [tenantUuid, req.id ? idOf(req.id) : req.parentId ? idOf(req.parentId) : null],
             );
-            if ((req.id || req.parentId) && !target) throw APIError.notFound("scope not found");
+            if ((req.id || req.parentId) && !target)
+              throw coded.notFound("tenancy_scope_not_found", "scope not found");
             requirePermission(a, "structure.edit", target?.path ?? null);
             if (req.id && req.parentId) {
               const [dest] = await em.execute<{ path: string }[]>(
                 "SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND id = ?",
                 [tenantUuid, idOf(req.parentId)],
               );
-              if (!dest) throw APIError.notFound("parent scope not found");
+              if (!dest)
+                throw coded.notFound("tenancy_parent_scope_not_found", "parent scope not found");
               requirePermission(a, "structure.edit", dest.path);
             }
             // The academy's plan caps its branches (Free: 1) — checked in the same transaction.
             if (!req.id && req.type === "branch") await assertBranchRoom(em);
-            return saveNode(em, a.tenantID, {
+            const saved = await saveNode(em, a.tenantID, {
               id: req.id,
               type: req.type,
               parentId: req.parentId,
               name: req.name,
             });
+            // BL 14.15: a new node is provisioned by its own durable run, started in this commit.
+            if (saved.created) await startProvisionIn(em, a.tenantID, a.userID, saved.node.id);
+            return saved;
           });
           let node = result.node;
           if (result.created) {
-            await publishScope(a.tenantID, node, "created");
-            // No product extension rows exist yet for a bare node, so activation follows at once.
-            // A failure between the two steps is picked up by the reconcile sweeper.
-            node = (await withTenant(orm, a, (em) => activateNode(em, node.id))) ?? node;
-            await publishScope(a.tenantID, node, "activated");
+            // Announce `created`, activate, announce `activated` — now, in this request; a
+            // crash in between is finished by the workflow tick.
+            await driveProvision(node.id);
+            node =
+              (await withTenant(orm, a, (em) => em.findOne(ScopeRow, { id: node.id as never }))) ??
+              node;
           }
           if (result.moved) await publishScope(a.tenantID, node, "moved", result.moved.from);
           if (result.renamed && !result.created) await publishScope(a.tenantID, node, "renamed");

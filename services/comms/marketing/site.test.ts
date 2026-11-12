@@ -1,8 +1,9 @@
 import type { SiteDocument } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { marketing, tenancy } from "~encore/clients";
+import { files, marketing, tenancy } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { idem, testSlug } from "../../lib/testing";
+import { publicFavicon } from "./site";
 import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
 
 /*
@@ -101,6 +102,82 @@ describe("academy website", () => {
     expect(await code(marketing.resolveSite({ host: "nobody.sites.academorix.test" }))).toBe(
       "not_found",
     );
+  });
+
+  it("names one canonical host and the publish time (SEO audit C1, L5)", async () => {
+    const live = await marketing.siteEditor({ authData: A.owner });
+    // No custom domain yet: the slug host is the canonical one, whatever the case asked in.
+    const bySlug = await marketing.resolveSite({ host: hostA.toUpperCase() });
+    expect(bySlug.primaryHost).toBe(hostA);
+    expect(bySlug.publishedAt).toBe(live.publishedAt);
+
+    // A pending website domain changes nothing and serves nothing.
+    const own = `${testSlug("www")}.example.test`;
+    await tenancy.addCustomDomain(
+      { idempotencyKey: idem(), hostname: own, purpose: "website" },
+      { authData: A.owner },
+    );
+    expect((await marketing.resolveSite({ host: hostA })).primaryHost).toBe(hostA);
+    expect(await code(marketing.resolveSite({ host: own }))).toBe("not_found");
+
+    // (A verified domain becoming the canonical host is tested where domains live:
+    // services/platform/tenancy/site-host.test.ts, `academySiteHosts`.)
+    // The answer still carries no tenant id and nothing about a person.
+    const wire = await marketing.resolveSite({ host: hostA });
+    expect(Object.keys(wire).sort()).toEqual([
+      "academy",
+      "moved",
+      "primaryHost",
+      "publishedAt",
+      "site",
+    ]);
+    // The current apex is not a former one: nothing redirects.
+    expect(wire.moved).toBe(false);
+    expect(Object.keys(wire.academy).sort()).toEqual(
+      ["brandColor", "country", "defaultLocale", "logoUrl", "name", "slug", "theme"].sort(),
+    );
+    expect(wire.academy).not.toHaveProperty("id");
+  });
+
+  it("serves the favicon a browser can load: an https one as is, an upload only by its public copy", async () => {
+    await tenancy.saveTenantTheme(
+      {
+        idempotencyKey: idem(),
+        theme: {
+          logo: { light: null, dark: null },
+          favicon: "https://cdn.example.test/icon.png",
+          primary: "#1D4ED8",
+          accent: null,
+          radius: "lg",
+          fontId: null,
+          defaultMode: "system",
+          allowUserMode: true,
+        },
+      },
+      { authData: A.owner },
+    );
+    expect((await marketing.resolveSite({ host: hostA })).academy.theme?.favicon).toBe(
+      "https://cdn.example.test/icon.png",
+    );
+    // An uploaded favicon is a `fil_…` ref: the public answer carries its brand-assets copy once
+    // files says it is public (clean + attached to this academy: files' public-brand-asset.test.ts),
+    // never the ref. Anything files won't vouch for is no favicon at all.
+    const { file } = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "brand_logo",
+        name: "icon.png",
+        mime: "image/png",
+        sizeBytes: 10,
+      },
+      { authData: A.owner },
+    );
+    expect(await publicFavicon(A.tenantId, file.id)).toBeNull();
+    expect(await publicFavicon(B.tenantId, file.id)).toBeNull();
+    expect(await publicFavicon(A.tenantId, "https://cdn.example.test/i.png")).toBe(
+      "https://cdn.example.test/i.png",
+    );
+    expect(await publicFavicon(A.tenantId, null)).toBeNull();
   });
 
   it("needs site.content.edit", async () => {

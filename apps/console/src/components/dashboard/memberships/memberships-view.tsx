@@ -6,11 +6,12 @@ import {
   useMembershipPauseSuggestion,
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Money } from "@academorix/domain";
-import { Description, Input, Label, Switch, TextField } from "@heroui/react";
+import { Label, Switch } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { DayField } from "@/components/platform/day-field";
 import { notify } from "@/components/platform/notify";
 
 import {
@@ -43,6 +44,7 @@ import { ALL } from "../filters";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { ViewSegment } from "../layout";
 import { PlanSuggestionSection } from "./plan-suggestion";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /finance/memberships — every membership: plan, status, renewal date, payer and balance;
@@ -281,15 +283,19 @@ function FreezeDialog({
             onChange={setKind}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField value={from} onChange={setFrom}>
-              <Label>{t("console.finance.memberships.freeze.from")}</Label>
-              <Input type="date" />
-            </TextField>
-            <TextField isInvalid={invalid} value={until} onChange={setUntil}>
-              <Label>{t("console.finance.memberships.freeze.until")}</Label>
-              <Input type="date" />
-              <Description>{t("console.finance.memberships.freeze.untilHint")}</Description>
-            </TextField>
+            <DayField
+              label={t("console.finance.memberships.freeze.from")}
+              value={from}
+              onChange={setFrom}
+            />
+            <DayField
+              description={t("console.finance.memberships.freeze.untilHint")}
+              isInvalid={invalid}
+              label={t("console.finance.memberships.freeze.until")}
+              minValue={from || undefined}
+              value={until}
+              onChange={setUntil}
+            />
           </div>
         </div>
       }
@@ -402,6 +408,7 @@ export function MembershipsView() {
   const navigate = useNavigate();
   const board = useAdminMemberships();
   const t = useT();
+  const allOf = useAllOfLevel();
   const [status, setStatus] = useState<string>(ALL);
   const [balance, setBalance] = useState<string>(ALL);
   const toggle = filterToggle(status, setStatus);
@@ -678,7 +685,7 @@ export function MembershipsView() {
                 {
                   id: "branch",
                   label: t("console.finance.memberships.filter.branch"),
-                  allLabel: t("console.finance.memberships.filter.allBranches"),
+                  allLabel: allOf("branch", t("console.finance.memberships.filter.allBranches")),
                   options: branches.map((b) => ({ id: b, label: b })),
                   match: (r: MembershipRow, v: string) => r.branchName === v,
                 },

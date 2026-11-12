@@ -19,16 +19,14 @@ import type {
   QuietHours,
 } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Notification center — the API surface (`services/academorix/notifications` later).
  * Inbox and preferences belong to the signed-in user; the console reads the academy's
  * defaults, templates and delivery log, and sends announcements. Tenant and recipient
  * always come from the session.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 /** Roles that may send announcements and edit the academy's notification defaults. */
 /** Derived from @academorix/iam (`announcements.send`). */
@@ -286,6 +284,12 @@ export interface NotificationsApi {
   notificationCounts(): Promise<NotificationCounts>;
   /** The caller's running (and last day's finished) background jobs — the "Running" group. */
   backgroundJobs(): Promise<{ items: readonly BackgroundJob[] }>;
+  /**
+   * Run a failed queued job again from its last checkpoint (V2), only when the job says
+   * `retryable`. `failed_precondition` when it can't run again; `job_already_running` /
+   * `job_scope_locked` (with the running job's id in `details`) while another job holds its key.
+   */
+  retryBackgroundJob(input: Idempotent & { id: string }): Promise<BackgroundJob>;
   markNotifications(
     input: Idempotent & { ids: readonly string[] | "all"; action: MarkAction },
   ): Promise<{ updated: number }>;

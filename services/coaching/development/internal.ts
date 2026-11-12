@@ -1,9 +1,22 @@
+import {
+  activeAttributes,
+  ageOn,
+  cardNumbersHidden,
+  overallRating,
+  termCardChange,
+  termGoals,
+  type SportKey,
+} from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import {
   CardAvatarRow,
+  AssessmentRow,
+  AwardRow,
+  AwardTemplateRow,
+  CardSettingsRow,
   CoachNoteRow,
   DevAthleteRow,
   DevEnrollmentRow,
@@ -11,8 +24,10 @@ import {
   DevMarkRow,
   DevTeamRow,
   DevTenantRow,
+  GoalRow,
 } from "./entities";
 import type { Em } from "./model";
+import { isStaleAthleteFact } from "./athlete-facts";
 import { getOrm } from "./orm";
 
 /*
@@ -51,6 +66,8 @@ export interface DevAthleteSync {
   /** The athlete's own login; omitted keeps what is stored. */
   selfUserId?: string | null;
   status?: string;
+  /** When these facts were true (a dated message); an older one than stored changes nothing. */
+  at?: Date;
 }
 
 export interface DevEnrollmentSync {
@@ -109,7 +126,10 @@ export async function applyTeam(em: Em, tenantId: string, t: DevTeamSync) {
 export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) {
   fromPublicId("athlete", x.id);
   const row = await em.findOne(DevAthleteRow, { id: x.id as never });
+  // X15: an older message arriving last must not undo a newer one (it once wiped selfUserId).
+  if (row && isStaleAthleteFact(row.factsAt, x.at)) return;
   if (row) {
+    if (x.at) row.factsAt = x.at;
     Object.assign(row, {
       firstName: x.firstName,
       lastName: x.lastName,
@@ -132,6 +152,7 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) 
       selfUserId: (x.selfUserId ?? null) as never,
       status: x.status ?? "active",
       updatedAt: new Date(),
+      factsAt: x.at ?? null,
     });
   await em.flush();
 }
@@ -147,7 +168,11 @@ export async function applyEnrollment(em: Em, tenantId: string, e: DevEnrollment
   // coach's grant is on the team, so an enrollment stored under the branch hid the athlete from
   // their own coach ("athlete not found").
   const scopePath = team?.scopePath ?? e.scopePath;
-  if (!scopePath) throw APIError.failedPrecondition("unknown team: sync the team first");
+  if (!scopePath)
+    throw coded.failedPrecondition(
+      "development_unknown_team_sync_team_first",
+      "unknown team: sync the team first",
+    );
   const row = await em.findOne(
     DevEnrollmentRow,
     { id: e.id as never },
@@ -326,7 +351,8 @@ export const digestCountsInternal = api(
   }> =>
     guard(async () => {
       const since = new Date(req.since);
-      if (Number.isNaN(since.getTime())) throw APIError.invalidArgument("since is not a date");
+      if (Number.isNaN(since.getTime()))
+        throw coded.invalidArgument("development_since_is_not_date", "since is not a date");
       const tenant = fromPublicId("tenant", req.tenantId);
       return inTenant(req.tenantId, async (em) => {
         const notes = await em.find(
@@ -417,6 +443,158 @@ export const cardAvatarRendersInternal = api(
           renders: avatars.map((v) => ({
             athleteId: v.athleteId as string,
             renderFileId: v.renderFileId as string,
+          })),
+        };
+      });
+    }),
+);
+
+// --- term review (reports' per-athlete block) ------------------------------------------------------
+
+/** The development half of a term review; mirrors `TermReviewDevelopment` in the domain. */
+export interface TermReviewDevelopmentWire {
+  numbersHidden: boolean;
+  card: {
+    count: number;
+    lastAssessedOn: string | null;
+    startOverall: number | null;
+    endOverall: number | null;
+    change: number | null;
+    changed: string[];
+  };
+  goals: {
+    set: number;
+    achieved: number;
+    items: { title: string; status: string; setOn: string; achievedOn: string | null }[];
+  };
+  awards: { name: string; level: string | null; period: string | null; issuedOn: string }[];
+  notes: { authorName: string; body: string; period: string | null; sharedOn: string }[];
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const dayOf = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Attribute keys → the sport's labels (an unknown sport or key keeps the key, spaced). */
+function attributeLabels(sportKey: string, keys: readonly string[]): string[] {
+  let labels = new Map<string, string>();
+  try {
+    labels = new Map(activeAttributes(sportKey as SportKey).map((a) => [a.key, a.label]));
+  } catch {
+    // a sport this build doesn't know: fall through to the keys
+  }
+  return keys.map((k) => labels.get(k) ?? k.replace(/_/g, " "));
+}
+
+function overallOf(sportKey: string, values: Record<string, unknown>): number | null {
+  try {
+    return overallRating(sportKey as SportKey, values as never);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Internal (reports' term review, row 2.33): one athlete's development over a date range —
+ * assessments and card change, goals set / achieved, awards still standing, and the coach
+ * notes shared with the family. Family-visible content only: never a private or staff-only
+ * note, a goal proposal nobody approved, a revoked award or an assessment's own note. With
+ * `audience: "family"` the card numbers are also left out where the academy hides them for
+ * the athlete's age (`card_settings.hideNumbersUnderAge`). The caller (reports) has already
+ * checked that its member may see this athlete; the tenant is named by the calling service.
+ */
+export const termReviewInternal = api(
+  { expose: false, method: "POST", path: "/internal/development/term-review" },
+  async (req: {
+    tenantId: string;
+    athleteId: string;
+    from: string;
+    to: string;
+    audience: string;
+  }): Promise<TermReviewDevelopmentWire> =>
+    guard(async () => {
+      fromPublicId("tenant", req.tenantId);
+      fromPublicId("athlete", req.athleteId);
+      if (!DAY_RE.test(req.from) || !DAY_RE.test(req.to) || req.from > req.to)
+        throw coded.invalidArgument(
+          "development_from_and_to_must_be_dates_from",
+          "from and to must be dates, from first",
+        );
+      if (req.audience !== "staff" && req.audience !== "family")
+        throw coded.invalidArgument(
+          "development_audience_must_be_staff_or_family",
+          "audience must be staff or family",
+        );
+      const range = { from: req.from as never, to: req.to as never };
+      const start = new Date(`${req.from}T00:00:00.000Z`);
+      const end = new Date(`${req.to}T23:59:59.999Z`);
+      const athleteId = req.athleteId as never;
+      return inTenant(req.tenantId, async (em) => {
+        // An athlete people hasn't synced here yet has no development record: every block
+        // below comes back empty, and a family copy hides numbers (the age is unknown).
+        const athlete = await em.findOne(DevAthleteRow, { id: athleteId });
+        const settings = await em.findOne(CardSettingsRow, {});
+        const numbersHidden =
+          req.audience === "family" &&
+          (!athlete ||
+            cardNumbersHidden(
+              { hideNumbersUnderAge: settings?.hideNumbersUnderAge ?? null },
+              ageOn(athlete.dateOfBirth as never),
+            ));
+        const assessments = await em.find(
+          AssessmentRow,
+          { athleteId, assessedAt: { $lte: end } },
+          { orderBy: { assessedAt: "asc" } },
+        );
+        const goals = await em.find(GoalRow, { athleteId });
+        const awards = await em.find(
+          AwardRow,
+          { athleteId, revokedAt: null, issuedAt: { $gte: start, $lte: end } },
+          { orderBy: { issuedAt: "asc" } },
+        );
+        const notes = await em.find(
+          CoachNoteRow,
+          { athleteId, visibility: "family", sharedAt: { $gte: start, $lte: end } },
+          { orderBy: { sharedAt: "asc" } },
+        );
+        const templateIds = [...new Set(awards.map((a) => a.templateId as string))];
+        const templates = templateIds.length
+          ? await em.find(AwardTemplateRow, { id: { $in: templateIds as never[] } })
+          : [];
+        const templateName = new Map(templates.map((t) => [t.id as string, t.name]));
+        const card = termCardChange(
+          assessments.map((x) => ({
+            assessedOn: dayOf(x.assessedAt) as never,
+            sportKey: x.sportKey,
+            overall: overallOf(x.sportKey, x.values),
+            changed: attributeLabels(x.sportKey, x.changed),
+          })),
+          range,
+          numbersHidden,
+        );
+        const goalBlock = termGoals(
+          goals.map((g) => ({
+            title: g.title,
+            status: g.status,
+            startedOn: g.startedOn as never,
+            achievedOn: g.achievedAt ? (dayOf(g.achievedAt) as never) : null,
+          })),
+          range,
+        );
+        return {
+          numbersHidden,
+          card: { ...card, changed: [...card.changed] },
+          goals: { ...goalBlock, items: goalBlock.items.map((g) => ({ ...g })) },
+          awards: awards.map((a) => ({
+            name: templateName.get(a.templateId as string) ?? "Award",
+            level: a.level ?? null,
+            period: a.period ?? null,
+            issuedOn: dayOf(a.issuedAt),
+          })),
+          notes: notes.map((n) => ({
+            authorName: n.authorName,
+            body: n.body,
+            period: n.period ?? null,
+            sharedOn: dayOf(n.sharedAt ?? n.updatedAt),
           })),
         };
       });

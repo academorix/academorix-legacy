@@ -7,13 +7,21 @@ import {
 } from "@academorix/api/react";
 import { roleAllowedFor, type Id } from "@academorix/domain";
 import { useMemo } from "react";
+import { useLocation, useNavigate } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { fieldHelp } from "../help/registry";
-import { inviteFailure, inviteKey, MAX_INVITE_ADDRESSES, parseInviteEmails } from "./invite-emails";
+import {
+  inviteFailure,
+  inviteKey,
+  isAlreadyInvited,
+  MAX_INVITE_ADDRESSES,
+  parseInviteEmails,
+  safeReturnTo,
+} from "./invite-emails";
 
 type Translate = ReturnType<typeof useT>;
 
@@ -167,6 +175,9 @@ export function StaffInviteRoute({
   returnTo?: string;
 }) {
   const t = useT();
+  const navigate = useNavigate();
+  // A page that sent the person here (the business check) can ask to be returned to.
+  const back = safeReturnTo(useLocation().state) ?? returnTo;
   const structure = useAdminStructure().data;
   const businessType = structure?.tenant.businessType ?? "academy";
   const branches = useMemo(
@@ -207,15 +218,27 @@ export function StaffInviteRoute({
             failed.push({ email, error: e });
           }
         }
-        const failure = inviteFailure({ sent, failed }, (reason) =>
-          t("console.staff.invite.someFailed", {
-            sent,
-            total: emails.length,
-            list: failed.map((f) => f.email).join(", "),
-            reason,
-          }),
+        const failure = inviteFailure(
+          { sent, failed },
+          (reason) =>
+            t("console.staff.invite.someFailed", {
+              sent,
+              total: emails.length,
+              list: failed.map((f) => f.email).join(", "),
+              reason,
+            }),
+          (list) =>
+            t("console.staff.invite.alreadyInvited", { count: list.length, list: list.join(", ") }),
         );
         if (failure) {
+          // That address already has an invite waiting: say where it is and what can be done.
+          if (failed.every((f) => isAlreadyInvited(f.error)))
+            notify.warning(t("console.staff.invite.alreadyInvitedTitle"), {
+              action: {
+                label: t("console.staff.invite.viewPending"),
+                onPress: () => void navigate("/settings/users"),
+              },
+            });
           if (sent > 0) notify.success(t("console.staff.invite.sentMany", { count: sent }));
           // Stay in the drawer: submitting again replays the sent ones and retries the rest.
           throw failure;
@@ -226,7 +249,7 @@ export function StaffInviteRoute({
             : t("console.staff.invite.sentMany", { count: sent }),
           sent === 1 ? { description: emails[0] } : undefined,
         );
-        return { to: returnTo ?? (coaches ? "/people/coaches" : "/people/staff") };
+        return { to: back ?? (coaches ? "/people/coaches" : "/people/staff") };
       }}
     />
   );

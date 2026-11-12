@@ -1,7 +1,7 @@
 import { asString, dig, expectOk, LiveApi } from "../support/live/api";
 import { signUpAcademy } from "../support/live/signup";
 import { expect, test } from "../support/live/test";
-import { openConsole } from "../support/live/ui";
+import { billingLoaded, choosePlan, openConsole } from "../support/live/ui";
 
 /*
  * J5 — the 15-day Pro trial and what follows (owner decision 2026-10-03: no Free plan;
@@ -12,7 +12,15 @@ import { openConsole } from "../support/live/ui";
  *   • expiry → read-only → refused writes → choose a plan → writes work — moves the new
  *     academy's trial into the past through the local-only `POST /dev/expire-trial`
  *     (services/platform/tenancy/plans.ts; tenant from AuthData, refused outside a local backend).
+ *
+ * Choosing a plan: with no Stripe key the local backend's fake billing takes it at once; with a
+ * Stripe test key the console sends the founder to Stripe Checkout (stubbed here), so what
+ * follows a paid checkout (the webhook activating the plan) is not part of this journey and
+ * those steps skip, saying so.
  */
+
+const STRIPE_SKIP =
+  "the local backend has a Stripe test key: the plan is paid on Stripe Checkout, which this journey does not drive";
 
 test.use({ persona: null });
 
@@ -26,14 +34,16 @@ test("the plan page offers the four paid plans (no Free) and choosing one ends t
   await signUpAcademy(page);
   const api = LiveApi.over(context.request);
 
+  const billing = billingLoaded(page);
   await openConsole(page, "/settings/plan");
+  await billing;
   await expect(page.getByText(/15-day free trial/).first()).toBeVisible();
   await expect(page.getByText(/\bFree\b plan/i)).toHaveCount(0);
   for (const price of ["249", "449", "799", "2,500"])
     await expect(page.getByText(price).first(), `AED ${price} is on the plan page`).toBeVisible();
 
-  await page.getByRole("button", { name: "Choose Starter" }).click();
-  await expect(page.getByText(/You're on Starter now/)).toBeVisible();
+  const outcome = await choosePlan(page, "Starter");
+  test.skip(outcome === "checkout", STRIPE_SKIP);
   await expect(page.getByTestId("trial-banner")).toHaveCount(0);
 
   const plan = expectOk(await api.get("/tenancy/plan"), "GET /tenancy/plan");
@@ -71,10 +81,12 @@ test("trial expiry → read-only with the upgrade message → choose a plan → 
   });
 
   await test.step("choose a plan", async () => {
+    const billing = billingLoaded(page);
     await page.getByTestId("read-only-banner").getByRole("button", { name: "Choose plan" }).click();
     await expect(page).toHaveURL(/\/settings\/plan$/);
-    await page.getByRole("button", { name: "Choose Pro" }).click();
-    await expect(page.getByText(/You're on Pro now/)).toBeVisible();
+    await billing;
+    const outcome = await choosePlan(page, "Pro");
+    test.skip(outcome === "checkout", STRIPE_SKIP);
     await expect(page.getByTestId("read-only-banner")).toHaveCount(0);
   });
 

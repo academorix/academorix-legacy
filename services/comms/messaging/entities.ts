@@ -19,6 +19,8 @@ export interface AttachmentJson {
   url: string | null;
   uploadedBy: string;
   uploadedAt: string;
+  /** Voice notes only: the recording's length in whole seconds. */
+  durationSeconds?: number | null;
 }
 
 export const ThreadRow = defineEntity({
@@ -55,6 +57,8 @@ export const MemberRow = defineEntity({
     addedBy: p.text(),
     minor: p.boolean(),
     lastReadAt: ts().nullable(),
+    /** The last time one of the member's devices received the thread's messages (2.70). */
+    deliveredAt: ts().nullable(),
     mutedUntil: ts().nullable(),
     pinnedAt: ts().nullable(),
     archivedAt: ts().nullable(),
@@ -134,6 +138,43 @@ export const ReactionRow = defineEntity({
   },
 });
 
+/** Row 2.20: the first time a member read a message (never the sender); see migration 6. */
+export const MessageReadRow = defineEntity({
+  name: "MessageReadRow",
+  tableName: "message_reads",
+  filters: tenantFilters(),
+  properties: {
+    messageId: publicIdPk("message").fieldName("message_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    ...tenantColumns(),
+    readAt: ts(),
+    retainUntil: ts(),
+  },
+});
+
+/** The preview of an https link in a message (2.70); replaced on an edit, purged with it. */
+export const LinkRow = defineEntity({
+  name: "LinkRow",
+  tableName: "message_links",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    messageId: publicIdRef("message"),
+    threadId: publicIdRef("thread"),
+    ...tenantColumns(),
+    position: p.integer(),
+    url: p.text(),
+    host: p.text(),
+    title: p.text(),
+    description: p.text().nullable(),
+    siteName: p.text().nullable(),
+    /** A `link_preview` file in the academy's private bucket; never a third-party URL. */
+    imageFileId: publicIdRef("file").nullable(),
+    fetchedAt: ts(),
+    retainUntil: ts(),
+  },
+});
+
 export const ENTITIES = [
   ThreadRow,
   MemberRow,
@@ -142,7 +183,10 @@ export const ENTITIES = [
   ReportRow,
   EditRow,
   ReactionRow,
+  MessageReadRow,
+  LinkRow,
 ];
 export type Thread = InferEntity<typeof ThreadRow>;
 export type Member = InferEntity<typeof MemberRow>;
 export type Message = InferEntity<typeof MessageRow>;
+export type Link = InferEntity<typeof LinkRow>;

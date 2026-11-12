@@ -4,17 +4,42 @@
   "private": true,
   "type": "module",
   "description": "Authentication client for Academorix apps: session types, the IdentityClient contract, identifier-first sign-in policy, a Better Auth adapter (web cookie + Expo bearer) and the BiometricGate interface. Authentication only \u2014 tenancy, IAM and audit are ours.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
-    ".": "./src/index.ts",
-    "./better-auth": "./src/better-auth/index.ts",
-    "./web": "./src/web/index.ts",
-    "./native": "./src/native/index.ts",
-    "./native/live": "./src/native/live.ts",
-    "./server": "./src/server/index.ts"
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./better-auth": {
+      "academorix-source": "./src/better-auth/index.ts",
+      "types": "./dist/better-auth/index.d.mts",
+      "default": "./dist/better-auth/index.mjs"
+    },
+    "./web": {
+      "academorix-source": "./src/web/index.ts",
+      "types": "./dist/web/index.d.mts",
+      "default": "./dist/web/index.mjs"
+    },
+    "./native": {
+      "academorix-source": "./src/native/index.ts",
+      "types": "./dist/native/index.d.mts",
+      "default": "./dist/native/index.mjs"
+    },
+    "./native/live": {
+      "academorix-source": "./src/native/live.ts",
+      "types": "./dist/native/live.d.mts",
+      "default": "./dist/native/live.mjs"
+    },
+    "./server": {
+      "academorix-source": "./src/server/index.ts",
+      "types": "./dist/server/index.d.mts",
+      "default": "./dist/server/index.mjs"
+    }
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
@@ -29,6 +54,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.19.0",
+    "tsdown": "0.15.12",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"
   }

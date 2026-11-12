@@ -1,15 +1,28 @@
-import { Kbd, Modal } from "@heroui/react";
-import type { ReactNode } from "react";
+import { Button, Kbd, Modal } from "@heroui/react";
+import { lazy, Suspense, type ReactNode } from "react";
 
+import { isDesktop } from "@/lib/desktop-env";
 import { useT } from "@/lib/i18n";
 
+import { OPEN_PREFERENCES_EVENT } from "../events";
+import { Notice } from "../notice";
+import { useSingleKeyShortcuts } from "../preferences";
+
+import type { CommandShortcut } from "./registry";
 import { ShortcutKbd } from "./shortcut-kbd";
-import { SHORTCUTS, type ShortcutId } from "./shortcuts";
+import {
+  DESKTOP_HANDLING,
+  SHORTCUTS,
+  shortcutLive,
+  worksOnDesktop,
+  type ShortcutId,
+} from "./shortcuts";
 
 /*
  * The console's keyboard shortcuts (spec 051 D7, 3D.17; UX backlog B5): a wide dialog, two columns,
  * grouped, each shortcut with its name and a one-line description. Keys come from the one shortcut
- * table (an alternative binding shows beside the main one).
+ * table (an alternative binding shows beside the main one). When the person turned single-key
+ * shortcuts off (WCAG 2.1.4), a notice says so and each single-key one is marked "Off" in words.
  */
 
 interface Row {
@@ -21,32 +34,61 @@ interface Row {
   keys: ReactNode;
 }
 
+/** "Off", in words: a turned-off key is never told by its dimming alone. */
+function OffTag() {
+  const t = useT();
+  return <span className="type-small text-muted">{t("console.shortcuts.offTag")}</span>;
+}
+
+/** One key of the sheet: always drawn; a single-key one that is turned off says so. */
+function SheetKey({ shortcut }: { shortcut: CommandShortcut }) {
+  const on = useSingleKeyShortcuts();
+  if (shortcutLive(shortcut, on)) return <ShortcutKbd always shortcut={shortcut} />;
+  return (
+    <span className="inline-flex items-center gap-1">
+      <ShortcutKbd always className="opacity-60" shortcut={shortcut} />
+      <OffTag />
+    </span>
+  );
+}
+
 const key = (id: ShortcutId, alt?: ShortcutId): ReactNode => (
   <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
-    <ShortcutKbd shortcut={SHORTCUTS[id]} />
-    {alt ? <ShortcutKbd shortcut={SHORTCUTS[alt]} /> : null}
+    <SheetKey shortcut={SHORTCUTS[id]} />
+    {alt ? <SheetKey shortcut={SHORTCUTS[alt]} /> : null}
   </span>
 );
 
-const plain = (keyValue: "enter" | "escape"): ReactNode => (
-  <Kbd>
-    <Kbd.Abbr keyValue={keyValue} />
-  </Kbd>
+const plain = (name: "Enter" | "Escape"): ReactNode => (
+  <ShortcutKbd always shortcut={{ key: name }} />
 );
 
-const GO_TO: ReactNode = (
-  <span className="inline-flex items-center gap-1">
-    <Kbd>
-      <Kbd.Content>G</Kbd.Content>
-    </Kbd>
-    <span aria-hidden className="text-muted">
-      +
+/** "G then a letter" is a single-key sequence: off with the others. */
+function GoToKeys() {
+  const on = useSingleKeyShortcuts();
+  return (
+    <span className="inline-flex items-center gap-1">
+      <span
+        className={
+          on ? "inline-flex items-center gap-1" : "inline-flex items-center gap-1 opacity-60"
+        }
+      >
+        <Kbd>
+          <Kbd.Content>G</Kbd.Content>
+        </Kbd>
+        <span aria-hidden className="text-muted">
+          +
+        </span>
+        <Kbd>
+          <Kbd.Content>O T A S F R</Kbd.Content>
+        </Kbd>
+      </span>
+      {on ? null : <OffTag />}
     </span>
-    <Kbd>
-      <Kbd.Content>O T A S F R</Kbd.Content>
-    </Kbd>
-  </span>
-);
+  );
+}
+
+const GO_TO: ReactNode = <GoToKeys />;
 
 const row = (id: string, label: string, keys: ReactNode): Row => ({
   id,
@@ -89,11 +131,11 @@ const GROUPS: readonly { id: string; title: string; rows: readonly Row[] }[] = [
       row("rowNext", "console.shortcuts.rowNext", key("rowNext")),
       row("rowPrev", "console.shortcuts.rowPrev", key("rowPrev")),
       row("rowSelect", "console.shortcuts.rowSelect", key("rowSelect")),
-      row("rowOpen", "console.shortcuts.rowOpen", plain("enter")),
+      row("rowOpen", "console.shortcuts.rowOpen", plain("Enter")),
       row(
         "selectAll",
         "console.shortcuts.selectAll",
-        <ShortcutKbd shortcut={{ mod: true, key: "A" }} />,
+        <ShortcutKbd always shortcut={{ mod: true, key: "A" }} />,
       ),
     ],
   },
@@ -102,10 +144,22 @@ const GROUPS: readonly { id: string; title: string; rows: readonly Row[] }[] = [
     title: "console.shortcuts.group.dialogs",
     rows: [
       row("primary", "console.shortcuts.primary", key("primary")),
-      row("close", "console.shortcuts.close", plain("escape")),
+      row("close", "console.shortcuts.close", plain("Escape")),
     ],
   },
 ];
+
+// The desktop app's own shortcuts, with their words, load only inside the app.
+const DesktopShortcuts = lazy(() => import("./desktop-shortcuts"));
+
+/** In the desktop app: no row for a shortcut that does not work there. */
+function groupsFor(desktop: boolean): typeof GROUPS {
+  if (!desktop) return GROUPS;
+  const works = (id: string) => !(id in DESKTOP_HANDLING) || worksOnDesktop(id as ShortcutId);
+  return GROUPS.map((g) => ({ ...g, rows: g.rows.filter((r) => works(r.id)) })).filter(
+    (g) => g.rows.length > 0,
+  );
+}
 
 export function ShortcutsSheet({
   isOpen,
@@ -115,6 +169,7 @@ export function ShortcutsSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useT();
+  const singleKeyOn = useSingleKeyShortcuts();
   return (
     <Modal.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <Modal.Container scroll="inside" size="lg">
@@ -124,9 +179,31 @@ export function ShortcutsSheet({
             <Modal.Heading>{t("console.shortcuts.title")}</Modal.Heading>
           </Modal.Header>
           <Modal.Body>
+            {singleKeyOn ? null : (
+              <Notice
+                actions={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => {
+                      onOpenChange(false);
+                      window.dispatchEvent(new Event(OPEN_PREFERENCES_EVENT));
+                    }}
+                  >
+                    {t("console.shortcuts.singleKeyOff.open")}
+                  </Button>
+                }
+                className="mb-4"
+                data-testid="shortcuts-single-key-off"
+                kind="info"
+                title={t("console.shortcuts.singleKeyOff.title")}
+              >
+                {t("console.shortcuts.singleKeyOff.body")}
+              </Notice>
+            )}
             {/* Two columns from the tablet width; groups stay whole (no split across columns). */}
             <div className="gap-x-10 md:columns-2">
-              {GROUPS.map((g) => (
+              {groupsFor(isDesktop()).map((g) => (
                 <section
                   key={g.id}
                   aria-labelledby={`shortcut-group-${g.id}`}
@@ -148,6 +225,11 @@ export function ShortcutsSheet({
                   </dl>
                 </section>
               ))}
+              {isDesktop() ? (
+                <Suspense fallback={null}>
+                  <DesktopShortcuts />
+                </Suspense>
+              ) : null}
             </div>
           </Modal.Body>
         </Modal.Dialog>

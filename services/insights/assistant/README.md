@@ -147,7 +147,7 @@ encore test ./assistant/...
   build-time anchor manifest (`@academorix/domain` `GUIDE_MANIFEST`, `tools/scripts/guide-anchors-gen.mjs`),
   dropping unknown anchors, other-app steps and steps the caller's IAM grants don't allow; write
   controls always wait for the person's press. The plan goes out as a `guide` block. Saved guides:
-  `guides.ts`, `8_saved_guides.up.sql`.
+  `guides.ts`, `9_saved_guides.up.sql`.
 
 ## AI permissions and outside assistants (plan ai-full-scope §14)
 

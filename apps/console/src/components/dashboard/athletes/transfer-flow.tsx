@@ -22,6 +22,7 @@ import { formatDate } from "../format";
 import { CheckLine } from "./chips";
 import { StepNote, today } from "./register-flow";
 import { FromTo } from "../from-to";
+import { CheckingLine } from "../ui";
 
 /*
  * M2 "Transfer" — focus tier, nested over the profile (/people/athletes/:id/transfer?enrollment=…):
@@ -120,12 +121,7 @@ function TargetPreview({ values, set }: StepRenderProps<TransferValues, Transfer
 
   if (!values.toTeamId || !values.effectiveOn) return null;
   if (preview.isError) return <StepNote tone="danger">{errorSentence(preview.error)}</StepNote>;
-  if (!p)
-    return (
-      <p aria-busy="true" className="type-small text-muted" role="status">
-        {t("console.athletes.transfer.checking")}
-      </p>
-    );
+  if (!p) return <CheckingLine>{t("console.athletes.transfer.checking")}</CheckingLine>;
   return (
     <section
       aria-label={t("console.athletes.transfer.theMove")}

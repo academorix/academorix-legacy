@@ -4,8 +4,10 @@
 //
 //   node scripts/desktop-signing.mjs <macos|windows|linux> <production|staging>
 //
-// Production refuses to build an unsigned installer (or one without the updater public key); staging
-// builds unsigned with a warning, so the pipeline works before the certificates exist.
+// Production refuses to build an unsigned Mac app (Developer ID + notarisation) or anything without
+// the updater public key; staging builds unsigned with a warning, so the pipeline works before the
+// certificates exist. Windows ships UNSIGNED at launch (owner decision 2026-11-11): its signing
+// values are optional in production too, and when they are all set the installers are signed.
 import { appendFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -40,6 +42,19 @@ export const REQUIRED = {
   linux: ["LINUX_GPG_PRIVATE_KEY", "LINUX_GPG_PASSPHRASE", "LINUX_GPG_KEY_ID"],
 };
 
+/** OSes whose code signing is optional in production, with the decision that says so. */
+export const UNSIGNED_ALLOWED = {
+  windows: "Windows ships unsigned at launch (owner decision 2026-11-11)",
+};
+
+/**
+ * Whether a production build must stop: the updater key is always required; an OS's own signing
+ * values are, unless `UNSIGNED_ALLOWED` names it.
+ */
+export function blocksProduction(os, missing) {
+  return missing.some((name) => COMMON.includes(name) || !(os in UNSIGNED_ALLOWED));
+}
+
 const present = (env, name) => typeof env[name] === "string" && env[name].trim() !== "";
 
 /**
@@ -68,7 +83,7 @@ export function planSigning(os, env) {
                   "-c",
                   env.AZURE_TRUSTED_SIGNING_PROFILE.trim(),
                   "-d",
-                  "Academorix Console",
+                  "Academorix",
                   "%1",
                 ],
               },
@@ -89,10 +104,18 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   out(`signed=${signed}`);
   out(`args=${overlay ? `--config ${OVERLAY}` : ""}`);
   if (missing.length) {
-    const level = channel === "production" ? "error" : "warning";
+    const stop = channel === "production" && blocksProduction(os, missing);
     console.log(
-      `::${level}::${os} release is missing ${missing.join(", ")} (backlog 3D.11; a human sets them).`,
+      `::${stop ? "error" : "warning"}::${os} release is missing ${missing.join(", ")} (backlog 3D.11; a human sets them).`,
     );
-    if (channel === "production") process.exit(1);
+    if (!stop && os in UNSIGNED_ALLOWED && !signed)
+      console.log(`::notice::${UNSIGNED_ALLOWED[os]}: the ${os} installers are not code signed.`);
+    if (stop) {
+      if (os === "macos")
+        console.log(
+          "::error::A production Mac build must be signed with the Developer ID certificate and notarised; it is never shipped unsigned.",
+        );
+      process.exit(1);
+    }
   }
 }

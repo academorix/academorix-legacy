@@ -185,6 +185,29 @@ export const isPartyRole = (v: unknown): v is PartyRole => PARTY_ROLES.includes(
  */
 export const KYB_REQUIRED_ROLES: readonly PartyRole[] = ["authorized_representative", "ubo"];
 
+/** Where a party row came from: the provider's registry / document result, or an owner / admin. */
+export type PartySource = "registry" | "document" | "declared";
+
+/**
+ * A person the provider's KYB result names for the entity. Minimal by design: the role, an opaque
+ * keyed `ref` (stable per person, not reversible to a name) and, only transiently, the email used
+ * to match an academy member. It is never stored beyond `ref` + `role`.
+ */
+export interface KybPerson {
+  ref: string;
+  role: PartyRole;
+  source: "registry" | "document";
+  /** Used only to match a member; dropped before anything is stored. */
+  email: string | null;
+}
+
+/** Required roles with no party that has a subject user yet (the owner must invite / link them). */
+export function missingRequiredRoles(
+  parties: readonly { role: PartyRole; hasSubject: boolean }[],
+): PartyRole[] {
+  return KYB_REQUIRED_ROLES.filter((r) => !parties.some((p) => p.role === r && p.hasSubject));
+}
+
 export interface PartyState {
   required: boolean;
   /** The linked person's KYC case status; null = no case yet. */
@@ -250,6 +273,11 @@ export interface IndividualVerificationProvider {
    * the provider no longer holds it. Throws on any other failure so the sweep retries.
    */
   deleteEvidence(providerRef: string): Promise<"deleted" | "not_found">;
+  /**
+   * The people a signed KYB webhook names for the entity (registry / document result); empty for
+   * KYC events and for results without people. Call only after `verifyWebhook` accepted the body.
+   */
+  businessPeople?(rawBody: string): KybPerson[];
 }
 
 /**

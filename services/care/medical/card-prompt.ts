@@ -1,11 +1,11 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { CardPromptRow, CardRow } from "./entities";
@@ -111,14 +111,18 @@ export const postponeMedicalCardPrompt = api(
       fromPublicId("athlete", req.athleteId);
       const { childIds } = await safety.relations();
       // Not their child: the same answer as an unknown one, no existence leak.
-      if (!childIds.includes(req.athleteId)) throw APIError.notFound("athlete not found");
+      if (!childIds.includes(req.athleteId))
+        throw coded.notFound("medical_card_athlete_not_found", "athlete not found");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "postponeMedicalCardPrompt", key: req.idempotencyKey },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             if (await em.findOne(CardRow, { athleteId: req.athleteId as never }))
-              throw APIError.failedPrecondition("This card is already filled in");
+              throw coded.failedPrecondition(
+                "medical_card_already_filled",
+                "This card is already filled in",
+              );
             await markCardPrompt(em, a, req.athleteId, "later");
             const row = await em.findOneOrFail(CardPromptRow, {
               athleteId: req.athleteId as never,

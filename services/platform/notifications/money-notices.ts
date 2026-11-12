@@ -1,7 +1,11 @@
 import {
   disputeOpenedIntents,
   membershipPausedIntent,
+  ORDER_NOTICE_STATUSES,
+  orderUpdatedIntent,
   planCancelledIntent,
+  RETURN_NOTICE_STATUSES,
+  returnUpdatedIntent,
   type NotificationIntent,
 } from "@academorix/domain";
 import { warn } from "encore.dev/log";
@@ -21,6 +25,12 @@ import { deliverIntent } from "./core";
  *                      a "Let AI draft this" billing hint, in-app only, plan ai-full-scope §5)
  *   membership_paused  staff paused a membership (freeze or injury; the reason is never carried) →
  *                      the payer, in-app + email
+ *   order_updated      staff moved a shop order to fulfilled / completed / cancelled → the payer,
+ *                      in-app + push (NL6); the order number and status, no item, size or amount
+ *   return_updated     staff moved a return to approved / rejected / received / exchanged → the
+ *                      payer who asked, in-app + push (NL6); the order number, never the item
+ *                      (a printed kit line can carry a name) or the reason; a refund has its own
+ *                      notice
  *
  * Payer notices are family notices: an academy in setup mode or a sandbox reaches them in-app only
  * (`deliverIntent`). Recipients are resolved inside the tenant, never from the event's request.
@@ -43,6 +53,42 @@ export function commerceNoticeIntents(
         })
       : [];
   if (!m.payerUserId) return [];
+  // In-app + push: a status change, not an email (the builders leave the channels to the matrix).
+  const ip = (i: NotificationIntent): NotificationIntent => ({
+    ...i,
+    channels: ["in_app", "push"],
+  });
+  const number = m.orderNumber?.trim() || "your order";
+  if (m.kind === "order_updated")
+    return (ORDER_NOTICE_STATUSES as readonly string[]).includes(m.status ?? "")
+      ? [
+          ip(
+            orderUpdatedIntent({
+              recipientUserId: m.payerUserId,
+              orderId: m.refId,
+              number,
+              status: m.status!,
+              at: m.occurredAt,
+            }),
+          ),
+        ]
+      : [];
+  if (m.kind === "return_updated")
+    return (RETURN_NOTICE_STATUSES as readonly string[]).includes(m.status ?? "") && m.orderId
+      ? [
+          ip(
+            returnUpdatedIntent({
+              recipientUserId: m.payerUserId,
+              returnId: m.refId,
+              orderId: m.orderId,
+              status: m.status!,
+              // The order number, never the item: a printed kit line can carry a child's name.
+              item: m.orderNumber?.trim() ? `order ${m.orderNumber.trim()}` : "your order",
+              at: m.occurredAt,
+            }),
+          ),
+        ]
+      : [];
   return m.kind === "plan_cancelled"
     ? [
         {

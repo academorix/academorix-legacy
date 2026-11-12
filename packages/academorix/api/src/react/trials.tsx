@@ -1,19 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+/*
+ * Trials (Teams › Trials).
+ *
+ * Generated (row 14.4): the hooks come from `generated/hooks/trials.ts` (`pnpm gen:hooks`); this
+ * file keeps the names screens import. Converting also refreshes enrollment (a registration
+ * appears). `trialKeys.board` is the board's generated key (the drag-and-drop board writes it
+ * optimistically).
+ */
+import { endpointKeys } from "../generated/query-keys";
 
-import { useApi } from "./api-context";
-import { usePageWrite } from "./page-write";
+export {
+  useConvertTrialCandidateMutation as useConvertTrialCandidate,
+  useCreateTrialSlotMutation as useCreateTrialSlot,
+  useDecideTrialCandidateMutation as useDecideTrialCandidate,
+  useInviteTrialCandidateMutation as useInviteTrialCandidate,
+  useRecordTrialAttendanceMutation as useRecordTrialAttendance,
+  useTrialBoard,
+} from "../generated/hooks/trials";
 
-/* Trials (Teams › Trials). Converting also refreshes enrollment (a registration appears). */
-
-export const trialKeys = { board: ["trials", "board"] as const };
-
-export const useTrialBoard = () => {
-  const api = useApi();
-  return useQuery({ queryKey: trialKeys.board, queryFn: () => api.trialBoard() });
-};
-export const useCreateTrialSlot = () => usePageWrite("createTrialSlot", ["trials"]);
-export const useInviteTrialCandidate = () => usePageWrite("inviteTrialCandidate", ["trials"]);
-export const useRecordTrialAttendance = () => usePageWrite("recordTrialAttendance", ["trials"]);
-export const useDecideTrialCandidate = () => usePageWrite("decideTrialCandidate", ["trials"]);
-export const useConvertTrialCandidate = () =>
-  usePageWrite("convertTrialCandidate", ["trials", "enrollment"]);
+export const trialKeys = { board: endpointKeys.trials.trialBoard() };

@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useI18n } from "@/lib/i18n";
 
+import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "../assistant";
 import { formatWeekday } from "../format";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
@@ -105,7 +106,9 @@ export function FinanceDashboard() {
         />
       )}
       widgets={widgets}
-    />
+    >
+      <GetAppsCard />
+    </DashboardStudio>
   );
 }
 
@@ -125,7 +128,7 @@ function FinanceKpis() {
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </Panel>
     );
-  if (!s) return <KpiStripSkeleton count={5} label={t("console.analytics.finance.kpis")} />;
+  if (!s) return <KpiStripSkeleton count={6} label={t("console.analytics.finance.kpis")} />;
   return (
     <KpiStrip label={t("console.analytics.finance.kpis")}>
       <MetricKpi
@@ -165,6 +168,14 @@ function FinanceKpis() {
         label={t("console.analytics.finance.onTime")}
         previous={s.onTimeRate.previous}
         value={s.onTimeRate.value}
+      />
+      <MetricKpi
+        comparison={t("console.analytics.vsPrev30d")}
+        href="/finance/invoices"
+        kind="percent"
+        label={t("console.analytics.finance.cardSuccess")}
+        previous={s.cardSuccessRate.previous}
+        value={s.cardSuccessRate.value}
       />
       <MetricKpi
         comparison={t("console.analytics.vsPrev30d")}
@@ -383,30 +394,32 @@ function CreditForecastPanel() {
   const q = useCreditForecast();
   const c = q.data;
   if (!c || c.basedOn === 0) return null;
-  const rows: [string, string][] = [
-    [t("console.analytics.finance.forecast.available"), String(c.available)],
-    [t("console.analytics.finance.forecast.weeklyBurn"), String(Math.round(c.weeklyBurn))],
-    [
-      t("console.analytics.finance.forecast.cover"),
-      c.weeksOfCover === null
-        ? t("console.analytics.finance.forecast.noUse")
-        : t("console.analytics.finance.forecast.weeks", { count: Math.round(c.weeksOfCover) }),
-    ],
-    [t("console.analytics.finance.forecast.expiring"), String(Math.round(c.expectedExpiredUnits))],
-  ];
+  const cover =
+    c.weeksOfCover === null
+      ? t("console.analytics.finance.forecast.noUse")
+      : t("console.analytics.finance.forecast.weeks", { count: Math.round(c.weeksOfCover) });
   return (
     <Panel
       description={t("console.analytics.finance.forecast.hint", { weeks: c.basedOn })}
       title={t("console.analytics.finance.creditForecast")}
     >
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {rows.map(([k, v]) => (
-          <div key={k}>
-            <dt className="type-small text-muted">{k}</dt>
-            <dd className="type-data type-body-lg font-semibold">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      {/* Credit units, not money: plain counts on the KPI primitive (E23). */}
+      <KpiStrip label={t("console.analytics.finance.creditForecast")}>
+        <MetricKpi label={t("console.analytics.finance.forecast.available")} value={c.available} />
+        <MetricKpi
+          label={t("console.analytics.finance.forecast.weeklyBurn")}
+          value={Math.round(c.weeklyBurn)}
+        />
+        <MetricKpi
+          display={cover}
+          label={t("console.analytics.finance.forecast.cover")}
+          value={c.weeksOfCover === null ? null : Math.round(c.weeksOfCover)}
+        />
+        <MetricKpi
+          label={t("console.analytics.finance.forecast.expiring")}
+          value={Math.round(c.expectedExpiredUnits)}
+        />
+      </KpiStrip>
     </Panel>
   );
 }

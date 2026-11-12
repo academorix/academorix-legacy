@@ -49,10 +49,12 @@ import type {
   DemoRunState,
 } from "./demo-run-types";
 import { demoSeedContext } from "./demo-world-context";
+import type { DemoWorldPart } from "./dev-seed-world";
 import { seedDemoTenancy, type DemoPasswordSource } from "./dev-seed";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { seedReviewExtras } from "./review-world-extras";
+import { coded } from "../../lib/errors";
 
 /*
  * The App Store review academy run — `POST /ops/seed-demo` with `{ "mode": "review" }`
@@ -129,7 +131,8 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).sli
 
 /** Refuses (as not_found) where the review academy may not live — an unknown environment. */
 function assertReviewAllowed(): void {
-  if (!reviewSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+  if (!reviewSeedAllowed(appMeta().environment))
+    throw coded.notFound("tenancy_not_found", "not found");
 }
 
 /** The review academy's registry row, if any. Refuses a slug held by a real academy. */
@@ -138,7 +141,8 @@ export async function findReviewTenant(): Promise<{ id: string; accountId: strin
   const row = await withGlobal(orm, (em) => em.findOne(TenantRow, { slug: REVIEW_TENANT.slug }));
   if (!row) return null;
   if (row.slug !== REVIEW_TENANT.slug || !row.isDemo)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "tenancy_slug_belongs_to_academy",
       `the slug "${REVIEW_TENANT.slug}" belongs to an academy that is not the review academy`,
     );
   return { id: row.id as string, accountId: row.accountId as string };
@@ -151,7 +155,8 @@ export async function findReviewTenant(): Promise<{ id: string; accountId: strin
 export async function deleteReviewAcademy(tenantId: string): Promise<DemoPurgeSummary> {
   assertReviewAllowed();
   const found = await findReviewTenant();
-  if (!found || found.id !== tenantId) throw APIError.failedPrecondition("not the review academy");
+  if (!found || found.id !== tenantId)
+    throw coded.failedPrecondition("tenancy_not_review_academy", "not the review academy");
   const req: PurgeReviewTenantRequest = { tenantId, slug: REVIEW_TENANT.slug };
   const out: DemoPurgeSummary = { services: 0, tenants: 1, deleted: 0, retained: [] };
   const add = (r: PurgeAllResponse) => {
@@ -191,11 +196,26 @@ const NO_COVERAGE: DemoCoverageSummary = {
 };
 
 /**
+ * The world build's later slices, one step each (dev-seed-world.ts DemoWorldPart). Peak memory
+ * is one slice's worth: production 2026-11-10 failed with an internal error building the whole
+ * world in one delivery on the 512 MiB instance.
+ */
+const WORLD_PART_OF_STEP: Record<string, DemoWorldPart> = {
+  "review.people": "people",
+  "review.sessions": "sessions",
+  "review.today": "today",
+};
+
+/**
  * The review run's steps, in order — one Pub/Sub delivery each (tenancy/demo-ops.ts), every one
  * idempotent so a rerun resumes at the step that was interrupted:
  *   review.purge       delete the previous copy (nothing when there is none);
- *   review.tenancy     the academy, people (passwordless), grants and roster — resuming in place
- *                      a half-built copy an interrupted tenancy step left;
+ *   review.tenancy     the academy, people (passwordless), grants, staff, seasons, plans, teams —
+ *                      resuming in place a half-built copy an interrupted step left;
+ *   review.people      athletes with their guardians, family invites;
+ *   review.sessions    bookable spaces and the week's sessions;
+ *   review.today       today's sessions, registers, desk arrivals, the award template — the
+ *                      academy is marked seeded only after this one;
  *   review.history     sessions, registers, invoices, forms, pickup (already-there checks);
  *   review.finish      the audit entry (dedupe key) and, outside production, the coverage count;
  *   review.password.N  the sign-in accounts' passwords, one per step, LAST and alone: hashing is
@@ -207,6 +227,7 @@ export function reviewStepNames(): string[] {
   return [
     "review.purge",
     "review.tenancy",
+    ...Object.keys(WORLD_PART_OF_STEP),
     "review.history",
     "review.finish",
     ...REVIEW_ACCOUNTS.map((_, i) => `review.password.${i + 1}`),
@@ -234,7 +255,10 @@ async function builtAcademy(state: DemoRunState) {
   const t = state.tenants[0];
   const found = await findReviewTenant();
   if (!t || !found || found.id !== t.tenantId)
-    throw APIError.failedPrecondition("the review academy changed since the tenancy step");
+    throw coded.failedPrecondition(
+      "tenancy_review_academy_changed_since_tenancy_step",
+      "the review academy changed since the tenancy step",
+    );
   return t;
 }
 
@@ -260,31 +284,44 @@ export async function runReviewStep(
         ? `${state.purge.deleted} rows of the previous review academy in ${state.purge.services} services`
         : "no previous review academy",
     });
-  } else if (name === "review.tenancy") {
-    // A tenancy step that was interrupted left a half-built academy: it resumes in place (what
+  } else if (name === "review.tenancy" || name in WORLD_PART_OF_STEP) {
+    // A world step that was interrupted left a half-built academy: it resumes in place (what
     // exists is skipped), so every retry gets further instead of dying at the same burst.
-    const half = await findReviewTenant();
+    const part = WORLD_PART_OF_STEP[name] ?? "foundation";
+    const first = part === "foundation";
+    if (!first) await builtAcademy(state);
+    const half = first ? await findReviewTenant() : null;
     const world = buildReviewWorld(now);
-    const seeded = await seedDemoTenancy(PASSWORDLESS, { world, review: true });
+    const seeded = await seedDemoTenancy(PASSWORDLESS, {
+      world,
+      review: true,
+      part,
+      ...(first ? {} : { users: state.users }),
+    });
     const tenant = seeded.tenants.find((t) => t.slug === REVIEW_TENANT.slug);
     if (!tenant) throw APIError.internal("the review academy was not created");
     // The world build records per-item failures and goes on; an instance that went away mid-build
     // must fail the step instead (retried once by the worker, demo-ops.ts), not pass half a world.
     const lost = seeded.world?.skipped.find((s) => TRANSIENT.test(s));
     if (lost) throw new Error(`world build interrupted (${seeded.world?.failed} failed): ${lost}`);
-    state.tenants = [{ slug: tenant.slug, tenantId: tenant.tenantId, created: tenant.created }];
+    if (first)
+      state.tenants = [{ slug: tenant.slug, tenantId: tenant.tenantId, created: tenant.created }];
+    else if (state.tenants[0]?.tenantId !== tenant.tenantId)
+      throw coded.failedPrecondition(
+        "tenancy_review_academy_changed_since_tenancy_step",
+        "the review academy changed since the tenancy step",
+      );
     state.users = seeded.users;
+    const w = seeded.world;
     steps.push({
       name,
       ok: true,
       detail:
-        `${seeded.users.length} people, ${seeded.grants} grants` +
-        (seeded.world
-          ? `, ${seeded.world.athletes} athletes, ${seeded.world.sessions} sessions`
+        (first ? `${seeded.users.length} people, ${seeded.grants} grants` : part) +
+        (w
+          ? `, ${w.staff} staff, ${w.teams} teams, ${w.athletes} athletes, ${w.sessions} sessions`
           : "") +
-        (seeded.world?.skipped.length
-          ? `; skipped: ${seeded.world.skipped.slice(0, 5).join("; ")}`
-          : "") +
+        (w?.skipped.length ? `; skipped: ${w.skipped.slice(0, 5).join("; ")}` : "") +
         (half ? "; resumed a half-built copy" : ""),
     });
   } else if (name === "review.history") {
@@ -408,7 +445,8 @@ export const reviewTenant = api(
 export const runReviewSeed = api(
   { expose: false, method: "POST", path: "/internal/tenancy/review/run" },
   async (): Promise<DemoRunResult> => {
-    if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
+    if (!seedAllowed(appMeta().environment, "demo"))
+      throw coded.notFound("tenancy_not_found", "not found");
     return runReviewWorld({ password: null, useDemoPasswordSecret: true });
   },
 );

@@ -5,7 +5,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../../lib/authz";
 import { coachesAt, staffReadScope, type StaffReadScope } from "../../../lib/coach-scope";
-import { guard } from "../../../lib/errors";
+import { coded, guard, withCode } from "../../../lib/errors";
 import { idempotent } from "../../../lib/idempotency";
 import type { Caller } from "../access";
 import { recordAudit } from "../audit-publish";
@@ -48,7 +48,10 @@ const DECISIONS = ["offer", "waitlist", "decline"] as const;
 function trialReach(a: Caller): StaffReadScope {
   const reach = staffReadScope(a, "leads.manage");
   if (!reach.staff.length && !reach.coach.length)
-    throw APIError.permissionDenied("missing permission leads.manage");
+    throw coded.permissionDenied(
+      "people_missing_permission_leads_manage",
+      "missing permission leads.manage",
+    );
   return reach;
 }
 
@@ -60,15 +63,18 @@ const judges = (a: Caller, t: Pick<TeamRef, "scopePath">) =>
 const activeTeam = (t: TeamRef) => t.status !== "archived" && t.seasonStatus === "active";
 
 function invalid(message: string, field: string, fieldMessage = message): never {
-  throw APIError.invalidArgument(message).withDetails({
-    fields: [{ field, message: fieldMessage }],
-  });
+  throw withCode(
+    APIError.invalidArgument(message).withDetails({
+      fields: [{ field, message: fieldMessage }],
+    }),
+    "people_invalid_argument",
+  );
 }
 
 async function teamOr404(em: EntityManager, reach: StaffReadScope, id: string): Promise<TeamRef> {
   fromPublicId("team", id);
   const t = await em.findOne(TeamRefRow, { id: id as never }, { filters: { scope: false } });
-  if (!t || !inReach(reach, t)) throw APIError.notFound("team not found");
+  if (!t || !inReach(reach, t)) throw coded.notFound("people_team_not_found", "team not found");
   return t;
 }
 
@@ -88,16 +94,17 @@ async function slotOr404(
   const t = s
     ? await em.findOne(TeamRefRow, { id: s.teamId as never }, { filters: { scope: false } })
     : null;
-  if (!s || !t || !inReach(reach, t)) throw APIError.notFound("trial not found");
+  if (!s || !t || !inReach(reach, t))
+    throw coded.notFound("people_trial_not_found", "trial not found");
   return { s, t };
 }
 
 async function candidateOr404(em: EntityManager, reach: StaffReadScope, id: string) {
   fromPublicId("trialCandidate", id);
   const c = await em.findOne(TrialCandidateRow, { id: id as never }, { filters: { scope: false } });
-  if (!c) throw APIError.notFound("candidate not found");
+  if (!c) throw coded.notFound("people_candidate_not_found", "candidate not found");
   const { s, t } = await slotOr404(em, reach, c.slotId).catch(() => {
-    throw APIError.notFound("candidate not found");
+    throw coded.notFound("people_candidate_not_found", "candidate not found");
   });
   return { c, s, t };
 }
@@ -281,7 +288,11 @@ export const createTrialSlot = api(
           const orm = await getOrm();
           const { s, t, view } = await withTenant(orm, a, async (em) => {
             const t = await teamOr404(em, reach, req.teamId);
-            if (!runs(a, t)) throw APIError.permissionDenied("your role can't schedule trials");
+            if (!runs(a, t))
+              throw coded.permissionDenied(
+                "people_your_role_cannot_schedule_trials",
+                "your role can't schedule trials",
+              );
             const start = Date.parse(req.startsAt);
             const now = new Date();
             if (Number.isNaN(start)) invalid("Choose a start time", "startsAt", "Required");
@@ -355,7 +366,11 @@ export const inviteTrialCandidate = api(
         e.push({ field: "guardian", message: "Guardian's name is required" });
       if (!EMAIL.test(req.guardian.email?.trim() ?? ""))
         e.push({ field: "guardian.email", message: "A valid email is required" });
-      if (e.length) throw APIError.invalidArgument(e[0]!.message).withDetails({ fields: e });
+      if (e.length)
+        throw withCode(
+          APIError.invalidArgument(e[0]!.message).withDetails({ fields: e }),
+          "people_invalid_argument",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "inviteTrialCandidate", key: req.idempotencyKey },
@@ -363,17 +378,27 @@ export const inviteTrialCandidate = api(
           const orm = await getOrm();
           const { c, t, view } = await withTenant(orm, a, async (em) => {
             const { s, t } = await slotOr404(em, reach, req.slotId, true);
-            if (!runs(a, t)) throw APIError.permissionDenied("your role can't invite trialists");
+            if (!runs(a, t))
+              throw coded.permissionDenied(
+                "people_your_role_cannot_invite_trialists",
+                "your role can't invite trialists",
+              );
             const now = new Date();
             if (s.startsAt.getTime() <= now.getTime())
-              throw APIError.failedPrecondition("that session has already started");
+              throw coded.failedPrecondition(
+                "people_that_session_has_already_started",
+                "that session has already started",
+              );
             const taken = await em.find(
               TrialCandidateRow,
               { slotId: s.id as never, status: { $ne: "cancelled" } },
               { filters: { scope: false } },
             );
             if (taken.length >= s.capacity)
-              throw APIError.failedPrecondition("that session is full — pick another");
+              throw coded.failedPrecondition(
+                "people_that_session_is_full_pick_another",
+                "that session is full — pick another",
+              );
             const k = (x: string) => x.trim().toLowerCase();
             if (
               taken.some(
@@ -383,7 +408,10 @@ export const inviteTrialCandidate = api(
                   x.child.dateOfBirth === req.child.dateOfBirth,
               )
             )
-              throw APIError.failedPrecondition("already invited to this session");
+              throw coded.failedPrecondition(
+                "people_already_invited_to_this_session",
+                "already invited to this session",
+              );
             const c = em.create(TrialCandidateRow, {
               id: newPublicId("trialCandidate"),
               tenantId: a.tenantID as never,
@@ -460,14 +488,19 @@ export const recordTrialAttendance = api(
             const now = new Date();
             if (!candidateView(a, c, s, t, now).can.attend) {
               if (!judges(a, t))
-                throw APIError.permissionDenied(
+                throw coded.permissionDenied(
+                  "people_only_team_s_coach",
                   "only the team's coach or the front desk can record this trial",
                 );
               if (s.startsAt.getTime() > now.getTime())
-                throw APIError.failedPrecondition(
+                throw coded.failedPrecondition(
+                  "people_attendance_can_be_recorded_once",
                   "attendance can be recorded once the session starts",
                 );
-              throw APIError.failedPrecondition("this candidate can't be marked any more");
+              throw coded.failedPrecondition(
+                "people_this_candidate_cannot_be_marked",
+                "this candidate can't be marked any more",
+              );
             }
             const before = { status: c.status, decision: c.decision ?? null };
             c.status = req.attended ? "attended" : "no_show";
@@ -529,8 +562,12 @@ export const decideTrialCandidate = api(
             const now = new Date();
             if (!candidateView(a, c, s, t, now).can.decide) {
               if (!judges(a, t))
-                throw APIError.permissionDenied("your role can't decide this trial");
-              throw APIError.failedPrecondition(
+                throw coded.permissionDenied(
+                  "people_your_role_cannot_decide_this",
+                  "your role can't decide this trial",
+                );
+              throw coded.failedPrecondition(
+                "people_failed_precondition",
                 c.registrationId
                   ? "this candidate has already been converted"
                   : "record attendance first — outcomes follow a trial",
@@ -589,7 +626,11 @@ export const convertTrialCandidate = api(
           // The registration's scope is the team's node (read before the write transaction).
           const pre = await withTenant(orm, a, async (em) => {
             const { c, t } = await candidateOr404(em, reach, req.candidateId);
-            if (!runs(a, t)) throw APIError.permissionDenied("your role can't convert trialists");
+            if (!runs(a, t))
+              throw coded.permissionDenied(
+                "people_your_role_cannot_convert_trialists",
+                "your role can't convert trialists",
+              );
             return { teamId: t.id as string, done: Boolean(c.registrationId) };
           });
           const scope = pre.done ? null : await scopeForRequest(a.tenantID, pre.teamId, a);
@@ -602,7 +643,10 @@ export const convertTrialCandidate = api(
             const now = new Date();
             if (c.registrationId) return { view: candidateView(a, c, s, t, now), audit: null };
             if (c.decision !== "offer")
-              throw APIError.failedPrecondition("only an offered candidate can be converted");
+              throw coded.failedPrecondition(
+                "people_only_offered_candidate_can_be",
+                "only an offered candidate can be converted",
+              );
             const r = await submit(
               em,
               a.tenantID,

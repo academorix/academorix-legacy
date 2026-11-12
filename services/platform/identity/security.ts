@@ -6,7 +6,7 @@ import { iam, settings } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
 import { caller, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { getAuth } from "./better-auth";
 import { idempotencyStore } from "./cache";
@@ -97,6 +97,24 @@ export const mySecurity = api(
     }),
 );
 
+/**
+ * Internal: whether the caller's account has a second factor enrolled — a passkey or two-step
+ * verification (row 20.7). Money moments ask it through lib/step-up.ts
+ * `requireEnrolledSecondFactor` when the session itself carries no factor; never cached, so
+ * enrolling unblocks the very next request. The user is AuthData's, never a parameter.
+ */
+export const secondFactorEnrolled = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/identity/me/second-factor" },
+  async (): Promise<{ enrolled: boolean }> =>
+    guard(async () => {
+      const uid = fromPublicId("user", caller().userID);
+      const row = await db.queryRow<{ passkeys: number; totp: boolean | null }>`
+        SELECT (SELECT count(*)::int FROM passkey WHERE "userId" = ${uid}) AS passkeys,
+               (SELECT "twoFactorEnabled" FROM "user" WHERE id = ${uid}) AS totp`;
+      return { enrolled: (row?.passkeys ?? 0) > 0 || row?.totp === true };
+    }),
+);
+
 // --- sign-in history (BL 12.10) -------------------------------------------------------------
 
 export interface SignInEventWire {
@@ -129,7 +147,7 @@ export const mySignInHistory = api(
       const limit = Math.min(Math.max(req.limit ?? 20, 1), 100);
       const before = req.cursor ? new Date(req.cursor) : null;
       if (before && Number.isNaN(before.getTime()))
-        throw APIError.invalidArgument("invalid cursor");
+        throw coded.invalidArgument("identity_invalid_cursor", "invalid cursor");
       const rows: { at: Date; browser: string | null; os: string | null; newDevice: boolean }[] =
         [];
       for await (const r of db.query<(typeof rows)[number]>`
@@ -174,7 +192,7 @@ export const academySignIns = api(
       const limit = Math.min(Math.max(req.limit ?? 20, 1), 100);
       const before = req.cursor ? new Date(req.cursor) : null;
       if (before && Number.isNaN(before.getTime()))
-        throw APIError.invalidArgument("invalid cursor");
+        throw coded.invalidArgument("identity_invalid_cursor", "invalid cursor");
       type Row = {
         at: Date | string;
         browser: string | null;
@@ -305,9 +323,20 @@ export const CHALLENGE = /^[\w.-]*passkey[\w.-]*=[^;\s,]+$/;
 
 function failed(e: unknown): never {
   const status = (e as { statusCode?: number; status?: unknown }).statusCode;
-  if (status === 401) throw APIError.unauthenticated("sign in again to add a passkey");
-  if (status === 403) throw APIError.permissionDenied("sign in again to add a passkey");
-  throw APIError.invalidArgument("the passkey couldn't be verified; try again");
+  if (status === 401)
+    throw coded.unauthenticated(
+      "identity_sign_in_again_to_add_passkey",
+      "sign in again to add a passkey",
+    );
+  if (status === 403)
+    throw coded.permissionDenied(
+      "identity_sign_in_again_to_add_passkey",
+      "sign in again to add a passkey",
+    );
+  throw coded.invalidArgument(
+    "identity_passkey_could_not_be_verified_try",
+    "the passkey couldn't be verified; try again",
+  );
 }
 
 /** `POST /identity/me/passkeys/native/options` — creation options for the platform ceremony. */
@@ -334,13 +363,14 @@ export const nativePasskeyVerify = api(
   async (req: NativePasskeyVerifyRequest): Promise<PasskeySummaryWire> =>
     guard(async () => {
       const a = caller();
-      if (!CHALLENGE.test(req.challenge)) throw APIError.invalidArgument("challenge is invalid");
+      if (!CHALLENGE.test(req.challenge))
+        throw coded.invalidArgument("identity_challenge_is_invalid", "challenge is invalid");
       const name = req.name?.trim().slice(0, 60) || undefined;
       const origin = nativeOriginOf(
         req.response.response.clientDataJSON,
         envConfig().passkeyNativeOrigins,
       );
-      if (!origin) throw APIError.failedPrecondition(NOT_CONFIGURED);
+      if (!origin) throw coded.failedPrecondition("identity_not_configured", NOT_CONFIGURED);
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `nativePasskeyVerify:${a.userID}`, key: req.idempotencyKey },

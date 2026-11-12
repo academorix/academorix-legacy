@@ -14,6 +14,7 @@ export function useCardPayments(): {
   state: CardPayments;
   key: string;
   wallet: SheetWallet | null;
+  academyTakesCards: boolean;
 } {
   const config = useLoadedMemberConfig();
   const academy = config?.academy?.status === "ok" ? config.academy.currency : null;

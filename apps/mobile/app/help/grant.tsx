@@ -13,11 +13,12 @@ import { useCreateSupportGrant, useRevokeSupportGrant } from "@academorix/api/re
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, FieldError, Label, ListGroup, Switch, TextArea, TextField } from "heroui-native";
-import { CircleCheck, ShieldAlert } from "lucide-react-native";
+import { ShieldAlert } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { Illustration } from "@/components/brand/illustration";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -113,7 +114,7 @@ export default function GrantSupportAccess() {
     return (
       <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
         <View accessible accessibilityRole="summary" className="items-center gap-3 pt-2">
-          <Icon as={CircleCheck} size={40} color="success" />
+          <Illustration name="security" width={160} />
           <Title className="text-center">{t("support.mobile.grant.createdTitle")}</Title>
           <Text className="text-center font-body text-base text-muted" selectable>
             {t("support.grant.created", { expiresAt: when(created.expiresAt), id: created.id })}

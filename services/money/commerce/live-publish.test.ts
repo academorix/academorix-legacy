@@ -10,7 +10,8 @@ import type { InvoiceChangedV1 } from "./events";
 
 /*
  * Live publish: after each invoice write, commerce announces a record-changed v1 notice
- * (ids only) so console tables refresh live. One test per kind.
+ * (ids only) so console tables refresh live, then a member-targeted one so the payer's own pay
+ * screens refresh. One test per kind.
  */
 
 describe("live publish of invoice changes", () => {
@@ -27,7 +28,9 @@ describe("live publish of invoice changes", () => {
     vi.restoreAllMocks();
   });
 
-  async function stageInvoice(kind: InvoiceChangedV1["kind"], invoiceId: string): Promise<void> {
+  /** Stages one invoice change; answers its payer's user id. */
+  async function stageInvoice(kind: InvoiceChangedV1["kind"], invoiceId: string): Promise<string> {
+    const payerUserId = newPublicId("user");
     const orm = await getOrm();
     await withTenant(orm, { tenantID: W.tenantId }, (em) =>
       stage(em, W.tenantId, {
@@ -39,7 +42,7 @@ describe("live publish of invoice changes", () => {
           kind,
           invoiceId,
           number: "INV-001",
-          payerUserId: newPublicId("user"),
+          payerUserId,
           athleteId: null,
           scopePath: W.rootPath,
           total: { amountMinor: 10_000, currency: "AED" },
@@ -50,14 +53,30 @@ describe("live publish of invoice changes", () => {
         },
       }),
     );
+    return payerUserId;
+  }
+
+  /** The second notice is the payer's own: member-targeted at exactly that payer, ids only. */
+  function expectPayerNotice(invoiceId: string, payerUserId: string, op: string): void {
+    const notice = publishSpy.mock.calls[1]![0] as RecordChangedV1;
+    expect(notice).toMatchObject({
+      tenantId: W.tenantId,
+      scopePath: "member",
+      resource: "payer_invoice",
+      id: invoiceId,
+      op,
+    });
+    expect(notice.userId).toBe(payerUserId);
+    expect(notice).not.toHaveProperty("number");
+    expect(notice).not.toHaveProperty("total");
   }
 
   it("invoice issued publishes record-changed with op=create", async () => {
     const invoiceId = newPublicId("invoice");
-    await stageInvoice("issued", invoiceId);
+    const payer = await stageInvoice("issued", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
+    expect(publishSpy).toHaveBeenCalledTimes(2); // the table notice, then the payer's own
     const call = publishSpy.mock.calls[0]![0];
     expect(call).toMatchObject({
       version: 1,
@@ -67,6 +86,7 @@ describe("live publish of invoice changes", () => {
       id: invoiceId,
       op: "create",
     });
+    expectPayerNotice(invoiceId, payer, "create");
     // Assert no PII in the message
     expect(call).not.toHaveProperty("number");
     expect(call).not.toHaveProperty("total");
@@ -75,10 +95,10 @@ describe("live publish of invoice changes", () => {
 
   it("invoice paid publishes record-changed with op=update", async () => {
     const invoiceId = newPublicId("invoice");
-    await stageInvoice("paid", invoiceId);
+    const payer = await stageInvoice("paid", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
+    expect(publishSpy).toHaveBeenCalledTimes(2); // the table notice, then the payer's own
     const call = publishSpy.mock.calls[0]![0];
     expect(call).toMatchObject({
       version: 1,
@@ -88,6 +108,7 @@ describe("live publish of invoice changes", () => {
       id: invoiceId,
       op: "update",
     });
+    expectPayerNotice(invoiceId, payer, "update");
     // Assert no PII in the message
     expect(call).not.toHaveProperty("number");
     expect(call).not.toHaveProperty("total");
@@ -96,10 +117,10 @@ describe("live publish of invoice changes", () => {
 
   it("invoice voided publishes record-changed with op=archive", async () => {
     const invoiceId = newPublicId("invoice");
-    await stageInvoice("voided", invoiceId);
+    const payer = await stageInvoice("voided", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
+    expect(publishSpy).toHaveBeenCalledTimes(2); // the table notice, then the payer's own
     const call = publishSpy.mock.calls[0]![0];
     expect(call).toMatchObject({
       version: 1,
@@ -109,6 +130,7 @@ describe("live publish of invoice changes", () => {
       id: invoiceId,
       op: "archive",
     });
+    expectPayerNotice(invoiceId, payer, "archive");
     // Assert no PII in the message
     expect(call).not.toHaveProperty("number");
     expect(call).not.toHaveProperty("total");
@@ -117,10 +139,10 @@ describe("live publish of invoice changes", () => {
 
   it("invoice payment_failed publishes record-changed with op=update", async () => {
     const invoiceId = newPublicId("invoice");
-    await stageInvoice("payment_failed", invoiceId);
+    const payer = await stageInvoice("payment_failed", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
+    expect(publishSpy).toHaveBeenCalledTimes(2); // the table notice, then the payer's own
     const call = publishSpy.mock.calls[0]![0];
     expect(call).toMatchObject({
       version: 1,
@@ -130,14 +152,15 @@ describe("live publish of invoice changes", () => {
       id: invoiceId,
       op: "update",
     });
+    expectPayerNotice(invoiceId, payer, "update");
   });
 
   it("invoice reminder publishes record-changed with op=update", async () => {
     const invoiceId = newPublicId("invoice");
-    await stageInvoice("reminder", invoiceId);
+    const payer = await stageInvoice("reminder", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
+    expect(publishSpy).toHaveBeenCalledTimes(2); // the table notice, then the payer's own
     const call = publishSpy.mock.calls[0]![0];
     expect(call).toMatchObject({
       version: 1,
@@ -147,14 +170,15 @@ describe("live publish of invoice changes", () => {
       id: invoiceId,
       op: "update",
     });
+    expectPayerNotice(invoiceId, payer, "update");
   });
 
   it("invoice overdue publishes record-changed with op=update", async () => {
     const invoiceId = newPublicId("invoice");
-    await stageInvoice("overdue", invoiceId);
+    const payer = await stageInvoice("overdue", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
+    expect(publishSpy).toHaveBeenCalledTimes(2); // the table notice, then the payer's own
     const call = publishSpy.mock.calls[0]![0];
     expect(call).toMatchObject({
       version: 1,
@@ -164,6 +188,7 @@ describe("live publish of invoice changes", () => {
       id: invoiceId,
       op: "update",
     });
+    expectPayerNotice(invoiceId, payer, "update");
   });
 
   it("refund-changed does NOT publish record-changed", async () => {

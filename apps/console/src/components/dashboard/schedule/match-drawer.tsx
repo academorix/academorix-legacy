@@ -138,6 +138,7 @@ function MatchBody({ row, onClose }: { row: MatchRow; onClose: () => void }) {
         pending={pending}
         timeZone={board.data?.timeZone ?? academyZone}
         onClose={() => setPending(null)}
+        onStale={() => void board.refetch()}
       />
     </>
   );

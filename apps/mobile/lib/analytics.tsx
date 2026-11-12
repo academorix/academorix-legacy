@@ -16,6 +16,9 @@ import * as SecureStore from "expo-secure-store";
 import PostHog from "posthog-react-native";
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { clearFirstRunFlag, getFirstRunFlag, setFirstRunFlag } from "./first-run-store";
+import { useSession } from "./session";
+
 /*
  * App analytics. PostHog RN is created only when `EXPO_PUBLIC_POSTHOG_KEY` is set (env NAME only;
  * a human sets the value), starts opted OUT (`defaultOptIn: false`) and is driven by the consent
@@ -85,11 +88,44 @@ function ConsentPrompt() {
   return null;
 }
 
+/**
+ * The PostHog sign-up funnel from the app (row 20.16, `funnel_step` with `surface: "mobile"`).
+ * The app has no account or academy sign-up of its own (both run on the console, which sends
+ * `sign_up` / `academy_created`); its funnel point is the email check: the soft verify sheet
+ * sends the link, the member opens it, and the session comes back verified. Once this device
+ * has seen the address unverified (a per-person first-run flag, so a cold start in between still
+ * counts), the first verified session sends `email_verified` once. Like every event it reaches
+ * PostHog only after the analytics yes.
+ */
+function FunnelSteps() {
+  const { me } = useSession();
+  const userId = me?.user.id;
+  const verified = me?.user.emailVerified;
+  useEffect(() => {
+    if (!userId || verified === undefined) return;
+    if (!verified) {
+      void setFirstRunFlag("verifyPending", userId);
+      return;
+    }
+    let live = true;
+    void getFirstRunFlag("verifyPending", userId).then((pending) => {
+      if (!live || pending === null) return;
+      void clearFirstRunFlag("verifyPending", userId);
+      analytics.track("funnel_step", { step: "email_verified", surface: "mobile" });
+    });
+    return () => {
+      live = false;
+    };
+  }, [userId, verified]);
+  return null;
+}
+
 export function AppAnalytics({ children }: { children: ReactNode }) {
   return (
     <AnalyticsProvider analytics={analytics}>
       <ScreenViews />
       <ConsentPrompt />
+      <FunnelSteps />
       {children}
     </AnalyticsProvider>
   );

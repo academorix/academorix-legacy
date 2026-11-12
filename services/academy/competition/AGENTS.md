@@ -22,3 +22,4 @@
 | Other clubs' names         | `competition_entries` | public   |                                                   |
 | Match events (goal, substitution, card, injury flag, minutes; ids only) | `match_events` | internal | staff of the team and scorers; families see only the score, minute and their own child; an injury flag reaches staff, medical staff and the child's guardians only |
 | Coach's match note (`note_text`) | `match_events` | pii | staff of the team only; never on a family view, a notification, the topic or a model prompt |
+| Ladder places and results  | `ladder_players`, `ladder_challenges` | internal | athlete ids only (names from `comp_athletes`); staff, and families / athletes on that ladder |

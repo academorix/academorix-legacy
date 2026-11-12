@@ -14,6 +14,10 @@ import type {
   Id,
   Iso,
   IsoDate,
+  LadderChallengeStatus,
+  LadderRules,
+  LadderStatus,
+  LadderWinner,
   Scorer,
   SportKey,
   StandingRow,
@@ -21,10 +25,7 @@ import type {
 
 import type { TeamRef } from "./client";
 import type { RecordedPersonalBest } from "./development";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export interface CompetitionEntryView extends CompetitionEntry {
   ours: boolean;
@@ -138,7 +139,140 @@ export interface EnterResultOutcome {
   personalBests: readonly RecordedPersonalBest[];
 }
 
-export interface CompetitionApi {
+// --- ladders (row 2.34) ---------------------------------------------------------------------------
+
+export interface LadderRowView {
+  id: Id<"ladder">;
+  name: string;
+  sportKey: SportKey;
+  status: LadderStatus;
+  rules: LadderRules;
+  createdAt: Iso;
+  version: number;
+  players: number;
+  openChallenges: number;
+  /** The top player's name, null on an empty ladder. */
+  leader: string | null;
+  canManage: boolean;
+}
+
+export interface LadderPlayerView {
+  id: Id<"ladderPlayer">;
+  ladderId: Id<"ladder">;
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  /** 1 = top. */
+  position: number;
+  joinedAt: Iso;
+  /** The caller is this player or their guardian. */
+  mine: boolean;
+  played: number;
+  won: number;
+  /** Players this one may challenge right now, when the caller may challenge for them. */
+  canChallenge: readonly Id<"ladderPlayer">[];
+}
+
+export interface LadderChallengeView {
+  id: Id<"ladderChallenge">;
+  ladderId: Id<"ladder">;
+  challengerId: Id<"ladderPlayer">;
+  defenderId: Id<"ladderPlayer">;
+  challengerName: string;
+  defenderName: string;
+  challengerPosition: number;
+  defenderPosition: number;
+  status: LadderChallengeStatus;
+  playBy: Iso;
+  /** Challenger is `home`. */
+  result: FixtureResult | null;
+  winner: LadderWinner | null;
+  scoreLabel: string | null;
+  createdAt: Iso;
+  decidedAt: Iso | null;
+  version: number;
+  /** Past its play-by time and still open. */
+  overdue: boolean;
+  canEnterResult: boolean;
+  canWithdraw: boolean;
+}
+
+export interface LadderDetail {
+  ladder: LadderRowView;
+  /** Top first. */
+  players: readonly LadderPlayerView[];
+  /** Open first, then the latest decided. */
+  challenges: readonly LadderChallengeView[];
+  canEnterResults: boolean;
+}
+
+export interface LadderApi {
+  /** Staff see every ladder; a player or guardian the ladders they are on. */
+  ladders(query?: {
+    status?: LadderStatus;
+    sportKey?: SportKey;
+  }): Promise<readonly LadderRowView[]>;
+  ladder(id: Id<"ladder">): Promise<LadderDetail>;
+  /** Managers: a ladder with its starting order (top first). Head-to-head sports only. */
+  createLadder(
+    input: Idempotent & {
+      name: string;
+      sportKey: SportKey;
+      rules?: LadderRules;
+      athleteIds: readonly Id<"athlete">[];
+    },
+  ): Promise<LadderDetail>;
+  updateLadder(
+    input: Idempotent & { id: Id<"ladder">; version: number; name?: string; rules?: LadderRules },
+  ): Promise<LadderDetail>;
+  /** Open challenges are withdrawn; the order is kept. Idempotent. */
+  archiveLadder(input: Idempotent & { id: Id<"ladder"> }): Promise<LadderDetail>;
+  /** Joins at the bottom. */
+  addLadderPlayer(
+    input: Idempotent & { id: Id<"ladder">; athleteId: Id<"athlete"> },
+  ): Promise<LadderDetail>;
+  /** Their open challenges are withdrawn; everyone below moves up one. */
+  removeLadderPlayer(
+    input: Idempotent & { id: Id<"ladder">; playerId: Id<"ladderPlayer"> },
+  ): Promise<LadderDetail>;
+  /** Re-seed by hand (refused while a challenge is open), with a reason. */
+  reorderLadder(
+    input: Idempotent & {
+      id: Id<"ladder">;
+      version: number;
+      playerIds: readonly Id<"ladderPlayer">[];
+      reason: string;
+    },
+  ): Promise<LadderDetail>;
+  /** Inside the ladder's window rules; a player or guardian only for themselves. */
+  challengeLadderPlayer(
+    input: Idempotent & {
+      id: Id<"ladder">;
+      challengerId: Id<"ladderPlayer">;
+      defenderId: Id<"ladderPlayer">;
+    },
+  ): Promise<LadderDetail>;
+  /** Validated by the sport's scoring strategy; a challenger's win moves the order. */
+  enterLadderResult(
+    input: Idempotent & {
+      challengeId: Id<"ladderChallenge">;
+      version: number;
+      result: FixtureResult;
+    },
+  ): Promise<LadderDetail>;
+  /** A walkover: `by` is the side that gave the match away. */
+  forfeitLadderChallenge(
+    input: Idempotent & {
+      challengeId: Id<"ladderChallenge">;
+      version: number;
+      by: LadderWinner;
+    },
+  ): Promise<LadderDetail>;
+  withdrawLadderChallenge(
+    input: Idempotent & { challengeId: Id<"ladderChallenge">; version: number },
+  ): Promise<LadderDetail>;
+}
+
+export interface CompetitionApi extends LadderApi {
   competitions(query?: {
     status?: Competition["status"];
     sportKey?: SportKey;

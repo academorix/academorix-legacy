@@ -424,7 +424,7 @@ function PlacementRow({ p, preferred }: { p: PlacementOption; preferred: boolean
  */
 function RegistrationAnswers({ form }: { form: NonNullable<RegistrationView["form"]> }) {
   const { t, locale } = useI18n();
-  const version = usePublishedForm(form.key, form.version);
+  const version = usePublishedForm({ key: form.key, version: form.version });
   const locales = [locale, "en"];
   // The service validated it with `storedFormSchema` on save and publish.
   const doc = version.data?.document as unknown as StoredForm | undefined;

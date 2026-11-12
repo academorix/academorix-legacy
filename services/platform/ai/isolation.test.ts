@@ -71,9 +71,24 @@ const set = (who: AuthData, enabled: boolean, monthlyCap: number | null) =>
     { authData: who },
   );
 
+/**
+ * A former `ai_settings` row (read only since the switch moved to the Settings Service, which
+ * PUT /ai/settings now writes): seeded directly, as rows written before the move.
+ */
+const legacyRow = async (tenantID: string) =>
+  withTenant(await getOrm(), { tenantID }, (em) =>
+    em.execute(
+      `INSERT INTO ai_settings (id, tenant_id, enabled, provider, updated_by, updated_at)
+       VALUES (gen_random_uuid(), NULLIF(current_setting('app.tenant_id', true), '')::uuid,
+               false, 'anthropic', gen_random_uuid(), now())`,
+    ),
+  );
+
 beforeAll(async () => {
   A = await academy("aiisoa");
   B = await academy("aiisob");
+  await legacyRow(A.tenantId);
+  await legacyRow(B.tenantId);
   await set(A.owner, true, null);
   await ai.generate(
     { capability: "coach.brief", system: "Be brief.", prompt: "Summarise the week" },
@@ -118,6 +133,23 @@ describe("ai isolation", () => {
 
   it("direct query: withTenant(A) sees A's rows, withTenant(B) none of them", async () => {
     const orm = await getOrm();
+    // ai_settings is legacy since row 2.8 (the settings now live in the Settings Service and are
+    // only read from here), so nothing writes it any more: write one legacy row per academy to
+    // keep proving its row-level security.
+    for (const w of [A, B])
+      await withTenant(orm, w.owner, async (em) => {
+        if (await em.count(AiSettingsRow, {})) return;
+        em.create(AiSettingsRow, {
+          id: crypto.randomUUID(),
+          tenantId: w.tenantId as never,
+          enabled: true,
+          provider: "bedrock",
+          monthlyCap: null,
+          updatedBy: w.owner.userID as never,
+          updatedAt: new Date(),
+        });
+        await em.flush();
+      });
     const settingsA = await withTenant(orm, A.owner, (em) => em.find(AiSettingsRow, {}));
     expect(settingsA.map((r) => r.tenantId)).toEqual([A.tenantId]);
     const settingsB = await withTenant(orm, B.owner, (em) => em.find(AiSettingsRow, {}));

@@ -32,7 +32,8 @@ Spec 051 asks for a controlled, schema-driven page model — no raw HTML, no Wor
 `SiteDocument` (`@academorix/domain/site`): `defaultLocale`, `menus.header` / `menus.footer`
 (links to an existing page path, `https://`, `mailto:` or `tel:`), up to 20 `pages` (path, title,
 allow-listed sections, optional SEO) and site SEO (title, description, `https://` OG image,
-`noIndex`). Sections are a closed union: `hero`, `text`, `features`, `cta`, `contact`. Text is
+`noIndex`). Sections are a closed union: `hero`, `text`, `features`, `cta`, `contact`, `events`
+(row 11.4: sessions, camps and trials the academy advertises, in its own words). Text is
 per language (en / ar / ru); the default language is required. `validateSite` runs on save and
 again on publish. New section kinds are added to the union, never as HTML or scripts.
 
@@ -57,12 +58,103 @@ copy. Saves and publishes are audited. The console editor (Settings → Website)
   itself as well. The tenant used to read `site_documents` comes from that lookup, never from the
   request.
 
+**Amendment, 2026-11-11 — interim apex under `academorix.com` (owner decision).** Until the
+separate sites domain is bought, slug hosts are `<slug>.sites.academorix.com` in production and
+`<slug>.sites-staging.academorix.com` in staging (`envConfig().sites`, routes in
+`apps/sites/wrangler.jsonc`; the zone routes are more specific than the console's
+`*.academorix.com/*`, so they win). `sites` and `sites-staging` are reserved workspace slugs.
+
+- **Cookie consequence.** This gives up the "never shares cookies" property above. Production's
+  session cookie is `Domain=academorix.com` (ADR 0014 §4: `__Secure-`, HttpOnly, SameSite=Lax), and
+  the landing's ad-attribution cookies are on `.academorix.com` too, so a signed-in visitor's
+  browser sends them to every `<slug>.sites.academorix.com` **and to every
+  `<slug>.sites-staging.academorix.com`**: the staging apex is inside production's cookie domain.
+  (Staging's own session cookie is host-only and goes to neither.) A production user who opens a
+  staging site link therefore hands the production cookie to the staging Worker. **Accepted by
+  the owner on 2026-11-12** ("fine for the staging academy sites"): staging stays under
+  `academorix.com`, relying on the edge wrapper and its build gate below. The alternative, a
+  staging apex outside `academorix.com`, was not taken.
+- **Mitigation at the Worker.** The sites Worker drops `Cookie` and `Authorization` at its edge
+  before the app runs, and any `Set-Cookie` on the way out (`apps/sites/custom-worker.mjs`,
+  `lib/edge-request.ts`). The app reads `Host` and `CF-Connecting-IP` only, forwards only the
+  visitor IP to `GET /sites/resolve`, logs nothing, and keys its cache by host. The one route that
+  authenticates, `POST /api/revalidate`, keeps `Authorization` (its bearer token), never `Cookie`.
+  The wrapper is the entry in every environment of `wrangler.jsonc`, and `build:cf` runs
+  `scripts/check-worker-entry.mjs` first, so a deploy without it fails before upload. Tests:
+  `apps/sites/scripts/site-edge.test.mjs`.
+- **A site host is never a trusted origin (review 2026-11-12, S1).** The wrapper protects the
+  Worker, not the browser: a page on a site host is same-site with `api.academorix.com`, and site
+  hosts fall inside three wildcard lists — Better Auth's `trustedOrigins`
+  (`https://*.academorix.com`), `isTrustedCallbackURL`, and the API's CORS list
+  (`services/encore.app` `allow_origins_with_credentials`). Encore's CORS config has no
+  exclusion and its documentation does not say whether `*` is bounded to one label; workspace
+  hosts need the wildcard. So the refusal is in code, for every site apex of every environment,
+  current and former (`ALL_SITE_APEXES`, `services/lib/site-hosts.ts`):
+  - `isTrustedCallbackURL` refuses a site URL; `/auth/*` and a Better Auth plugin
+    (`identity/site-origin-guard.ts`) refuse a request whose `Origin` is a site host and any
+    `callbackURL` / redirect field (body or query) that names one, so no sign-in lands on a site;
+  - the authHandler refuses a site `Origin` on every authenticated endpoint, whatever the
+    credential. The CORS list itself is unchanged: a preflight from a site origin may still be
+    answered, but the request is refused.
+  - Every site answer carries
+    `Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'`
+    (`connect-src 'self'` alone stops a page reading the API), HSTS, `nosniff`, and
+    `X-Robots-Tag: noindex, nofollow` outside production (`apps/sites/security-headers.mjs`; static
+    assets from `public/_headers`). Inline script and style stay allowed because Next writes the
+    page data inline and the brand colour is a style attribute; content is still plain text in
+    allow-listed sections, so an academy cannot write script.
+  - A logo, favicon or share image may not point at one of our own hosts (`httpsUrl`,
+    `apps/sites/lib/site-url.ts`): the browser would fetch it with the visitor's cookie.
+  What all this does not remove: the cookie still travels to site hosts over TLS, so the
+  separate domain remains the goal.
+- **Known limits, recorded for after launch (re-review 2026-11-12).**
+  - *Inline script is still allowed* (`script-src 'self' 'unsafe-inline'`). If script ever ran on
+    a site host it could not read the API or post a form, but it could set cookies for
+    `Domain=academorix.com` (cookie tossing against the console), read the non-HttpOnly cookies
+    and send them out through an image URL, and fire blind same-site GETs through images.
+    Follow-up: a per-request nonce minted in the Worker wrapper
+    (`script-src 'nonce-…' 'strict-dynamic'`, passed to Next as a request header and sent on the
+    response), which removes `'unsafe-inline'`.
+  - *An image on a foreign host can redirect to one of ours.* `httpsUrl` checks the URL as
+    typed; a 302 from `https://elsewhere.example/r` to an `academorix.com` host is followed by
+    the browser, in some browsers with the session cookie. A blind GET only. There is no small
+    fix short of proxying images, so API GETs must stay free of side effects.
+  - `Origin: null` sent with the session cookie is refused by `/auth/*` and the authHandler.
+    Requests that carry no `Origin` at all (plain image or navigation GETs) are not seen by
+    the guard.
+  - The build gate (`scripts/check-worker-entry.mjs`) runs the edge helpers on real requests,
+    but no gate can stop a branch that edits the gate; staging deploys need no approval.
+  All four end when the sites move to their own registrable domain.
+- **Website custom domains stay off (review S2).** `sites.domainTarget` is `""` in staging and
+  production, so tenancy refuses `purpose: "website"`: the zone's catch-all route sends an
+  academy's own domain to the console Worker, not to the sites Worker. When they are switched on
+  (a route for them on the sites Worker first), a custom domain becomes `primaryHost` only once
+  it is live (`live_at`), never merely verified.
+- **Moving to the separate domain later.** Set `sites.apex` to the new domain and add the old one
+  to `sites.formerApexes`. A host under a former apex still finds its academy
+  (`parseSiteHost`), `GET /sites/resolve` answers `moved: true` with `primaryHost` on the new
+  apex (a verified custom domain stays primary when the academy has one), and `apps/sites`
+  answers a permanent redirect to the same path there. Canonical, `og:url`, hreflang, the sitemap
+  and JSON-LD ids already come from `primaryHost`, so they switch with the config. Keep the old
+  wildcard DNS and route until search engines have followed the redirects.
+
 ### 5. Public surface
 
 `GET /sites/resolve` is `auth: false` by design (published site content), rate-limited per IP,
 and answers `not_found` for every miss (unknown host, inactive academy, never published) without
 saying which. It returns the academy's public branding and the published document only — no
 tenant id.
+
+### 6. Page cache and publish purge (row 15.22)
+
+`apps/sites` keeps each host's `sites/resolve` answer for 60 s in the OpenNext cache (KV, tags in
+D1), tagged `site:<host>`. `PUT /marketing/site/publish` then asks tenancy for the academy's hosts
+(`academySiteHosts`: slug host + verified website domains) and posts them to the Worker's
+`POST /api/revalidate`, which expires those tags. The call carries a shared bearer token (Encore
+secret `SitesRevalidateToken` = Worker secret `SITES_REVALIDATE_TOKEN`) and goes only to
+`envConfig().sites.purgeOrigin`, a host we own — never to an academy's domain, whose DNS the
+academy can repoint. The purge is best effort: a failure leaves the 60 s window as the fallback
+and never fails the publish.
 
 ## Consequences
 

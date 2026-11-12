@@ -1,8 +1,8 @@
 import { isWithin } from "@academorix/domain";
 import { check, type AcademorixPermission } from "@academorix/iam";
-import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "./auth-data";
+import { coded } from "./errors";
 import { toIamGrants } from "./grants";
 
 /*
@@ -83,5 +83,6 @@ export function requireOn(
   rel: Relations = {},
   message = `missing permission ${permission}`,
 ): void {
-  if (!allowedOn(a, permission, object, rel)) throw APIError.permissionDenied(message);
+  if (!allowedOn(a, permission, object, rel))
+    throw coded.permissionDenied("missing_permission", message);
 }

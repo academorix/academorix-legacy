@@ -63,6 +63,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "insights/assistant",
   },
   {
+    name: "audit-retention-sweep",
+    title: "Purge an erased academy's audit log once retention.audit.years ends",
+    schedule: "every 24h",
+    service: "platform/audit",
+  },
+  {
     name: "calendar-sync-renew-channels",
     title: "Renew calendar push channels / Graph subscriptions close to expiry",
     schedule: "every 1h",
@@ -105,10 +111,29 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/commerce",
   },
   {
+    name: "commerce-retention-sweep",
+    title:
+      "Purge an erased academy's ledger and financial records once retention.financial.years have passed since the end of each record's VAT period",
+    schedule: "every 24h",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-settings-move",
+    title: "Copy any not-yet-moved commerce settings row into the Settings Service",
+    schedule: "17 * * * *",
+    service: "money/commerce",
+  },
+  {
     name: "commerce-unit-expiry",
     title: "Expire session units past their last day; 7- and 1-day expiry notices",
     schedule: "20 0 * * *",
     service: "money/commerce",
+  },
+  {
+    name: "commerce-unresolved-reservations",
+    title: "Queue reservations still waiting 24 h after their session ended",
+    schedule: "every 1h",
+    service: "money/commerce/entitlements",
   },
   {
     name: "commerce-zatca-submit",
@@ -123,10 +148,22 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "coaching/development",
   },
   {
+    name: "development-outbox-relay",
+    title: "Relay development's goal and audit events left in the outbox",
+    schedule: "every 1m",
+    service: "coaching/development",
+  },
+  {
     name: "documents-expiry-reminders",
     title: "Document expiry reminders to guardians (30 / 14 / 7 / 0 days, once each)",
     schedule: "0 6 * * *",
     service: "care/documents",
+  },
+  {
+    name: "files-export-purge",
+    title: "Remove export files a day after they were made",
+    schedule: "every 1h",
+    service: "platform/files",
   },
   {
     name: "files-scan-sweep",
@@ -141,10 +178,23 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/finance",
   },
   {
+    name: "finance-retention-sweep",
+    title:
+      "Purge an erased academy's payroll and expense records once retention.financial.years have passed since the end of each record's VAT period",
+    schedule: "every 24h",
+    service: "money/finance",
+  },
+  {
     name: "frontdesk-visitor-retention",
     title: "Redact visitor names 30 days after sign-out",
     schedule: "30 2 * * *",
     service: "academy/front-desk",
+  },
+  {
+    name: "iam-invite-reminder-sweep",
+    title: "Remind inviters and invitees once before a staff invite expires",
+    schedule: "every 1h",
+    service: "platform/iam",
   },
   {
     name: "identity-breach-recheck",
@@ -196,6 +246,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "comms/messaging",
   },
   {
+    name: "notifications-background-jobs",
+    title: "Background jobs: resume a queued import / export whose worker stopped, or fail it",
+    schedule: "every 1m",
+    service: "platform/notifications",
+  },
+  {
     name: "notifications-deliveries",
     title:
       "Send due / deferred notifications, retry failed deliveries, release scheduled announcements",
@@ -212,6 +268,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "notifications-whatsapp-templates",
     title: "Sync WhatsApp template approval status from Meta",
     schedule: "every 1h",
+    service: "platform/notifications",
+  },
+  {
+    name: "notifications-workflows",
+    title: "Run due workflow steps: WhatsApp receipt timeouts, SMS / email fallback, retries",
+    schedule: "every 1m",
     service: "platform/notifications",
   },
   {
@@ -257,6 +319,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/safety",
   },
   {
+    name: "safety-retention-sweep",
+    title: "Purge sealed safeguarding cases once the child is 25 and retention.safeguarding ends",
+    schedule: "every 24h",
+    service: "care/safety",
+  },
+  {
     name: "scheduling-coach-reminders",
     title: "Coach session reminders and RSVP summaries, at each coach's own lead",
     schedule: "every 15m",
@@ -275,9 +343,21 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/scheduling",
   },
   {
+    name: "studio-event-map-retention",
+    title: "Shot & event maps: delete events past each academy's retention window",
+    schedule: "20 3 * * *",
+    service: "coaching/studio",
+  },
+  {
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",
+    service: "platform/support",
+  },
+  {
+    name: "support-health-sample",
+    title: "Keep an hourly sample of the platform health counts for the ops dashboard",
+    schedule: "every 1h",
     service: "platform/support",
   },
   {
@@ -300,20 +380,14 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   },
   {
     name: "tenancy-org-owner-backfill",
-    title: "Organizations with no member: the user owning every academy becomes owner",
+    title: "Organisations with no member: the user owning every academy becomes owner",
     schedule: "every 6h",
     service: "platform/tenancy",
   },
   {
     name: "tenancy-org-rollups",
-    title: "Organization home: refresh dirty and hour-old academy roll-ups",
+    title: "Organisation home: refresh dirty and hour-old academy roll-ups",
     schedule: "every 10m",
-    service: "platform/tenancy",
-  },
-  {
-    name: "tenancy-reconcile-provisioning",
-    title: "Activate scope nodes stuck in provisioning",
-    schedule: "every 5m",
     service: "platform/tenancy",
   },
   {
@@ -326,6 +400,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "tenancy-trial-sweep",
     title: "Trial reminders on day 10 and 14; read-only after day 15",
     schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-workflows",
+    title: "Run due workflow steps: scope-node provisioning, retries, crashed-worker leases",
+    schedule: "every 1m",
     service: "platform/tenancy",
   },
   {

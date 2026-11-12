@@ -1,9 +1,9 @@
 import { avatarConfigWire, parseAvatarConfig } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -36,22 +36,16 @@ export function athleteAvatarEditor(
   return null;
 }
 
-/** What a client may send: every key optional; the values are checked against the allow-list. */
-export interface AthleteAvatarInput {
-  style?: string | null;
-  head?: string | null;
-  skin?: string | null;
-  hair?: string | null;
-  expression?: string | null;
-  background?: string | null;
-  extras?: string[] | null;
-}
-
 interface SaveAthleteAvatarRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   id: string;
-  /** The athlete's choices; null goes back to the avatar picked from their id. */
-  avatar: AthleteAvatarInput | null;
+  /**
+   * The athlete's choices (style, head, skin, hair, expression, background, extras: preset ids,
+   * every key optional); null goes back to the avatar picked from their id. Typed loosely on
+   * purpose: a typed object would let Encore drop an unknown key (a `photo` URL) before
+   * `parseAvatarConfig` sees it, and the allow-list must refuse it instead.
+   */
+  avatar: Record<string, unknown> | null;
 }
 
 export interface AthleteAvatarResponse {
@@ -65,8 +59,15 @@ export const saveAthleteAvatar = api(
     guard(async () => {
       const a = tenantCaller();
       // Checked before anything is read or written, so a refusal changes nothing.
+      // The API keeps only the parts it knows, so a request made only of unknown fields (a
+      // `photo`, a `name`) arrives as {}. That is refused, never read as a reset (null resets).
+      if (req.avatar && typeof req.avatar === "object" && Object.keys(req.avatar).length === 0)
+        throw coded.invalidArgument(
+          "people_choose_at_least_one_part_or_reset",
+          "Choose at least one part, or reset the avatar",
+        );
       const parsed = parseAvatarConfig(req.avatar, "athlete");
-      if (!parsed.ok) throw APIError.invalidArgument(parsed.reason);
+      if (!parsed.ok) throw coded.invalidArgument("people_avatar_invalid", parsed.reason);
       const avatar = avatarConfigWire(parsed.config);
       return idempotent(
         idempotencyStore,
@@ -77,7 +78,8 @@ export const saveAthleteAvatar = api(
             const v = await loadViewer(em, a);
             const { athlete } = await visibleAthlete(em, v, req.id);
             if (!athleteAvatarEditor(v, athlete.id))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "people_avatar_family_only",
                 "only the athlete's guardians or the athlete can change their avatar",
               );
             athlete.avatar = avatar as Record<string, unknown> | null;

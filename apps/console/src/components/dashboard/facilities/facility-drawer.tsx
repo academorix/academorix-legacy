@@ -2,6 +2,7 @@ import { useT } from "@/lib/i18n";
 import type { FacilityView } from "@academorix/api";
 import {
   useAddFacilityBlock,
+  useFlag,
   useRemoveFacilityBlock,
   useSubdivideFacility,
   useUpdateFacility,
@@ -33,6 +34,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { HistoryTab } from "../audit";
 import { errorMessage } from "../crud";
 import { DrawerSection, OverlayForm, ResourceDrawer, useOverlayLayer } from "../drawer";
+import { ClockField } from "@/components/platform/clock-field";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
@@ -107,7 +109,7 @@ function Text({
   );
 }
 
-function DayChips({
+export function DayChips({
   value,
   onChange,
 }: {
@@ -183,6 +185,9 @@ export function FacilityDrawer({
   ]);
   const [peakFrom, setPeakFrom] = useState(basePricing.peak[0]?.from ?? "17:00");
   const [peakTo, setPeakTo] = useState(basePricing.peak[0]?.to ?? "21:00");
+  // Row 2.34: a refundable deposit taken with a hire (once for a recurring hire).
+  const [deposit, setDeposit] = useState(toMajor(basePricing.depositMinor ?? 0));
+  const depositsOn = useFlag("facilities.hireDeposits");
 
   // public booking
   const [pub, setPub] = useState<PublicBookingRules>(
@@ -206,6 +211,7 @@ export function FacilityDrawer({
     peakDays,
     peakFrom,
     peakTo,
+    deposit,
     pub,
   });
   const [initialSnapshot] = useState(snapshot);
@@ -224,6 +230,7 @@ export function FacilityDrawer({
           hourlyMinor: toMinor(hourly),
           peakHourlyMinor: peakOn ? toMinor(peakRate) : null,
           peak: peakOn ? [{ weekdays: peakDays, from: peakFrom, to: peakTo }] : [],
+          depositMinor: toMinor(deposit),
         };
 
   const save = async () => {
@@ -353,24 +360,26 @@ export function FacilityDrawer({
                   <span className="type-small pb-2 font-semibold">{WEEKDAY_LABEL[d]}</span>
                   {i ? (
                     <>
-                      <TextField
+                      <ClockField
+                        hideLabel
                         isDisabled={inheritHours || !canManage}
-                        type="time"
+                        isInvalid={!!fe.errorOf("hours")}
+                        label={t("console.facilities.facilityDrawer.opens", {
+                          day: WEEKDAY_LABEL[d],
+                        })}
                         value={i.open}
                         onChange={(v) => {
                           setHours((h) => h.map((x, k) => (k === d && x ? { ...x, open: v } : x)));
                           fe.clear("hours");
                         }}
-                        isInvalid={!!fe.errorOf("hours")}
-                      >
-                        <Label className="sr-only">
-                          {t("console.facilities.facilityDrawer.opens", { day: WEEKDAY_LABEL[d] })}
-                        </Label>
-                        <Input />
-                      </TextField>
-                      <TextField
+                      />
+                      <ClockField
+                        hideLabel
                         isDisabled={inheritHours || !canManage}
-                        type="time"
+                        isInvalid={!!fe.errorOf("hours")}
+                        label={t("console.facilities.facilityDrawer.closes", {
+                          day: WEEKDAY_LABEL[d],
+                        })}
                         value={i.close === "24:00" ? "23:59" : i.close}
                         onChange={(v) => {
                           setHours((h) =>
@@ -380,13 +389,7 @@ export function FacilityDrawer({
                           );
                           fe.clear("hours");
                         }}
-                        isInvalid={!!fe.errorOf("hours")}
-                      >
-                        <Label className="sr-only">
-                          {t("console.facilities.facilityDrawer.closes", { day: WEEKDAY_LABEL[d] })}
-                        </Label>
-                        <Input />
-                      </TextField>
+                      />
                     </>
                   ) : (
                     <span className="type-small col-span-2 pb-2 text-muted">
@@ -436,6 +439,9 @@ export function FacilityDrawer({
               {f.pricing.peakHourlyMinor !== null
                 ? ` · peak ${minor(f.pricing.peakHourlyMinor, f.pricing.currency)} (${f.pricing.peak.map(describePeak).join("; ")})`
                 : ""}
+              {f.pricing.depositMinor
+                ? ` · ${t("console.facilities.hires.depositOf", { amount: minor(f.pricing.depositMinor, f.pricing.currency) })}`
+                : ""}
             </p>
           ) : (
             <div className="mt-3 grid gap-3">
@@ -453,6 +459,19 @@ export function FacilityDrawer({
                 <Toggle isDisabled={!canManage} isSelected={peakOn} onChange={setPeakOn}>
                   {t("console.facilities.facilityDrawer.peakPricing")}
                 </Toggle>
+                {depositsOn ? (
+                  <>
+                    <Text
+                      label={t("console.facilities.hires.depositField", { currency })}
+                      type="number"
+                      value={deposit}
+                      onChange={setDeposit}
+                    />
+                    <p className="type-small self-end text-muted">
+                      {t("console.facilities.hires.depositFieldHint")}
+                    </p>
+                  </>
+                ) : null}
               </div>
               {peakOn ? (
                 <div className="grid gap-3 rounded-md border border-separator p-3">
@@ -464,15 +483,13 @@ export function FacilityDrawer({
                   />
                   <DayChips value={peakDays} onChange={setPeakDays} />
                   <div className="grid grid-cols-2 gap-3">
-                    <Text
-                      label={t("console.onb.notifications.quiet.start")}
-                      type="time"
+                    <ClockField
+                      label={t("console.facilities.facilityDrawer.peakFrom")}
                       value={peakFrom}
                       onChange={setPeakFrom}
                     />
-                    <Text
-                      label={t("console.athletes.transfer.to")}
-                      type="time"
+                    <ClockField
+                      label={t("console.facilities.facilityDrawer.peakUntil")}
                       value={peakTo}
                       onChange={setPeakTo}
                     />

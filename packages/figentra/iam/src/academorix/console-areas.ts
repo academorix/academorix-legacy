@@ -36,12 +36,20 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/me"],
     anyOf: ["console.access"],
   },
+  // "Get the apps" (X19): links to the desktop and phone apps, no academy data.
+  { id: "apps", what: "the apps page", paths: ["/apps"], anyOf: ["console.access"] },
   // Record links (/r/ATH-000123, scanned QR codes): a redirect; the record's own area decides.
   { id: "record-link", what: "this record", paths: ["/r"], anyOf: ["console.access"] },
   // Coach-reachable areas (their teams).
   { id: "schedule", what: "the schedule", paths: ["/schedule"], anyOf: [W, "attendance.view"] },
   // Facility bookings are an academy-wide calendar.
   { id: "bookings", what: "facility bookings", paths: ["/schedule/facility-bookings"], anyOf: [W] },
+  {
+    id: "facility-hires",
+    what: "recurring hires",
+    paths: ["/schedule/facility-hires"],
+    anyOf: [W],
+  },
   {
     id: "attendance",
     what: "attendance",
@@ -114,6 +122,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   },
   { id: "awards", what: "awards", paths: ["/development/awards"], anyOf: [W, "awards.issue"] },
   { id: "goals", what: "goals", paths: ["/development/goals"], anyOf: [W, "goals.view"] },
+  // Row 2.34: curricula are read by every coach in Studio; gradings ride on /development.
+  {
+    id: "curricula",
+    what: "curricula",
+    paths: ["/development/curricula"],
+    anyOf: [W, "studio.use"],
+  },
   { id: "studio", what: "Coach Studio", paths: ["/studio"], anyOf: [W, "studio.use"] },
   {
     id: "messages",
@@ -364,6 +379,12 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     what: "the audit log",
     paths: ["/settings/audit"],
     anyOf: ["audit.view"],
+  },
+  {
+    id: "settings-workflows",
+    what: "background processes",
+    paths: ["/settings/workflows"],
+    anyOf: ["workflows.view"],
   },
   {
     id: "settings-invoicing",

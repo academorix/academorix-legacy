@@ -7,6 +7,7 @@ import { careFiles } from "../../platform/files/bucket";
 import { fromPublicId } from "@academorix/db";
 import { makeWorld, type World } from "../commerce/test-world";
 import { idem } from "../../lib/testing";
+import { runExportJob } from "../../platform/files/export-testing";
 
 /*
  * Live publish tests: each endpoint that creates / updates a finance record
@@ -147,9 +148,24 @@ describe("live publish", () => {
       { authData: W.owner },
     );
     expect(result.ok).toHaveLength(2);
-    expect(mockPublish).toHaveBeenCalledTimes(2);
+    // NL5: the claimant also hears the decision, and their inbox refreshes through a
+    // member-targeted notice of its own (ids only, to them alone). The expense notices are
+    // still exactly one per decided expense.
+    const calls = mockPublish.mock.calls.map((c) => c[0]);
+    const expenseCalls = calls.filter((c) => c.resource === "expense");
+    expect(expenseCalls).toHaveLength(2);
+    const claimantNotices = calls.filter((x) => x.resource !== "expense");
+    // The claimant's notice is there (a loop over none would pass), and every one is theirs.
+    expect(claimantNotices.length).toBeGreaterThan(0);
+    for (const c of claimantNotices)
+      expect(c).toMatchObject({
+        resource: "notification",
+        scopePath: "member",
+        userId: W.finance.userID,
+        op: "create",
+      });
     for (const [i, e] of [e1, e2].entries()) {
-      const call = mockPublish.mock.calls[i]![0];
+      const call = expenseCalls[i]!;
       expect(call).toMatchObject({
         version: 1,
         tenantId: W.tenantId,
@@ -373,12 +389,22 @@ describe("live publish", () => {
       { authData: W.owner },
     );
     mockPublish.mockClear();
-    await finance.exportPayRun(
+    // Row 20.14: the export is a job; the run moves to exported when finance's worker ran it.
+    const q = await finance.exportPayRun(
       { idempotencyKey: idem(), id: run.id, format: "bank_csv" },
       { authData: W.finance },
     );
+    await runExportJob(W.finance, q.jobId, () =>
+      finance.runFinanceJob({ jobId: q.jobId }, { authData: W.finance }),
+    );
     expect(mockPublish).toHaveBeenCalled();
-    const call = mockPublish.mock.calls.at(-1)![0];
+    // V2: the job's own progress also reaches the requester's live connection (the jobs centre),
+    // and the finished job sends them a notification, so take the pay run's notice by resource
+    // rather than the last publish. Those job notices go to the requester alone.
+    const calls = mockPublish.mock.calls.map((c) => c[0] as Record<string, unknown>);
+    for (const c of calls.filter((x) => x.resource === "background_job"))
+      expect(c).toMatchObject({ scopePath: "member", userId: W.finance.userID, id: q.jobId });
+    const call = calls.find((c) => c.resource === "pay_run");
     expect(call).toMatchObject({
       version: 1,
       tenantId: W.tenantId,

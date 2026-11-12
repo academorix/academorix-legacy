@@ -8,12 +8,15 @@ import {
   organizationUsage,
   quotedPeriodMinor,
   type OrganizationAcademy,
+  foundingOffer,
+  offerActive,
+  offeredPeriodMinor,
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { AccountMemberRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { planOf, planUsageCounts, pricingQuoteOf } from "./plans";
@@ -101,13 +104,14 @@ export const organizationBilling = api(
 
       const { accountId, tenants } = await withGlobal(orm, async (em) => {
         const self = await em.findOne(TenantRow, { id: a.tenantID as never });
-        if (!self) throw APIError.notFound("academy not found");
+        if (!self) throw coded.notFound("tenancy_academy_not_found", "academy not found");
         const member = await em.findOne(AccountMemberRow, {
           accountId: self.accountId as never,
           userId: a.userID,
         });
         if (!member || !ORG_BILLING_ROLES.has(member.role))
-          throw APIError.permissionDenied(
+          throw coded.permissionDenied(
+            "tenancy_only_organization_owner_or_admin_can",
             "Only an organization owner or admin can see its billing",
           );
         const rows = await em.find(
@@ -116,7 +120,7 @@ export const organizationBilling = api(
             accountId: self.accountId as never,
             isDemo: false,
             sandboxOf: null,
-            status: { $nin: ["erasing"] },
+            status: { $nin: ["erasing", "erased"] },
           },
           { orderBy: { createdAt: "asc" } },
         );
@@ -171,7 +175,13 @@ export const organizationBilling = api(
           invoices: [],
         };
       }
-      const planPeriod = quotedPeriodMinor(active.quote, plan, interval) ?? 0;
+      // L13 review (finding 4): the founding offer prices the plan while it applies, as at checkout.
+      const offer = foundingOffer(active.state?.offer);
+      const offerOn = offerActive(offer, active.state?.offerGrantedAt ?? null, new Date());
+      const planPeriod =
+        (offerOn ? offeredPeriodMinor(offer, plan, interval, active.quote) : null) ??
+        quotedPeriodMinor(active.quote, plan, interval) ??
+        0;
       return {
         accountId,
         plan,

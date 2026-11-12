@@ -2,13 +2,13 @@ import { FLAG_CATALOGUE, type AppEnv, type FlagCatalogue, type FlagLayer } from 
 import { maskAccount } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
-import { config, iam, identity, notifications, tenancy } from "~encore/clients";
+import { commerce, config, iam, identity, notifications, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
@@ -21,12 +21,14 @@ import { fromAcademy, withPrivileged } from "./store";
 import { logOperatorAction } from "./trail";
 import type {
   OperatorFlagWire,
+  OperatorFoundingOfferWire,
   OperatorHealthWire,
   OperatorLeadWire,
   OperatorLogEntryWire,
   OperatorOwnerWire,
   OperatorStaffWire,
   OperatorTenantDetailWire,
+  OperatorTenantPaymentsWire,
 } from "./wire";
 
 /*
@@ -54,17 +56,19 @@ export async function operatorFor(write: boolean): Promise<AuthData> {
   requireOperatorFlag(a);
   if (write) {
     const roster = await rosterOf(a.userID);
-    if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+    if (!roster?.capabilities.includes("support"))
+      throw coded.notFound("support_not_found", "not found");
   }
   return a;
 }
 
 /** The academy, or `not_found` (also for a malformed id). */
 export async function academyOf(id: string) {
-  if (!tryFromPublicId("tenant", id)) throw APIError.notFound("academy not found");
+  if (!tryFromPublicId("tenant", id))
+    throw coded.notFound("support_academy_not_found", "academy not found");
   const { tenants } = await tenancy.operatorDirectory({ ids: [id], limit: 1 });
   const t = tenants[0];
-  if (!t) throw APIError.notFound("academy not found");
+  if (!t) throw coded.notFound("support_academy_not_found", "academy not found");
   return t;
 }
 
@@ -78,13 +82,17 @@ async function recordAction(
   reason: string,
   idempotencyKey: string,
   change: { field: string; before: unknown; after: unknown },
+  extra: { field: string; after: unknown; class: "public" | "internal" }[] = [],
 ): Promise<void> {
   await logOperatorAction(a, tenantId, action, reason);
   await recordAudit(a, tenantId, {
     action,
     scopePath: "root",
     target: { type: "settings", id: `${tenantId}:${change.field}`, label: "Academorix account" },
-    changes: [{ field: change.field, before: change.before, after: change.after, class: "public" }],
+    changes: [
+      { field: change.field, before: change.before, after: change.after, class: "public" },
+      ...extra,
+    ],
     reason,
     idempotencyKey,
   });
@@ -149,7 +157,7 @@ export const operatorTenant = api(
           });
           return fallback;
         });
-      const [subs, payments, owners, staff, flags, grantRows, log, marked, live] =
+      const [subs, payments, owners, staff, flags, grantRows, log, marked, live, offer] =
         await Promise.all([
           settled(
             tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }),
@@ -187,6 +195,8 @@ export const operatorTenant = api(
             ),
           ),
           liveStates([t.id]),
+          // L13 review (finding 5): the founding offer and whether it prices this academy's market.
+          settled(tenancy.opsFoundingOfferStatus({ id: t.id }), { offer: null }, "offer"),
         ]);
       info("support: operator opened an academy", { operator: a.userID, tenant: t.id });
       const state = live.get(t.id) ?? null;
@@ -221,6 +231,47 @@ export const operatorTenant = api(
           state?.live && marked
             ? { operatorName: marked.operatorName, at: marked.createdAt.toISOString() }
             : null,
+        offer: offer.offer,
+      };
+    }),
+);
+
+/*
+ * The academy's live Stripe balance and recent payouts (row 20.19), read from Stripe through
+ * commerce on the academy's connected account. Read-only: Academorix holds no academy money and
+ * nothing here can move it. Roster-gated (`support` capability, on top of the Operator Flag and
+ * second factor) and every read is one operator-trail row, written BEFORE Stripe is asked, so a
+ * look at an academy's money is never unrecorded. Amounts, statuses and dates only: the payout
+ * reference is masked and no bank detail is read.
+ */
+export const operatorTenantPayments = api(
+  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants/:id/payments" },
+  async (req: { id: string }): Promise<OperatorTenantPaymentsWire> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const t = await academyOf(req.id);
+      await logOperatorAction(
+        a,
+        t.id,
+        "payments.balance_viewed",
+        "Viewed the live Stripe balance and recent payouts",
+      );
+      const m = await commerce.opsConnectMoney({ tenantId: t.id });
+      info("support: operator read an academy's balance and payouts", {
+        operator: a.userID,
+        tenant: t.id,
+        live: m.live,
+        payouts: m.payouts.length,
+      });
+      return {
+        tenantId: t.id,
+        connectState: m.connect.state,
+        accountRef: m.connect.accountRef,
+        payoutsEnabled: m.connect.payoutsEnabled,
+        live: m.live,
+        balances: m.balances,
+        payouts: m.payouts,
+        fetchedAt: m.fetchedAt,
       };
     }),
 );
@@ -232,7 +283,10 @@ export const addOperatorNote = api(
       const a = await operatorFor(true);
       const body = (req.body ?? "").trim();
       if (!body || body.length > 2000)
-        throw APIError.invalidArgument("a note is 1–2000 characters");
+        throw coded.invalidArgument(
+          "support_note_is_1_2000_characters",
+          "a note is 1–2000 characters",
+        );
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -344,6 +398,75 @@ export const changeTenantPlan = api(
     }),
 );
 
+/**
+ * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
+ * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
+ * `support` capability, a reason of 10 to 500 characters, idempotent, audited in the academy's log
+ * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
+ * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
+ * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
+ */
+export const setTenantFoundingOffer = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/founding-offer",
+  },
+  async (
+    req: TenantAction & { offer: string | null },
+  ): Promise<{ offer: OperatorFoundingOfferWire | null; changed: boolean }> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const reason = reasonOf(req.reason);
+      if (req.offer !== null && typeof req.offer !== "string")
+        throw coded.invalidArgument(
+          "support_offer_is_founding_offer_key_or_null",
+          "offer is a founding offer key, or null to clear it",
+        );
+      const t = await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `foundingOffer:${a.userID}:${t.id}`, key: req.idempotencyKey },
+        async () => {
+          // L13 review: the operator trail records the request BEFORE tenancy commits, so a failed
+          // audit followed by a retry (which tenancy answers `changed: false`) never leaves a price
+          // grant with no record of who asked for it.
+          await logOperatorAction(
+            a,
+            t.id,
+            "founding_offer.requested",
+            `${req.offer ? `Set the ${req.offer} founding offer` : "Clear the founding offer"}: ${reason}`,
+          );
+          const r = await tenancy.opsSetFoundingOffer({
+            id: t.id,
+            offer: req.offer ?? null,
+            operatorId: a.userID,
+          });
+          // `plan.changed` (catalogued in @academorix/audit) with the `offer` field: set or cleared.
+          // L13 confirming read: a set offer also records the monthly amount it gives the academy's
+          // market (book and currency), when that market has a founding price.
+          if (r.changed)
+            await recordAction(
+              a,
+              t.id,
+              "plan.changed",
+              reason,
+              req.idempotencyKey,
+              { field: "offer", before: r.before, after: r.after },
+              r.after && r.offer?.monthly
+                ? [
+                    { field: "amountMinor", after: r.offer.monthly.amountMinor, class: "internal" },
+                    { field: "currency", after: r.offer.monthly.currency, class: "public" },
+                  ]
+                : [],
+            );
+          return { offer: r.offer, changed: r.changed };
+        },
+      );
+    }),
+);
+
 export const applyTenantCredit = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/credit" },
   async (
@@ -383,7 +506,8 @@ export const resendOwnerEmail = api(
       const reason = reasonOf(req.reason);
       await academyOf(req.id);
       const owners = await ownersOf(req.id);
-      if (!owners.some((o) => o.userId === req.userId)) throw APIError.notFound("owner not found");
+      if (!owners.some((o) => o.userId === req.userId))
+        throw coded.notFound("support_owner_not_found", "owner not found");
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `ownerEmail:${a.userID}:${req.id}`, key: req.idempotencyKey },
@@ -665,7 +789,10 @@ export const setAnnouncement = api(
       const a = await operatorFor(true);
       const message = req.message?.trim() || null;
       if (message && message.length > 280)
-        throw APIError.invalidArgument("keep the banner under 280 characters");
+        throw coded.invalidArgument(
+          "support_keep_banner_under_280_characters",
+          "keep the banner under 280 characters",
+        );
       const r = await config.setPlatformStatus({
         idempotencyKey: req.idempotencyKey,
         state: req.state,
@@ -685,20 +812,30 @@ export const setAnnouncement = api(
 
 // --- System health --------------------------------------------------------------------------------
 
+/** The counts the health check reads now (shared by the endpoint and the hourly sample, I3). */
+export async function currentHealth(): Promise<
+  Pick<OperatorHealthWire, "deliveries" | "platform" | "openTickets">
+> {
+  const [deliveries, state, tickets] = await Promise.all([
+    notifications.opsDeliveryHealth().catch(() => null),
+    config.opsConfigState().catch(() => null),
+    withPrivileged((em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM support_tickets WHERE status IN ('open', 'waiting_on_member')`,
+      ),
+    ).catch(() => null),
+  ]);
+  return { deliveries, platform: state?.status ?? null, openTickets: tickets?.[0]?.n ?? null };
+}
+
 export const operatorHealth = api(
   { expose: true, auth: true, method: "GET", path: "/support/operator/health" },
   async (): Promise<OperatorHealthWire> =>
     guard(async () => {
       await operatorFor(false);
       const meta = appMeta();
-      const [deliveries, state, tickets, review] = await Promise.all([
-        notifications.opsDeliveryHealth().catch(() => null),
-        config.opsConfigState().catch(() => null),
-        withPrivileged((em) =>
-          em.execute<{ n: number }[]>(
-            `SELECT count(*)::int AS n FROM support_tickets WHERE status IN ('open', 'waiting_on_member')`,
-          ),
-        ).catch(() => null),
+      const [now, review] = await Promise.all([
+        currentHealth(),
         tenancy.latestReviewRun().catch(() => null),
       ]);
       return {
@@ -706,9 +843,7 @@ export const operatorHealth = api(
         deployId: meta.deploy.id,
         revision: meta.build.revision,
         checkedAt: new Date().toISOString(),
-        deliveries,
-        platform: state?.status ?? null,
-        openTickets: tickets?.[0]?.n ?? null,
+        ...now,
         reviewSeed: review?.run ?? null,
       };
     }),

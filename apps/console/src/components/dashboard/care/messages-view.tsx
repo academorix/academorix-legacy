@@ -14,12 +14,23 @@ import {
   useReportMessage,
   useSendBroadcast,
   useSendMessage,
+  useStartGroup,
   useStartThread,
+  useThreadPresence,
   useThreadPreview,
   useThreadTyping,
 } from "@academorix/api/react";
-import { formatFileSize, type Id } from "@academorix/domain";
-import { Bell, BellSlash, Flag, Megaphone, Paperclip, ShieldCheck } from "@gravity-ui/icons";
+import type { Id } from "@academorix/domain";
+import {
+  Bell,
+  BellSlash,
+  CircleFill,
+  Flag,
+  Megaphone,
+  Paperclip,
+  Persons,
+  ShieldCheck,
+} from "@gravity-ui/icons";
 import { Button, Chip, Dropdown, Label, TextArea } from "@heroui/react";
 import { EmptyState } from "@/components/platform/empty-state";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
@@ -38,6 +49,7 @@ import { PageShell, ViewSwitcher } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { formatWhen } from "./kit";
 import { MentionPicker } from "./mention-picker";
+import { DeliveryTicks, LinkCard, MessageAttachments } from "./message-parts";
 import { activeMention, applyMention, collectMentions } from "./mentions";
 import { Notice } from "@/components/platform";
 
@@ -46,7 +58,15 @@ import { Notice } from "@/components/platform";
  * copied automatically on every thread with an athlete under 18. Staff can't delete. A
  * message can be reported to the safeguarding lead. The DSL (restricted `messages.oversee`)
  * gets an "Oversight" view of every thread — each read is logged.
+ *
+ * Row 2.70: group and team conversations (every member sees every reply), sent / delivered /
+ * read ticks, pictures, voice messages and link previews in the bubbles, and who is in a
+ * conversation right now (its presence room) on the first rows and in the open thread.
  */
+
+/** Rows that join their thread's presence room: the first screen of the list, no more. */
+const PRESENCE_ROWS = 12;
+
 export function MessagesView() {
   const tr = useT();
   const [params, setParams] = useSearchParams();
@@ -130,8 +150,14 @@ export function MessagesView() {
             />
           ) : null}
           <ul>
-            {inbox.data?.threads.map((t) => (
-              <ThreadItem key={t.id} active={t.id === selected} t={t} onOpen={() => open(t.id)} />
+            {inbox.data?.threads.map((t, i) => (
+              <ThreadItem
+                key={t.id}
+                active={t.id === selected}
+                live={i < PRESENCE_ROWS && scope === "mine"}
+                t={t}
+                onOpen={() => open(t.id)}
+              />
             ))}
           </ul>
         </aside>
@@ -150,6 +176,7 @@ export function MessagesView() {
       </div>
       <Compose
         broadcastTargets={inbox.data?.broadcastTargets ?? []}
+        canGroup={inbox.data?.canGroup ?? false}
         initialQuery={prefill}
         isOpen={composing}
         onDone={(id) => {
@@ -193,13 +220,25 @@ function MessageSearchHits({ q, onSelect }: { q: string; onSelect: (id: Id<"thre
 function ThreadItem({
   t,
   active,
+  live,
   onOpen,
 }: {
   t: ThreadSummary;
   active: boolean;
+  /** Join the thread's presence room to show "Online" (the first rows only). */
+  live: boolean;
   onOpen: () => void;
 }) {
   const tr = useT();
+  // An announcement has no other side to be online: its replies go privately.
+  const presence = useThreadPresence(t.id, live && t.kind !== "broadcast");
+  const online = presence.online.length > 0;
+  const kindLabel =
+    t.kind === "group"
+      ? tr("console.care.care.messages.groupBadge")
+      : t.kind === "team"
+        ? tr("console.care.care.messages.teamBadge")
+        : null;
   return (
     <li className="border-b border-border last:border-b-0">
       <button
@@ -215,11 +254,18 @@ function ThreadItem({
           {t.kind === "broadcast" ? (
             <Megaphone aria-hidden className="size-3.5 text-muted" />
           ) : null}
+          {kindLabel ? <Persons aria-hidden className="size-3.5 text-muted" /> : null}
           <span
             className={clsx("min-w-0 flex-1 truncate", t.unread ? "font-semibold" : "font-medium")}
           >
             {t.subject}
           </span>
+          {online ? (
+            <Chip color="success" size="sm" variant="soft">
+              <CircleFill aria-hidden className="size-2" />
+              <Chip.Label>{tr("console.care.care.messages.online")}</Chip.Label>
+            </Chip>
+          ) : null}
           {t.muted ? (
             <BellSlash
               aria-label={tr("console.care.care.messages.mutedBadge")}
@@ -236,7 +282,10 @@ function ThreadItem({
           ) : null}
         </span>
         <span className="type-small block truncate text-muted">
-          {t.kind === "broadcast" ? t.audience?.label : t.members.map((m) => m.name).join(", ")}
+          {kindLabel ? `${kindLabel} · ` : ""}
+          {t.kind === "broadcast" || t.kind === "team"
+            ? t.audience?.label
+            : t.members.map((m) => m.name).join(", ")}
         </span>
         {t.lastMessage ? (
           <span className="type-small mt-0.5 block truncate">
@@ -310,6 +359,11 @@ function Conversation({ t }: { t: ThreadDetail }) {
   const send = useSendMessage();
   const report = useReportMessage();
   const typing = useThreadTyping(t.id);
+  // Who else has this conversation open now; an oversight read joins no room.
+  const presence = useThreadPresence(t.id, !t.oversight);
+  const onlineNames = t.members
+    .filter((m) => presence.online.includes(m.userId))
+    .map((m) => m.name);
   const [body, setBody] = useState("");
   // Attachments upload through the files service as they are dropped; only their refs are sent.
   const [files, setFiles] = useState<FileRef[]>([]);
@@ -366,6 +420,12 @@ function Conversation({ t }: { t: ThreadDetail }) {
             </Chip>
           ))}
         </div>
+        {onlineNames.length ? (
+          <p aria-live="polite" className="type-small flex items-center gap-1.5 text-muted">
+            <CircleFill aria-hidden className="size-2 text-success" />
+            {tr("console.care.care.messages.onlineNow", { names: onlineNames.join(", ") })}
+          </p>
+        ) : null}
         {t.notice ? <p className="type-small text-muted">{t.notice}</p> : null}
         {t.oversight ? (
           <Notice kind="info">{tr("console.care.care.messages.oversightNotice")}</Notice>
@@ -385,30 +445,13 @@ function Conversation({ t }: { t: ThreadDetail }) {
             >
               {!m.mine ? <p className="type-label text-muted">{m.sender.name}</p> : null}
               {m.body ? <p className="whitespace-pre-wrap type-small">{m.body}</p> : null}
-              {m.attachments.map((f) => (
-                <p
-                  key={f.id}
-                  className="type-small flex items-center gap-1.5 rounded-md bg-background px-2 py-1"
-                >
-                  <Paperclip aria-hidden className="size-3.5" />
-                  {f.url ? (
-                    <a
-                      className="text-link underline"
-                      href={f.url}
-                      rel="noreferrer"
-                      target="_blank"
-                    >
-                      {f.name}
-                    </a>
-                  ) : (
-                    f.name
-                  )}
-                  <span className="text-muted">· {formatFileSize(f.sizeBytes)}</span>
-                </p>
+              <MessageAttachments files={m.attachments} />
+              {m.links.map((l) => (
+                <LinkCard key={l.url} link={l} />
               ))}
               <p className="type-small flex flex-wrap items-center justify-end gap-2 text-muted">
                 <span>{formatWhen(m.sentAt)}</span>
-                {m.receiptSummary ? <span>· {m.receiptSummary}</span> : null}
+                {m.mine ? <DeliveryTicks delivery={m.delivery} summary={m.receiptSummary} /> : null}
                 {m.reportCount ? (
                   <span className="text-warning">
                     · {tr("console.care.care.messages.reportedTimes", { count: m.reportCount })}
@@ -542,12 +585,15 @@ function Compose({
   isOpen,
   onDone,
   broadcastTargets,
+  canGroup,
   initialQuery,
 }: {
   initialQuery: string;
   isOpen: boolean;
   onDone: (threadId: string | null) => void;
   broadcastTargets: readonly { teamId: string; label: string; recipients: number }[];
+  /** Staff may start a group conversation (two or more people). */
+  canGroup: boolean;
 }) {
   const tr = useT();
   return (
@@ -560,6 +606,7 @@ function Compose({
       {isOpen ? (
         <ComposeBody
           broadcastTargets={broadcastTargets}
+          canGroup={canGroup}
           initialQuery={initialQuery}
           onDone={onDone}
         />
@@ -571,37 +618,47 @@ function Compose({
 function ComposeBody({
   onDone,
   broadcastTargets,
+  canGroup,
   initialQuery,
 }: {
   initialQuery: string;
   onDone: (threadId: string | null) => void;
   broadcastTargets: readonly { teamId: string; label: string; recipients: number }[];
+  canGroup: boolean;
 }) {
   const tr = useT();
-  const [mode, setMode] = useState<"people" | "team">("people");
+  const [mode, setMode] = useState<"people" | "group" | "team">("people");
+  // Whole team: a one-way announcement, or a conversation everyone can answer in.
+  const [teamKind, setTeamKind] = useState<"announcement" | "conversation">("announcement");
   const [q, setQ] = useState(initialQuery);
   const [picked, setPicked] = useState<MessageContact[]>([]);
   const [teamId, setTeamId] = useState<string>("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [shown, setShown] = useState(false);
-  const contacts = useMessageContacts(q, mode === "people");
-  const preview = useThreadPreview(picked.map((p) => p.userId));
+  const contacts = useMessageContacts(q, mode !== "team");
+  const preview = useThreadPreview(
+    picked.map((p) => p.userId),
+    mode === "group",
+  );
   const start = useStartThread();
   const broadcast = useSendBroadcast();
-  const busy = start.isPending || broadcast.isPending;
+  const group = useStartGroup();
+  const busy = start.isPending || broadcast.isPending || group.isPending;
   const error =
     mode === "people" && !picked.length
       ? tr("console.care.care.messages.chooseRecipients")
-      : mode === "team" && !teamId
-        ? tr("console.care.care.messages.chooseTeam")
-        : subject.trim().length < 2
-          ? tr("console.care.care.messages.addSubject")
-          : !body.trim()
-            ? tr("console.care.care.messages.writeMessage")
-            : preview.data && !preview.data.ok
-              ? (preview.data.reason ?? tr("console.care.care.messages.notAllowed"))
-              : undefined;
+      : mode === "group" && picked.length < 2
+        ? tr("console.care.care.messages.groupNeedsTwo")
+        : mode === "team" && !teamId
+          ? tr("console.care.care.messages.chooseTeam")
+          : subject.trim().length < 2
+            ? tr("console.care.care.messages.addSubject")
+            : !body.trim()
+              ? tr("console.care.care.messages.writeMessage")
+              : mode !== "team" && preview.data && !preview.data.ok
+                ? (preview.data.reason ?? tr("console.care.care.messages.notAllowed"))
+                : undefined;
   const id = "compose-message";
   return (
     <ResourceDrawer
@@ -616,10 +673,15 @@ function ComposeBody({
           setShown(true);
           if (error) return;
           try {
+            const userIds = picked.map((p) => p.userId);
             const t =
               mode === "team"
-                ? await broadcast.mutateAsync({ teamId, subject, body })
-                : await start.mutateAsync({ userIds: picked.map((p) => p.userId), subject, body });
+                ? teamKind === "conversation"
+                  ? await group.mutateAsync({ teamId, subject, body })
+                  : await broadcast.mutateAsync({ teamId, subject, body })
+                : mode === "group"
+                  ? await group.mutateAsync({ userIds, subject, body })
+                  : await start.mutateAsync({ userIds, subject, body });
             onDone(t.id);
           } catch (e) {
             notify.danger(errorSentence(e));
@@ -627,34 +689,71 @@ function ComposeBody({
         }}
       >
         <div className="space-y-4">
-          {broadcastTargets.length ? (
+          {broadcastTargets.length || canGroup ? (
             <ViewSwitcher
               ariaLabel={tr("console.care.care.messages.sendTo")}
               options={[
-                { id: "people", label: tr("console.care.care.messages.people") },
-                { id: "team", label: tr("console.care.care.messages.wholeTeam") },
+                { id: "people" as const, label: tr("console.care.care.messages.people") },
+                ...(canGroup
+                  ? [{ id: "group" as const, label: tr("console.care.care.messages.group") }]
+                  : []),
+                ...(broadcastTargets.length
+                  ? [{ id: "team" as const, label: tr("console.care.care.messages.wholeTeam") }]
+                  : []),
               ]}
               value={mode}
               onChange={setMode}
             />
           ) : null}
           {mode === "team" ? (
-            <Bound
-              field={{
-                name: "team",
-                label: tr("console.care.care.messages.team"),
-                kind: "select",
-                options: broadcastTargets.map((t) => ({
-                  id: t.teamId,
-                  label: `${t.label} · ${tr("console.care.care.messages.recipients", { count: t.recipients })}`,
-                })),
-                description: tr("console.care.care.messages.teamHint"),
-              }}
-              value={teamId}
-              onChange={(v) => setTeamId(String(v ?? ""))}
-            />
+            <div className="space-y-3">
+              <Bound
+                field={{
+                  name: "team",
+                  label: tr("console.care.care.messages.team"),
+                  kind: "select",
+                  options: broadcastTargets.map((t) => ({
+                    id: t.teamId,
+                    label: `${t.label} · ${tr("console.care.care.messages.recipients", { count: t.recipients })}`,
+                  })),
+                }}
+                value={teamId}
+                onChange={(v) => setTeamId(String(v ?? ""))}
+              />
+              <ViewSwitcher
+                ariaLabel={tr("console.care.care.messages.teamKind")}
+                options={[
+                  {
+                    id: "announcement" as const,
+                    label: tr("console.care.care.messages.teamAnnouncement"),
+                  },
+                  {
+                    id: "conversation" as const,
+                    label: tr("console.care.care.messages.teamConversation"),
+                  },
+                ]}
+                value={teamKind}
+                onChange={setTeamKind}
+              />
+              <p className="type-small flex items-start gap-1.5 text-muted">
+                {teamKind === "conversation" ? (
+                  <Persons aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                ) : (
+                  <Megaphone aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                )}
+                {teamKind === "conversation"
+                  ? tr("console.care.care.messages.teamConversationHint")
+                  : tr("console.care.care.messages.teamHint")}
+              </p>
+            </div>
           ) : (
             <div className="space-y-2">
+              {mode === "group" ? (
+                <p className="type-small flex items-start gap-1.5 text-muted">
+                  <Persons aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                  {tr("console.care.care.messages.groupHint")}
+                </p>
+              ) : null}
               <Bound
                 field={{
                   name: "to",

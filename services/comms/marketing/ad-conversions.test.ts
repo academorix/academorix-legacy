@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { signupConversion } from "../../platform/tenancy/signup-conversion";
-import { adConversionRequests, sendAdConversions, type AdConfig } from "./ad-conversions";
+import {
+  adConversionRequests,
+  googleAdsConversionRequest,
+  googleAdsRejected,
+  googleAdsTokenRequest,
+  sendAdConversions,
+  type AdConfig,
+} from "./ad-conversions";
 
 /*
  * Row 20.16: server-side ad conversions — consent first, hashed ids only, one send per provider
@@ -208,5 +215,166 @@ describe("sendAdConversions", () => {
     }).catch((e: Error) => e);
     expect(String(err)).not.toContain(CONFIG.metaToken!);
     expect(String(err)).not.toContain(CONFIG.ga4Secret!);
+  });
+});
+
+describe("Google Ads offline conversion", () => {
+  const GOOGLE: AdConfig = {
+    metaPixelId: "",
+    ga4MeasurementId: "",
+    googleAdsCustomerId: "123-456-7890",
+    googleAdsConversionActionId: "987654321",
+    googleAdsLoginCustomerId: "111-222-3333",
+    googleAdsDeveloperToken: "developer-key-from-a-human",
+  };
+  const GCLID = "Cj0KCQjw_example-gclid_0123456789";
+  const clicked = () => event({ advertising: true, gclid: GCLID })!;
+  const withToken = { ...GOOGLE, googleAdsAccessToken: "access-minted" };
+
+  it("keeps a well-formed gclid and drops anything else", () => {
+    expect(clicked().gclid).toBe(GCLID);
+    expect(event({ advertising: true, gclid: "x y; drop" })!.gclid).toBeNull();
+    expect(event({ advertising: true })!.gclid).toBeNull();
+  });
+
+  it("builds nothing without consent, a click, the ids, the developer token or a token", () => {
+    expect(googleAdsConversionRequest({ ...clicked(), advertising: false }, withToken)).toBeNull();
+    expect(googleAdsConversionRequest({ ...clicked(), gclid: null }, withToken)).toBeNull();
+    expect(
+      googleAdsConversionRequest(clicked(), { ...withToken, googleAdsCustomerId: "" }),
+    ).toBeNull();
+    expect(
+      googleAdsConversionRequest(clicked(), { ...withToken, googleAdsConversionActionId: "" }),
+    ).toBeNull();
+    expect(
+      googleAdsConversionRequest(clicked(), { ...withToken, googleAdsDeveloperToken: undefined }),
+    ).toBeNull();
+    expect(googleAdsConversionRequest(clicked(), GOOGLE)).toBeNull();
+    // The pure list carries Google Ads only once a token is in the config.
+    expect(adConversionRequests(clicked(), GOOGLE)).toEqual([]);
+    expect(adConversionRequests(clicked(), withToken).map((r) => r.provider)).toEqual([
+      "google_ads",
+    ]);
+  });
+
+  it("uploads the click with the shared dedupe id, the hashed email and consent", () => {
+    const e = clicked();
+    const r = googleAdsConversionRequest(e, withToken)!;
+    expect(r.provider).toBe("google_ads");
+    expect(r.url).toBe(
+      "https://googleads.googleapis.com/v23/customers/1234567890:uploadClickConversions",
+    );
+    // Credentials travel in headers only: never in the URL or the body.
+    expect(r.headers).toEqual({
+      authorization: "Bearer access-minted",
+      "developer-token": "developer-key-from-a-human",
+      "login-customer-id": "1112223333",
+    });
+    const sentOpenly = r.url + JSON.stringify(r.body);
+    expect(sentOpenly).not.toContain("access-minted");
+    expect(sentOpenly).not.toContain("developer-key-from-a-human");
+    expect(r.body).toEqual({
+      conversions: [
+        {
+          gclid: GCLID,
+          conversionAction: "customers/1234567890/conversionActions/987654321",
+          conversionDateTime: "2026-10-21 10:00:00+00:00",
+          orderId: e.eventId,
+          userIdentifiers: [{ hashedEmail: e.emailSha256 }],
+          consent: { adUserData: "GRANTED", adPersonalization: "DENIED" },
+        },
+      ],
+      partialFailure: true,
+      validateOnly: false,
+    });
+    const json = JSON.stringify(r.body);
+    expect(json).not.toContain("@");
+    expect(json).not.toContain(TENANT);
+  });
+
+  it("leaves out the manager header when there is no manager account", () => {
+    const r = googleAdsConversionRequest(clicked(), {
+      ...withToken,
+      googleAdsLoginCustomerId: "",
+    })!;
+    expect(Object.keys(r.headers!)).toEqual(["authorization", "developer-token"]);
+  });
+
+  it("exchanges the refresh token with a form body", () => {
+    const r = googleAdsTokenRequest({ clientId: "cid", clientSecret: "cs", refreshToken: "rt" });
+    expect(r.url).toBe("https://oauth2.googleapis.com/token");
+    expect(Object.fromEntries(new URLSearchParams(r.body))).toEqual({
+      grant_type: "refresh_token",
+      client_id: "cid",
+      client_secret: "cs",
+      refresh_token: "rt",
+    });
+  });
+
+  it("reads a refused row from a 200, but not a conversion Google already holds", () => {
+    expect(googleAdsRejected({ results: [{}] })).toBe(false);
+    expect(googleAdsRejected(null)).toBe(false);
+    expect(googleAdsRejected({ partialFailureError: { code: 3, message: "expired click" } })).toBe(
+      true,
+    );
+    expect(
+      googleAdsRejected({
+        partialFailureError: {
+          details: [
+            { errors: [{ errorCode: { conversionUploadError: "ORDER_ID_ALREADY_EXISTS" } }] },
+          ],
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("mints a token only after the claim and sends once per event id", async () => {
+    const fetch = ok();
+    const claims = memoryClaims();
+    const mint = vi.fn(async () => "access-minted");
+    const deps = {
+      fetch: fetch as unknown as typeof globalThis.fetch,
+      ...claims,
+      googleAdsAccessToken: mint,
+    };
+    expect(await sendAdConversions(clicked(), GOOGLE, deps)).toEqual(["google_ads"]);
+    expect(await sendAdConversions(clicked(), GOOGLE, deps)).toEqual([]);
+    expect(mint).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    // No click, no call: nothing is minted or claimed.
+    const none = memoryClaims();
+    expect(
+      await sendAdConversions(event({ advertising: true })!, GOOGLE, { ...deps, ...none }),
+    ).toEqual([]);
+    expect(none.claim).not.toHaveBeenCalled();
+  });
+
+  it("releases the claim when the token or the row is refused, so the retry sends it", async () => {
+    const claims = memoryClaims();
+    const fetch = ok();
+    await expect(
+      sendAdConversions(clicked(), GOOGLE, {
+        fetch: fetch as unknown as typeof globalThis.fetch,
+        ...claims,
+        googleAdsAccessToken: async () => {
+          throw new Error("refresh refused: rt-value");
+        },
+      }),
+    ).rejects.toThrow(/^google_ads conversion failed \(401\)$/);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(claims.held.size).toBe(0);
+
+    const refused = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ partialFailureError: { code: 3 } }), { status: 200 }),
+    );
+    await expect(
+      sendAdConversions(clicked(), GOOGLE, {
+        fetch: refused as unknown as typeof globalThis.fetch,
+        ...claims,
+        googleAdsAccessToken: async () => "access-minted",
+      }),
+    ).rejects.toThrow(/google_ads conversion failed \(422\)/);
+    expect(claims.held.size).toBe(0);
   });
 });

@@ -15,6 +15,7 @@ import { getOrm } from "./orm";
 import { smsProvider } from "./providers/registry";
 import type { WebhookRequest } from "./providers/sms";
 import { credentialsFor, loadSmsConfig } from "./sms-config";
+import { isStartKeyword } from "./whatsapp-send";
 
 /*
  * Provider webhooks (spec 048, 7.8): delivery status and inbound opt-out keywords for SMS.
@@ -109,8 +110,15 @@ export async function handleSmsWebhook(
     }
 
     // inbound
-    if (!isStopKeyword(parsed.text)) return json(200, { ok: true, ignored: true });
     const hash = sha256Hex(parsed.from);
+    // START lifts this academy's SMS stop for the number (FOLLOWUP-G); nothing else changes.
+    if (isStartKeyword(parsed.text)) {
+      await recordSmsStop(em, hash, null);
+      return json(200, { ok: true });
+    }
+    if (!isStopKeyword(parsed.text)) return json(200, { ok: true, ignored: true });
+    // STOP stops every SMS from this academy to the number, transactional too (as on WhatsApp).
+    await recordSmsStop(em, hash, new Date());
     const rows = await em.execute<{ recipient_user_id: string }[]>(
       `SELECT recipient_user_id::text AS recipient_user_id FROM deliveries
         WHERE channel = 'sms' AND to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
@@ -156,6 +164,20 @@ export async function handleSmsWebhook(
     }
     return json(200, { ok: true });
   });
+}
+
+/** Inside withTenant: a number's SMS stop (`at`) or its lifting (`null`), by hash only. */
+async function recordSmsStop(
+  em: Parameters<Parameters<typeof withTenant>[2]>[0],
+  hash: string,
+  at: Date | null,
+) {
+  await em.execute(
+    `INSERT INTO sms_contacts (tenant_id, to_hash, opted_out_at, updated_at)
+     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now())
+     ON CONFLICT (tenant_id, to_hash) DO UPDATE SET opted_out_at = EXCLUDED.opted_out_at, updated_at = now()`,
+    [hash, at ? at.toISOString() : null],
+  );
 }
 
 export async function readBody(req: IncomingMessage): Promise<string> {

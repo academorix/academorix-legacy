@@ -30,15 +30,20 @@ test("the site is looked up by Host only, through the public resolve endpoint", 
     /x-forwarded-host|tenant/i.test(lib.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")),
     false,
   );
-  assert.match(lib, /res\.status === 404\) return null/);
+  // A 404 is thrown out of the cached lookup (never stored) and becomes the 404 page.
+  assert.match(lib, /res\.status === 404\) throw new NoSite\(\)/);
+  assert.match(lib, /if \(e instanceof NoSite\) return null/);
   // The per-IP rate limit on /sites/resolve needs the visitor's edge-set address, not the Worker's.
   assert.match(lib, /get\("cf-connecting-ip"\)/);
   assert.match(lib, /"X-Forwarded-For": ip/);
+  // ...and the API honours it only with the Worker's proof (a binding, never a file value).
+  assert.match(lib, /process\.env\.EDGE_WORKER_SHARED_SECRET/);
+  assert.match(lib, /"X-Academorix-Edge-Proof": proof/);
 });
 
 test("every allow-listed section kind has a renderer", () => {
   const sections = read("components", "sections.tsx");
-  for (const kind of ["hero", "text", "features", "cta", "contact"])
+  for (const kind of ["hero", "text", "features", "cta", "contact", "events"])
     assert.match(sections, new RegExp(`case "${kind}":`));
 });
 
@@ -56,11 +61,15 @@ test("unprefixed paths rewrite to the default-language segment", () => {
 });
 
 test("noindex sites close robots and empty the sitemap", () => {
+  // The rules live in lib/seo.ts (behaviour: scripts/site-seo.test.mjs); the routes only call them.
+  const seo = read("lib", "seo.ts");
+  assert.match(seo, /!o\.primaryHost \|\| o\.noIndex \|\| !o\.indexable\)/);
+  assert.match(seo, /!o\.indexable \|\| o\.site\.seo\.noIndex\) return \[\]/);
   assert.match(
     read("app", "robots.ts"),
-    /seo\.noIndex\)\s*return \{ rules: \[\{ userAgent: "\*", disallow: "\/" \}\] \}/,
+    /robotsFile\(\{[\s\S]*noIndex: !!found\?\.site\.seo\.noIndex/,
   );
-  assert.match(read("app", "sitemap.ts"), /seo\.noIndex\) return \[\]/);
+  assert.match(read("app", "sitemap.ts"), /sitemapEntries\(/);
 });
 
 test("frame labels exist for every locale with the same keys", () => {
@@ -72,4 +81,66 @@ test("frame labels exist for every locale with the same keys", () => {
     );
   const keys = (l) => [...block(l).matchAll(/\n    (\w+):/g)].map((m) => m[1]).sort();
   for (const l of ["ar", "ru"]) assert.deepEqual(keys(l), keys("en"), l);
+});
+
+test("addresses and places use the locale-aware join, never a hard-coded comma", () => {
+  const sections = read("components", "sections.tsx");
+  assert.equal(/\.join\(", "\)/.test(sections), false);
+  assert.equal(sections.match(/joinParts\(/g).length, 2);
+});
+
+test("an unknown path on a known site gets a translated not-found page that is still a 404", () => {
+  const page = read("app", "[locale]", "[[...path]]", "page.tsx");
+  // The page still answers through notFound() (a real 404), and its metadata is noindex.
+  assert.match(page, /if \(!r\) notFound\(\);/);
+  assert.match(page, /if \(!r\) return notFoundMetadata\(params\);/);
+  assert.match(page, /const robots = \{ index: false, follow: false \};/);
+  // One view, used by Next's boundary and by the page the Worker asks for.
+  assert.match(read("app", "[locale]", "not-found.tsx"), /<NotFoundView found=\{found\}/);
+  assert.match(
+    page,
+    /if \(view\) return <NotFoundView found=\{view\.found\} locale=\{view\.locale\} \/>;/,
+  );
+  assert.match(page, /pathFrom\(path\) !== NOT_FOUND_VIEW_PATH/);
+  const nf = read("components", "not-found.tsx");
+  for (const key of ["notFoundTitle", "notFoundBody", "notFoundHome"]) {
+    assert.match(nf, new RegExp(`labels\\.${key}`));
+    for (const l of ["en", "ar", "ru"]) {
+      const labels = read("lib", "labels.ts");
+      const block = labels.slice(labels.indexOf(`\n  ${l}: {`));
+      assert.match(block.slice(0, block.indexOf("\n  },")), new RegExp(`${key}: "`), `${l}.${key}`);
+    }
+  }
+  assert.match(nf, /found\.academy\.name/);
+  assert.match(nf, /localizeHref\("\/", locale, fallback\)/);
+  // Works under the CSP: a server component with no script, no client hook, no inline handler.
+  assert.equal(/"use client"|useState|useEffect|onClick|<script/.test(nf), false);
+  // The visited language reaches it from the layout.
+  assert.match(read("app", "[locale]", "layout.tsx"), /requestState\(\)\.locale = locale;/);
+});
+
+test("Arabic pages use the self-hosted brand face; nothing is fetched from another origin", () => {
+  const fonts = read("styles", "fonts.css");
+  assert.match(fonts, /@import "@fontsource\/tajawal\/arabic-400\.css";/);
+  assert.match(fonts, /@import "@fontsource\/tajawal\/arabic-700\.css";/);
+  assert.equal(/https?:\/\//.test(fonts), false);
+  const css = read("styles", "site.css");
+  assert.match(css, /html:lang\(ar\) body \{\s*font-family:\s*"Tajawal",/);
+  assert.match(css, /html:lang\(ar\) body \{[^}]*font-size: 1\.0625rem;[^}]*line-height: 1\.8;/);
+  assert.equal(/url\(\s*["']?https?:|@import\s+url/.test(css), false);
+  assert.match(read("app", "[locale]", "layout.tsx"), /import "@\/styles\/fonts\.css";/);
+  const pkg = JSON.parse(read("package.json"));
+  assert.ok(pkg.dependencies["@fontsource/tajawal"]);
+});
+
+test("event cards line their booking button up at the bottom", () => {
+  const css = read("styles", "site.css");
+  assert.match(css, /\.event \{[^}]*display: flex;[^}]*flex-direction: column;/);
+  assert.match(css, /\.event \.button \{[^}]*margin-block-start: auto;/);
+});
+
+test("the Arabic trial label is a trial session, not an audition", () => {
+  const labels = read("lib", "labels.ts");
+  assert.match(labels, /eventTrial: "حصة تجريبية"/);
+  assert.equal(/eventTrial: "تجربة أداء"/.test(labels), false);
 });

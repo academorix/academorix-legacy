@@ -37,7 +37,7 @@ export const AI_PAGES: PageDoc[] = [
         eyebrow: "Academorix AI",
         title: "AI built for the people who coach kids",
         titleMark: "coach kids",
-        lede: "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft that shows the record it came from, and a person decides what happens next.",
+        lede: "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft, labelled as AI-generated, and a person decides what happens next.",
         specBadge: "Academorix AI · Beta · On every plan",
         ctas: [
           { label: "Start free trial", href: START_TRIAL_HREF, variant: "primary" },
@@ -65,11 +65,14 @@ export const AI_PAGES: PageDoc[] = [
             specs: [
               {
                 code: "1.1",
-                text: "Only data your academy already holds: sessions, attendance and assessments",
+                text: "Only data your academy already holds: sessions, attendance, assessments and, for billing questions, balances and invoices, plus what you type",
               },
               { code: "1.2", text: "A fixed list of facts for each kind of request" },
               { code: "1.3", text: "Safeguarding and medical records are never read" },
-              { code: "1.4", text: "Children are named by first name only" },
+              {
+                code: "1.4",
+                text: "Only children whose family allowed AI are included; what you type is sent as you typed it",
+              },
             ],
           },
           {
@@ -109,7 +112,7 @@ export const AI_PAGES: PageDoc[] = [
           {
             label: "Check before it's shown",
             title: "Check it before anyone uses it",
-            body: "Suggestions are checked against your academy's own data before they reach a screen. Anything that does not fit is dropped, not guessed.",
+            body: "Before a draft reaches a screen, it is checked for health or safeguarding terms that weren't in the request, for grading or ranking a child, and for the right language. A draft that fails is held back.",
             illustrationStep: 5,
             specs: [
               {
@@ -172,11 +175,11 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             q: "Will it make decisions about my athletes?",
-            a: "No. It never selects, rates or grades a child on its own. It drafts and suggests, names the record it used, and a coach or owner decides.",
+            a: "No. It never selects, rates or grades a child on its own. It drafts and suggests, says which screen it was asked about, and a coach or owner decides.",
           },
           {
             q: "What data does it read?",
-            a: "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance and assessments. Message text is never sent. It never reads safeguarding or medical records.",
+            a: "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, session balances and invoices. Whatever you type is sent too. Message text is never sent. It never reads safeguarding or medical records.",
           },
           {
             q: "Who can see what it produces?",
@@ -184,7 +187,7 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: "No. Requests go to Anthropic's Claude API and are processed in the United States, email addresses and ID numbers are removed before they are sent, children appear by first name only, and nothing is used to train AI models.",
+            a: "No. Requests go to Anthropic's Claude API and are processed in the United States, email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.",
           },
           {
             q: "Which languages does it write in?",

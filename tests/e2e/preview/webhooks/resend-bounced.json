@@ -1,0 +1,17 @@
+{
+  "type": "email.bounced",
+  "created_at": "{{now}}",
+  "data": {
+    "email_id": "{{messageId}}",
+    "created_at": "{{now}}",
+    "from": "Academorix <notifications@academorix.com>",
+    "to": ["{{recipient}}"],
+    "subject": "Preview replay",
+    "bounce": {
+      "type": "Permanent",
+      "subType": "General",
+      "message": "The recipient's mail server permanently rejected the email."
+    },
+    "tags": { "tenant": "{{tenantId}}", "delivery": "{{deliveryId}}" }
+  }
+}

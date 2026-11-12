@@ -34,7 +34,14 @@ import { HistoryTab } from "../audit";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { money, MoneyText } from "../commerce/kit";
 import { ConfirmDialog } from "../crud/confirm-dialog";
-import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  RecordPagerControl,
+  ResourceDrawer,
+  RouteDrawer,
+  useRouteRecordMove,
+} from "../drawer";
 import { formatDate } from "../format";
 import { useUrlView } from "../layout";
 import { Person360, type Person360Action, type PersonTab } from "../people/person-360";
@@ -52,7 +59,7 @@ import {
   CoachTeamsTab,
   TeamList,
 } from "./coach-tabs";
-import { EXPIRY_TONE, useStaffLabels } from "./staff-labels";
+import { EXPIRY_ICON, EXPIRY_TONE, useStaffLabels } from "./staff-labels";
 import { StaffPhoto } from "./staff-photo";
 import { useRequestVerificationAction } from "../people/verification";
 import { Notice } from "@/components/platform";
@@ -135,6 +142,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const ids = coaches ? COACH_TABS : STAFF_TABS;
   const [tab, setTab] = useUrlView<TabId>("tab", ids, "overview");
   const verify = useRequestVerificationAction(row?.staff.userId ?? "", "staff_onboarding");
+  const move = useRouteRecordMove(staffId);
 
   const error = staff.error ?? (row ? file.error : null);
   if (error || (staff.data && !row))
@@ -239,6 +247,13 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
           a === "expense" ? recordExpense() : a === "verify" ? verify.run(name) : child(a),
       }}
       cancelLabel={t("console.people360.close")}
+      // Previous / next through the staff list as filtered and sorted (T18).
+      pager={
+        <RecordPagerControl
+          className="bg-background/70 backdrop-blur"
+          spec={{ list: coaches ? "coaches" : "staff", id: staffId, onMove: move }}
+        />
+      }
       chips={
         <>
           <ToneChip label={l.title(row.staff.title)} tone="default" />
@@ -492,7 +507,11 @@ function StaffOverviewTab({ file: f, row }: { file: StaffFile; row: AdminStaffRo
                     </bdi>
                     <span className="type-small text-muted"> · {formatDate(x.date)}</span>
                   </span>
-                  <ToneChip label={l.expiry(x.status)} tone={EXPIRY_TONE[x.status]} />
+                  <ToneChip
+                    icon={EXPIRY_ICON[x.status]}
+                    label={l.expiry(x.status)}
+                    tone={EXPIRY_TONE[x.status]}
+                  />
                 </li>
               ))}
             </ul>
@@ -552,7 +571,13 @@ function DocumentsTab({ file: f, onChild }: { file: StaffFile; onChild: OnChild 
             <EntryRow
               key={d.id}
               canEdit={f.can.manageRecords}
-              chips={<ToneChip label={l.expiry(d.status)} tone={EXPIRY_TONE[d.status]} />}
+              chips={
+                <ToneChip
+                  icon={EXPIRY_ICON[d.status]}
+                  label={l.expiry(d.status)}
+                  tone={EXPIRY_TONE[d.status]}
+                />
+              }
               entryId={d.id}
               extra={d.file ? <ViewFile fileId={d.file.id} name={d.title} /> : null}
               lines={[
@@ -898,7 +923,11 @@ function CompensationTab({ file: f, onChild }: { file: StaffFile; onChild: OnChi
               canEdit={f.can.manageRecords}
               chips={
                 b.renewsOn ? (
-                  <ToneChip label={l.expiry(b.status)} tone={EXPIRY_TONE[b.status]} />
+                  <ToneChip
+                    icon={EXPIRY_ICON[b.status]}
+                    label={l.expiry(b.status)}
+                    tone={EXPIRY_TONE[b.status]}
+                  />
                 ) : null
               }
               entryId={b.id}

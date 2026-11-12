@@ -2,8 +2,9 @@
 # (`pnpm verify` minus the Encore suite, which backend.yml runs once), including apps/mobile's spec-050 checks
 # (route inventory, no hard-coded strings) through its `lint` script.
 #
-#   pull_request / push to main → verify, on a GitHub-hosted runner (ubuntu-latest, or the larger
-#   runner named in the repository variable CI_RUNNER)
+#   pull_request / push to main or integrate/** → verify, on a GitHub-hosted runner (ubuntu-latest,
+#   or the larger runner named in the repository variable CI_RUNNER). "verify" is a required check;
+#   backend.yml's staging deploy waits for it on the commit it rolls out.
 #
 # The platform's reusable gate (figentra/platform gate.yml@v1) is pinned to GitHub-hosted
 # ubuntu-24.04 and stopped at `figentra validate`; `pnpm ci:gate` still runs it by hand.
@@ -14,15 +15,18 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "integrate/**"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push to a pull request cancels the older run. Pushes are never cancelled: each push to
+  # integrate/** gets a group of its own (the sha), so every commit that lands there is verified;
+  # on main a newer push supersedes a queued older one.
+  group: ci-${{ github.ref }}${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/integrate/') && format('-{0}', github.sha) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -37,10 +41,8 @@ jobs:
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
-      - name: Encore CLI (the backend typecheck runs `encore gen wrappers`)
-        run: |
-          command -v encore >/dev/null || curl -fsSL https://encore.dev/install.sh | bash
-          echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
+      # The backend typecheck runs `encore gen wrappers`.
+      - uses: ./.github/actions/encore-cli
       - name: Chromium (the pitch build renders social previews)
         run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
       - name: Format
@@ -51,6 +53,10 @@ jobs:
         run: |
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           pnpm turbo run lint typecheck build --concurrency="$c"
+      - name: Repository checks (ci/scripts tests; no hand-drawn illustration in a shared package)
+        # ci/scripts is not a workspace, so turbo never runs its tests; the apps run the
+        # illustration check in their own lint, the shared packages here.
+        run: pnpm ci:scripts:test && pnpm illustrations:check
       - name: Test (the Encore suite runs in backend.yml)
         run: |
           c=2; [ "$(nproc)" -ge 8 ] && c=6

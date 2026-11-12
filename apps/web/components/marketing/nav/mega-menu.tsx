@@ -13,6 +13,7 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -74,11 +75,14 @@ export function MegaMenu({
   menus,
   footerLinks,
   pathname,
+  trustArt,
   onOpenChange,
 }: {
   menus: NavMenu[];
   footerLinks: LinkRef[];
   pathname: string;
+  /** The trust rail's art, rendered on the server (MenuContent `trustArt`). */
+  trustArt?: ReactNode;
   onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -367,6 +371,7 @@ export function MegaMenu({
                       footerLinks={footerLinks}
                       menu={openMenu}
                       pathname={pathname}
+                      trustArt={trustArt}
                       onNavigate={close}
                     />
                   </motion.div>
@@ -385,6 +390,7 @@ export function MegaMenu({
                   animate={{ opacity: 1 }}
                   aria-hidden
                   className="fixed inset-0 z-30 hidden bg-night/25 backdrop-blur-[3px] lg:block dark:bg-night/50"
+                  data-testid="mega-menu-scrim"
                   exit={{ opacity: 0 }}
                   initial={{ opacity: 0 }}
                   transition={{ duration: reduce ? 0 : 0.18 }}

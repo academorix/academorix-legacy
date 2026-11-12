@@ -28,8 +28,12 @@ import {
 } from "./internal";
 import type { Em } from "./model";
 import { applyWearableSession } from "./results";
+import { tellReviewers } from "./suggestion-hand-off";
+import type { NewSuggestion } from "./suggestion-notices";
 import { withdrawCardAvatar } from "./api-avatars";
 import { settleAfterWrite } from "./api-goals";
+import { grantGoalAwards, grantStreakAwards } from "./auto-awards";
+import { goalAchieved } from "./events";
 import { DevEnrollmentRow } from "./entities";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
@@ -107,6 +111,20 @@ export const _registers = new Subscription(attendanceSubmitted, "development-att
     // Attendance commitments settle at the end of their window (the daily job); a register
     // only matters here for goals already past it.
     await settleAfterWrite(msg.tenantId, await teamAthletes(msg.tenantId, msg.teamId));
+    // Row 2.34: an attendance-streak award fires on the register that completes the streak.
+    await grantStreakAwards(msg.tenantId, { eventId: msg.eventId, teamId: msg.teamId });
+  },
+});
+
+/** Row 2.34: award templates with a "goal achieved" rule issue once per achieved goal. */
+export const _goalAwards = new Subscription(goalAchieved, "development-goal-awards", {
+  handler: async (msg) => {
+    await grantGoalAwards(msg.tenantId, {
+      goalId: msg.goalId,
+      athleteId: msg.athleteId,
+      title: msg.title,
+      teamId: null,
+    });
   },
 });
 
@@ -147,10 +165,13 @@ export const _wearables = new Subscription(
   "development-wearable-suggestions",
   {
     handler: async (msg) => {
+      const created: NewSuggestion[] = [];
       await inTenant(msg.tenantId, async (em) => {
-        await applyWearableSession(em, msg);
+        await applyWearableSession(em, msg, created);
       });
       await settleAfterWrite(msg.tenantId, [msg.athleteId]);
+      // NL10: the coaches who approve hear that new suggestions wait (a redelivery queues none).
+      await tellReviewers(msg.tenantId, created, null);
     },
   },
 );
@@ -213,8 +234,12 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
         dateOfBirth: msg.dateOfBirth,
         gender: msg.gender || null,
         photoConsent: msg.photoConsent,
-        selfUserId: msg.selfUserId,
+        // A null keeps the stored login: people never unlinks one, and its creation event (null)
+        // can arrive after the link-login event (Pub/Sub has no order), which left an adult
+        // athlete without self access (404 on their own development pages).
+        selfUserId: msg.selfUserId ?? undefined,
         status: msg.status,
+        at: new Date(msg.occurredAt),
       }),
     ),
   );

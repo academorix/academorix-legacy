@@ -1,9 +1,9 @@
 import { NOTIFICATION_CHANNELS } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { academyOf, phoneOf } from "./core";
@@ -32,7 +32,7 @@ export const testNotificationChannel = api(
       requirePermission(a, "notifications.settings.edit", null);
       const channel = req.channel;
       if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(channel))
-        throw APIError.invalidArgument(`unknown channel ${channel}`);
+        throw coded.invalidArgument("notifications_unknown_channel", `unknown channel ${channel}`);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "testChannel", key: req.idempotencyKey },

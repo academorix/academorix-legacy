@@ -5,9 +5,10 @@ import { ai, assistant, config, people, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
+import { AI_CONSENT_MISSING } from "./ai-consent-rule";
+import { onConsentChanged } from "./consent-withdrawal";
 import { letters } from "../../academy/people/testing";
 import { opsWorld, soonSession, type OpsWorld } from "../../academy/scheduling/test-world";
-import { AI_CONSENT_MISSING } from "./ai-consent";
 import { parseAttributeSuggestions } from "./capabilities";
 
 /*
@@ -24,6 +25,8 @@ let A: OpsWorld;
 let B: OpsWorld;
 let athlete: string;
 let lastName: string;
+/** Tariq's guardian (Mona), who decides his AI consent (C9). */
+let mona: AuthData;
 
 const run = (who: AuthData, capability: string, over: Record<string, unknown> = {}) =>
   assistant.assistantRun(
@@ -74,11 +77,13 @@ beforeAll(async () => {
     { authData: A.owner },
   );
   athlete = made.athlete.id;
-  const mona = authAs({
+  mona = authAs({
     tenantID: A.tenantId,
+    userID: made.guardians[0]!.userId,
     grants: [grant("guardian", A.rootPath)],
-    name: `Mona ${lastName}`,
+    name: "Mona Guardian",
   });
+  // Safety's read model knows Tariq and his guardian (what people's athlete event carries).
   await safety.syncAthlete(
     {
       athleteId: athlete,
@@ -86,16 +91,20 @@ beforeAll(async () => {
       firstName: "Tariq",
       lastName,
       dateOfBirth: "2017-03-02",
-      guardians: [{ userId: mona.userID, name: `Mona ${lastName}`, isPrimary: true }],
+      athleteUserId: null,
+      guardians: [{ userId: mona.userID, name: "Mona Guardian", isPrimary: true }],
       teams: [],
     },
     { authData: A.owner },
   );
-  await safety.setConsent(
-    { idempotencyKey: idem(), athleteId: athlete, kind: "ai", granted: true },
+});
+
+/** Mona's Consent Centre decision on Academorix AI for Tariq (C9). */
+const aiConsent = (granted: boolean) =>
+  safety.setConsent(
+    { idempotencyKey: idem(), athleteId: athlete, kind: "ai", granted },
     { authData: mona },
   );
-});
 
 describe("assistant run", () => {
   it("is refused while the academy's AI is off", async () => {
@@ -104,8 +113,61 @@ describe("assistant run", () => {
     });
   });
 
+  it("C9: without the athlete's AI consent nothing about him reaches the engine", async () => {
+    await enable(A);
+    // No decision yet = no: the capability about him is refused before any read.
+    await expect(
+      run(A.owner, "coach.player-summary", { subjectId: athlete }),
+    ).rejects.toMatchObject({ code: "failed_precondition", message: AI_CONSENT_MISSING });
+    // The free question still answers, without his record (and without his name).
+    const ask = await run(A.owner, "assistant.ask", {
+      text: "How is he doing?",
+      subjectKind: "athlete",
+      subjectId: athlete,
+    });
+    expect(ask.text).toContain('"athleteWithoutAiConsent":true');
+    expect(ask.text).not.toContain("Tariq");
+    // Granted, then withdrawn: the withdrawal applies to the very next call.
+    await aiConsent(true);
+    expect((await run(A.owner, "coach.player-summary", { subjectId: athlete })).text).toContain(
+      '"firstName":"Tariq"',
+    );
+    await aiConsent(false);
+    await expect(
+      run(A.owner, "coach.player-summary", { subjectId: athlete }),
+    ).rejects.toMatchObject({ message: AI_CONSENT_MISSING });
+  });
+
+  it("C9: a withdrawal deletes the stored drafts about the child (review F9)", async () => {
+    await enable(A);
+    await aiConsent(true);
+    const r = await run(A.owner, "coach.player-summary", { subjectId: athlete });
+    expect((await assistant.assistantDraft({ id: r.draftId }, { authData: A.owner })).id).toBe(
+      r.draftId,
+    );
+    await aiConsent(false);
+    // The subscription's handler (delivered at least once; run here directly, twice).
+    const msg = {
+      version: 1 as const,
+      tenantId: A.tenantId,
+      athleteId: athlete,
+      kind: "ai",
+      granted: false,
+      occurredAt: new Date().toISOString(),
+    };
+    await onConsentChanged(msg);
+    expect(await onConsentChanged(msg)).toEqual({ drafts: 0 });
+    await expect(
+      assistant.assistantDraft({ id: r.draftId }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // Another kind, or a grant, deletes nothing.
+    expect(await onConsentChanged({ ...msg, kind: "photo" })).toEqual({ drafts: 0 });
+    expect(await onConsentChanged({ ...msg, granted: true })).toEqual({ drafts: 0 });
+  });
+
   it("player at-a-glance: first name and age only — no medical notes, surname or guardian", async () => {
     await enable(A);
+    await aiConsent(true);
     const r = await run(A.owner, "coach.player-summary", { subjectId: athlete });
     expect(r).toMatchObject({ capability: "coach.player-summary", aiGenerated: true });
     expect(r.id).toMatch(/^aic_/);

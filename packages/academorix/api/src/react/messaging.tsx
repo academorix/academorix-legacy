@@ -12,11 +12,28 @@ import { usePresenceRoom, useRealtime } from "./collaboration";
 /*
  * Messaging (M10) hooks. Reads sit under "messages"; a write refreshes messages, the
  * notification inbox (new message badges) and the audit log. The inbox and an open thread
- * follow `/messaging/stream` (a `message` / `read` frame refetches them); while that socket is
- * down — or there is no realtime connection (fixture builds) — they poll every 60 s instead.
+ * follow `/messaging/stream` (a `message` / `read` / `delivered` / `update` frame refetches
+ * them); while that socket is down — or there is no realtime connection (fixture builds) — they
+ * poll every 60 s instead.
+ *
+ * Delivery (2.70): a `message` frame that reaches this device is acknowledged once with
+ * `markDelivered` (the sender's bubble moves from sent to delivered); fetching the inbox or a
+ * thread acknowledges on the server by itself.
  */
 
 const FALLBACK_POLL_MS = 60_000;
+
+/** Frames already acknowledged by this device (several hooks share one stream). */
+const acked = new Set<string>();
+
+function acknowledge(api: AcademorixClient, e: MessagingEvent) {
+  const key = `${e.threadId}:${e.messageId ?? ""}`;
+  if (acked.has(key)) return;
+  if (acked.size > 500) acked.clear();
+  acked.add(key);
+  // Advisory: a missed acknowledgement is made up by the next inbox or thread fetch.
+  void api.markDelivered({ threadId: e.threadId as Id<"thread"> }).catch(() => undefined);
+}
 
 /**
  * Follow the messaging stream while mounted: `onEvent` per frame, and once more (with null)
@@ -25,6 +42,7 @@ const FALLBACK_POLL_MS = 60_000;
  */
 export function useMessagingStream(onEvent: (e: MessagingEvent | null) => void): boolean {
   const realtime = useRealtime();
+  const api = useApi();
   const [live, setLive] = useState(false);
   const handler = useRef(onEvent);
   useEffect(() => {
@@ -35,7 +53,10 @@ export function useMessagingStream(onEvent: (e: MessagingEvent | null) => void):
     let off: () => void = () => undefined;
     try {
       off = realtime.messaging().subscribe({
-        event: (e) => handler.current(e),
+        event: (e) => {
+          if (e.kind === "message") acknowledge(api, e);
+          handler.current(e);
+        },
         live: (open) => {
           setLive(open);
           if (open) handler.current(null);
@@ -48,7 +69,7 @@ export function useMessagingStream(onEvent: (e: MessagingEvent | null) => void):
       off();
       setLive(false);
     };
-  }, [realtime]);
+  }, [realtime, api]);
   return live;
 }
 
@@ -59,7 +80,8 @@ export const messagingKeys = {
     ["messages", "inbox", scope, folder, q] as const,
   thread: (id: string) => ["messages", "thread", id] as const,
   contacts: (q: string) => ["messages", "contacts", q] as const,
-  preview: (ids: readonly string[]) => ["messages", "preview", [...ids].sort().join(",")] as const,
+  preview: (ids: readonly string[], group = false) =>
+    ["messages", "preview", group ? "group" : "direct", [...ids].sort().join(",")] as const,
   search: (q: string) => ["messages", "search", q] as const,
 };
 
@@ -104,9 +126,10 @@ export const useMessageInbox = (
   const api = useApi();
   const qc = useQueryClient();
   const { scope = "mine", folder = "all", q = "", enabled = true } = opts;
-  const live = useMessagingStream(
-    () => void qc.invalidateQueries({ queryKey: ["messages", "inbox"] }),
-  );
+  const live = useMessagingStream((e) => {
+    // A delivery receipt changes a bubble in an open thread, never the list.
+    if (e?.kind !== "delivered") void qc.invalidateQueries({ queryKey: ["messages", "inbox"] });
+  });
   return useQuery({
     queryKey: messagingKeys.inbox(scope, folder, q),
     queryFn: () => api.messageInbox({ scope, folder, ...(q.trim() ? { q } : {}) }),
@@ -143,18 +166,32 @@ export const useMessageContacts = (q: string, enabled = true) => {
 };
 
 /** Who will be in the thread (the automatic guardian copy) before sending. */
-export const useThreadPreview = (userIds: readonly Id<"user">[]) => {
+export const useThreadPreview = (userIds: readonly Id<"user">[], group = false) => {
   const api = useApi();
   return useQuery({
-    queryKey: messagingKeys.preview(userIds),
-    queryFn: () => api.previewThread({ userIds }),
-    enabled: userIds.length > 0,
+    queryKey: messagingKeys.preview(userIds, group),
+    queryFn: () => api.previewThread({ userIds, ...(group ? { group: true } : {}) }),
+    // A group needs two or more people.
+    enabled: userIds.length > (group ? 1 : 0),
     retry: false,
   });
 };
 
 export const useStartThread = () => useMessagingWrite("startThread");
 export const useSendBroadcast = () => useMessagingWrite("sendBroadcast");
+/** A group (`userIds`) or team (`teamId`) conversation: every member sees every reply. */
+export const useStartGroup = () => useMessagingWrite("startGroup");
+/**
+ * Tell the server this device received new messages without opening them (a push arrived):
+ * one thread, or all of the caller's. Advisory, so a failure is silent.
+ */
+export const useMarkDelivered = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { threadId?: Id<"thread"> | null } = {}) => api.markDelivered(input),
+    retry: false,
+  });
+};
 export const useSendMessage = () => useMessagingWrite("sendMessage");
 export const useReplyPrivately = () => useMessagingWrite("replyPrivately");
 export const useHideMessage = () => useMessagingWrite("hideMessage");
@@ -191,6 +228,23 @@ export const useMessageSearch = (q: string, opts: { enabled?: boolean } = {}) =>
     enabled: enabled && q.trim().length >= 2,
   });
 };
+
+/**
+ * Who else has this conversation open right now (the thread's presence room): their user ids.
+ * `enabled: false` joins nothing (rows beyond the first screen of a list). Joining shows the
+ * caller to the thread's other members the same way; only members are admitted.
+ */
+export function useThreadPresence(
+  threadId: Id<"thread"> | null | undefined,
+  enabled = true,
+): { online: readonly string[]; available: boolean } {
+  const room: RoomId | null = threadId && enabled ? `thread:${threadId}` : null;
+  const view = usePresenceRoom(room);
+  return {
+    online: view.others.map((p) => p.userId),
+    available: view.status !== "unavailable",
+  };
+}
 
 /**
  * Thread typing indicator. Uses presence room `thread:${threadId}` to show who else is editing.

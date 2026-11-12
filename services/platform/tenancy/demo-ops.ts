@@ -1,7 +1,7 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 
 import { appMeta } from "encore.dev";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error, info, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
@@ -44,6 +44,7 @@ import {
   TRANSIENT,
 } from "./review-run";
 import { seedKey } from "./secrets";
+import { coded } from "../../lib/errors";
 
 /*
  * The demo-world trigger for every non-production cloud environment — dev, preview, staging
@@ -121,9 +122,10 @@ export function opsAdmitted(
 
 async function admit(action: OpsAction, presented: string | undefined): Promise<void> {
   const env = appMeta().environment;
-  if (!opsAllowed(env, action)) throw APIError.notFound("not found");
+  if (!opsAllowed(env, action)) throw coded.notFound("tenancy_not_found", "not found");
   await hitIp(opsSeedCounters, OPS_RULE);
-  if (!opsAdmitted(env, action, presented, seedKey())) throw APIError.notFound("not found");
+  if (!opsAdmitted(env, action, presented, seedKey()))
+    throw coded.notFound("tenancy_not_found", "not found");
 }
 
 /** The run a seed request asks for: the demo world (default) or the review academy. */
@@ -147,7 +149,7 @@ const statusPath = (runId: string) => `/ops/seed-demo/runs/${runId}`;
  * Queue a run, or answer the one in flight. The single-flight lock is the database's partial
  * unique index (`demo_seed_runs_one_active`), so two instances racing answer the same run.
  */
-async function enqueue(mode: DemoRunMode, attempt = 0): Promise<DemoRunQueued> {
+export async function enqueue(mode: DemoRunMode, attempt = 0): Promise<DemoRunQueued> {
   const runId = randomUUID();
   const now = new Date().toISOString();
   const record: DemoSeedRunRecord = {
@@ -245,7 +247,8 @@ export const seedDemo = api(
     const mode = seedModeOf(req.mode);
     // An unknown mode is checked as `seed`: production answers not_found before saying more.
     await admit(mode ?? "seed", req.seedKey);
-    if (!mode) throw APIError.invalidArgument('mode is "seed" or "review"');
+    if (!mode)
+      throw coded.invalidArgument("tenancy_mode_is_seed_or_review", 'mode is "seed" or "review"');
     return idempotent(
       idempotencyStore,
       {
@@ -264,7 +267,8 @@ export const resetDemo = api(
   async (req: OpsResetRequest): Promise<DemoRunQueued> => {
     await admit("reset", req.seedKey);
     if (!resetConfirmed(appMeta().environment, req.confirm))
-      throw APIError.invalidArgument(
+      throw coded.invalidArgument(
+        "tenancy_reset_wipes_every_app_table_confirm",
         "a reset wipes every app table: confirm with this environment's name",
       );
     return idempotent(
@@ -286,7 +290,7 @@ export const seedDemoRun = api(
   async (req: RunStatusRequest): Promise<DemoSeedRunRecord> => {
     await admit("status", req.seedKey);
     const run = /^[0-9a-f-]{36}$/.test(req.runId) ? await getRun(req.runId) : undefined;
-    if (!run) throw APIError.notFound("not found");
+    if (!run) throw coded.notFound("tenancy_not_found", "not found");
     return run;
   },
 );

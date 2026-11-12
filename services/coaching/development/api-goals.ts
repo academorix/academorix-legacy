@@ -8,6 +8,7 @@ import {
   GOAL_METRICS,
   GOAL_STATUSES,
   goalEntry,
+  goalsSettled,
   normalizeTarget,
   PAST_GOAL_STATUSES,
   skillAttributes,
@@ -23,11 +24,11 @@ import {
 } from "@academorix/domain";
 import { newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { openDevSeedAllowed } from "../../lib/seed/policy";
@@ -39,7 +40,6 @@ import {
   CardRow,
   DevAthleteRow,
   DevEnrollmentRow,
-  DevSettingsRow,
   GoalCheckInRow,
   GoalCheerRow,
   GoalRow,
@@ -49,6 +49,7 @@ import {
 } from "./entities";
 import { goalCheered, goalDueSoon, goalNudged, goalProposed } from "./events";
 import { goalNudges } from "./goal-nudges";
+import { attachCheckInPhotos, checkInPhotoIds } from "./goal-photos";
 import {
   achieve,
   activeGoalCount,
@@ -69,6 +70,7 @@ import {
   visibleGoal,
   type GoalOutbox,
 } from "./goals";
+import { saveGoalLimit } from "./settings-read";
 import {
   activeEnrollments,
   athleteOr404,
@@ -83,6 +85,7 @@ import {
   type Em,
   type Viewer,
 } from "./model";
+import { outbox } from "./outbox";
 import { getOrm } from "./orm";
 import { recordChanged } from "../../platform/live/events";
 import type {
@@ -108,7 +111,8 @@ const label = (g: Pick<GoalRec, "title">, athleteName: string) => `${g.title} ·
 async function athleteContext(em: Em, v: Viewer, athleteId: string) {
   const athlete = await athleteOr404(em, athleteId);
   const ens = await activeEnrollments(em, [athlete.id]);
-  if (!canViewGoals(v, athlete.id, ens)) throw APIError.notFound("athlete not found");
+  if (!canViewGoals(v, athlete.id, ens))
+    throw coded.notFound("development_athlete_not_found", "athlete not found");
   const teams = await teamsById(
     em,
     ens.map((e) => e.teamId),
@@ -207,7 +211,11 @@ export const goalOptions = api(
         const v = await loadViewer(em, a);
         const ctx = await athleteContext(em, v, athleteId);
         const entry = entryFor(v, ctx);
-        if (!entry) throw APIError.permissionDenied("You can't set goals for this athlete");
+        if (!entry)
+          throw coded.permissionDenied(
+            "development_you_cannot_set_goals_for_this",
+            "You can't set goals for this athlete",
+          );
         const en = ctx.ens[0] ?? null;
         const team = en ? ctx.teams.get(en.teamId) : undefined;
         const sportKey = en?.sportKey ?? "generic";
@@ -270,7 +278,10 @@ export const teamGoals = api(
     guard(async () => {
       const a = tenantCaller();
       if (!isStaffView(a) || !mayHave(a, "goals.view"))
-        throw APIError.permissionDenied("Team goals are for coaches and academy staff");
+        throw coded.permissionDenied(
+          "development_team_goals_are_for_coaches_and_academy",
+          "Team goals are for coaches and academy staff",
+        );
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
@@ -278,7 +289,8 @@ export const teamGoals = api(
         let team = null;
         if (req.teamId) {
           const t = (await teamsById(em, [req.teamId])).get(req.teamId);
-          if (!t || !canReadTeam(a, t)) throw APIError.notFound("team not found");
+          if (!t || !canReadTeam(a, t))
+            throw coded.notFound("development_team_not_found", "team not found");
           team = teamRef(t);
           athleteIds = (
             await em.find(
@@ -318,6 +330,15 @@ export const teamGoals = api(
             .sort((x, y) => x.createdAt.localeCompare(y.createdAt)),
           behindGoals: behind,
           dueSoonGoals: dueSoon,
+          // Row 2.20: counts by settled date, last 30 days vs the 30 before (no goal detail).
+          settled: goalsSettled(
+            visible.map((g) => ({
+              status: g.status,
+              achievedAt: g.achievedAt?.toISOString() ?? null,
+              missedAt: g.missedAt?.toISOString() ?? null,
+            })),
+            new Date(),
+          ),
           recentlyAchieved: views
             .filter((x) => x.status === "achieved" && (x.achievedAt ?? "") >= cutoff)
             .sort((x, y) => (y.achievedAt ?? "").localeCompare(x.achievedAt ?? "")),
@@ -347,7 +368,7 @@ export const createGoal = api(
     guard(async () => {
       const a = tenantCaller();
       if (!mayHave(a, "goals.manage") && !mayHave(a, "goals.propose"))
-        throw APIError.permissionDenied("You can't set goals");
+        throw coded.permissionDenied("development_you_cannot_set_goals", "You can't set goals");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "createGoal", key: req.idempotencyKey },
@@ -358,25 +379,33 @@ export const createGoal = api(
             const ctx = await athleteContext(em, v, req.athleteId);
             const entry = entryFor(v, ctx);
             if (!entry)
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "development_api_goals_permission_denied",
                 v.childIds.has(ctx.athlete.id)
                   ? "Guardians can propose goals for children under 12"
                   : "Only the athlete's coaches can set goals",
               );
             if (req.source === "suggested" && !ctx.manage)
-              throw APIError.permissionDenied("Only a coach can accept a suggested goal");
+              throw coded.permissionDenied(
+                "development_only_coach_can_accept_suggested",
+                "Only a coach can accept a suggested goal",
+              );
             if (req.teamId && !ctx.ens.some((e) => e.teamId === req.teamId))
-              throw APIError.invalidArgument("The athlete isn't in that team");
+              throw coded.invalidArgument(
+                "development_athlete_is_not_in_that_team",
+                "The athlete isn't in that team",
+              );
             const en = ctx.ens.find((e) => e.teamId === req.teamId) ?? ctx.ens[0] ?? null;
             const team = en ? ctx.teams.get(en.teamId) : undefined;
             const sportKey = en?.sportKey ?? "generic";
             const type = req.type as GoalType;
             if (!["skill", "performance", "commitment", "milestone"].includes(type))
-              throw APIError.invalidArgument(
+              throw coded.invalidArgument(
+                "development_type_is_skill_performance_commitment_milestone",
                 "type is skill | performance | commitment | milestone",
               );
             if (!req.target || typeof req.target !== "object")
-              throw APIError.invalidArgument("give the goal a target");
+              throw coded.invalidArgument("development_give_goal_target", "give the goal a target");
             const target = normalizeTarget(type, req.target as GoalTarget);
             // Baselines are the record as it is today: the card, or the latest result.
             if (type === "skill" && target.baseline === null && en && target.attribute) {
@@ -413,13 +442,14 @@ export const createGoal = api(
               today(),
             );
             const first = Object.values(errors)[0];
-            if (first) throw APIError.invalidArgument(first);
+            if (first) throw coded.invalidArgument("development_api_goals_invalid_input", first);
             if (entry.status === "active") {
               const full = checkGoalLimit(
                 await activeGoalCount(em, ctx.athlete.id),
                 (await devSettings(em)).goalLimit,
               );
-              if (full) throw APIError.failedPrecondition(full);
+              if (full)
+                throw coded.failedPrecondition("development_api_goals_not_allowed_now", full);
             }
             const now = new Date();
             const g = em.create(GoalRow, {
@@ -519,7 +549,10 @@ async function coachWrite(
         ens.map((e) => e.teamId),
       );
       if (!canManageGoals(a, g.athleteId, ens, teams))
-        throw APIError.permissionDenied("Only the athlete's coaches can do that");
+        throw coded.permissionDenied(
+          "development_only_athlete_s_coaches_can_do",
+          "Only the athlete's coaches can do that",
+        );
       const step = await fn(em, g, v);
       await em.flush();
       return { step, detail: await goalDetail(em, v, g) };
@@ -556,14 +589,14 @@ export const decideGoal = api(
           { status: g.status as GoalStatus, type: g.type as GoalType },
           req.decision,
         );
-        if (why) throw APIError.failedPrecondition(why);
+        if (why) throw coded.failedPrecondition("development_api_goals_not_allowed_now", why);
         const now = new Date();
         if (req.decision === "approve") {
           const full = checkGoalLimit(
             await activeGoalCount(em, g.athleteId),
             (await devSettings(em)).goalLimit,
           );
-          if (full) throw APIError.failedPrecondition(full);
+          if (full) throw coded.failedPrecondition("development_api_goals_not_allowed_now", full);
           g.status = "active";
           g.approvedBy = a.userID as never;
           g.approvedByName = a.displayName;
@@ -577,7 +610,11 @@ export const decideGoal = api(
           return statusChange(em, a.tenantID, g, "approved", "proposed", false, now);
         }
         const reason = req.reason?.trim();
-        if (!reason) throw APIError.invalidArgument("Say why you're declining");
+        if (!reason)
+          throw coded.invalidArgument(
+            "development_say_why_you_re_declining",
+            "Say why you're declining",
+          );
         g.status = "declined";
         g.reason = reason;
         g.updatedAt = now;
@@ -593,6 +630,11 @@ interface CheckInRequest {
   date: string;
   value?: number | null;
   note?: string | null;
+  /**
+   * Up to 3 of the caller's own `goal_photo` uploads (platform/files). A minor's check-in takes
+   * a photo only while a guardian's photo consent stands.
+   */
+  photoFileIds?: string[];
 }
 
 /** The athlete, or a coach on their behalf. May auto-achieve a check-in commitment. */
@@ -616,22 +658,43 @@ export const checkInGoal = api(
             );
             const self = v.selfAthleteId === g.athleteId;
             if (!self && !canManageGoals(a, g.athleteId, ens, teams))
-              throw APIError.permissionDenied("Only the athlete or their coach can check in");
+              throw coded.permissionDenied(
+                "development_only_athlete_or_their_coach_can",
+                "Only the athlete or their coach can check in",
+              );
             if (g.status !== "active")
-              throw APIError.failedPrecondition("Only an active goal takes check-ins");
+              throw coded.failedPrecondition(
+                "development_only_active_goal_takes_check_ins",
+                "Only an active goal takes check-ins",
+              );
+            const photoFileIds = checkInPhotoIds(req.photoFileIds);
             const why = validateCheckIn(
-              { value: req.value ?? null, note: req.note ?? null, date: req.date },
+              {
+                value: req.value ?? null,
+                note: req.note ?? null,
+                date: req.date,
+                photoCount: photoFileIds.length,
+              },
               { startedOn: g.startedOn, today: today() },
             );
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("development_api_goals_invalid_input", why);
+            const checkInId = newPublicId("goalCheckIn");
+            if (photoFileIds.length)
+              await attachCheckInPhotos(
+                em,
+                await athleteOr404(em, g.athleteId),
+                checkInId,
+                photoFileIds,
+              );
             em.create(GoalCheckInRow, {
-              id: newPublicId("goalCheckIn"),
+              id: checkInId,
               tenantId: a.tenantID as never,
               goalId: g.id,
               athleteId: g.athleteId,
               date: req.date,
               value: req.value ?? null,
               note: req.note?.trim() || null,
+              photoFileIds,
               byUserId: a.userID as never,
               byName: a.displayName,
               byRole: self ? "athlete" : "coach",
@@ -644,6 +707,8 @@ export const checkInGoal = api(
               steps,
               detail: await goalDetail(em, v, g),
               scopePath: team?.scopePath ?? rootOf(a),
+              checkInId,
+              photoFileIds,
             };
           });
           await recordAudit(a, a.tenantID, {
@@ -655,6 +720,16 @@ export const checkInGoal = api(
               label: label(out.detail, out.detail.athleteName),
               athleteId: out.detail.athleteId,
             },
+            // A photo of a child: the audit records ids only (the check-in and its file ids),
+            // never a file name, a URL or the picture.
+            ...(out.photoFileIds.length
+              ? {
+                  changes: [
+                    { field: "checkInId", after: out.checkInId, class: "internal" },
+                    { field: "photoFileIds", after: out.photoFileIds, class: "internal" },
+                  ],
+                }
+              : {}),
             idempotencyKey: req.idempotencyKey,
           });
           await announce(
@@ -690,11 +765,17 @@ export const cheerGoal = api(
             const v = await loadViewer(em, a);
             const g = await visibleGoal(em, v, req.goalId);
             if (!v.childIds.has(g.athleteId) || !mayHave(a, "goals.view"))
-              throw APIError.permissionDenied("Only the athlete's guardians can cheer");
+              throw coded.permissionDenied(
+                "development_only_athlete_s_guardians_can_cheer",
+                "Only the athlete's guardians can cheer",
+              );
             if (g.status !== "active" && g.status !== "achieved")
-              throw APIError.failedPrecondition("Cheer an active or achieved goal");
+              throw coded.failedPrecondition(
+                "development_cheer_active_or_achieved_goal",
+                "Cheer an active or achieved goal",
+              );
             const why = validateCheer(req.message);
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("development_api_goals_invalid_input", why);
             const c = em.create(GoalCheerRow, {
               id: newPublicId("goalCheer"),
               tenantId: a.tenantID as never,
@@ -761,7 +842,7 @@ export const confirmMilestone = api(
           { status: g.status as GoalStatus, type: g.type as GoalType },
           "confirm_milestone",
         );
-        if (why) throw APIError.failedPrecondition(why);
+        if (why) throw coded.failedPrecondition("development_api_goals_not_allowed_now", why);
         g.milestoneDone = true;
         return achieve(em, a.tenantID, g, actorOf(a));
       });
@@ -783,23 +864,24 @@ export const extendGoal = api(
           { status: g.status as GoalStatus, type: g.type as GoalType },
           "extend",
         );
-        if (why) throw APIError.failedPrecondition(why);
+        if (why) throw coded.failedPrecondition("development_api_goals_not_allowed_now", why);
         if (
           !/^\d{4}-\d{2}-\d{2}$/.test(req.dueDate) ||
           req.dueDate <= today() ||
           req.dueDate <= g.dueDate
         )
-          throw APIError.invalidArgument("Pick a later due date");
+          throw coded.invalidArgument("development_pick_later_due_date", "Pick a later due date");
         const from = g.status;
         if (from === "missed") {
           const full = checkGoalLimit(
             await activeGoalCount(em, g.athleteId),
             (await devSettings(em)).goalLimit,
           );
-          if (full) throw APIError.failedPrecondition(full);
+          if (full) throw coded.failedPrecondition("development_api_goals_not_allowed_now", full);
         }
         const now = new Date();
         g.status = "active";
+        g.missedAt = null;
         g.dueDate = req.dueDate;
         g.dueSoonSent = false;
         g.updatedAt = now;
@@ -823,9 +905,13 @@ export const dropGoal = api(
           { status: g.status as GoalStatus, type: g.type as GoalType },
           "drop",
         );
-        if (why) throw APIError.failedPrecondition(why);
+        if (why) throw coded.failedPrecondition("development_api_goals_not_allowed_now", why);
         const reason = req.reason.trim();
-        if (!reason) throw APIError.invalidArgument("Say why you're dropping it");
+        if (!reason)
+          throw coded.invalidArgument(
+            "development_say_why_you_re_dropping_it",
+            "Say why you're dropping it",
+          );
         const from = g.status;
         const now = new Date();
         g.status = "dropped";
@@ -845,7 +931,10 @@ export const goalSettings = api(
     guard(async () => {
       const a = tenantCaller();
       if (!isStaffView(a) || !mayHave(a, "goals.view"))
-        throw APIError.permissionDenied("Goal settings are for academy staff");
+        throw coded.permissionDenied(
+          "development_goal_settings_are_for_academy_staff",
+          "Goal settings are for academy staff",
+        );
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => ({
         goalLimit: (await devSettings(em)).goalLimit,
@@ -867,27 +956,15 @@ export const saveGoalSettings = api(
       const a = tenantCaller();
       requirePermission(a, "goals.settings", null);
       const why = validateGoalLimit(req.goalLimit);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("development_api_goals_invalid_input", why);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveGoalSettings", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const before = await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(DevSettingsRow, {});
-            const prev = row?.goalLimit ?? null;
-            if (row) {
-              row.goalLimit = req.goalLimit;
-              row.updatedAt = new Date();
-            } else
-              em.create(DevSettingsRow, {
-                tenantId: a.tenantID as never,
-                goalLimit: req.goalLimit,
-                updatedAt: new Date(),
-              });
-            await em.flush();
-            return prev;
-          });
+          const current = await withTenant(orm, a, (em) => devSettings(em));
+          const before = current.goalLimit;
+          await saveGoalLimit(a.tenantID, a.userID, req.goalLimit);
           await recordAudit(a, a.tenantID, {
             action: "goal_settings.updated",
             scopePath: rootOf(a),
@@ -1025,6 +1102,14 @@ export const runGoalsDaily = api(
   },
 );
 
+/** Cron target: publish what a crash left in the outbox (the library's drainer, per tenant). */
+export const relayOutbox = api(
+  { expose: false, method: "POST", path: "/internal/development/relay-outbox" },
+  async (): Promise<{ published: number }> => ({
+    published: await outbox.drainAll(await knownTenants()),
+  }),
+);
+
 /** Cron target (no parameters). */
 export const goalsDaily = api(
   { expose: false, method: "POST", path: "/internal/development/goals/daily" },
@@ -1058,7 +1143,8 @@ export const seedGoals = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-goals" },
   async (): Promise<{ tenants: number; goals: number; alreadySeeded: number }> => {
     // Open seed: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
-    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (!openDevSeedAllowed(appMeta().environment))
+      throw coded.notFound("development_not_found", "not found");
     return seedGoalsForAll(await knownTenants());
   },
 );
@@ -1285,6 +1371,7 @@ export async function seedGoalsFor(tenantId: string): Promise<number> {
           dueDate: day(p.due),
           createdAt: at(p.started),
           achievedAt: p.status === "achieved" ? at(p.due - 12) : null,
+          missedAt: p.status === "missed" ? at(p.due + 1) : null,
           reason:
             p.status === "declined"
               ? "Let's pick one you control first"
@@ -1321,6 +1408,7 @@ export async function seedGoalsFor(tenantId: string): Promise<number> {
               date: day(d),
               value: null,
               note: d === -2 ? "Did it in the garden" : null,
+              photoFileIds: [],
               byUserId: (athlete.selfUserId ?? g.createdBy) as never,
               byName: nameOf(athlete),
               byRole: "athlete",

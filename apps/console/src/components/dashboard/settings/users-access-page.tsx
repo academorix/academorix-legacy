@@ -31,7 +31,8 @@ import {
   type AcademorixRole,
 } from "@academorix/iam";
 import { useCan, useTenancyContext } from "@academorix/tenancy";
-import { Plus } from "@gravity-ui/icons";
+import { CircleCheck, CircleXmark, Clock, Plus } from "@gravity-ui/icons";
+import { StatusChip } from "@/components/platform/status";
 import { Button, Chip, Tabs } from "@heroui/react";
 import { LifecycleChip, ResourceKpis } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
@@ -117,6 +118,13 @@ const STATUS_WORD = {
   expired: "console.settings.users.status.expired",
 } as const;
 
+// Tone + icon per grant state (S7): active, not started yet, expired.
+const GRANT_ICON = {
+  active: CircleCheck,
+  scheduled: Clock,
+  expired: CircleXmark,
+} as const;
+
 function GrantChip({
   grant,
   scopes,
@@ -152,15 +160,15 @@ function GrantChip({
       type="button"
       onClick={onPress}
     >
-      <Chip color={status === "active" ? "default" : "warning"} size="sm" variant="soft">
-        <Chip.Label>
-          {text}
-          {word ? ` — ${word}` : ""}
-          {grant.expiresAt && status === "active"
+      <StatusChip
+        icon={GRANT_ICON[status]}
+        label={`${text}${word ? ` — ${word}` : ""}${
+          grant.expiresAt && status === "active"
             ? t("console.settings.users.until", { date: grant.expiresAt.slice(0, 10) })
-            : ""}
-        </Chip.Label>
-      </Chip>
+            : ""
+        }`}
+        tone={status === "active" ? "success" : "warning"}
+      />
     </button>
   );
 }
@@ -309,7 +317,7 @@ function MembersPanel() {
   // (for people who may read the audit log) the academy's recent sign-ins.
   const invitesQ = useStaffInvites();
   const canAudit = useCan("audit.view", null);
-  const signIns = useAcademySignIns(canAudit);
+  const signIns = useAcademySignIns({}, canAudit);
   // Bulk "remove access": revoke every grant the selected members hold. Your own row is skipped
   // so you can't lock yourself out here; iam re-checks each revoke (and refuses the last owner).
   const revoke = useRevokeAccessGrant();

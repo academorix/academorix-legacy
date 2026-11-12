@@ -28,10 +28,7 @@ import type {
 
 import type { DocumentView } from "./client";
 import type { FileInput } from "./files";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export interface QueueDocument extends DocumentView {
   athleteName: string;

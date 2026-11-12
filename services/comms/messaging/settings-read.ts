@@ -30,6 +30,16 @@ export const _messagingSettingsCache = new Subscription(
   { handler: async (e) => (await getClient()).invalidate(e.tenantId) },
 );
 
+/** Whether a message notification carries a body preview and the subject (default on). */
+export async function pushPreviews(tenantId: string): Promise<boolean> {
+  return (await (await getClient()).value(tenantId, "messaging.pushPreviews")) !== false;
+}
+
+/** Whether links in messages get a server-fetched preview (default off; off when unreadable). */
+export async function linkPreviews(tenantId: string): Promise<boolean> {
+  return (await (await getClient()).value(tenantId, "messaging.linkPreviews")) === true;
+}
+
 /** Minutes after sending that the sender may edit (0 = off, default 15). */
 export async function editWindowMinutes(tenantId: string): Promise<number> {
   return editWindow(await (await getClient()).value(tenantId, "messaging.editWindowMinutes"));

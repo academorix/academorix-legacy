@@ -1,11 +1,23 @@
+import { useJob } from "@academorix/api/react";
 import { parseCsv } from "@academorix/domain";
 import {
   ArrowDownToLine,
   CircleCheck,
   CircleExclamation,
+  Copy,
+  ListCheck,
   TriangleExclamation,
+  Wrench,
 } from "@gravity-ui/icons";
-import { Button, Description, Label, TextArea, TextField } from "@heroui/react";
+import {
+  Button,
+  Description,
+  Label,
+  ProgressBar,
+  Skeleton,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { downloadCsv } from "@/components/dashboard/crud/csv";
@@ -17,19 +29,34 @@ import {
   useRouteOverlay,
   type ProgressStatus,
 } from "@/components/dashboard/drawer";
+import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { SelectField } from "@/components/dashboard/pickers";
 import { useT } from "@/lib/i18n";
 
 import {
   applyMapping,
   autoMap,
-  csvCell,
+  columnKeys,
+  isAutoMapping,
+  mappedLineRows,
+  matchSummary,
   missingRequired,
+  rowsToCsv,
   type ImportField,
   type ImportMapping,
 } from "./import-csv";
+import {
+  errorFileCsv,
+  errorFileRows,
+  errorsToText,
+  groupErrors,
+  lineRanges,
+} from "./import-errors";
+import { applyFix, offeredFixes, type FixId, type OfferedFix } from "./import-fixes";
+import { openJobs } from "./events";
 import { errorSentence, notify } from "./notify";
 import { Notice } from "./notice";
+import { SuccessState } from "./success-state";
 
 /*
  * ImportDrawer (spec 056 §11): the one import flow. A drawer stepper — Upload → Map →
@@ -60,7 +87,12 @@ export interface ImportCheck {
   rows: readonly ImportRowReport[];
 }
 
-/** What a commit reports: the rows created, and the rows the server could not create (with why). */
+/**
+ * What a commit answers. A commit is a background job (row 20.14): a small file finishes inside
+ * the request (`created` counts it, with the rows the server could not create and why); a larger
+ * one is `queued` — `created` is 0 and the job (`jobId`) reports its progress, and any rows it
+ * could not import, here and in the notification centre's "Running" group.
+ */
 export interface ImportCommitResult {
   created: number;
   skipped: number;
@@ -68,6 +100,8 @@ export interface ImportCommitResult {
   failed?: readonly { line: number; reason: string }[];
   /** Created, but a follow-up (invite, notice) did not all go out. */
   incomplete?: readonly { line: number; reason: string }[];
+  jobId?: string | null;
+  queued?: boolean;
 }
 
 export interface ImportDrawerProps {
@@ -85,15 +119,18 @@ export interface ImportDrawerProps {
     willCreate(count: number): string;
     willSkip(count: number): string;
     imported(count: number): string;
-    skipped(count: number): string;
     confirmNote: string;
   };
   /** The server writes nothing while any row has errors: Next waits for a clean file. */
   allOrNothing?: boolean;
   /** An option of this import (a switch), shown under the summary on the Confirm step. */
   confirmExtra?: ReactNode;
-  /** A follow-up action, shown on the Complete step. */
-  completeExtra?: ReactNode;
+  /** The last step's "what happens next" (one or two plain sentences). */
+  next?: string;
+  /** The last step's follow-up actions (for example "Send invites now"). */
+  followUp?: ReactNode;
+  /** The label of the created count when "Created" is the wrong word ("Invited", "Linked"). */
+  createdLabel?: string;
 }
 
 const STEPS = ["upload", "map", "validate", "confirm", "complete"] as const;
@@ -121,9 +158,48 @@ function Body(props: ImportDrawerProps) {
   const [showErrors, setShowErrors] = useState(false);
 
   const parsed = useMemo(() => parseCsv(csv).map((r) => r.cells), [csv]);
-  const headers = parsed[0] ?? [];
+  const headers = useMemo(() => parsed[0] ?? [], [parsed]);
   const mapped = useMemo(() => applyMapping(parsed, fields, mapping), [parsed, fields, mapping]);
   const missing = missingRequired(fields, mapping);
+  const summary = useMemo(() => matchSummary(headers, fields, mapping), [headers, fields, mapping]);
+  const columnName = (i: number) => headers[i] || t("console.import.columnN", { n: i + 1 });
+  // The check reports lines of the mapped CSV; these lead back to the person's own rows.
+  const lineRows = useMemo(
+    () => mappedLineRows(parsed, fields, mapping),
+    [parsed, fields, mapping],
+  );
+  const keys = useMemo(() => columnKeys(headers, fields, mapping), [headers, fields, mapping]);
+  const fieldLabel = (field: string) =>
+    fields.find((f) => f.key === field)?.label ?? field.replace(/[_.]/g, " ");
+  const columnOf = (field: string) => {
+    const at = mapping[field] ?? -1;
+    return at >= 0 ? columnName(at) : undefined;
+  };
+  const valueAt = (line: number, field: string) => {
+    const at = lineRows.get(line);
+    const col = mapping[field] ?? -1;
+    return at === undefined || col < 0 ? "" : (parsed[at]?.[col] ?? "");
+  };
+  // Fixes rewrite the parsed rows; the changed file is checked again straight away.
+  const replaceRows = (rows: readonly (readonly string[])[]) => {
+    setCsv(rowsToCsv(rows));
+    setFileName("");
+  };
+  const fixes = useMemo<OfferedFix[]>(() => {
+    if (!report?.invalid) return [];
+    const errorFields = new Set(
+      report.rows.flatMap((r) => r.errors.map((e) => e.field ?? "")).filter(Boolean),
+    );
+    return offeredFixes(parsed, keys, errorFields, true);
+  }, [report, parsed, keys]);
+  const runFix = (id: FixId) => {
+    const before = csv;
+    const { rows, changed } = applyFix(id, parsed, keys);
+    replaceRows(rows);
+    notify.success(t("console.import.fixed", { count: changed }), {
+      action: { label: t("console.import.undo"), onPress: () => setCsv(before) },
+    });
+  };
 
   // Unsaved while there is a file in flight; a finished import has nothing to lose.
   useEffect(() => layer.setDirty(csv.trim() !== "" && step < 4), [layer, csv, step]);
@@ -177,9 +253,16 @@ function Body(props: ImportDrawerProps) {
       try {
         const r = await commit(mapped, key.current);
         setDone(r);
-        notify.success(copy.imported(r.created));
+        // A queued import answers at once; the bell's "Running" group and the jobs centre
+        // follow it from here.
+        if (r.queued)
+          notify.info(t("console.import.queuedToast"), {
+            action: { label: t("console.jobs.openJobs"), onPress: () => openJobs(r.jobId) },
+          });
+        else notify.success(copy.imported(r.created));
       } catch (e) {
-        notify.danger(errorSentence(e));
+        // A file already importing (or another import holding the scope) offers its job (V3).
+        notify.apiError(e);
         return;
       } finally {
         setCommitting(false);
@@ -284,6 +367,20 @@ function Body(props: ImportDrawerProps) {
               {t("console.import.downloadTemplate")}
             </Button>
             {fileName ? <span className="type-small text-muted">{fileName}</span> : null}
+            {csv.trim() ? (
+              <Button
+                variant="ghost"
+                onPress={() => {
+                  setCsv("");
+                  setFileName("");
+                  setMapping({});
+                  setShowErrors(false);
+                  if (fileInput.current) fileInput.current.value = "";
+                }}
+              >
+                {t("console.import.startOver")}
+              </Button>
+            ) : null}
           </div>
           <TextField
             className="w-full"
@@ -309,7 +406,49 @@ function Body(props: ImportDrawerProps) {
 
       {step === 1 ? (
         <div className="space-y-4">
-          <p className="type-small text-muted">{t("console.import.mapHint")}</p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="type-small text-muted">{t("console.import.mapHint")}</p>
+            <Button
+              isDisabled={isAutoMapping(headers, fields, mapping)}
+              size="sm"
+              variant="secondary"
+              onPress={() => setMapping(autoMap(headers, fields))}
+            >
+              {t("console.import.resetMapping")}
+            </Button>
+          </div>
+          <ul className="type-small space-y-1" aria-label={t("console.import.mapHint")}>
+            {summary.auto.length ? (
+              <li className="flex items-start gap-1 text-success">
+                <CircleCheck aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                {t("console.import.autoMatched", {
+                  fields: summary.auto.map((f) => f.label).join(", "),
+                })}
+              </li>
+            ) : null}
+            {summary.manual.length ? (
+              <li className="text-muted">
+                {t("console.import.changedByYou", {
+                  fields: summary.manual.map((f) => f.label).join(", "),
+                })}
+              </li>
+            ) : null}
+            {summary.unmatched.length ? (
+              <li className="flex items-start gap-1 text-warning-text">
+                <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                {t("console.import.notMatched", {
+                  fields: summary.unmatched.map((f) => f.label).join(", "),
+                })}
+              </li>
+            ) : null}
+            {summary.unusedColumns.length ? (
+              <li className="text-muted">
+                {t("console.import.unusedColumns", {
+                  columns: summary.unusedColumns.map(columnName).join(", "),
+                })}
+              </li>
+            ) : null}
+          </ul>
           <ul className="divide-y divide-separator rounded-lg border border-separator">
             {fields.map((f) => {
               const unmapped = (mapping[f.key] ?? -1) < 0;
@@ -350,20 +489,21 @@ function Body(props: ImportDrawerProps) {
       {step === 2 ? (
         <ValidateStep
           checkError={checkError}
+          columnOf={columnOf}
+          fieldLabel={fieldLabel}
+          fixes={fixes}
           report={report}
-          onFix={
-            // shortcut: maps the dry run's line to a parsed row, so a quoted cell with a line
-            // break shifts it; use a row index from the server if that ever matters.
-            (line, field, value) => {
-              const col = mapping[field] ?? -1;
-              const rowAt = parsed[line - 1];
-              if (col < 0 || !rowAt) return;
-              const next = parsed.map((r) => [...r]);
-              next[line - 1]![col] = value;
-              setCsv(next.map((r) => r.map(csvCell).join(",")).join("\r\n"));
-              setFileName("");
-            }
-          }
+          rowCount={rowCount}
+          valueAt={valueAt}
+          onApplyFix={runFix}
+          onFix={(line, field, value) => {
+            const col = mapping[field] ?? -1;
+            const at = lineRows.get(line);
+            if (col < 0 || at === undefined) return;
+            const rows = parsed.map((r) => [...r]);
+            rows[at]![col] = value;
+            replaceRows(rows);
+          }}
         />
       ) : null}
 
@@ -378,15 +518,31 @@ function Body(props: ImportDrawerProps) {
         </div>
       ) : null}
 
-      {step === 4 && done ? (
-        <div className="space-y-3" role="status">
-          <p className="flex items-center gap-2 type-body font-semibold text-success">
-            <CircleCheck aria-hidden className="size-5" />
-            {copy.imported(done.created)}
-          </p>
-          {report?.invalid ? (
-            <p className="type-small text-muted">{copy.skipped(done.skipped || report.invalid)}</p>
-          ) : null}
+      {step === 4 && done?.queued ? (
+        <QueuedImport
+          copy={copy}
+          countLabel={props.createdLabel}
+          followUp={props.followUp}
+          jobId={done.jobId ?? null}
+          next={props.next}
+          skipped={report?.invalid ?? 0}
+        />
+      ) : null}
+
+      {step === 4 && done && !done.queued ? (
+        <SuccessState
+          // An invite or a row that did not go through needs reading: no countdown then.
+          autoDismissSeconds={done.incomplete?.length ? 0 : undefined}
+          countLabels={props.createdLabel ? { created: props.createdLabel } : undefined}
+          counts={{
+            created: done.created,
+            skipped: done.skipped || report?.invalid || 0,
+            failed: done.failed?.length ?? 0,
+          }}
+          next={props.next}
+          title={copy.imported(done.created)}
+          onFinish={() => handleSuccess()}
+        >
           {done.failed?.length ? (
             <div className="space-y-1" role="alert">
               <p className="type-small font-semibold text-danger">
@@ -403,7 +559,7 @@ function Body(props: ImportDrawerProps) {
           ) : null}
           {done.incomplete?.length ? (
             <div className="space-y-1" role="status">
-              <p className="type-small font-semibold text-warning">
+              <p className="type-small font-semibold text-warning-text">
                 {t("console.import.incompleteRows", { count: done.incomplete.length })}
               </p>
               <ul className="type-small list-disc space-y-0.5 ps-5 text-muted">
@@ -415,20 +571,104 @@ function Body(props: ImportDrawerProps) {
               </ul>
             </div>
           ) : null}
-          {props.completeExtra}
-        </div>
+          {props.followUp}
+        </SuccessState>
       ) : null}
     </ResourceDrawer>
+  );
+}
+
+/**
+ * The Complete step of a queued import (row 20.14): the job's live progress (the same bar as the
+ * bell's "Running" group), then its outcome as the one success state (docs/standards/ui.md). Closing
+ * the drawer doesn't stop it; a finished job never closes the step by itself, since the person may
+ * have looked away while it ran.
+ */
+function QueuedImport({
+  jobId,
+  skipped,
+  copy,
+  countLabel,
+  next,
+  followUp,
+}: {
+  jobId: string | null;
+  skipped: number;
+  copy: ImportDrawerProps["copy"];
+  countLabel?: string;
+  next?: string;
+  /** Shown once the job finished (held invites: the "send now" card). */
+  followUp?: ReactNode;
+}) {
+  const t = useT();
+  const { job } = useJob(jobId);
+  if (job?.status === "done")
+    return (
+      <SuccessState
+        autoDismissSeconds={0}
+        countLabels={countLabel ? { created: countLabel } : undefined}
+        counts={{ created: job.done, skipped, failed: 0 }}
+        next={next}
+        title={copy.imported(job.done)}
+      >
+        {followUp}
+      </SuccessState>
+    );
+  if (job?.status === "failed")
+    return (
+      <div className="space-y-2" role="alert">
+        <p className="flex items-center gap-2 type-body font-semibold text-danger">
+          <CircleExclamation aria-hidden className="size-5" />
+          {t("console.import.queuedFailed")}
+        </p>
+        <p className="type-small text-muted">{job.error ?? t("console.import.queuedFailedHint")}</p>
+        {job.retryable ? (
+          <Button size="sm" variant="secondary" onPress={() => openJobs(job.id)}>
+            <ListCheck aria-hidden className="size-4" />
+            {t("console.jobs.follow")}
+          </Button>
+        ) : null}
+        {followUp}
+      </div>
+    );
+  return (
+    <div aria-live="polite" className="space-y-4" role="status">
+      <p className="type-body font-medium">{t("console.import.queued")}</p>
+      {job ? <JobProgress job={job} /> : null}
+      <Notice kind="info">{t("console.import.queuedNote")}</Notice>
+      {jobId ? (
+        <Button size="sm" variant="secondary" onPress={() => openJobs(jobId)}>
+          <ListCheck aria-hidden className="size-4" />
+          {t("console.jobs.follow")}
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
 function ValidateStep({
   report,
   checkError,
+  fieldLabel,
+  columnOf,
+  valueAt,
+  fixes,
+  rowCount,
+  onApplyFix,
   onFix,
 }: {
   report: ImportCheck | null;
+  /** Data rows in the file, for the progress line while the check runs. */
+  rowCount: number;
   checkError: string | null;
+  /** The importer's own name for a field ("Date of birth"). */
+  fieldLabel(key: string): string;
+  /** The person's column the field reads from, if any. */
+  columnOf(key: string): string | undefined;
+  /** The person's value the check saw at a file line, for the error file. */
+  valueAt(line: number, key: string): string;
+  fixes: readonly OfferedFix[];
+  onApplyFix(id: FixId): void;
   onFix(line: number, field: string, value: string): void;
 }) {
   const t = useT();
@@ -439,17 +679,74 @@ function ValidateStep({
       ),
     [report],
   );
+  const groups = useMemo(() => groupErrors(report?.rows ?? []), [report]);
+  const what = (field: string | undefined, message: string) =>
+    field ? t("console.import.inField", { field: fieldLabel(field), message }) : message;
+
+  // The error list and file hold the person's own rows only: built here, never logged or sent.
+  const copyErrors = async () => {
+    const text = errorsToText(groups, (g, lines) =>
+      t("console.import.copyLine", {
+        rows: t("console.import.groupCount", { count: g.count }),
+        what: what(g.field, g.message),
+        lines,
+      }),
+    );
+    try {
+      await navigator.clipboard.writeText(text);
+      notify.success(t("console.import.copied"));
+    } catch {
+      notify.danger(t("console.import.copyFailed"));
+    }
+  };
+  const downloadErrors = () => {
+    const fileRows = errorFileRows(report?.rows ?? [], valueAt).map((r) => ({
+      ...r,
+      column: r.column ? (columnOf(r.column) ?? fieldLabel(r.column)) : "",
+    }));
+    downloadCsv(
+      "import-errors",
+      errorFileCsv(fileRows, [
+        t("console.import.errorFile.row"),
+        t("console.import.errorFile.column"),
+        t("console.import.errorFile.value"),
+        t("console.import.errorFile.problem"),
+      ]),
+    );
+  };
+
   if (checkError)
     return (
       <p className="type-small text-danger" role="alert">
         {checkError}
       </p>
     );
+  // T2: the dry run can take a while on a long file — progress and the shape of what is coming.
   if (!report)
     return (
-      <p aria-busy="true" className="type-small text-muted" role="status">
-        {t("console.import.checking")}
-      </p>
+      <div aria-busy="true" className="space-y-4" role="status">
+        <ProgressBar isIndeterminate aria-label={t("console.import.checking")}>
+          <div className="type-small mb-1.5 text-muted">
+            {t("console.import.checkingRows", { count: rowCount })}
+          </div>
+          <ProgressBar.Track>
+            <ProgressBar.Fill />
+          </ProgressBar.Track>
+        </ProgressBar>
+        <div aria-hidden className="grid grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-16 rounded-md" />
+          ))}
+        </div>
+        <div aria-hidden className="space-y-3 rounded-lg border border-separator p-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="space-y-1.5">
+              <Skeleton className="h-3 w-1/3 rounded-sm" />
+              <Skeleton className="h-3 w-2/3 rounded-sm" />
+            </div>
+          ))}
+        </div>
+      </div>
     );
   return (
     <div className="space-y-4">
@@ -475,6 +772,60 @@ function ValidateStep({
         <Notice kind="info">
           {t("console.import.ignoredColumns", { columns: report.ignoredColumns.join(", ") })}
         </Notice>
+      ) : null}
+      {fixes.length ? (
+        <Notice icon={Wrench} kind="tip" title={t("console.import.fixes.title")}>
+          <p>{t("console.import.fixes.hint")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {fixes.map((f) => (
+              <Button key={f.id} size="sm" variant="secondary" onPress={() => onApplyFix(f.id)}>
+                {t(`console.import.fix.${f.id}`, { count: f.changed })}
+              </Button>
+            ))}
+          </div>
+        </Notice>
+      ) : null}
+      {groups.length ? (
+        <section aria-labelledby="import-problems" className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="type-label text-muted" id="import-problems">
+              {t("console.import.problems")}
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="ghost" onPress={() => void copyErrors()}>
+                <Copy aria-hidden className="size-4" />
+                {t("console.import.copyErrors")}
+              </Button>
+              <Button size="sm" variant="ghost" onPress={downloadErrors}>
+                <ArrowDownToLine aria-hidden className="size-4" />
+                {t("console.import.downloadErrors")}
+              </Button>
+            </div>
+          </div>
+          <ul className="divide-y divide-separator rounded-lg border border-separator">
+            {groups.map((g) => {
+              const column = g.field ? columnOf(g.field) : undefined;
+              return (
+                <li key={`${g.field ?? ""}:${g.message}`} className="space-y-0.5 px-4 py-3">
+                  <p className="flex items-start gap-1.5 font-medium">
+                    <CircleExclamation aria-hidden className="mt-1 size-3.5 shrink-0 text-danger" />
+                    <span>
+                      <span className="text-danger">
+                        {t("console.import.groupCount", { count: g.count })}
+                      </span>
+                      {" · "}
+                      {what(g.field, g.message)}
+                    </span>
+                  </p>
+                  <p className="type-small ps-5 text-muted">
+                    {t("console.import.groupLines", { lines: lineRanges(g.lines) })}
+                    {column ? ` · ${t("console.import.yourColumn", { column })}` : ""}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ) : null}
       {rows.length ? (
         <ul
@@ -504,12 +855,8 @@ function ValidateStep({
                     <li key={i} className="flex items-start gap-1">
                       <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
                       <span>
-                        {e.field
-                          ? t("console.import.errorField", {
-                              field: e.field.replace(/_/g, " "),
-                              message: e.message,
-                            })
-                          : t("console.import.error", { message: e.message })}
+                        <span className="sr-only">{t("console.import.errorPrefix")}</span>
+                        {what(e.field, e.message)}
                         {e.fix ? (
                           <Button
                             className="ms-2"

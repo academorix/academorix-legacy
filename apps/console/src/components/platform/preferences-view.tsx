@@ -7,13 +7,23 @@ import {
   Compass,
   Globe,
   Hashtag,
+  Keyboard,
   LayoutRows,
   LayoutSideContentLeft,
   Palette,
+  Stopwatch,
   Sun,
 } from "@gravity-ui/icons";
 import { Button, Description, Label, Switch } from "@heroui/react";
-import { useMemo, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import {
+  lazy,
+  Suspense,
+  useMemo,
+  useState,
+  type ComponentType,
+  type ReactNode,
+  type SVGProps,
+} from "react";
 
 import { AppearanceDialog } from "@/components/appearance/appearance-editor";
 import { ViewSegment } from "@/components/dashboard/layout";
@@ -30,18 +40,26 @@ import { notify } from "./notify";
 import { PrinterPreferences } from "./printer-preferences";
 
 import {
+  AUTO_CLOSE_OPTIONS,
   usePreferences,
+  type AutoClose,
   type DateFormat,
   type Density,
   type SidebarMode,
   type TimeFormat,
 } from "./preferences";
+import { isDesktop } from "@/lib/desktop-env";
+
+// Desktop app only, and only when Preferences is open.
+const DesktopShellPreferences = lazy(() =>
+  import("./desktop-shell-preferences").then((m) => ({ default: m.DesktopShellPreferences })),
+);
 
 /*
  * The Preferences view of the account drawer (spec 051 D4, plan §5; UX backlog B1-B3): appearance,
- * density, sidebar, language, digits, date, time and time zone, each section with its own icon. It
- * also opens from the command palette and the shortcut (they open the account drawer on this
- * view). Choices apply at once; there is nothing to save. Visual choices (mode, density, sidebar)
+ * density, sidebar, language, digits, date, time and time zone, how long a finished step stays open
+ * and whether single-key shortcuts work, each section with its own icon. It also opens from the command palette and the shortcut
+ * (they open the account drawer on this view). Choices apply at once; there is nothing to save. Visual choices (mode, density, sidebar)
  * are illustrated choice cards (row 20.34). Language and the light/dark choice live here only.
  */
 
@@ -262,7 +280,48 @@ export function PreferencesView({
             onChange={(id) => setPreference("timezone", id ?? "academy")}
           />
         </Row>
+        <Row
+          hint={t("console.prefs.autoClose.hint")}
+          icon={Stopwatch}
+          label={t("console.prefs.autoClose")}
+        >
+          <ViewSegment<AutoClose>
+            ariaLabel={t("console.prefs.autoClose")}
+            options={AUTO_CLOSE_OPTIONS.map((id) => ({
+              id,
+              label:
+                id === "off"
+                  ? t("console.prefs.autoClose.off")
+                  : t("console.prefs.autoClose.seconds", { seconds: Number(id) }),
+            }))}
+            size="sm"
+            value={prefs.autoClose}
+            onChange={(v) => setPreference("autoClose", v)}
+          />
+        </Row>
+        <Row
+          hint={t("console.prefs.singleKey.hint")}
+          icon={Keyboard}
+          label={t("console.prefs.singleKey")}
+        >
+          <Switch
+            aria-label={t("console.prefs.singleKey")}
+            isSelected={prefs.singleKeyShortcuts === "on"}
+            onChange={(on) => setPreference("singleKeyShortcuts", on ? "on" : "off")}
+          >
+            <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Content>
+          </Switch>
+        </Row>
         <PrinterPreferences />
+        {isDesktop() ? (
+          <Suspense fallback={null}>
+            <DesktopShellPreferences />
+          </Suspense>
+        ) : null}
         {toursOn ? (
           <>
             <Row hint={t("tours.prefs.autoplay.hint")} label={t("tours.prefs.autoplay")}>

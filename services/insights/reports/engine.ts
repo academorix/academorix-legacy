@@ -1,3 +1,4 @@
+import { coded } from "../../lib/errors";
 import {
   AGEING_BUCKETS,
   ATTENDANCE_DIMENSIONS,
@@ -32,7 +33,6 @@ import {
   type StaffTitle,
 } from "@academorix/domain";
 import type { withTenant } from "@academorix/db";
-import { APIError } from "encore.dev/api";
 
 import {
   RptAthleteRow,
@@ -42,6 +42,7 @@ import {
   RptLeadRow,
   RptMarkRow,
   RptPersonRow,
+  RptPaymentAttemptRow,
   RptRefundRow,
   RptSessionRow,
   RptSettingsRow,
@@ -123,6 +124,8 @@ export interface Store {
   }[];
   /** Processed refunds (failed / rejected / pending ones aren't money out). */
   refunds: { invoiceId: string | null; amountMinor: number; currency: string; at: Date }[];
+  /** Provider outcomes for card payment intents (succeeded / failed), by invoice. */
+  paymentAttempts: { invoiceId: string; outcome: "succeeded" | "failed"; at: Date }[];
   leads: {
     stage: string;
     source: string;
@@ -242,6 +245,11 @@ export async function loadStore(em: Em, visible: (scopePath: string) => boolean)
       }),
       at: r.processedAt ?? r.updatedAt,
     })),
+    paymentAttempts: (await em.find(RptPaymentAttemptRow, {})).map((a) => ({
+      invoiceId: a.invoiceId,
+      outcome: a.outcome as "succeeded" | "failed",
+      at: a.attemptedAt,
+    })),
     leads: (await em.find(RptLeadRow, {})).map((l) => ({
       stage: l.stage,
       source: l.source,
@@ -261,16 +269,24 @@ export async function loadStore(em: Em, visible: (scopePath: string) => boolean)
 
 export function cleanFilters(s: Store, f: ReportFiltersWire): ReportFilters {
   if (!["4w", "12w", "month", "last_month", "quarter", "6m", "ytd", "custom"].includes(f.period))
-    throw APIError.invalidArgument("Unknown period");
-  if (f.teamId && !s.teams.has(f.teamId)) throw APIError.invalidArgument("Unknown team");
+    throw coded.invalidArgument("reports_unknown_period", "Unknown period");
+  if (f.teamId && !s.teams.has(f.teamId))
+    throw coded.invalidArgument("reports_unknown_team", "Unknown team");
   if (f.branchScopeId && ![...s.teams.values()].some((t) => t.branchScopeId === f.branchScopeId))
-    throw APIError.invalidArgument("Unknown branch");
+    throw coded.invalidArgument("reports_unknown_branch", "Unknown branch");
   if (f.period === "custom" && (!f.from || !f.to))
-    throw APIError.invalidArgument("A custom period needs a start and an end");
+    throw coded.invalidArgument(
+      "reports_custom_period_needs_start",
+      "A custom period needs a start and an end",
+    );
   if (f.period === "custom") {
     parseIsoDate(f.from, "from");
     parseIsoDate(f.to, "to");
-    if (f.from! > f.to!) throw APIError.invalidArgument("The period ends before it starts");
+    if (f.from! > f.to!)
+      throw coded.invalidArgument(
+        "reports_period_ends_before_it_starts",
+        "The period ends before it starts",
+      );
   }
   return f as ReportFilters;
 }
@@ -392,7 +408,7 @@ export function attendanceAnalytics(
   now: Date,
 ): AttendanceAnalyticsWire {
   if (!ATTENDANCE_DIMENSIONS.some((d) => d.id === groupBy))
-    throw APIError.invalidArgument("Unknown breakdown");
+    throw coded.invalidArgument("reports_unknown_breakdown", "Unknown breakdown");
   const range = reportRange(f, now);
   const cur = facts(s, pickFor(s, f, range, coachStaffId));
   const prev = facts(s, pickFor(s, f, previousRange(range), coachStaffId));
@@ -423,7 +439,7 @@ export function athleteAttendance(
 ): AthleteAttendanceWire {
   const a = s.athletes.get(athleteId);
   const onTeam = s.enrollments.some((e) => e.athleteId === athleteId);
-  if (!a || !onTeam) throw APIError.notFound("athlete not found");
+  if (!a || !onTeam) throw coded.notFound("reports_athlete_not_found", "athlete not found");
   const range = reportRange(f, now);
   const mine = (pick: SessionPick) => facts(s, pick).filter((x) => x.athlete.id === athleteId);
   const cur = mine((e) => inRange(e.startsAt, range));
@@ -889,7 +905,8 @@ export function runReport(
   input: { key: string; filters: ReportFiltersWire; groupBy?: string },
   now: Date,
 ): ReportRunWire {
-  if (!isReportKey(input.key)) throw APIError.invalidArgument("Unknown report");
+  if (!isReportKey(input.key))
+    throw coded.invalidArgument("reports_unknown_report", "Unknown report");
   const key = input.key as ReportKey;
   const f = cleanFilters(s, input.filters);
   const range = reportRange(f, now);

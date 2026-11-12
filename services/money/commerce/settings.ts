@@ -4,11 +4,15 @@ import {
   DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
   DEFAULT_SIBLING_RULE,
 } from "@academorix/domain";
+import { toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { coded } from "../../lib/errors";
 
-import type { CommerceSettingsWire } from "./wire";
+import { ensureTenantSettingsMoved } from "./settings-move";
+import { dropTenantValues, tenantValues } from "./settings-read";
+import { SETTING_KEYS, type Settings } from "./settings-keys";
 
-export type Settings = Omit<CommerceSettingsWire, "can">;
+export { SETTING_KEYS, settingsRows, type Settings } from "./settings-keys";
 
 export const DEFAULT_SETTINGS: Settings = {
   currency: "AED",
@@ -33,21 +37,70 @@ export const DEFAULT_SETTINGS: Settings = {
   reportingCurrency: null,
 };
 
-export async function loadSettings(em: EntityManager): Promise<Settings> {
-  const rows = await em.execute<{ settings: Partial<Settings> }[]>(
-    `SELECT settings FROM commerce_settings WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-  );
-  return { ...DEFAULT_SETTINGS, ...rows[0]?.settings };
+/** Pure: the academy's `Settings` from its Effective values (a wrong-typed value reads as the default). */
+export function settingsFromValues(values: ReadonlyMap<string, unknown>): Settings {
+  const d = DEFAULT_SETTINGS;
+  const get = <T>(key: string, ok: (v: unknown) => v is T, fallback: T): T => {
+    const v = values.get(key);
+    return ok(v) ? v : fallback;
+  };
+  const str = (v: unknown): v is string => typeof v === "string";
+  const int = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+  const bool = (v: unknown): v is boolean => typeof v === "boolean";
+  const obj = <T extends object>(v: unknown): v is T =>
+    typeof v === "object" && v !== null && !Array.isArray(v);
+  const currency = get(SETTING_KEYS.currency, str, d.currency);
+  const makeUp = get(SETTING_KEYS.makeUp, int, 90);
+  const reporting = get(SETTING_KEYS.reporting, str, "");
+  return {
+    currency,
+    refundApprovalThreshold: {
+      amountMinor: get(SETTING_KEYS.refundThreshold, int, d.refundApprovalThreshold.amountMinor),
+      currency,
+    },
+    sibling: { ...d.sibling, ...get(SETTING_KEYS.sibling, obj<Settings["sibling"]>, d.sibling) },
+    freeze: { ...d.freeze, ...get(SETTING_KEYS.freeze, obj<Settings["freeze"]>, d.freeze) },
+    dunning: { ...d.dunning, ...get(SETTING_KEYS.dunning, obj<Settings["dunning"]>, d.dunning) },
+    prorateFirstPeriod: get(SETTING_KEYS.prorate, bool, d.prorateFirstPeriod),
+    maxInstalments: get(SETTING_KEYS.instalments, int, d.maxInstalments),
+    makeUpCreditExpiryDays: makeUp === 0 ? null : makeUp,
+    invoiceDueDays: get(SETTING_KEYS.dueDays, int, d.invoiceDueDays),
+    numbering: {
+      invoicePrefix: get(SETTING_KEYS.invoicePrefix, str, d.numbering.invoicePrefix),
+      creditNotePrefix: get(SETTING_KEYS.creditNotePrefix, str, d.numbering.creditNotePrefix),
+      orderPrefix: get(SETTING_KEYS.orderPrefix, str, d.numbering.orderPrefix),
+    },
+    planRecommendations: get(SETTING_KEYS.recommendations, bool, d.planRecommendations),
+    reportingCurrency: reporting === "" ? null : reporting,
+  };
 }
 
-export async function saveSettings(em: EntityManager, s: Settings): Promise<void> {
-  await em.execute(
-    `INSERT INTO commerce_settings (tenant_id, settings, updated_at)
-     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?::jsonb, now())
-     ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`,
-    [JSON.stringify(s)],
-  );
+/** The academy's settings, by tenant id (`ten_...`): crons, subscribers, anything without a caller. */
+export async function settingsFor(tenantId: string): Promise<Settings> {
+  // The former `commerce_settings` row first (once per academy per process), so an academy the
+  // hourly move has not reached yet never reads Registry defaults.
+  await ensureTenantSettingsMoved(tenantId);
+  return settingsFromValues(await tenantValues(tenantId));
 }
+
+/**
+ * The settings of the academy the open transaction was opened for (`app.tenant_id`), read from
+ * the Settings Service (spec 049 task 9).
+ */
+export async function loadSettings(em: EntityManager): Promise<Settings> {
+  const [row] = await em.execute<{ t: string | null }[]>(
+    `SELECT NULLIF(current_setting('app.tenant_id', true), '') AS t`,
+  );
+  if (!row?.t)
+    throw coded.failedPrecondition(
+      "commerce_no_academy_is_selected_for_this_request",
+      "No academy is selected for this request",
+    );
+  return settingsFor(toPublicId("tenant", row.t));
+}
+
+/** Drop an academy's cached values after a write of ours (the next read sees it at once). */
+export const dropCachedSettings = dropTenantValues;
 
 /**
  * Gapless document number per tenant, kind and series (`''` = the academy-wide series; see

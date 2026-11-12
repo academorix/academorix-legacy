@@ -4,14 +4,14 @@ import {
   seatsLeft,
   type SessionBookingRefusal,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, APIError, ErrCode, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -28,6 +28,7 @@ import { liveOffers, offerFreeSeats } from "./waitlist";
 import {
   fundingSession,
   fundsBookings,
+  guestVisit,
   liveCount,
   manages,
   mayActFor,
@@ -43,6 +44,7 @@ import { getOrm } from "./orm";
  *   GET  /events/:id/bookings             seats + the live bookings the caller may see
  *   POST /events/:id/bookings             book one athlete (a guardian for their child, or staff)
  *   PUT  /session-bookings/:id/cancel     release the seat before the session starts
+ *   GET  /internal/scheduling/session-bookings/:id/athlete   the booking's athlete (internal, read-only)
  *
  * The last seat goes to exactly one caller: `bookSession` locks the session row (FOR UPDATE),
  * counts the live bookings and inserts in one transaction; a unique index keeps one live
@@ -57,6 +59,10 @@ import { getOrm } from "./orm";
  * releases or forfeits by the policy locked on the funding (commerce's subscriber).
  *
  *   GET  /events/:id/bookings/quote       what would fund this booking, before confirming (AC-10)
+ *
+ * Guest athletes (spec 058 E.21): a child registered as a guest by people (`POST
+ * /people/athletes/guest`) may book without a roster place until the end of their visit, when the
+ * academy funds bookings. Commerce funds them by PAYG or a pack they bought, never an allowance.
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -96,8 +102,17 @@ const REFUSAL: Record<SessionBookingRefusal, string> = {
   full: "This session is full",
 };
 
-/** After commit: commerce applies the booking's locked policy to its units (spec 058 E.15). */
-const publishBookingChange = (tenantId: string, b: SessionBooking, e: Event) =>
+/**
+ * After commit: commerce applies the booking's locked policy to its units (spec 058 E.15).
+ * `fundedNotice`: commerce's funded-booking notice tells the family, not the seat notice (one
+ * notice per booking; see `SessionBookingChangedV1`).
+ */
+const publishBookingChange = (
+  tenantId: string,
+  b: SessionBooking,
+  e: Event,
+  fundedNotice: boolean,
+) =>
   sessionBookingChanged.publish({
     version: 1,
     dedupeKey: `session-booking.${b.status}:${b.id}`,
@@ -109,6 +124,7 @@ const publishBookingChange = (tenantId: string, b: SessionBooking, e: Event) =>
     kind: b.status === "cancelled" ? "cancelled" : "booked",
     startsAt: e.startsAt.toISOString(),
     at: (b.cancelledAt ?? b.createdAt).toISOString(),
+    fundedNotice,
     occurredAt: new Date().toISOString(),
   });
 
@@ -161,13 +177,20 @@ export const setSessionBooking = api(
               { id: req.id as never },
               { lockMode: LockMode.PESSIMISTIC_WRITE, filters: { scope: false } },
             );
-            if (!e) throw APIError.notFound("session not found");
-            if (!manages(a, e)) throw APIError.permissionDenied("only managers set bookings");
+            if (!e) throw coded.notFound("scheduling_session_not_found", "session not found");
+            if (!manages(a, e))
+              throw coded.permissionDenied(
+                "scheduling_only_managers_set_bookings",
+                "only managers set bookings",
+              );
             if (e.status !== "scheduled")
-              throw APIError.failedPrecondition(`this session is already ${e.status}`);
+              throw coded.failedPrecondition(
+                "scheduling_this_session_is_already",
+                `this session is already ${e.status}`,
+              );
             const booked = await liveCount(em, e.id);
             const problem = capacityProblem(req.capacity, booked);
-            if (problem) throw APIError.invalidArgument(problem);
+            if (problem) throw coded.invalidArgument("scheduling_invalid_argument", problem);
             const before = { bookable: e.bookable, capacity: e.capacity ?? null };
             e.bookable = req.bookable;
             e.capacity = req.capacity;
@@ -219,7 +242,7 @@ export const sessionBookings = api(
           { id: req.id as never },
           { filters: { scope: false } },
         );
-        if (!e) throw APIError.notFound("session not found");
+        if (!e) throw coded.notFound("scheduling_session_not_found", "session not found");
         const manage = manages(a, e);
         const links = manage ? null : await callerLinks(em, a);
         const own = new Set([
@@ -227,7 +250,7 @@ export const sessionBookings = api(
           ...(links?.athleteId ? [links.athleteId] : []),
         ]);
         if (!manage && !can(a, "console.access", e.scopePath) && !own.size)
-          throw APIError.notFound("session not found");
+          throw coded.notFound("scheduling_session_not_found", "session not found");
         const live = await em.find(
           SessionBookingRow,
           { eventId: e.id as never, status: "booked" },
@@ -286,14 +309,17 @@ export const bookSession = api(
             );
             if (resumed) {
               if (resumed.eventId !== req.id || resumed.athleteId !== req.athleteId)
-                throw APIError.invalidArgument("this Idempotency-Key was used for another booking");
+                throw coded.invalidArgument(
+                  "scheduling_this_idempotency_key_was_used",
+                  "this Idempotency-Key was used for another booking",
+                );
               const e = await em.findOneOrFail(
                 EventRow,
                 { id: resumed.eventId as never },
                 { filters: { scope: false } },
               );
               if (!(await mayActFor(em, a, e, resumed.athleteId)))
-                throw APIError.notFound("session not found");
+                throw coded.notFound("scheduling_session_not_found", "session not found");
               const names = await rosterNames(em, e.teamId, [resumed.athleteId]);
               return { b: resumed, e, names, created: false, funded: false };
             }
@@ -303,15 +329,36 @@ export const bookSession = api(
               { id: req.id as never },
               { lockMode: LockMode.PESSIMISTIC_WRITE, filters: { scope: false } },
             );
-            if (!e) throw APIError.notFound("session not found");
+            if (!e) throw coded.notFound("scheduling_session_not_found", "session not found");
             if (!(await mayActFor(em, a, e, req.athleteId)))
-              throw APIError.permissionDenied("you can only book for your own children");
+              throw coded.permissionDenied(
+                "scheduling_you_can_only_book_for_your",
+                "you can only book for your own children",
+              );
             const onTeam = await em.count(RosterRow, {
               teamId: e.teamId as never,
               athleteId: req.athleteId as never,
             });
-            if (!onTeam)
-              throw APIError.failedPrecondition("This athlete isn't on the session's team");
+            // E.21: a guest books without a roster place, within the visit and only when the
+            // booking is paid for (a PAYG or single-pack guest never rides on an allowance).
+            if (!onTeam) {
+              const guest = await guestVisit(req.athleteId);
+              if (!guest)
+                throw coded.failedPrecondition(
+                  "scheduling_this_athlete_is_not",
+                  "This athlete isn't on the session's team",
+                );
+              if (!(await fundsBookings(a.tenantID)))
+                throw coded.failedPrecondition(
+                  "scheduling_guests_can_book_once_academy_takes_payment",
+                  "Guests can book once the academy takes payment for sessions",
+                );
+              if (e.startsAt.toISOString().slice(0, 10) > guest.validUntil)
+                throw coded.failedPrecondition(
+                  "scheduling_this_guest_visit_ends_before_session",
+                  "This guest's visit ends before the session",
+                );
+            }
             const live = await em.find(
               SessionBookingRow,
               { eventId: e.id as never, status: "booked" },
@@ -331,7 +378,8 @@ export const bookSession = api(
               },
               new Date(),
             );
-            if (refusal) throw APIError.failedPrecondition(REFUSAL[refusal]);
+            if (refusal)
+              throw coded.failedPrecondition("scheduling_failed_precondition", REFUSAL[refusal]);
             const funded = await fundsBookings(a.tenantID);
             const b = em.create(SessionBookingRow, {
               // An offer's funding hold is keyed on this id: the reserve below finds it.
@@ -378,7 +426,7 @@ export const bookSession = api(
                 error: err instanceof Error ? err.message : "unknown",
               }),
             );
-          if (out.created) await publishBookingChange(a.tenantID, out.b, out.e);
+          if (out.created) await publishBookingChange(a.tenantID, out.b, out.e, out.funded);
           if (out.created)
             await recordAudit(a, a.tenantID, {
               action: "session_booking.created",
@@ -407,6 +455,20 @@ export interface BookingFundingDrawWire {
   units: number;
 }
 
+/** One source the family may pick when the academy allows it (spec 058 E.24). */
+export interface BookingFundingOptionWire {
+  /** What `prefer` takes back: egr_… or "payg". */
+  prefer: string;
+  source: "allowance" | "credits" | "payg";
+  /** The lot's kind (allowance, pack, make_up …); null for pay as you go. */
+  grantSource: string | null;
+  units: number;
+  available: number;
+  expiresOn: string | null;
+  amountMinor: number | null;
+  currency: string | null;
+}
+
 /** What would fund the booking: the same answer commerce's reserve will act on. */
 export interface BookingFundingQuoteWire {
   source: "allowance" | "credits" | "payg" | "none";
@@ -425,6 +487,10 @@ export interface BookingFundingQuoteWire {
   promotionMinor: number;
   /** Why a typed promotion code doesn't apply; null when it does (or none was typed). */
   promotionMessage: string | null;
+  /** The academy lets the family pick the source (`funding.parentOverride`). */
+  parentOverride: boolean;
+  /** The eligible sources, in the funding order; empty unless `parentOverride`. */
+  options: BookingFundingOptionWire[];
 }
 
 export interface SessionBookingQuoteWire {
@@ -461,7 +527,7 @@ export const sessionBookingQuote = api(
           { filters: { scope: false } },
         );
         if (!e || !(await mayActFor(em, a, e, req.athleteId)))
-          throw APIError.notFound("session not found");
+          throw coded.notFound("scheduling_session_not_found", "session not found");
         return {
           e,
           booked: await liveCount(em, e.id),
@@ -496,7 +562,8 @@ export const cancelSessionBooking = api(
       const a = tenantCaller();
       fromPublicId("sessionBooking", req.id);
       const reason = req.reason?.trim() || null;
-      if (reason && reason.length > 500) throw APIError.invalidArgument("Keep the reason short");
+      if (reason && reason.length > 500)
+        throw coded.invalidArgument("scheduling_keep_reason_short", "Keep the reason short");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "cancelSessionBooking", key: req.idempotencyKey },
@@ -516,11 +583,14 @@ export const cancelSessionBooking = api(
                 )
               : null;
             if (!b || !e || !(await mayActFor(em, a, e, b.athleteId)))
-              throw APIError.notFound("booking not found");
+              throw coded.notFound("scheduling_booking_not_found", "booking not found");
             const names = await rosterNames(em, e.teamId, [b.athleteId]);
             if (b.status === "cancelled") return { b, e, names, changed: false };
             if (e.startsAt.getTime() <= Date.now())
-              throw APIError.failedPrecondition("This session has already started");
+              throw coded.failedPrecondition(
+                "scheduling_this_session_has_already_started_2",
+                "This session has already started",
+              );
             b.status = "cancelled";
             b.cancelReason = reason;
             b.cancelledBy = a.userID;
@@ -530,14 +600,23 @@ export const cancelSessionBooking = api(
           });
           // Units back now (or the locked late-cancel rule), so the family sees the result; the
           // booking event applies the same keyed release if this call is lost.
-          if (out.changed && (await fundsBookings(a.tenantID).catch(() => false)))
-            await commerce.releaseFunding({ bookingId: out.b.id }).catch((err: unknown) =>
-              warn("funding release deferred to the booking event", {
-                booking: out.b.id,
-                error: err instanceof Error ? err.message : "unknown",
-              }),
-            );
-          if (out.changed) await publishBookingChange(a.tenantID, out.b, out.e);
+          let funded = out.changed && (await fundsBookings(a.tenantID).catch(() => false));
+          if (funded)
+            await commerce
+              .releaseFunding({ bookingId: out.b.id, cancelled: true })
+              .catch((err: unknown) => {
+                // No funding: booked as a seat only (before the academy funded bookings), so the
+                // seat notice tells the family.
+                if (err instanceof APIError && err.code === ErrCode.NotFound) {
+                  funded = false;
+                  return;
+                }
+                warn("funding release deferred to the booking event", {
+                  booking: out.b.id,
+                  error: err instanceof Error ? err.message : "unknown",
+                });
+              });
+          if (out.changed) await publishBookingChange(a.tenantID, out.b, out.e, funded);
           // E.39: the freed seat goes to the first family waiting.
           if (out.changed)
             await offerFreeSeats(a.tenantID, out.e.id).catch((err: unknown) =>
@@ -569,17 +648,22 @@ export const cancelSessionBooking = api(
 );
 
 /**
- * Internal, as the caller (the assistant's cancel_booking, C9 per-child AI consent): the athlete
- * a booking is for, only when the caller may act for that athlete on its session (the same rule
- * as cancelling it); otherwise null. Read-only, ids only.
+ * Internal (the assistant's MCP `cancel_booking`, C9): which athlete a booking is for, so the
+ * child's AI consent is checked before a cancel is offered or run. Read-only, as the caller: the
+ * people who may cancel the booking get an answer, anyone else not_found (another family's
+ * booking is indistinguishable from none).
  */
 export const sessionBookingAthlete = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/bookings/athlete" },
-  async (req: { id: string }): Promise<{ athleteId: string | null }> =>
+  {
+    expose: false,
+    auth: true,
+    method: "GET",
+    path: "/internal/scheduling/session-bookings/:id/athlete",
+  },
+  async (req: { id: string }): Promise<{ athleteId: string }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (typeof req.id !== "string" || !tryFromPublicId("sessionBooking", req.id))
-        return { athleteId: null };
+      fromPublicId("sessionBooking", req.id);
       return withTenant(await getOrm(), a, async (em) => {
         const b = await em.findOne(
           SessionBookingRow,
@@ -589,7 +673,8 @@ export const sessionBookingAthlete = api(
         const e = b
           ? await em.findOne(EventRow, { id: b.eventId as never }, { filters: { scope: false } })
           : null;
-        if (!b || !e || !(await mayActFor(em, a, e, b.athleteId))) return { athleteId: null };
+        if (!b || !e || !(await mayActFor(em, a, e, b.athleteId)))
+          throw coded.notFound("scheduling_booking_not_found", "booking not found");
         return { athleteId: b.athleteId };
       });
     }),
@@ -672,7 +757,9 @@ export const cancelBookingsInternal = api(
         await em.flush();
         return out;
       });
-      for (const { b, e } of done) await publishBookingChange(req.tenantId, b, e);
+      // Commerce released these fundings itself (no per-booking notice): the seat notice tells
+      // the family the seat is gone.
+      for (const { b, e } of done) await publishBookingChange(req.tenantId, b, e, false);
       for (const id of new Set(done.map((x) => x.e.id)))
         await offerFreeSeats(req.tenantId, id).catch(() => undefined);
       return { cancelled: done.map((x) => x.b.id) };

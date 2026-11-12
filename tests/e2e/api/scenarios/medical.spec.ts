@@ -170,6 +170,8 @@ const cardBody = (over: Rec = {}): Rec => ({
   medications: ["Salbutamol"],
   emergencyContacts: [contact()],
   bloodType: "O+",
+  // A save names the version its form loaded; the cases that must succeed pass the real one.
+  expectedVersion: 0,
   ...over,
 });
 
@@ -350,13 +352,14 @@ test.describe("medical: the card", () => {
     expect(obj(r0.json).canEdit).toBe(true);
     const original = obj(obj(r0.json).card);
     if (original.emergencyContacts && list(original.emergencyContacts).length)
-      cleanup.add("restore card", () =>
+      cleanup.add("restore card", async () =>
         g.put(path, {
           allergies: original.allergies,
           conditions: original.conditions,
           medications: original.medications,
           emergencyContacts: original.emergencyContacts,
           bloodType: original.bloodType ?? "",
+          expectedVersion: Number(obj(obj((await g.get(path)).json).card).version ?? 0),
         }),
       );
 
@@ -364,6 +367,7 @@ test.describe("medical: the card", () => {
     const body = cardBody({
       allergies: [{ name: note, severity: "anaphylaxis", action: "Adrenaline, call 999" }],
       bloodType: "AB-",
+      expectedVersion: Number(original.version ?? 0),
     });
     const key = randomUUID();
     const put = must(
@@ -386,6 +390,14 @@ test.describe("medical: the card", () => {
     );
     expect(obj(obj(replay.json).card).updatedAt, "a replay does not re-write the card").toBe(
       card.updatedAt,
+    );
+    // A second form that loaded the card before this save is refused, not merged over it.
+    must(
+      await g.put(path, { ...body, medications: ["Stale form"] }),
+      [409],
+      "updateMedicalCard",
+      "guardian",
+      "save from a stale form",
     );
     const again = await g.get(path);
     expect(list(obj(obj(again.json).card).allergies).map((a) => a.name)).toContain(note);
@@ -579,6 +591,7 @@ test.describe("medical: the profile", () => {
       hospital: "City Hospital",
     },
     clinicalNotes: "e2e clinical note",
+    expectedVersion: 0,
     ...over,
   });
 
@@ -605,16 +618,20 @@ test.describe("medical: the profile", () => {
     expect(obj(obj(r0.json).access).clinical).toBe(true);
     expect(obj(r0.json).canEditProfile).toBe(true);
     const before = obj(obj(r0.json).profile);
-    cleanup.add("restore profile", () =>
+    cleanup.add("restore profile", async () =>
       med.put(path, {
         immunisations: before.immunisations ?? [],
         emergencyPlan: before.emergencyPlan ?? null,
         clinicalNotes: str(before.clinicalNotes),
+        expectedVersion: Number(obj(obj((await med.get(path)).json).profile).version ?? 0),
       }),
     );
 
     const secret = sentinel("clinical");
-    const body = profileBody({ clinicalNotes: secret });
+    const body = profileBody({
+      clinicalNotes: secret,
+      expectedVersion: Number(before.version ?? 0),
+    });
     const key = randomUUID();
     const put = must(
       await med.put(path, body, { idempotencyKey: key }),

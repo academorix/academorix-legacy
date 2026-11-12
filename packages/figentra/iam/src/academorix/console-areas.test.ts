@@ -34,6 +34,7 @@ const COACH_ALLOWED = [
   "/development/assessments/ath_adam",
   "/communication/messages",
   "/me",
+  "/apps",
   "/ai",
   "/ai/coach",
   "/competition/fixtures",

@@ -41,6 +41,12 @@ export const OPS_ROUTES: HttpRoutes = {
     endpoint: "GET /notifications/jobs",
     impl: (c) => () => wire(c.enc.notifications.backgroundJobs()),
   },
+  retryBackgroundJob: {
+    service: "notifications",
+    endpoint: "POST /notifications/jobs/:id/retry",
+    impl: (c) => (i) =>
+      wire(c.enc.notifications.retryBackgroundJob(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
   markNotifications: {
     service: "notifications",
     endpoint: "POST /notifications/mark",
@@ -205,6 +211,11 @@ export const OPS_ROUTES: HttpRoutes = {
     service: "notifications",
     endpoint: "GET /notifications/announcements",
     impl: (c) => async () => wire((await c.enc.notifications.announcements()).items),
+  },
+  markAnnouncementRead: {
+    service: "notifications",
+    endpoint: "POST /notifications/announcements/:announcementId/read",
+    impl: (c) => (id) => wire(c.enc.notifications.markAnnouncementRead(id)),
   },
 
   // --- safety core (services/care/safety): pickup, incidents, ratios, policies, consents, emergency ---
@@ -617,7 +628,11 @@ export async function uploadFile(
     mime: file.mime,
     sizeBytes: file.sizeBytes,
     sha256: file.sha256 ?? null,
+    // A voice note carries its length (message attachments only).
+    ...(file.durationSeconds != null ? { durationSeconds: file.durationSeconds } : {}),
   });
+  // M11: the caller's identical recent upload was reused; nothing to send or confirm.
+  if (slot.reused || slot.uploadUrl === null) return slot.file.id;
   const bytes = await (await fetch(file.url)).blob();
   const put = await fetch(slot.uploadUrl, {
     method: "PUT",

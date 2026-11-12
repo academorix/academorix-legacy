@@ -1,14 +1,16 @@
 import { normalizeEmail } from "@academorix/identity";
 import { newPublicId, toPublicId, uuidv7 } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { appMeta } from "encore.dev";
 
+import { fakesAllowed } from "../../lib/provider-mode";
 import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";
+import { PREVIEW_OPERATOR } from "../../lib/seed/preview-operator";
 import { reviewSeedAllowed, seedAllowed, type SeedEnvironment } from "../../lib/seed/policy";
 import { isReviewAccountEmail } from "../../lib/seed/review-world";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
 import { PersonRow } from "./entities";
@@ -43,6 +45,8 @@ export function demoAccountAllowed(
   env: SeedEnvironment = appMeta().environment,
 ): boolean {
   if (SIGN_IN_EMAILS.has(email)) return seedAllowed(env, "demo");
+  // The preview operator (row 14.25): previews (and `encore test`) only.
+  if (email === PREVIEW_OPERATOR.email) return fakesAllowed(env);
   return isReviewAccountEmail(email) && reviewSeedAllowed(env);
 }
 
@@ -77,12 +81,19 @@ export const ensureDemoAccount = api(
   async (req: EnsureDemoAccountRequest): Promise<EnsureDemoAccountResponse> =>
     guard(async () => {
       const email = normalizeEmail(req.email);
-      if (!reviewSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+      if (!reviewSeedAllowed(appMeta().environment))
+        throw coded.notFound("identity_not_found", "not found");
       if (!demoAccountAllowed(email))
-        throw APIError.invalidArgument("not an address of the demo world");
+        throw coded.invalidArgument(
+          "identity_not_address_of_demo_world",
+          "not an address of the demo world",
+        );
       const password = req.useDemoPasswordSecret ? demoAccountPassword() : req.password;
       if (password != null && (password.length < 12 || password.length > 128))
-        throw APIError.invalidArgument("the demo password must be 12 to 128 characters");
+        throw coded.invalidArgument(
+          "identity_demo_password_must_be_12",
+          "the demo password must be 12 to 128 characters",
+        );
 
       let created = false;
       const found = await db.queryRow<{ id: string; personId: string | null }>`

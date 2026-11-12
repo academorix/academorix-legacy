@@ -9,12 +9,13 @@ import { JsonLd } from "@/components/marketing/json-ld";
 import { DraftModeToolbar } from "@/components/sanity/draft-mode-toolbar";
 import { LOCALE_META, type Locale } from "@/lib/i18n/locale";
 import { getNavigation, getSiteSettings } from "@/lib/marketing/content";
-import { websiteLd } from "@/lib/marketing/ld";
-import { organizationLd } from "@/lib/marketing/seo";
+import { organizationId, websiteLd } from "@/lib/marketing/ld";
+import { organizationLd, pricingCountries } from "@/lib/marketing/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/marketing/site";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
 import { SiteCopyProvider } from "./site-copy";
+import { SpotIllustration } from "./spot-illustration";
 
 /**
  * The document for one locale: `<html lang dir>`, fonts, providers and the marketing shell
@@ -23,10 +24,11 @@ import { SiteCopyProvider } from "./site-copy";
  * rendering this.
  */
 export async function RootShell({ locale, children }: { locale: Locale; children: ReactNode }) {
-  const [nav, settings, editing] = await Promise.all([
+  const [nav, settings, editing, areaServed] = await Promise.all([
     getNavigation(locale),
     getSiteSettings(locale),
     visualEditingEnabled(),
+    pricingCountries(),
   ]);
   const meta = LOCALE_META[locale];
   return (
@@ -46,18 +48,30 @@ export async function RootShell({ locale, children }: { locale: Locale; children
               >
                 {settings.chrome.skipToContent}
               </a>
-              <MarketingHeader locale={locale} nav={nav} />
+              <MarketingHeader
+                locale={locale}
+                nav={nav}
+                trustArt={
+                  // Drawn here, on the server: the illustration set stays out of the header's
+                  // first-load JavaScript (the menu is a client component).
+                  <SpotIllustration
+                    className="pointer-events-none absolute -end-10 -bottom-8 w-52 opacity-25"
+                    name="security"
+                  />
+                }
+              />
               <main className="flex-1 focus:outline-none" id="main" tabIndex={-1}>
                 {children}
               </main>
               <MarketingFooter locale={locale} nav={nav} settings={settings} />
               <HelpChat locale={locale} />
-              <JsonLd data={organizationLd(settings)} />
+              <JsonLd data={organizationLd(settings, areaServed)} />
               <JsonLd
                 data={websiteLd({
                   name: SITE_NAME,
                   url: SITE_URL,
                   inLanguage: LOCALE_META[locale].htmlLang,
+                  publisherId: organizationId(SITE_URL),
                 })}
               />
               {editing && (

@@ -38,16 +38,19 @@ export const safetyAlert = new Topic<SafetyAlertV1>("safety-alert", {
   deliveryGuarantee: "at-least-once",
 });
 
-/*
- * `safety.consent-changed` v1 (phase 5a, ADR 0041) — a Consent Centre decision changed (only on a
- * real change, never a repeat of the current answer). Ids and the kind only: no names, no note.
- * video-analysis acts on a `video_analysis` withdrawal (unlinks the athlete's tracks and deletes
- * their derived metrics); other services may act on their own kinds.
+/**
+ * `safety.consent-changed` v1 — a Consent Centre decision changed (only on a real change, never a
+ * repeat of the current answer; published after the commit). Ids, the kind and the decision only:
+ * no names, no note. Assistant deletes its stored AI drafts about a child when the "ai" consent is
+ * withdrawn (C9, review F9); video-analysis acts on a `video_analysis` withdrawal (phase 5a, ADR
+ * 0041: unlinks the athlete's tracks and deletes their derived metrics); other services may act on
+ * their own kinds.
  */
 export interface ConsentChangedV1 {
   version: 1;
   tenantId: string;
   athleteId: string;
+  /** A Consent Centre kind (`photo` … `ai`, `video_analysis`). */
   kind: string;
   granted: boolean;
   occurredAt: string;

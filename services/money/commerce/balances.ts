@@ -1,8 +1,8 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { PAYABLE } from "./billing";
 import { InvoiceRow } from "./entities";
 import { invoicePayments } from "./ledger";
@@ -29,7 +29,10 @@ export const athleteBalances = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.athleteIds.length > MAX_ATHLETES)
-        throw APIError.invalidArgument(`at most ${MAX_ATHLETES} athletes at a time`);
+        throw coded.invalidArgument(
+          "commerce_most_2",
+          `at most ${MAX_ATHLETES} athletes at a time`,
+        );
       for (const id of req.athleteIds) fromPublicId("athlete", id);
       if (!req.athleteIds.length) return { balances: [] };
       return withTenant(await getOrm(), a, async (em) => {
@@ -41,7 +44,7 @@ export const athleteBalances = api(
         for (const inv of invoices) {
           if (!inv.athleteId) continue;
           const paid = await invoicePayments(em, inv.id);
-          const due = Math.max(0, inv.totalMinor - paid.total);
+          const due = Math.max(0, inv.totalMinor - paid.settled);
           if (!due) continue;
           const prev = owed.get(inv.athleteId);
           owed.set(inv.athleteId, {

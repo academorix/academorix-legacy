@@ -2,9 +2,10 @@ import { useMedicalCard } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
-import { Eye, Lock, Pencil } from "lucide-react-native";
+import { Eye, Pencil } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { Illustration } from "@/components/brand/illustration";
 import { Callout } from "@/components/safety/callout";
 import { MedicalCardView } from "@/components/safety/medical-card-view";
 import { Icon } from "@/components/ui/icon";
@@ -38,9 +39,7 @@ export default function MedicalScreen() {
             const opens = d.access.window?.opensAt;
             return (
               <View className="flex-1 items-center justify-center gap-4 px-8">
-                <View className="size-16 items-center justify-center rounded-full bg-surface-secondary">
-                  <Icon as={Lock} size={28} color="muted" />
-                </View>
+                <Illustration name="primer-biometric" width={160} />
                 <Title className="text-center">{t("mobile.safety.medical.locked")}</Title>
                 <Text
                   accessibilityRole="text"

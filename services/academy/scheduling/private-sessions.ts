@@ -15,11 +15,11 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { commerce, people, safety, settings, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -210,7 +210,10 @@ async function viewer(em: EntityManager, a: Caller) {
   const links = await callerLinks(em, a);
   const kids = [...links.childIds, ...(links.athleteId ? [links.athleteId] : [])];
   if (!links.staffIds.length && !kids.length)
-    throw APIError.permissionDenied("Private sessions are for staff, coaches and families");
+    throw coded.permissionDenied(
+      "scheduling_private_sessions_are_for_staff_coaches",
+      "Private sessions are for staff, coaches and families",
+    );
   // A coach who is also a parent is served as the coach (his board); families otherwise.
   return {
     staff,
@@ -463,10 +466,16 @@ async function checkSlot(
 ): Promise<PrivateCoach> {
   const profile = await em.findOne(PrivateCoachRow, { staffId: coach.staffId });
   if (!profile?.availability.length)
-    throw APIError.failedPrecondition(`${coach.name} doesn't take private sessions`);
-  const { timeZone } = await loadCalendar(em, a.tenantID);
+    throw coded.failedPrecondition(
+      "scheduling_does_not_take_private_sessions",
+      `${coach.name} doesn't take private sessions`,
+    );
+  const { timeZone } = await loadCalendar(a.tenantID);
   if (!withinAvailability(profile.availability, startsAt.toISOString(), minutes, timeZone))
-    throw APIError.failedPrecondition(`${coach.name} isn't available then`);
+    throw coded.failedPrecondition(
+      "scheduling_is_not_available_then",
+      `${coach.name} isn't available then`,
+    );
   // One booking at a time per coach (the clash check and the write are atomic).
   await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
     `private-session|${coach.staffId}`,
@@ -479,16 +488,26 @@ async function checkSlot(
     { filters: { scope: false } },
   );
   if (clash.some((b) => b.staffId === coach.staffId || b.athleteIds.some((x) => ids.includes(x))))
-    throw APIError.failedPrecondition("That time clashes with another private session");
+    throw coded.failedPrecondition(
+      "scheduling_that_time_clashes_with_another_private",
+      "That time clashes with another private session",
+    );
   const sessions = await em.find(
     EventRow,
     { status: "scheduled", ...overlap },
     { filters: { scope: false } },
   );
   if (sessions.some((e) => e.coachStaffIds.includes(coach.staffId)))
-    throw APIError.failedPrecondition(`${coach.name} is coaching a session then`);
+    throw coded.failedPrecondition(
+      "scheduling_is_coaching_session_then",
+      `${coach.name} is coaching a session then`,
+    );
   const busy = await em.count(BusyRow, { staffId: coach.staffId, ...overlap });
-  if (busy > 0) throw APIError.failedPrecondition(`${coach.name} is away or busy then`);
+  if (busy > 0)
+    throw coded.failedPrecondition(
+      "scheduling_is_away_or_busy_then",
+      `${coach.name} is away or busy then`,
+    );
   return profile;
 }
 
@@ -561,7 +580,7 @@ export const privateSessions = api(
         const v = await viewer(em, a);
         const coaches = coachesOf(await allTeams(em));
         const profiles = await em.find(PrivateCoachRow, {});
-        const { timeZone } = await loadCalendar(em, a.tenantID);
+        const { timeZone } = await loadCalendar(a.tenantID);
         return { v, coaches, profiles, timeZone };
       });
       const { v, coaches, profiles, timeZone } = got;
@@ -650,17 +669,26 @@ export const createPrivateBooking = api(
       // Staff only: a family (it reads the board since row 4.36) is refused before its input is
       // validated (api-e2e, ACA-482); the coach's branch is checked below.
       if (!a.grantedPaths.some((p) => can(a, "facilities.book", p)))
-        throw APIError.permissionDenied("missing permission facilities.book");
+        throw coded.permissionDenied(
+          "scheduling_missing_permission_facilities_book",
+          "missing permission facilities.book",
+        );
       fromPublicId("staff", req.staffId);
       const ids = [...new Set(req.athleteIds)];
       if (ids.length < 1 || ids.length > PRIVATE_SESSION_MAX_ATHLETES)
-        throw APIError.invalidArgument(`Book 1 to ${PRIVATE_SESSION_MAX_ATHLETES} athletes`);
+        throw coded.invalidArgument(
+          "scheduling_book_1_to_athletes",
+          `Book 1 to ${PRIVATE_SESSION_MAX_ATHLETES} athletes`,
+        );
       for (const id of ids) fromPublicId("athlete", id);
       if (!PRIVATE_SESSION_DURATIONS.includes(req.durationMinutes))
-        throw APIError.invalidArgument("30, 45, 60 or 90 minutes");
+        throw coded.invalidArgument(
+          "scheduling_30_45_60_or_90_minutes",
+          "30, 45, 60 or 90 minutes",
+        );
       const start = Date.parse(req.startsAt);
       if (Number.isNaN(start) || start <= Date.now())
-        throw APIError.invalidArgument("Pick a time in the future");
+        throw coded.invalidArgument("scheduling_pick_time_in_future", "Pick a time in the future");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "createPrivateBooking", key: req.idempotencyKey },
@@ -669,7 +697,10 @@ export const createPrivateBooking = api(
           const names = await athleteNames(ids);
           for (const id of ids)
             if (names.get(id)?.status !== "active")
-              throw APIError.invalidArgument("Only active athletes can be booked");
+              throw coded.invalidArgument(
+                "scheduling_only_active_athletes_can_be_booked",
+                "Only active athletes can be booked",
+              );
           const startsAt = new Date(start);
           const endsAt = new Date(start + req.durationMinutes * MINUTE);
           const made = await withTenant(orm, a, async (em) => {
@@ -680,14 +711,17 @@ export const createPrivateBooking = api(
             );
             const coaches = coachesOf(await allTeams(em));
             const coach = coaches.get(req.staffId);
-            if (!coach) throw APIError.notFound("coach not found");
+            if (!coach) throw coded.notFound("scheduling_coach_not_found", "coach not found");
             if (resumed) return { booking: resumed, coach, coaches, rate: null };
             requirePermission(a, "facilities.book", coach.branchPath);
             await requireStaffCleared([req.staffId], clearance, (b) =>
               recordAudit(a, a.tenantID, blockedAudit(coach.branchPath, "private_session", b)),
             );
             if (!coach.branchScopeId)
-              throw APIError.failedPrecondition("The coach's team isn't under a branch");
+              throw coded.failedPrecondition(
+                "scheduling_coach_s_team_is_not",
+                "The coach's team isn't under a branch",
+              );
             const profile = await checkSlot(em, a, coach, ids, startsAt, req.durationMinutes);
             const price = req.charge === false ? null : priceOf(profile, req.durationMinutes, ids);
             const now = new Date();
@@ -763,7 +797,7 @@ export const cancelPrivateBooking = api(
       const a = tenantCaller();
       fromPublicId("privateBooking", req.id);
       const reason = req.reason.trim();
-      if (!reason) throw APIError.invalidArgument("Give a reason");
+      if (!reason) throw coded.invalidArgument("scheduling_give_reason", "Give a reason");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "cancelPrivateBooking", key: req.idempotencyKey },
@@ -772,7 +806,7 @@ export const cancelPrivateBooking = api(
           const found = await withTenant(orm, a, (em) =>
             em.findOne(PrivateBookingRow, { id: req.id }, { filters: { scope: false } }),
           );
-          if (!found) throw APIError.notFound("booking not found");
+          if (!found) throw coded.notFound("scheduling_booking_not_found", "booking not found");
           const staff = can(a, "facilities.book", found.scopePath);
           if (!staff) {
             const names = await athleteNames(found.athleteIds);
@@ -781,7 +815,7 @@ export const cancelPrivateBooking = api(
               found.athleteIds.some((x) => names.get(x)?.payer === a.userID) ||
               // A request (not yet booked) is also its requester's to withdraw.
               (isPending(found) && found.createdBy === a.userID);
-            if (!payer) throw APIError.notFound("booking not found");
+            if (!payer) throw coded.notFound("scheduling_booking_not_found", "booking not found");
           }
           const hoursBefore = staff ? 0 : (await policy(a.tenantID)).cancelHoursBefore;
           const out = await withTenant(orm, a, async (em) => {
@@ -796,12 +830,18 @@ export const cancelPrivateBooking = api(
             const was = statusOf(b, now);
             const pending = isPending(b);
             if (!pending && was !== "booked")
-              throw APIError.failedPrecondition("A session that has happened can't be cancelled");
+              throw coded.failedPrecondition(
+                "scheduling_session_that_has_happened_can",
+                "A session that has happened can't be cancelled",
+              );
             // A request or proposal has no orders: withdrawing it is always free.
             const window =
               staff || pending ? "free" : privateCancelWindow(b.startsAt, now, hoursBefore);
             if (window === "started")
-              throw APIError.failedPrecondition("A session that has started can't be cancelled");
+              throw coded.failedPrecondition(
+                "scheduling_session_that_has_started_can",
+                "A session that has started can't be cancelled",
+              );
             b.status = "cancelled";
             b.cancelReason = reason;
             b.lateCancel = window === "late";
@@ -871,20 +911,32 @@ export const requestPrivateSession = api(
       fromPublicId("staff", req.staffId);
       const ids = [...new Set(req.athleteIds)];
       if (ids.length < 1 || ids.length > PRIVATE_SESSION_MAX_ATHLETES)
-        throw APIError.invalidArgument(`Request for 1 to ${PRIVATE_SESSION_MAX_ATHLETES} athletes`);
+        throw coded.invalidArgument(
+          "scheduling_request_for_1_to_athletes",
+          `Request for 1 to ${PRIVATE_SESSION_MAX_ATHLETES} athletes`,
+        );
       for (const id of ids) fromPublicId("athlete", id);
       if (!PRIVATE_SESSION_DURATIONS.includes(req.durationMinutes))
-        throw APIError.invalidArgument("30, 45, 60 or 90 minutes");
+        throw coded.invalidArgument(
+          "scheduling_30_45_60_or_90_minutes",
+          "30, 45, 60 or 90 minutes",
+        );
       const starts = [...new Set(req.preferredSlots.map((x) => Date.parse(x)))].sort(
         (x, y) => x - y,
       );
       if (starts.length < 1 || starts.length > MAX_PREFERRED_SLOTS)
-        throw APIError.invalidArgument(`Pick 1 to ${MAX_PREFERRED_SLOTS} preferred times`);
+        throw coded.invalidArgument(
+          "scheduling_pick_1_to_preferred_times",
+          `Pick 1 to ${MAX_PREFERRED_SLOTS} preferred times`,
+        );
       if (starts.some((x) => Number.isNaN(x) || x <= Date.now()))
-        throw APIError.invalidArgument("Pick times in the future");
+        throw coded.invalidArgument("scheduling_pick_times_in_future", "Pick times in the future");
       const note = req.note?.trim() || null;
       if (note && note.length > NOTE_MAX)
-        throw APIError.invalidArgument(`Keep the note under ${NOTE_MAX} characters`);
+        throw coded.invalidArgument(
+          "scheduling_keep_note_under_characters",
+          `Keep the note under ${NOTE_MAX} characters`,
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "requestPrivateSession", key: req.idempotencyKey },
@@ -893,7 +945,10 @@ export const requestPrivateSession = api(
           const names = await athleteNames(ids);
           for (const id of ids)
             if (names.get(id)?.status !== "active")
-              throw APIError.invalidArgument("Only active athletes can have a private session");
+              throw coded.invalidArgument(
+                "scheduling_only_active_athletes_can_have",
+                "Only active athletes can have a private session",
+              );
           const made = await withTenant(orm, a, async (em) => {
             const links = await callerLinks(em, a);
             const mine = new Set([
@@ -901,10 +956,13 @@ export const requestPrivateSession = api(
               ...(links.athleteId ? [links.athleteId] : []),
             ]);
             if (!ids.every((id) => mine.has(id)))
-              throw APIError.permissionDenied("Request sessions for your own athletes only");
+              throw coded.permissionDenied(
+                "scheduling_request_sessions_for_your_own_athletes",
+                "Request sessions for your own athletes only",
+              );
             const coaches = coachesOf(await allTeams(em));
             const coach = coaches.get(req.staffId);
-            if (!coach) throw APIError.notFound("coach not found");
+            if (!coach) throw coded.notFound("scheduling_coach_not_found", "coach not found");
             const resumed = await em.findOne(
               PrivateBookingRow,
               { idempotencyKey: req.idempotencyKey },
@@ -913,9 +971,15 @@ export const requestPrivateSession = api(
             if (resumed) return { b: resumed, coach, coaches, created: false };
             const profile = await em.findOne(PrivateCoachRow, { staffId: req.staffId });
             if (!profile?.availability.length)
-              throw APIError.failedPrecondition(`${coach.name} doesn't take private sessions`);
+              throw coded.failedPrecondition(
+                "scheduling_does_not_take_private_sessions",
+                `${coach.name} doesn't take private sessions`,
+              );
             if (!coach.branchScopeId)
-              throw APIError.failedPrecondition("The coach's team isn't under a branch");
+              throw coded.failedPrecondition(
+                "scheduling_coach_s_team_is_not",
+                "The coach's team isn't under a branch",
+              );
             const now = new Date();
             const b = em.create(PrivateBookingRow, {
               id: newPublicId("privateBooking"),
@@ -988,7 +1052,7 @@ export const proposePrivateSession = api(
       fromPublicId("privateBooking", req.id);
       const start = Date.parse(req.startsAt);
       if (Number.isNaN(start) || start <= Date.now())
-        throw APIError.invalidArgument("Pick a time in the future");
+        throw coded.invalidArgument("scheduling_pick_time_in_future", "Pick a time in the future");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "proposePrivateSession", key: req.idempotencyKey },
@@ -1001,15 +1065,21 @@ export const proposePrivateSession = api(
               { filters: { scope: false } },
             );
             if (!b || !can(a, "facilities.book", b.scopePath))
-              throw APIError.notFound("booking not found");
+              throw coded.notFound("scheduling_booking_not_found", "booking not found");
             if (!isPending(b))
-              throw APIError.failedPrecondition("Only a request can have a time proposed");
+              throw coded.failedPrecondition(
+                "scheduling_only_request_can_have",
+                "Only a request can have a time proposed",
+              );
             const startsAt = new Date(start);
             if (!b.preferredSlots.some((x) => Date.parse(x) === start))
-              throw APIError.invalidArgument("Propose one of the family's preferred times");
+              throw coded.invalidArgument(
+                "scheduling_propose_one_of_family_s",
+                "Propose one of the family's preferred times",
+              );
             const coaches = coachesOf(await allTeams(em));
             const coach = coaches.get(b.staffId);
-            if (!coach) throw APIError.notFound("coach not found");
+            if (!coach) throw coded.notFound("scheduling_coach_not_found", "coach not found");
             await requireStaffCleared([b.staffId], clearance, (x) =>
               recordAudit(a, a.tenantID, blockedAudit(coach.branchPath, "private_session", x)),
             );
@@ -1066,12 +1136,12 @@ export const acceptPrivateSession = api(
           const found = await withTenant(orm, a, (em) =>
             em.findOne(PrivateBookingRow, { id: req.id }, { filters: { scope: false } }),
           );
-          if (!found) throw APIError.notFound("booking not found");
+          if (!found) throw coded.notFound("scheduling_booking_not_found", "booking not found");
           const names = await athleteNames(found.athleteIds);
           const mine =
             found.createdBy === a.userID ||
             found.athleteIds.some((x) => names.get(x)?.payer === a.userID);
-          if (!mine) throw APIError.notFound("booking not found");
+          if (!mine) throw coded.notFound("scheduling_booking_not_found", "booking not found");
           const out = await withTenant(orm, a, async (em) => {
             const b = await em.findOneOrFail(
               PrivateBookingRow,
@@ -1080,12 +1150,18 @@ export const acceptPrivateSession = api(
             );
             const coaches = coachesOf(await allTeams(em));
             const coach = coaches.get(b.staffId);
-            if (!coach) throw APIError.notFound("coach not found");
+            if (!coach) throw coded.notFound("scheduling_coach_not_found", "coach not found");
             if (b.status === "booked") return { b, coaches, coach, changed: false };
             if (b.status !== "proposed")
-              throw APIError.failedPrecondition("The academy hasn't proposed a time yet");
+              throw coded.failedPrecondition(
+                "scheduling_academy_has_not_proposed",
+                "The academy hasn't proposed a time yet",
+              );
             if (b.startsAt.getTime() <= Date.now())
-              throw APIError.failedPrecondition("That time has passed — ask for a new one");
+              throw coded.failedPrecondition(
+                "scheduling_that_time_has_passed_ask",
+                "That time has passed — ask for a new one",
+              );
             await requireStaffCleared([b.staffId], clearance, (x) =>
               recordAudit(a, a.tenantID, blockedAudit(coach.branchPath, "private_session", x)),
             );
@@ -1160,17 +1236,24 @@ export const markPrivateNoShow = api(
               { id: req.id },
               { filters: { scope: false } },
             );
-            if (!b) throw APIError.notFound("booking not found");
+            if (!b) throw coded.notFound("scheduling_booking_not_found", "booking not found");
             const staff = can(a, "facilities.book", b.scopePath);
             const own = new Set(staff ? [] : (await callerLinks(em, a)).staffIds);
-            if (!staff && !own.has(b.staffId)) throw APIError.notFound("booking not found");
+            if (!staff && !own.has(b.staffId))
+              throw coded.notFound("scheduling_booking_not_found", "booking not found");
             const coaches = coachesOf(await allTeams(em));
             if (b.status === "no_show") return { b, coaches, staff, own, changed: false };
             if (b.status === "cancelled" || isPending(b))
-              throw APIError.failedPrecondition("Only a booked session can be a no-show");
+              throw coded.failedPrecondition(
+                "scheduling_only_booked_session_can_be",
+                "Only a booked session can be a no-show",
+              );
             const now = new Date();
             if (b.startsAt.getTime() > now.getTime())
-              throw APIError.failedPrecondition("Mark a no-show once the session has started");
+              throw coded.failedPrecondition(
+                "scheduling_mark_no_show_once",
+                "Mark a no-show once the session has started",
+              );
             b.status = "no_show";
             b.noShowBy = a.userID;
             b.updatedAt = now;
@@ -1225,11 +1308,17 @@ export const savePrivateCoach = api(
       const a = tenantCaller();
       fromPublicId("staff", req.staffId);
       const problems = availabilityProblems(req.availability);
-      if (problems.length) throw APIError.invalidArgument(problems[0]!);
+      if (problems.length) throw coded.invalidArgument("scheduling_invalid_argument", problems[0]!);
       if (!Number.isSafeInteger(req.hourlyRate.amountMinor) || req.hourlyRate.amountMinor < 0)
-        throw APIError.invalidArgument("The rate is whole minor units ≥ 0");
+        throw coded.invalidArgument(
+          "scheduling_rate_is_whole_minor_units",
+          "The rate is whole minor units ≥ 0",
+        );
       if (!/^[A-Z]{3}$/.test(req.hourlyRate.currency))
-        throw APIError.invalidArgument("The rate's currency is ISO 4217");
+        throw coded.invalidArgument(
+          "scheduling_rate_s_currency_is_iso",
+          "The rate's currency is ISO 4217",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "savePrivateCoach", key: req.idempotencyKey },
@@ -1237,7 +1326,7 @@ export const savePrivateCoach = api(
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const coach = coachesOf(await allTeams(em)).get(req.staffId);
-            if (!coach) throw APIError.notFound("coach not found");
+            if (!coach) throw coded.notFound("scheduling_coach_not_found", "coach not found");
             requirePermission(a, "facilities.book", coach.branchPath);
             const now = new Date();
             const windows = req.availability.map((w) => ({
@@ -1327,7 +1416,7 @@ export const savePrivateAvailability = api(
       const a = tenantCaller();
       fromPublicId("staff", req.staffId);
       const problems = availabilityProblems(req.availability);
-      if (problems.length) throw APIError.invalidArgument(problems[0]!);
+      if (problems.length) throw coded.invalidArgument("scheduling_invalid_argument", problems[0]!);
       const currency = await reportingCurrency();
       return idempotent(
         idempotencyStore,
@@ -1338,7 +1427,7 @@ export const savePrivateAvailability = api(
             const coach = coachesOf(await allTeams(em)).get(req.staffId);
             const mine = (await callerLinks(em, a)).staffIds.includes(req.staffId);
             if (!coach || !(mine || can(a, "facilities.book", coach.branchPath)))
-              throw APIError.notFound("coach not found");
+              throw coded.notFound("scheduling_coach_not_found", "coach not found");
             const now = new Date();
             const windows = req.availability.map((w) => ({
               weekday: w.weekday,
@@ -1414,7 +1503,7 @@ async function ownCoach(em: EntityManager, a: Caller, staffId: string): Promise<
   const coach = coachesOf(await allTeams(em)).get(staffId);
   const mine = (await callerLinks(em, a)).staffIds.includes(staffId);
   if (!coach || !(mine || can(a, "facilities.book", coach.branchPath)))
-    throw APIError.notFound("coach not found");
+    throw coded.notFound("scheduling_coach_not_found", "coach not found");
   return coach;
 }
 
@@ -1424,7 +1513,7 @@ async function exceptionsOf(
   tenantId: string,
   staffId: string,
 ): Promise<AvailabilityExceptionsWire> {
-  const { timeZone } = await loadCalendar(em, tenantId);
+  const { timeZone } = await loadCalendar(tenantId);
   const rows = await em.find(
     BusyRow,
     { staffId: staffId as never, provider: EXCEPTION, endsAt: { $gt: new Date() } },
@@ -1502,9 +1591,10 @@ export const addAvailabilityException = api(
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const coach = await ownCoach(em, a, req.staffId);
-            const { timeZone } = await loadCalendar(em, a.tenantID);
+            const { timeZone } = await loadCalendar(a.tenantID);
             const problems = exceptionProblems(req, localDateOf(new Date(), timeZone));
-            if (problems.length) throw APIError.invalidArgument(problems[0]!);
+            if (problems.length)
+              throw coded.invalidArgument("scheduling_invalid_argument", problems[0]!);
             const startsAt = zonedWallToUtc(`${req.from}T00:00`, timeZone);
             const next = new Date(Date.parse(`${req.until}T00:00:00Z`) + DAY)
               .toISOString()
@@ -1556,7 +1646,8 @@ export const removeAvailabilityException = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("staff", req.staffId);
-      if (!UUID.test(req.id)) throw APIError.notFound("exception not found");
+      if (!UUID.test(req.id))
+        throw coded.notFound("scheduling_exception_not_found", "exception not found");
       const out = await withTenant(await getOrm(), a, async (em) => {
         const coach = await ownCoach(em, a, req.staffId);
         const gone = await em.nativeDelete(BusyRow, {
@@ -1564,7 +1655,7 @@ export const removeAvailabilityException = api(
           staffId: req.staffId as never,
           provider: EXCEPTION,
         });
-        if (!gone) throw APIError.notFound("exception not found");
+        if (!gone) throw coded.notFound("scheduling_exception_not_found", "exception not found");
         return { coach, list: await exceptionsOf(em, a.tenantID, req.staffId) };
       });
       await recordAudit(a, a.tenantID, {

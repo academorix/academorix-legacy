@@ -1,5 +1,5 @@
-import { APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
+import { coded } from "../../lib/errors";
 import { people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -29,6 +29,8 @@ export async function callerIsMinorAthlete(authData?: AuthData): Promise<boolean
  */
 export async function assertNotMinorAthlete(authData?: AuthData): Promise<void> {
   const a = authData ?? (getAuthData() as AuthData | null);
-  if (a && aiRoleExcluded(a.grants)) throw APIError.permissionDenied(ROLE_AI_OFF);
-  if (await callerIsMinorAthlete(authData)) throw APIError.permissionDenied(MINOR_AI_OFF);
+  if (a && aiRoleExcluded(a.grants))
+    throw coded.permissionDenied("assistant_role_ai_off", ROLE_AI_OFF);
+  if (await callerIsMinorAthlete(authData))
+    throw coded.permissionDenied("assistant_minor_ai_off", MINOR_AI_OFF);
 }

@@ -1,22 +1,19 @@
+import { randomUUID } from "node:crypto";
 import { withTenant } from "@academorix/db";
 
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { PROVIDERS, providerConfig } from "./config";
 import { publishBusy, schedulingSink } from "./core";
-import {
-  CalendarConnectionRow,
-  CalendarPrefRow,
-  StaffLinkRow,
-  type CalendarConnection,
-} from "./entities";
+import { CalendarConnectionRow, StaffLinkRow, type CalendarConnection } from "./entities";
 import { getOrm } from "./orm";
+import { overlayEnabled, setOverlayEnabled } from "./settings-read";
 
 /*
  * The calendar-sync STATE the settings screen reads — one call for "who is connected, what may
@@ -69,6 +66,7 @@ export async function calendarState(
 ): Promise<CalendarSyncStateWire> {
   const orm = await getOrm();
   const manager = can(a, "events.manage", null);
+  const overlay = await overlayEnabled(a);
   return withTenant(orm, a, async (em) => {
     const rows = await em.find(
       CalendarConnectionRow,
@@ -82,7 +80,6 @@ export async function calendarState(
     for (const s of staff)
       if (!staffOf.has(s.userId as string))
         staffOf.set(s.userId as string, { id: s.staffId as string, name: s.staffName });
-    const pref = await em.findOne(CalendarPrefRow, { userId: a.userID as never });
     return {
       links: rows.map((c) => {
         const s = staffOf.get(c.userId as string);
@@ -102,7 +99,7 @@ export async function calendarState(
           mine: (c.userId as string) === a.userID,
         };
       }),
-      overlayEnabled: pref?.overlayEnabled ?? true,
+      overlayEnabled: overlay,
       canConnect: staffOf.has(a.userID),
       providers: PROVIDERS.map((p) => {
         const cfg = providerConfig(p);
@@ -143,27 +140,23 @@ export const setCalendarSyncPrefs = api(
         req.linkId === undefined &&
         (req.pushSessions !== undefined || req.readFreeBusy !== undefined)
       )
-        throw APIError.invalidArgument("pushSessions / readFreeBusy need a linkId");
+        throw coded.invalidArgument(
+          "calendar_sync_pushsessions_readfreebusy_need_linkid",
+          "pushSessions / readFreeBusy need a linkId",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "setCalendarSyncPrefs", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
           const now = new Date();
+          if (req.overlayEnabled !== undefined)
+            await setOverlayEnabled(
+              a,
+              req.overlayEnabled,
+              req.idempotencyKey ?? `calendar-overlay-${randomUUID()}`,
+            );
           const changed = await withTenant(orm, a, async (em) => {
-            if (req.overlayEnabled !== undefined) {
-              const pref = await em.findOne(CalendarPrefRow, { userId: a.userID as never });
-              if (pref) {
-                pref.overlayEnabled = req.overlayEnabled;
-                pref.updatedAt = now;
-              } else
-                em.create(CalendarPrefRow, {
-                  tenantId: a.tenantID as never,
-                  userId: a.userID as never,
-                  overlayEnabled: req.overlayEnabled,
-                  updatedAt: now,
-                });
-            }
             let link: { row: CalendarConnection; busy: boolean } | null = null;
             if (req.linkId !== undefined) {
               const row = await em.findOne(CalendarConnectionRow, {
@@ -171,7 +164,10 @@ export const setCalendarSyncPrefs = api(
                 userId: a.userID as never,
               });
               if (!row || row.status === "pending")
-                throw APIError.notFound("calendar link not found");
+                throw coded.notFound(
+                  "calendar_sync_calendar_link_not_found",
+                  "calendar link not found",
+                );
               if (req.pushSessions !== undefined) row.pushEnabled = req.pushSessions;
               if (req.readFreeBusy !== undefined) row.freeBusyEnabled = req.readFreeBusy;
               row.updatedAt = now;

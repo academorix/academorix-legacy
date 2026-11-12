@@ -7,18 +7,34 @@ import {
   validateContent,
   type AudienceFilters,
   type MarketingContent,
+  type QueuedJob,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
+import { Subscription } from "encore.dev/pubsub";
+import { identity, marketing } from "~encore/clients";
 
 import { can, requirePermission } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import {
+  contentKey,
+  queueJob,
+  resumeQueuedJob,
+  runQueuedJob,
+  storeExportFile,
+  type JobOutcome,
+  type JobProgress,
+} from "../../lib/queued-jobs";
+import { backgroundJobResume } from "../../platform/notifications/events";
+import { exportFiles, jobs } from "./job-ports";
 import { announce, recordChange } from "../../lib/realtime/changes";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { audienceNames, cleanFilters, describeFilters, evaluate, previewOf } from "./audiences";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idempotencyStore, jobInputs } from "./cache";
+import { marketingJobRequested } from "./events";
 import { readSettings, validatePatch, writeSettings, type MarketingSettings } from "./settings";
 import { recordChanged } from "../../platform/live/events";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
@@ -155,10 +171,14 @@ export const createAudience = api(
       const a = me();
       manage(a);
       const name = req.name.trim();
-      if (name.length < 2 || name.length > 80) throw APIError.invalidArgument("Name the audience");
+      if (name.length < 2 || name.length > 80)
+        throw coded.invalidArgument("marketing_name_audience", "Name the audience");
       const filters = cleanFilters(req.filters);
       if (filters.userIds?.length)
-        throw APIError.invalidArgument("A saved audience uses filters, not named people");
+        throw coded.invalidArgument(
+          "marketing_saved_audience_uses_filters_not_named",
+          "A saved audience uses filters, not named people",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "createAudience", key: req.idempotencyKey },
@@ -227,13 +247,16 @@ export const updateAudience = api(
               rows = [];
             }
             const cur = rows[0];
-            if (!cur) throw APIError.notFound("audience not found");
+            if (!cur) throw coded.notFound("marketing_audience_not_found", "audience not found");
             const name = req.name !== undefined ? req.name.trim() : cur.name;
             if (name.length < 2 || name.length > 80)
-              throw APIError.invalidArgument("Name the audience");
+              throw coded.invalidArgument("marketing_name_audience", "Name the audience");
             const filters = req.filters ? cleanFilters(req.filters) : cur.filters;
             if (filters.userIds?.length)
-              throw APIError.invalidArgument("A saved audience uses filters, not named people");
+              throw coded.invalidArgument(
+                "marketing_saved_audience_uses_filters_not_named",
+                "A saved audience uses filters, not named people",
+              );
             const count = req.filters
               ? (await evaluate(em, filters, [], a)).recipients.length
               : cur.last_count;
@@ -343,12 +366,15 @@ export const marketingTemplates = api(
 );
 
 function checkTemplate(name: string, channels: string[], content: MarketingContent) {
-  if (name.length < 2 || name.length > 80) throw APIError.invalidArgument("Name the template");
+  if (name.length < 2 || name.length > 80)
+    throw coded.invalidArgument("marketing_name_template", "Name the template");
   if (channels.some((c) => !isMarketingChannel(c)))
-    throw APIError.invalidArgument("unknown channel");
-  if (!content?.default) throw APIError.invalidArgument("Write the message");
+    throw coded.invalidArgument("marketing_unknown_channel", "unknown channel");
+  if (!content?.default)
+    throw coded.invalidArgument("marketing_write_message", "Write the message");
   const problems = validateContent(content);
-  if (problems.length) throw APIError.invalidArgument(problems[0]!);
+  if (problems.length)
+    throw coded.invalidArgument("marketing_api_library_invalid_input", problems[0]!);
 }
 
 interface TemplateInputWire extends Idem {
@@ -453,7 +479,7 @@ export const updateMarketingTemplate = api(
               rows = [];
             }
             const cur = rows[0];
-            if (!cur) throw APIError.notFound("template not found");
+            if (!cur) throw coded.notFound("marketing_template_not_found", "template not found");
             const name = req.name !== undefined ? req.name.trim() : cur.name;
             const channels = req.channels ? [...new Set(req.channels)] : cur.channels;
             const content = req.content ?? cur.content;
@@ -548,7 +574,7 @@ function range(q: ReportQueryWire): { from: string; to: string } {
   const f = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
   const from = q.from ?? f.toISOString().slice(0, 7);
   if (!MONTH.test(from) || !MONTH.test(to) || from > to)
-    throw APIError.invalidArgument("from / to are YYYY-MM, from ≤ to");
+    throw coded.invalidArgument("marketing_are_yyyy_mm", "from / to are YYYY-MM, from ≤ to");
   return { from, to };
 }
 
@@ -593,49 +619,137 @@ const csvCell = (v: string | number) => {
   return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
-/** `GET /marketing/reports/export` — the same rows as CSV (no personal data). */
+/**
+ * `GET /marketing/reports/export` — the same rows as CSV (no personal data). Row 20.14: a
+ * background job — the request answers the job at once; the worker below builds the file as the
+ * same member, stores it (platform/files, theirs alone, one day) and finishes the job with it.
+ */
 export const marketingReportCsv = api(
   { expose: true, auth: true, method: "GET", path: "/marketing/reports/export" },
-  async (q: ReportQueryWire): Promise<{ filename: string; csv: string }> =>
+  async (q: ReportQueryWire): Promise<QueuedJob> =>
     guard(async () => {
       const a = me();
       view(a);
+      // Row 20.7: an export needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const r = range(q);
-      const rows = await inTenant(a, (em) => reportRows(em, r));
-      const head = [
-        "month",
-        "channel",
-        "campaigns",
-        "sent",
-        "delivered",
-        "failed",
-        "opened",
-        "clicked",
-        "unsubscribed",
-        "units",
-      ];
-      const lines = [
-        head.join(","),
-        ...rows.map((x) =>
-          [
-            x.month,
-            x.channel,
-            x.campaigns,
-            x.sent,
-            x.delivered,
-            x.failed,
-            x.opened,
-            x.clicked,
-            x.unsubscribed,
-            x.units,
-          ]
-            .map(csvCell)
-            .join(","),
-        ),
-      ];
-      return { filename: `marketing-${r.from}-to-${r.to}.csv`, csv: `${lines.join("\n")}\n` };
+      return {
+        jobId: await queueJob({
+          jobs,
+          store: jobInputs,
+          actor: a,
+          kind: "export",
+          label: "Marketing report export",
+          total: null,
+          link: null,
+          service: "marketing",
+          // V3: the same period for the same member is one job at a time.
+          dedupeKey: `marketingReportCsv:${contentKey(a.userID, r)}`,
+          op: "marketingReportCsv",
+          input: r,
+          publish: (m) => marketingJobRequested.publish(m),
+        }),
+      };
     }),
 );
+
+/** The background run of a queued marketing report export, as the member who started it. */
+async function runMarketingReportExport(
+  a: Caller,
+  jobId: string,
+  input: { from?: string; to?: string },
+  progress: JobProgress,
+): Promise<JobOutcome> {
+  view(a);
+  const r = range(input);
+  const rows = await inTenant(a, (em) => reportRows(em, r));
+  const head = [
+    "month",
+    "channel",
+    "campaigns",
+    "sent",
+    "delivered",
+    "failed",
+    "opened",
+    "clicked",
+    "unsubscribed",
+    "units",
+  ];
+  const lines = [
+    head.join(","),
+    ...rows.map((x) =>
+      [
+        x.month,
+        x.channel,
+        x.campaigns,
+        x.sent,
+        x.delivered,
+        x.failed,
+        x.opened,
+        x.clicked,
+        x.unsubscribed,
+        x.units,
+      ]
+        .map(csvCell)
+        .join(","),
+    ),
+  ];
+  // V2: a resumed export finishes with the file an earlier attempt already stored.
+  const fileId = await storeExportFile(
+    exportFiles,
+    jobId,
+    {
+      filename: `marketing-${r.from}-to-${r.to}.csv`,
+      contentType: "text/csv",
+      content: `${lines.join("\n")}\n`,
+    },
+    progress,
+  );
+  return { fileId };
+}
+
+/** Run one queued marketing job as its starter. Internal: only marketing's own worker calls it. */
+export const runMarketingJob = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/marketing/jobs/run" },
+  async (req: { jobId: string; attempt?: number }): Promise<void> =>
+    guard(async () => {
+      const a = me();
+      await runQueuedJob({
+        jobs,
+        store: jobInputs,
+        actor: a,
+        jobId: req.jobId,
+        attempt: req.attempt,
+        handlers: {
+          marketingReportCsv: (body, progress) =>
+            runMarketingReportExport(a, req.jobId, JSON.parse(body), progress),
+        },
+      });
+    }),
+);
+
+export const _jobWorker = new Subscription(marketingJobRequested, "marketing-jobs", {
+  handler: async (msg) => {
+    await marketing.runMarketingJob({ jobId: msg.jobId }, { authData: msg.actor });
+  },
+  // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
+  // worker is resumed below (V2).
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
+
+/** V2: the next attempt of one of marketing's jobs (a resume or a member's retry). */
+export const _jobResume = new Subscription(backgroundJobResume, "marketing-job-resume", {
+  handler: (msg) =>
+    resumeQueuedJob({
+      service: "marketing",
+      store: jobInputs,
+      msg,
+      run: (actor, req) => marketing.runMarketingJob(req, { authData: actor }),
+    }),
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
 
 // --- settings ------------------------------------------------------------------------------------
 
@@ -659,7 +773,10 @@ export const marketingSettings = api(
     guard(async () => {
       const a = me();
       if (!can(a, "marketing.view", null) && !can(a, "settings.tenant.edit", null))
-        throw APIError.permissionDenied("missing permission marketing.view");
+        throw coded.permissionDenied(
+          "marketing_missing_permission_marketing_view",
+          "missing permission marketing.view",
+        );
       return inTenant(a, async (em) => settingsView(await readSettings(em), a));
     }),
 );
@@ -688,7 +805,10 @@ export const updateMarketingSettings = api(
           inTenant(a, async (em) => {
             const cur = await readSettings(em);
             if (cur.version !== req.version)
-              throw APIError.aborted("The settings changed — reload and try again");
+              throw coded.aborted(
+                "marketing_settings_changed_reload_and_try_again",
+                "The settings changed — reload and try again",
+              );
             const patch = {
               ...(req.emailFromName !== undefined
                 ? { emailFromName: req.emailFromName.trim() }
@@ -706,9 +826,14 @@ export const updateMarketingSettings = api(
                 : {}),
             };
             const problems = validatePatch(cur, patch);
-            if (problems.length) throw APIError.invalidArgument(problems[0]!);
+            if (problems.length)
+              throw coded.invalidArgument("marketing_api_library_invalid_input", problems[0]!);
             const next = await writeSettings(em, cur, patch, req.version, a.userID);
-            if (!next) throw APIError.aborted("The settings changed — reload and try again");
+            if (!next)
+              throw coded.aborted(
+                "marketing_settings_changed_reload_and_try_again",
+                "The settings changed — reload and try again",
+              );
             await recordAudit(a, a.tenantID, {
               action: "marketing_settings.changed",
               scopePath: rootOf(a),
@@ -766,7 +891,8 @@ export const templateVersions = api(
           `SELECT id FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
           [templateId, tid(em)],
         );
-        if (!exists.length) throw APIError.notFound("template not found");
+        if (!exists.length)
+          throw coded.notFound("marketing_template_not_found", "template not found");
 
         const rows = await em.execute<TemplateVersionSqlRow[]>(
           `SELECT ${VERSION_COLUMNS} FROM template_versions WHERE template_id = ? ORDER BY version DESC`,
@@ -801,7 +927,7 @@ export const restoreTemplateVersion = api(
               [templateId, tid(em)],
             );
             const cur = current[0];
-            if (!cur) throw APIError.notFound("template not found");
+            if (!cur) throw coded.notFound("marketing_template_not_found", "template not found");
 
             // Fetch the target version
             const targetRows = await em.execute<TemplateVersionSqlRow[]>(
@@ -809,7 +935,7 @@ export const restoreTemplateVersion = api(
               [templateId, req.version],
             );
             const target = targetRows[0];
-            if (!target) throw APIError.notFound("version not found");
+            if (!target) throw coded.notFound("marketing_version_not_found", "version not found");
 
             // Don't restore if already at this version
             if (cur.version === target.version) return (await templateViews(current))[0]!;
@@ -897,20 +1023,29 @@ export const previewTemplate = api(
           [templateId, tid(em)],
         );
         const template = rows[0];
-        if (!template) throw APIError.notFound("template not found");
+        if (!template) throw coded.notFound("marketing_template_not_found", "template not found");
 
         // Validate channel
-        if (!isMarketingChannel(req.channel)) throw APIError.invalidArgument("unknown channel");
+        if (!isMarketingChannel(req.channel))
+          throw coded.invalidArgument("marketing_unknown_channel", "unknown channel");
         if (req.channel !== "email")
-          throw APIError.invalidArgument("preview only supports email channel");
+          throw coded.invalidArgument(
+            "marketing_preview_only_supports_email_channel",
+            "preview only supports email channel",
+          );
 
         // Get content for channel
         const copy = { en: template.content.default.en, ar: template.content.default.ar };
-        if (!copy.en && !copy.ar) throw APIError.invalidArgument("template has no content");
+        if (!copy.en && !copy.ar)
+          throw coded.invalidArgument(
+            "marketing_template_has_no_content",
+            "template has no content",
+          );
 
         // Validate content
         const problems = validateContent(template.content);
-        if (problems.length) throw APIError.invalidArgument(problems[0]!);
+        if (problems.length)
+          throw coded.invalidArgument("marketing_api_library_invalid_input", problems[0]!);
 
         // Sample values for preview (from personalisation fields)
         const sampleValues = {

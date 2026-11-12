@@ -34,6 +34,36 @@ function consoleCatalogs(): Plugin {
 }
 
 /**
+ * MapLibre's worker as a chunk of the main build (row 57 / bundle total). MapLibre 6 ships ESM
+ * only: the map and its worker both import `maplibre-gl-shared.mjs` (~500 KB raw). Built with
+ * `?worker&url`, the worker is a separate bundle with its own copy of that shared code (~140 KiB
+ * gzip twice). Emitted here as a chunk, it imports the same `maplibre-shared` chunk the map uses
+ * (see manualChunks), and MapLibre starts it as a module worker. Dev keeps Vite's `?worker&url`.
+ */
+function maplibreWorker(): Plugin {
+  const ID = "virtual:maplibre-worker-url";
+  let build = false;
+  return {
+    name: "academorix:maplibre-worker",
+    configResolved(c) {
+      build = c.command === "build";
+    },
+    resolveId(id) {
+      return id === ID ? `\0${ID}` : null;
+    },
+    async load(id) {
+      if (id !== `\0${ID}`) return null;
+      if (!build)
+        return `export { default } from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";`;
+      const worker = await this.resolve("maplibre-gl/dist/maplibre-gl-worker.mjs");
+      if (!worker) throw new Error("maplibre-gl-worker.mjs not found");
+      const ref = this.emitFile({ type: "chunk", id: worker.id, name: "maplibre-gl-worker" });
+      return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
+    },
+  };
+}
+
+/**
  * HeroUI Pro components → chunk. Heavy, route-specific groups get a named chunk; anything
  * unlisted is left to Rollup (it lands with the routes that import it, or a shared chunk).
  */
@@ -101,6 +131,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       consoleCatalogs(),
+      maplibreWorker(),
       react(),
       tailwindcss(),
       VitePWA({
@@ -184,6 +215,11 @@ export default defineConfig(({ mode }) => {
     build: {
       target: "es2022",
       sourcemap: true,
+      // Images stay files, never base64 in a script: an inlined PNG grows by a third, does not
+      // compress, and downloads with the chunk that imports it even when it is never shown (the
+      // appearance editor's ten colour swatches, ~32 KiB gzip, rode in the entry chunk). As files
+      // they load when an <img> shows them and the service worker precaches them.
+      assetsInlineLimit: (file) => (/\.(png|jpe?g|webp|avif|gif)$/i.test(file) ? false : undefined),
       rollupOptions: {
         output: {
           // Long-lived vendor chunks, so a console deploy doesn't re-download the UI kit.
@@ -212,6 +248,9 @@ export default defineConfig(({ mode }) => {
             if (pkg.startsWith("react-aria-components/")) return "aria-components";
             if (/^react-aria\/|^@react-aria\/|^react-stately\/|^@react-stately\//.test(pkg))
               return "aria";
+            // MapLibre's shared core: one chunk imported by both the map and its worker (see
+            // maplibreWorker). It must import nothing else, or the worker would load app code.
+            if (pkg.startsWith("maplibre-gl/dist/maplibre-gl-shared")) return "maplibre-shared";
             if (pkg.startsWith("@internationalized/")) return "intl";
             if (/^@refinedev\/|^@tanstack\/|^lodash|^papaparse\/|^pluralize\/|^qs\//.test(pkg))
               return "refine";

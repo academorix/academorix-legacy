@@ -2,8 +2,9 @@ import { DEFAULT_AI_MEMBER_CAP, MAX_AI_MEMBER_CAP } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
 /*
- * ai's settings (spec 049 Definitions File: data and pure validators only, never an Encore
- * primitive; the Settings Service's registry and `pnpm settings:gen` import it).
+ * Academorix AI switches (row 2.8) as spec 049 keys: data only (the Settings Service's registry and
+ * `pnpm settings:gen` import it). They replace ai's former `ai_settings` table. The engine stays off
+ * until an admin turns it on; `ai.monthlyCap` is calls per calendar month, -1 = no academy cap.
  *
  * `ai.credits.memberCap` (ADR 0038 §6): AI credits each member may use per calendar month in this
  * academy, 0 = no member cap. Read by the engine's credit gate only while
@@ -18,7 +19,92 @@ export const memberCapError = (v: unknown): string | null =>
     ? null
     : `Choose a whole number from 0 to ${MAX_AI_MEMBER_CAP}`;
 
+const EDIT = { tenant: "settings.tenant.edit" } as const;
+
+export const AI_PROVIDER_IDS = ["bedrock", "anthropic"] as const;
+
+/** The cap as the console and API see it: null = no cap (stored as -1). */
+export const capFromSetting = (v: unknown): number | null =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+export const capToSetting = (cap: number | null): number => (cap === null ? -1 : cap);
+
+/** The endpoint that alone writes the switch and the accepted notice (it checks the notice). */
+const WRITTEN_BY = "PUT /ai/settings";
+
 export default defineSettings("ai", {
+  "ai.enabled": {
+    type: "boolean",
+    default: false,
+    scopes: ["tenant"],
+    permission: EDIT,
+    // Turning AI on needs the notice accepted, which only PUT /ai/settings checks (DPIA).
+    writtenBy: WRITTEN_BY,
+    sensitivity: "public",
+    i18n: { label: "setting.ai.enabled", description: "setting.ai.enabled.description" },
+    keywords: ["ai", "assistant", "kill switch"],
+    page: "ai",
+    group: "engine",
+    order: 1,
+    ui: { customPage: "ai" },
+    surfaces: ["console"],
+  },
+  /**
+   * The AI notice version an admin accepted when turning AI on (AI_NOTICE_VERSION). AI runs only
+   * while it equals the current version, so a new notice version needs a new acceptance.
+   */
+  "ai.noticeAccepted": {
+    type: "string",
+    default: "",
+    scopes: ["tenant"],
+    permission: EDIT,
+    writtenBy: WRITTEN_BY,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.ai.noticeAccepted",
+      description: "setting.ai.noticeAccepted.description",
+    },
+    keywords: ["ai", "notice"],
+    page: "ai",
+    group: "engine",
+    order: 4,
+    ui: { customPage: "ai" },
+    surfaces: ["console"],
+  },
+  "ai.provider": {
+    type: "enum",
+    default: "bedrock",
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: { label: "setting.ai.provider", description: "setting.ai.provider.description" },
+    keywords: ["ai", "provider", "model"],
+    page: "ai",
+    group: "engine",
+    order: 2,
+    ui: {
+      customPage: "ai",
+      options: AI_PROVIDER_IDS.map((id) => ({ id, i18n: `setting.option.aiProvider.${id}` })),
+    },
+    surfaces: ["console"],
+  },
+  "ai.monthlyCap": {
+    type: "integer",
+    default: -1,
+    scopes: ["tenant"],
+    permission: EDIT,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= -1 && Number(v) <= 1_000_000
+        ? null
+        : "Use -1 (no cap) or 0 to 1000000",
+    sensitivity: "public",
+    i18n: { label: "setting.ai.monthlyCap", description: "setting.ai.monthlyCap.description" },
+    keywords: ["ai", "cap", "limit", "calls"],
+    page: "ai",
+    group: "engine",
+    order: 3,
+    ui: { customPage: "ai", min: -1, max: 1_000_000 },
+    surfaces: ["console"],
+  },
   [MEMBER_CAP_KEY]: {
     type: "integer",
     default: DEFAULT_AI_MEMBER_CAP,

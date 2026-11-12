@@ -1,5 +1,8 @@
+import { roleMayHave } from "@academorix/iam";
 import { warn } from "encore.dev/log";
 import { iam, identity, notifications, studio } from "~encore/clients";
+
+import { tenantCaller } from "../../lib/authz";
 
 /*
  * Who can be mentioned, and the in-app notice a mention sends.
@@ -26,8 +29,14 @@ export async function mentionablePeople(type?: string, id?: string): Promise<Men
   const { holders } = await iam.permissionHolders({ permission: "console.workspace" });
   let userIds = new Set(holders.map((h) => h.userId));
   if (type === "board" && id) {
-    const coaches = await iam.permissionHolders({ permission: "studio.use" });
-    const candidates = [...new Set([...userIds, ...coaches.holders.map((h) => h.userId)])];
+    // Studio users hold `studio.use` on their team nodes, and the head coach is not a console
+    // role, so permissionHolders (console roles) would miss them. Take every role holder in the
+    // academy whose role may use Studio (each with their most senior role); studio then keeps
+    // only those who can read this board.
+    const root = tenantCaller().grantedPaths[0]?.split(".")[0];
+    const staff = root ? (await iam.pathHolders({ scopePath: root })).holders : [];
+    const coaches = staff.filter((h) => roleMayHave(h.role, "studio.use")).map((h) => h.userId);
+    const candidates = [...new Set([...userIds, ...coaches])];
     const { userIds: readers } = await studio.studioRecordReaders({
       type,
       id,

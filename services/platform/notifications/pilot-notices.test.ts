@@ -146,7 +146,11 @@ describe("membership suspended (item 9)", () => {
     await notifications.updateNotificationPreferences(
       {
         idempotencyKey: idem(),
-        patch: { matrix: { payments: { in_app: false, push: false, email: false } } },
+        // Quiet hours off, so the run's clock can't defer push / email (as notifications.test.ts).
+        patch: {
+          matrix: { payments: { in_app: false, push: false, email: false } },
+          quietHours: { enabled: false, start: "22:00", end: "07:00" },
+        },
       },
       { authData: u },
     );
@@ -160,12 +164,14 @@ describe("membership suspended (item 9)", () => {
       createdAt: e.occurredAt,
       data: { membershipId: e.membershipId, invoiceId: e.invoiceId, bookingsCancelled: 0 },
     });
-    const r = await deliverIntent(W.tenantId, intent);
+    // A fixed night-time moment (01:30 Dubai, 00:30 Riyadh), not the wall
+    // clock: a mandatory notice must go out inside quiet hours too, so this never depends on
+    // the time the test runs.
+    const night = new Date("2026-09-28T21:30:00Z");
+    const r = await deliverIntent(W.tenantId, intent, night);
     for (const ch of ["in_app", "push", "email"])
-      expect(decisionOf(r, ch), ch).toMatchObject({ reason: "mandatory" });
-    expect(decisionOf(r, "email").action).not.toBe("skip");
-    expect(decisionOf(r, "push").action).not.toBe("skip");
-    expect((await deliverIntent(W.tenantId, intent)).duplicate).toBe(true);
+      expect(decisionOf(r, ch), ch).toMatchObject({ action: "send", reason: "mandatory" });
+    expect((await deliverIntent(W.tenantId, intent, night)).duplicate).toBe(true);
   });
 
   it("another academy's payer is never told", async () => {

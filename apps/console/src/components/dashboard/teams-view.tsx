@@ -7,9 +7,18 @@ import {
   useTenantContext,
 } from "@academorix/api/react";
 import { sport } from "@academorix/domain";
-import { Archive, ArrowUpFromLine, Bell, Eye, Pencil, PersonPlus } from "@gravity-ui/icons";
+import {
+  Archive,
+  ArrowUpFromLine,
+  Bell,
+  Calendar,
+  Eye,
+  Pencil,
+  PersonPlus,
+  PencilToLine,
+} from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { clsx } from "clsx";
+import { FillMeter } from "@/components/platform/fill-meter";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -21,6 +30,9 @@ import { useAllowed } from "./athletes/use-allowed";
 import { AssignCoachSheet, type AssignCoachTarget } from "./bulk/assign-coach-sheet";
 import { BulkMessageSheet, type MessageTarget } from "./bulk/bulk-message-sheet";
 import { coachesOf, teamDraft } from "./bulk/coach-assignment";
+import { RecordPagerControl } from "./drawer";
+import { ChangeFieldSheet } from "./teams/change-field-sheet";
+import { SetSeasonSheet } from "./teams/set-season-sheet";
 import {
   errorMessage,
   ResourceDetail,
@@ -40,6 +52,7 @@ import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./for
 import { LEVEL_KEY } from "./labels";
 import { SportTag } from "./programme";
 import { ResourceKpis } from "@/components/platform";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /** Roster fill as a meter: count / capacity, "Full" in words when it is. */
 export function RosterMeter({
@@ -52,7 +65,6 @@ export function RosterMeter({
   label: string;
 }) {
   const t = useT();
-  const fill = capacity ? Math.min(100, Math.round((count / capacity) * 100)) : 0;
   const full = capacity > 0 && count >= capacity;
   return (
     <span className="flex min-w-28 flex-col gap-1">
@@ -65,20 +77,13 @@ export function RosterMeter({
           </span>
         ) : null}
       </span>
-      <span
-        aria-label={t("console.teams.rosterOf", { label })}
-        aria-valuemax={capacity}
-        aria-valuemin={0}
-        aria-valuenow={count}
-        aria-valuetext={t("console.teams.roster.value", { count, capacity })}
-        className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"
-        role="meter"
-      >
-        <span
-          className={clsx("block h-full rounded-full", full ? "bg-warning" : "bg-(--mark)")}
-          style={{ width: `${fill}%` }}
-        />
-      </span>
+      <FillMeter
+        label={t("console.teams.rosterOf", { label })}
+        max={capacity}
+        tone={full ? "warning" : "mark"}
+        value={count}
+        valueText={t("console.teams.roster.value", { count, capacity })}
+      />
     </span>
   );
 }
@@ -100,6 +105,7 @@ function TeamSummarise({ id, name }: { id: string; name: string }) {
  */
 export function TeamsView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const list = useConsoleList<TeamRecord>("teams");
   const overlay = useTenantContext().data?.tenant.sports;
   const staff = useAdminStaff();
@@ -117,6 +123,8 @@ export function TeamsView() {
   const [, setOpenId, selected] = useOpenRecord(teams.rows, (r) => r.team.id);
   const [assign, setAssign] = useState<AssignCoachTarget | null>(null);
   const [messaging, setMessaging] = useState<readonly MessageTarget[] | null>(null);
+  const [seasonFor, setSeasonFor] = useState<readonly AdminTeamRow[] | null>(null);
+  const [fieldFor, setFieldFor] = useState<readonly AdminTeamRow[] | null>(null);
   const navigate = useNavigate();
 
   const rows = teams.rows ?? [];
@@ -171,6 +179,20 @@ export function TeamsView() {
             label: t("console.teams.bulk.assignCoach"),
             icon: <PersonPlus aria-hidden className="size-4" />,
             onAction: (sel: readonly AdminTeamRow[]) => setAssign({ kind: "teams", teams: sel }),
+          },
+          // T19: one season for every selected team (`setTeamsSeason`; the server decides).
+          {
+            id: "season",
+            label: t("console.teams.bulk.setSeason"),
+            icon: <Calendar aria-hidden className="size-4" />,
+            onAction: (sel: readonly AdminTeamRow[]) => setSeasonFor(sel),
+          },
+          // T19: one field (head coach, age group, level, capacity) for every selected team.
+          {
+            id: "field",
+            label: t("console.teams.bulk.changeField"),
+            icon: <PencilToLine aria-hidden className="size-4" />,
+            onAction: (sel: readonly AdminTeamRow[]) => setFieldFor(sel),
           },
         ]
       : []),
@@ -407,7 +429,7 @@ export function TeamsView() {
           {
             id: "branch",
             label: t("console.analytics.branches.branch"),
-            allLabel: t("console.teams.allBranches"),
+            allLabel: allOf("branch", t("console.teams.allBranches")),
             options: branches.map((b) => ({ id: b, label: b })),
             match: (r, v) => r.branchName === v,
           },
@@ -495,6 +517,9 @@ export function TeamsView() {
               ),
             },
           ]}
+          headerActions={
+            <RecordPagerControl spec={{ list: "teams", id: selected.team.id, onMove: setOpenId }} />
+          }
           record={{ type: "team", id: selected.team.id, history: "team" }}
           subtitle={`${selected.team.ageGroup} · ${selected.branchName}`}
           title={selected.team.name}
@@ -502,6 +527,8 @@ export function TeamsView() {
         />
       ) : null}
       <AssignCoachSheet target={assign} onClose={() => setAssign(null)} />
+      <SetSeasonSheet teams={seasonFor} onClose={() => setSeasonFor(null)} />
+      <ChangeFieldSheet teams={fieldFor} onClose={() => setFieldFor(null)} />
       <BulkMessageSheet
         note={t("console.teams.message.note")}
         subtitle={t("console.teams.message.subtitle", { count: messaging?.length ?? 0 })}

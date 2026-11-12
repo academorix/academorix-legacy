@@ -5,8 +5,11 @@ import {
   chooseFunding,
   creditCost,
   entitlementKeys,
+  fundingOptions,
   holdExpiresAt,
   normalizePromoCode,
+  paygBookingAllowed,
+  paygInvoiceMoment,
   priceFundedOffer,
   promotionBlocker,
   resolveRate,
@@ -16,6 +19,7 @@ import {
   type BookingPolicy,
   type FundingChoice,
   type FundingGrant,
+  type FundingOption,
   type LockedPrice,
   type Promotion,
   type RateSelector,
@@ -23,13 +27,13 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
 import { tenantCaller } from "../../../lib/authz";
-import { guard } from "../../../lib/errors";
+import { guard, coded } from "../../../lib/errors";
 import { systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
 import { DiscountRow } from "../entities";
@@ -37,6 +41,10 @@ import { discountDomain, redemptionCount } from "../orders";
 import { knownTenants } from "../outbox";
 import { loadSettings } from "../settings";
 import { bookingPolicySettings, siblingOnPayg } from "../settings-read";
+import { recogniseDraws } from "./deferred";
+import { noticeLowUnits, stageNotice } from "./notices";
+import { paygOrderRef, raisePaygInvoice, settlePaygOnCancel } from "./payg";
+import { voidExternalOrder } from "../external-orders";
 import { asEligibility, athleteGrants, policyInEffect, postUnits, priceInEffect } from "./units";
 
 /*
@@ -55,10 +63,11 @@ import { asEligibility, athleteGrants, policyInEffect, postUnits, priceInEffect 
  * A hold nobody confirms is expired by the sweeper cron (every minute) and its units released.
  * Tenant comes from the caller's AuthData; scheduling has already checked the athlete and seat.
  *
- * shortcut: PAYG funds a booking only when the policy permits unpaid PAYG (`payg.unpaid =
- * permit`, charged after attendance); paying at booking (invoice line + wallet / card in the same
- * transaction) comes with the booking sheet (E.24). An allowance always reserves (plan
- * `reserveOnBooking = false` → consume on attendance comes with E.14).
+ * PAYG (spec 058 E.22) funds a booking when the family authorised it and the policy allows it:
+ * `payg.mode = online` raises the invoice with the funding (the family pays it in the booking
+ * sheet), the other modes need `payg.unpaid = permit` and invoice at attendance (`payg.ts`).
+ * shortcut: an allowance always reserves (plan `reserveOnBooking = false` → consume on attendance
+ * comes with E.14).
  */
 
 const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
@@ -76,6 +85,8 @@ export interface FundingSessionInput {
   coachIds?: string[];
   /** Session start (ISO timestamp). */
   startsAt: string;
+  /** Session end (ISO timestamp); the unresolved-reservation sweep waits 24 h after it (E.28). */
+  endsAt?: string | null;
   /** Session date in the branch time zone (YYYY-MM-DD). */
   date: string;
 }
@@ -103,6 +114,19 @@ export interface FundingDrawWire {
   units: number;
 }
 
+/** One source the parent may pick (spec 058 E.24); `prefer` is what the booking sends back. */
+export interface FundingOptionWire {
+  /** egr_… or "payg". */
+  prefer: string;
+  source: "allowance" | "credits" | "payg";
+  grantSource: string | null;
+  units: number;
+  available: number;
+  expiresOn: string | null;
+  amountMinor: number | null;
+  currency: string | null;
+}
+
 export interface FundingQuote {
   source: "allowance" | "credits" | "payg" | "none";
   reason: "no_eligible_source" | "payg_not_allowed" | null;
@@ -121,6 +145,10 @@ export interface FundingQuote {
   promotionMinor: number;
   /** Why a typed promotion code doesn't apply to this booking; null when it does (or none). */
   promotionMessage: string | null;
+  /** `funding.parentOverride` of the policy in effect: the parent may pick from `options`. */
+  parentOverride: boolean;
+  /** Every eligible source in the funding order; empty unless `parentOverride` (E.24). */
+  options: FundingOptionWire[];
 }
 
 export interface FundingWire {
@@ -145,13 +173,25 @@ function facts(req: FundingQuoteRequest): SessionFacts {
   fromPublicId("event", s.sessionId);
   if (req.payerUserId != null) fromPublicId("user", req.payerUserId);
   if (!DATE.test(s.date) || Number.isNaN(Date.parse(s.date)))
-    throw APIError.invalidArgument("session.date must be YYYY-MM-DD");
+    throw coded.invalidArgument(
+      "commerce_session_date_must_be_yyyy_mm_dd",
+      "session.date must be YYYY-MM-DD",
+    );
   if (Number.isNaN(Date.parse(s.startsAt)))
-    throw APIError.invalidArgument("session.startsAt must be an ISO timestamp");
+    throw coded.invalidArgument(
+      "commerce_session_startsat_must_be_iso_timestamp",
+      "session.startsAt must be an ISO timestamp",
+    );
   if (!s.kind?.trim() || !s.scopePath?.trim())
-    throw APIError.invalidArgument("session.kind and session.scopePath are required");
+    throw coded.invalidArgument(
+      "commerce_session_kind_and_session_scopepath_are_required",
+      "session.kind and session.scopePath are required",
+    );
   if (req.athleteDob != null && !DATE.test(req.athleteDob))
-    throw APIError.invalidArgument("athleteDob must be YYYY-MM-DD");
+    throw coded.invalidArgument(
+      "commerce_athletedob_must_be_yyyy_mm_dd",
+      "athleteDob must be YYYY-MM-DD",
+    );
   for (const r of s.resourceIds ?? []) fromPublicId("resource", r);
   for (const c of s.coachIds ?? []) fromPublicId("staff", c);
   return {
@@ -181,7 +221,7 @@ const selector = (r: SelectorRow): RateSelector => ({
 });
 
 /** Units the session costs from a credit lot: the credit rules in effect on the session date. */
-async function sessionCreditCost(em: EntityManager, f: SessionFacts): Promise<number> {
+export async function sessionCreditCost(em: EntityManager, f: SessionFacts): Promise<number> {
   const rows = await em.execute<
     (SelectorRow & {
       id: string;
@@ -218,7 +258,7 @@ async function sessionCreditCost(em: EntityManager, f: SessionFacts): Promise<nu
 }
 
 /** The most specific active PAYG rate with a price version in effect on the session date. */
-async function sessionPaygRate(
+export async function sessionPaygRate(
   em: EntityManager,
   f: SessionFacts,
 ): Promise<{ rateId: string; amountMinor: number; currency: string } | null> {
@@ -246,6 +286,8 @@ interface Quoted {
   /** PAYG only: the price to lock (sibling rule + promotion applied). */
   price: LockedPrice | null;
   promotionMessage: string | null;
+  /** What the parent may pick instead (empty unless the policy allows the override). */
+  options: FundingOption[];
 }
 
 /** The payer's live children in sibling order (enrolment date, then id), from people. */
@@ -344,15 +386,16 @@ async function quoteWith(
     req.prefer && req.prefer !== "payg"
       ? (tryFromPublicId("entitlementGrant", req.prefer) ?? "")
       : (req.prefer ?? null);
-  const choice = chooseFunding({
+  const fundingReq = {
     session: f,
     grants,
     creditUnits,
     payg,
-    paygAllowed: req.paygAuthorized === true && policy.paygUnpaid === "permit",
+    paygAllowed: req.paygAuthorized === true && paygBookingAllowed(policy),
     parentOverride: policy.parentOverride,
     prefer,
-  });
+  };
+  const choice = chooseFunding(fundingReq);
   const units =
     choice.source === "allowance" || choice.source === "credits"
       ? choice.draws.reduce((s, d) => s + d.units, 0)
@@ -365,6 +408,7 @@ async function quoteWith(
     facts: f,
     price: priced?.price ?? null,
     promotionMessage: priced?.message ?? null,
+    options: fundingOptions(fundingReq),
   };
 }
 
@@ -392,6 +436,11 @@ function quoteWire(q: Quoted, startsAt: string, policy: BookingPolicy): FundingQ
     siblingMinor: q.price?.siblingMinor ?? 0,
     promotionMinor: q.price?.promotionMinor ?? 0,
     promotionMessage: q.promotionMessage,
+    parentOverride: policy.parentOverride,
+    options: q.options.map((o) => ({
+      ...o,
+      prefer: o.prefer === "payg" ? "payg" : toPublicId("entitlementGrant", o.prefer),
+    })),
   };
 }
 
@@ -441,12 +490,16 @@ interface FundingRow {
   cancel_deadline: string | Date;
   hold_expires_at: string | Date | null;
   parent_override: boolean;
+  payer_user_id: string;
+  session_scope_path: string | null;
   policy_terms: Record<string, unknown>;
 }
 
 const FUNDING_SELECT = `SELECT f.id::text AS id, f.booking_id::text AS booking_id,
        f.athlete_id::text AS athlete_id, f.status, f.source, f.draws, f.units, f.amount_minor,
-       f.currency, f.cancel_deadline, f.hold_expires_at, f.parent_override, p.terms AS policy_terms
+       f.currency, f.cancel_deadline, f.hold_expires_at, f.parent_override,
+       f.payer_user_id::text AS payer_user_id, f.session_scope_path::text AS session_scope_path,
+       p.terms AS policy_terms
   FROM booking_fundings f
   JOIN policy_versions p ON p.tenant_id = f.tenant_id AND p.id = f.policy_version_id
  WHERE f.tenant_id = ${T}`;
@@ -494,6 +547,65 @@ async function setStatus(
     [status, tx.now.toISOString(), r.id],
   );
   return { ...r, status, hold_expires_at: null };
+}
+
+/** The session a funding is for (public id) and its start, read with the funding's other facts. */
+async function sessionOf(
+  tx: Tx,
+  fundingUuid: string,
+): Promise<{ sessionId: string; sessionStartsAt: string | null }> {
+  const rows = await tx.em.execute<{ s: string; starts: string | Date | null }[]>(
+    `SELECT session_id::text AS s, session_starts_at AS starts FROM booking_fundings
+      WHERE tenant_id = ${T} AND id = ?`,
+    [fundingUuid],
+  );
+  const starts = rows[0]!.starts;
+  return {
+    sessionId: toPublicId("event", rows[0]!.s),
+    sessionStartsAt: starts === null ? null : new Date(starts).toISOString(),
+  };
+}
+
+/**
+ * E.29: tell the payer what happened to a confirmed booking — confirmed (source + deadline), or
+ * cancelled with its units released or forfeited. Keyed per booking, so the direct cancel and the
+ * `session-booking-changed` path (which posts the same unit keys) notify once between them. This
+ * is the family's ONLY notice for a funded booking: scheduling's seat notice is skipped for it.
+ */
+export async function noticeBooking(
+  tx: Tx,
+  r: Pick<
+    FundingRow,
+    "id" | "booking_id" | "athlete_id" | "payer_user_id" | "source" | "units" | "draws"
+  > & {
+    amount_minor: string | number | null;
+    currency: string | null;
+    cancel_deadline: string | Date;
+  },
+  what: "confirmed" | "released" | "forfeited",
+): Promise<void> {
+  const base = {
+    bookingId: toPublicId("sessionBooking", r.booking_id),
+    ...(await sessionOf(tx, r.id)),
+    units: r.units,
+  };
+  if (what === "confirmed")
+    await stageNotice(tx, r.payer_user_id, r.athlete_id, {
+      kind: "booking_confirmed",
+      dedupeKey: `booking_confirmed:${r.booking_id}`,
+      ...base,
+      source: r.source === "payg" ? "payg" : r.source === "allowance" ? "allowance" : "credits",
+      amountMinor: r.amount_minor === null ? null : Number(r.amount_minor),
+      currency: r.currency,
+      cancelDeadline: new Date(r.cancel_deadline).toISOString(),
+    });
+  else
+    await stageNotice(tx, r.payer_user_id, r.athlete_id, {
+      kind: "booking_cancelled",
+      dedupeKey: `booking_cancelled:${r.booking_id}`,
+      ...base,
+      outcome: what,
+    });
 }
 
 /** Units back to available (`release:<booking>`, so a retry restores once). */
@@ -563,7 +675,10 @@ export const reserveFunding = api(
           holdUntil <= Date.now() ||
           holdUntil > Date.now() + MAX_OFFER_HOLD_MS)
       )
-        throw APIError.invalidArgument("holdUntil must be within the next 48 hours");
+        throw coded.invalidArgument(
+          "commerce_holduntil_must_be_within_next_48",
+          "holdUntil must be within the next 48 hours",
+        );
       return writeOp(
         userActor(a),
         {
@@ -576,7 +691,10 @@ export const reserveFunding = api(
         async (tx) => {
           const existing = await fundingOf(tx.em, bookingUuid);
           if (existing && existing.status !== "held" && existing.status !== "reserved")
-            throw APIError.failedPrecondition("This offer has expired; join the waitlist again");
+            throw coded.failedPrecondition(
+              "commerce_this_offer_has_expired_join_waitlist",
+              "This offer has expired; join the waitlist again",
+            );
           if (existing) return fundingWire(existing);
           await tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
             `${tx.tenantID}|athlete-units|${athleteUuid}`,
@@ -590,7 +708,8 @@ export const reserveFunding = api(
           const q = await quoteWith(tx.em, tx.tenantID, req, policy, true);
           const c = q.choice;
           if (c.source === "none")
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "commerce_funding_not_allowed_now",
               c.reason === "payg_not_allowed"
                 ? "No sessions left to fund this booking, and pay-as-you-go isn't authorised"
                 : "No sessions left that can fund this booking",
@@ -615,7 +734,8 @@ export const reserveFunding = api(
                 )[0]?.p
               : undefined;
           if (!payerUuid)
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "commerce_pay_as_you_go_needs_family",
               "Pay-as-you-go needs the family to book, so they can agree to pay",
             );
           const id = fromPublicId("bookingFunding", newPublicId("bookingFunding"));
@@ -625,9 +745,10 @@ export const reserveFunding = api(
                payer_user_id, status, source, draws, units, amount_minor, currency, payg_rate_id,
                policy_version_id, cancel_deadline, hold_expires_at, parent_override, created_at,
                updated_at, list_minor, sibling_minor, promotion_id, promotion_minor, session_kind,
-               session_scope_path, session_coach_ids, session_resource_ids, session_starts_at)
+               session_scope_path, session_coach_ids, session_resource_ids, session_starts_at,
+               session_ends_at)
              VALUES (?, ${T}, ?, ?, ?, ?, 'held', ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-               ?, ?, ?, ?, ?, ?::ltree, ?::text[], ?::text[], ?)`,
+               ?, ?, ?, ?, ?, ?::ltree, ?::text[], ?::text[], ?, ?)`,
             [
               id,
               bookingUuid,
@@ -656,6 +777,9 @@ export const reserveFunding = api(
               `{${q.facts.coachIds.join(",")}}`,
               `{${q.facts.resourceIds.join(",")}}`,
               new Date(req.session.startsAt).toISOString(),
+              req.session.endsAt && !Number.isNaN(Date.parse(req.session.endsAt))
+                ? new Date(req.session.endsAt).toISOString()
+                : null,
             ],
           );
           // The code is spent on this booking (one redemption per booking, whatever the retries).
@@ -672,6 +796,19 @@ export const reserveFunding = api(
               athleteUuid,
               bookingUuid,
               entries: draws.flatMap((d) => unitMoves.reserve(d.grantId, d.units)),
+            });
+          // E.29: this booking may have taken the family down to the academy's low mark.
+          if (draws.length)
+            await noticeLowUnits(tx, athleteUuid, payerUuid, q.units, `reserve:${bookingUuid}`);
+          // E.22 online: the invoice exists with the funding, for the family to pay now.
+          if (c.source === "payg" && paygInvoiceMoment(policy) === "booking")
+            await raisePaygInvoice(tx, {
+              bookingId: bookingUuid,
+              athleteId: athleteUuid,
+              payerUserId: payerUuid,
+              amountMinor: q.price?.amountMinor ?? c.amountMinor,
+              currency: c.currency,
+              sessionScopePath: q.facts.scopePath,
             });
           return fundingWire((await fundingOf(tx.em, bookingUuid))!);
         },
@@ -701,15 +838,31 @@ export const confirmFunding = api(
         { op: "confirmFunding", key: `confirm:${bookingUuid}`, request: req },
         async (tx) => {
           const r = await fundingOf(tx.em, bookingUuid, true);
-          if (!r) throw APIError.notFound("booking funding not found");
+          if (!r)
+            throw coded.notFound("commerce_booking_funding_not_found", "booking funding not found");
           if (r.status === "reserved") return fundingWire(r);
           if (r.status !== "held")
-            throw APIError.failedPrecondition(`The funding is ${r.status}; book again`);
-          return fundingWire(await setStatus(tx, r, "reserved"));
+            throw coded.failedPrecondition(
+              "commerce_funding_is",
+              `The funding is ${r.status}; book again`,
+            );
+          const reserved = await setStatus(tx, r, "reserved");
+          await noticeBooking(tx, reserved, "confirmed");
+          return fundingWire(reserved);
         },
       );
     }),
 );
+
+interface ReleaseRequest extends BookingRef {
+  /**
+   * The family or desk cancelled a booking scheduling had committed. A hold still waiting for its
+   * confirmation is then released WITH the cancel notice, since the family hears about a funded
+   * booking only from commerce (#828: one notice per booking). Unset for a waitlist offer's hold,
+   * which was never a booking.
+   */
+  cancelled?: boolean;
+}
 
 /**
  * Internal: the booking was cancelled (or never committed). A hold, or a cancel before the
@@ -724,7 +877,7 @@ export const releaseFunding = api(
     path: "/internal/commerce/funding/release",
     tags: ["writes-as-caller"],
   },
-  async (req: BookingRef): Promise<FundingWire> =>
+  async (req: ReleaseRequest): Promise<FundingWire> =>
     guard(async () => {
       const a = tenantCaller();
       const bookingUuid = fromPublicId("sessionBooking", req.bookingId);
@@ -733,20 +886,40 @@ export const releaseFunding = api(
         { op: "releaseFunding", key: `release:${bookingUuid}`, request: req },
         async (tx) => {
           const r = await fundingOf(tx.em, bookingUuid, true);
-          if (!r) throw APIError.notFound("booking funding not found");
+          if (!r)
+            throw coded.notFound("commerce_booking_funding_not_found", "booking funding not found");
           if (r.status === "held") {
             await releaseUnits(tx, r);
+            if (r.source === "payg")
+              await settlePaygOnCancel(tx, r.booking_id, "family", "release");
+            // The confirmation was missed (its retry rides the booked event, which now finds the
+            // funding settled): the cancel notice is still the family's one notice.
+            if (req.cancelled === true) await noticeBooking(tx, r, "released");
             return fundingWire(await setStatus(tx, r, "released"));
           }
           if (r.status !== "reserved") return fundingWire(r);
-          const out = cancellationOutcome(
-            iso(r.cancel_deadline)!,
-            tx.now.toISOString(),
-            bookingPolicy(r.policy_terms),
-          );
+          const policy = bookingPolicy(r.policy_terms);
+          const out = cancellationOutcome(iso(r.cancel_deadline)!, tx.now.toISOString(), policy);
           if (out.units === "release") {
             await releaseUnits(tx, r);
+            if (r.source === "payg")
+              await settlePaygOnCancel(tx, r.booking_id, "family", "release");
+            await noticeBooking(tx, r, "released");
             return fundingWire(await setStatus(tx, r, "released"));
+          }
+          // A forfeit uses the session up: its pack revenue is earned, its PAYG money is kept.
+          if (r.draws.length) await recogniseDraws(tx, r.draws, `recognise:forfeit:${bookingUuid}`);
+          if (r.source === "payg") {
+            if (paygInvoiceMoment(policy) === "attendance")
+              await raisePaygInvoice(tx, {
+                bookingId: r.booking_id,
+                athleteId: r.athlete_id,
+                payerUserId: r.payer_user_id,
+                amountMinor: r.amount_minor === null ? null : Number(r.amount_minor),
+                currency: r.currency,
+                sessionScopePath: r.session_scope_path,
+              });
+            await settlePaygOnCancel(tx, r.booking_id, "family", "forfeit");
           }
           if (r.draws.length)
             await postUnits(tx, {
@@ -756,6 +929,7 @@ export const releaseFunding = api(
               bookingUuid,
               entries: moveDraws(r, unitMoves.forfeit),
             });
+          await noticeBooking(tx, r, "forfeited");
           return fundingWire(await setStatus(tx, r, "forfeited"));
         },
       );
@@ -783,6 +957,9 @@ export async function expireHolds(tenantId: string, now = new Date()): Promise<n
         // Confirmed (or settled) since the scan: nothing to do.
         if (!r || r.status !== "held") return;
         await releaseUnits(tx, r);
+        // An unpaid online PAYG invoice dies with its hold.
+        if (r.source === "payg")
+          await voidExternalOrder(tx, paygOrderRef(booking_id), "booking hold expired");
         await setStatus(tx, r, "expired");
         n++;
       },

@@ -35,6 +35,7 @@ import { SportTag } from "./programme";
 import { useSportList } from "./refine";
 import { EnabledChip, ViewOnlyNote } from "./structure-kit";
 import { ErrorNote, Panel } from "./ui";
+import { KpiStrip, MetricKpi } from "./analytics";
 import { Notice } from "@/components/platform";
 
 /*
@@ -293,26 +294,22 @@ function SportDetail({ row, canManage }: { row: AdminSportRow; canManage: boolea
               )}
             </ul>
           </div>
-          <dl className="grid grid-cols-3 gap-3 type-small">
-            <div>
-              <dt className="type-label text-muted">
-                {t("console.athletes.enrollments.enrolled")}
-              </dt>
-              <dd className="type-data mt-1 font-semibold">{row.activeEnrollments}</dd>
-            </div>
-            <div>
-              <dt className="type-label text-muted">{t("console.analytics.coach.teams")}</dt>
-              <dd className="type-data mt-1 font-semibold">{row.teamCount}</dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="type-label text-muted">{t("console.plan.page.branches")}</dt>
-              <dd className="mt-1">
-                {row.branches.join(", ") || (
-                  <span className="text-muted">{t("console.athletes.list.none")}</span>
-                )}
-              </dd>
-            </div>
-          </dl>
+          {/* Enrolled / teams on the KPI primitive (E23); the branch list stays a plain fact. */}
+          <KpiStrip label={row.name}>
+            <MetricKpi
+              label={t("console.athletes.enrollments.enrolled")}
+              value={row.activeEnrollments}
+            />
+            <MetricKpi label={t("console.analytics.coach.teams")} value={row.teamCount} />
+          </KpiStrip>
+          <div className="min-w-0 type-small">
+            <p className="type-label text-muted">{t("console.plan.page.branches")}</p>
+            <p className="mt-1">
+              {row.branches.join(", ") || (
+                <span className="text-muted">{t("console.athletes.list.none")}</span>
+              )}
+            </p>
+          </div>
         </Tabs.Panel>
         <Tabs.Panel className="space-y-3 pt-4" id="terminology">
           <div className="flex items-center justify-between gap-2">
@@ -424,7 +421,7 @@ function PlayerCardPanel() {
 
   const commit = (next: number | null) =>
     save.mutate(
-      { hideNumbersUnderAge: next },
+      { settings: { hideNumbersUnderAge: next } },
       {
         onSuccess: () =>
           notify.success(

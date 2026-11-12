@@ -10,6 +10,7 @@ import { onFileUploaded } from "../../platform/files/scan";
 import { fakeStripeState, signStripePayload } from "./stripe";
 import { makeWorld, type World } from "./test-world";
 import { handleStripeWebhook } from "./webhook";
+import { overrideInstalmentPlans } from "./instalments";
 
 /*
  * Disputes, resolution cases and payment plans (the contract's `DisputeView` / `CaseView` /
@@ -36,6 +37,7 @@ let W: World;
 let kit: string;
 
 beforeAll(async () => {
+  overrideInstalmentPlans(true); // plans are refused by default (money audit J-L4)
   W = await makeWorld("cmo");
   kit = (
     await commerce.upsertProduct(

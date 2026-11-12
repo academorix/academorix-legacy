@@ -16,11 +16,11 @@ import {
 } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import {
   clientIpFrom,
@@ -83,7 +83,10 @@ function ownerOf(w: OwnerWire): FeedOwner {
       if (w.teamId) return { kind: "team", teamId: w.teamId as Id<"team"> };
       break;
   }
-  throw APIError.invalidArgument("owner is { kind, userId | athleteId | staffId | teamId }");
+  throw coded.invalidArgument(
+    "scheduling_owner_is_kind_userid_athleteid_staffid",
+    "owner is { kind, userId | athleteId | staffId | teamId }",
+  );
 }
 
 const ownerId = (o: FeedOwner): string =>
@@ -221,7 +224,11 @@ export const createCalendarFeed = api(
             const opt = (await feedOptions(em, a, links)).find(
               (o) => ownerKey(o.owner) === ownerKey(owner),
             );
-            if (!opt) throw APIError.permissionDenied("you can't subscribe to that calendar");
+            if (!opt)
+              throw coded.permissionDenied(
+                "scheduling_you_cannot_subscribe_to_that",
+                "you can't subscribe to that calendar",
+              );
             const now = new Date();
             const old = await em.find(FeedRow, {
               createdBy: a.userID as never,
@@ -301,7 +308,8 @@ export const revokeCalendarFeed = api(
       const orm = await getOrm();
       const { f, changed } = await withTenant(orm, a, async (em) => {
         const f = await em.findOne(FeedRow, { id: id as never, createdBy: a.userID as never });
-        if (!f) throw APIError.notFound("calendar link not found");
+        if (!f)
+          throw coded.notFound("scheduling_calendar_link_not_found", "calendar link not found");
         if (f.revokedAt) return { f, changed: false };
         f.revokedAt = new Date();
         await em.flush();
@@ -415,7 +423,7 @@ export async function renderFeedIcs(feedId: string, file: string): Promise<strin
     const f = await em.findOne(FeedRow, { id: feedId as never });
     if (!f || f.revokedAt) return null;
     f.lastFetchedAt = now;
-    const cal = await loadCalendar(em, tok.tenantId);
+    const cal = await loadCalendar(tok.tenantId);
     const sessions = await feedSessions(em, f, now);
     await em.flush();
     return buildIcs({

@@ -9,6 +9,7 @@ export * from "./lineup";
 export * from "./board-manipulation";
 export * from "./drills";
 export * from "./session-plan";
+export * from "./curriculum";
 export * from "./swim";
 export * from "./techniques";
 export * from "./config";

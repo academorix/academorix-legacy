@@ -55,6 +55,8 @@ export const OPS_ROUTE_SERVES = {
     fits<Serves<Wire<"notifications", "notificationCounts">, Out<"notificationCounts">>>(true),
   backgroundJobs:
     fits<Serves<Wire<"notifications", "backgroundJobs">, Out<"backgroundJobs">>>(true),
+  retryBackgroundJob:
+    fits<Serves<Wire<"notifications", "retryBackgroundJob">, Out<"retryBackgroundJob">>>(true),
   markNotifications:
     fits<Serves<Wire<"notifications", "markNotifications">, Out<"markNotifications">>>(true),
   actOnNotification:
@@ -109,6 +111,8 @@ export const OPS_ROUTE_SERVES = {
   retryDelivery: fits<Serves<Wire<"notifications", "retryDelivery">, Out<"retryDelivery">>>(true),
   announcements:
     fits<Serves<Wire<"notifications", "announcements">["items"], Out<"announcements">>>(true),
+  markAnnouncementRead:
+    fits<Serves<Wire<"notifications", "markAnnouncementRead">, Out<"markAnnouncementRead">>>(true),
   // safety
   familySafety: fits<Serves<Wire<"safety", "familySafety">, Out<"familySafety">>>(true),
   pickupOverview: fits<Serves<Wire<"safety", "pickupOverview">, Out<"pickupOverview">>>(true),

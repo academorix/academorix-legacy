@@ -7,6 +7,7 @@ import {
   capabilitySwitchedOff,
   formatCapabilitySwitches,
   parseCapabilitySwitches,
+  type AcademyPlanId,
 } from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
@@ -22,18 +23,20 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
+import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
 import { hasOverride } from "@/lib/platform";
 import { AiMark } from "@/components/ai-mark";
 import {
   ActionError,
-  Choice,
   LoadError,
   Loading,
   PageHeader,
   ReasonDialog,
   RefreshAction,
   Section,
+  SummaryTable,
+  type SummaryColumn,
 } from "@/ui";
 
 /*
@@ -123,43 +126,30 @@ export function FlagsScreen() {
       )}
       {q.data ? <CapabilitySwitches flags={q.data.flags} /> : null}
       <Section title={t("ops.limits.title")}>
-        <div className="overflow-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead>
-              <tr className="text-start text-muted">
-                <th className="py-1 text-start font-medium" scope="col">
-                  {t("ops.tenants.col.plan")}
-                </th>
-                {(["athletes", "branches", "staffLogins"] as const).map((k) => (
-                  <th key={k} className="py-1 text-end font-medium" scope="col">
-                    {t(`ops.tenants.col.${k}`)}
-                  </th>
-                ))}
-                <th className="py-1 text-end font-medium" scope="col">
-                  {t("ops.limits.price")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {ACADEMY_PLAN_IDS.map((id) => {
-                const p = ACADEMY_PLANS[id];
-                return (
-                  <tr key={id} className="border-t border-separator">
-                    <th className="py-1 text-start font-medium" scope="row">
-                      {p.name}
-                    </th>
-                    <td className="py-1 text-end tabular-nums">{limit(p.limits.athletes)}</td>
-                    <td className="py-1 text-end tabular-nums">{limit(p.limits.branches)}</td>
-                    <td className="py-1 text-end tabular-nums">{limit(p.limits.staffLogins)}</td>
-                    <td className="py-1 text-end tabular-nums">
-                      {format.money({ amountMinor: p.monthlyPriceMinor, currency: "AED" })}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <SummaryTable
+          caption={t("ops.limits.title")}
+          columns={[
+            { id: "plan", header: t("ops.tenants.col.plan"), cell: (id) => ACADEMY_PLANS[id].name },
+            ...(["athletes", "branches", "staffLogins"] as const).map(
+              (k): SummaryColumn<AcademyPlanId> => ({
+                id: k,
+                header: t(`ops.tenants.col.${k}`),
+                align: "end",
+                cell: (id) => limit(ACADEMY_PLANS[id].limits[k]),
+              }),
+            ),
+            {
+              id: "price",
+              header: t("ops.limits.price"),
+              align: "end",
+              cell: (id) =>
+                format.money({ amountMinor: ACADEMY_PLANS[id].monthlyPriceMinor, currency: "AED" }),
+            },
+          ]}
+          getRowId={(id) => id}
+          minWidth={640}
+          rows={ACADEMY_PLAN_IDS}
+        />
         <p className="text-xs text-muted">{t("ops.limits.note")}</p>
       </Section>
       <FlagDialog flag={target} onClose={() => setTarget(null)} />
@@ -217,22 +207,23 @@ function FlagDialog({ flag, onClose }: { flag: OperatorFlag | null; onClose: () 
           </AlertDialog.Header>
           <AlertDialog.Body className="space-y-3">
             <p className="text-sm text-muted">{t("ops.flags.dialogBody")}</p>
-            <Choice
+            <Picker
+              isRequired
               label={t("ops.flags.col.override")}
               options={[
                 ...(boolean
                   ? [
-                      { id: "on" as const, label: t("ops.flags.on") },
-                      { id: "off" as const, label: t("ops.flags.off") },
+                      { id: "on", label: t("ops.flags.on") },
+                      { id: "off", label: t("ops.flags.off") },
                     ]
-                  : [{ id: "value" as const, label: t("ops.flags.value") }]),
+                  : [{ id: "value", label: t("ops.flags.value") }]),
                 // Back to the default only undoes an override; with none it would change nothing.
-                ...(hasOverride(flag)
-                  ? [{ id: "default" as const, label: t("ops.flags.useDefault") }]
-                  : []),
+                ...(hasOverride(flag) ? [{ id: "default", label: t("ops.flags.useDefault") }] : []),
               ]}
               value={pick}
-              onChange={setPick}
+              onChange={(id) => {
+                if (id === "on" || id === "off" || id === "default" || id === "value") setPick(id);
+              }}
             />
             {pick === "value" ? (
               <TextField isRequired name="value" value={text} onChange={setText}>

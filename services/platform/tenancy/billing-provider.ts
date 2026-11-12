@@ -4,7 +4,9 @@ import type { AcademyPlanId, BillingInterval } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/provider-mode";
 import { readAppSecret } from "../../lib/secrets";
+import { coded } from "../../lib/errors";
 
 /*
  * Academorix's own subscription billing on the PLATFORM Stripe account (Stripe Billing over the
@@ -12,9 +14,10 @@ import { readAppSecret } from "../../lib/secrets";
  *   StripeSecretKey             the platform API key (shared with commerce); outside production
  *                               only a test key (sk_test_ / rk_test_) is accepted
  *   StripeBillingWebhookSecret  the signing secret (whsec_…) of `POST /webhooks/stripe/billing`
- * Prices are found by `lookup_key` (`academorix_<plan>_<interval>_<book>_v<version>_<currency>_<amount>`)
+ * Prices are found by `lookup_key` (`academorix_<plan>_<interval>_<book>_v<version>_<currency>_<amount>_vatex`)
  * and created on first use from the regional price books (@academorix/domain `price-books`), so a price-list change makes new prices and never
- * edits a live one. With no key in local / test a fake provider answers (deterministic ids,
+ * edits a live one. Every price is before VAT (`tax_behavior: exclusive`; Stripe Tax adds VAT at
+ * checkout); the `_vatex` suffix means a price made earlier without a tax behaviour is never reused. With no key in local / test a fake provider answers (deterministic ids,
  * checkout completes at once); elsewhere billing reports "not configured".
  */
 
@@ -253,6 +256,31 @@ type CheckoutInput = Parameters<BillingProvider["checkout"]>[0];
  * 3-D Secure as the bank asks. Stripe Tax computes VAT from the billing address Checkout
  * collects (saved back to the customer) and records the academy's VAT number when it has one.
  */
+type PriceInput = Parameters<BillingProvider["price"]>[0];
+
+/**
+ * The price's lookup key. `_vatex`: the amount is before VAT (owner decision 2026-11-11, launch
+ * session), so a price created before tax_behavior was set never matches and is never reused.
+ */
+export const priceLookupKey = (p: PriceInput): string =>
+  `academorix_${p.plan}_${p.interval}_${p.book}_v${p.version}_${p.currency.toLowerCase()}_${p.amountMinor}_vatex`;
+
+/** The form that creates a recurring plan price on Stripe: before VAT (`tax_behavior: exclusive`). */
+export function priceForm(p: PriceInput): Record<string, string | number> {
+  return {
+    currency: p.currency.toLowerCase(),
+    unit_amount: p.amountMinor,
+    tax_behavior: "exclusive",
+    "recurring[interval]": p.interval,
+    "product_data[name]": `Academorix ${p.planName}`,
+    "product_data[metadata][plan]": p.plan,
+    lookup_key: priceLookupKey(p),
+    "metadata[plan]": p.plan,
+    "metadata[price_book]": p.book,
+    "metadata[price_book_version]": p.version,
+  };
+}
+
 export function checkoutSessionForm(p: CheckoutInput): Record<string, string | number | undefined> {
   return {
     mode: "subscription",
@@ -292,6 +320,10 @@ export function topUpSessionForm(
     "line_items[0][quantity]": 1,
     "line_items[0][price_data][currency]": p.currency.toLowerCase(),
     "line_items[0][price_data][unit_amount]": p.amountMinor,
+    // The pack price is before VAT, like the plans (owner decision 2026-11-11): Stripe Tax adds
+    // VAT on top. Without it an inline price's tax behaviour is unspecified and Checkout refuses
+    // automatic tax for it, or counts the VAT inside the price.
+    "line_items[0][price_data][tax_behavior]": "exclusive",
     "line_items[0][price_data][product_data][name]": `Academorix AI credits · ${p.credits}`,
     "line_items[0][price_data][product_data][metadata][pack]": p.pack,
     success_url: p.successUrl,
@@ -340,28 +372,13 @@ function stripeBilling(key: string): BillingProvider {
   return {
     name: "stripe",
     async price(p) {
-      const lookup = `academorix_${p.plan}_${p.interval}_${p.book}_v${p.version}_${p.currency.toLowerCase()}_${p.amountMinor}`;
+      const lookup = priceLookupKey(p);
       const found = await req<{ data: { id: string }[] }>(
         "GET",
         `prices?active=true&limit=1&lookup_keys[]=${encodeURIComponent(lookup)}`,
       );
       if (found.data[0]) return found.data[0].id;
-      const created = await req<{ id: string }>(
-        "POST",
-        "prices",
-        {
-          currency: p.currency.toLowerCase(),
-          unit_amount: p.amountMinor,
-          "recurring[interval]": p.interval,
-          "product_data[name]": `Academorix ${p.planName}`,
-          "product_data[metadata][plan]": p.plan,
-          lookup_key: lookup,
-          "metadata[plan]": p.plan,
-          "metadata[price_book]": p.book,
-          "metadata[price_book_version]": p.version,
-        },
-        `price:${lookup}`,
-      );
+      const created = await req<{ id: string }>("POST", "prices", priceForm(p), `price:${lookup}`);
       return created.id;
     },
     async createCustomer(p) {
@@ -496,10 +513,12 @@ function stripeBilling(key: string): BillingProvider {
 
 let billingOverride: BillingProvider | null = null;
 
-/** The test seam (provider-fakes brief): `fakeStripeBilling()` swaps the provider. Refuses outside `test`. */
+/**
+ * The test seam (provider-fakes brief): `fakeStripeBilling()` swaps the provider. Refuses outside
+ * `encore test` and previews.
+ */
 export function overrideBillingProvider(impl: BillingProvider | null) {
-  if (impl && appMeta().environment.type !== "test")
-    throw new Error("overrideBillingProvider is for tests only");
+  if (impl) assertFakesAllowed("overrideBillingProvider");
   billingOverride = impl;
 }
 
@@ -509,16 +528,20 @@ export function overrideBillingProvider(impl: BillingProvider | null) {
  */
 export function billingProvider(): BillingProvider | null {
   if (billingOverride) return billingOverride;
+  // A preview (row 14.25, services/lib/provider-mode.ts) answers from the deterministic fake.
+  if (fakeProviders()) return fakeBillingProvider;
   const env = appMeta().environment;
   const key = readAppSecret(stripeSecretKey);
   if (!key) return env.cloud === "local" || env.type === "test" ? fakeBillingProvider : null;
   const live = key.startsWith("sk_live_") || key.startsWith("rk_live_");
   if (live && env.type !== "production")
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "tenancy_live_stripe_key_is_refused_outside",
       "a live Stripe key is refused outside production (test mode only)",
     );
   return stripeBilling(key);
 }
 
 /** The billing webhook's signing secret, or undefined (then every delivery is refused). */
-export const billingWebhookSecret = () => readAppSecret(billingWebhookSecretValue);
+export const billingWebhookSecret = () =>
+  fakeProviders() ? PREVIEW_SIGNING.stripeWebhook : readAppSecret(billingWebhookSecretValue);

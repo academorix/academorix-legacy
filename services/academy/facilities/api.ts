@@ -43,12 +43,12 @@ import {
 import { newPublicId, withScope, withTenant } from "@academorix/db";
 import { resolvePermissions } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { scheduling } from "~encore/clients";
+import { api, type Header, type Query } from "encore.dev/api";
+import { config, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller, toIamGrants } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -87,6 +87,8 @@ export interface PricingWire {
   hourlyMinor: number;
   peakHourlyMinor: number | null;
   peak: PeakWindowWire[];
+  /** A refundable deposit taken with a hire (once for a recurring hire); absent or 0 = none. */
+  depositMinor?: number;
 }
 export interface PublicRulesWire {
   enabled: boolean;
@@ -180,6 +182,21 @@ export interface BookingViewWire {
   timeZone: string;
   orderNumber: string | null;
   canCancel: boolean;
+  /** Set on an occurrence of a recurring hire. */
+  seriesId: string | null;
+  /** The refundable deposit this booking carries (null = none). */
+  deposit: DepositWire | null;
+}
+export interface DepositWire {
+  amountMinor: number;
+  currency: string;
+  /** pending | held | released | kept */
+  status: string;
+  settledAt: string | null;
+  /** Why it was kept. */
+  note: string | null;
+  /** The caller may release or keep it now (`facilities.manage`, after the hire ended). */
+  canSettle: boolean;
 }
 export interface BookingCheckWire {
   issues: { kind: string; severity: string; message: string; withId?: string }[];
@@ -187,7 +204,7 @@ export interface BookingCheckWire {
   needsAcknowledgement: boolean;
   reason: string | null;
 }
-interface CustomerInput {
+export interface CustomerInput {
   kind: string;
   label?: string;
   userId?: string;
@@ -195,7 +212,7 @@ interface CustomerInput {
   email?: string | null;
   phone?: string | null;
 }
-interface BookingDraftWire {
+export interface BookingDraftWire {
   resourceId: string;
   kind: string;
   title: string;
@@ -206,7 +223,7 @@ interface BookingDraftWire {
 }
 
 /** Shape-check a booking draft before any query; throws `InvalidInputError` (-> invalid_argument). */
-function checkDraftShape(d: BookingDraftWire) {
+export function checkDraftShape(d: BookingDraftWire) {
   parseId("resource", d.resourceId);
   requireMaxLength(d.kind, 16, "kind");
   requireMaxLength(d.title, 120, "title");
@@ -216,7 +233,7 @@ function checkDraftShape(d: BookingDraftWire) {
 
 // --- context ----------------------------------------------------------------------------------
 
-interface Ctx {
+export interface Ctx {
   resources: (SchedulingResource & { scopePath: string })[];
   sessions: ScheduleSlot[];
   rosters: Record<string, Id<"athlete">[]>;
@@ -230,6 +247,8 @@ interface Ctx {
   bookingRows: Booking[];
   currency: string;
   publicBookingEnabled: boolean;
+  /** Capability `facilities.hireDeposits`: with it off no hire carries a deposit. */
+  depositsOn: boolean;
 }
 
 function profileOf(p: Profile): FacilityProfile {
@@ -256,7 +275,7 @@ function blockOf(b: Block): FacilityBlock {
   };
 }
 
-function bookingOf(b: Booking): FacilityBooking {
+export function bookingOf(b: Booking): FacilityBooking {
   const customer: FacilityBooking["customer"] =
     b.customerKind === "member"
       ? { kind: "member", userId: b.customerUserId as Id<"user">, name: b.customerName }
@@ -294,7 +313,7 @@ function bookingOf(b: Booking): FacilityBooking {
  * service's profiles, live blocks and live bookings — for the whole tenant (a clash with a
  * space the caller can't see still blocks).
  */
-async function loadCtx(
+export async function loadCtx(
   em: EntityManager,
   a: AuthData & { tenantID: string },
   from: Date,
@@ -314,6 +333,11 @@ async function loadCtx(
     }),
     readFacilitySettings(em, a.tenantID),
   ]);
+  // Deposits move money: off unless the capability is on for this academy (fails closed).
+  const depositsOn = await config
+    .capabilityFlag({ key: "facilities.hireDeposits" })
+    .then((f) => f.on)
+    .catch(() => false);
   const rosters: Record<string, Id<"athlete">[]> = {};
   for (const s of occ.sessions)
     rosters[s.teamId] ??= Array.from(
@@ -351,10 +375,11 @@ async function loadCtx(
     bookingRows,
     currency: settings.currency,
     publicBookingEnabled: settings.publicBookingEnabled,
+    depositsOn,
   };
 }
 
-const checkCtx = (c: Ctx, publicBooking = false): FacilityCheckContext => ({
+export const checkCtx = (c: Ctx, publicBooking = false): FacilityCheckContext => ({
   resources: c.resources,
   profiles: c.profiles,
   blocks: c.blocks,
@@ -367,15 +392,16 @@ const checkCtx = (c: Ctx, publicBooking = false): FacilityCheckContext => ({
   publicBooking,
 });
 
-function facilityOr404(c: Ctx, id: string) {
+export function facilityOr404(c: Ctx, id: string) {
   const r = c.resources.find((x) => x.id === id);
-  if (!r || !isFacility(r)) throw APIError.notFound("facility not found");
+  if (!r || !isFacility(r))
+    throw coded.notFound("facilities_facility_not_found", "facility not found");
   return r;
 }
 
 const depthOf = (c: Ctx, r: SchedulingResource) => resourceAncestors(r.id, c.resources).length;
-const labelOf = (c: Ctx, r: SchedulingResource) => describeResource(r, c.resources);
-function branchNameOf(c: Ctx, r: SchedulingResource) {
+export const labelOf = (c: Ctx, r: SchedulingResource) => describeResource(r, c.resources);
+export function branchNameOf(c: Ctx, r: SchedulingResource) {
   const top = [r.id, ...resourceAncestors(r.id, c.resources)].at(-1);
   return c.resources.find((x) => x.id === top)?.name ?? "";
 }
@@ -425,7 +451,20 @@ function facilityView(c: Ctx, r: SchedulingResource): FacilityViewWire {
   };
 }
 
-function bookingView(c: Ctx, row: Booking, a: AuthData): BookingViewWire {
+/** The deposit a booking carries, as the caller sees it (null = none). */
+export function depositWire(c: Ctx, row: Booking, a: AuthData): DepositWire | null {
+  if (!row.depositMinor || row.depositStatus === "none") return null;
+  return {
+    amountMinor: row.depositMinor,
+    currency: row.quote?.currency ?? c.currency,
+    status: row.depositStatus,
+    settledAt: row.depositSettledAt?.toISOString() ?? null,
+    note: row.depositNote ?? null,
+    canSettle: row.depositStatus === "held" && can(a, "facilities.manage", row.scopePath),
+  };
+}
+
+export function bookingView(c: Ctx, row: Booking, a: AuthData): BookingViewWire {
   const b = bookingOf(row);
   const r = c.resources.find((x) => x.id === b.resourceId);
   const mine = b.customer.kind === "member" && b.customer.userId === a.userID;
@@ -442,10 +481,12 @@ function bookingView(c: Ctx, row: Booking, a: AuthData): BookingViewWire {
     canCancel:
       b.status !== "cancelled" &&
       (can(a, "facilities.book", row.scopePath) || (mine && familyMayCancel(b, rules, new Date()))),
+    seriesId: row.seriesId ?? null,
+    deposit: depositWire(c, row, a),
   };
 }
 
-function checkWire(check: BookingCheck): BookingCheckWire {
+export function checkWire(check: BookingCheck): BookingCheckWire {
   return {
     issues: check.issues.map((i) => ({ ...i })),
     blocked: check.blocked,
@@ -454,7 +495,10 @@ function checkWire(check: BookingCheck): BookingCheckWire {
   };
 }
 
-async function publishOccupancy(a: AuthData & { tenantID: string }, rows: (Booking | Block)[]) {
+export async function publishOccupancy(
+  a: AuthData & { tenantID: string },
+  rows: (Booking | Block)[],
+) {
   for (const row of rows) {
     const isBooking = "headcount" in row;
     await facilityOccupancyChanged.publish({
@@ -475,7 +519,7 @@ async function publishOccupancy(a: AuthData & { tenantID: string }, rows: (Booki
   }
 }
 
-async function lock(em: EntityManager, tenantId: string) {
+export async function lock(em: EntityManager, tenantId: string) {
   await em.execute("select pg_advisory_xact_lock(hashtext(?))", [`facilities:${tenantId}`]);
 }
 
@@ -565,7 +609,10 @@ export const updateFacility = api(
             requirePermission(a, "facilities.manage", r.scopePath);
             const row = c.profileRows.find((p) => p.resourceId === r.id);
             if ((row?.version ?? 0) !== req.version)
-              throw APIError.aborted("this facility changed while you were editing");
+              throw coded.aborted(
+                "facilities_this_facility_changed_while_you_were",
+                "this facility changed while you were editing",
+              );
             const current = row ? profileOf(row) : null;
             const next: Omit<FacilityProfile, "version"> = {
               resourceId: r.id,
@@ -584,16 +631,23 @@ export const updateFacility = api(
               notes: req.notes !== undefined ? req.notes?.trim() || null : (current?.notes ?? null),
             };
             if (next.pricing && next.pricing.currency !== c.currency)
-              throw APIError.invalidArgument(`the academy bills in ${c.currency}`);
+              throw coded.invalidArgument(
+                "facilities_academy_bills",
+                `the academy bills in ${c.currency}`,
+              );
             const problem = validateProfile({
               ...next,
               pricing: next.pricing ?? effectivePricing(r.id, c.resources, c.profiles).pricing,
             });
-            if (problem) throw APIError.invalidArgument(problem);
+            if (problem) throw coded.invalidArgument("facilities_invalid_argument", problem);
             if (req.name !== undefined || req.capacity !== undefined) {
               if (req.name !== undefined) {
                 const name = req.name.trim();
-                if (!name) throw APIError.invalidArgument("a facility needs a name");
+                if (!name)
+                  throw coded.invalidArgument(
+                    "facilities_facility_needs_name",
+                    "a facility needs a name",
+                  );
                 if (
                   c.resources.some(
                     (x) =>
@@ -603,14 +657,20 @@ export const updateFacility = api(
                       x.name.toLowerCase() === name.toLowerCase(),
                   )
                 )
-                  throw APIError.invalidArgument(`"${name}" already exists here`);
+                  throw coded.invalidArgument(
+                    "facilities_already_exists_here",
+                    `"${name}" already exists here`,
+                  );
               }
               if (
                 req.capacity !== undefined &&
                 req.capacity !== null &&
                 (!Number.isInteger(req.capacity) || req.capacity < 1)
               )
-                throw APIError.invalidArgument("capacity must be a whole number of at least 1");
+                throw coded.invalidArgument(
+                  "facilities_capacity_must_be_whole_number",
+                  "capacity must be a whole number of at least 1",
+                );
               const updated = await scheduling.updateResource({
                 resourceId: r.id,
                 name: req.name,
@@ -742,9 +802,12 @@ export const addFacilityBlock = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.kind !== "blackout" && req.kind !== "maintenance")
-        throw APIError.invalidArgument("kind is blackout | maintenance");
+        throw coded.invalidArgument(
+          "facilities_kind_is_blackout_maintenance",
+          "kind is blackout | maintenance",
+        );
       const problem = validateBlock(req);
-      if (problem) throw APIError.invalidArgument(problem);
+      if (problem) throw coded.invalidArgument("facilities_invalid_argument", problem);
       const run = async () => {
         const orm = await getOrm();
         const out = await withTenant(orm, a, async (em) => {
@@ -783,7 +846,8 @@ export const addFacilityBlock = api(
               label: labelOf(c, r),
             };
           if (clashing.length && !req.cancelClashingBookings)
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "facilities_booking_clash_cancel_them",
               `${clashing.length} booking${clashing.length === 1 ? "" : "s"} clash — cancel them with the block, or pick other times`,
             );
           const reason = `${req.kind === "maintenance" ? "Maintenance" : "Blackout"}: ${req.reason.trim()}`;
@@ -873,7 +937,7 @@ export const removeFacilityBlock = api(
           const orm = await getOrm();
           const b = await withScope(orm, a, async (em) => {
             const b = await em.findOne(BlockRow, { id: req.blockId as never, removedAt: null });
-            if (!b) throw APIError.notFound("block not found");
+            if (!b) throw coded.notFound("facilities_block_not_found", "block not found");
             requirePermission(a, "facilities.manage", b.scopePath);
             b.removedAt = new Date();
             await em.flush();
@@ -909,7 +973,10 @@ export const setFacilitySettings = api(
       const a = tenantCaller();
       requirePermission(a, "facilities.manage", null);
       if (req.currency !== undefined && !/^[A-Z]{3}$/.test(req.currency))
-        throw APIError.invalidArgument("currency must be a 3-letter code");
+        throw coded.invalidArgument(
+          "facilities_currency_must_be_3_letter",
+          "currency must be a 3-letter code",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "setFacilitySettings", key: req.idempotencyKey },
@@ -960,7 +1027,10 @@ export const facilityBookings = api(
       const from = new Date(q.from);
       const to = new Date(q.to);
       if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to <= from)
-        throw APIError.invalidArgument("a valid date range is required");
+        throw coded.invalidArgument(
+          "facilities_valid_date_range_is_required",
+          "a valid date range is required",
+        );
       const orm = await getOrm();
       const c = await withTenant(orm, a, (em) => loadCtx(em, a, from, from));
       return withScope(orm, a, async (em) => {
@@ -992,7 +1062,7 @@ export const facilityBookings = api(
     }),
 );
 
-function preview(c: Ctx, d: BookingDraftWire, publicBooking = false) {
+export function preview(c: Ctx, d: BookingDraftWire, publicBooking = false) {
   const r = facilityOr404(c, d.resourceId);
   const issues = checkBooking(
     {
@@ -1009,7 +1079,10 @@ function preview(c: Ctx, d: BookingDraftWire, publicBooking = false) {
     d.kind === "hire" && pricing && d.start < d.end
       ? quoteFacility(pricing, d.start, d.end, c.timeZone)
       : null;
-  return { r, check: summarizeBookingIssues(issues), quote };
+  // A hire of a priced space carries the space's refundable deposit (row 2.34).
+  const depositMinor =
+    c.depositsOn && d.kind === "hire" && quote ? (pricing?.depositMinor ?? 0) : 0;
+  return { r, check: summarizeBookingIssues(issues), quote, depositMinor };
 }
 
 /** What a booking would hit, and its price (no writes). `facilities.book`. */
@@ -1017,7 +1090,13 @@ export const previewFacilityBooking = api(
   { expose: true, auth: true, method: "POST", path: "/facilities/bookings/preview" },
   async (
     d: BookingDraftWire,
-  ): Promise<{ check: BookingCheckWire; quote: QuoteWire | null; label: string }> =>
+  ): Promise<{
+    check: BookingCheckWire;
+    quote: QuoteWire | null;
+    label: string;
+    /** The refundable deposit this hire would carry, integer minor units (0 = none). */
+    depositMinor: number;
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "facilities.book", null);
@@ -1030,12 +1109,13 @@ export const previewFacilityBooking = api(
           check: checkWire(p.check),
           quote: p.quote as QuoteWire | null,
           label: labelOf(c, p.r),
+          depositMinor: p.depositMinor,
         };
       });
     }),
 );
 
-function resolveCustomer(input: CustomerInput, a: AuthData, source: "console" | "family") {
+export function resolveCustomer(input: CustomerInput, a: AuthData, source: "console" | "family") {
   if (input.kind === "internal")
     return {
       kind: "internal",
@@ -1045,9 +1125,9 @@ function resolveCustomer(input: CustomerInput, a: AuthData, source: "console" | 
       phone: null,
     };
   if (input.kind === "member") {
-    if (!input.userId) throw APIError.invalidArgument("choose a member");
+    if (!input.userId) throw coded.invalidArgument("facilities_choose_member", "choose a member");
     if (source === "family" && input.userId !== a.userID)
-      throw APIError.permissionDenied("you book for yourself");
+      throw coded.permissionDenied("facilities_you_book_for_yourself", "you book for yourself");
     return {
       kind: "member",
       userId: input.userId,
@@ -1058,7 +1138,7 @@ function resolveCustomer(input: CustomerInput, a: AuthData, source: "console" | 
   }
   if (input.kind === "external") {
     const name = input.name?.trim();
-    if (!name) throw APIError.invalidArgument("give the hirer's name");
+    if (!name) throw coded.invalidArgument("facilities_give_hirer_s_name", "give the hirer's name");
     return {
       kind: "external",
       userId: null,
@@ -1067,7 +1147,10 @@ function resolveCustomer(input: CustomerInput, a: AuthData, source: "console" | 
       phone: input.phone?.trim() || null,
     };
   }
-  throw APIError.invalidArgument("customer kind is internal | member | external");
+  throw coded.invalidArgument(
+    "facilities_customer_kind_is_internal_member_external",
+    "customer kind is internal | member | external",
+  );
 }
 
 async function createBooking(
@@ -1077,14 +1160,26 @@ async function createBooking(
 ): Promise<BookingViewWire> {
   checkDraftShape(d);
   const title = d.title.trim();
-  if (!title) throw APIError.invalidArgument("give the booking a title");
-  if (title.length > 120) throw APIError.invalidArgument("keep the title under 120 characters");
-  if (d.kind !== "hold" && d.kind !== "hire") throw APIError.invalidArgument("kind is hold | hire");
+  if (!title)
+    throw coded.invalidArgument("facilities_give_booking_title", "give the booking a title");
+  if (title.length > 120)
+    throw coded.invalidArgument(
+      "facilities_keep_title_under_120_characters",
+      "keep the title under 120 characters",
+    );
+  if (d.kind !== "hold" && d.kind !== "hire")
+    throw coded.invalidArgument("facilities_kind_is_hold_hire", "kind is hold | hire");
   const customer = resolveCustomer(d.customer, a, opts.source);
   if (d.kind === "hold" && customer.kind !== "internal")
-    throw APIError.invalidArgument("a hold is for academy use — hire it out instead");
+    throw coded.invalidArgument(
+      "facilities_hold_is_for_academy_use",
+      "a hold is for academy use — hire it out instead",
+    );
   if (d.kind === "hire" && customer.kind === "internal")
-    throw APIError.invalidArgument("a hire needs a hirer (a member or an external customer)");
+    throw coded.invalidArgument(
+      "facilities_hire_needs_hirer",
+      "a hire needs a hirer (a member or an external customer)",
+    );
   const orm = await getOrm();
   const { row, view, label } = await withTenant(orm, a, async (em) => {
     await lock(em, a.tenantID);
@@ -1092,13 +1187,25 @@ async function createBooking(
     const p = preview(c, { ...d, title }, opts.source === "family");
     if (opts.source === "console") requirePermission(a, "facilities.book", p.r.scopePath);
     if (p.check.blocked)
-      throw APIError.failedPrecondition(p.check.reason ?? "this space can't be booked then");
+      throw coded.failedPrecondition(
+        "facilities_failed_precondition",
+        p.check.reason ?? "this space can't be booked then",
+      );
     if (p.check.needsAcknowledgement && !opts.acknowledgeWarnings)
-      throw APIError.failedPrecondition(`confirm to book anyway: ${p.check.reason}`);
+      throw coded.failedPrecondition(
+        "facilities_confirm_to_book_anyway",
+        `confirm to book anyway: ${p.check.reason}`,
+      );
     if (d.kind === "hire" && !p.quote && opts.source === "family")
-      throw APIError.failedPrecondition("this space has no price yet");
+      throw coded.failedPrecondition(
+        "facilities_this_space_has_no_price_yet",
+        "this space has no price yet",
+      );
     const awaitsPayment =
-      d.kind === "hire" && customer.kind === "member" && !!p.quote && p.quote.totalMinor > 0;
+      d.kind === "hire" &&
+      customer.kind === "member" &&
+      !!p.quote &&
+      p.quote.totalMinor + p.depositMinor > 0;
     const row = em.create(BookingRow, {
       id: newPublicId("facilityBooking"),
       tenantId: a.tenantID as never,
@@ -1126,10 +1233,23 @@ async function createBooking(
       cancelledAt: null,
       cancelReason: null,
       version: 1,
+      seriesId: null,
+      depositMinor: p.depositMinor,
+      // A member pays the deposit on the hire's order; an external hirer's is taken at the desk.
+      depositStatus: p.depositMinor > 0 ? (awaitsPayment ? "pending" : "held") : "none",
+      depositSettledAt: null,
+      depositSettledBy: null,
+      depositNote: null,
     });
     await em.flush();
     return { row, view: bookingView(c, row, a), label: labelOf(c, p.r) };
   });
+  await afterCreate(a, row, label);
+  return view;
+}
+
+/** Occupancy, the booking-created event (commerce prices a member hire), audit, live change. */
+export async function afterCreate(a: AuthData & { tenantID: string }, row: Booking, label: string) {
   await publishOccupancy(a, [row]);
   await bookingCreated.publish({
     version: 1,
@@ -1153,6 +1273,7 @@ async function createBooking(
         }
       : null,
     awaitsPayment: row.status === "pending_payment",
+    depositMinor: row.depositMinor,
     occurredAt: new Date().toISOString(),
   });
   await recordAudit(a, a.tenantID, {
@@ -1160,18 +1281,22 @@ async function createBooking(
     scopePath: row.scopePath,
     target: { type: "facility_booking", id: row.id, label: `${label} · ${row.title}` },
     changes: [
-      { field: "span", after: { start: d.start, end: d.end }, class: "public" },
+      {
+        field: "span",
+        after: { start: row.startsAt.toISOString(), end: row.endsAt.toISOString() },
+        class: "public",
+      },
       { field: "customer", after: row.customerKind, class: "internal" },
       { field: "quote", after: row.quote?.totalMinor ?? null, class: "public" },
+      { field: "depositMinor", after: row.depositMinor, class: "public" },
     ],
-    idempotencyKey: opts.idempotencyKey,
+    dedupeKey: `facility_booking.created:${row.id}`,
   });
   await announce(
     recordChanged.publish(
       recordChange(a.tenantID, row.scopePath, "facility_booking", row.id, "create"),
     ),
   );
-  return view;
 }
 
 /** Hold or hire a space (checked against sessions, blocks and hours). `facilities.book`. */
@@ -1195,20 +1320,23 @@ export const createFacilityBooking = api(
     }),
 );
 
-function cancelRow(b: Booking, reason: string) {
+export function cancelRow(b: Booking, reason: string) {
   if (b.status === "cancelled") return false;
   if (b.orderId && b.orderPaid)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "facilities_is_paid_refund_it",
       `${b.orderNumber ?? "the order"} is paid — refund it from the order, then cancel the booking`,
     );
   b.status = "cancelled";
   b.cancelledAt = new Date();
   b.cancelReason = reason;
   b.version += 1;
+  // An unpaid deposit goes with the voided order; a held one stays to be released or kept.
+  if (b.depositStatus === "pending") b.depositStatus = "none";
   return true;
 }
 
-async function afterCancel(a: AuthData & { tenantID: string }, b: Booking, reason: string) {
+export async function afterCancel(a: AuthData & { tenantID: string }, b: Booking, reason: string) {
   await bookingCancelled.publish({
     version: 1,
     dedupeKey: `booking-cancelled:${b.id}`,
@@ -1242,7 +1370,7 @@ async function cancelBooking(
   const orm = await getOrm();
   const { b, changed, view } = await withTenant(orm, a, async (em) => {
     const b = await em.findOne(BookingRow, { id: bookingId as never });
-    if (!b) throw APIError.notFound("booking not found");
+    if (!b) throw coded.notFound("facilities_booking_not_found", "booking not found");
     const c = await loadCtx(em, a, b.startsAt, b.endsAt);
     mayCancel(b, c);
     const changed = cancelRow(b, reason);
@@ -1267,14 +1395,18 @@ export const cancelFacilityBooking = api(
     guard(async () => {
       const a = tenantCaller();
       const reason = req.reason.trim();
-      if (!reason) throw APIError.invalidArgument("give a reason — the hirer sees it");
+      if (!reason)
+        throw coded.invalidArgument(
+          "facilities_give_reason_hirer_sees",
+          "give a reason — the hirer sees it",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "cancelFacilityBooking", key: req.idempotencyKey },
         () =>
           cancelBooking(a, req.bookingId, reason, (b) => {
             if (!a.grantedPaths.some((g) => b.scopePath === g || b.scopePath.startsWith(`${g}.`)))
-              throw APIError.notFound("booking not found");
+              throw coded.notFound("facilities_booking_not_found", "booking not found");
             requirePermission(a, "facilities.book", b.scopePath);
           }),
       );
@@ -1307,7 +1439,8 @@ export const facilityDay = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "facilities.view", null);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(q.date)) throw APIError.invalidArgument("date is YYYY-MM-DD");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(q.date))
+        throw coded.invalidArgument("facilities_date_is_yyyy_mm_dd", "date is YYYY-MM-DD");
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const probe = await loadCtx(
@@ -1415,9 +1548,16 @@ export const facilityUtilisation = api(
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "facilities.view", null);
-      if (q.to < q.from) throw APIError.invalidArgument("the range ends before it starts");
+      if (q.to < q.from)
+        throw coded.invalidArgument(
+          "facilities_range_ends_before_it_starts",
+          "the range ends before it starts",
+        );
       if (Date.parse(q.to) - Date.parse(q.from) > 92 * DAY)
-        throw APIError.invalidArgument("report on up to 3 months at a time");
+        throw coded.invalidArgument(
+          "facilities_report_on_up_to_3_months",
+          "report on up to 3 months at a time",
+        );
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const c = await loadCtx(
@@ -1462,7 +1602,11 @@ const isMember = (a: AuthData) =>
   resolvePermissions(toIamGrants(a), null).has("facilities.book_public");
 
 function requireMember(a: AuthData) {
-  if (!isMember(a)) throw APIError.permissionDenied("only academy families can book");
+  if (!isMember(a))
+    throw coded.permissionDenied(
+      "facilities_only_academy_families_can_book",
+      "only academy families can book",
+    );
 }
 
 /** Spaces opted in to app booking, with their prices and rules. */
@@ -1527,7 +1671,8 @@ export const facilityAvailability = api(
     guard(async () => {
       const a = tenantCaller();
       requireMember(a);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(q.date)) throw APIError.invalidArgument("date is YYYY-MM-DD");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(q.date))
+        throw coded.invalidArgument("facilities_date_is_yyyy_mm_dd", "date is YYYY-MM-DD");
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const probe = await loadCtx(
@@ -1540,7 +1685,8 @@ export const facilityAvailability = api(
         const r = facilityOr404(probe, q.resourceId);
         const rules = publicRulesOf(r.id, probe.profiles);
         const pricing = effectivePricing(r.id, probe.resources, probe.profiles).pricing;
-        if (!rules.enabled || !pricing) throw APIError.notFound("facility not found");
+        if (!rules.enabled || !pricing)
+          throw coded.notFound("facilities_facility_not_found", "facility not found");
         const tz = probe.timeZone;
         const dayStart = zonedWallToUtc(`${q.date}T00:00`, tz).toISOString();
         const dayEnd = zonedWallToUtc(`${addDays(q.date, 1)}T00:00`, tz).toISOString();
@@ -1579,7 +1725,10 @@ export const bookFacility = api(
             async (em) => (await readFacilitySettings(em, a.tenantID)).publicBookingEnabled,
           );
           if (!enabled)
-            throw APIError.failedPrecondition("your academy doesn't take bookings in the app");
+            throw coded.failedPrecondition(
+              "facilities_your_academy_does_not_take_bookings",
+              "your academy doesn't take bookings in the app",
+            );
           return createBooking(
             a,
             {
@@ -1633,7 +1782,7 @@ export const cancelMyFacilityBooking = api(
         () =>
           cancelBooking(a, req.bookingId, "Cancelled by the family", (b, c) => {
             if (b.customerKind !== "member" || b.customerUserId !== a.userID)
-              throw APIError.notFound("booking not found");
+              throw coded.notFound("facilities_booking_not_found", "booking not found");
             if (
               !familyMayCancel(
                 bookingOf(b),
@@ -1641,7 +1790,8 @@ export const cancelMyFacilityBooking = api(
                 new Date(),
               )
             )
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "facilities_it_s_too_close",
                 "it's too close to the start to cancel in the app — call the academy",
               );
           }),
@@ -1670,7 +1820,7 @@ export const attachBookingOrder = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const b = await em.findOne(BookingRow, { id: req.bookingId as never });
-        if (!b) throw APIError.notFound("booking not found");
+        if (!b) throw coded.notFound("facilities_booking_not_found", "booking not found");
         b.orderId = req.orderId;
         b.orderNumber = req.orderNumber;
         await em.flush();
@@ -1694,9 +1844,11 @@ export const confirmBookingPayment = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const b = await em.findOne(BookingRow, { id: req.bookingId as never });
-        if (!b) throw APIError.notFound("booking not found");
+        if (!b) throw coded.notFound("facilities_booking_not_found", "booking not found");
         const wasPending = b.status === "pending_payment";
         b.orderPaid = true;
+        // The order carried the refundable deposit: it is now held until the hire ends.
+        if (b.depositStatus === "pending") b.depositStatus = "held";
         if (wasPending) {
           b.status = "confirmed";
           b.version += 1;

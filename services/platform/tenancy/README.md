@@ -18,9 +18,17 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `setBusinessEntityStatus`   | PUT    | `/account/entities/:id/status`             | yes      | idempotent transition                                                                                |
 | `resolveScope`              | POST   | `/internal/tenancy/resolve-scope`          | internal | node path for services that denormalise `scope_path`                                                 |
 | `tenantSummaries`           | POST   | `/internal/tenancy/tenant-summaries`       | internal |                                                                                                      |
-| `brandingFor`               | POST   | `/internal/tenancy/branding`               | internal | spec 057 V.6: academy name, logo, email palette, from-name, `source` (plan gate `academyBranding`, Academorix fallback); V.7 settings `branding.email.fromName`, `branding.push.academyName`, platform `branding.fallback`; cached 5 min in `tenancy-runtime/branding`, cleared on `tenant-updated` and `branding.*` `settings-changed` |
+| `brandingFor`               | POST   | `/internal/tenancy/branding`               | internal | spec 057 V.6: academy name, logo, email palette, from-name, `source` (plan gate `academyBranding`, Academorix fallback); V.7 settings `branding.email.fromName`, `branding.push.academyName`, platform `branding.fallback`; cached 5 min in `tenancy-runtime/branding`, cleared on `tenant-updated` and `branding.*` `settings-changed`; `email.replyTo` only once verified by code (`reply-to.ts`: saving `branding.email.replyTo` mails the code via the `reply-to-verify` subscription) |
+| `replyToVerification`       | GET    | `/tenancy/branding/reply-to`               | yes      | spec 057 V.7 (row 15.20): where the Reply-To stands (`none` / `pending` / `verified`), the code's expiry, tries left, when a new code can be sent; the address only with `settings.tenant.edit` |
+| `sendReplyToCode`           | POST   | `/tenancy/branding/reply-to/code`          | yes      | mails a new 6-digit code to the saved address (Academorix-framed, 15 min, 60 s apart, 5 an hour per academy); `settings.tenant.edit`; audited `branding_reply_to.code_sent`; `Idempotency-Key` |
+| `confirmReplyTo`            | POST   | `/tenancy/branding/reply-to/confirm`       | yes      | enters the code (5 wrong tries, single use); from then `brandingFor` returns the Reply-To; audited `branding_reply_to.verified`; `Idempotency-Key` |
+| `devReplyToCode`            | GET    | `/dev/tenancy/reply-to-code`               | local    | LOCAL ONLY (`not_found` elsewhere): the last code for the caller's academy, since local sends no mail |
 | `provisionTenant`           | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                                                                |
-| `reconcileProvisioning`     | POST   | `/internal/tenancy/reconcile-provisioning` | internal | cron every 5 min                                                                                     |
+| `academySiteHosts`          | POST   | `/internal/tenancy/site-hosts`             | internal | the hosts serving an academy's website (slug host + verified website domains); marketing purges them on publish (row 15.22) |
+| `runWorkflows`              | POST   | `/internal/tenancy/workflows/tick`         | internal | cron every 1 min (`tenancy-workflows`) + the `tenancy-workflow-tick` poke: due workflow steps (BL 14.15) |
+| `workflowRuns`              | GET    | `/tenancy/workflow-runs`                   | yes      | stuck (default) or recent runs; `workflows.view`, `system=true` for operators only                   |
+| `workflowRun`               | GET    | `/tenancy/workflow-runs/:id`               | yes      | one run and its step timeline (names, states, attempts, error codes — never a run's data)            |
+| `cancelWorkflowRun`         | POST   | `/tenancy/workflow-runs/:id/cancel`        | yes      | `workflows.manage`; compensates finished steps, then `cancelled`; audited; `Idempotency-Key`        |
 | `seed`                      | POST   | `/dev/seed`                                | none     | demo world; **local / development only** (`lib/seed/policy.ts`; not_found elsewhere)                 |
 | `seedTestAcademy`           | POST   | `/internal/tenancy/seed-test-academy`      | internal | one labelled test academy; staging (explicit operator call), local, development — never production   |
 | `workspaceSlugAvailability` | GET    | `/signup/slug-availability`                | none     | format / reserved / taken + a suggestion; 120 / h per IP                                             |
@@ -52,9 +60,14 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `refreshStaleRollups`       | POST   | `/internal/tenancy/rollups/refresh`        | internal | cron every 10 min (`org-jobs.ts`): dirty or hour-old roll-ups                                        |
 | `backfillOrganizationOwners`| POST   | `/internal/tenancy/organizations/backfill-owners` | internal | cron every 6 h: owner of every academy of a memberless organization becomes its owner          |
 
-**Creating a node** inserts it `provisioning`, publishes `scope-changed` (`created`), activates
-it, publishes `activated`. A crash between the two steps leaves it `provisioning`; the
-reconcile cron activates nodes stuck for more than 2 minutes.
+**Creating a node** inserts it `provisioning` and, in the same transaction, starts its
+`provision-scope-node` workflow run (`workflows.ts`, BL 14.15; run id `scope-provision:<scopeId>`):
+`announce-created` emits `scope-changed` (`created`), `activate` makes it active and emits
+`activated` — through the workflow outbox, published after each step commits. The request drives
+the run inline after its commit, so callers still answer with an active node; a crash in between
+is finished exactly once by the engine's tick (`tenancy-workflow-tick`) or its one-minute cron
+(`tenancy-workflows`), which replaced the old reconcile sweeper. Migration 31 adds the engine's
+tables and adopted the nodes the old sweeper had not reached.
 
 **Moving a node** rewrites every path under it in one statement and publishes `moved` with
 `oldPath`; iam (and every future service with a `scope_path` column) rewrites its copies.
@@ -63,7 +76,7 @@ Events: `scope-changed` v1, `trial-reminder` v1, `academy-signed-up` v1 (self-se
 
 **Self-serve sign-up** (`signup.ts`): a verified account (identity's `accountStatus`) founds an
 academy — `provisionTenant` (country, language, currency from the country, sports; levels academy
-→ branch → team), one "Main branch", the `tenant_plans` row (`pro`, `trialing`, `self_serve`, trial ends in 15 days), the founder's
+→ branch → team), one branch named after the academy, the `tenant_plans` row (`pro`, `trialing`, `self_serve`, trial ends in 15 days), the founder's
 membership (identity) and owner grant (iam's `grantFounder`, only while the academy has no grants),
 the session switched into it (identity's `switchTenant`), and `academy.created` + `plan.changed`
 audit events. Steps 2+ run with AuthData the server builds for the new tenant.
@@ -197,8 +210,9 @@ Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; acc
 
 **Subscription billing** (ADR 0006, `billing.ts`, `billing-provider.ts`, `tenant_subscriptions`,
 RLS ENABLE + FORCE, migration 10): Stripe Billing on the platform account. Prices are found by
-`lookup_key` (`academorix_<plan>_<interval>_<book>_v<version>_<currency>_<amount>`) and created on
-first use from the regional price books (`@academorix/domain` `price-books.ts`, row 20.17): the
+`lookup_key` (`academorix_<plan>_<interval>_<book>_v<version>_<currency>_<amount>_vatex`) and created on
+first use with `tax_behavior: exclusive` (prices are before VAT; Stripe Tax adds VAT at checkout; the
+`_vatex` suffix means a price made earlier without a tax behaviour is never reused), from the regional price books (`@academorix/domain` `price-books.ts`, row 20.17): the
 academy's billing country (its sign-up country, never the visitor's IP) picks the book and currency;
 the quote is pinned on `tenant_subscriptions` (migration 15) so later price-book versions never
 reprice it (grandfathering), and `GET /tenancy/plan` returns it as `pricing`. Dunning → plan status via `planStatusForSubscription`: active / trialing → active, past_due keeps
@@ -213,3 +227,14 @@ The teams CSV (`POST /tenancy/teams/import`) takes an optional `season` column (
 name; an unknown, closed or archived season is a row error). `PUT /tenancy/teams/season`
 (`teams-season.ts`, `structure.edit` on each team) puts many existing teams into one season (or
 none) through the same internal `saveTeam`, so the team-changed snapshots go out once per team.
+
+## Bulk "change one field" for teams (backlog T19)
+
+`PUT /tenancy/teams/bulk-edit` (`teams-bulk.ts`) sets ONE field — head coach, age group, level or
+capacity — on up to 200 teams. Each team needs `structure.edit` on its own scope (the single edit's
+rule; the internal `saveTeam` checks it again). Everything is checked before the first write; the
+answer has one outcome per id: `updated`, `unchanged`, `not_found` (unknown, another academy's, or
+not the caller's to edit — one answer, no existence leak) or `refused` (archived, or the new head
+coach fails the vetting gate, whose blocked attempt is audited). A new head coach keeps the previous
+head on the team as assistant. Idempotent by key; one `team.updated` audit entry per batch (ids and
+the new value, never a name). A branch move is not offered: a team never changes branch by an edit.

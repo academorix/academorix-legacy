@@ -3,6 +3,7 @@ import {
   createAnalytics,
   createConsentStore,
   debugAdapter,
+  REPLAY_BLOCKED_ROUTES,
   type AnalyticsAdapter,
 } from "@academorix/analytics";
 import {
@@ -16,7 +17,8 @@ import {
 import { useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
-import { isDesktop } from "@/lib/desktop";
+import { isDesktop, isKioskPath, KIOSK_ROUTE } from "@/lib/desktop-env";
+import { useWelcomePending } from "@/lib/desktop-welcome";
 import { useI18n } from "@/lib/i18n";
 import { SUPPORT_SESSION_AT_LOAD } from "@/lib/support-session";
 
@@ -38,6 +40,8 @@ export const analytics = createAnalytics({
   consent: createConsentStore({ storage: localStorageConsent("academorix.console.consent") }),
   // `platform` splits the Tauri desktop shell (3D.10) from the browser; same consent gate for both.
   context: { surface: "console", platform: isDesktop() ? "desktop" : "web" },
+  // The front-desk check-in station (3D.7) is a screen families stand in front of: no replay.
+  replayBlockedRoutes: [...REPLAY_BLOCKED_ROUTES, KIOSK_ROUTE],
   onUnknownEvent: (name) => {
     if (import.meta.env.DEV) console.warn(`[analytics] "${name}" is not in the catalog`);
   },
@@ -81,14 +85,26 @@ function useConsentCopy(): ConsentBannerCopy {
   );
 }
 
+/**
+ * The consent card, except on the check-in station (shared, fullscreen, nothing over the scan
+ * area). The desktop app's first-run welcome asks the same question on its privacy page (same
+ * consent store), so the floating card stays away until the welcome is done. Skipping the
+ * welcome leaves the choice unset, and the card then asks as it does on the web.
+ */
+function ConsentCard() {
+  const copy = useConsentCopy();
+  const { pathname } = useLocation();
+  const welcome = useWelcomePending();
+  return isKioskPath(pathname) || welcome ? null : <ConsentBanner copy={copy} />;
+}
+
 /** Inside the router: page views (+ the replay gate per route) and the consent card. */
 export function ConsoleAnalytics({ children }: { children: ReactNode }) {
-  const copy = useConsentCopy();
   return (
     <AnalyticsProvider analytics={analytics}>
       <PageViews />
       {children}
-      <ConsentBanner copy={copy} />
+      <ConsentCard />
     </AnalyticsProvider>
   );
 }

@@ -36,4 +36,9 @@ export const FILES_ROUTES: HttpRoutes = {
     endpoint: "GET /files/:fileId/download",
     impl: (c) => (fileId, variant) => wire(c.enc.files.downloadUrl(fileId, { variant })),
   },
+  fileStatus: {
+    service: "files",
+    endpoint: "GET /files/:fileId/status",
+    impl: (c) => (fileId) => wire(c.enc.files.fileStatus(fileId)),
+  },
 };

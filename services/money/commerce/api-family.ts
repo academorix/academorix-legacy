@@ -12,13 +12,15 @@ import {
   freezeDays,
   parseIsoDate,
   type PaymentMethodBrand,
+  providerAmountProblem,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { guard } from "../../lib/errors";
-import { applyPayment, invoiceWire, money, PAYABLE } from "./billing";
+import { coded, guard } from "../../lib/errors";
+import { applyPayment, invoiceWire, money, PAYABLE, syncInvoiceUnderLock } from "./billing";
+import { chargeIntent, createIntentRow, type ChargeParams } from "./intents";
 import { attachNoteFiles, noteFiles } from "./case-files";
 import { methodBlocker } from "./refund-cancel-rules";
 import { refundCancelPolicyAt } from "./tax-policy";
@@ -27,21 +29,19 @@ import {
   InvoiceRow,
   MembershipRow,
   OrderRow,
-  PaymentIntentRow,
   PaymentMethodRow,
   ReturnRow,
   type Invoice,
   type Membership,
   type PaymentMethodE,
 } from "./entities";
-import { allocate, grantsRemaining, walletBalance } from "./ledger";
+import { allocate, grantsRemaining, lockPayerWallet, walletBalance } from "./ledger";
 import { userActor, writeOp } from "./op";
 import { orderWire } from "./orders";
 import { createRefund, refundView } from "./refunds";
 import { loadSettings, nextNumber } from "./settings";
 import { holds, me, read, today } from "./shared";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
-import { paymentProvider } from "./stripe";
 import { walletView } from "./wallet";
 import { customerRefOf } from "./stripe-customers";
 import {
@@ -151,9 +151,12 @@ export const addPaymentMethod = api(
     guard(async () => {
       const a = me();
       if (!/^pm_[A-Za-z0-9_]{3,64}$/.test(req.providerRef))
-        throw APIError.invalidArgument("providerRef must be a provider payment-method id (pm_…)");
+        throw coded.invalidArgument(
+          "commerce_providerref_must_be_provider_payment_method",
+          "providerRef must be a provider payment-method id (pm_…)",
+        );
       if (req.last4 !== null && !/^\d{4}$/.test(req.last4))
-        throw APIError.invalidArgument("last4 is 4 digits");
+        throw coded.invalidArgument("commerce_last4_is_4_digits", "last4 is 4 digits");
       const problem = validateCardSetup(
         {
           provider: "stripe",
@@ -165,7 +168,7 @@ export const addPaymentMethod = api(
         } as never,
         today(),
       );
-      if (problem) throw APIError.invalidArgument(problem);
+      if (problem) throw coded.invalidArgument("commerce_api_family_invalid_input", problem);
       return writeOp(
         userActor(a),
         { op: "addPaymentMethod", key: req.idempotencyKey, request: req },
@@ -231,7 +234,7 @@ export const setDefaultPaymentMethod = api(
         async (tx) => {
           const all = await myMethods(tx.em, a.userID);
           if (!all.some((m) => m.id === req.id))
-            throw APIError.notFound("payment method not found");
+            throw coded.notFound("commerce_payment_method_not_found", "payment method not found");
           for (const m of all) m.isDefault = m.id === req.id;
           return { methods: all.map(methodWire) };
         },
@@ -254,16 +257,23 @@ export const setAutopay = api(
     guard(async () => {
       const a = me();
       if (req.enabled && !(await autopayAllowed(a.tenantID)))
-        throw APIError.failedPrecondition("Your academy doesn't take automatic card payments");
+        throw coded.failedPrecondition(
+          "commerce_your_academy_does_not_take_automatic_card",
+          "Your academy doesn't take automatic card payments",
+        );
       return writeOp(
         userActor(a),
         { op: "setAutopay", key: req.idempotencyKey, request: req },
         async (tx) => {
           const all = await myMethods(tx.em, a.userID);
           const m = all.find((x) => x.id === req.id);
-          if (!m) throw APIError.notFound("payment method not found");
+          if (!m)
+            throw coded.notFound("commerce_payment_method_not_found", "payment method not found");
           if (req.enabled && isCardExpired(methodWire(m) as never, tx.today))
-            throw APIError.failedPrecondition("This card has expired — add another for autopay");
+            throw coded.failedPrecondition(
+              "commerce_this_card_has_expired_add_another",
+              "This card has expired — add another for autopay",
+            );
           for (const x of all)
             x.autopay = req.enabled ? x.id === req.id : x.id === req.id ? false : x.autopay;
           await tx.audit({
@@ -296,7 +306,8 @@ export const removePaymentMethod = api(
         async (tx) => {
           const all = await myMethods(tx.em, a.userID);
           const m = all.find((x) => x.id === req.id);
-          if (!m) throw APIError.notFound("payment method not found");
+          if (!m)
+            throw coded.notFound("commerce_payment_method_not_found", "payment method not found");
           m.removedAt = tx.now;
           m.isDefault = false;
           m.autopay = false;
@@ -321,13 +332,19 @@ async function myInvoice(em: EntityManager, userId: string, invoiceId: string): 
     id: invoiceId as never,
     payerUserId: userId as never,
   });
-  if (!inv) throw APIError.notFound("invoice not found");
+  if (!inv) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
   return inv;
 }
 
 /** `GET /commerce/invoices` — the caller's invoices (as payer), newest first. */
 export const myInvoices = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/invoices" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/invoices",
+    tags: ["read-only-exempt"],
+  },
   async (): Promise<{ invoices: InvoiceWire[] }> =>
     guard(async () => {
       const a = me();
@@ -345,7 +362,13 @@ export const myInvoices = api(
 
 /** `GET /commerce/invoices/:id` */
 export const invoice = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/invoices/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/invoices/:id",
+    tags: ["read-only-exempt"],
+  },
   async ({ id }: { id: string }): Promise<InvoiceWire> =>
     guard(async () => {
       const a = me();
@@ -394,16 +417,23 @@ async function payableInvoice(
   if (!invoiceId && q.orderId) {
     fromPublicId("order", q.orderId);
     const o = await em.findOne(OrderRow, { id: q.orderId as never, payerUserId: userId as never });
-    if (!o) throw APIError.notFound("order not found");
+    if (!o) throw coded.notFound("commerce_order_not_found", "order not found");
     invoiceId = o.invoiceId ?? undefined;
   }
-  if (!invoiceId) throw APIError.invalidArgument("Give an invoice or an order");
+  if (!invoiceId)
+    throw coded.invalidArgument("commerce_give_invoice_or_order", "Give an invoice or an order");
   return myInvoice(em, userId, invoiceId);
 }
 
 /** `GET /commerce/payment-quote` — amount due, usable wallet credit, saved cards. */
 export const paymentQuote = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/payment-quote" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/payment-quote",
+    tags: ["read-only-exempt"],
+  },
   async (
     req: QuoteRequest,
   ): Promise<{
@@ -446,29 +476,52 @@ interface PayRequest {
  * (a Stripe PaymentIntent; the card part settles when the signed webhook confirms it).
  */
 export const payWithSplit = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/pay", tags: ["financial"] },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/pay",
+    tags: ["financial", "read-only-exempt"],
+  },
   async (req: PayRequest): Promise<PaymentResultWire & { order: OrderRowOutWire | null }> =>
     guard(async () => {
       const a = me();
       if (!Number.isSafeInteger(req.walletMinor) || req.walletMinor < 0)
-        throw APIError.invalidArgument("Wallet amount must be whole minor units ≥ 0");
-      const paid = await writeOp(
+        throw coded.invalidArgument(
+          "commerce_wallet_amount_must_be_whole_minor_units",
+          "Wallet amount must be whole minor units ≥ 0",
+        );
+      const paid1 = await writeOp(
         userActor(a),
         { op: "payWithSplit", key: req.idempotencyKey, request: req },
         async (tx) => {
           const { em } = tx;
+          // Two devices of one payer spend one wallet one after the other (lock before any read of
+          // the lots), and the invoice's amount due is read under its own lock (audit 1, L5).
+          await lockPayerWallet(em, tx.tenantID, a.userID);
           const inv = await payableInvoice(em, a.userID, req);
+          await syncInvoiceUnderLock(tx, inv);
           if (!PAYABLE.has(inv.status))
-            throw APIError.failedPrecondition("This invoice is not payable");
+            throw coded.failedPrecondition(
+              "commerce_this_invoice_is_not_payable",
+              "This invoice is not payable",
+            );
           const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
           if (req.walletMinor > due)
-            throw APIError.invalidArgument("That's more credit than the amount due");
+            throw coded.invalidArgument(
+              "commerce_that_s_more_credit_than_amount",
+              "That's more credit than the amount due",
+            );
           const card = due - req.walletMinor;
+          // KWD / BHD / OMR: the card takes only amounts ending in 0; refused, never rounded here.
+          const cardProblem = card > 0 ? providerAmountProblem(card, inv.currency) : null;
+          if (cardProblem)
+            throw coded.invalidArgument("commerce_card_amount_not_accepted", cardProblem);
           const methods = await refundCancelPolicyAt(tx.actor, inv.scopeId);
           const off =
             (req.walletMinor > 0 ? methodBlocker(methods, "wallet") : null) ??
             (card > 0 ? methodBlocker(methods, "card", "applePay") : null);
-          if (off) throw APIError.failedPrecondition(off);
+          if (off) throw coded.failedPrecondition("commerce_api_family_not_allowed_now", off);
           let pm: PaymentMethodE | null = null;
           if (card > 0 && req.paymentMethodId) {
             pm = await em.findOne(PaymentMethodRow, {
@@ -476,19 +529,30 @@ export const payWithSplit = api(
               userId: a.userID as never,
               removedAt: null,
             });
-            if (!pm) throw APIError.invalidArgument("Unknown payment method");
+            if (!pm)
+              throw coded.invalidArgument(
+                "commerce_unknown_payment_method",
+                "Unknown payment method",
+              );
             if (isCardExpired(methodWire(pm) as never, tx.today))
-              throw APIError.failedPrecondition("This card has expired — choose another");
+              throw coded.failedPrecondition(
+                "commerce_this_card_has_expired_choose_another",
+                "This card has expired — choose another",
+              );
             // Direct charges: a saved card can only be charged on the account it was saved on.
             if ((pm.accountRef ?? null) !== (await chargeAccountRef(em)))
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "commerce_this_card_was_saved_before_academy",
                 "This card was saved before the academy's payments moved — add it again",
               );
           }
           if (req.walletMinor > 0) {
             const lots = await grantsRemaining(em, a.userID, inv.currency, tx.today);
             if (req.walletMinor > usableCredit(lots))
-              throw APIError.failedPrecondition("Not enough wallet credit");
+              throw coded.failedPrecondition(
+                "commerce_not_enough_wallet_credit",
+                "Not enough wallet credit",
+              );
             await applyPayment(
               tx,
               inv,
@@ -498,27 +562,22 @@ export const payWithSplit = api(
             );
           }
           let intent: PaymentResultWire["paymentIntent"] = null;
+          let charge: ChargeParams | null = null;
           if (card > 0) {
-            const onAccount = await chargeAccount(em, tx.tenantID, card);
-            const row = em.create(PaymentIntentRow, {
-              id: newPublicId("paymentIntent"),
-              tenantId: tx.tenantID as never,
-              invoiceId: inv.id as never,
-              payerUserId: a.userID as never,
-              providerRef: "pending",
-              clientSecret: null,
+            const onAccount = await chargeAccount(em, tx.tenantID, card, inv.currency);
+            // Our row first: it commits with this request BEFORE the provider is called, so the
+            // provider's webhook (which can arrive any moment after) always finds it.
+            const row = createIntentRow(tx, {
+              invoiceId: inv.id,
+              payerUserId: a.userID,
               amountMinor: card,
               currency: inv.currency,
-              status: "creating",
-              paymentMethodId: (pm?.id ?? null) as never,
-              accountRef: onAccount?.accountRef ?? null,
-              applicationFeeMinor: onAccount?.applicationFeeMinor ?? 0,
-              createdAt: tx.now,
-              updatedAt: tx.now,
+              paymentMethodId: pm?.id ?? null,
+              onAccount,
             });
-            // Last step inside the transaction: nothing after it can fail but the commit itself, and
-            // the webhook reconciles from the intent's metadata (tenant_id + invoice_id) regardless.
-            const created = await paymentProvider().createPaymentIntent({
+            charge = {
+              rowId: row.id,
+              invoiceId: inv.id,
               amountMinor: card,
               currency: inv.currency,
               paymentMethodRef: pm?.providerRef ?? null,
@@ -531,19 +590,14 @@ export const payWithSplit = api(
                 payer_user_id: a.userID,
               },
               idempotencyKey: `${tx.tenantID}:${tx.key}`,
-            });
-            row.providerRef = created.id;
-            row.clientSecret = created.clientSecret;
-            row.status = created.status;
-            await em.execute(
-              `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'payment_intent', now()) ON CONFLICT DO NOTHING`,
-              [created.id, fromPublicId("tenant", tx.tenantID)],
-            );
+              // The payer is in the app: on-session, so 3-D Secure can be completed on the device.
+              offSession: false,
+            };
             intent = {
               id: row.id,
-              providerRef: created.id,
-              clientSecret: created.clientSecret,
-              status: created.status,
+              providerRef: "",
+              clientSecret: null,
+              status: "creating",
               stripeAccountId: onAccount?.accountRef ?? null,
             };
           }
@@ -554,9 +608,43 @@ export const payWithSplit = api(
             byCard: money(card, inv.currency),
             walletBalance: money(await walletBalance(em, a.userID, inv.currency), inv.currency),
             paymentIntent: intent,
+            charge,
           };
         },
       );
+      const { charge, ...result } = paid1;
+      let paid: PaymentResultWire = result;
+      if (charge && result.paymentIntent) {
+        // Step two, after commit: the provider call. A decline is answered, never a rollback.
+        const out = await chargeIntent(a.tenantID, charge).catch((e: unknown) => {
+          // Provider trouble says nothing about the card (the charge may have gone through): do not
+          // call it a decline. The row stays open; the same request key retries safely, and the
+          // provider's webhook settles the invoice if the payment did go through.
+          throw APIError.unavailable(
+            "We couldn't confirm your payment with the card provider yet. Check the invoice in a minute before paying again; if the payment went through it will show there.",
+          ).withDetails({
+            code: "payment_unconfirmed",
+            cause: e instanceof Error ? e.message : "",
+          });
+        });
+        if (out.failureCode && !out.providerRef)
+          throw coded.failedPrecondition(
+            "commerce_card_was_not_charged_try_another_card",
+            `The card was not charged (${out.failureCode}). ${
+              req.walletMinor > 0 ? "The wallet credit you chose was applied to the invoice. " : ""
+            }Try another card.`,
+          );
+        paid = {
+          ...result,
+          paymentIntent: {
+            ...result.paymentIntent,
+            providerRef: out.providerRef ?? "",
+            clientSecret: out.clientSecret,
+            // `requires_action`: the device finishes 3-D Secure with this secret.
+            status: out.status,
+          },
+        };
+      }
       const orderId = paid.invoice.orderId;
       const [order] = orderId
         ? await presentOrderRows(a, async (em) => {
@@ -574,7 +662,7 @@ interface RequestRefundRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   orderId: string;
   amountMinor: number;
-  destination: "card" | "wallet";
+  destination: "card" | "wallet" | "original";
   reason: string;
   note: string;
 }
@@ -600,7 +688,7 @@ export const requestRefund = api(
             id: req.orderId as never,
             payerUserId: a.userID as never,
           });
-          if (!o) throw APIError.notFound("order not found");
+          if (!o) throw coded.notFound("commerce_order_not_found", "order not found");
           const s = await loadSettings(tx.em);
           const r = await createRefund(tx, s, {
             orderId: o.id,
@@ -637,7 +725,10 @@ export const requestReturn = api(
     guard(async () => {
       const a = me();
       if (!RETURN_REASONS.some((r) => r.code === req.reason))
-        throw APIError.invalidArgument("Pick a return reason from the list");
+        throw coded.invalidArgument(
+          "commerce_pick_return_reason_from_list",
+          "Pick a return reason from the list",
+        );
       fromPublicId("order", req.orderId);
       const done = await writeOp(
         userActor(a),
@@ -647,9 +738,9 @@ export const requestReturn = api(
             id: req.orderId as never,
             payerUserId: a.userID as never,
           });
-          if (!o) throw APIError.notFound("order not found");
+          if (!o) throw coded.notFound("commerce_order_not_found", "order not found");
           const line = o.lines.find((l) => l.id === req.lineId);
-          if (!line) throw APIError.notFound("order line not found");
+          if (!line) throw coded.notFound("commerce_order_line_not_found", "order line not found");
           const open = await tx.em.find(ReturnRow, {
             orderId: o.id as never,
             lineId: line.id,
@@ -664,9 +755,13 @@ export const requestReturn = api(
             lineQuantity: line.quantity,
             alreadyReturning: open.reduce((s, r) => s + r.quantity, 0),
           });
-          if (blocker) throw APIError.failedPrecondition(blocker);
+          if (blocker)
+            throw coded.failedPrecondition("commerce_api_family_not_allowed_now", blocker);
           if (req.resolution === "exchange" && !req.exchangeVariant)
-            throw APIError.invalidArgument("Choose the size you want instead");
+            throw coded.invalidArgument(
+              "commerce_choose_size_you_want_instead",
+              "Choose the size you want instead",
+            );
           const r = tx.em.create(ReturnRow, {
             id: newPublicId("return"),
             tenantId: tx.tenantID as never,
@@ -739,9 +834,10 @@ export const resolutionCase = api(
     guard(async () => {
       const a = me();
       const c = await read(a, (em) => em.findOne(CaseRow, { id: req.id as never }));
-      if (!c) throw APIError.notFound("case not found");
+      if (!c) throw coded.notFound("commerce_case_not_found", "case not found");
       const mine = c.payerUserId === a.userID;
-      if (!mine && !holds(a, "cases.manage")) throw APIError.notFound("case not found");
+      if (!mine && !holds(a, "cases.manage"))
+        throw coded.notFound("commerce_case_not_found", "case not found");
       const [out] = await presentCases(a, !mine, async () => [caseWire(c, !mine)]);
       return out!;
     }),
@@ -762,9 +858,13 @@ export const openCase = api(
   async (req: OpenCaseRequest): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
-      if (req.subject.trim().length < 3) throw APIError.invalidArgument("Add a subject");
+      if (req.subject.trim().length < 3)
+        throw coded.invalidArgument("commerce_add_subject", "Add a subject");
       if (req.description.trim().length < 10)
-        throw APIError.invalidArgument("Describe what happened (10+ characters)");
+        throw coded.invalidArgument(
+          "commerce_describe_what_happened_10_characters",
+          "Describe what happened (10+ characters)",
+        );
       const done = await writeOp(
         userActor(a),
         { op: "openCase", key: req.idempotencyKey, request: req },
@@ -775,7 +875,7 @@ export const openCase = api(
               id: req.orderId as never,
               payerUserId: a.userID as never,
             });
-            if (!o) throw APIError.notFound("order not found");
+            if (!o) throw coded.notFound("commerce_order_not_found", "order not found");
             scopePath = o.scopePath;
           }
           const priority = defaultCasePriority(req.category as never);
@@ -824,7 +924,7 @@ export const replyToCase = api(
   }): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
-      if (!req.body.trim()) throw APIError.invalidArgument("Write a reply");
+      if (!req.body.trim()) throw coded.invalidArgument("commerce_write_reply", "Write a reply");
       const fileIds = await noteFiles(a.userID, req.fileIds);
       const done = await writeOp(
         userActor(a),
@@ -834,8 +934,9 @@ export const replyToCase = api(
             id: req.id as never,
             payerUserId: a.userID as never,
           });
-          if (!c) throw APIError.notFound("case not found");
-          if (c.status === "closed") throw APIError.failedPrecondition("This case is closed");
+          if (!c) throw coded.notFound("commerce_case_not_found", "case not found");
+          if (c.status === "closed")
+            throw coded.failedPrecondition("commerce_this_case_is_closed", "This case is closed");
           c.notes = [
             ...c.notes,
             {
@@ -914,7 +1015,7 @@ export const freezeMembership = api(
             id: req.id as never,
             payerUserId: a.userID as never,
           });
-          if (!m) throw APIError.notFound("membership not found");
+          if (!m) throw coded.notFound("commerce_membership_not_found", "membership not found");
           const s = await loadSettings(tx.em);
           const blocker = freezeBlocker({
             from: req.from,
@@ -924,7 +1025,8 @@ export const freezeMembership = api(
             policy: s.freeze,
             daysUsedThisYear: 0,
           });
-          if (blocker) throw APIError.failedPrecondition(blocker);
+          if (blocker)
+            throw coded.failedPrecondition("commerce_api_family_not_allowed_now", blocker);
           const days = freezeDays({ from: req.from, until: req.until });
           const next = extendForFreeze(m.currentPeriodEnd, m.nextBillOn ?? null, days);
           m.currentPeriodEnd = next.periodEnd;

@@ -1,5 +1,6 @@
 import { useDismissals } from "@academorix/api/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useLocation } from "react-router";
 
 import { guideAttrs } from "@/components/platform/guide-anchor";
 import { useT } from "@/lib/i18n";
@@ -33,9 +34,18 @@ export function CoachMark({
 }) {
   const t = useT();
   const { show, done } = useCoachMark(id);
+  const { pathname } = useLocation();
+  // Pressing the action retires the hint, but the page behind the drawer it opens (a child route,
+  // so this stays mounted) keeps its content until the person is back on the page (T16).
+  const [pressedOn, setPressedOn] = useState<string | null>(null);
+  const behindDrawer = pressedOn !== null && pathname !== pressedOn;
+  const pressed = () => {
+    setPressedOn(pathname);
+    done();
+  };
   const action =
-    typeof children === "function" ? children(show ? done : () => undefined) : children;
-  if (!show)
+    typeof children === "function" ? children(show ? pressed : () => undefined) : children;
+  if (!show && !behindDrawer)
     return guideId ? (
       <span className="inline-flex max-sm:flex-1" {...guideAttrs(guideId)}>
         {action}

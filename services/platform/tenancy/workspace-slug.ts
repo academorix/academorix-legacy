@@ -4,7 +4,7 @@ import { UniqueConstraintViolationException, type EntityManager } from "@mikro-o
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -77,11 +77,14 @@ export const changeWorkspaceSlug = api(
       const slug = normalizeWorkspaceSlug(req.slug ?? "");
       const problem = workspaceSlugProblem(slug);
       if (problem)
-        throw APIError.invalidArgument(
-          problem === "reserved"
-            ? "That address is reserved"
-            : "Use 4–32 letters, digits or hyphens",
-        ).withDetails(fieldError(problem));
+        throw withCode(
+          APIError.invalidArgument(
+            problem === "reserved"
+              ? "That address is reserved"
+              : "Use 4–32 letters, digits or hyphens",
+          ).withDetails(fieldError(problem)),
+          "tenancy_invalid_argument",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "changeWorkspaceSlug", key: req.idempotencyKey },
@@ -90,13 +93,18 @@ export const changeWorkspaceSlug = api(
           let before = "";
           const result = await withGlobal(await getOrm(), async (em) => {
             const t = await em.findOne(TenantRow, { id: a.tenantID as never, status: "active" });
-            if (!t) throw APIError.notFound("academy not found");
-            if (t.sandboxOf) throw APIError.failedPrecondition("A sandbox keeps its address");
+            if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
+            if (t.sandboxOf)
+              throw coded.failedPrecondition(
+                "tenancy_sandbox_keeps_its_address",
+                "A sandbox keeps its address",
+              );
             before = t.slug;
             if (t.slug === slug) return { slug, ...live(t, now) };
             if (await slugHeld(em, slug, t.id as string, now))
-              throw APIError.alreadyExists("That address is taken").withDetails(
-                fieldError("taken"),
+              throw withCode(
+                APIError.alreadyExists("That address is taken").withDetails(fieldError("taken")),
+                "tenancy_that_address_is_taken",
               );
             t.previousSlug = t.slug;
             t.previousSlugUntil = redirectUntilFrom(now);
@@ -106,8 +114,9 @@ export const changeWorkspaceSlug = api(
             } catch (e) {
               // Another academy took it between the check and the write (tenants.slug unique).
               if (e instanceof UniqueConstraintViolationException)
-                throw APIError.alreadyExists("That address is taken").withDetails(
-                  fieldError("taken"),
+                throw withCode(
+                  APIError.alreadyExists("That address is taken").withDetails(fieldError("taken")),
+                  "tenancy_that_address_is_taken",
                 );
               throw e;
             }

@@ -21,6 +21,7 @@ import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
+import { heldUntilLabel, planPrice } from "@/lib/plan-price";
 
 import { useDaysLabel } from "../plan/plan-banner";
 import { KpiStrip } from "../analytics/kpi-strip";
@@ -28,6 +29,7 @@ import { MetricKpi } from "../analytics/metric-kpi";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "./kit";
 import { pricingQuote, useCheckoutReturn } from "./plan-shared";
+import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
  * Settings → Billing (S.10, L.39): how the academy pays Academorix. The plan record
@@ -40,6 +42,9 @@ import { pricingQuote, useCheckoutReturn } from "./plan-shared";
  * which opens a support case with category Billing in the help panel. AI top-up packs: purchased
  * credits left (spent after the allowance, 12 months) and, for billing managers on a paid plan,
  * the packs on sale (`POST /tenancy/billing/ai-top-up` → Stripe Checkout, back to ?checkout=done).
+ * L13: while the server says a founding offer applies to the academy's plan, the price row shows the
+ * server's offer figure and the date it is held until (`planPrice`, the rule Settings → Plan and
+ * onboarding use), so it matches what Stripe Checkout charged.
  */
 
 const SUB_TONE: Record<string, StatusTone> = {
@@ -84,11 +89,24 @@ export function SubscriptionRows() {
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
   const interval = sub?.interval ?? "month";
-  const minor =
+  const figure =
     v.plan !== null && isAcademyPlanId(v.plan) && v.plan !== "enterprise"
-      ? quotedPeriodMinor(pricingQuote(v), v.plan, interval)
+      ? planPrice(
+          v.offer,
+          v.plan,
+          interval,
+          quotedPeriodMinor(pricingQuote(v), v.plan, interval),
+          v.pricing.currency,
+        )
       : null;
-  const price = minor === null ? null : formatMoney(money(minor, v.pricing.currency), locale);
+  const price = figure ? formatMoney(money(figure.amountMinor, figure.currency), locale) : null;
+  const heldDate = figure?.source === "offer" ? heldUntilLabel(figure.lockedUntil, locale) : null;
+  const held =
+    figure?.source !== "offer"
+      ? undefined
+      : heldDate
+        ? t("console.plan.page.offerHeldUntil", { date: heldDate })
+        : t("console.plan.page.offerHeld");
   const status =
     v.status === "trialing"
       ? t("console.plan.page.statusTrialing", { days: days(v.daysLeft ?? 0) })
@@ -100,7 +118,7 @@ export function SubscriptionRows() {
   const openPortal = async () => {
     try {
       const r = await portal.mutateAsync({
-        returnUrl: `${window.location.origin}/settings/plan`,
+        returnUrl: flowReturnUrl("/settings/plan"),
       });
       window.location.assign(r.url);
     } catch (e) {
@@ -118,6 +136,7 @@ export function SubscriptionRows() {
       />
       {price ? (
         <SettingsRow
+          description={held}
           label={t("console.settings.billing.price")}
           value={
             interval === "year"
@@ -142,10 +161,11 @@ export function SubscriptionRows() {
           description={t("console.settings.billing.notConfiguredBody")}
           label={t("console.settings.billing.subscription")}
           trailing={
+            // Billing not set up is a state to act on: warning with an icon, not grey (S7).
             <StatusChip
-              icon={CircleInfo}
+              icon={CircleExclamation}
               label={t("console.settings.billing.notConfigured")}
-              tone="default"
+              tone="warning"
             />
           }
         />
@@ -406,11 +426,10 @@ function AiTopUpRows({ topUps, canBuy }: { topUps: AiTopUpsView; canBuy: boolean
     new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
   const purchase = async (pack: AiTopUpsView["packs"][number]["id"]) => {
     try {
-      const back = `${window.location.origin}/settings/billing`;
       const r = await buy.mutateAsync({
         pack,
-        successUrl: `${back}?checkout=done`,
-        cancelUrl: `${back}?checkout=cancelled`,
+        successUrl: flowReturnUrl("/settings/billing?checkout=done"),
+        cancelUrl: flowReturnUrl("/settings/billing?checkout=cancelled"),
       });
       window.location.assign(r.checkoutUrl);
     } catch (e) {

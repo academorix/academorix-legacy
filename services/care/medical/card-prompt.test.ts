@@ -68,7 +68,7 @@ describe("medical card prompt", () => {
 
   it("saving the card answers it for good and records only the fact and the time", async () => {
     await medical.updateMedicalCard(
-      { athleteId: adam, idempotencyKey: idem(), ...card },
+      { athleteId: adam, idempotencyKey: idem(), ...card, expectedVersion: 0 },
       { authData: A.guardian },
     );
     expect(await due(A.guardian)).toEqual([]);

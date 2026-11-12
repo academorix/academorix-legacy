@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { capabilityDef, chatContext, MESSAGES_OFF } from "./capabilities";
-import { CHAT_HELD, chatPrompt, checkedAnswer, transcript } from "./chat";
+import { APIError } from "encore.dev/api";
+
+import {
+  answerAsk,
+  CHAT_HELD,
+  chatPrompt,
+  checkedAnswer,
+  ENGINE_MAX_PROMPT,
+  transcript,
+  type ChatDeps,
+} from "./chat";
+import { MINOR_AI_OFF } from "./minors";
 
 /*
  * The console chat (chat.ts). The stream itself is a WebSocket the `encore test` client cannot
@@ -24,6 +35,22 @@ describe("assistant chat prompt", () => {
     expect(t).not.toContain("turn 1\n");
     expect(t).toContain("User: turn 2");
     expect(t.endsWith("Question: Who is missing?")).toBe(true);
+  });
+
+  it("keeps the whole prompt within the engine's limit, dropping the oldest turns (review F12)", () => {
+    const history = Array.from({ length: 12 }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user",
+      text: `${i}`.padEnd(2000, "x"),
+    }));
+    const facts = { facts: { athlete: { firstName: "Maya" } } };
+    const f = { t: "ask", question: "q".repeat(2000), history };
+    const p = chatPrompt(transcript(f, ENGINE_MAX_PROMPT - chatPrompt("", facts).length), facts);
+    expect(p.length).toBeLessThanOrEqual(ENGINE_MAX_PROMPT);
+    expect(p).toContain(`Assistant: 11`); // the newest turn stays
+    expect(p).not.toContain("User: 0x"); // the oldest went first
+    expect(p.endsWith("q".repeat(2000))).toBe(true);
+    // Without a budget nothing is dropped (12 turns), as before.
+    expect(transcript(f)).toContain("User: 0x");
   });
 
   it("refuses an empty or over-long question", () => {
@@ -109,5 +136,93 @@ describe("chat answers pass the same output checks as assistantRun", () => {
   it("an engine error is passed on as is (e.g. the academy switch is off)", async () => {
     const error = { t: "error", code: "failed_precondition", message: "off" };
     expect(await checkedAnswer(async () => ({ error }), "Question: hi", "en")).toEqual([error]);
+  });
+});
+
+describe("the chat handler (answerAsk): order of the checks (C2, C10, review tests)", () => {
+  const done = { t: "done", id: "aic_1", model: "fake" };
+  const world = (texts: string[], over: Partial<ChatDeps> = {}) => {
+    const sent: { system: string; prompt: string }[] = [];
+    const calls = { context: 0 };
+    let i = 0;
+    const deps: ChatDeps = {
+      notMinor: async () => undefined,
+      context: async () => {
+        calls.context++;
+        return { facts: { athlete: { firstName: "Maya" } }, records: 1 };
+      },
+      generate: async (r) => {
+        sent.push(r);
+        return { text: texts[Math.min(i++, texts.length - 1)]!, done };
+      },
+      ...over,
+    };
+    return { deps, sent, calls };
+  };
+  const ask = {
+    t: "ask",
+    question: "How is Maya doing?",
+    context: { kind: "athlete", recordId: "ath_1" },
+  };
+
+  it("C2: an answer that fails the checks twice is never sent, only CHAT_HELD", async () => {
+    const w = world(["She has an injury.", "She has an injury again."]);
+    const frames = await answerAsk(ask, w.deps);
+    expect(w.sent).toHaveLength(2);
+    expect(frames).toEqual([{ t: "error", code: "failed_precondition", message: CHAT_HELD }]);
+    expect(JSON.stringify(frames)).not.toContain("injury");
+  });
+
+  it("C2: a clean answer is sent whole, then done", async () => {
+    const w = world(["Maya came to every session this week."]);
+    expect(await answerAsk(ask, w.deps)).toEqual([
+      { t: "delta", text: "Maya came to every session this week." },
+      done,
+    ]);
+    expect(w.sent[0]!.prompt).toContain('"firstName":"Maya"');
+  });
+
+  it("C10: an athlete under 18 is refused before the record is read or the engine called", async () => {
+    const w = world(["never"], {
+      notMinor: async () => {
+        throw APIError.permissionDenied(MINOR_AI_OFF);
+      },
+    });
+    expect(await answerAsk(ask, w.deps)).toEqual([
+      { t: "error", code: "permission_denied", message: MINOR_AI_OFF },
+    ]);
+    expect(w.calls.context).toBe(0);
+    expect(w.sent).toHaveLength(0);
+  });
+
+  it("the engine's refusal (kill switch, academy off) is passed on as one error frame", async () => {
+    const error = {
+      t: "error",
+      code: "failed_precondition",
+      message: "Academorix AI is not available right now",
+    };
+    const w = world([], { generate: async () => ({ error }) });
+    expect(await answerAsk(ask, w.deps)).toEqual([error]);
+  });
+
+  it("the prompt sent never passes the engine's limit, however long the conversation", async () => {
+    const w = world(["ok"]);
+    const history = Array.from({ length: 12 }, (_, i) => ({
+      role: i % 2 ? "assistant" : "user",
+      text: "x".repeat(2000),
+    }));
+    await answerAsk({ ...ask, question: "q".repeat(2000), history }, w.deps);
+    expect(w.sent[0]!.prompt.length).toBeLessThanOrEqual(ENGINE_MAX_PROMPT);
+  });
+
+  it("a bad locale or an empty question is refused before anything else", async () => {
+    const w = world(["never"]);
+    expect((await answerAsk({ ...ask, locale: "fr" }, w.deps))[0]).toMatchObject({
+      code: "invalid_argument",
+    });
+    expect((await answerAsk({ ...ask, question: " " }, w.deps))[0]).toMatchObject({
+      code: "invalid_argument",
+    });
+    expect(w.calls.context).toBe(0);
   });
 });

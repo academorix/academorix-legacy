@@ -1,11 +1,11 @@
 import { parseId } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { assertDemoSeedAllowed } from "../../lib/seed/tenant-data";
 import { idempotencyStore } from "./cache";
@@ -78,14 +78,14 @@ export interface AiDraftWire {
 
 /** GET /assistant/drafts/:id — the asker reopens their draft and sees its check results. */
 export const assistantDraft = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/drafts/:id" },
+  { expose: true, auth: true, method: "GET", path: "/assistant/drafts/:id", sensitive: true },
   async ({ id }: { id: string }): Promise<AiDraftWire> =>
     guard(async () => {
       const a = tenantCaller();
       parseId("aiDraft", id);
       return withTenant(await getOrm(), a, async (em) => {
         const d = await em.findOne(AiDraftRow, { id, askerId: a.userID });
-        if (!d) throw APIError.notFound("draft not found");
+        if (!d) throw coded.notFound("assistant_draft_not_found", "draft not found");
         const f = await em.findOne(AiFeedbackRow, { draftId: d.id, actorId: a.userID });
         return {
           id: d.id,
@@ -115,23 +115,35 @@ interface FeedbackRequest {
 
 /** POST /assistant/drafts/:id/feedback — the asker's verdict; a second one replaces the first. */
 export const assistantDraftFeedback = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/drafts/:id/feedback" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/drafts/:id/feedback",
+    sensitive: true,
+  },
   async (req: FeedbackRequest): Promise<{ id: string; verdict: string }> =>
     guard(async () => {
       const a = tenantCaller();
       parseId("aiDraft", req.id);
       if (!FEEDBACK_VERDICTS.some((v) => v === req.verdict))
-        throw APIError.invalidArgument("verdict must be useful, wrong, not_needed or tone");
+        throw coded.invalidArgument(
+          "assistant_verdict_must_be_useful_wrong_not_needed",
+          "verdict must be useful, wrong, not_needed or tone",
+        );
       const note = (req.note ?? "").trim();
       if (note.length > MAX_NOTE)
-        throw APIError.invalidArgument(`Keep the note under ${MAX_NOTE} characters`);
+        throw coded.invalidArgument(
+          "assistant_keep_note_under",
+          `Keep the note under ${MAX_NOTE} characters`,
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "assistantDraftFeedback", key: req.idempotencyKey },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const d = await em.findOne(AiDraftRow, { id: req.id, askerId: a.userID });
-            if (!d) throw APIError.notFound("draft not found");
+            if (!d) throw coded.notFound("assistant_draft_not_found", "draft not found");
             const now = new Date();
             let f = await em.findOne(AiFeedbackRow, { draftId: d.id, actorId: a.userID });
             if (f) em.assign(f, { verdict: req.verdict, note, createdAt: now });

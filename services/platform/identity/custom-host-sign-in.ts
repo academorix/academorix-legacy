@@ -1,12 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { toPublicId, uuidv7 } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { tenancy } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { customDomainRemoved } from "../tenancy/events";
 import { signupAttempts } from "./cache";
@@ -78,14 +78,20 @@ export const authorizeCustomHost = api(
     guard(async () => {
       const a = caller();
       if (!a.sessionID || a.actingFor)
-        throw APIError.failedPrecondition("sign in again to open this academy's address");
+        throw coded.failedPrecondition(
+          "identity_sign_in_again_to_open",
+          "sign in again to open this academy's address",
+        );
       const host = cleanHost(req.host);
       if (!PKCE_VALUE.test(req.codeChallenge ?? ""))
-        throw APIError.invalidArgument("code challenge is not valid");
+        throw coded.invalidArgument(
+          "identity_code_challenge_is_not_valid",
+          "code challenge is not valid",
+        );
       const { tenantId } = host ? await tenancy.customHostTenant({ host }) : { tenantId: null };
       // One answer for "not a domain" and "not your academy": no existence leak.
       if (!host || !tenantId || !(await membershipOf(a.userID, tenantId)))
-        throw APIError.notFound("address not found");
+        throw coded.notFound("identity_address_not_found", "address not found");
       const code = randomBytes(32).toString("base64url");
       const expiresAt = new Date(Date.now() + CODE_TTL_MS);
       await db.exec`
@@ -124,7 +130,11 @@ export const exchangeCustomHostCode = api(
   async (req: ExchangeRequest): Promise<ExchangeResponse> =>
     guard(async () => {
       await hitIp(signupAttempts, EXCHANGE_LIMIT);
-      const refused = () => APIError.permissionDenied("sign-in link expired; sign in again");
+      const refused = () =>
+        coded.permissionDenied(
+          "identity_sign_in_link_expired_sign",
+          "sign-in link expired; sign in again",
+        );
       const used = await db.queryRow<{
         session_id: string;
         tenant_id: string;
@@ -163,15 +173,22 @@ export const exchangeCustomHostCode = api(
     }),
 );
 
-/** Removing a custom domain revokes every session signed in on it (ADR-0014 §7). */
+/**
+ * Removing a custom domain revokes every session signed in on it (ADR-0014 §7), and every
+ * desktop-app session that was signed in from one of them (desktop-sign-in.ts carries the host):
+ * the app may have switched academy since, so those go by the host alone.
+ */
+export async function onCustomDomainRemoved(e: { hostname: string; tenantId: string }) {
+  await db.exec`
+    DELETE FROM "session" WHERE "customHost" = ${e.hostname} AND "activeTenantId" = ${e.tenantId}`;
+  await db.exec`
+    DELETE FROM "session" WHERE "customHost" = ${e.hostname} AND "client" = 'desktop'`;
+  await db.exec`DELETE FROM custom_host_codes WHERE host = ${e.hostname}`;
+  await db.exec`DELETE FROM desktop_sign_in_codes WHERE custom_host = ${e.hostname}`;
+}
+
 export const _customDomainRemoved = new Subscription(
   customDomainRemoved,
   "identity-custom-domain-removed",
-  {
-    handler: async (e) => {
-      await db.exec`
-        DELETE FROM "session" WHERE "customHost" = ${e.hostname} AND "activeTenantId" = ${e.tenantId}`;
-      await db.exec`DELETE FROM custom_host_codes WHERE host = ${e.hostname}`;
-    },
-  },
+  { handler: onCustomDomainRemoved },
 );

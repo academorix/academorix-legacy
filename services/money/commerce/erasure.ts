@@ -7,6 +7,7 @@ import {
   type TenantErasureResult,
 } from "../../lib/tenant-erasure";
 import {
+  tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
 } from "../../platform/tenancy/events";
@@ -49,6 +50,8 @@ export const ANONYMISED_TABLES: Readonly<Record<string, Readonly<Record<string, 
     order_id: null,
     notes: null,
     void_reason: null,
+    // The payer's name is frozen in it (money audit D-B2): cleared with the payer.
+    snapshot: null,
   },
   orders: {
     payer_user_id: TOMBSTONE_UUID,
@@ -105,16 +108,22 @@ export const ANONYMISED_TABLES: Readonly<Record<string, Readonly<Record<string, 
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
 ): Promise<TenantErasureResult | null> {
-  return handleTenantErasure("commerce", await getOrm(), msg, {
-    retained: RETAINED_TABLES,
-    anonymise: ANONYMISED_TABLES,
-    globalTables: {
-      known_tenants: "tenant_id",
-      stripe_events: "tenant_id",
-      provider_refs: "tenant_id",
-      invoice_pay_links: "tenant_id",
+  return handleTenantErasure(
+    (m) => tenantErasureHandled.publish(m),
+    "commerce",
+    await getOrm(),
+    msg,
+    {
+      retained: RETAINED_TABLES,
+      anonymise: ANONYMISED_TABLES,
+      globalTables: {
+        known_tenants: "tenant_id",
+        stripe_events: "tenant_id",
+        provider_refs: "tenant_id",
+        invoice_pay_links: "tenant_id",
+      },
     },
-  });
+  );
 }
 
 export const _tenantErasure = new Subscription(tenantErasureRequested, "commerce-tenant-erasure", {

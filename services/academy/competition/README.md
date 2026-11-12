@@ -37,3 +37,27 @@ Match Day publishes `match-events` v1 (ids + kind: recorded, voided, full time c
 `match.eventLog` is on — notifications (goal / full-time / injury alerts) and development
 (real-time profiles) subscribe — and a live `match` notice per channel (family / staff / medical)
 while `match.live` is on.
+
+## Ladders (2.34)
+
+A ladder is a standing order of players (`ladders`, `ladder_players`, `ladder_challenges`; rules
+in `@academorix/domain` `competition/ladders`). A player challenges someone a few places above
+them inside the ladder's window (`challengeRange`, `responseDays`, `rematchDays`, `maxOpen`); the
+result goes through the sport's scoring strategy (challenger = home, cup rules so there is
+always a winner) and a challenger's win swaps the two (or leapfrogs, per `onWin`). Head-to-head
+sports only.
+
+| Endpoint                  | Method | Path                                                  | Notes                                                                                   |
+| ------------------------- | ------ | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `ladders`                 | GET    | `/competition/ladders`                                | `?status&sportKey`; staff see all, families / athletes the ladders they are on          |
+| `ladder`                  | GET    | `/competition/ladders/:id`                            | order, open challenges, latest results, who each player may challenge                   |
+| `createLadder`            | POST   | `/competition/ladders`                                | `competitions.manage`; starting order                                                   |
+| `updateLadder`            | PUT    | `/competition/ladders/:id`                            | managers; name and window rules; optimistic `version`                                   |
+| `archiveLadder`           | PUT    | `/competition/ladders/:id/archive`                    | managers; withdraws open challenges; idempotent                                         |
+| `addLadderPlayer`         | POST   | `/competition/ladders/:id/players`                    | managers; joins at the bottom                                                           |
+| `removeLadderPlayer`      | PUT    | `/competition/ladders/:id/players/:playerId/remove`   | managers; withdraws their open challenges, closes the gap                               |
+| `reorderLadder`           | PUT    | `/competition/ladders/:id/order`                      | managers; re-seed with a reason; refused while a challenge is open                      |
+| `challengeLadderPlayer`   | POST   | `/competition/ladders/:id/challenges`                 | a manager for anyone; a player / guardian for themselves; window rules enforced         |
+| `enterLadderResult`       | POST   | `/competition/ladder-challenges/:challengeId/result`  | `competitions.results.enter` or managers; scoring strategy validates; moves the order   |
+| `forfeitLadderChallenge`  | PUT    | `/competition/ladder-challenges/:challengeId/forfeit` | defender forfeits once overdue (result enterers); any other walkover is a manager's     |
+| `withdrawLadderChallenge` | PUT    | `/competition/ladder-challenges/:challengeId/withdraw`| the challenger, their guardian or a manager; no places move                             |

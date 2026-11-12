@@ -120,9 +120,9 @@ describe("session-unit expiry", () => {
     expect(await buckets(A, l.grant)).toEqual({ expired: 2, reserved: 1 });
     const audit = await sql<{ n: number }>(
       A,
-      `SELECT COUNT(*)::int AS n FROM outbox WHERE topic = 'audit-recorded'
-          AND message->>'action' = 'session_units.expired'
-          AND message->'target'->>'id' = ?`,
+      `SELECT COUNT(*)::int AS n FROM event_outbox WHERE topic = 'audit-recorded'
+          AND payload->>'action' = 'session_units.expired'
+          AND payload->'target'->>'id' = ?`,
       [toPublicId("entitlementGrant", l.grant)],
     );
     expect(audit[0]!.n).toBe(1);
@@ -232,9 +232,9 @@ describe("session-unit expiry", () => {
     expect(await buckets(A, c!.id)).toEqual({ available: 2 });
     const audit = await sql<{ n: number }>(
       A,
-      `SELECT COUNT(*)::int AS n FROM outbox WHERE topic = 'audit-recorded'
-          AND message->>'action' = 'session_units.carried_over'
-          AND message->'target'->>'id' = ?`,
+      `SELECT COUNT(*)::int AS n FROM event_outbox WHERE topic = 'audit-recorded'
+          AND payload->>'action' = 'session_units.carried_over'
+          AND payload->'target'->>'id' = ?`,
       [toPublicId("entitlementGrant", l.grant)],
     );
     expect(audit[0]!.n).toBe(1);
@@ -260,9 +260,9 @@ describe("session-unit expiry", () => {
     await run(A, DAY, noticeExpiringUnits);
     const sent = await sql<{ grantId: string; units: number; daysLeft: number; dedupeKey: string }>(
       A,
-      `SELECT message->>'grantId' AS "grantId", (message->>'units')::int AS units,
-              (message->>'daysLeft')::int AS "daysLeft", message->>'dedupeKey' AS "dedupeKey"
-         FROM outbox WHERE topic = 'session-units-expiring'`,
+      `SELECT payload->>'grantId' AS "grantId", (payload->>'units')::int AS units,
+              (payload->>'daysLeft')::int AS "daysLeft", payload->>'dedupeKey' AS "dedupeKey"
+         FROM event_outbox WHERE topic = 'session-units-expiring'`,
     );
     const by = (g: string) => sent.filter((s) => s.grantId === toPublicId("entitlementGrant", g));
     expect(by(week.grant)).toEqual([expect.objectContaining({ units: 1, daysLeft: 7 })]);

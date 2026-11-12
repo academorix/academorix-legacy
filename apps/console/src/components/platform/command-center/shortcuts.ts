@@ -35,13 +35,75 @@ export const SHORTCUTS = {
 
 export type ShortcutId = keyof typeof SHORTCUTS;
 
+/**
+ * Shortcuts that exist only in the desktop app, where the native menu owns them (View → Reload,
+ * the zoom items, File → Open schedule in a new window). Same table, same shape; the page never
+ * binds them. Their chords are the ones every Mac and Windows app uses.
+ */
+export const DESKTOP_SHORTCUTS = {
+  scheduleWindow: { mod: true, shift: true, key: "N" },
+  reload: { mod: true, key: "R" },
+  actualSize: { mod: true, key: "0" },
+  zoomIn: { mod: true, key: "=" },
+  zoomOut: { mod: true, key: "-" },
+} as const satisfies Record<string, CommandShortcut>;
+
+export type DesktopShortcutId = keyof typeof DESKTOP_SHORTCUTS;
+
 /** Native menu item id (src-tauri/src/native.rs) -> the shortcut it carries. */
 export const MENU_SHORTCUTS: Readonly<Record<string, ShortcutId>> = {
   palette: "palette",
   search: "search",
   "new-athlete": "create",
+  assistant: "assistant",
+  "toggle-sidebar": "sidebar",
   preferences: "preferences",
 };
+
+/** Native menu item id -> its desktop-only shortcut. */
+export const DESKTOP_MENU_SHORTCUTS: Readonly<Record<string, DesktopShortcutId>> = {
+  "schedule-window": "scheduleWindow",
+  reload: "reload",
+  "zoom-reset": "actualSize",
+  "zoom-in": "zoomIn",
+  "zoom-out": "zoomOut",
+};
+
+/**
+ * How each console shortcut works in the desktop app: the native menu's accelerator fires it
+ * (`menu`), the page's own key handler does (`page`), or it is not offered there, with the
+ * reason. Exhaustive by type; `scripts/shortcuts.test.mjs` walks it.
+ *
+ * None had to change for the desktop: no chord here is one the operating system or a standard
+ * menu owns (macOS ⌘Q ⌘W ⌘H ⌘M ⌘R ⌘0 ⌘= ⌘- ⌃⌘F ⌘` and the Edit keys; Ctrl / Alt equivalents
+ * and F11 elsewhere). ⌘, is the Settings item itself.
+ */
+export const DESKTOP_HANDLING: Readonly<
+  Record<ShortcutId, "menu" | "page" | { unavailable: string }>
+> = {
+  palette: "menu",
+  search: "menu",
+  create: "menu",
+  assistant: "menu",
+  sidebar: "menu",
+  preferences: "menu",
+  quickSearch: "page",
+  shortcuts: "page",
+  primary: "page",
+  sidebarAlt: "page",
+  assistantAlt: "page",
+  pageCreate: "page",
+  pageImport: "page",
+  pageExport: "page",
+  addFilter: "page",
+  nextView: "page",
+  rowNext: "page",
+  rowPrev: "page",
+  rowSelect: "page",
+};
+
+/** Whether the desktop app offers `id` (the shortcuts sheet lists nothing that does not work). */
+export const worksOnDesktop = (id: ShortcutId): boolean => typeof DESKTOP_HANDLING[id] === "string";
 
 const PUNCTUATION: Readonly<Record<string, string>> = {
   "/": "Slash",
@@ -85,6 +147,28 @@ export function matchesShortcut(e: KeyLike, s: CommandShortcut): boolean {
   return e.code === codeOf(s.key) || e.key.toLowerCase() === s.key.toLowerCase();
 }
 
+/**
+ * Single-key shortcuts (WCAG 2.1.4 Character Key Shortcuts): a shortcut with no ⌘ / Ctrl is a
+ * single-key one (⇧ is not a modifier there, so `?` is one too). The person can turn them all off
+ * in Preferences (default on); modifier shortcuts keep working. The preference provider sets this
+ * module flag on every render, the way it sets the shared formatters, so the keydown listeners
+ * read it without subscribing.
+ */
+export const isSingleKeyShortcut = (s: CommandShortcut): boolean => !s.mod;
+
+let singleKeyOn = true;
+
+export function setSingleKeyShortcuts(on: boolean): void {
+  singleKeyOn = on;
+}
+
+export const singleKeyShortcutsOn = (): boolean => singleKeyOn;
+
+/** May `s` fire now? Modifier shortcuts always; single-key ones only while they are on. */
+export function shortcutLive(s: CommandShortcut, on: boolean = singleKeyOn): boolean {
+  return on || !isSingleKeyShortcut(s);
+}
+
 /** Typing into a field: plain-key shortcuts must not steal the keystroke. */
 export function isTypingTarget(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -105,13 +189,69 @@ export function toAccelerator(s: CommandShortcut): string | undefined {
   return ["CmdOrCtrl", s.shift ? "Shift" : null, s.key.toUpperCase()].filter(Boolean).join("+");
 }
 
-/** What the desktop menu should carry, by native item id. */
-export function menuAccelerators(): { id: string; accelerator: string }[] {
-  return Object.entries(MENU_SHORTCUTS).flatMap(([id, sc]) => {
-    const accelerator = toAccelerator(SHORTCUTS[sc]);
-    return accelerator ? [{ id, accelerator }] : [];
+/** What the desktop menu should carry, by native item id (console and desktop-only shortcuts). */
+export function menuAccelerators(): { id: string; accelerator: string; whileTyping: boolean }[] {
+  const all: [string, CommandShortcut][] = [
+    ...Object.entries(MENU_SHORTCUTS).map(([id, sc]): [string, CommandShortcut] => [
+      id,
+      SHORTCUTS[sc],
+    ]),
+    ...Object.entries(DESKTOP_MENU_SHORTCUTS).map(([id, sc]): [string, CommandShortcut] => [
+      id,
+      DESKTOP_SHORTCUTS[sc],
+    ]),
+  ];
+  return all.flatMap(([id, s]) => {
+    const accelerator = toAccelerator(s);
+    return accelerator ? [{ id, accelerator, whileTyping: s.whileTyping === true }] : [];
   });
 }
+
+/**
+ * The shell's copy of the table (`src-tauri/shortcuts.json`, written by
+ * `scripts/desktop-shortcuts.mjs`): Rust keeps no list of keys of its own.
+ */
+export function desktopShortcutsFile(): {
+  accelerators: Record<string, string>;
+  whileTyping: string[];
+} {
+  const rows = menuAccelerators();
+  return {
+    accelerators: Object.fromEntries(rows.map((r) => [r.id, r.accelerator])),
+    // The desktop-only items act on the window, not on what is being typed.
+    whileTyping: rows
+      .filter((r) => r.whileTyping || r.id in DESKTOP_MENU_SHORTCUTS)
+      .map((r) => r.id),
+  };
+}
+
+const KEY_NAMES: Readonly<Record<string, { mac: string; other: string }>> = {
+  Enter: { mac: "↩", other: "Enter" },
+  Escape: { mac: "⎋", other: "Esc" },
+};
+
+/**
+ * The one formatter for a key hint, as the keys this platform prints: ⌃ ⌥ ⇧ ⌘ glyphs on
+ * macOS (`["⇧", "⌘", "F"]`), words elsewhere (`["Ctrl", "Shift", "F"]`). Mod is ⌘ on macOS
+ * and Ctrl elsewhere; the native menus show the same keys.
+ */
+export function formatShortcut(
+  s: CommandShortcut & { ctrl?: boolean; alt?: boolean },
+  platform: "mac" | "other",
+): string[] {
+  const mac = platform === "mac";
+  const key = KEY_NAMES[s.key]?.[platform] ?? (s.key.length === 1 ? s.key.toUpperCase() : s.key);
+  const parts = mac
+    ? [s.ctrl ? "⌃" : null, s.alt ? "⌥" : null, s.shift ? "⇧" : null, s.mod ? "⌘" : null]
+    : [s.mod || s.ctrl ? "Ctrl" : null, s.alt ? "Alt" : null, s.shift ? "Shift" : null];
+  return [...parts.filter((p): p is string => p !== null), key];
+}
+
+/** The hint as one string: `⇧⌘F` on macOS, `Ctrl+Shift+F` elsewhere. */
+export const shortcutText = (
+  s: CommandShortcut & { ctrl?: boolean; alt?: boolean },
+  platform: "mac" | "other",
+): string => formatShortcut(s, platform).join(platform === "mac" ? "" : "+");
 
 /** `aria-keyshortcuts` for a button that a shortcut also presses (`Meta+Enter Control+Enter`). */
 export function ariaKeyShortcuts(s: CommandShortcut): string {
@@ -120,9 +260,7 @@ export function ariaKeyShortcuts(s: CommandShortcut): string {
 }
 
 /** Ctrl-style label for Windows / Linux (`Ctrl+Shift+F`); macOS draws ⌘ ⇧ glyphs instead. */
-export function shortcutLabel(s: CommandShortcut): string {
-  return [s.mod ? "Ctrl" : null, s.shift ? "Shift" : null, s.key].filter(Boolean).join("+");
-}
+export const shortcutLabel = (s: CommandShortcut): string => shortcutText(s, "other");
 
 // The native menu and the page can both see one keystroke (WebView2 forwards accelerators):
 // whichever fires second within this window is dropped.

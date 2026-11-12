@@ -18,6 +18,7 @@ and `enrollment.ts`; their tests are ported to `athletes.test.ts`, `enrollment.t
 | `guardians.ts`, `documents.ts`, `placements.ts` | guardian links + consents + preferences; document records (verify / reject / replace); enroll, end, transfers, previews                                             |
 | `family.ts`                                     | the family's children + household (scoped by guardian links)                                                                                                        |
 | `crm/*`                                         | leads + trials, registrations, waitlists + offers, the scheduled sweep                                                                                              |
+| `guests.ts`, `migrations/14_guest_visits.up.sql` | guest / tourist athletes (spec 058 E.21): `POST /people/athletes/guest` registers a visiting child with consents and a visit window (`guest_visits`, RLS ENABLE + FORCE); internal `guestAthletesInternal` tells scheduling who is a guest today |
 | `internal.ts`                                   | read-model sync (teams, trial sessions), roster / summaries / relationships for other services                                                                      |
 | `subscriptions.ts`                              | `scope-changed`: rewrite `scope_path` on moves, remember the tenant root                                                                                            |
 

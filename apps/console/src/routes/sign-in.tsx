@@ -9,24 +9,35 @@ import {
 } from "@academorix/api/react";
 import {
   isIdentityError,
+  isUaePassSop1Error,
   passkeyErrorName,
   routeLookup,
+  uaePassAuthorizationParams,
   validateTenantSwitch,
   type SignInMethod,
   type SocialProvider,
 } from "@academorix/identity";
 import { readTenantTheme } from "@academorix/theming";
-import { ArrowLeft, ArrowRight, Envelope, Fingerprint, Smartphone } from "@gravity-ui/icons";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Envelope,
+  Fingerprint,
+  ShieldExclamation,
+  Smartphone,
+} from "@gravity-ui/icons";
 import { Button, Card, Checkbox, FieldError, Input, Label, Link, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
 import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-tap";
+import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/lib/kiosk-guard";
 import { OtpField } from "@/components/auth/otp-field";
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
+import { isDesktop } from "@/lib/desktop-env";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { PasswordField } from "@/components/password-field";
@@ -44,6 +55,9 @@ import {
   currentWorkspaceHint,
 } from "@/lib/workspace-host";
 import { Notice } from "@/components/platform";
+
+// Desktop app only: its screen and its words load with it.
+const DesktopBrowserSignIn = lazy(() => import("@/components/auth/desktop-browser-sign-in"));
 
 /*
  * Workspace-style sign-in (identifier first), in the Auth Frame (spec 044):
@@ -110,7 +124,24 @@ async function passkeyOfferDue(): Promise<boolean> {
   }
 }
 
+/**
+ * The desktop app's window is not a web origin: a passkey fails in it (NotAllowedError), a
+ * provider's page and an emailed link finish in the browser, and the API's session cookie
+ * cannot belong to it, so no method can finish in the window. The app therefore never shows
+ * this page's methods at any step: its one action is "Sign in with your browser"
+ * (`components/auth/desktop-browser-sign-in.tsx`).
+ */
 export default function SignInPage() {
+  if (isDesktop())
+    return (
+      <Suspense fallback={null}>
+        <DesktopBrowserSignIn />
+      </Suspense>
+    );
+  return <WebSignInPage />;
+}
+
+function WebSignInPage() {
   const api = useApi();
   const queryClient = useQueryClient();
   const { feed: feedTheme } = useTheme();
@@ -119,7 +150,7 @@ export default function SignInPage() {
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
   const { status, signIn, completeTwoFactor } = useConsoleSession();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const track = useTrack();
   const demo = useDemoAccounts();
   const academy = useAuthAcademy();
@@ -133,6 +164,12 @@ export default function SignInPage() {
   /** The email handed over by /session-expired (router state — never the URL). */
   const carried = (location.state as { email?: unknown } | null)?.email;
 
+  // A station sign-out leaves a device note (lib/kiosk-lock.ts): no automatic sign-in on this page
+  // (Google One Tap, passkey autofill) until someone signs in by hand (review P1).
+  const [afterStation] = useState(() => deviceStationSignOutNote());
+  useEffect(() => {
+    if (status === "ready") clearDeviceStationSignOutNote();
+  }, [status]);
   const [step, setStep] = useState<Step>({ kind: "identify" });
   const [email, setEmail] = useState(typeof carried === "string" ? carried : "");
   const [password, setPassword] = useState("");
@@ -141,16 +178,23 @@ export default function SignInPage() {
   const [busy, setBusy] = useState<string | null>(null);
   // Better Auth returns to errorCallbackURL with ?error= when the provider denied or no account exists.
   const returned = params.get("error");
+  /** UAE PASS answered an unverified (SOP1) account: not signed in; ask them to upgrade it. */
+  const [uaePassUpgrade, setUaePassUpgrade] = useState(isUaePassSop1Error(returned));
   const [error, setError] = useState<string | null>(
-    returned && returned !== "signup_disabled" ? t("auth.signIn.error.socialDenied") : null,
+    returned && returned !== "signup_disabled" && !isUaePassSop1Error(returned)
+      ? t("auth.signIn.error.socialDenied")
+      : null,
   );
   // The provider knew the person but no account matches: with sign-up closed that means an invitation.
   const [noAccount, setNoAccount] = useState(returned === "signup_disabled");
   const [appOnly, setAppOnly] = useState<string | null>(null);
   /** Social providers the server has configured (from the lookup). */
-  const [providers, setProviders] = useState<readonly SocialProvider[]>(
+  const [offeredProviders, setProviders] = useState<readonly SocialProvider[]>(
     quick ? ["google", "apple"] : [],
   );
+  // After a station sign-out no quick sign-in is offered at all (Google, Apple, UAE PASS): the
+  // station's browser must not turn "Forgot the PIN" into one click back into the console (R1).
+  const providers: readonly SocialProvider[] = afterStation ? [] : offeredProviders;
   /** Methods the server offers for the looked-up address (the same answer for any address). */
   const [methods, setMethods] = useState<readonly SignInMethod[]>([]);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -205,9 +249,10 @@ export default function SignInPage() {
     try {
       const result = await lookupWorkspaces(address);
       const workspaces = result.workspaces;
-      setProviders(
-        result.socialProviders.filter((p) => p === "google" || p === "apple" || p === "uaepass"),
+      const offered = result.socialProviders.filter(
+        (p) => p === "google" || p === "apple" || p === "uaepass",
       );
+      setProviders(offered);
       setMethods(result.methods);
       const route = routeLookup(result, { surface: "console", hint });
       step$("email", "none", "success");
@@ -233,6 +278,8 @@ export default function SignInPage() {
 
   /** The session exists: check membership of the chosen academy, then go to `next`. */
   async function enter(target: Chosen, viaPassword = false) {
+    // A sign-in that got this far was made by hand (the automatic ones are off while the note is set).
+    clearDeviceStationSignOutNote();
     let me: Awaited<ReturnType<typeof api.me>>;
     try {
       me = await api.me();
@@ -361,12 +408,17 @@ export default function SignInPage() {
     setBusy(provider);
     setError(null);
     setNoAccount(false);
+    setUaePassUpgrade(false);
     try {
       const r = await identity.signInSocial({
         provider,
         errorCallbackURL: `${window.location.origin}/sign-in`,
         // Back to this page with the same destination, like the magic link.
         callbackURL: `${window.location.origin}/sign-in${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`,
+        // UAE PASS pages in this page's language (EN / AR), the web login level.
+        ...(provider === "uaepass"
+          ? { authorizationParams: uaePassAuthorizationParams(locale) }
+          : {}),
       });
       if (r.status !== "redirect") throw new Error("no redirect");
       step$("method", "social", "shown");
@@ -383,7 +435,7 @@ export default function SignInPage() {
   /** Google One Tap and the passkey autofill complete a sign-in without the email step. */
   const anonymous: Chosen = { email: "", workspace: null, workspaces: [] };
   const identifying = step.kind === "identify" && status !== "ready";
-  useGoogleOneTap(identifying && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
+  useGoogleOneTap(identifying && !afterStation && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
     void (async () => {
       setBusy("google");
       const r = await signIn({ email: "", method: "google_token", idToken });
@@ -398,7 +450,7 @@ export default function SignInPage() {
 
   // WebAuthn conditional UI: the email field offers the browser's passkeys; picking one signs in.
   useEffect(() => {
-    if (!identifying) return;
+    if (!identifying || afterStation) return;
     let live = true;
     void (async () => {
       try {
@@ -818,6 +870,17 @@ export default function SignInPage() {
             title={t("auth.signIn.appOnlyTitle", { name: appOnly })}
           >
             {t("auth.signIn.appOnlyBody")}
+          </Notice>
+        ) : null}
+
+        {uaePassUpgrade ? (
+          <Notice
+            className="mt-4"
+            icon={ShieldExclamation}
+            kind="warning"
+            title={t("identity.uaePass.sop1.title")}
+          >
+            {t("identity.uaePass.sop1.body")}
           </Notice>
         ) : null}
       </Card>

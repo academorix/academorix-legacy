@@ -1,5 +1,6 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
@@ -8,7 +9,7 @@ import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
-import { envConfig, type EnvName } from "../../lib/env-config";
+import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
 import { publishBrandAsset } from "./brand-assets";
@@ -18,6 +19,7 @@ import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, fileQuarantined, fileUploaded, type FileUploadedV1 } from "./events";
 import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
+import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
 
 /*
  * Virus scanning (S.62, docs/adr/0004-malware-scanning-guardduty.md).
@@ -30,7 +32,8 @@ import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
  *             the EICAR test string anywhere in the bytes ⇒ infected, else clean.
  *   guardduty (staging / production) — `care-files` is Encore-managed, so GuardDuty Malware
  *             Protection for S3 can't attach to it. The object is copied to a scan-staging bucket
- *             in our AWS account (eu-west-1, the app's region, 1-day expiry) that GuardDuty
+ *             in our AWS account (the environment's own region: eu-west-1, or me-central-1 for the AWS
+ *             environments; 1-day expiry) that GuardDuty
  *             protects; its `GuardDutyMalwareScanStatus` tag is the verdict, read by the sweeper,
  *             then the copy is deleted. Credentials: `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey`.
  *
@@ -66,25 +69,45 @@ export const localProvider: ScanProvider = {
   scan: async (key) => localVerdict(await careFiles.download(key)),
 };
 
-/** Scan-staging buckets (non-secret; created by the owner, REMAINING-TASKS.md 18.5). */
-const SCAN_BUCKET: Record<EnvName, string> = {
-  local: "",
-  test: "",
-  staging: "academorix-scan-staging",
-  production: "academorix-scan-prod",
+/** A scan-staging bucket and the AWS region it lives in (non-secret). */
+export interface ScanBucket {
+  readonly bucket: string;
+  readonly region: string;
+}
+
+/**
+ * Scan-staging buckets by Encore environment NAME (non-secret; created by the owner,
+ * REMAINING-TASKS.md 18.5). GuardDuty Malware Protection for S3 only protects a bucket in its own
+ * region, and the UAE environments keep uploads in me-central-1 (data residency), so each
+ * environment scans in its own region.
+ */
+export const SCAN_BUCKET_BY_ENV_NAME: Readonly<Record<string, ScanBucket>> = {
+  staging: { bucket: "academorix-scan-staging", region: "eu-west-1" },
+  prod: { bucket: "academorix-scan-prod", region: "eu-west-1" },
+  "staging-aws": { bucket: "academorix-scan-staging-aws", region: "me-central-1" },
+  "prod-aws": { bucket: "academorix-scan-prod-aws", region: "me-central-1" },
 };
-const SCAN_REGION = "eu-west-1";
+
+/**
+ * The bucket and region for an Encore environment name; null = not configured (files stay
+ * `scanning`, fail-closed). Exact names only: an unknown name never falls back to another region.
+ */
+export function scanBucketFor(encoreEnvName: string): ScanBucket | null {
+  return Object.hasOwn(SCAN_BUCKET_BY_ENV_NAME, encoreEnvName)
+    ? SCAN_BUCKET_BY_ENV_NAME[encoreEnvName]!
+    : null;
+}
 
 const scanKeyId = secret("ScanAwsAccessKeyId");
 const scanKeySecret = secret("ScanAwsSecretAccessKey");
 
 /** The scan-staging target, or null until the bucket and both secrets exist here. */
-export function scanTarget(env: EnvName = envConfig().name): S3Target | null {
-  const bucket = SCAN_BUCKET[env];
+export function scanTarget(encoreEnvName: string = appMeta().environment.name): S3Target | null {
+  const b = scanBucketFor(encoreEnvName);
   const accessKeyId = readAppSecret(scanKeyId) ?? "";
   const secretAccessKey = readAppSecret(scanKeySecret) ?? "";
-  if (!bucket || !accessKeyId || !secretAccessKey) return null;
-  return { bucket, region: SCAN_REGION, accessKeyId, secretAccessKey };
+  if (!b || !accessKeyId || !secretAccessKey) return null;
+  return { bucket: b.bucket, region: b.region, accessKeyId, secretAccessKey };
 }
 
 export const NOT_CONFIGURED =
@@ -145,17 +168,20 @@ export function guardDutyProvider(
 
 let scanOverride: ScanProvider | null = null;
 
-/** The test seam (provider-fakes brief): `fakeScan()` swaps the provider. Refuses outside `test`. */
+/**
+ * The test seam (provider-fakes brief): `fakeScan()` swaps the provider. Refuses outside `encore
+ * test` and previews.
+ */
 export function overrideScanProvider(impl: ScanProvider | null) {
-  if (impl && envConfig().name !== "test")
-    throw new Error("overrideScanProvider is for tests only");
+  if (impl) assertFakesAllowed("overrideScanProvider");
   scanOverride = impl;
 }
 
+/** Local, test and previews (row 14.25, services/lib/provider-mode.ts) scan in process. */
 export function scanProvider(): ScanProvider {
   if (scanOverride) return scanOverride;
   const env = envConfig().name;
-  return env === "local" || env === "test" ? localProvider : guardDutyProvider();
+  return env === "local" || env === "test" || fakeProviders() ? localProvider : guardDutyProvider();
 }
 
 /** Minutes a file may wait for a verdict before the sweeper alerts. */

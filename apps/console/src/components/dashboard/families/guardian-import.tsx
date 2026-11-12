@@ -7,7 +7,8 @@ import {
 } from "@academorix/domain";
 import { useMemo, useState } from "react";
 
-import { HoldInvitesOption, SendHeldInvitesButton } from "@/components/platform/hold-invites";
+import { HoldInvitesOption } from "@/components/platform/hold-invites";
+import { HeldInvitesCard } from "@/components/dashboard/setup/held-invites-card";
 import { ImportDrawer, type ImportCheck } from "@/components/platform/import-drawer";
 import { useT } from "@/lib/i18n";
 
@@ -54,19 +55,26 @@ export function ImportGuardiansRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey, holdInvites: held });
-        return { created: r.created.length, skipped: r.invalid, failed: r.failed };
+        return {
+          created: r.created.length,
+          skipped: r.invalid,
+          failed: r.failed,
+          jobId: r.jobId,
+          queued: r.queued,
+        };
       }}
-      completeExtra={held ? <SendHeldInvitesButton /> : null}
       confirmExtra={<HoldInvitesOption held={held} onChange={setHeld} />}
       copy={{
         willCreate: (count) => t("console.guardians.import.willCreate", { count }),
         willSkip: (count) => t("console.guardians.import.willSkip", { count }),
         imported: (count) => t("console.guardians.import.imported", { count }),
-        skipped: (count) => t("console.guardians.import.skipped", { count }),
         confirmNote: t("console.guardians.import.confirmNote"),
       }}
       description={t("console.guardians.import.description")}
       fields={fields}
+      next={t("console.guardians.import.next")}
+      followUp={<HeldInvitesCard />}
+      createdLabel={t("console.guardians.import.countLinked")}
       maxRows={MAX_GUARDIAN_IMPORT_ROWS}
       template={{ filename: "guardians-template", csv: GUARDIAN_IMPORT_TEMPLATE_CSV }}
       title={t("console.guardians.import.title")}

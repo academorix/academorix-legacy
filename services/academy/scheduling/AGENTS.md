@@ -29,6 +29,11 @@
   (partial unique index). Funding through commerce (E.10) is not wired yet — nothing charges.
   Book / cancel publish `session-booking-changed` v1 after commit (`at` = the cancel time);
   commerce applies the booking's locked cancel policy to its units.
+- Spec 058 E.24: the quote (`GET /events/:id/bookings/quote`) passes commerce's answer through,
+  including `parentOverride` and `options` (the eligible sources in the funding order) — the
+  booking sheet's "Pay from" picker shows only when `parentOverride` is on, and `prefer` is
+  honoured by commerce only then. The funding facts carry the session's `endsAt`, so commerce's
+  unresolved-reservation sweep can wait 24 h after the end (E.28).
 
 ## PII
 

@@ -56,7 +56,7 @@ export interface ModuleFlag {
 
 export const MODULE_FLAGS = {
   // --- academy ----------------------------------------------------------------------
-  structure: { label: "Organizations & branches", pilot: true },
+  structure: { label: "Organisations & branches", pilot: true },
   regions: { label: "Regions", pilot: true },
   seasons: { label: "Seasons", pilot: true },
   sports: { label: "Sports & terminology", pilot: true },
@@ -82,7 +82,7 @@ export const MODULE_FLAGS = {
   teams: { label: "Teams", pilot: true },
   rosters: { label: "Rosters", pilot: true },
   trials: { label: "Trials", pilot: true },
-  enrollment: { label: "Enrollment & CRM", pilot: true },
+  enrollment: { label: "Enrolment & CRM", pilot: true },
   // --- schedule & attendance --------------------------------------------------------
   schedule: { label: "Schedule & matches", pilot: true },
   privateSessions: { label: "Private sessions", pilot: true },
@@ -313,6 +313,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * SVG academy logos (backlog V10). With it on, the logo slots accept an SVG; the files service
+   * stores a sanitised copy (never the bytes sent) and PNG copies for favicons, app icons and
+   * email. OFF everywhere, development included: the sanitiser needs an independent security
+   * review first (`services/platform/files/README.md`, "SVG logos"). A Platform Operator can then
+   * turn it on for one academy or for all. With it off an SVG is refused exactly as before.
+   */
+  "branding.svgLogo": {
+    label: "SVG academy logos",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Early-access previews for a pilot academy or one user (support turns it on without a
    * release). Off by default everywhere; a screen behind it still relies on the API to allow
    * each action.
@@ -381,6 +396,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Refundable deposits on facility hires (row 2.34): a priced space may carry a deposit that is
+   * charged with the hire's order and later refunded to the hirer's wallet or kept. Money moves,
+   * so it is on in development and off in staging / production until the owner signs the flow
+   * off; a Platform Operator can turn it on for one academy. With it off no hire carries a
+   * deposit (the server ignores a space's deposit) and the deposit field is hidden.
+   */
+  "facilities.hireDeposits": {
+    label: "Facility hires: refundable deposits",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Walkthrough stories (spec 053): the first-visit tour dialog, the page-title info button and
    * Preferences → Tours. Off in production until the en / ar / ru copy is reviewed (O8).
    */
@@ -395,15 +425,20 @@ export const CAPABILITY_FLAGS = {
   /**
    * Platform-wide kill switch for Academorix AI (docs/AI.md §2.12, AI phase 0): with it off, the
    * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
-   * every academy, whatever its own Settings → AI switch says. On by default everywhere, so
-   * nothing changes until a Platform Operator flips it globally, without a deploy. An academy
-   * cannot override it (its own switch is `ai_settings.enabled`).
+   * every academy, whatever its own Settings → AI switch says. Off by default in staging and
+   * production (owner rule 2026-11-12: AI is for US-region academies only, and every academy is
+   * UAE at launch), which covers `staging-aws`, `prod-aws` and previews too: the server picks the
+   * catalogue environment by Encore environment type (`flagEnvFor`, `selectEnvName`). On only in
+   * development (local, `encore test`). Turning it on is an explicit Platform Operator action: a
+   * global override (operator app → Flags, `PUT /support/operator/flags` → config
+   * `setFlagOverride`; operator with a second factor, reason required, audited), no deploy.
+   * An academy cannot override it (its own switch is `ai_settings.enabled`).
    */
   "ai.engine": {
     label: "Academorix AI (platform)",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: true },
+    default: { development: true, staging: false, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -434,6 +469,20 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "string",
     default: { development: "us", staging: "us", production: "us" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The operator's acknowledgement that the AI assessment (DPIA) was revised for inference in any
+   * geography. `ai.anthropic.inferenceGeo` may be set to "global" only while this is on, and ai
+   * runs "global" only while both say so (DPIA condition 2: a change of location needs the
+   * assessment revised first). Global only; off everywhere.
+   */
+  "ai.anthropic.globalAssessed": {
+    label: "Academorix AI: assessment revised for global inference",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

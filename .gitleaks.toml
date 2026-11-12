@@ -39,3 +39,14 @@ regexes = [
 description = "recorded smoke:http fixture (fake seed)"
 targetRules = ["generic-api-key"]
 paths = ['(^|/)packages/(academorix/)?api/src/http/__recorded__/owner-shares\.json$']
+
+[[allowlists]]
+# services/lib/provider-mode.ts PREVIEW_SIGNING / PREVIEW_ACCOUNTS (row 14.25): fixed, public test
+# values that only a preview's fake providers honour; the e2e replay signer holds the same values.
+description = "preview provider-fake signing values (fixed test values, never a credential)"
+regexes = [
+  '''^whsec_preview_academorix_fixed_test_value$''',
+  '''^whsec_cHJldmlldy1yZXNlbmQtc3ZpeC1maXhlZC10ZXN0LXZhbHVl$''',
+  '''^preview-[a-z-]+-fixed-test-value$''',
+  '''^preview-whatsapp-access-token$''',
+]

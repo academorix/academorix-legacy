@@ -7,7 +7,6 @@ import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import {
-  BellRing,
   CalendarClock,
   Check,
   ClipboardCheck,
@@ -20,6 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { Illustration } from "@/components/brand/illustration";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
@@ -248,9 +248,7 @@ export function PushPrimer({
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-10 pt-8">
       <View className="items-center gap-3">
-        <View className="size-16 items-center justify-center rounded-full bg-accent-soft">
-          <Icon as={BellRing} size={30} />
-        </View>
+        <Illustration name="notifications" width={160} />
         <Title className="text-center">{t("mobile.notifications.push.title")}</Title>
         <Text className="text-center font-body text-sm text-muted">
           {t(denied ? "mobile.notifications.push.deniedBody" : "mobile.notifications.push.intro")}

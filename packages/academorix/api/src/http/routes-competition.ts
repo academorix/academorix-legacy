@@ -193,4 +193,130 @@ export const COMPETITION_ROUTES: HttpRoutes = {
       });
     },
   },
+  // --- ladders (row 2.34) -------------------------------------------------------------------
+  ladders: {
+    service: "competition",
+    endpoint: "GET /competition/ladders",
+    impl: (c) => async (q) => wire((await c.enc.competition.ladders({ ...q })).ladders),
+  },
+  ladder: {
+    service: "competition",
+    endpoint: "GET /competition/ladders/:id",
+    impl: (c) => (id) => wire(c.enc.competition.ladder(id)),
+  },
+  createLadder: {
+    service: "competition",
+    endpoint: "POST /competition/ladders",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.createLadder({
+          idempotencyKey: i.idempotencyKey,
+          name: i.name,
+          sportKey: i.sportKey,
+          ...(i.rules ? { rules: { ...i.rules } } : {}),
+          athleteIds: [...i.athleteIds],
+        }),
+      ),
+  },
+  updateLadder: {
+    service: "competition",
+    endpoint: "PUT /competition/ladders/:id",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.updateLadder(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          ...(i.name !== undefined ? { name: i.name } : {}),
+          ...(i.rules ? { rules: { ...i.rules } } : {}),
+        }),
+      ),
+  },
+  archiveLadder: {
+    service: "competition",
+    endpoint: "PUT /competition/ladders/:id/archive",
+    impl: (c) => (i) =>
+      wire(c.enc.competition.archiveLadder(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  addLadderPlayer: {
+    service: "competition",
+    endpoint: "POST /competition/ladders/:id/players",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.addLadderPlayer(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          athleteId: i.athleteId,
+        }),
+      ),
+  },
+  removeLadderPlayer: {
+    service: "competition",
+    endpoint: "PUT /competition/ladders/:id/players/:playerId/remove",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.removeLadderPlayer(i.id, i.playerId, {
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
+  reorderLadder: {
+    service: "competition",
+    endpoint: "PUT /competition/ladders/:id/order",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.reorderLadder(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          playerIds: [...i.playerIds],
+          reason: i.reason,
+        }),
+      ),
+  },
+  challengeLadderPlayer: {
+    service: "competition",
+    endpoint: "POST /competition/ladders/:id/challenges",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.challengeLadderPlayer(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          challengerId: i.challengerId,
+          defenderId: i.defenderId,
+        }),
+      ),
+  },
+  enterLadderResult: {
+    service: "competition",
+    endpoint: "POST /competition/ladder-challenges/:challengeId/result",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.enterLadderResult(i.challengeId, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          // Domain FixtureResult has readonly arrays; the wire shape is the same fields.
+          result: i.result as never,
+        }),
+      ),
+  },
+  forfeitLadderChallenge: {
+    service: "competition",
+    endpoint: "PUT /competition/ladder-challenges/:challengeId/forfeit",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.forfeitLadderChallenge(i.challengeId, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          by: i.by,
+        }),
+      ),
+  },
+  withdrawLadderChallenge: {
+    service: "competition",
+    endpoint: "PUT /competition/ladder-challenges/:challengeId/withdraw",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.withdrawLadderChallenge(i.challengeId, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+        }),
+      ),
+  },
 };

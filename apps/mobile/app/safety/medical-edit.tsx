@@ -1,3 +1,4 @@
+import { isApiError } from "@academorix/api";
 import { useMedicalCard, useUpdateMedicalCard } from "@academorix/api/react";
 import {
   validateMedicalCard,
@@ -39,6 +40,9 @@ export default function MedicalEditSheet() {
   const [bloodType, setBloodType] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  // The card version this form's fields came from. The card is re-read every minute under the
+  // open sheet, so the save names what the form shows, not the latest fetch.
+  const [loadedVersion, setLoadedVersion] = useState(0);
 
   useEffect(() => {
     const c = q.data?.card;
@@ -50,6 +54,7 @@ export default function MedicalEditSheet() {
       c ? c.emergencyContacts.map((x) => ({ ...x })) : [{ name: "", relationship: "", phone: "" }],
     );
     setBloodType(c?.bloodType ?? "");
+    setLoadedVersion(c?.version ?? 0);
     setLoaded(true);
   }, [q.data, loaded]);
 
@@ -94,11 +99,26 @@ export default function MedicalEditSheet() {
           phone: c.phone.trim(),
         })),
         bloodType: bloodType.trim() || null,
+        expectedVersion: loadedVersion,
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.safety.medicalEdit.saved") });
       router.back();
     } catch (e) {
+      if (isApiError(e, "aborted")) {
+        // Someone else saved the card first (the other guardian, the medical team). Nothing was
+        // replaced: load their version into the form, as the register does, and say so.
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        toast.show({
+          variant: "warning",
+          label: t("mobile.safety.medicalEdit.staleTitle"),
+          description: t("mobile.safety.medicalEdit.staleBody"),
+        });
+        setSubmitted(false);
+        await q.refetch();
+        setLoaded(false);
+        return;
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setServerError(errorText(t, e));
     }

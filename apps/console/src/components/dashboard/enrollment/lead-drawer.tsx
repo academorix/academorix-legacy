@@ -28,7 +28,7 @@ import {
   type TrialOutcome,
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
-import { Button, Chip } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 
@@ -46,7 +46,13 @@ import {
 } from "../drawer";
 import { formatDate } from "../format";
 import { ErrorNote, DetailSkeleton } from "../ui";
-import { FollowUpChip, formatDateTime, StatusChip, useEnrollmentLabels } from "./kit";
+import {
+  FollowUpChip,
+  formatDateTime,
+  LeadStageChip,
+  StatusChip,
+  useEnrollmentLabels,
+} from "./kit";
 import { fieldHelp } from "../help/registry";
 
 /*
@@ -107,9 +113,7 @@ function LeadDetail({ id }: { id: LeadId }) {
     <ResourceDrawer
       meta={
         <>
-          <Chip size="sm" variant="soft">
-            <Chip.Label>{labels.leadStage(l.stage)}</Chip.Label>
-          </Chip>
+          <LeadStageChip stage={l.stage} />
           <FollowUpChip state={l.followUp} />
           {l.consent.marketing ? (
             <StatusChip

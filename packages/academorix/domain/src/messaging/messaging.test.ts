@@ -137,7 +137,7 @@ describe("messages", () => {
     const m = { senderUserId: "usr_coach" as const, sentAt: "2026-09-28T10:00:00.000Z" };
     const receipts = readReceipts(t, m, { usr_sara: "2026-09-28T10:05:00.000Z" });
     expect(receiptSummary(receipts)).toBe("Read by 1 of 2");
-    expect(receiptSummary(readReceipts(t, m, {}))).toBe("Delivered");
+    expect(receiptSummary(readReceipts(t, m, {}))).toBe("Sent");
     const msgs = [
       { ...m, hiddenFor: [] },
       { senderUserId: "usr_sara" as const, sentAt: "2026-09-28T10:06:00.000Z", hiddenFor: [] },

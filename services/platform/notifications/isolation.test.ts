@@ -1,12 +1,14 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { postgresStore } from "@academorix/workflows";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
-import { notifications } from "~encore/clients";
+import { iam, identity, notifications } from "~encore/clients";
 
 import { makeWorld, type World } from "../../money/commerce/test-world";
-import { idem } from "../../lib/testing";
+import { authAs, idem, testSlug } from "../../lib/testing";
 import { NotificationRow } from "./entities";
 import { getOrm } from "./orm";
+import { DELIVERY_WAIT, fallbackRunId } from "./workflows";
 
 describe("notifications isolation", () => {
   let A: World;
@@ -96,5 +98,238 @@ describe("notifications isolation", () => {
   it("an ORM query outside withTenant is refused", async () => {
     const orm = await getOrm();
     await expect(orm.em.fork().find(NotificationRow, {})).rejects.toThrow(/tenant/);
+  });
+
+  it("announcement_reads: B can't mark, count or see A's receipts", async () => {
+    await identity.addMembership({
+      userId: A.family.userID,
+      tenantId: A.tenantId,
+      personas: ["family"],
+      requireVerified: false,
+    });
+    await iam.createGrant(
+      {
+        idempotencyKey: idem(),
+        subjectUserId: A.family.userID,
+        role: "guardian",
+        scopeId: A.rootScopeId,
+      },
+      { authData: A.owner },
+    );
+    const sent = await notifications.sendAnnouncement(
+      {
+        idempotencyKey: idem(),
+        audience: { scopeIds: [], teamIds: [], personas: ["guardian"] },
+        channels: ["in_app"],
+        title: "Reads isolation",
+        body: "Only A",
+        translations: {},
+        sendAt: null,
+      },
+      { authData: A.owner },
+    );
+    const mark = await notifications.markAnnouncementRead(
+      { announcementId: sent.announcementId },
+      { authData: A.family },
+    );
+    expect(mark.recorded).toBe(true);
+
+    // Tenant B (even its owner, who may send) can't see that A's announcement exists.
+    for (const authData of [B.family, B.owner])
+      await expect(
+        notifications.markAnnouncementRead({ announcementId: sent.announcementId }, { authData }),
+      ).rejects.toMatchObject({ code: "not_found" });
+
+    const since = new Date(Date.now() - 86_400_000).toISOString();
+    const a = await notifications.engagementForReports({ tenantId: A.tenantId, since });
+    expect(a.announcements.reduce((n, x) => n + x.readers, 0)).toBeGreaterThan(0);
+    const b = await notifications.engagementForReports({ tenantId: B.tenantId, since });
+    expect(b.announcements).toEqual([]);
+
+    const orm = await getOrm();
+    const count = (em: EntityManager) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM announcement_reads`);
+    expect((await withTenant(orm, B.owner, count))[0]!.n).toBe("0");
+    expect((await withGlobal(orm, count))[0]!.n).toBe("0");
+    expect((await withTenant(orm, A.owner, count))[0]!.n).toBe("1");
+  });
+});
+
+/*
+ * Workflow runs (BL 14.15, migration 12): `workflow_runs`, `workflow_steps` and
+ * `workflow_outbox` are tenant-owned with system rows behind their own policy. Each academy gets
+ * a `message-fallback` run parked on its WhatsApp receipt (a run, its step and an outbox row,
+ * written through the library's own store; no queue row, so no tick moves it). Tenant B can't
+ * list, read, cancel, update or delete A's; a member's `system` flag is not_found; an unwrapped
+ * query sees nothing.
+ */
+describe("notifications isolation — workflow runs", () => {
+  let A: World;
+  let B: World;
+  let runA: string;
+  let runB: string;
+
+  async function parkedRun(w: World): Promise<string> {
+    const runId = fallbackRunId(`dlv_iso${testSlug("d")}`);
+    const at = new Date();
+    await postgresStore(await getOrm()).inTenant(w.tenantId, async (tx) => {
+      await tx.insertRun({
+        id: runId,
+        workflow: "message-fallback",
+        tenantId: w.tenantId,
+        parentRunId: null,
+        actor: "system",
+        state: "waiting",
+        input: { deliveryId: runId.slice("msg-fallback:".length) },
+        result: null,
+        error: null,
+        createdAt: at,
+        updatedAt: at,
+      });
+      await tx.upsertStep({
+        runId,
+        tenantId: w.tenantId,
+        step: DELIVERY_WAIT,
+        idx: 0,
+        state: "waiting",
+        attempt: 1,
+        output: null,
+        compensateInput: null,
+        error: null,
+        updatedAt: at,
+      });
+      await tx.insertOutbox({
+        id: newPublicId("event"),
+        runId,
+        tenantId: w.tenantId,
+        topic: "iso.check",
+        payload: { runId },
+        createdAt: at,
+        publishedAt: null,
+      });
+    });
+    return runId;
+  }
+
+  beforeAll(async () => {
+    A = await makeWorld("wfa");
+    B = await makeWorld("wfb");
+    runA = await parkedRun(A);
+    runB = await parkedRun(B);
+  });
+
+  it("each academy's owner reads its own run and step", async () => {
+    const d = await notifications.workflowRun({ id: runA }, { authData: A.owner });
+    expect(d.run).toMatchObject({
+      id: runA,
+      service: "notifications",
+      workflow: "message-fallback",
+      state: "waiting",
+      system: false,
+    });
+    expect(d.steps.map((s) => [s.step, s.state])).toEqual([[DELIVERY_WAIT, "waiting"]]);
+    const mine = await notifications.workflowRuns({ view: "recent" }, { authData: B.owner });
+    expect(mine.items.map((r) => r.id)).toContain(runB);
+  });
+
+  it("list: B's runs view holds none of A's runs", async () => {
+    for (const view of ["recent", "stuck"] as const) {
+      const r = await notifications.workflowRuns({ view }, { authData: B.owner });
+      expect(r.items.map((x) => x.id)).not.toContain(runA);
+    }
+  });
+
+  it("get: B reading A's run is not_found", async () => {
+    await expect(
+      notifications.workflowRun({ id: runA }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("cancel: B cancelling A's open run is not_found and A's run keeps waiting", async () => {
+    await expect(
+      notifications.cancelWorkflowRun({ idempotencyKey: idem(), id: runA }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const d = await notifications.workflowRun({ id: runA }, { authData: A.owner });
+    expect(d.run.state).toBe("waiting");
+  });
+
+  it("update / delete: B's database context changes none of A's run, step or event", async () => {
+    const orm = await getOrm();
+    const touched = await withTenant(orm, B.owner, async (em) => [
+      ...(await em.execute<{ id: string }[]>(
+        "UPDATE workflow_runs SET state = 'cancelled' WHERE id = ? RETURNING id",
+        [runA],
+      )),
+      ...(await em.execute<{ id: string }[]>(
+        "DELETE FROM workflow_steps WHERE run_id = ? RETURNING run_id AS id",
+        [runA],
+      )),
+      ...(await em.execute<{ id: string }[]>(
+        "DELETE FROM workflow_outbox WHERE run_id = ? RETURNING id",
+        [runA],
+      )),
+    ]);
+    expect(touched).toEqual([]);
+    const counts = await withTenant(orm, A.owner, (em) =>
+      em.execute<{ runs: number; steps: number; events: number }[]>(
+        `SELECT (SELECT count(*)::int FROM workflow_runs WHERE id = ? AND state = 'waiting') AS runs,
+                (SELECT count(*)::int FROM workflow_steps WHERE run_id = ?) AS steps,
+                (SELECT count(*)::int FROM workflow_outbox WHERE run_id = ?) AS events`,
+        [runA, runA, runA],
+      ),
+    );
+    expect(counts[0]).toEqual({ runs: 1, steps: 1, events: 1 });
+  });
+
+  it("a row naming another tenant can't be written from B's context", async () => {
+    const orm = await getOrm();
+    await expect(
+      withTenant(orm, B.owner, (em) =>
+        em.execute(
+          `INSERT INTO workflow_steps (run_id, tenant_id, step, idx, state, updated_at)
+           VALUES (?, ?::uuid, 'forged', 9, 'due', now())`,
+          [runA, fromPublicId("tenant", A.tenantId)],
+        ),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("system flag: a member asking for system runs is not_found, as is an operator for A's run", async () => {
+    await expect(
+      notifications.workflowRuns({ view: "recent", system: true }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const operator = {
+      ...authAs({ tenantID: null, operator: true }),
+      secondFactor: "totp" as const,
+    };
+    const sys = await notifications.workflowRuns(
+      { view: "recent", system: true },
+      { authData: operator },
+    );
+    expect(sys.items.map((r) => r.id)).not.toContain(runA);
+    expect(sys.items.every((r) => r.system)).toBe(true);
+    await expect(
+      notifications.workflowRun({ id: runA, system: true }, { authData: operator }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("authorisation: a family member can't see or cancel the academy's runs", async () => {
+    await expect(notifications.workflowRuns({}, { authData: A.family })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    await expect(
+      notifications.cancelWorkflowRun({ idempotencyKey: idem(), id: runA }, { authData: A.family }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+  });
+
+  it("RLS fail-closed: unwrapped queries see zero runs, steps and events", async () => {
+    const orm = await getOrm();
+    const n = await withGlobal(orm, (em) =>
+      em.execute<{ n: string }[]>(
+        `SELECT ((SELECT COUNT(*) FROM workflow_runs) + (SELECT COUNT(*) FROM workflow_steps)
+                 + (SELECT COUNT(*) FROM workflow_outbox))::text AS n`,
+      ),
+    );
+    expect(n[0]!.n).toBe("0");
   });
 });

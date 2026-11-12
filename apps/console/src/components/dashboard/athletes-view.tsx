@@ -27,7 +27,7 @@ import {
   Funnel,
   PersonPlus,
 } from "@gravity-ui/icons";
-import { Button, Card, Checkbox, Dropdown, Label, Skeleton } from "@heroui/react";
+import { Button, Card, Checkbox, Dropdown, Label } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
 import { DisplayId } from "@/components/platform/records/display-id";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
@@ -81,13 +81,14 @@ import {
   writeMemory,
   type TableView,
 } from "./crud/table-memory";
-import { OverlaySheet, ResourceDrawer } from "./drawer";
+import { OverlaySheet, ResourceDrawer, usePublishListOrder } from "./drawer";
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "./filters";
 import { formatDate, percent } from "./format";
 import { SportTag } from "./programme";
 import { SpotIllustration } from "./spot-illustration";
 import { RoleAvatar } from "./role-avatar";
-import { ErrorNote } from "./ui";
+import { ErrorNote, RowsSkeleton } from "./ui";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /athletes — the M2 athletes list. Server-paged (cursor) through `useAdminAthletePage`;
@@ -305,6 +306,7 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
 
 export function AthletesView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const COLUMNS = useMemo(() => makeColumns(t), [t]);
   const loadRefs = useLoadRecordRefs();
   // CSV exports carry each athlete's display id (the import reads it back).
@@ -440,7 +442,9 @@ export function AthletesView() {
   // --- selection (kept across pages) -----------------------------------------------------
   const [selected, setSelected] = useState<Map<string, AdminAthleteRow>>(new Map());
   useEffect(() => setSelected(new Map()), [baseKey]);
-  const pageIds = (rows ?? []).map((r) => r.athlete.id as string);
+  const pageIds = useMemo(() => (rows ?? []).map((r) => r.athlete.id as string), [rows]);
+  // The athlete drawer steps through this page of the list, as filtered and sorted (T18).
+  usePublishListOrder("athletes", pageIds);
   const toggle = (list: readonly AdminAthleteRow[], on: boolean) =>
     setSelected((s) => {
       const n = new Map(s);
@@ -584,13 +588,13 @@ export function AthletesView() {
     {
       id: "branchScopeId",
       label: t("console.athletes.register.branch"),
-      allLabel: t("console.athletes.list.allBranches"),
+      allLabel: allOf("branch", t("console.athletes.list.allBranches")),
       options: options.branches,
     },
     {
       id: "teamId",
       label: t("console.athletes.register.team"),
-      allLabel: t("console.athletes.list.allTeams"),
+      allLabel: allOf("team", t("console.athletes.list.allTeams")),
       options: options.teams,
     },
     {
@@ -625,7 +629,7 @@ export function AthletesView() {
         onChange={(v) => setFilter("sportKey", v)}
       />
       <FilterSelect
-        allLabel={t("console.athletes.list.allBranches")}
+        allLabel={allOf("branch", t("console.athletes.list.allBranches"))}
         className="w-full min-w-0 sm:w-48"
         label={t("console.athletes.register.branch")}
         options={options.branches}
@@ -633,7 +637,7 @@ export function AthletesView() {
         onChange={(v) => setFilter("branchScopeId", v)}
       />
       <FilterSelect
-        allLabel={t("console.athletes.list.allTeams")}
+        allLabel={allOf("team", t("console.athletes.list.allTeams"))}
         className="w-full min-w-0 sm:w-48"
         label={t("console.athletes.register.team")}
         options={options.teams}
@@ -663,7 +667,11 @@ export function AthletesView() {
   if (page.isError && !rows) {
     body = <ErrorNote error={page.error} onRetry={() => void page.refetch()} />;
   } else if (!rows) {
-    body = <LoadingRows />;
+    body = (
+      <div className="px-4 pb-4">
+        <RowsSkeleton label={t("console.athletes.list.loading")} rows={8} />
+      </div>
+    );
   } else if (rows.length === 0) {
     const nothing = !q && activeCount === 0;
     body = (
@@ -1163,26 +1171,6 @@ function AthleteCard({
         <RowMenu canStatus={canStatus} row={row} onOpen={onOpen} onStatus={onStatus} />
       </div>
     </li>
-  );
-}
-
-function LoadingRows() {
-  const t = useT();
-  return (
-    <div
-      aria-busy="true"
-      aria-label={t("console.athletes.list.loading")}
-      className="space-y-3 px-4 pb-4"
-      role="status"
-    >
-      {Array.from({ length: 8 }, (_, i) => (
-        <div key={i} className="flex items-center gap-3">
-          <Skeleton className="size-8 shrink-0 rounded-full" />
-          <Skeleton className="h-3 flex-1 rounded-sm" />
-          <Skeleton className="h-3 w-24 rounded-sm" />
-        </div>
-      ))}
-    </div>
   );
 }
 

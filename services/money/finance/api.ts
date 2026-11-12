@@ -24,18 +24,46 @@ import {
   type ExpensePayee,
   type FileRef,
   type LedgerTransaction,
+  type NotificationIntent,
   type PayAdjustmentKind,
   type PayProfile as DomainProfile,
+  type QueuedJob,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { commerce, files, iam, notifications, scheduling, tenancy } from "~encore/clients";
+import { api, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import {
+  commerce,
+  files,
+  iam,
+  identity,
+  notifications,
+  scheduling,
+  tenancy,
+} from "~encore/clients";
 import { attachDocuments, nextDocuments } from "./documents";
+import {
+  expenseOutcomeIntents,
+  expenseSubmittedIntents,
+  reviewPermission,
+} from "./expense-notices";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
+import { sendIntents } from "../../lib/notify-intents";
 import { pushToStaff } from "../../lib/staff-push";
+import {
+  contentKey,
+  queueJob,
+  storeExportFile,
+  type JobOutcome,
+  type JobProgress,
+} from "../../lib/queued-jobs";
+import { exportFiles, jobs } from "./job-ports";
+import { jobInputs } from "./cache";
+import { financeJobRequested } from "./events";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import {
   CategoryRow,
   ExpenseRow,
@@ -68,6 +96,7 @@ import {
   type Directory,
   type FinanceSettings,
 } from "./present";
+import { writeSettings } from "./settings";
 import { raiseRecurring } from "./recurring";
 import { createExpense } from "./records";
 import { announce, recordChange } from "../../lib/realtime/changes";
@@ -89,7 +118,8 @@ import type {
 /*
  * finance endpoints. Gated by the finance-ops permissions (@academorix/iam, matching the
  * domain's FINANCE_OPS_PERMISSIONS); expenses and pay profiles are scoped to their branch.
- * Bank details are PII: every read masks them; only an export (payroll.export) carries them.
+ * Bank details are PII: every read masks them; only an export (payroll.export) carries them —
+ * as a file in platform/files that only the exporting member can download, removed after a day.
  * Responses are the @academorix/api `FinanceApi` shapes (./wire.ts, pinned by
  * services/lib/contracts-finance.test.ts); names come from ./present.ts.
  */
@@ -129,21 +159,22 @@ export const updateFinanceSettings = api(
       const p = req.patch;
       for (const k of ["approvalThresholdMinor", "receiptRequiredOverMinor"] as const)
         if (p[k] !== undefined && (!Number.isSafeInteger(p[k]) || p[k]! < 0))
-          throw APIError.invalidArgument("Amounts are whole minor units, zero or more");
+          throw coded.invalidArgument(
+            "finance_amounts_are_whole_minor_units_zero",
+            "Amounts are whole minor units, zero or more",
+          );
       if (p.wpsEmployerId && !/^\d{13}$/.test(p.wpsEmployerId))
-        throw APIError.invalidArgument("Employer MOL id is 13 digits");
+        throw coded.invalidArgument(
+          "finance_employer_mol_id_is_13_digits",
+          "Employer MOL id is 13 digits",
+        );
       if (p.wpsEmployerRoutingCode && !/^\d{9}$/.test(p.wpsEmployerRoutingCode))
-        throw APIError.invalidArgument("Routing code is 9 digits");
+        throw coded.invalidArgument("finance_routing_code_is_9_digits", "Routing code is 9 digits");
       return writeOp(
         a,
         { op: "updateFinanceSettings", key: req.idempotencyKey, request: req },
         async (tx) => {
-          const next = { ...(await loadSettings(tx.em)), ...p };
-          await tx.em.execute(
-            `INSERT INTO finance_settings (tenant_id, settings, updated_at) VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?::jsonb, now())
-           ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`,
-            [JSON.stringify(next)],
-          );
+          const next = await writeSettings(tx.em, p, a.userID);
           await tx.audit({
             action: "settings.updated",
             scopePath: rootOf(a),
@@ -171,7 +202,10 @@ export const financeSetup = api(
       const a = me();
       const c = (p: Parameters<typeof can>[1]) => can(a, p, null);
       if (!c("expenses.submit") && !c("payroll.view") && !c("finance.manage"))
-        throw APIError.permissionDenied("Your role can't use finance");
+        throw coded.permissionDenied(
+          "finance_your_role_cannot_use_finance",
+          "Your role can't use finance",
+        );
       const d = await loadDirectory();
       return read(a, async (em) => {
         const s = await loadSettings(em);
@@ -255,8 +289,12 @@ export const saveCategory = api(
       const a = me();
       requirePermission(a, "expenses.manage", null);
       if (!EXPENSE_CATEGORY_CODE.test(req.code))
-        throw APIError.invalidArgument("Code: lowercase letters and _ (2–40)");
-      if (req.name.trim().length < 2) throw APIError.invalidArgument("Name the category");
+        throw coded.invalidArgument(
+          "finance_code_lowercase_letters_and_2_40",
+          "Code: lowercase letters and _ (2–40)",
+        );
+      if (req.name.trim().length < 2)
+        throw coded.invalidArgument("finance_name_category", "Name the category");
       return writeOp(
         a,
         { op: "saveCategory", key: req.idempotencyKey, request: req },
@@ -264,12 +302,17 @@ export const saveCategory = api(
           let c = req.id
             ? await tx.em.findOne(CategoryRow, { id: req.id as never })
             : await tx.em.findOne(CategoryRow, { code: req.code });
-          if (req.id && !c) throw APIError.notFound("category not found");
+          if (req.id && !c)
+            throw coded.notFound("finance_category_not_found", "category not found");
           // A create never takes over another category: the code names its ledger account.
           if (!req.id && c)
-            throw APIError.alreadyExists("A category with this code already exists");
+            throw coded.alreadyExists(
+              "finance_category_with_this_code_already_exists",
+              "A category with this code already exists",
+            );
           if (c && req.id && c.code !== req.code)
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "finance_category_s_code_cannot_change",
               "A category's code can't change (it names a ledger account)",
             );
           if (!c)
@@ -306,7 +349,7 @@ async function presentVendor(a: Caller, id: string): Promise<VendorViewWire> {
   const d = await loadDirectory();
   return read(a, async (em) => {
     const v = await em.findOne(VendorRow, { id: id as never });
-    if (!v) throw APIError.notFound("vendor not found");
+    if (!v) throw coded.notFound("finance_vendor_not_found", "vendor not found");
     return vendorView(v, await vendorOwed(em, d.currency), d.currency);
   });
 }
@@ -347,23 +390,27 @@ export const saveVendor = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "expenses.manage", null);
-      if (req.name.trim().length < 2) throw APIError.invalidArgument("Name the vendor");
+      if (req.name.trim().length < 2)
+        throw coded.invalidArgument("finance_name_vendor", "Name the vendor");
       const trn = req.taxNumber?.replace(/\s+/g, "") || null;
       if (trn && !/^\d{15}$/.test(trn))
-        throw APIError.invalidArgument("A TRN / VAT number is 15 digits");
+        throw coded.invalidArgument(
+          "finance_trn_vat_number_is_15_digits",
+          "A TRN / VAT number is 15 digits",
+        );
       if (req.defaultCategoryId) fromPublicId("expenseCategory", req.defaultCategoryId);
       const id = await writeOp(
         a,
         { op: "saveVendor", key: req.idempotencyKey, request: req },
         async (tx) => {
           let v = req.id ? await tx.em.findOne(VendorRow, { id: req.id as never }) : null;
-          if (req.id && !v) throw APIError.notFound("vendor not found");
+          if (req.id && !v) throw coded.notFound("finance_vendor_not_found", "vendor not found");
           const docs = await nextDocuments(a.userID, req.documentFileIds, v?.documentFileIds ?? []);
           if (
             req.defaultCategoryId &&
             !(await tx.em.findOne(CategoryRow, { id: req.defaultCategoryId as never }))
           )
-            throw APIError.invalidArgument("Unknown category");
+            throw coded.invalidArgument("finance_unknown_category", "Unknown category");
           const fields = {
             name: req.name.trim(),
             taxNumber: trn,
@@ -423,9 +470,15 @@ export const expenses = api(
       const a = me();
       const all = can(a, "expenses.view", null);
       if (!all && !can(a, "expenses.submit", null))
-        throw APIError.permissionDenied("missing permission expenses.view");
+        throw coded.permissionDenied(
+          "finance_missing_permission_expenses_view",
+          "missing permission expenses.view",
+        );
       if (req.status && !STATUSES.includes(req.status))
-        throw APIError.invalidArgument("status is submitted, approved, rejected or paid");
+        throw coded.invalidArgument(
+          "finance_status_is_submitted_approved_rejected_or_paid",
+          "status is submitted, approved, rejected or paid",
+        );
       if (req.branchId) fromPublicId("scope", req.branchId);
       await raiseRecurring(a);
       const where = {
@@ -451,12 +504,16 @@ export const expense = api(
       const a = me();
       const all = can(a, "expenses.view", null);
       if (!all && !can(a, "expenses.submit", null))
-        throw APIError.permissionDenied("missing permission expenses.view");
+        throw coded.permissionDenied(
+          "finance_missing_permission_expenses_view",
+          "missing permission expenses.view",
+        );
       fromPublicId("expense", id);
       const e = await (all ? readScoped : read)(a, (em) =>
         em.findOne(ExpenseRow, { id: id as never }),
       );
-      if (!e || (!all && e.submittedBy !== a.userID)) throw APIError.notFound("expense not found");
+      if (!e || (!all && e.submittedBy !== a.userID))
+        throw coded.notFound("finance_expense_not_found", "expense not found");
       return (await presentExpenses(a, [e]))[0]!;
     }),
 );
@@ -488,11 +545,16 @@ export const submitExpense = api(
       if (req.receipt) {
         // A receipt is a real upload by the caller: right purpose, clean, then attached to the expense.
         const [f] = (await files.fileInfo({ fileIds: [req.receipt.fileId] })).files;
-        if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+        if (!f || f.uploadedBy !== a.userID)
+          throw coded.notFound("finance_file_not_found", "file not found");
         if (f.purpose !== "expense_receipt")
-          throw APIError.invalidArgument("Choose a file uploaded as an expense receipt");
+          throw coded.invalidArgument(
+            "finance_choose_file_uploaded_as_expense",
+            "Choose a file uploaded as an expense receipt",
+          );
         if (f.status !== "clean")
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "finance_api_not_allowed_now",
             f.status === "infected"
               ? "This file failed the virus scan"
               : "The receipt is still being checked; try again in a moment",
@@ -505,7 +567,7 @@ export const submitExpense = api(
           : { kind: "staff", staffId: req.payee.staffId as never };
       const staff = req.payee.kind === "staff" ? d.staffEntry(req.payee.staffId) : undefined;
       if (req.payee.kind === "staff" && !staff && req.payee.userId === undefined && d.staff.length)
-        throw APIError.invalidArgument("Unknown staff member");
+        throw coded.invalidArgument("finance_unknown_staff_member", "Unknown staff member");
       const id = await writeOp(
         a,
         { op: "submitExpense", key: req.idempotencyKey, request: req },
@@ -529,20 +591,23 @@ export const submitExpense = api(
             },
           );
           const first = Object.values(problems)[0];
-          if (first) throw APIError.invalidArgument(first);
+          if (first) throw coded.invalidArgument("finance_api_invalid_input", first);
           const cat = await tx.em.findOne(CategoryRow, {
             id: req.categoryId as never,
             archived: false,
           });
-          if (!cat) throw APIError.invalidArgument("Unknown category");
+          if (!cat) throw coded.invalidArgument("finance_unknown_category", "Unknown category");
           const vendor =
             req.payee.kind === "vendor"
               ? await tx.em.findOne(VendorRow, { id: req.payee.vendorId as never })
               : null;
           if (req.payee.kind === "vendor" && !vendor)
-            throw APIError.invalidArgument("Unknown vendor");
+            throw coded.invalidArgument("finance_unknown_vendor", "Unknown vendor");
           if (vendor?.archived)
-            throw APIError.failedPrecondition("This vendor is archived — restore it to bill it");
+            throw coded.failedPrecondition(
+              "finance_this_vendor_is_archived_restore_it",
+              "This vendor is archived — restore it to bill it",
+            );
           const e = await createExpense(tx, {
             scope: { id: scope.id, path: scope.path },
             category: cat,
@@ -574,7 +639,7 @@ export const submitExpense = api(
         },
       );
       const e = await read(a, (em) => em.findOne(ExpenseRow, { id: id as never }));
-      if (!e) throw APIError.notFound("expense not found");
+      if (!e) throw coded.notFound("finance_expense_not_found", "expense not found");
       await announce(
         recordChanged.publish(recordChange(a.tenantID, e.scopePath, "expense", e.id, "create")),
       );
@@ -583,6 +648,41 @@ export const submitExpense = api(
       return view;
     }),
 );
+
+/**
+ * NL5: tell the claimant (and a different person reimbursed) that a claim was decided or paid
+ * (rules: `expense-notices.ts`). A new claim reaches its reviewers through `notifyApprovers`
+ * (spec 054 B5), not here, so nobody is told twice.
+ * Best effort, after the write committed and outside its transaction: a failed lookup or
+ * hand-off never fails the claim.
+ */
+async function tellExpenses(
+  a: Caller,
+  ids: readonly string[],
+  change: "approved" | "rejected" | "paid",
+): Promise<void> {
+  if (ids.length === 0) return;
+  try {
+    const rows = await read(a, (em) => em.find(ExpenseRow, { id: { $in: [...ids] as never[] } }));
+    const at = new Date().toISOString();
+    const facts = (e: Expense) => ({
+      id: e.id as string,
+      submittedBy: e.submittedBy as string,
+      payeeUserId: (e.payeeUserId as string | null) ?? null,
+    });
+    const intents: NotificationIntent[] = [];
+    for (const e of rows)
+      if (e.status === change)
+        intents.push(
+          ...expenseOutcomeIntents({ expense: facts(e), change, actorUserId: a.userID, at }),
+        );
+    await sendIntents((r, o) => notifications.emitIntents(r, o), intents, "finance");
+  } catch (e) {
+    warn("finance: expense notice not sent", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
+}
 
 /**
  * Spec 054 B5: a submitted expense pushes `staff.expense_submitted` to the people who can decide
@@ -607,8 +707,13 @@ async function notifyApprovers(e: Expense, overThreshold: boolean): Promise<void
 }
 
 async function bulk(ids: string[], fn: (id: string) => Promise<unknown>): Promise<BulkResultWire> {
-  if (ids.length === 0) throw APIError.invalidArgument("Select at least one expense");
-  if (ids.length > 200) throw APIError.invalidArgument("At most 200 at a time");
+  if (ids.length === 0)
+    throw coded.invalidArgument(
+      "finance_select_at_least_one_expense",
+      "Select at least one expense",
+    );
+  if (ids.length > 200)
+    throw coded.invalidArgument("finance_most_200_at_time", "At most 200 at a time");
   const out: BulkResultWire = { ok: [], failed: [] };
   for (const id of ids)
     try {
@@ -623,7 +728,8 @@ async function bulk(ids: string[], fn: (id: string) => Promise<unknown>): Promis
 async function scopedExpense(tx: { em: EntityManager; a: Caller }, id: string) {
   fromPublicId("expense", id);
   const e = await tx.em.findOne(ExpenseRow, { id: id as never });
-  if (!e || !within(tx.a, e.scopePath)) throw APIError.notFound("expense not found");
+  if (!e || !within(tx.a, e.scopePath))
+    throw coded.notFound("finance_expense_not_found", "expense not found");
   return e;
 }
 
@@ -640,7 +746,7 @@ export const decideExpenses = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "expenses.approve", null);
-      return bulk(req.ids, (id) =>
+      const out = await bulk(req.ids, (id) =>
         writeOp(
           a,
           {
@@ -666,9 +772,9 @@ export const decideExpenses = api(
                 receiptRequiredOverMinor: s.receiptRequiredOverMinor,
               },
             });
-            if (blocker) throw APIError.failedPrecondition(blocker);
+            if (blocker) throw coded.failedPrecondition("finance_api_not_allowed_now", blocker);
             if (!req.approve && !req.note?.trim())
-              throw APIError.invalidArgument("Say why it's rejected");
+              throw coded.invalidArgument("finance_say_why_it_s_rejected", "Say why it's rejected");
             e.status = req.approve ? "approved" : "rejected";
             e.decidedBy = a.userID as never;
             e.decidedAt = tx.now;
@@ -700,6 +806,8 @@ export const decideExpenses = api(
           },
         ),
       );
+      await tellExpenses(a, out.ok, req.approve ? "approved" : "rejected");
+      return out;
     }),
 );
 
@@ -715,7 +823,7 @@ export const payExpenses = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "expenses.pay", null);
-      return bulk(req.ids, (id) =>
+      const out = await bulk(req.ids, (id) =>
         writeOp(
           a,
           { op: "payExpense", key: `${req.idempotencyKey}.${id}`, request: { id } },
@@ -723,9 +831,15 @@ export const payExpenses = api(
             const e = await scopedExpense(tx, id);
             requirePermission(a, "expenses.pay", e.scopePath);
             if (e.status !== "approved")
-              throw APIError.failedPrecondition("Only an approved expense can be paid");
+              throw coded.failedPrecondition(
+                "finance_only_approved_expense_can_be_paid",
+                "Only an approved expense can be paid",
+              );
             if (e.payeeUserId && e.payeeUserId === a.userID)
-              throw APIError.failedPrecondition("You can't pay your own reimbursement");
+              throw coded.failedPrecondition(
+                "finance_you_cannot_pay_your_own_reimbursement",
+                "You can't pay your own reimbursement",
+              );
             e.status = "paid";
             e.paidBy = a.userID as never;
             e.paidAt = tx.now;
@@ -755,6 +869,8 @@ export const payExpenses = api(
           },
         ),
       );
+      await tellExpenses(a, out.ok, "paid");
+      return out;
     }),
 );
 
@@ -836,7 +952,7 @@ export const savePayProfile = api(
       const d = await loadDirectory();
       const staff = d.staffEntry(req.staffId);
       if (!staff && !req.displayName?.trim())
-        throw APIError.invalidArgument("Unknown staff member");
+        throw coded.invalidArgument("finance_unknown_staff_member", "Unknown staff member");
       const id = await writeOp(
         a,
         { op: "savePayProfile", key: req.idempotencyKey, request: req },
@@ -853,8 +969,9 @@ export const savePayProfile = api(
                 { filters: { scope: false } },
               );
           if (req.id && (!p0 || !within(a, p0.scopePath)))
-            throw APIError.notFound("pay profile not found");
-          if (p0 && !within(a, p0.scopePath)) throw APIError.notFound("pay profile not found");
+            throw coded.notFound("finance_pay_profile_not_found", "pay profile not found");
+          if (p0 && !within(a, p0.scopePath))
+            throw coded.notFound("finance_pay_profile_not_found", "pay profile not found");
           const bank =
             req.bank === undefined
               ? (p0?.bank ?? null)
@@ -888,9 +1005,12 @@ export const savePayProfile = api(
             wpsPersonId,
           });
           const first = Object.values(errors)[0];
-          if (first) throw APIError.invalidArgument(first);
+          if (first) throw coded.invalidArgument("finance_api_invalid_input", first);
           if (bank && !isValidIban(bank.iban))
-            throw APIError.invalidArgument("That IBAN doesn't check out.");
+            throw coded.invalidArgument(
+              "finance_that_iban_does_not_check_out",
+              "That IBAN doesn't check out.",
+            );
           const fields = {
             scopeId: scope.id as never,
             scopePath: scope.path,
@@ -952,7 +1072,7 @@ export const savePayProfile = api(
       const p = await read(a, (em) =>
         em.findOne(PayProfileRow, { id: id as never }, { filters: { scope: false } }),
       );
-      if (!p) throw APIError.notFound("pay profile not found");
+      if (!p) throw coded.notFound("finance_pay_profile_not_found", "pay profile not found");
       return profileView(p, d);
     }),
 );
@@ -1045,15 +1165,18 @@ async function slipsFor(
 
 function monthOk(month: string) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))
-    throw APIError.invalidArgument("Pick a pay month (YYYY-MM)");
+    throw coded.invalidArgument("finance_pick_pay_month_yyyy_mm", "Pick a pay month (YYYY-MM)");
   if (month > new Date().toISOString().slice(0, 7))
-    throw APIError.invalidArgument("That pay month hasn't started yet");
+    throw coded.invalidArgument(
+      "finance_that_pay_month_has_not_started_yet",
+      "That pay month hasn't started yet",
+    );
   return monthPeriod(month);
 }
 
 async function presentRun(a: Caller, id: string): Promise<PayRunViewWire> {
   const r = await read(a, (em) => em.findOne(PayRunRow, { id: id as never }));
-  if (!r) throw APIError.notFound("pay run not found");
+  if (!r) throw coded.notFound("finance_pay_run_not_found", "pay run not found");
   const d = await loadDirectory(runUserIds(r));
   return read(a, async (em) => runView(a, r, d, await loadSettings(em), await profilesByStaff(em)));
 }
@@ -1124,7 +1247,10 @@ export const preparePayRun = api(
         async (tx) => {
           const existing = await tx.em.findOne(PayRunRow, { periodStart: period.start, currency });
           if (existing && existing.status !== "draft")
-            throw APIError.failedPrecondition(`${existing.number} is already ${existing.status}`);
+            throw coded.failedPrecondition(
+              "finance_api_not_allowed_now",
+              `${existing.number} is already ${existing.status}`,
+            );
           const slips = await slipsFor(
             tx.em,
             currency,
@@ -1198,17 +1324,23 @@ export const adjustPayRun = api(
       requirePermission(a, "payroll.prepare", null);
       fromPublicId("payRun", req.id);
       if (!req.add === !req.remove)
-        throw APIError.invalidArgument("Add one adjustment or remove one");
+        throw coded.invalidArgument(
+          "finance_add_one_adjustment_or_remove_one",
+          "Add one adjustment or remove one",
+        );
       if (req.add) {
         if (!PAY_ADJUSTMENT_KINDS.includes(req.add.kind as PayAdjustmentKind))
-          throw APIError.invalidArgument("Unknown adjustment kind");
+          throw coded.invalidArgument("finance_unknown_adjustment_kind", "Unknown adjustment kind");
         if (!Number.isSafeInteger(req.add.amountMinor) || req.add.amountMinor <= 0)
-          throw APIError.invalidArgument("Enter a positive amount (the kind sets the sign)");
+          throw coded.invalidArgument(
+            "finance_enter_positive_amount_kind_sets",
+            "Enter a positive amount (the kind sets the sign)",
+          );
         if (req.add.label.trim().length < 3)
-          throw APIError.invalidArgument("Describe the adjustment");
+          throw coded.invalidArgument("finance_describe_adjustment", "Describe the adjustment");
       }
       const r0 = await read(a, (em) => em.findOne(PayRunRow, { id: req.id as never }));
-      if (!r0) throw APIError.notFound("pay run not found");
+      if (!r0) throw coded.notFound("finance_pay_run_not_found", "pay run not found");
       const tenantUuid = fromPublicId("tenant", a.tenantID);
       const sessions = await read(a, (em) =>
         sessionsFor(em, r0.periodStart, r0.periodEnd, new Date(), tenantUuid),
@@ -1218,13 +1350,19 @@ export const adjustPayRun = api(
         { op: "adjustPayRun", key: req.idempotencyKey, request: req },
         async (tx) => {
           const r = await tx.em.findOne(PayRunRow, { id: req.id as never });
-          if (!r) throw APIError.notFound("pay run not found");
+          if (!r) throw coded.notFound("finance_pay_run_not_found", "pay run not found");
           if (r.status !== "draft")
-            throw APIError.failedPrecondition("Only a draft run can be adjusted");
+            throw coded.failedPrecondition(
+              "finance_only_draft_run_can_be_adjusted",
+              "Only a draft run can be adjusted",
+            );
           let adj = [...r.adjustments];
           if (req.add) {
             if (!r.payslips.some((s) => s.staffId === req.add!.staffId))
-              throw APIError.invalidArgument("That person isn't on this run");
+              throw coded.invalidArgument(
+                "finance_that_person_is_not_on_this_run",
+                "That person isn't on this run",
+              );
             adj.push({
               id: `pad_${newPublicId("event").slice(4)}` as never,
               staffId: req.add.staffId as never,
@@ -1237,7 +1375,7 @@ export const adjustPayRun = api(
           }
           if (req.remove) {
             if (!adj.some((x) => x.id === req.remove))
-              throw APIError.notFound("adjustment not found");
+              throw coded.notFound("finance_adjustment_not_found", "adjustment not found");
             adj = adj.filter((x) => x.id !== req.remove);
           }
           r.adjustments = adj;
@@ -1297,7 +1435,7 @@ export const approvePayRun = api(
         { op: "approvePayRun", key: req.idempotencyKey, request: req },
         async (tx) => {
           const r = await tx.em.findOne(PayRunRow, { id: req.id as never });
-          if (!r) throw APIError.notFound("pay run not found");
+          if (!r) throw coded.notFound("finance_pay_run_not_found", "pay run not found");
           const blocker = payRunApprovalBlocker({
             run: {
               status: r.status as "draft",
@@ -1307,7 +1445,7 @@ export const approvePayRun = api(
             approverUserId: a.userID,
             canApprove: true,
           });
-          if (blocker) throw APIError.failedPrecondition(blocker);
+          if (blocker) throw coded.failedPrecondition("finance_api_not_allowed_now", blocker);
           r.status = "approved";
           r.approvedBy = a.userID as never;
           r.approvedAt = tx.now;
@@ -1363,7 +1501,10 @@ function buildExport(
   if (format === "wps_sif") {
     const problems = wpsIssues(r, s, profiles, d);
     if (problems.length)
-      throw APIError.failedPrecondition(`WPS file not ready: ${problems.join("; ")}`);
+      throw coded.failedPrecondition(
+        "finance_wps_file_not_ready",
+        `WPS file not ready: ${problems.join("; ")}`,
+      );
     return {
       filename: `${s.wpsEmployerId}${r.periodStart.slice(0, 7).replace("-", "")}.SIF`,
       contentType: "text/plain",
@@ -1373,7 +1514,10 @@ function buildExport(
   const slips = payable(r);
   const missing = slips.filter((x) => !profiles.get(x.staffId)?.bank).map((x) => name(x.staffId));
   if (missing.length)
-    throw APIError.failedPrecondition(`Add bank details for ${missing.join(", ")}`);
+    throw coded.failedPrecondition(
+      "finance_add_bank_details",
+      `Add bank details for ${missing.join(", ")}`,
+    );
   return {
     filename: `payroll-${r.number}.csv`,
     contentType: "text/csv",
@@ -1393,11 +1537,15 @@ function buildExport(
   };
 }
 
+const exportReady = (status: string) => status === "approved" || status === "exported";
+
 /**
  * `POST /finance/pay-runs/:id/export` — the bank transfer CSV or the UAE WPS SIF. The only place
- * full IBANs / MOL ids leave the service. The file is built in memory and returned — never stored
- * (not even in the idempotency table); the audit records who, format and headcount only.
- * Moves an approved run to exported.
+ * full IBANs / MOL ids leave the service. Row 20.14: a background job — the request checks the
+ * run and answers the job at once; finance's worker (`jobs.ts`) builds the file as the same
+ * member, stores it in platform/files (purpose `export`: downloadable by that member alone,
+ * removed after one day — never in the idempotency table) and moves an approved run to exported.
+ * The audit records who, format and headcount only.
  */
 export const exportPayRun = api(
   {
@@ -1407,68 +1555,121 @@ export const exportPayRun = api(
     path: "/finance/pay-runs/:id/export",
     tags: ["financial"],
   },
-  async (
-    req: Idem & { id: string; format: "bank_csv" | "wps_sif" },
-  ): Promise<PayrollExportFileWire> =>
+  async (req: Idem & { id: string; format: "bank_csv" | "wps_sif" }): Promise<QueuedJob> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "payroll.export", null);
+      // Row 20.7: a payroll export (bank details) needs a passkey or two-step verification.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       fromPublicId("payRun", req.id);
       if (req.format !== "bank_csv" && req.format !== "wps_sif")
-        throw APIError.invalidArgument("format is bank_csv or wps_sif");
-      const d = await loadDirectory();
-      const ready = (status: string) => status === "approved" || status === "exported";
-      const built = await read(a, async (em) => {
-        const r = await em.findOne(PayRunRow, { id: req.id as never });
-        if (!r) throw APIError.notFound("pay run not found");
-        if (!ready(r.status))
-          throw APIError.failedPrecondition("Approve the run before exporting it");
-        const file = buildExport(
-          r,
-          req.format,
-          await loadSettings(em),
-          await profilesByStaff(em),
-          d,
+        throw coded.invalidArgument(
+          "finance_format_is_bank_csv_or_wps_sif",
+          "format is bank_csv or wps_sif",
         );
-        return { file, people: payable(r).length };
-      });
-      await writeOp(
-        a,
-        {
+      if (!req.idempotencyKey)
+        throw coded.invalidArgument(
+          "idempotency_key_required",
+          "Idempotency-Key header is required",
+        );
+      const run = await read(a, (em) => em.findOne(PayRunRow, { id: req.id as never }));
+      if (!run) throw coded.notFound("finance_pay_run_not_found", "pay run not found");
+      if (!exportReady(run.status))
+        throw coded.failedPrecondition(
+          "finance_approve_run_before_exporting_it",
+          "Approve the run before exporting it",
+        );
+      return {
+        jobId: await queueJob({
+          jobs,
+          store: jobInputs,
+          actor: a,
+          kind: "export",
+          label: `${run.number} ${req.format === "wps_sif" ? "WPS file" : "bank file"}`,
+          total: null,
+          link: null,
+          service: "finance",
+          // V3: the same file for the same member once at a time; one export of a run at a time
+          // (it moves the run to exported).
+          dedupeKey: `exportPayRun:${contentKey(a.userID, req.id, req.format)}`,
+          lockKey: `exportPayRun:${req.id}`,
           op: "exportPayRun",
-          key: req.idempotencyKey,
-          request: { id: req.id, format: req.format },
-        },
-        async (tx) => {
-          const r = await tx.em.findOne(PayRunRow, { id: req.id as never });
-          if (!r || !ready(r.status))
-            throw APIError.failedPrecondition("Approve the run before exporting it");
-          if (r.status === "approved") {
-            r.status = "exported";
-            r.exportedBy = a.userID as never;
-            r.exportedAt = tx.now;
-          }
-          // Who exported which run in which format, for how many people — never the values.
-          await tx.audit({
-            action: "pay_run.exported",
-            scopePath: rootOf(a),
-            target: { type: "pay_run", id: r.id, label: r.number },
-            changes: [
-              { field: "format", after: req.format, class: "public" },
-              { field: "filename", after: built.file.filename, class: "public" },
-              { field: "headcount", after: built.people, class: "public" },
-            ],
-          });
-          if (r.status === "exported")
-            await announce(
-              recordChanged.publish(recordChange(a.tenantID, rootOf(a), "pay_run", r.id, "update")),
-            );
-          return null;
-        },
-      );
-      return built.file;
+          input: { id: req.id, format: req.format, idempotencyKey: req.idempotencyKey },
+          publish: (m) => financeJobRequested.publish(m),
+        }),
+      };
     }),
 );
+
+/** The background run of a queued pay-run export (`jobs.ts`), as the member who started it. */
+export async function runPayRunExport(
+  a: Caller,
+  jobId: string,
+  input: { id: string; format: "bank_csv" | "wps_sif"; idempotencyKey: string },
+  progress?: JobProgress,
+): Promise<JobOutcome> {
+  // Checked again: the member's role or the run may have changed since the request.
+  requirePermission(a, "payroll.export", null);
+  fromPublicId("payRun", input.id);
+  const d = await loadDirectory();
+  const built = await read(a, async (em) => {
+    const r = await em.findOne(PayRunRow, { id: input.id as never });
+    if (!r) throw coded.notFound("finance_pay_run_not_found", "pay run not found");
+    if (!exportReady(r.status))
+      throw coded.failedPrecondition(
+        "finance_approve_run_before_exporting_it",
+        "Approve the run before exporting it",
+      );
+    const file = buildExport(r, input.format, await loadSettings(em), await profilesByStaff(em), d);
+    return { file, people: payable(r).length };
+  });
+  // V2: a resumed export finishes with the file an earlier attempt already stored.
+  const fileId = await storeExportFile(exportFiles, jobId, built.file, progress);
+  try {
+    await writeOp(
+      a,
+      {
+        op: "exportPayRun",
+        key: input.idempotencyKey,
+        request: { id: input.id, format: input.format },
+      },
+      async (tx) => {
+        const r = await tx.em.findOne(PayRunRow, { id: input.id as never });
+        if (!r || !exportReady(r.status))
+          throw coded.failedPrecondition(
+            "finance_approve_run_before_exporting_it",
+            "Approve the run before exporting it",
+          );
+        if (r.status === "approved") {
+          r.status = "exported";
+          r.exportedBy = a.userID as never;
+          r.exportedAt = tx.now;
+        }
+        // Who exported which run in which format, for how many people — never the values.
+        await tx.audit({
+          action: "pay_run.exported",
+          scopePath: rootOf(a),
+          target: { type: "pay_run", id: r.id, label: r.number },
+          changes: [
+            { field: "format", after: input.format, class: "public" },
+            { field: "filename", after: built.file.filename, class: "public" },
+            { field: "headcount", after: built.people, class: "public" },
+          ],
+        });
+        if (r.status === "exported")
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, rootOf(a), "pay_run", r.id, "update")),
+          );
+        return null;
+      },
+    );
+  } catch (e) {
+    // The export wasn't recorded, so its file (full bank details) must not stay behind.
+    await files.removeOwnedFiles({ ownerId: jobId, purpose: "export" }).catch(() => undefined);
+    throw e;
+  }
+  return { fileId };
+}
 
 /** `PUT /finance/pay-runs/:id/paid` — after the bank confirms: Dr wages_payable, Cr bank (per branch). */
 export const markPayRunPaid = api(
@@ -1489,9 +1690,10 @@ export const markPayRunPaid = api(
         { op: "markPayRunPaid", key: req.idempotencyKey, request: req },
         async (tx) => {
           const r = await tx.em.findOne(PayRunRow, { id: req.id as never });
-          if (!r) throw APIError.notFound("pay run not found");
+          if (!r) throw coded.notFound("finance_pay_run_not_found", "pay run not found");
           if (r.status !== "exported")
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "finance_export_bank_file_first_then_mark",
               "Export the bank file first, then mark it paid once the bank confirms",
             );
           r.status = "paid";
@@ -1561,9 +1763,12 @@ export const pnl = api(
     guard(async () => {
       const a = me();
       if (!can(a, "reports.finance", null) && !can(a, "finance.manage", null))
-        throw APIError.permissionDenied("missing permission reports.finance");
+        throw coded.permissionDenied(
+          "finance_missing_permission_reports_finance",
+          "missing permission reports.finance",
+        );
       if (!/^\d{4}-\d{2}-\d{2}$/.test(req.from) || !/^\d{4}-\d{2}-\d{2}$/.test(req.to))
-        throw APIError.invalidArgument("from / to are YYYY-MM-DD");
+        throw coded.invalidArgument("finance_are_yyyy_mm_dd", "from / to are YYYY-MM-DD");
       const next = new Date(Date.parse(`${req.to}T00:00:00Z`) + 86_400_000).toISOString();
       const { transactions } = await commerce.ledgerTransactions({
         from: `${req.from}T00:00:00Z`,

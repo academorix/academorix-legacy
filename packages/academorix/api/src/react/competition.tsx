@@ -1,8 +1,9 @@
-import type { Competition, Id, SportKey } from "@academorix/domain";
+import type { Id, LadderStatus, SportKey } from "@academorix/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import type { FixtureQuery } from "../competition";
+import { endpointKeys } from "../generated/query-keys";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 
@@ -10,13 +11,32 @@ import { useApi } from "./api-context";
  * Competition hooks. Keys sit under "competition"; writes also refresh the schedule roots
  * ("events", "admin", "coachToday", "family", "development") because fixtures are match
  * events and gala times feed performance tests.
+ *
+ * Generated (row 14.4): the hooks come from `generated/hooks/competition.ts` (`pnpm gen:hooks`);
+ * this file keeps the names screens import.
  */
 
+export {
+  useAddCompetitionEntryMutation as useAddCompetitionEntry,
+  useArchiveCompetitionMutation as useArchiveCompetition,
+  useCancelFixtureMutation as useCancelFixture,
+  useCompetition,
+  useCompetitions,
+  useCreateCompetitionMutation as useCreateCompetition,
+  useEnterFixtureResultMutation as useEnterFixtureResult,
+  useFixture,
+  useFixtures,
+  useRescheduleFixtureMutation as useRescheduleFixture,
+  useWithdrawCompetitionEntryMutation as useWithdrawCompetitionEntry,
+} from "../generated/hooks/competition";
+
 export const competitionKeys = {
-  list: (q?: object) => ["competition", "list", q ?? {}] as const,
-  detail: (id: string) => ["competition", "detail", id] as const,
-  fixtures: (q?: FixtureQuery) => ["competition", "fixtures", q ?? {}] as const,
-  fixture: (id: string) => ["competition", "fixture", id] as const,
+  list: (q?: object) => endpointKeys.competition.competitions(q),
+  detail: (id: string) => endpointKeys.competition.competition(id),
+  fixtures: (q?: FixtureQuery) => endpointKeys.competition.fixtures(q),
+  fixture: (id: string) => endpointKeys.competition.fixture(id),
+  ladders: (q?: object) => ["competition", "ladders", q ?? {}] as const,
+  ladder: (id: string) => ["competition", "ladder", id] as const,
 };
 
 const SCHEDULE_ROOTS = [
@@ -58,38 +78,26 @@ function useCompetitionWrite<K extends keyof AcademorixClient>(method: K) {
   });
 }
 
-export const useCompetitions = (q?: { status?: Competition["status"]; sportKey?: SportKey }) => {
+// --- ladders (row 2.34) ---------------------------------------------------------------------------
+export const useLadders = (q?: { status?: LadderStatus; sportKey?: SportKey }, enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: competitionKeys.list(q), queryFn: () => api.competitions(q) });
+  return useQuery({ queryKey: competitionKeys.ladders(q), queryFn: () => api.ladders(q), enabled });
 };
-export const useCompetition = (id: Id<"competition"> | null | undefined) => {
+export const useLadder = (id: Id<"ladder"> | null | undefined) => {
   const api = useApi();
   return useQuery({
-    queryKey: competitionKeys.detail(id ?? ""),
-    queryFn: () => api.competition(id!),
+    queryKey: competitionKeys.ladder(id ?? ""),
+    queryFn: () => api.ladder(id!),
     enabled: !!id,
   });
 };
-export const useFixtures = (q?: FixtureQuery, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: competitionKeys.fixtures(q),
-    queryFn: () => api.fixtures(q),
-    enabled,
-  });
-};
-export const useFixture = (id: Id<"fixture"> | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: competitionKeys.fixture(id ?? ""),
-    queryFn: () => api.fixture(id!),
-    enabled: !!id,
-  });
-};
-export const useCreateCompetition = () => useCompetitionWrite("createCompetition");
-export const useEnterFixtureResult = () => useCompetitionWrite("enterFixtureResult");
-export const useRescheduleFixture = () => useCompetitionWrite("rescheduleFixture");
-export const useCancelFixture = () => useCompetitionWrite("cancelFixture");
-export const useArchiveCompetition = () => useCompetitionWrite("archiveCompetition");
-export const useAddCompetitionEntry = () => useCompetitionWrite("addCompetitionEntry");
-export const useWithdrawCompetitionEntry = () => useCompetitionWrite("withdrawCompetitionEntry");
+export const useCreateLadder = () => useCompetitionWrite("createLadder");
+export const useUpdateLadder = () => useCompetitionWrite("updateLadder");
+export const useArchiveLadder = () => useCompetitionWrite("archiveLadder");
+export const useAddLadderPlayer = () => useCompetitionWrite("addLadderPlayer");
+export const useRemoveLadderPlayer = () => useCompetitionWrite("removeLadderPlayer");
+export const useReorderLadder = () => useCompetitionWrite("reorderLadder");
+export const useChallengeLadderPlayer = () => useCompetitionWrite("challengeLadderPlayer");
+export const useEnterLadderResult = () => useCompetitionWrite("enterLadderResult");
+export const useForfeitLadderChallenge = () => useCompetitionWrite("forfeitLadderChallenge");
+export const useWithdrawLadderChallenge = () => useCompetitionWrite("withdrawLadderChallenge");

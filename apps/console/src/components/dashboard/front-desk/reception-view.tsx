@@ -1,35 +1,41 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { formatWeekday } from "../format";
 import { notify } from "@/components/platform/notify";
-import type {
-  ArrivalRow,
-  ReceptionSession,
-  VerifyPickupResult,
-  WalkInMatch,
-} from "@academorix/api";
+import type { ArrivalRow, ReceptionSession, WalkInMatch } from "@academorix/api";
 import {
+  useDeskBranch,
   useDeskCheckIn,
-  useDeskVerifyPickup,
+  useKioskAutoSignOutMinutes,
   useReceptionBoard,
   useWalkInLookup,
 } from "@academorix/api/react";
+import { useActiveScope } from "@academorix/tenancy";
 import type { Id, SessionPhase } from "@academorix/domain";
-import { formatMoney, parsePickupQr } from "@academorix/domain";
-import { CircleCheck, CreditCard, PersonPlus, ShieldExclamation, Ticket } from "@gravity-ui/icons";
+import { formatMoney } from "@academorix/domain";
+import {
+  Calendar,
+  CircleCheck,
+  CreditCard,
+  Display,
+  PersonPlus,
+  ShieldExclamation,
+  Ticket,
+} from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
-
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
-import { Bound, errorText, NoAccess } from "../commerce/kit";
+import { errorText, NoAccess } from "../commerce/kit";
 import { ModuleChip } from "../crud";
-import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { PageShell } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { DeskBranchSelect, DeskIdleNotice } from "./desk-settings";
 import { ArrivalPill, timeOf, useDeskCan } from "./kit";
-import { PickupCameraScan } from "./pickup-scan";
 import { TillPanel } from "./till-panel";
+import { useDeskIdleSignOut } from "@/lib/desk-idle";
+import { isDesktop, openKiosk, openScheduleWindow } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
+import { PickupSheet, type PickupTarget } from "./pickup-sheet";
 
 /*
  * /front-desk — Reception. Today's board: every session's arrivals on guardian safety's
@@ -44,8 +50,17 @@ export function ReceptionView() {
   const t = useT();
   const allowed = useDeskCan("reception.use");
   const navigate = useNavigate();
-  const board = useReceptionBoard(undefined, allowed.can);
+  // The desk opens on the member's default branch (spec 057 V.28); the picker saves a change.
+  const { selectable } = useActiveScope();
+  const desk = useDeskBranch(selectable, allowed.can);
+  const board = useReceptionBoard(undefined, allowed.can && desk.ready, desk.branchId);
+  // An unused desk signs out after the academy's (or this branch's) kiosk time.
+  const idleMinutes = useKioskAutoSignOutMinutes(desk.branchId, allowed.can);
+  const idle = useDeskIdleSignOut(idleMinutes, allowed.can);
   const [q, setQ] = useState("");
+  // The check-in station and the schedule are windows of their own (desktop) or a page / tab (browser).
+  const openWindow = (open: () => Promise<void>) =>
+    void open().catch(() => notify.danger(t("console.kiosk.station.openFailed")));
 
   if (!allowed.can)
     return (
@@ -62,6 +77,23 @@ export function ReceptionView() {
       actions={
         <>
           <ModuleChip module="M9" status="live" />
+          <DeskBranchSelect desk={desk} />
+          {/* Browser-only for launch: the desktop shell does not confine the station yet. */}
+          {!isDesktop() ? (
+            <Button
+              variant="secondary"
+              onPress={() =>
+                openWindow(() => openKiosk((path, options) => void navigate(path, options)))
+              }
+            >
+              <Display aria-hidden className="size-4" />
+              {t("console.kiosk.reception.open")}
+            </Button>
+          ) : null}
+          <Button variant="secondary" onPress={() => openWindow(openScheduleWindow)}>
+            <Calendar aria-hidden className="size-4" />
+            {t("console.kiosk.reception.openSchedule")}
+          </Button>
           {b?.can.visitors ? (
             <Button
               variant="secondary"
@@ -94,6 +126,7 @@ export function ReceptionView() {
       variant="list"
     >
       <div className="space-y-6">
+        <DeskIdleNotice idle={idle} minutes={idleMinutes} />
         {b ? (
           <KpiStrip label={t("console.rest.reception.glance")}>
             <MetricKpi label={t("console.rest.reception.expected")} value={b.totals.expected} />
@@ -139,10 +172,7 @@ export function ArrivalsBoard({
   q: string;
 }) {
   const t = useT();
-  const [pickupFor, setPickupFor] = useState<{
-    session: ReceptionSession;
-    row: ArrivalRow | null;
-  } | null>(null);
+  const [pickupFor, setPickupFor] = useState<PickupTarget | null>(null);
   const b = board.data;
   const sessions = (b?.sessions ?? []).filter((s) => !s.cancelled);
   const cancelled = (b?.sessions ?? []).filter((s) => s.cancelled);
@@ -284,7 +314,15 @@ function SessionCard({
                 <span className="type-small block text-muted">{a.pickedUpBy}</span>
               ) : null}
             </span>
-            <ArrivalPill state={a.state} />
+            {/* A name search at the station (no member of staff saw the child) says so (review P5). */}
+            <ArrivalPill
+              label={
+                a.state === "arrived" && a.source === "station"
+                  ? t("console.rest.reception.arrivedAtStation")
+                  : undefined
+              }
+              state={a.state}
+            />
             {s.canCheckIn && a.state === "expected" ? (
               <Button
                 isPending={checkIn.isPending}
@@ -460,193 +498,5 @@ function WalkIns({
         ) : null}
       </div>
     </Panel>
-  );
-}
-
-// --- pickup at the desk ---------------------------------------------------------------------------
-
-type Method = "code" | "person" | "unknown";
-
-function PickupSheet({
-  target,
-  onClose,
-}: {
-  target: { session: ReceptionSession; row: ArrivalRow | null } | null;
-  onClose: () => void;
-}) {
-  const t = useT();
-  return (
-    <OverlaySheet
-      ariaLabel={t("console.rest.reception.verifyPickup")}
-      isOpen={target !== null}
-      size="sm"
-      onOpenChange={(o) => !o && onClose()}
-    >
-      {target ? (
-        <PickupBody
-          key={`${target.session.eventId}:${target.row?.athleteId ?? ""}`}
-          target={target}
-        />
-      ) : null}
-    </OverlaySheet>
-  );
-}
-
-function PickupBody({ target }: { target: { session: ReceptionSession; row: ArrivalRow | null } }) {
-  const t = useT();
-  const verify = useDeskVerifyPickup();
-  const { session, row } = target;
-  const [method, setMethod] = useState<Method>(row ? "person" : "code");
-  const [code, setCode] = useState("");
-  const [initialPerson] = useState<string>(row?.pickupList[0]?.authorisationId ?? "");
-  const [person, setPerson] = useState<string>(initialPerson);
-  const [desc, setDesc] = useState("");
-  const [result, setResult] = useState<VerifyPickupResult | null>(null);
-
-  // A typed code / description or a changed collector is unsaved: ×, Esc and backdrop ask
-  // "Discard unsaved changes?" first. Once verified (released or blocked) there is nothing to lose.
-  const dirty =
-    result === null && (code.trim() !== "" || desc.trim() !== "" || person !== initialPerson);
-  const { setDirty } = useOverlayLayer();
-  useEffect(() => setDirty(dirty), [dirty, setDirty]);
-  useEffect(() => () => setDirty(false), [setDirty]);
-
-  const submit = async () => {
-    try {
-      const presented =
-        method === "code"
-          ? ({ kind: "code", code } as const)
-          : method === "person"
-            ? ({ kind: "person", authorisationId: person } as const)
-            : ({ kind: "unknown", description: desc } as const);
-      const r = await verify.mutateAsync({
-        eventId: session.eventId as Id<"event">,
-        ...(row ? { athleteId: row.athleteId } : {}),
-        presented: presented as never,
-      });
-      setResult(r);
-      if (r.outcome === "released")
-        notify.success(
-          t("console.rest.reception.released", {
-            name: r.athleteName ?? t("console.rest.reception.athlete"),
-          }),
-          { description: r.reason },
-        );
-      else
-        notify.danger(t("console.rest.reception.pickupBlocked"), {
-          description: r.alerted
-            ? t("console.rest.reception.leadAlerted", { reason: r.reason })
-            : r.reason,
-        });
-    } catch (e) {
-      notify.danger(t("console.rest.reception.verifyFailed"), { description: errorText(e) });
-    }
-  };
-
-  return (
-    <ResourceDrawer
-      primary={
-        result
-          ? undefined
-          : {
-              label: t("console.rest.reception.verify"),
-              onPress: () => void submit(),
-              isPending: verify.isPending,
-              isDisabled:
-                (method === "code" && code.replace(/\s/g, "").length < 4) ||
-                (method === "person" && !person) ||
-                (method === "unknown" && !desc.trim()),
-            }
-      }
-      subtitle={`${session.title} · ${row ? row.name : t("console.rest.reception.anyAthlete")}`}
-      title={t("console.rest.reception.pickupTitle")}
-    >
-      {result ? (
-        <div className="space-y-2" role="status">
-          <p className="type-h3">
-            {result.outcome === "released"
-              ? t("console.rest.reception.resultReleased")
-              : t("console.rest.reception.resultBlocked")}
-          </p>
-          <p className="type-small text-muted">{result.reason}</p>
-          {result.collector ? (
-            <p>
-              {result.collector.name} ({result.collector.relationship.replace(/_/g, " ")})
-            </p>
-          ) : null}
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <div
-            aria-label={t("console.rest.reception.howCollecting")}
-            className="flex flex-wrap gap-2"
-            role="group"
-          >
-            {(
-              [
-                ["code", t("console.rest.reception.pickupCode")],
-                ...(row ? ([["person", t("console.rest.reception.fromList")]] as const) : []),
-                ["unknown", t("console.rest.reception.notOnList")],
-              ] as const
-            ).map(([m, label]) => (
-              <Button
-                key={m}
-                aria-label={method === m ? t("console.rest.reception.selected", { label }) : label}
-                size="sm"
-                variant={method === m ? "secondary" : "ghost"}
-                onPress={() => setMethod(m)}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-          {method === "code" ? (
-            <Bound
-              field={{
-                name: "code",
-                label: t("console.rest.reception.pickupCode"),
-                kind: "text",
-                required: true,
-                description: t("console.rest.reception.pickupCodeHint"),
-              }}
-              value={code}
-              // A HID scanner types the whole QR payload into the field: keep just the code.
-              onChange={(v) => setCode(parsePickupQr(String(v ?? "")) ?? String(v ?? ""))}
-            />
-          ) : null}
-          {method === "code" ? <PickupCameraScan onCode={setCode} /> : null}
-          {method === "person" && row ? (
-            <Bound
-              field={{
-                name: "person",
-                label: t("console.rest.reception.collector"),
-                kind: "select",
-                required: true,
-                options: row.pickupList.map((p) => ({
-                  id: p.authorisationId,
-                  label: `${p.name} · ${p.isGuardian ? t("console.rest.reception.guardianLower") : p.relationship.replace(/_/g, " ")}`,
-                })),
-                description: t("console.rest.reception.collectorHint"),
-              }}
-              value={person}
-              onChange={(v) => setPerson(String(v ?? ""))}
-            />
-          ) : null}
-          {method === "unknown" ? (
-            <Bound
-              field={{
-                name: "desc",
-                label: t("console.rest.reception.describe"),
-                kind: "textarea",
-                required: true,
-                description: t("console.rest.reception.describeHint"),
-              }}
-              value={desc}
-              onChange={(v) => setDesc(String(v ?? ""))}
-            />
-          ) : null}
-        </div>
-      )}
-    </ResourceDrawer>
   );
 }

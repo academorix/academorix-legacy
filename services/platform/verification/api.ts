@@ -1,10 +1,11 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -31,6 +32,7 @@ import {
   type VerificationCaseEntity,
 } from "./entities";
 import { getOrm } from "./orm";
+import { ProviderSetupError } from "./providers/didit";
 import { activeKybProvider, activeKycProvider } from "./providers/registry";
 
 /*
@@ -112,11 +114,14 @@ async function loadCase(
   try {
     fromPublicId("verificationCase", id);
   } catch {
-    throw APIError.invalidArgument("not a verification case id");
+    throw coded.invalidArgument(
+      "verification_not_verification_case_id",
+      "not a verification case id",
+    );
   }
   const c = await em.findOne(VerificationCaseRow, { id: id as never });
   if (!c || (!seesAll(a) && (c.subjectUserId as string | null) !== a.userID))
-    throw APIError.notFound("verification case not found");
+    throw coded.notFound("verification_case_not_found", "verification case not found");
   return c;
 }
 
@@ -133,11 +138,19 @@ export const openCase = api(
   async (req: OpenCaseRequest): Promise<VerificationCaseWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isPurpose(req.purpose)) throw APIError.invalidArgument("unknown purpose");
+      if (!isPurpose(req.purpose))
+        throw coded.invalidArgument("verification_unknown_purpose", "unknown purpose");
       if (req.country !== undefined && !/^[A-Z]{2}$/.test(req.country))
-        throw APIError.invalidArgument("country must be an ISO 3166-1 alpha-2 code");
+        throw coded.invalidArgument(
+          "verification_country_must_be_iso_3166_1",
+          "country must be an ISO 3166-1 alpha-2 code",
+        );
       const rootPath = rootPathOf(a.grantedPaths);
-      if (!rootPath) throw APIError.failedPrecondition("the academy has no root scope");
+      if (!rootPath)
+        throw coded.failedPrecondition(
+          "verification_academy_has_no_root_scope",
+          "the academy has no root scope",
+        );
       // The caller is a signed-in adult; a minor never holds a session (guardian-led flow, 17.6).
       const decision = evaluatePolicy({
         purpose: req.purpose,
@@ -146,7 +159,10 @@ export const openCase = api(
         country: req.country ?? null,
       });
       if (!decision.allowed)
-        throw APIError.failedPrecondition(`verification is not available (${decision.code})`);
+        throw coded.failedPrecondition(
+          "verification_is_not_available",
+          `verification is not available (${decision.code})`,
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `openCase:${a.userID}`, key: req.idempotencyKey },
@@ -241,19 +257,30 @@ export const requestCheck = api(
     guard(async () => {
       const a = tenantCaller();
       if (!seesAll(a))
-        throw APIError.permissionDenied("only an owner or admin can request a check");
+        throw coded.permissionDenied(
+          "verification_only_owner_or_admin_can_request",
+          "only an owner or admin can request a check",
+        );
       if (!REQUESTABLE_PURPOSES.includes(req.purpose as Purpose))
-        throw APIError.invalidArgument("this purpose cannot be requested for someone else");
+        throw coded.invalidArgument(
+          "verification_this_purpose_cannot_be_requested",
+          "this purpose cannot be requested for someone else",
+        );
       try {
         fromPublicId("user", req.subjectUserId);
       } catch {
-        throw APIError.invalidArgument("not a user id");
+        throw coded.invalidArgument("verification_not_user_id", "not a user id");
       }
       const rootPath = rootPathOf(a.grantedPaths);
-      if (!rootPath) throw APIError.failedPrecondition("the academy has no root scope");
+      if (!rootPath)
+        throw coded.failedPrecondition(
+          "verification_academy_has_no_root_scope",
+          "the academy has no root scope",
+        );
       const subject = await iam.resolve({ userID: req.subjectUserId, tenantID: a.tenantID });
       // No grant here = not a member of this academy: not_found, no existence leak.
-      if (subject.grants.length === 0) throw APIError.notFound("member not found");
+      if (subject.grants.length === 0)
+        throw coded.notFound("verification_member_not_found", "member not found");
       const decision = evaluatePolicy({
         purpose: req.purpose as Purpose,
         roles: roleKeys(subject),
@@ -263,7 +290,10 @@ export const requestCheck = api(
         country: null,
       });
       if (!decision.allowed)
-        throw APIError.failedPrecondition(`verification is not available (${decision.code})`);
+        throw coded.failedPrecondition(
+          "verification_is_not_available",
+          `verification is not available (${decision.code})`,
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `requestCheck:${req.subjectUserId}`, key: req.idempotencyKey },
@@ -309,12 +339,13 @@ export const badges = api(
             .filter(Boolean),
         ),
       ];
-      if (ids.length > 100) throw APIError.invalidArgument("at most 100 user ids");
+      if (ids.length > 100)
+        throw coded.invalidArgument("verification_at_most_100_user_ids", "at most 100 user ids");
       for (const id of ids)
         try {
           fromPublicId("user", id);
         } catch {
-          throw APIError.invalidArgument("not a user id");
+          throw coded.invalidArgument("verification_not_user_id", "not a user id");
         }
       if (ids.length === 0) return { items: [] };
       // 16.6: a UAE PASS-verified identity (SOP2/3) earns the same badge; ids only, never the idn.
@@ -389,8 +420,12 @@ export const recordConsent = api(
     guard(async () => {
       const a = tenantCaller();
       if (!NOTICE_VERSION.test(req.noticeVersion))
-        throw APIError.invalidArgument("noticeVersion is malformed");
-      if (!LOCALES.includes(req.locale)) throw APIError.invalidArgument("unsupported locale");
+        throw coded.invalidArgument(
+          "verification_noticeversion_is_malformed",
+          "noticeVersion is malformed",
+        );
+      if (!LOCALES.includes(req.locale))
+        throw coded.invalidArgument("verification_unsupported_locale", "unsupported locale");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `consent:${req.id}`, key: req.idempotencyKey },
@@ -399,9 +434,15 @@ export const recordConsent = api(
             const c = await loadCase(em, a, req.id);
             // Only the subject consents to their own check.
             if (!actsFor(a, c))
-              throw APIError.permissionDenied("only the person being verified can consent");
+              throw coded.permissionDenied(
+                "verification_only_person_being_verified_can_consent",
+                "only the person being verified can consent",
+              );
             if (isTerminal(c.status as CaseStatus))
-              throw APIError.failedPrecondition("this case is closed");
+              throw coded.failedPrecondition(
+                "verification_this_case_is_closed",
+                "this case is closed",
+              );
             em.create(VerificationConsentRow, {
               id: newPublicId("verificationConsent") as never,
               tenantId: a.tenantID as never,
@@ -434,15 +475,33 @@ export interface SessionWire {
   launchUrl: string;
 }
 
+/**
+ * What the person is told when the provider can't start a session (exported for tests): a set-up
+ * fault is `failed_precondition` with a sentence the console shows as is; anything else is a
+ * transient `unavailable`.
+ */
+export function sessionFailure(e: unknown): APIError {
+  if (e instanceof ProviderSetupError)
+    return coded.failedPrecondition(
+      "verification_identity_checks_are_not_set_up_on",
+      "Identity checks aren't set up on this environment yet. Ask Academorix support to finish the set-up.",
+    );
+  return APIError.unavailable(
+    "The verification service didn't answer. Try again in a few minutes.",
+  );
+}
+
 export const createSession = api(
   { expose: true, auth: true, method: "POST", path: "/verification/cases/:id/sessions" },
   async (req: SessionRequest): Promise<SessionWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!LOCALES.includes(req.locale)) throw APIError.invalidArgument("unsupported locale");
+      if (!LOCALES.includes(req.locale))
+        throw coded.invalidArgument("verification_unsupported_locale", "unsupported locale");
       const production = appMeta().environment.type === "production";
       if (req.returnUrl !== undefined && !returnUrlAllowed(req.returnUrl, production))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "verification_returnurl_must_be_https_or_http",
           "returnUrl must be https (or http://localhost outside production)",
         );
       return idempotent(
@@ -453,18 +512,31 @@ export const createSession = api(
           const c = await withTenant(orm, a, async (em) => {
             const row = await loadCase(em, a, req.id);
             if (!actsFor(a, row))
-              throw APIError.permissionDenied("only the person being verified can start the check");
+              throw coded.permissionDenied(
+                "verification_only_person_being_verified_can_start",
+                "only the person being verified can start the check",
+              );
             if (isTerminal(row.status as CaseStatus))
-              throw APIError.failedPrecondition("this case is closed");
+              throw coded.failedPrecondition(
+                "verification_this_case_is_closed",
+                "this case is closed",
+              );
             const consented =
               (await em.count(VerificationConsentRow, {
                 caseId: row.id as never,
                 withdrawnAt: null,
               })) > 0;
-            if (!consented) throw APIError.failedPrecondition("consent is required first");
+            if (!consented)
+              throw coded.failedPrecondition(
+                "verification_consent_is_required_first",
+                "consent is required first",
+              );
             const n = await em.count(VerificationAttemptRow, { caseId: row.id as never });
             if (n >= row.attemptAllowance)
-              throw APIError.failedPrecondition("attempt limit reached; ask a reviewer to reopen");
+              throw coded.failedPrecondition(
+                "verification_attempt_limit_reached_ask_reviewer",
+                "attempt limit reached; ask a reviewer to reopen",
+              );
             return {
               id: row.id as string,
               attemptNo: n + 1,
@@ -474,7 +546,8 @@ export const createSession = api(
           // Per-provider kill switch (17.7): checked before any provider call.
           const provider = c.org ? await activeKybProvider() : await activeKycProvider();
           if (!provider)
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "verification_identity_verification_is_switched_off",
               "identity verification is switched off for now; try again later",
             );
           // Provider call outside the DB transaction (no network inside a tx). The correlation
@@ -485,10 +558,14 @@ export const createSession = api(
               locale: req.locale,
               returnUrl: req.returnUrl ?? null,
             })
-            .catch(() => {
-              throw APIError.unavailable(
-                "the verification provider is unavailable; try again later",
-              );
+            .catch((e: unknown) => {
+              // Backlog S8: the cause was swallowed (an `unavailable` answer is never logged) and
+              // the console read the code as "couldn't reach the server". Log the reason (no
+              // personal data: our case id and the provider's status only) and tell a set-up
+              // fault from an outage.
+              const reason = e instanceof Error ? e.message : "unknown";
+              warn("verification: provider session failed", { caseId: c.id, org: c.org, reason });
+              throw sessionFailure(e);
             });
           return withTenant(orm, a, async (em) => {
             const now = new Date();
@@ -536,13 +613,20 @@ export const appealCase = api(
           const out = await withTenant(await getOrm(), a, async (em) => {
             const c = await loadCase(em, a, req.id);
             if (!actsFor(a, c))
-              throw APIError.permissionDenied("only the person being verified can appeal");
+              throw coded.permissionDenied(
+                "verification_only_person_being_verified_can_appeal",
+                "only the person being verified can appeal",
+              );
             const appeals = await em.count(VerificationReviewRow, {
               caseId: c.id as never,
               action: "appeal",
             });
             const refusal = appealRefusal(c.status as CaseStatus, c.updatedAt, appeals);
-            if (refusal) throw APIError.failedPrecondition(`appeal not available (${refusal})`);
+            if (refusal)
+              throw coded.failedPrecondition(
+                "verification_appeal_not_available",
+                `appeal not available (${refusal})`,
+              );
             const now = new Date();
             em.create(VerificationReviewRow, {
               id: newPublicId("verificationReview") as never,

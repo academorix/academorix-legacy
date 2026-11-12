@@ -51,17 +51,24 @@ export function ImportStaffRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return { created: r.created.length, skipped: r.invalid, failed: r.failed };
+        return {
+          created: r.created.length,
+          skipped: r.invalid,
+          failed: r.failed,
+          jobId: r.jobId,
+          queued: r.queued,
+        };
       }}
       copy={{
         willCreate: (count) => t("console.staff.import.willCreate", { count }),
         willSkip: (count) => t("console.staff.import.willSkip", { count }),
         imported: (count) => t("console.staff.import.imported", { count }),
-        skipped: (count) => t("console.staff.import.skipped", { count }),
         confirmNote: t("console.staff.import.confirmNote"),
       }}
       description={t("console.staff.import.description")}
       fields={fields}
+      next={t("console.staff.import.next")}
+      createdLabel={t("console.staff.import.countInvited")}
       maxRows={MAX_STAFF_IMPORT_ROWS}
       template={{ filename: "staff-template", csv: STAFF_IMPORT_TEMPLATE_CSV }}
       title={t("console.staff.import.title")}

@@ -12,14 +12,17 @@ import {
   useOperatorTenants,
   useOperatorTickets,
 } from "@academorix/api/react";
+import { CircleCheck, CircleExclamation, CircleMinus, Clock } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Chip, Label, TextArea, TextField } from "@heroui/react";
+import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { AiAction } from "@/components/ai-action";
 import { AiMark } from "@/components/ai-mark";
 import { DetailDrawer } from "@/components/detail-drawer";
+import { Picker } from "@/components/picker";
+import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
 import { distinctSorted, matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -42,10 +45,18 @@ import {
  * resolve here (roster `support`; the server answers `not_found` to anyone else). The member is
  * notified of a reply by id only; message bodies are never cached.
  */
+/** A ticket's status as a tone and an icon (open needs an operator; resolved and closed do not). */
+const TICKET_STATUS_STYLE: Record<SupportTicketStatus, { tone: ChipTone; icon: ChipIcon }> = {
+  open: { tone: "warning", icon: CircleExclamation },
+  waiting_on_member: { tone: "accent", icon: Clock },
+  resolved: { tone: "success", icon: CircleCheck },
+  closed: { tone: "default", icon: CircleMinus },
+};
+
 export function TicketsScreen() {
   const { t, format } = useI18n();
   const [status, setStatus] = useState<SupportTicketStatus | "all">("open");
-  const q = useOperatorTickets(status === "all" ? undefined : status);
+  const q = useOperatorTickets(status === "all" ? {} : { status });
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [viewing, setViewing] = useState<OperatorTicket | null>(null);
@@ -136,14 +147,15 @@ export function TicketsScreen() {
           onChange={setStatus}
         />
         {categories.length > 1 ? (
-          <Choice
+          <Picker
+            className="w-56"
             label={t("ops.tickets.col.category")}
             options={[
               { id: "all", label: t("ops.tickets.allCategories") },
               ...categories.map((c) => ({ id: c, label: c })),
             ]}
             value={category}
-            onChange={setCategory}
+            onChange={(id) => setCategory(id ?? "all")}
           />
         ) : null}
       </Toolbar>
@@ -241,9 +253,11 @@ export function TicketDetailScreen() {
         description={t("ops.desc.ticketDetail")}
         title={t("ops.tickets.detailTitle")}
       >
-        <Chip color={ticket.status === "open" ? "warning" : "success"} size="sm" variant="soft">
-          <Chip.Label>{t(`ops.tickets.status.${ticket.status}`)}</Chip.Label>
-        </Chip>
+        <ToneChip
+          icon={TICKET_STATUS_STYLE[ticket.status].icon}
+          label={t(`ops.tickets.status.${ticket.status}`)}
+          tone={TICKET_STATUS_STYLE[ticket.status].tone}
+        />
       </PageHeader>
       <p className="text-sm text-muted">
         {t(`ops.tickets.status.${ticket.status}`)} · {ticket.category} ·{" "}
@@ -299,24 +313,18 @@ export function TicketDetailScreen() {
                 {t("ops.ai.assist.draftLabel")}
               </p>
               <div className="flex flex-wrap gap-2">
-                <Chip size="sm" variant="soft">
-                  <Chip.Label>
-                    {t("ops.ai.assist.category")}: {t(`ops.ai.assist.cat.${triage.data.category}`)}
-                  </Chip.Label>
-                </Chip>
-                <Chip
-                  color={
+                <ToneChip
+                  label={`${t("ops.ai.assist.category")}: ${t(`ops.ai.assist.cat.${triage.data.category}`)}`}
+                  tone="default"
+                />
+                <ToneChip
+                  label={`${t("ops.ai.assist.priority")}: ${t(`ops.ai.assist.prio.${triage.data.priority}`)}`}
+                  tone={
                     triage.data.priority === "urgent" || triage.data.priority === "high"
                       ? "warning"
                       : "default"
                   }
-                  size="sm"
-                  variant="soft"
-                >
-                  <Chip.Label>
-                    {t("ops.ai.assist.priority")}: {t(`ops.ai.assist.prio.${triage.data.priority}`)}
-                  </Chip.Label>
-                </Chip>
+                />
               </div>
               {triage.data.reply ? (
                 <>

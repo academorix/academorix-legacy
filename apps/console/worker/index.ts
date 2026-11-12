@@ -22,40 +22,38 @@ interface Env {
   APEX?: string;
   /** The Encore API origin the custom-host proxy forwards to (wrangler.jsonc `vars`). */
   API_ORIGIN?: string;
+  /** Worker secret binding, set by the owner: proves to the API that a forwarded client IP is ours. */
+  EDGE_WORKER_SHARED_SECRET?: string;
 }
 
 export interface PublicMeta {
   title: string;
   description: string;
-  index: boolean;
 }
 
-// Sign-in and sign-up are the only indexable console pages; token links stay noindex.
+// Titles for the public routes' share cards. No console page is indexable on any host (SEO audit
+// C2): sign-in and sign-up have no search value, and a staging or academy custom host must never
+// be listed. The shell's `noindex, nofollow` is left as it is; `public/robots.txt` disallows all.
 export const PUBLIC_META: Record<string, PublicMeta> = {
   "/sign-in": {
     title: "Sign in | Academorix",
     description: "Sign in to your academy console.",
-    index: true,
   },
   "/sign-up": {
     title: "Create your academy | Academorix",
     description: "Set up your academy on Academorix.",
-    index: true,
   },
   "/forgot-password": {
     title: "Reset your password | Academorix",
     description: "Request a password reset link.",
-    index: false,
   },
   "/reset-password": {
     title: "Set a new password | Academorix",
     description: "Choose a new password.",
-    index: false,
   },
   "/invite/accept": {
     title: "Accept your invitation | Academorix",
     description: "Join your academy on Academorix.",
-    index: false,
   },
 };
 
@@ -87,7 +85,13 @@ export default {
     }
     const moved = hostRedirect(url, apex);
     if (moved) return secured(Response.redirect(moved.location, moved.status));
-    const own = await customHostRoute(req, url, env.API_ORIGIN, apex || APEX);
+    const own = await customHostRoute(
+      req,
+      url,
+      env.API_ORIGIN,
+      apex || APEX,
+      env.EDGE_WORKER_SHARED_SECRET,
+    );
     // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
     if (own) return own.status === 101 ? own : secured(own);
     return secured(await page(req, env, url));
@@ -138,6 +142,6 @@ async function page(req: Request, env: Env, url: URL): Promise<Response> {
     .on('meta[name="twitter:title"]', content(meta.title))
     .on('meta[property="og:description"]', content(meta.description))
     .on('meta[name="twitter:description"]', content(meta.description))
-    .on('meta[name="robots"]', content(meta.index ? "index, follow" : "noindex, nofollow"))
+    .on('meta[name="robots"]', content("noindex, nofollow"))
     .transform(res);
 }

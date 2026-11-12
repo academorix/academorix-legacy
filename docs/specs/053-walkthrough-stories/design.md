@@ -50,7 +50,7 @@ flowchart LR
   end
   subgraph apps/console
     CC[walkthroughs/stories.ts\nconsole catalogue] --> F
-    CI[walkthroughs/illustrations/*\nlazy UI snippets]
+    CI[components/platform/story-illustration.tsx\nlazy UI snippets]
     CT[platform/page-title.tsx\nStoryInfoButton]
     CD[platform/story-dialog.tsx]
     CK[platform/story-carousel.tsx\nextracted APG core]
@@ -64,7 +64,7 @@ flowchart LR
   end
   subgraph apps/mobile
     MC[walkthroughs/stories.ts\nmobile catalogue] --> F
-    MI[walkthroughs/illustrations.ts\nlazy require map]
+    MI[walkthroughs/story-art.ts\nbrand set drawing per slide]
     MS[app/story/[id].tsx\nStory Screen]
     MT[walkthroughs/use-tab-story.ts\nuseFocusEffect trigger]
     PP[components/notifications/push-primer.tsx]
@@ -99,17 +99,17 @@ packages/academorix/domain/src/walkthroughs/
   index.ts         re-exported from packages/academorix/domain/src/index.ts
 apps/console/src/walkthroughs/
   stories.ts       the console catalogue (18 sections + variants)
-  illustrations/   one lazy module per story, UI snippets from real components
   actions.ts       registered CTA actions (open a create drawer, open the command center…)
   use-section-story.ts   first-visit trigger + "is anything else open" guard
 apps/console/src/components/platform/
   story-carousel.tsx     APG core extracted from auth/carousel.tsx (index, timer, live region, RTL)
   story-dialog.tsx       Modal + progress + controls + CTA + Learn more
+  story-illustration.tsx the slide's UI snippet (lazy chunk, sample counts only)
   story-info-button.tsx  rendered by page-title.tsx
 apps/console/src/components/help/help-panel.tsx   HelpPanelProvider + useHelpPanel()
 apps/mobile/walkthroughs/
   stories.ts       the mobile catalogue (per persona tab)
-  illustrations.ts lazy require map: id → () => component | image source
+  story-art.ts     brand set drawing per slide: Illustration Ref → BrandIllustrationName
   actions.ts       registered CTA actions
   use-tab-story.ts trigger used by each tab's _layout.tsx
 apps/mobile/app/story/[id].tsx                     Story Screen (fullScreenModal)

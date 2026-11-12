@@ -1,17 +1,18 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { generateText, jsonSchema, streamText, tool, type LanguageModel, type ToolSet } from "ai";
-import { APIError } from "encore.dev/api";
 
 import {
   BEDROCK_BASE_URL,
   MODEL_ID,
   PROVIDER_SECRET,
-  isTestEnv,
   providerKey,
+  usesFakeEngine,
   type AiProvider,
 } from "./config";
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
+import { coded } from "../../lib/errors";
+import { assertFakesAllowed } from "../../lib/provider-mode";
 import {
   supportsFallbacks,
   type StepCallOptions,
@@ -88,12 +89,18 @@ const usageOf = (u: { inputTokens?: number; outputTokens?: number } | undefined)
   outputTokens: u?.outputTokens ?? 0,
 });
 
-function model(p: AiProvider, apiKey: string, modelId: string): LanguageModel {
+function model(
+  p: AiProvider,
+  apiKey: string,
+  modelId: string,
+  fetchImpl?: typeof fetch,
+): LanguageModel {
   // Both speak the Anthropic Messages API; Bedrock serves the same shape on `bedrock-runtime`
   // (`/anthropic/v1`) with the EU geo profile model id (config.ts: not Mantle, not in-Region).
+  const f = fetchImpl ? { fetch: fetchImpl } : {};
   return p === "bedrock"
-    ? createAnthropic({ apiKey, baseURL: BEDROCK_BASE_URL })(modelId)
-    : createAnthropic({ apiKey })(modelId);
+    ? createAnthropic({ apiKey, baseURL: BEDROCK_BASE_URL, ...f })(modelId)
+    : createAnthropic({ apiKey, ...f })(modelId);
 }
 
 /**
@@ -173,9 +180,12 @@ export function providerFailure(e: unknown): {
 
 let engineOverride: TextEngine | null = null;
 
-/** The test seam (provider-fakes brief): `fakeAi()` swaps the engine. Refuses outside `test`. */
+/**
+ * The test seam (provider-fakes brief): `fakeAi()` swaps the engine. Refuses outside `encore
+ * test` and previews.
+ */
 export function overrideEngine(impl: TextEngine | null) {
-  if (impl && !isTestEnv()) throw new Error("overrideEngine is for tests only");
+  if (impl) assertFakesAllowed("overrideEngine");
   engineOverride = impl;
 }
 
@@ -209,13 +219,28 @@ export function engineFor(
   geo: InferenceGeo = DEFAULT_INFERENCE_GEO,
 ): TextEngine {
   if (engineOverride) return engineOverride;
-  if (isTestEnv()) return fakeEngine();
+  if (usesFakeEngine()) return fakeEngine();
   const apiKey = providerKey(p);
   if (!apiKey)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "ai_provider_is_not_configured_set_secret",
       `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
     );
-  const m = model(p, apiKey, modelId);
+  return providerEngine(p, apiKey, modelId, geo);
+}
+
+/**
+ * The real provider engine (the SDK call). `fetchImpl` is for the test that reads the request a
+ * provider would receive (the US pin, `inference_geo`); production never passes one.
+ */
+export function providerEngine(
+  p: AiProvider,
+  apiKey: string,
+  modelId: string,
+  geo: InferenceGeo,
+  fetchImpl?: typeof fetch,
+): TextEngine {
+  const m = model(p, apiKey, modelId, fetchImpl);
   return {
     provider: p,
     model: modelId,
@@ -261,7 +286,9 @@ export function engineFor(
         if (refused(f)) throw new ModelRefusedError();
       });
       done.catch(() => undefined); // never an unhandled rejection when a caller stops early
-      return { deltas: res.textStream, usage: Promise.resolve(res.usage).then(usageOf), done };
+      const usage = Promise.resolve(res.usage).then(usageOf);
+      usage.catch(() => undefined); // a failed stream's usage is never awaited (api.ts meters 0)
+      return { deltas: res.textStream, usage, done };
     },
   };
 }
@@ -336,22 +363,23 @@ export { stepParts as fakeStepStream };
 
 let stepOverride: StepModel | null = null;
 
-/** The test seam for steps (fake-ai.ts `scriptSteps`). Refuses outside `test`. */
+/** The test seam for steps (fake-ai.ts `scriptSteps`). Refuses outside `encore test` and previews. */
 export function overrideStepModel(impl: StepModel | null) {
-  if (impl && !isTestEnv()) throw new Error("overrideStepModel is for tests only");
+  if (impl) assertFakesAllowed("overrideStepModel");
   stepOverride = impl;
 }
 
 /**
- * The provider model a step runs on. Under `encore test` the fake (or a test's scripted model)
- * answers; it is selected only by the test environment, never by input.
+ * The provider model a step runs on. Under `encore test` and in previews the fake (or a test's
+ * scripted model) answers; it is selected only by the environment, never by input.
  */
 export function stepModelFor(p: AiProvider, modelId: string = MODEL_ID[p]): StepModel {
   if (stepOverride) return stepOverride;
-  if (isTestEnv()) return fakeStepModel();
+  if (usesFakeEngine()) return fakeStepModel();
   const apiKey = providerKey(p);
   if (!apiKey)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "ai_provider_is_not_configured_set_secret",
       `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
     );
   return model(p, apiKey, modelId) as StepModel;

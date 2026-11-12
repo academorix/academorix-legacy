@@ -1,15 +1,27 @@
-import { useConnectBalance, useConnectStatus } from "@academorix/api/react";
+import {
+  useBusinessVerification,
+  useConnectBalance,
+  useConnectStatus,
+  useFlag,
+} from "@academorix/api/react";
 import type { ConnectStatus } from "@academorix/api";
-import { ACADEMY_PLANS, isCapabilityUnlocked, stripeIntegrationState } from "@academorix/domain";
+import { ACADEMY_PLANS } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
-import { CircleCheck, CircleExclamation, CircleInfo, Clock } from "@gravity-ui/icons";
+import { CreditCard, Wallet } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 
-import { StatusChip } from "@/components/platform/status";
+import { Notice } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
 import { FormSkeleton } from "../ui";
-import { MerchantWalletRows, PayoutRows, StripeConnectRows, useFeeLabel } from "./connect-card";
+import {
+  MerchantWalletRows,
+  PayoutRows,
+  StripeConnectRows,
+  useFeeLabel,
+  useGoToBusinessCheck,
+} from "./connect-card";
 import {
   ReadOnlyNote,
   SettingsCard,
@@ -18,26 +30,18 @@ import {
   SettingsRow,
   SettingsRows,
 } from "./kit";
-import { Notice } from "@/components/platform";
+import { heroOf, isBusinessVerified } from "./pay-model";
+import { cardPaymentsOn, HeroChip, OnOffChip } from "./pay-parts";
 
 /*
- * Academorix Pay (feedback #49): one page for taking card payments — a status hero (Not started ·
- * In review · Needs info (N) · Live), what Stripe still needs (`requirements.currently_due`,
- * refreshed from Stripe on every read), a "capabilities paused" warning, the payment methods, the
- * fee, payouts and the merchant wallet. Everything comes from `GET /commerce/admin/connect`
- * (`finance.manage`); nothing is worked out here beyond how to word the state.
+ * Academorix Pay (feedback #49, backlog S6): a financial page, top to bottom. Status (Active ·
+ * Not active · In review · Needs information) in a status colour with an icon, the wallet balance
+ * per currency with what was collected, charged in fees, refunded and paid out, payouts, payment
+ * methods, the fee, what Stripe still needs and the Stripe account. Everything comes from
+ * `GET /commerce/admin/connect` (`finance.manage`, refreshed from Stripe on every read) and the
+ * balance and payouts reads; nothing is worked out here beyond how to word the state. Nothing on
+ * this page switches Academorix Pay on: only the owner pressing a Stripe button does.
  */
-
-type Hero = "not_started" | "in_review" | "needs_info" | "live";
-
-const heroOf = (s: ConnectStatus): Hero =>
-  s.state === "not_started"
-    ? "not_started"
-    : isCapabilityUnlocked({ stripe: stripeIntegrationState(s) }, "card_payments") && !s.paused
-      ? "live"
-      : s.currentlyDue.length > 0
-        ? "needs_info"
-        : "in_review";
 
 /** `individual.verification.document` → "Individual verification document". */
 const humanise = (key: string) => {
@@ -81,28 +85,40 @@ export function PayPage() {
 
 function PayBody({ status: s }: { status: ConnectStatus }) {
   const { t } = useI18n();
-  const hero = heroOf(s);
+  const hero = heroOf(s, cardPaymentsOn(s.state));
   const fee = useFeeLabel(useConnectBalance().data?.feeBps ?? ACADEMY_PLANS.starter.payFeeBps);
-  const on = (v: boolean) =>
-    v ? t("console.settings.connect.on") : t("console.settings.connect.off");
-  const chip =
-    hero === "live" ? (
-      <StatusChip icon={CircleCheck} label={t("console.pay.hero.live")} tone="success" />
-    ) : hero === "not_started" ? (
-      <StatusChip icon={CircleInfo} label={t("console.pay.hero.not_started")} tone="default" />
-    ) : hero === "in_review" ? (
-      <StatusChip icon={Clock} label={t("console.pay.hero.in_review")} tone="warning" />
-    ) : (
-      <StatusChip
-        icon={CircleExclamation}
-        label={t("console.pay.hero.needs_info", { count: s.currentlyDue.length })}
-        tone="warning"
-      />
-    );
+  const goToCheck = useGoToBusinessCheck();
+  // Read only to say the business check comes first. Unknown (not read, not allowed): no note.
+  // The server asks for it only while `pay.requireBusinessVerification` is on, and only before a
+  // connected account exists (commerce `kybGate`), so the note says so in exactly that case.
+  const business = useBusinessVerification();
+  const kybRequired = useFlag("pay.requireBusinessVerification");
+  const checkFirst =
+    kybRequired &&
+    business.data !== undefined &&
+    !isBusinessVerified(business.data.businessCase?.status) &&
+    s.state === "not_started";
   const due = s.currentlyDue.slice(0, MAX_DUE);
 
   return (
     <>
+      {/* (1) Status header. */}
+      <SettingsCard
+        action={<HeroChip status={s} />}
+        helper={t(`console.pay.heroBody.${hero}`)}
+        title={t("console.pay.status")}
+      />
+
+      {s.cardsAvailable === false && !s.connected ? (
+        <Notice
+          data-testid="pay-cards-unavailable"
+          kind="info"
+          title={t("console.money.cardsUnavailable.title")}
+        >
+          {t("console.money.cardsUnavailable.body")}
+        </Notice>
+      ) : null}
+
       {s.paused ? (
         <Notice
           data-testid="pay-paused"
@@ -114,14 +130,65 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
         </Notice>
       ) : null}
 
+      {checkFirst ? (
+        <Notice
+          actions={
+            <Button size="sm" variant="secondary" onPress={goToCheck}>
+              {t("console.pay.businessFirst.go")}
+            </Button>
+          }
+          data-testid="pay-business-first"
+          kind="info"
+          title={t("console.pay.businessFirst.title")}
+        >
+          {t("console.pay.businessFirst.body")}
+        </Notice>
+      ) : null}
+
+      {/* (2) Balance: the wallet per currency, then what moved. */}
       <SettingsCard
-        action={chip}
-        helper={t(`console.pay.heroBody.${hero}`)}
-        title={t("console.pay.status")}
+        flush
+        helper={t("console.settings.connect.walletHelper")}
+        title={t("console.settings.connect.walletTitle")}
       >
-        {due.length ? (
+        <MerchantWalletRows figures />
+      </SettingsCard>
+
+      {/* (3) Payouts. */}
+      <SettingsCard flush title={t("console.settings.connect.payoutsTitle")}>
+        <PayoutRows />
+      </SettingsCard>
+
+      {/* (4) Payment methods. No brand marks exist in the repo, so the names are text with a neutral icon. */}
+      <SettingsCard flush title={t("console.pay.methods")}>
+        <SettingsRows>
+          <SettingsRow
+            description={t("console.pay.methods.cardBrands")}
+            icon={<CreditCard aria-hidden className="size-5" />}
+            label={t("console.pay.methods.card")}
+            trailing={<OnOffChip on={s.chargesEnabled} />}
+          />
+          <SettingsRow
+            description={t("console.pay.methods.walletsHint")}
+            icon={<Wallet aria-hidden className="size-5" />}
+            label={t("console.pay.methods.wallets")}
+            trailing={<OnOffChip on={s.chargesEnabled} />}
+          />
+          <SettingsRow
+            description={t("console.pay.methods.otherHint")}
+            label={t("console.pay.methods.other")}
+            to="/settings/sales-billing"
+          />
+        </SettingsRows>
+      </SettingsCard>
+
+      {/* (5) The fee. */}
+      <SettingsCard helper={t("console.pay.fees.helper", { fee })} title={t("console.pay.fees")} />
+
+      {/* (6) What Stripe still needs, then the Stripe account. */}
+      {due.length ? (
+        <SettingsCard title={t("console.pay.due.title")}>
           <section aria-label={t("console.pay.due.title")} className="space-y-2">
-            <h3 className="type-small font-medium">{t("console.pay.due.title")}</h3>
             <ul className="type-small list-disc space-y-0.5 ps-5 text-muted">
               {due.map((k) => (
                 <li key={k}>{humanise(k)}</li>
@@ -133,37 +200,11 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
               </p>
             ) : null}
           </section>
-        ) : null}
-      </SettingsCard>
+        </SettingsCard>
+      ) : null}
 
       <SettingsCard flush helper={t("console.pay.account.helper")} title={t("console.pay.account")}>
         <StripeConnectRows />
-      </SettingsCard>
-
-      <SettingsCard flush title={t("console.pay.methods")}>
-        <SettingsRows>
-          <SettingsRow label={t("console.pay.methods.card")} value={on(s.chargesEnabled)} />
-          <SettingsRow label={t("console.pay.methods.wallets")} value={on(s.chargesEnabled)} />
-          <SettingsRow
-            description={t("console.pay.methods.otherHint")}
-            label={t("console.pay.methods.other")}
-            to="/settings/sales-billing"
-          />
-        </SettingsRows>
-      </SettingsCard>
-
-      <SettingsCard helper={t("console.pay.fees.helper", { fee })} title={t("console.pay.fees")} />
-
-      <SettingsCard
-        flush
-        helper={t("console.settings.connect.walletHelper")}
-        title={t("console.settings.connect.walletTitle")}
-      >
-        <MerchantWalletRows />
-      </SettingsCard>
-
-      <SettingsCard flush title={t("console.settings.connect.payoutsTitle")}>
-        <PayoutRows />
       </SettingsCard>
     </>
   );

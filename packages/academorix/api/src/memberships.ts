@@ -8,6 +8,8 @@ import type {
   Money,
 } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Memberships (Finance › Memberships) — every athlete's membership with its plan, status,
  * renewal date, payer and balance, and the desk's actions on it: pause, resume, cancel (now or
@@ -18,10 +20,6 @@ import type {
  * with `orders.manage` act (owner, admin, branch manager, front desk, finance); coaches never
  * open /finance. Every change is audited.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export interface MembershipRow {
   membership: Membership;

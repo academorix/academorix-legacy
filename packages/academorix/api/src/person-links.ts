@@ -27,9 +27,7 @@ import type {
   SharedRecord,
 } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /** A link as an academy sees it. */
 export interface PersonLinkView extends Omit<PersonLink, "status"> {

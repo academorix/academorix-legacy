@@ -65,5 +65,6 @@ export {
   type AnalyticsAdapter,
   type AnalyticsOptions,
   type TrackedEvent,
+  type TrackOptions,
 } from "./core/tracker";
 export { debugAdapter, type DebugAdapter } from "./adapters/debug";

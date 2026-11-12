@@ -119,10 +119,22 @@ export const BackgroundJobRow = defineEntity({
     total: p.integer().nullable(),
     step: p.text().nullable(),
     link: p.text().nullable(),
+    /** The file an export made (a platform/files public id), or null. */
+    fileId: p.text().nullable(),
     error: p.text().nullable(),
     startedAt: ts(),
     updatedAt: ts(),
     finishedAt: tsNull(),
+    /** V2: the Encore service whose worker resumes it; null when it ran inside a request. */
+    service: p.text().nullable(),
+    /** V2: the producer still keeps its input, so a resume / retry can carry on. */
+    resumable: p.boolean().default(false),
+    /** V2: 1 + resumes + retries; fences an older attempt's progress. */
+    attempts: p.integer().default(1),
+    /** V3: the same file / filters (a hash), refused twice while running. */
+    dedupeKey: p.text().nullable(),
+    /** V3: the scope a job of this kind holds exclusively while running. */
+    lockKey: p.text().nullable(),
   },
 });
 

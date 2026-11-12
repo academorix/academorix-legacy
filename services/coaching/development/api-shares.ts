@@ -19,11 +19,11 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { newPublicId, withGlobal, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import {
   clientIp,
@@ -100,7 +100,7 @@ interface Subject {
 async function visibleAthlete(em: Em, v: Viewer, athleteId: string): Promise<DevAthlete> {
   const athlete = await athleteOr404(em, athleteId);
   if (!canSeeAthlete(v, athlete.id, await activeEnrollments(em, [athlete.id])))
-    throw APIError.notFound("athlete not found");
+    throw coded.notFound("development_athlete_not_found", "athlete not found");
   return athlete;
 }
 
@@ -116,14 +116,20 @@ async function cardSubject(
   locale: ShareLocaleKey,
 ): Promise<Subject> {
   if (!req.athleteId || !req.sportKey)
-    throw APIError.invalidArgument("A card share needs athleteId and sportKey");
+    throw coded.invalidArgument(
+      "development_card_share_needs_athleteid_and_sportkey",
+      "A card share needs athleteId and sportKey",
+    );
   const athlete = await visibleAthlete(em, v, req.athleteId);
   const sportKey = sport(req.sportKey).key;
   const e = (await activeEnrollments(em, [athlete.id])).find((x) => x.sportKey === sportKey);
-  if (!e) throw APIError.notFound("card not found");
+  if (!e) throw coded.notFound("development_card_not_found", "card not found");
   const card = await cardOf(em, e.id);
   if (!card || Object.keys(card.values).length === 0)
-    throw APIError.failedPrecondition("This card has nothing on it yet");
+    throw coded.failedPrecondition(
+      "development_this_card_has_nothing_on_it_yet",
+      "This card has nothing on it yet",
+    );
   // Rating cards show "Overall n"; a time-trial or belt card has no overall (headline only).
   const overall = overallRating(sportKey, card.values);
   const hideUnder = (await devSettings(em)).hideNumbersUnderAge;
@@ -140,15 +146,20 @@ async function cardSubject(
 }
 
 async function awardSubject(em: Em, v: Viewer, req: CreateShareRequest): Promise<Subject> {
-  if (!req.awardId) throw APIError.invalidArgument("An award share needs awardId");
+  if (!req.awardId)
+    throw coded.invalidArgument(
+      "development_award_share_needs_awardid",
+      "An award share needs awardId",
+    );
   const x = await em.findOne(AwardRow, { id: req.awardId as never });
-  if (!x) throw APIError.notFound("award not found");
+  if (!x) throw coded.notFound("development_award_not_found", "award not found");
   const athlete = await visibleAthlete(em, v, x.athleteId).catch(() => {
-    throw APIError.notFound("award not found");
+    throw coded.notFound("development_award_not_found", "award not found");
   });
-  if (x.revokedAt) throw APIError.failedPrecondition("This award was revoked");
+  if (x.revokedAt)
+    throw coded.failedPrecondition("development_this_award_was_revoked", "This award was revoked");
   const t = await em.findOne(AwardTemplateRow, { id: x.templateId as never });
-  if (!t) throw APIError.notFound("award not found");
+  if (!t) throw coded.notFound("development_award_not_found", "award not found");
   const team = x.teamId ? (await teamsById(em, [x.teamId])).get(x.teamId) : undefined;
   const sportKey = (t.sportKey ?? team?.sportKey ?? null) as SportKey | null;
   return {
@@ -168,14 +179,18 @@ async function goalSubject(
   req: CreateShareRequest,
   locale: ShareLocaleKey,
 ): Promise<Subject> {
-  if (!req.goalId) throw APIError.invalidArgument("A goal share needs goalId");
+  if (!req.goalId)
+    throw coded.invalidArgument("development_goal_share_needs_goalid", "A goal share needs goalId");
   const g = await em.findOne(GoalRow, { id: req.goalId as never });
-  if (!g) throw APIError.notFound("goal not found");
+  if (!g) throw coded.notFound("development_goal_not_found", "goal not found");
   const athlete = await visibleAthlete(em, v, g.athleteId).catch(() => {
-    throw APIError.notFound("goal not found");
+    throw coded.notFound("development_goal_not_found", "goal not found");
   });
   if (g.status !== "achieved" || !g.achievedAt)
-    throw APIError.failedPrecondition("Only an achieved goal can be shared");
+    throw coded.failedPrecondition(
+      "development_only_achieved_goal_can_be_shared",
+      "Only an achieved goal can be shared",
+    );
   return {
     athlete,
     subjectId: g.id,
@@ -218,12 +233,17 @@ export const createShareLink = api(
         { tenant: a.tenantID, op: "createShareLink", key: req.idempotencyKey },
         async () => {
           if (req.locale !== "en" && req.locale !== "ar")
-            throw APIError.invalidArgument("locale must be en or ar");
+            throw coded.invalidArgument(
+              "development_locale_must_be_en_or_ar",
+              "locale must be en or ar",
+            );
           const locale: ShareLocaleKey = req.locale;
           const ttl = shareTtlDays(req.ttlDays);
-          if (typeof ttl === "string") throw APIError.invalidArgument(ttl);
+          if (typeof ttl === "string")
+            throw coded.invalidArgument("development_api_shares_invalid_input", ttl);
           if (req.kind === "match")
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "development_match_results_cannot_be_shared_yet",
               "Match results can't be shared yet — they come from the competition service",
             );
           const token = randomBytes(32).toString("base64url");
@@ -241,14 +261,23 @@ export const createShareLink = api(
                   : req.kind === "goal"
                     ? await goalSubject(em, v, req, locale)
                     : null;
-            if (!s) throw APIError.invalidArgument("kind must be card, award, goal or match");
+            if (!s)
+              throw coded.invalidArgument(
+                "development_kind_must_be_card_award_goal",
+                "kind must be card, award, goal or match",
+              );
             const minor = ageOn(s.athlete.dateOfBirth) < ADULT_AGE;
             const own = v.selfAthleteId === s.athlete.id;
             if (own && minor)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "development_ask_parent_or_guardian_to_share",
                 "Ask a parent or guardian to share this on your behalf",
               );
-            if (!s.decision.allowed) throw APIError.failedPrecondition(s.decision.reason);
+            if (!s.decision.allowed)
+              throw coded.failedPrecondition(
+                "development_api_shares_not_allowed_now",
+                s.decision.reason,
+              );
             const adultOwn = own && !minor;
             const snapshot: ShareSnapshotWire = {
               kind: req.kind,
@@ -326,22 +355,26 @@ export const revokeShareLink = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "revokeShareLink", key: req.idempotencyKey },
         async () => {
-          if (!TOKEN_RE.test(req.token)) throw APIError.notFound("share link not found");
+          if (!TOKEN_RE.test(req.token))
+            throw coded.notFound("development_share_link_not_found", "share link not found");
           const tokenHash = hashToken(req.token);
           const orm = await getOrm();
           const now = new Date();
           const out = await withTenant(orm, a, async (em) => {
             const s = await em.findOne(ShareRow, { tokenHash });
-            if (!s) throw APIError.notFound("share link not found");
+            if (!s)
+              throw coded.notFound("development_share_link_not_found", "share link not found");
             if ((s.createdBy as string) !== a.userID) {
               const v = await loadViewer(em, a);
               const sees =
                 v.staff &&
                 (!s.athleteId ||
                   canSeeAthlete(v, s.athleteId, await activeEnrollments(em, [s.athleteId])));
-              if (!sees) throw APIError.notFound("share link not found");
+              if (!sees)
+                throw coded.notFound("development_share_link_not_found", "share link not found");
               if (!canModerateShares(a))
-                throw APIError.permissionDenied(
+                throw coded.permissionDenied(
+                  "development_only_person_who_shared_it",
                   "Only the person who shared it or academy managers can revoke this link",
                 );
             }

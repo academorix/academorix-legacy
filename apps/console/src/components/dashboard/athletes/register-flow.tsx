@@ -47,6 +47,7 @@ import { isBranch } from "../tenancy/scope-picker";
 import { formatDate } from "../format";
 import { CheckLine, DocumentStatusChip } from "./chips";
 import { FromTo } from "../from-to";
+import { CheckingLine } from "../ui";
 import { Notice } from "@/components/platform";
 
 /*
@@ -950,12 +951,7 @@ function EligibilityPanel({
           : t("console.athletes.register.eligibilityFailed")}
       </StepNote>
     );
-  if (!p)
-    return (
-      <p aria-busy="true" className="type-small text-muted" role="status">
-        {t("console.athletes.register.checkingEligibility")}
-      </p>
-    );
+  if (!p) return <CheckingLine>{t("console.athletes.register.checkingEligibility")}</CheckingLine>;
 
   const full = p.team.enrolled >= p.team.capacity;
   return (

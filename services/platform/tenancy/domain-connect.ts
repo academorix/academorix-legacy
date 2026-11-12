@@ -1,10 +1,10 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import {
   isApexHostname,
   normaliseHostname,
@@ -179,7 +179,7 @@ export const domainConnectOffer = api(
       try {
         uuid = fromPublicId("customDomain", req.domainId);
       } catch {
-        throw APIError.notFound("domain not found");
+        throw coded.notFound("tenancy_domain_not_found", "domain not found");
       }
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.execute<
@@ -191,7 +191,7 @@ export const domainConnectOffer = api(
         ),
       );
       const row = rows[0];
-      if (!row) throw APIError.notFound("domain not found");
+      if (!row) throw coded.notFound("tenancy_domain_not_found", "domain not found");
       if (row.status === "verified") return NOT_OFFERED;
       const target =
         row.purpose === "website" ? envConfig().sites.domainTarget : envConfig().customDomainTarget;

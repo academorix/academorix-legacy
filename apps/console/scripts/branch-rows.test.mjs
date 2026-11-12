@@ -18,8 +18,20 @@ test("a named branch without a city is reported by row; blank rows are ignored",
   assert.equal(r.rows.length, 2);
 });
 
-test("the plan limit caps the rows", () => {
-  assert.equal(branchRows(["A", "B"], ["x", "x"], 1).rows.length, 1);
+test("rows over the plan limit are reported, never dropped", () => {
+  const r = branchRows(["A", "B", "C"], ["x", "x", "x"], 1);
+  assert.equal(r.rows.length, 3);
+  assert.equal(r.over, 2);
+  assert.deepEqual(
+    r.rows.map((x) => x.name),
+    ["A", "B", "C"],
+  );
+});
+
+test("within the limit, or with no limit, nothing is over", () => {
+  assert.equal(branchRows(["A", "B"], ["x", "x"], 2).over, 0);
+  assert.equal(branchRows(["A", "B"], ["x", "x"], null).over, 0);
+  assert.equal(branchRows(["A", " "], ["x", "x"], 1).over, 0);
 });
 
 test("the payload digest is stable and changes with the input", async () => {

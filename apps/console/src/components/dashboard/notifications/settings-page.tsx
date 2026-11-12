@@ -1,20 +1,23 @@
 import { AudienceNote } from "@/components/platform/audience-note";
+import { ClockField } from "@/components/platform/clock-field";
+import { LockedReason } from "@/components/platform/inline-help";
 import { notify } from "@/components/platform/notify";
 import { isApiError, type AdminNotificationSettings, type FallbackChannel } from "@academorix/api";
 import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
 import {
   parseClock,
+  textCellOffered,
   type DeliveryMode,
   type NotificationCategory,
   type NotificationChannel,
 } from "@academorix/domain";
-import { Lock } from "@gravity-ui/icons";
-import { Checkbox, Input, Label, Switch, TextField } from "@heroui/react";
+import { Checkbox, Label, Switch } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { useI18n, useT } from "@/lib/i18n";
 
+import { FrameworkCards } from "../settings/framework/framework-page";
 import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useNotificationLabels } from "./labels";
@@ -182,9 +185,10 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                     <span className="flex items-center gap-1.5 font-medium">
                       {t(`notifications.category.${cat.category}`)}
                       {cat.mandatory ? (
-                        <Lock
-                          aria-label={t("console.ops.notifications.settings.alwaysOn")}
-                          className="size-3.5 text-muted"
+                        <LockedReason
+                          label={t(`notifications.category.${cat.category}`)}
+                          reason={cat.mandatoryReason ?? t("console.onb.notifications.lockedHint")}
+                          title={t("console.ops.notifications.settings.alwaysOn")}
                         />
                       ) : null}
                     </span>
@@ -194,6 +198,19 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                     </span>
                   </th>
                   {channels.map((c) => {
+                    // FOLLOWUP-G: SMS / WhatsApp only where a kind of the category may use them.
+                    if (!textCellOffered(cat.category, c.channel))
+                      return (
+                        <td key={c.channel} className="px-2 py-2.5 text-center text-muted">
+                          <span aria-hidden>–</span>
+                          <span className="sr-only">
+                            {t("console.ops.notifications.settings.notOffered", {
+                              category: labels.category(cat.category),
+                              channel: labels.channel(c.channel),
+                            })}
+                          </span>
+                        </td>
+                      );
                     const locked = cat.locked.includes(c.channel);
                     const on = locked || draft.defaults[cat.category][c.channel];
                     return (
@@ -305,24 +322,25 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                 ],
               ] as const
             ).map(([label, value, onChange]) => (
-              <TextField
+              <ClockField
                 key={label}
                 isDisabled={readOnly}
                 isInvalid={!validClock(value)}
+                label={label}
                 value={value}
                 onChange={onChange}
-              >
-                <Label>{label}</Label>
-                <Input
-                  inputMode="numeric"
-                  maxLength={5}
-                  placeholder={t("console.ops.notifications.settings.clockPlaceholder")}
-                />
-              </TextField>
+              />
             ))}
           </div>
         </div>
       </SettingsCard>
+
+      {/* FOLLOWUP-B and NS11: academy switches kept in the settings framework. */}
+      <FrameworkCards
+        groups={["urgentNotices", "familyInvites"]}
+        page="notifications"
+        scope="tenant"
+      />
 
       <SettingsCard
         helper={t("console.ops.notifications.settings.fallbackHint")}

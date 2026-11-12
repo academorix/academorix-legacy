@@ -53,7 +53,62 @@ export interface SiteContactSection {
   title?: SiteText;
   email?: string | null;
   phone?: string | null;
+  /** The street address (building, street, area). */
   address?: SiteText;
+  city?: SiteText;
+  region?: SiteText;
+  postalCode?: string | null;
+  /** ISO 3166-1 alpha-2, uppercase (`AE`). */
+  country?: string | null;
+  /** The academy's own public profiles (`https://…`), for visitors and search engines. */
+  social?: string[];
+}
+
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type SiteEventKind = "session" | "camp" | "trial";
+export const SITE_EVENT_KINDS = [
+  "session",
+  "camp",
+  "trial",
+] as const satisfies readonly SiteEventKind[];
+
+/** A public price: integer minor units, never a float. */
+export interface SiteEventPrice {
+  amountMinor: number;
+  /** ISO 4217, uppercase (`AED`). */
+  currency: string;
+}
+
+/**
+ * A public session, camp or trial day the academy chooses to advertise (row 11.4). The academy's
+ * own words only: never an athlete, a guardian, a roster or a head count.
+ */
+export interface SiteEventItem {
+  type: SiteEventKind;
+  title: SiteText;
+  description?: SiteText;
+  /** The venue's local wall-clock time, `YYYY-MM-DDTHH:mm`. */
+  startsAt: string;
+  /** Same format; never before `startsAt`. */
+  endsAt: string;
+  cancelled?: boolean;
+  /** The place's name ("Al Wasl Sports Club"). */
+  venue: SiteText;
+  /** The venue's street address. */
+  address: SiteText;
+  city?: SiteText;
+  /** ISO 3166-1 alpha-2, uppercase (`AE`). */
+  country?: string | null;
+  /** Null or absent = no public price. `amountMinor: 0` = free. */
+  price?: SiteEventPrice | null;
+  /** Where to book: a page path (`/trials`) or `https://…`. */
+  bookingUrl?: string | null;
+}
+
+export interface SiteEventsSection {
+  kind: "events";
+  title?: SiteText;
+  items: SiteEventItem[];
 }
 
 export type SiteSection =
@@ -61,7 +116,8 @@ export type SiteSection =
   | SiteTextSection
   | SiteFeaturesSection
   | SiteCtaSection
-  | SiteContactSection;
+  | SiteContactSection
+  | SiteEventsSection;
 
 export type SiteSectionKind = SiteSection["kind"];
 export const SITE_SECTION_KINDS = [
@@ -70,6 +126,7 @@ export const SITE_SECTION_KINDS = [
   "features",
   "cta",
   "contact",
+  "events",
 ] as const satisfies readonly SiteSectionKind[];
 
 export interface SiteSeo {
@@ -101,6 +158,8 @@ export const SITE_LIMITS = {
   sectionsPerPage: 20,
   menuLinks: 8,
   featureItems: 12,
+  eventItems: 30,
+  socialLinks: 8,
   label: 40,
   title: 120,
   seoDescription: 300,
@@ -178,6 +237,8 @@ export function addPolicyPage(doc: SiteDocument, kind: SitePolicyKind): SiteDocu
 }
 
 const PATH = /^\/(?:[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*)?$/;
+const HTTPS = /^https:\/\/[^\s<>"']+$/;
+const EVENT_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const EXTERNAL = /^(https:\/\/[^\s<>"']+|mailto:[^\s<>"']+|tel:\+?[0-9 ()-]{3,20})$/i;
 
 /** The page path for a request path (`/Programs/` → `/programs`), or null when it can't be one. */
@@ -197,6 +258,25 @@ export function siteText(
 ): string {
   if (!t) return "";
   return t[locale]?.trim() || t[fallback]?.trim() || Object.values(t).find((v) => v?.trim()) || "";
+}
+
+/** A `YYYY-MM-DDTHH:mm` wall-clock time that names a real date and time. */
+export function isSiteEventTime(v: unknown): v is string {
+  if (typeof v !== "string" || !EVENT_TIME.test(v)) return false;
+  const d = new Date(`${v}:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 16) === v;
+}
+
+/**
+ * The events still worth showing at `now`, soonest first: anything that ended before yesterday
+ * (UTC) is dropped. A day of slack, because an event's time is the venue's local time.
+ */
+export function upcomingSiteEvents(items: readonly SiteEventItem[], now: Date): SiteEventItem[] {
+  const cutoff = new Date(now.getTime() - 86_400_000).toISOString().slice(0, 10);
+  return items
+    .filter((e) => isSiteEventTime(e.startsAt) && isSiteEventTime(e.endsAt))
+    .filter((e) => e.endsAt.slice(0, 10) >= cutoff)
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 
 /** The page at `path`, or null. */
@@ -312,6 +392,49 @@ export function validateSite(doc: SiteDocument): string[] {
       out.push(`${where}.ogImage: must be an https:// image address`);
   }
 
+  function country(where: string, c: string | null | undefined) {
+    if (c && !/^[A-Z]{2}$/.test(c))
+      out.push(`${where}.country: use the two-letter country code, like AE`);
+  }
+
+  function event(where: string, e: SiteEventItem | undefined) {
+    if (!e || typeof e !== "object") {
+      out.push(`${where}: add an event`);
+      return;
+    }
+    if (!(SITE_EVENT_KINDS as readonly string[]).includes(e.type))
+      out.push(`${where}.type: choose session, camp or trial`);
+    text(`${where}.title`, e.title, SITE_LIMITS.title, true);
+    text(`${where}.description`, e.description, SITE_LIMITS.body / 4, false);
+    text(`${where}.venue`, e.venue, SITE_LIMITS.title, true);
+    text(`${where}.address`, e.address, SITE_LIMITS.title * 2, true);
+    text(`${where}.city`, e.city, SITE_LIMITS.title, false);
+    country(where, e.country);
+    const start = isSiteEventTime(e.startsAt);
+    const end = isSiteEventTime(e.endsAt);
+    if (!start) out.push(`${where}.startsAt: choose when it starts`);
+    if (!end) out.push(`${where}.endsAt: choose when it ends`);
+    if (start && end && e.endsAt < e.startsAt)
+      out.push(`${where}.endsAt: must not be before the start`);
+    if (e.cancelled !== undefined && typeof e.cancelled !== "boolean")
+      out.push(`${where}.cancelled: must be yes or no`);
+    if (e.price) {
+      if (!Number.isInteger(e.price.amountMinor) || e.price.amountMinor < 0)
+        out.push(`${where}.price: must be a whole number of minor units, 0 or more`);
+      if (typeof e.price.currency !== "string" || !/^[A-Z]{3}$/.test(e.price.currency))
+        out.push(`${where}.price: use the three-letter currency code, like AED`);
+    }
+    if (e.bookingUrl) {
+      if (typeof e.bookingUrl !== "string" || e.bookingUrl.length > SITE_LIMITS.url)
+        out.push(`${where}.bookingUrl: link is too long`);
+      else if (e.bookingUrl.startsWith("/")) {
+        if (!(doc.pages ?? []).some((p) => p.path === e.bookingUrl))
+          out.push(`${where}.bookingUrl: no page at ${e.bookingUrl}`);
+      } else if (!HTTPS.test(e.bookingUrl))
+        out.push(`${where}.bookingUrl: must be a page or an https:// address`);
+    }
+  }
+
   function section(where: string, s: SiteSection) {
     switch (s?.kind) {
       case "hero":
@@ -346,6 +469,27 @@ export function validateSite(doc: SiteDocument): string[] {
           out.push(`${where}.phone: not a phone number`);
         if (!s.email && !s.phone && !s.address)
           out.push(`${where}: add an email, phone or address`);
+        text(`${where}.city`, s.city, SITE_LIMITS.title, false);
+        text(`${where}.region`, s.region, SITE_LIMITS.title, false);
+        if (s.postalCode && !/^[A-Za-z0-9 -]{2,12}$/.test(s.postalCode))
+          out.push(`${where}.postalCode: not a postal code`);
+        country(where, s.country);
+        if (s.social !== undefined) {
+          if (!Array.isArray(s.social)) out.push(`${where}.social: must be a list`);
+          else if (s.social.length > SITE_LIMITS.socialLinks)
+            out.push(`${where}.social: at most ${SITE_LIMITS.socialLinks} links`);
+          for (const [k, u] of (Array.isArray(s.social) ? s.social : []).entries())
+            if (typeof u !== "string" || !HTTPS.test(u) || u.length > SITE_LIMITS.url)
+              out.push(`${where}.social[${k}]: must be an https:// address`);
+        }
+        return;
+      case "events":
+        text(`${where}.title`, s.title, SITE_LIMITS.title, false);
+        if (!Array.isArray(s.items) || s.items.length === 0) out.push(`${where}: add an event`);
+        else if (s.items.length > SITE_LIMITS.eventItems)
+          out.push(`${where}: at most ${SITE_LIMITS.eventItems} events`);
+        for (const [k, e] of (Array.isArray(s.items) ? s.items : []).entries())
+          event(`${where}.items[${k}]`, e);
         return;
       default:
         out.push(`${where}: unknown section ${String((s as { kind?: unknown })?.kind)}`);

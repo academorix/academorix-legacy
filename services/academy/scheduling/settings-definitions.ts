@@ -7,6 +7,32 @@ import { defineSettings } from "@academorix/settings";
  */
 
 const EDIT = { tenant: "settings.tenant.edit" } as const;
+/** The academy calendar is edited by whoever manages the schedule (`PUT /schedule/calendar`). */
+const CALENDAR = { tenant: "events.manage" } as const;
+
+/** The zone wall times are expanded in until an academy sets its own. */
+export const DEFAULT_CALENDAR_TIME_ZONE = "Asia/Dubai";
+
+function timeZoneError(v: unknown): string | null {
+  if (typeof v !== "string" || !v) return "must be a time zone name";
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: v });
+    return null;
+  } catch {
+    return "is not a known time zone";
+  }
+}
+
+function seasonError(v: unknown): string | null {
+  if (v === null) return null;
+  const x = v as { name?: unknown; startsOn?: unknown; endsOn?: unknown } | undefined;
+  if (typeof x !== "object" || x === null) return "must be a season window or empty";
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  if (typeof x.name !== "string" || typeof x.startsOn !== "string" || typeof x.endsOn !== "string")
+    return "needs a name, a start date and an end date";
+  if (!iso.test(x.startsOn) || !iso.test(x.endsOn)) return "dates are YYYY-MM-DD";
+  return x.startsOn <= x.endsOn ? null : "must end after it starts";
+}
 
 export default defineSettings("scheduling", {
   // Spec 058 E.39: how long a waitlist offer holds the freed seat (and the family's units).
@@ -158,5 +184,62 @@ export default defineSettings("scheduling", {
       })),
     },
     surfaces: ["mobile"],
+  },
+  // The academy calendar (row 2.8h): the former `calendar_settings` row. The conflict engine's
+  // zone, the current season window and its term breaks; edited through `PUT /schedule/calendar`
+  // (which keeps the break rules), shown read-only in the settings framework.
+  "calendar.timeZone": {
+    type: "string",
+    default: DEFAULT_CALENDAR_TIME_ZONE,
+    scopes: ["tenant"],
+    permission: CALENDAR,
+    validate: timeZoneError,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.calendar.timeZone",
+      description: "setting.calendar.timeZone.description",
+    },
+    keywords: ["time zone", "timezone", "calendar", "schedule"],
+    page: "general",
+    group: "calendar",
+    order: 20,
+    ui: { customPage: "calendar" },
+    surfaces: ["console"],
+  },
+  "calendar.season": {
+    type: "json",
+    default: null,
+    scopes: ["tenant"],
+    permission: CALENDAR,
+    validate: seasonError,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.calendar.season",
+      description: "setting.calendar.season.description",
+    },
+    keywords: ["season", "term", "calendar", "schedule"],
+    page: "general",
+    group: "calendar",
+    order: 21,
+    ui: { customPage: "calendar" },
+    surfaces: ["console"],
+  },
+  "calendar.breaks": {
+    type: "json",
+    default: [],
+    scopes: ["tenant"],
+    permission: CALENDAR,
+    validate: (v) => (Array.isArray(v) && v.length <= 200 ? null : "must be a list of breaks"),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.calendar.breaks",
+      description: "setting.calendar.breaks.description",
+    },
+    keywords: ["break", "holiday", "term", "calendar", "schedule"],
+    page: "general",
+    group: "calendar",
+    order: 22,
+    ui: { customPage: "calendar" },
+    surfaces: ["console"],
   },
 });

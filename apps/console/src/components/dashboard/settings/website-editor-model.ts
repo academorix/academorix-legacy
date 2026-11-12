@@ -1,6 +1,8 @@
 import {
+  currencyExponent,
   SITE_LIMITS,
   type SiteDocument,
+  type SiteEventItem,
   type SiteLink,
   type SiteLocale,
   type SiteSection,
@@ -48,10 +50,48 @@ export function newSection(kind: SiteSectionKind): SiteSection {
       return { kind, title: {}, link: newLink() };
     case "contact":
       return { kind };
+    case "events":
+      return { kind, items: [newEvent()] };
   }
 }
 
 export const newLink = (): SiteLink => ({ label: {}, href: "/" });
+
+/** A new public event with nothing filled in (the editor asks for it). */
+export const newEvent = (): SiteEventItem => ({
+  type: "session",
+  title: {},
+  startsAt: "",
+  endsAt: "",
+  venue: {},
+  address: {},
+});
+
+/** `amountMinor` as the amount a person types: 15000 AED → "150", 50 USD → "0.50". */
+export function minorToText(amountMinor: number, currency: string): string {
+  const exp = currencyExponent(currency);
+  const digits = String(Math.max(0, Math.trunc(amountMinor))).padStart(exp + 1, "0");
+  const whole = digits.slice(0, -exp);
+  const fraction = digits.slice(-exp);
+  return /^0+$/.test(fraction) ? whole : `${whole}.${fraction}`;
+}
+
+/**
+ * A typed amount as integer minor units, read digit by digit (never through a float). Null when
+ * it is not an amount or has more decimals than the currency allows.
+ */
+export function textToMinor(text: string, currency: string): number | null {
+  const exp = currencyExponent(currency);
+  const m = /^(\d{1,9})(?:\.(\d*))?$/.exec(text.trim());
+  if (!m) return null;
+  const fraction = m[2] ?? "";
+  if (fraction.length > exp) return null;
+  return Number(`${m[1]}${fraction.padEnd(exp, "0")}`);
+}
+
+/** The currency a new price starts in: the one another event of the section already uses. */
+export const sectionCurrency = (items: readonly SiteEventItem[]): string =>
+  items.find((e) => e.price?.currency)?.price?.currency ?? "";
 
 /** The first free `/page`, `/page-2` … path, so a new page never collides. */
 export function freePath(doc: SiteDocument): string {

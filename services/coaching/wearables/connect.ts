@@ -6,18 +6,19 @@ import {
   startAuthorization,
   toStoredTokens,
 } from "@academorix/footbar";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { refusedRaw, type RateLimitRule } from "../../lib/rate-limit";
 import { idempotencyStore, publicLimits } from "./cache";
+import { fakeProviders } from "../../lib/provider-mode";
 import { footbarClientSecret, footbarConfig, footbarFetch, tokenKeyring } from "./config";
 import { ConnectionRow, ConsentRow, SessionRow, EptsRow, type Connection } from "./entities";
 import { wearableConnectionChanged } from "./events";
@@ -162,6 +163,14 @@ interface ConnectRequest {
   consent: boolean;
 }
 
+/** A preview's authorize URL: the registered callback with a sandbox code and the state. */
+export function previewAuthorizeUrl(redirectUri: string, state: string): string {
+  const u = new URL(redirectUri);
+  u.searchParams.set("code", "preview-sandbox-code");
+  u.searchParams.set("state", state);
+  return u.toString();
+}
+
 /** Record the consent and start the authorization: returns the Footbar authorize URL. */
 export const connectFootbar = api(
   { expose: true, auth: true, method: "POST", path: "/wearables/footbar/connect" },
@@ -170,21 +179,27 @@ export const connectFootbar = api(
       const a = tenantCaller();
       fromPublicId("athlete", req.athleteId);
       if (req.consent !== true)
-        throw APIError.invalidArgument("the data-sharing consent is required");
+        throw coded.invalidArgument(
+          "wearables_data_sharing_consent_is_required",
+          "the data-sharing consent is required",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "connectFootbar", key: req.idempotencyKey },
         async () => {
           const cfg = footbarConfig();
           if (!cfg.clientId || !cfg.redirectUri)
-            throw APIError.failedPrecondition("Footbar is not configured for this environment");
+            throw coded.failedPrecondition(
+              "wearables_footbar_is_not_configured_for_this_environment",
+              "Footbar is not configured for this environment",
+            );
           const orm = await getOrm();
           const now = new Date();
           const { connectionId, scopePath } = await withTenant(orm, a, async (em) => {
             const acc = await athleteAccess(em, req.athleteId);
             await requireForAthlete(a, "wearables.connect", acc);
             const why = checkCanConnect("footbar", acc.sports as SportKey[]);
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("wearables_connect_not_allowed_now", why);
             const consent = em.create(ConsentRow, {
               id: newPublicId("dataConsent") as never,
               tenantId: a.tenantID as never,
@@ -254,7 +269,11 @@ export const connectFootbar = api(
             idempotencyKey: req.idempotencyKey ?? null,
           });
           return {
-            authorizeUrl: pkce.url,
+            // A preview's sandbox (row 14.25) has no Footbar sign-in page: the browser goes
+            // straight to our callback, whose code exchange the recorded Footbar answers.
+            authorizeUrl: fakeProviders()
+              ? previewAuthorizeUrl(cfg.redirectUri, pkce.state)
+              : pkce.url,
             state: pkce.state,
             expiresAt: expiresAt.toISOString(),
             sandbox: cfg.sandbox,
@@ -476,7 +495,7 @@ export const confirmFootbarConnect = api(
         toPublicId("athlete", s.athlete_id) !== req.athleteId ||
         toPublicId("user", s.user_id) !== a.userID
       )
-        throw APIError.notFound("connect attempt not found");
+        throw coded.notFound("wearables_connect_attempt_not_found", "connect attempt not found");
       return { ...(await view(a, req.athleteId)), outcome: s.outcome };
     }),
 );
@@ -508,7 +527,11 @@ export const disconnectFootbar = api(
               athleteId: req.athleteId as never,
               provider: "footbar",
             });
-            if (!c) throw APIError.notFound("no Footbar connection for this athlete");
+            if (!c)
+              throw coded.notFound(
+                "wearables_no_footbar_connection_for_this_athlete",
+                "no Footbar connection for this athlete",
+              );
             await purgeConnection(em, c, "Disconnected", now);
             if (!req.keepImported) {
               const ids = (await em.find(SessionRow, { connectionId: c.id as never })).map(

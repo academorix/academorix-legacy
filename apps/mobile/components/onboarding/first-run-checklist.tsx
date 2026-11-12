@@ -7,22 +7,18 @@ import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
-import { checklistItems, type ChecklistItemId } from "@/lib/first-run";
+import { CHECKLIST_LABELS, checklistItems, type ChecklistItemId } from "@/lib/first-run";
 import { setFirstRunFlag, useFirstRunFlag } from "@/lib/first-run-store";
 import { useI18n } from "@/lib/i18n";
-import type { AcademorixMessageKey } from "@/lib/message";
 import { push } from "@/lib/push";
 import { useSession } from "@/lib/session";
 
-const ITEM: Record<ChecklistItemId, { label: AcademorixMessageKey; href: Href }> = {
-  verifyEmail: { label: "mobile.checklist.verifyEmail", href: "/verify-email" },
-  setup: { label: "mobile.checklist.setup", href: "/onboarding" },
-  arrival: {
-    label: "mobile.arrival.checklist",
-    href: { pathname: "/onboarding", params: { journey: "arrival" } },
-  },
-  notifications: { label: "mobile.checklist.notifications", href: "/notifications/push" },
-  invite: { label: "mobile.checklist.invite", href: "/share-academy" },
+const HREF: Record<ChecklistItemId, Href> = {
+  verifyEmail: "/verify-email",
+  setup: "/onboarding",
+  arrival: { pathname: "/onboarding", params: { journey: "arrival" } },
+  notifications: "/notifications/push",
+  invite: "/share-academy",
 };
 
 /**
@@ -85,7 +81,7 @@ export function FirstRunChecklist() {
       </View>
       <ListGroup className="rounded-md">
         {items.map((i) => {
-          const label = t(ITEM[i.id].label);
+          const label = t(CHECKLIST_LABELS[i.id]);
           return (
             <ListGroup.Item
               key={i.id}
@@ -98,7 +94,7 @@ export function FirstRunChecklist() {
                 },
               )}
               disabled={i.done}
-              onPress={() => router.push(ITEM[i.id].href)}
+              onPress={() => router.push(HREF[i.id])}
             >
               <ListGroup.ItemPrefix>
                 {/* Tick vs empty circle: the state is a shape, not only a colour. */}

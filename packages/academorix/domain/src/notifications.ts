@@ -1,6 +1,6 @@
 import type { AiHint, AiHintRequest } from "./ai-hints";
 import type { Iso } from "./ids";
-import { kindChannels } from "./notification-policy";
+import { kindChannels, quietHoursGoverned, textRule } from "./notification-policy";
 
 /**
  * Notification center — the domain rules.
@@ -180,6 +180,14 @@ export interface NotificationPayloads {
       title: string;
       offerExpiresAt: Iso;
     };
+    /** Spec 058 E.29: the academy cancelled a booked session; units back (+ a make-up lot). */
+    booking_changed: {
+      bookingId: string;
+      sessionId: string;
+      change: "academy_cancelled";
+      makeUp: boolean;
+      units: number;
+    };
     /** Competition: a fixture of the recipient's team moved. */
     fixture_moved: {
       fixtureId: string;
@@ -199,10 +207,35 @@ export interface NotificationPayloads {
       startsAt: Iso;
       audience: "guardian" | "coach";
     };
-    /** A seat on a bookable session was taken for the athlete. */
-    booking_confirmed: { bookingId: string; eventId: string; startsAt: Iso; title: string };
-    /** A seat on a bookable session was given back. */
-    booking_cancelled: { bookingId: string; eventId: string; startsAt: Iso; title: string };
+    /**
+     * A seat on a bookable session was taken for the athlete — ONE notice per booking. With the
+     * academy's `booking.funding` off it is scheduling's seat notice (the seat fields only); a
+     * funded booking's notice comes from commerce instead (spec 058 E.29) and adds what pays for
+     * it and the cancellation deadline.
+     */
+    booking_confirmed: {
+      bookingId: string;
+      eventId: string;
+      startsAt: Iso;
+      title: string;
+      source?: "allowance" | "credits" | "payg";
+      units?: number;
+      amountMinor?: number;
+      currency?: string;
+      cancelDeadline?: Iso;
+    };
+    /**
+     * A seat on a bookable session was given back — ONE notice per cancel. A funded booking's
+     * notice (commerce, spec 058 E.29) adds whether its session units came back or were used.
+     */
+    booking_cancelled: {
+      bookingId: string;
+      eventId: string;
+      startsAt: Iso;
+      title: string;
+      outcome?: "released" | "forfeited";
+      units?: number;
+    };
     /**
      * Academorix AI (scheduled workflow, opt-in, flag off by default): the coach's morning brief.
      * The inbox row holds the checked draft; the push says only that it is ready.
@@ -288,7 +321,11 @@ export interface NotificationPayloads {
      */
     return_to_play_update: { athleteId: string; status: "step" | "cleared" };
     /** An injury or clearance status word changed (`injured` / `available`): the word only. */
-    injury_status: { athleteId: string; status: "injured" | "available" };
+    /** A status word only: injured, available, cleared or clearance_valid (never a diagnosis). */
+    injury_status: {
+      athleteId: string;
+      status: "injured" | "available" | "cleared" | "clearance_valid";
+    };
   };
   payments: {
     invoice_issued: { invoiceId: string; amountMinor: number; currency: string; dueOn: string };
@@ -304,6 +341,8 @@ export interface NotificationPayloads {
     payment_received: {
       invoiceId: string;
       paymentId: string;
+      /** A part payment: what is still owed on the invoice after it (integer minor units). */
+      balanceMinor?: number;
       amountMinor: number;
       currency: string;
       /** Invoice number for the receipt email. */
@@ -312,7 +351,14 @@ export interface NotificationPayloads {
     refund_issued: { invoiceId: string; amountMinor: number; currency: string };
     // commerce (agent-commerce) — additive
     refund_requested: { refundId: string; orderId?: string; amountMinor: number; currency: string };
-    refund_decided: { refundId: string; approved: boolean; amountMinor: number; currency: string };
+    refund_decided: {
+      refundId: string;
+      approved: boolean;
+      amountMinor: number;
+      currency: string;
+      /** The credit note's number: the reference the family sees (never the internal id). */
+      creditNoteNumber?: string;
+    };
     /** The card refund couldn't be returned to the card; the academy follows up. No card details. */
     refund_failed: { refundId: string; orderId?: string; amountMinor: number; currency: string };
     wallet_credit_added: {
@@ -329,6 +375,25 @@ export interface NotificationPayloads {
       units: number;
       expiresOn: string;
       daysLeft: number;
+    };
+    /** Spec 058 E.29: a child's usable session units fell to the academy's low mark. */
+    session_units_low: { available: number };
+    /** Spec 058 E.29: a membership renewed and granted this cycle's sessions. */
+    session_allowance_renewed: { grantId: string; units: number; cycleEnd?: string };
+    /** Spec 058 E.29: an extra session waits for the payer's authorization (AC-02). */
+    extra_session_approval: {
+      extraId: string;
+      sessionId: string;
+      amountMinor?: number;
+      currency?: string;
+    };
+    /** Spec 058 E.29: an authorized extra session was invoiced (the charge receipt). */
+    extra_session_charged: {
+      extraId: string;
+      sessionId: string;
+      invoiceId?: string;
+      amountMinor: number;
+      currency: string;
     };
     order_updated: { orderId: string; status: string };
     return_updated: { returnId: string; orderId: string; status: string };
@@ -361,6 +426,18 @@ export interface NotificationPayloads {
       transferId: string;
       change: "requested" | "approved" | "declined";
       teamName?: string;
+    };
+    /**
+     * NS11: a family invite by SMS / WhatsApp (people's invite email goes on its own). `link` is
+     * the join page as a go.academorix.com short link that expires with the invite (it opens the
+     * invite, so treat it as the credential); never a child's name.
+     */
+    family_invite: {
+      inviteId: string;
+      link: string;
+      expiresAt: Iso;
+      /** SMS follows a WhatsApp invite that couldn't be delivered (the academy has both on). */
+      smsFallback?: boolean;
     };
   };
   /** Documents & forms (agent-care) — its own category so muting announcements never mutes these. */
@@ -396,7 +473,13 @@ export interface NotificationPayloads {
       dueOn?: string;
     };
     /** A document was uploaded or signed; the status word only, no label, no file name. */
-    document_update: { documentId: string; athleteId: string; change: "signed" | "uploaded" };
+    /** A document was signed or uploaded: ids, the change and the type key only. */
+    document_update: {
+      documentId: string;
+      athleteId: string;
+      change: "signed" | "uploaded";
+      documentType?: string;
+    };
   };
   messages: {
     message: { threadId: string; fromName: string };
@@ -417,10 +500,16 @@ export interface NotificationPayloads {
     approval_decided: { approvalId: string; outcome: "approved" | "declined" };
     expense_decided: { expenseId: string; outcome: "approved" | "rejected" };
     expense_paid: { expenseId: string };
-    /** A coach proposed changes to a player card: the reviewing coach opens it. */
-    card_suggestion_proposed: { suggestionId: string; athleteId: string };
-    /** A message was reported: the person who oversees messages opens it (no text here). */
-    message_reported: { reportId: string };
+    /**
+     * Player-card suggestions wait for a coach: one per team per batch. `athleteId` is empty when
+     * the batch covers several athletes; `count` is how many suggestions the batch raised.
+     */
+    card_suggestion_proposed: { suggestionId: string; athleteId: string; count?: number };
+    /**
+     * A message was reported: the person who oversees messages opens it (no text here).
+     * `reportId` is the reported message's id; `reports` how many reports it has.
+     */
+    message_reported: { reportId: string; threadId?: string; reports?: number };
   };
   safeguarding: {
     pickup_notice: {
@@ -482,6 +571,8 @@ export interface NotificationPayloads {
     role_changed: { change: "granted" | "changed" | "revoked"; role: string };
     /** A staff invite was accepted (to the person who invited). */
     invite_accepted: { role: string };
+    /** A staff invite expires soon and hasn't been accepted (to the person who invited). */
+    invite_expiring: { role: string; expiresAt: Iso };
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
     /**
@@ -561,7 +652,11 @@ export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind"
   );
 }
 
-/** Mandatory *and* time-critical: delivered through quiet hours and never digested. */
+/**
+ * Mandatory *and* time-critical: sent even on a channel the member muted, never digested. (Quiet
+ * hours never hold back a mandatory kind, except the governed account / billing kinds when the
+ * academy turned that off; see `shouldDeliver`.)
+ */
 export function isUrgent(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
   return (
     intent.category === "safeguarding" || intent.category === "account" || isStaffIncident(intent)
@@ -693,9 +788,12 @@ export function defaultMatrix(): ChannelMatrix {
     // Messages email only reaches a member with no registered push device (`messageEmailAllowed`);
     // staff tasks email by default so a registration or incident isn't missed off the app.
     messages: on(true, true),
-    staff: on(true, true),
-    safeguarding: on(true, true),
-    account: on(true, true),
+    // SMS is the fallback for the urgent / safety kinds when push can't reach the person
+    // (FOLLOWUP-G): on by default here, changeable; every other kind of these categories never
+    // goes by SMS (`TEXT_POLICY`).
+    staff: { ...on(true, true), sms: true },
+    safeguarding: { ...on(true, true), sms: true },
+    account: { ...on(true, true), sms: true },
     marketing: on(false, false),
   };
 }
@@ -817,7 +915,11 @@ export interface ChannelDecision {
     /** Messages email is a fallback for a member with no push device; this one has one. */
     | "push_available"
     /** Messages email is limited to one per thread per hour per member. */
-    | "rate_limited";
+    | "rate_limited"
+    /** FOLLOWUP-G: this kind never goes on this channel (`TEXT_POLICY`). */
+    | "not_allowed"
+    /** NS11: the academy hasn't turned this channel on for the kind (family invites). */
+    | "academy_off";
 }
 
 export interface DeliveryPlan {
@@ -843,6 +945,14 @@ export interface DeliveryContext {
    * hour (`MESSAGE_EMAIL_WINDOW_MS`). Anything further waits for the next window.
    */
   messageEmailRecent?: boolean;
+  /**
+   * FOLLOWUP-B: the academy setting "Urgent account notices ignore quiet hours" (default on).
+   * `false` holds the governed account / billing kinds (`QUIET_HOURS_GOVERNED_KINDS`) until quiet
+   * hours end; nothing else reads it.
+   */
+  urgentAccountIgnoresQuietHours?: boolean;
+  /** NS11: the academy's own switch per text channel, for `academy`-rule kinds (family invites). */
+  academyText?: Partial<Record<"sms" | "whatsapp", boolean>>;
 }
 
 /** One message email per thread per member per hour. */
@@ -852,7 +962,10 @@ export const MESSAGE_EMAIL_WINDOW_MS = 3_600_000;
  * Decide, per channel, what happens to an intent for its recipient right now.
  *
  * - In-app is always recorded (it's the inbox) unless the intent restricts channels.
- * - Mandatory intents ignore mutes on `MANDATORY_CHANNELS`; urgent ones also ignore quiet hours and digest.
+ * - Mandatory intents ignore mutes on `MANDATORY_CHANNELS` and quiet hours; urgent ones also ignore digest.
+ *   The one exception: an academy that turned "Urgent account notices ignore quiet hours" off holds
+ *   the governed account / billing kinds until quiet hours end (`QUIET_HOURS_GOVERNED_KINDS`).
+ * - SMS / WhatsApp follow the kind's `TEXT_POLICY` rule before the matrix is read.
  * - Otherwise: muted → skip; digest mode → digest at `digestAt`; quiet hours → defer to window end
  *   (in-app is never deferred — it's silent).
  */
@@ -884,11 +997,21 @@ export function shouldDeliver(
       return { channel, action: "skip", reason: "no_consent" };
     if (channel === "push" && ctx.pushPermitted === false)
       return { channel, action: "skip", reason: "no_push_permission" };
+    // SMS / WhatsApp per kind (FOLLOWUP-G, notification-policy.ts `TEXT_POLICY`).
+    const rule = channel === "sms" || channel === "whatsapp" ? textRule(intent, channel) : null;
+    if (rule === "never") return { channel, action: "skip", reason: "not_allowed" };
+    // Urgent / safety: SMS only when push can't reach the person.
+    if (rule === "fallback" && ctx.pushPermitted !== false)
+      return { channel, action: "skip", reason: "push_available" };
+    if (rule === "academy" && !ctx.academyText?.[channel as "sms" | "whatsapp"])
+      return { channel, action: "skip", reason: "academy_off" };
 
     const forced = mandatory && MANDATORY_CHANNELS.includes(channel);
-    // Marketing: the consent ledger (checked above) is the switch, not the preferences matrix.
+    // Marketing: the consent ledger (checked above) is the switch, not the preferences matrix;
+    // an `academy`-rule kind: the academy's switch (checked above).
     const enabled =
       intent.category === "marketing" ||
+      rule === "academy" ||
       channelEnabled(prefs, intent.category, channel, intent.athleteId);
     if (!enabled && !forced) {
       return { channel, action: "skip", reason: child?.paused ? "child_paused" : "muted" };
@@ -901,6 +1024,16 @@ export function shouldDeliver(
     }
     if (channel === "in_app")
       return { channel, action: "send", reason: forced && !enabled ? "mandatory" : "enabled" };
+    // FOLLOWUP-B: with the academy's "Urgent account notices ignore quiet hours" off, only the
+    // governed account / billing kinds wait for quiet hours to end. Safeguarding, emergency,
+    // pickup, medical-alert and security kinds are never on that list.
+    if (quiet && ctx.urgentAccountIgnoresQuietHours === false && quietHoursGoverned(intent))
+      return {
+        channel,
+        action: "defer",
+        sendAt: nextLocalTime(prefs.quietHours.end, prefs.timezone, now).toISOString(),
+        reason: "quiet_hours",
+      };
     if (urgent)
       return { channel, action: "send", reason: forced && !enabled ? "mandatory" : "enabled" };
 
@@ -908,6 +1041,7 @@ export function shouldDeliver(
     // which would list the preview text it must not carry.
     if (
       !mandatory &&
+      rule !== "academy" &&
       prefs.mode[intent.category] === "digest" &&
       !(channel === "email" && intent.category === "messages")
     ) {
@@ -918,7 +1052,9 @@ export function shouldDeliver(
         reason: "digest",
       };
     }
-    if (quiet) {
+    // Quiet hours hold back only what the member may turn off: a mandatory kind always goes
+    // through (spec 057 settings table: "mandatory kinds ... always bypass").
+    if (quiet && !mandatory) {
       return {
         channel,
         action: "defer",
@@ -1110,6 +1246,16 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
   }),
+  "schedule.booking_confirmed": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  // A funded cancel (units back or used) opens the wallet; a seat-only cancel, the session.
+  "schedule.booking_cancelled": (d) =>
+    d.outcome
+      ? { mobile: "/wallet", console: "/finance/entitlements" }
+      : { mobile: `/events/${s(d.eventId)}`, console: `/schedule/events/${s(d.eventId)}` },
+  "schedule.booking_changed": () => ({ mobile: "/wallet", console: "/finance/entitlements" }),
   "schedule.session_waitlist_offer": (d) => ({
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
@@ -1186,6 +1332,19 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   "payments.wallet_credit_added": () => ({ mobile: "/wallet", console: "/wallets" }),
   "payments.session_units_expiring": () => ({ mobile: "/wallet", console: "/wallets" }),
+  "payments.session_units_low": () => ({ mobile: "/packs", console: "/finance/entitlements" }),
+  "payments.session_allowance_renewed": () => ({
+    mobile: "/wallet",
+    console: "/finance/entitlements",
+  }),
+  "payments.extra_session_approval": (d) => ({
+    mobile: `/extras/${s(d.extraId)}`,
+    console: "/finance/exceptions",
+  }),
+  "payments.extra_session_charged": (d) => ({
+    mobile: d.invoiceId ? `/invoices/${s(d.invoiceId)}` : "/wallet",
+    console: "/finance/exceptions",
+  }),
   "payments.order_updated": (d) => ({
     mobile: `/orders/${s(d.orderId)}`,
     console: `/orders/${s(d.orderId)}`,
@@ -1199,6 +1358,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "payments.membership_suspended": (d) => ({
     mobile: d.invoiceId ? `/invoices/${s(d.invoiceId)}` : "/notifications",
     console: "/finance/memberships",
+  }),
+  "staff.message_reported": (d) => ({
+    mobile: "/notifications",
+    console: d.threadId ? `/messages?thread=${s(d.threadId)}` : "/messages",
+  }),
+  "staff.card_suggestion_proposed": () => ({
+    mobile: "/notifications",
+    console: "/development/performance",
   }),
   "announcements.announcement": () => ({ mobile: "/announcements", console: "/announcements" }),
   "messages.message": (d) => ({

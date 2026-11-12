@@ -66,6 +66,7 @@ import {
 } from "../commerce/kit";
 import { expenseStatusLabel, ExpenseStatusPill, percentBps, useFinanceCan } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { useAllOfLevel } from "@academorix/tenancy";
 /*
  * /finance/expenses — the money-out side. Tabs: Expenses (approval queue first; bulk
  * approve / reject / pay), Recurring (templates that raise an expense each period), and
@@ -262,6 +263,7 @@ const expenseColumns = (t: Translate): readonly ResourceColumn<ExpenseView>[] =>
 
 function ExpensesTab({ setup }: { setup: FinanceSetup }) {
   const t = useT();
+  const allOf = useAllOfLevel();
   const { runBulk } = useCommerceToasts();
   const COLUMNS = useMemo(() => expenseColumns(t), [t]);
   const navigate = useNavigate();
@@ -443,7 +445,7 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
           {
             id: "branch",
             label: t("console.finance.expenses.filter.costCentre"),
-            allLabel: t("console.finance.expenses.filter.allBranches"),
+            allLabel: allOf("branch", t("console.finance.expenses.filter.allBranches")),
             options: setup.branches.map((b) => ({ id: b.id, label: b.name })),
             value: branch,
             onChange: setBranch,

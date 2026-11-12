@@ -83,3 +83,11 @@ editor (`studio/draft-layer.ts`): a remote change to a drafted element marks the
 by <name>, check again" (from studio-sync's `update.from`) and disables Keep; Keep is
 `keepAiDraft` (acceptProposal, one batch, source `ai`). The AI shows as a participant through
 presence's `agent` frame and its cursor through studio-sync's `aware.ai`.
+
+**Curricula (row 2.34).** `curricula.ts`: the academy's ordered teaching programme for a sport,
+optionally narrowed to a level and an age group — units of library drills (`@academorix/domain`
+`studio/curriculum`). `studioCurricula` (`?sportKey&teamId`, published only unless academy
+editor), `studioCurriculum`, `saveStudioCurriculum` and `archiveStudioCurriculum`
+(`studio.academy.edit`, optimistic `version`), `planFromCurriculumUnit` (`POST
+/studio/curricula/:id/units/:unitId/plan` — a session plan with one block per drill, for a team the
+coach plans for or a personal plan). Table `curricula` (`6_curricula.up.sql`, RLS ENABLE + FORCE).

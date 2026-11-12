@@ -1,5 +1,5 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../../lib/errors";
 
 import type { Caller } from "../access";
 import { afterCreate, placeChild } from "../athletes";
@@ -70,10 +70,10 @@ export async function placeFor(
       { id: p.athleteId as never },
       { filters: { scope: false } },
     );
-    if (!athlete) throw APIError.notFound("athlete not found");
+    if (!athlete) throw coded.notFound("people_athlete_not_found", "athlete not found");
     await lockTeam(em, p.team.id);
     const { why } = await enrollmentBlocker(em, a, athlete, p.team, { ageOverride: p.ageOverride });
-    if (why) throw APIError.failedPrecondition(why);
+    if (why) throw coded.failedPrecondition("people_failed_precondition", why);
     const hadActive =
       (await em.count(
         EnrollmentRow,

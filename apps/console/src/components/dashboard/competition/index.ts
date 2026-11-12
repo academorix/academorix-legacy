@@ -10,3 +10,4 @@ export {
 export { CompetitionHistoryView } from "./competition-history";
 export { MatchLiveView } from "./match-live";
 export { MatchReportsView } from "./match-reports";
+export { LadderCreateRoute, LadderDetailRoute, LaddersView } from "./ladders-view";

@@ -1,19 +1,25 @@
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { development } from "~encore/clients";
+import { development, files } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
+import { careFiles } from "../../platform/files/bucket";
+import { onFileUploaded } from "../../platform/files/scan";
 import {
   AwardRow,
   CardPhotoRow,
   CardRow,
+  GoalCheckInRow,
   GoalRow,
+  GradingSessionRow,
   ScoutingNoteRow,
   ShareRow,
   SpecialCardRow,
   TestResultRow,
 } from "./entities";
 import { getOrm } from "./orm";
-import { code, daysAgo, devWorld, type DevWorld } from "./test-world";
+import { code, daysAgo, devWorld, seedEnrollment, type DevWorld } from "./test-world";
 
 let A: DevWorld;
 let B: DevWorld;
@@ -21,6 +27,45 @@ let sessionA: string;
 let noteSubject: { kind: string; id: string };
 let goalA: string;
 let shareTokenA: string;
+
+/** A real, clean `goal_photo` upload by `by` in `tenantId` (files checks purpose, uploader, scan). */
+async function cleanGoalPhoto(by: AuthData, tenantId: string): Promise<string> {
+  const up = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "goal_photo",
+      name: "drill.png",
+      mime: "image/png",
+      sizeBytes: 5,
+    },
+    { authData: by },
+  );
+  const key = `${fromPublicId("tenant", tenantId)}/${fromPublicId("file", up.file.id)}`;
+  await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/png" });
+  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
+  await onFileUploaded({
+    version: 1,
+    dedupeKey: up.file.id,
+    tenantId,
+    fileId: up.file.id,
+    purpose: "goal_photo",
+    ownerId: null,
+    mime: "image/png",
+    sizeBytes: 5,
+    occurredAt: new Date().toISOString(),
+  });
+  return up.file.id;
+}
+
+const CHECK_INS = {
+  attribute: null,
+  metricKey: null,
+  unit: null,
+  direction: "higher",
+  commitment: "checkins",
+  baseline: null,
+  target: 5,
+};
 
 beforeAll(async () => {
   A = await devWorld("isoa");
@@ -184,6 +229,65 @@ describe("development isolation", () => {
     );
   });
 
+  it("goal check-in photos (row 2.33): no photo crosses tenants; B never sees A's", async () => {
+    // A consented athlete in each tenant (index 1; index 0 has no photo consent).
+    const goal = (w: DevWorld, who: AuthData) =>
+      development.createGoal(
+        {
+          idempotencyKey: idem(),
+          athleteId: w.u10.athletes[1]!,
+          type: "commitment",
+          title: "Extra touches",
+          target: CHECK_INS,
+        } as never,
+        { authData: who },
+      );
+    const goalOfA = (await goal(A, A.coach)).id;
+    const goalOfB = (await goal(B, B.owner)).id;
+    const photoA = await cleanGoalPhoto(A.coach, A.tenantId);
+    const photoB = await cleanGoalPhoto(B.owner, B.tenantId);
+
+    // B can't check in on A's goal, not even with B's own photo.
+    expect(
+      await code(
+        development.checkInGoal(
+          { idempotencyKey: idem(), goalId: goalOfA, date: daysAgo(0), photoFileIds: [photoB] },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    // B can't attach A's photo to B's own goal: files answers nothing for it in B.
+    expect(
+      await code(
+        development.checkInGoal(
+          { idempotencyKey: idem(), goalId: goalOfB, date: daysAgo(0), photoFileIds: [photoA] },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+
+    // A's coach attaches A's photo; A sees it signed, B still can't open the goal.
+    const after = await development.checkInGoal(
+      { idempotencyKey: idem(), goalId: goalOfA, date: daysAgo(0), photoFileIds: [photoA] },
+      { authData: A.coach },
+    );
+    expect(after.checkInList[0]?.photos.map((p) => p.fileId)).toEqual([photoA]);
+    expect(after.checkInList[0]?.photos[0]?.url).toBeTruthy();
+    expect(await code(development.goal({ goalId: goalOfA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    // The photo belongs to A's check-in now: B's direct download misses it too.
+    expect(await code(files.downloadUrl({ fileId: photoA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    // The row is A's: RLS keeps it out of B's tenant.
+    const orm = await getOrm();
+    const inB = await withTenant(orm, { tenantID: B.tenantId }, (em) =>
+      em.count(GoalCheckInRow, { photoFileIds: { $overlap: [photoA] } }),
+    );
+    expect(inB).toBe(0);
+  });
+
   it("share links: tenant B can't create for or revoke A's; the public page still resolves", async () => {
     expect(
       await code(
@@ -301,6 +405,8 @@ describe("development isolation", () => {
       "athlete_match_stats",
       "athlete_season_stats",
       "milestone_awards",
+      "grading_sessions",
+      "grading_candidates",
     ])
       expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
         t,
@@ -318,5 +424,138 @@ describe("development isolation", () => {
     await expect(orm.em.fork().find(ShareRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(orm.em.fork().find(SpecialCardRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(orm.em.fork().find(CardPhotoRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(orm.em.fork().find(GradingSessionRow, {})).rejects.toThrow(/filter 'tenant'/);
+  });
+});
+
+describe("grading isolation (row 2.34)", () => {
+  let gradingA: string;
+  let candidateA: string;
+  let dojoA: string;
+  let kenjiA: string;
+  beforeAll(async () => {
+    // A graded team in tenant A: one karate student ready for the next belt.
+    dojoA = newPublicId("team");
+    await development.syncTeam({
+      tenantId: A.tenantId,
+      team: {
+        id: dojoA,
+        scopePath: `${A.branchPath}.dojo_iso`,
+        name: "Dojo",
+        sportKey: "karate",
+        ageGroup: "U12",
+        level: "development",
+        seasonId: null,
+        seasonName: null,
+        seasonStartsOn: null,
+        status: "active",
+      },
+    });
+    const athleteId = newPublicId("athlete");
+    kenjiA = athleteId;
+    const enrollmentId = newPublicId("enrollment");
+    await development.syncAthlete({
+      tenantId: A.tenantId,
+      athlete: {
+        id: athleteId,
+        firstName: "Kenji",
+        lastName: "Tenant",
+        dateOfBirth: "2015-04-01",
+        gender: "male",
+        photoConsent: true,
+      },
+    });
+    await seedEnrollment({
+      tenantId: A.tenantId,
+      enrollment: {
+        id: enrollmentId,
+        athleteId,
+        teamId: dojoA,
+        sportKey: "karate",
+        seasonId: null,
+        startedOn: "2025-09-01",
+        endedOn: null,
+      },
+    });
+    await development.saveAssessment(
+      { idempotencyKey: idem(), enrollmentId, values: { belt: "White", stripes: 3 } },
+      { authData: A.owner },
+    );
+    const d = await development.createGrading(
+      {
+        idempotencyKey: idem(),
+        teamId: dojoA,
+        title: "A grading",
+        heldOn: daysAgo(0),
+        enrollmentIds: [enrollmentId],
+      },
+      { authData: A.owner },
+    );
+    gradingA = d.session.id;
+    candidateA = d.candidates[0]!.id;
+  });
+
+  it("B lists none of A's gradings; get, readiness and writes are not_found", async () => {
+    expect((await development.gradings({}, { authData: B.owner })).sessions).toEqual([]);
+    expect(await code(development.grading({ id: gradingA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    expect(await code(development.gradingReadiness({ teamId: dojoA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(
+        development.recordGradingResult(
+          { idempotencyKey: idem(), id: gradingA, candidateId: candidateA, outcome: "passed" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    // A's grading is untouched.
+    const still = await development.grading({ id: gradingA }, { authData: A.owner });
+    expect(still.candidates[0]!.outcome).toBe("pending");
+  });
+
+  it("an athlete's gradings: unknown or other-tenant athletes are not_found for every role", async () => {
+    // The athlete's own academy reads them.
+    expect(
+      await code(development.athleteGradings({ athleteId: kenjiA }, { authData: A.owner })),
+    ).toBe("ok");
+    // Tenant B, any role (the root-granted owner and finance included): not_found, never [].
+    for (const who of [B.owner, B.branchManager, B.headCoach, B.coach, B.finance, B.guardian]) {
+      expect(
+        await code(development.athleteGradings({ athleteId: kenjiA }, { authData: who })),
+      ).toBe("not_found");
+      expect(
+        await code(development.awards({ athleteId: kenjiA as never }, { authData: who })),
+      ).toBe("not_found");
+    }
+    // The suggestion queues filtered by A's athlete: not_found for B's staff, never [].
+    for (const who of [B.owner, B.headCoach, B.coach]) {
+      expect(
+        await code(development.pbSuggestions({ athleteId: kenjiA as never }, { authData: who })),
+      ).toBe("not_found");
+      expect(
+        await code(
+          development.wearableSuggestions({ athleteId: kenjiA as never }, { authData: who }),
+        ),
+      ).toBe("not_found");
+    }
+    // A team coach (no root grant) reads an empty list for an athlete on their team with no
+    // awards: visible, so never not_found.
+    expect(
+      (await development.awards({ athleteId: A.u10.athletes[1]! as never }, { authData: A.coach }))
+        .awards,
+    ).toEqual([]);
+    // An id that exists nowhere: not_found for A's root staff as well.
+    const ghost = newPublicId("athlete");
+    for (const who of [A.owner, A.finance, A.coach]) {
+      expect(await code(development.athleteGradings({ athleteId: ghost }, { authData: who }))).toBe(
+        "not_found",
+      );
+      expect(await code(development.awards({ athleteId: ghost as never }, { authData: who }))).toBe(
+        "not_found",
+      );
+    }
   });
 });

@@ -85,6 +85,8 @@ export function AuthFrame({
         data-auth-frame={academy ? "academy" : context}
         id="main"
       >
+        {/* Desktop app, macOS: the empty top edge drags the window (hidden everywhere else). */}
+        <div aria-hidden className="titlebar-strip" data-tauri-drag-region />
         <div className="relative isolate flex min-h-dvh min-w-0 flex-col px-4 py-6 sm:px-8 lg:px-10 lg:py-8 xl:px-14">
           {/* Brand programme field behind the form column: a faint texture at the top corner. */}
           <div

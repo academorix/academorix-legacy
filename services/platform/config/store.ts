@@ -14,7 +14,8 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
-import { envConfig } from "../../lib/env-config";
+import { envConfig, type EnvName } from "../../lib/env-config";
+import { assertFakesAllowed } from "../../lib/provider-mode";
 import { getOrm } from "./orm";
 
 /*
@@ -24,10 +25,30 @@ import { getOrm } from "./orm";
  * read through `withGlobal`. An absent row is the built-in default; nothing is ever seeded.
  */
 
+/**
+ * The catalogue's environment for an environment configuration name (pure). `envConfig()` picks
+ * the name by Encore environment type as well as name (`selectEnvName`): `production` and
+ * `prod-aws` (type production) → production; `staging`, `staging-aws` and previews → staging;
+ * local and `encore test` → development.
+ */
+export function flagEnvFor(name: EnvName): AppEnv {
+  return name === "production" ? "production" : name === "staging" ? "staging" : "development";
+}
+
+let flagEnvOverride: AppEnv | null = null;
+
+/**
+ * Test seam (`encore test` and previews only): read the catalogue as this environment would, so
+ * a test can prove a production default (e.g. `ai.engine` off) end to end. `null` restores it.
+ */
+export function flagEnvForTest(env: AppEnv | null): void {
+  if (env) assertFakesAllowed("flagEnvForTest");
+  flagEnvOverride = env;
+}
+
 /** The catalogue's environment for this Encore environment (local / test → development). */
 export function flagEnv(): AppEnv {
-  const name = envConfig().name;
-  return name === "production" ? "production" : name === "staging" ? "staging" : "development";
+  return flagEnvOverride ?? flagEnvFor(envConfig().name);
 }
 
 type Overrides = Record<string, unknown>;
@@ -60,6 +81,17 @@ export async function userOverrides(userID: string): Promise<Overrides> {
   );
 }
 
+let unreachableForTest = false;
+
+/**
+ * Test seam (`encore test` and previews only): every flag-store read fails, as an unreachable
+ * config database would, so a test can prove a caller fails closed on `source: "defaults"`.
+ */
+export function flagStoreUnreachableForTest(on: boolean): void {
+  if (on) assertFakesAllowed("flagStoreUnreachableForTest");
+  unreachableForTest = on;
+}
+
 /**
  * Effective flags for a caller (or for nobody: the bootstrap's global flags). When the store
  * cannot be read the answer is the catalogue default with `source: "defaults"` (Requirement 9.2).
@@ -69,6 +101,7 @@ export async function effectiveFlags(
 ): Promise<EffectiveFlags> {
   const env = flagEnv();
   try {
+    if (unreachableForTest) throw new Error("flag store unreachable (test seam)");
     const [global, tenant, user] = await Promise.all([
       globalOverrides(),
       who?.tenantID ? tenantOverrides(who.tenantID) : Promise.resolve({}),

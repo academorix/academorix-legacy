@@ -15,18 +15,7 @@ import { defineEntity, p } from "@mikro-orm/core";
 const ts = () => p.datetime().columnType("timestamptz");
 const tsNull = () => p.datetime().columnType("timestamptz").nullable();
 
-export const SettingsRow = defineEntity({
-  name: "SettingsRow",
-  tableName: "marketing_settings",
-  filters: tenantFilters(),
-  properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
-    values: p.json<Record<string, unknown>>().fieldName("values"),
-    version: p.integer(),
-    updatedBy: publicIdRef("user").nullable(),
-    updatedAt: ts(),
-  },
-});
+// The former `marketing_settings` row moved to the Settings Service (./settings.ts, row 2.8).
 
 export const AudienceRow = defineEntity({
   name: "AudienceRow",
@@ -338,7 +327,6 @@ export const SiteDocumentRow = defineEntity({
 });
 
 export const ENTITIES = [
-  SettingsRow,
   AudienceRow,
   TemplateRow,
   TemplateVersionRow,

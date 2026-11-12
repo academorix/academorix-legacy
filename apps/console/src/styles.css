@@ -796,24 +796,6 @@ body {
   }
 }
 
-/* #57: the boot splash's thin progress bar (index.html and the in-app loader share it). */
-@keyframes boot-bar {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(300%);
-  }
-}
-.boot-bar {
-  animation: boot-bar 1.2s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .boot-bar {
-    animation: none;
-  }
-}
-
 /*
  * Polish passes (row 3.17), console-wide.
  *
@@ -858,8 +840,77 @@ body {
   :where(button, [role="button"]):where(:active:not(:disabled, [aria-disabled="true"])) {
     transform: scale(0.98);
   }
-  :where(button, [role="button"], a[href]):where(:disabled, [aria-disabled="true"]) {
+}
+
+/* Cursors (docs/standards/ui.md §4). HeroUI v3 and Pro set their own on every component
+   (`--cursor-interactive` / `--cursor-disabled`, grab on slider thumbs and drag handles, resize
+   on table columns, panels and the sidebar rail); a disabled HeroUI control also takes no pointer
+   events, so it shows the surface's arrow, never a hand. Tailwind v4's preflight leaves a plain
+   <button>, <summary> or role-only control on the arrow: this fills that gap at zero specificity,
+   so a component's own rule and any utility class still win. Table and grid rows show the hand
+   only when React Aria marks them hoverable (`data-hovered`: the row opens or selects). Cursor
+   is inherited, so a card or label's children follow it. */
+@layer base {
+  :where(
+    button,
+    summary,
+    select,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="row"][data-hovered],
+    [role="row"][data-href],
+    label:has(input:is([type="checkbox"], [type="radio"])),
+    input:is(
+      [type="checkbox"],
+      [type="radio"],
+      [type="file"],
+      [type="color"],
+      [type="range"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"]
+    )
+  ) {
+    cursor: pointer;
+  }
+  :where(
+    button,
+    summary,
+    select,
+    input,
+    textarea,
+    a[href],
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="row"]
+  ):where(:disabled, [aria-disabled="true"], [data-disabled="true"]),
+  :where(label:has(input:disabled)) {
     cursor: not-allowed;
+  }
+}
+/* A hand-written drag handle (`cursor-grab`) closes its hand while held. In the utilities layer
+   so it outranks the `cursor-grab` utility itself. */
+@layer utilities {
+  .cursor-grab:active {
+    cursor: grabbing;
   }
 }
 /* The assistant's answer arrives whole (it is checked first, AI phase 0): reveal it softly
@@ -899,4 +950,109 @@ body {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
+}
+
+/* Desktop first-run welcome: the active progress dash fills while a page waits to advance. */
+@keyframes welcome-dash {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/*
+ * Desktop shell feel (docs/standards/ui.md): inside the desktop app only. `lib/desktop-feel.ts`
+ * sets `data-desktop` on <html>; a browser never has it, so the web console is untouched.
+ */
+html[data-desktop],
+html[data-desktop] body {
+  /* No rubber-band overscroll of the page itself; scrollable areas inside keep theirs. */
+  overscroll-behavior: none;
+}
+/* Chrome is not text: it cannot be selected or dragged. Content and fields stay selectable. */
+html[data-desktop]
+  :is(
+    nav,
+    button,
+    summary,
+    label,
+    th,
+    [role="button"],
+    [role="tab"],
+    [role="tablist"],
+    [role="menu"],
+    [role="menuitem"],
+    [role="option"],
+    [role="columnheader"],
+    [role="toolbar"],
+    [data-slot="sidebar"]
+  ) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+html[data-desktop] :is(input, textarea, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+html[data-desktop] :is(img, svg) {
+  -webkit-user-drag: none;
+}
+
+/*
+ * macOS overlay title bar (desktop app only; one switch, `OVERLAY_TITLE_BAR` in
+ * src-tauri/src/shell.rs). The window buttons sit over the page's top-left corner in every
+ * language (macOS never mirrors them), so whatever is in that corner leaves them room; in native
+ * full screen they are hidden and nothing is inset. Screens opt in with these classes:
+ *   titlebar-pad-top     the block in the corner starts below the buttons
+ *   titlebar-pad-lights  a top row starts beside the buttons
+ *   titlebar-nav         the console's top bar: beside the buttons when it reaches the corner
+ */
+html[data-titlebar="overlay"]:not([data-fullscreen]) {
+  --titlebar-top: 28px;
+  --titlebar-lights: 78px;
+}
+html[data-titlebar="overlay"]:not([data-fullscreen]):not([dir="rtl"]) .titlebar-pad-top {
+  padding-top: var(--titlebar-top);
+}
+html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-pad-lights {
+  /* rtl-physical: macOS keeps the window buttons on the left in every language */
+  padding-left: var(--titlebar-lights);
+}
+/* The top bar reaches the corner when the sidebar is folded away (narrow) or sits on the other
+   side (right-to-left). */
+html[data-titlebar="overlay"]:not([data-fullscreen])[dir="rtl"] .titlebar-nav {
+  /* rtl-physical: macOS keeps the window buttons on the left in every language */
+  padding-left: var(--titlebar-lights);
+}
+@media (max-width: 899px) {
+  html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-nav {
+    /* rtl-physical: macOS keeps the window buttons on the left in every language */
+    padding-left: var(--titlebar-lights);
+  }
+}
+/* A drag strip over the empty top edge of a full-screen route (sign-in, onboarding). */
+.titlebar-strip {
+  display: none;
+}
+html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-strip {
+  display: block;
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 24px;
+  z-index: 40;
+}
+
+/*
+ * The desktop first-run welcome covers the app while it boots underneath. It sits above
+ * everything in the page, and anything the app portals to <body> meanwhile (a dialog, a toast)
+ * stays hidden until the welcome is over.
+ */
+.desktop-welcome {
+  z-index: 2147483000;
+}
+html[data-welcome] body > :not(#root, script, style) {
+  visibility: hidden;
 }

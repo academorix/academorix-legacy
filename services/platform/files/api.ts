@@ -1,23 +1,29 @@
+import { createHash } from "node:crypto";
+
 import { storageAllowance, validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { tenancy } from "~encore/clients";
+import { config, tenancy } from "~encore/clients";
 
+import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
 import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
 import { careFiles, variantKey } from "./bucket";
-import { isVariant, removeVariants } from "./derive";
+import { isDerivable, isVariant, removeVariants } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
-import { fileUploaded, type FileUploadedV1 } from "./events";
+import { fileDerive, fileUploaded, type FileUploadedV1 } from "./events";
+import { EXPORT_PURPOSE, scheduleExportExpiry } from "./exports";
 import { getOrm } from "./orm";
+import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
 import { dequeueScan, enqueueScan } from "./scan";
+import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
 import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
@@ -31,11 +37,17 @@ import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-stor
  * never downloadable). Downloads: a signed GET URL (5 minutes) for a clean file, to its uploader, the readers
  * its owning service granted, or staff with `documents.manage` for document files (`disputes.manage`
  * for dispute evidence, `cases.manage` for commerce case attachments, `expenses.view` for expense
- * receipts and finance documents).
+ * receipts and finance documents). An export job's file (purpose `export`, row 20.14) answers its
+ * uploader only — the member who started the export — and is removed after a day (`exports.ts`).
  *
  * Storage (row 20.40): a new upload must fit the academy plan's `storageBytes` with every file the
  * academy keeps (quarantined files are gone from the bucket and don't count); over it the request
  * is `failed_precondition` with the `plan_limit` / `storage` field error (the upgrade prompt).
+ *
+ * SVG (backlog V10): accepted for `brand_logo` only, and only while the `branding.svgLogo`
+ * capability flag is on (OFF everywhere by default, pending a security review). The upload PUT
+ * stores the sanitiser's rebuilt copy, never the bytes as sent (`upload.ts`, `svg-sanitize.ts`);
+ * `completeUpload` proves the stored object is that copy before the file can be scanned.
  */
 
 const PURPOSES = [
@@ -67,6 +79,9 @@ const PURPOSES = [
   // studio: the reference image of a prop (kit, ball, cones, trophy — row 12.25); an object,
   // never a person. Studio attaches it to the prop it made from it.
   "studio_prop_image",
+  // development: a photo on a goal check-in (row 2.33). Development attaches it to the check-in
+  // and signs it per read (`ownedFileUrl`) for whoever may see the goal, while photo consent stands.
+  "goal_photo",
 ] as const;
 const UPLOAD_TTL_S = 15 * 60;
 const DOWNLOAD_TTL_S = 5 * 60;
@@ -87,6 +102,8 @@ export interface StoredFileWire {
   uploadedAt: string;
   status: string;
   purpose: string;
+  /** Voice notes only: the recording's length in whole seconds. */
+  durationSeconds?: number | null;
 }
 
 export const fileWire = (f: FileEntity): StoredFileWire => ({
@@ -101,16 +118,127 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
   uploadedAt: (f.uploadedAt ?? f.createdAt).toISOString(),
   status: f.status,
   purpose: f.purpose,
+  durationSeconds: f.durationSeconds ?? null,
 });
 
-/** Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket. */
+/**
+ * Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket,
+ * and an export's file is gone within a day, so neither counts against the plan.
+ */
 async function storedBytes(em: EntityManager): Promise<number> {
   const [r] = await em.execute<{ used: string }[]>(
     `SELECT COALESCE(SUM(size_bytes), 0)::text AS used FROM files
       WHERE status NOT IN ('infected', 'unscannable')
+        AND purpose <> 'export'
         AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );
   return Number(r?.used ?? 0);
+}
+
+/**
+ * M11: the caller's own identical clean upload in this academy, scanned within the reuse window,
+ * copied to a new object (its own row, owner and readers) with the earlier verdict. The server
+ * re-hashes the stored bytes first; any mismatch or failure falls back to a normal upload.
+ */
+async function reuseEarlier(
+  a: AuthData & { tenantID: string },
+  req: {
+    idempotencyKey: string;
+    purpose: string;
+    name: string;
+    mime: string;
+    sizeBytes: number;
+    sha256?: string | null;
+    durationSeconds?: number | null;
+  },
+  id: string,
+  key: string,
+  allowance: number | null,
+): Promise<FileEntity | null> {
+  const sha = reuseFingerprint(req.sha256);
+  if (!sha) return null;
+  const now = new Date();
+  const orm = await getOrm();
+  const src = await withTenant(orm, a, (em) =>
+    em.findOne(
+      FileRow,
+      {
+        uploadedBy: a.userID as never,
+        sha256: sha,
+        sizeBytes: req.sizeBytes,
+        mime: req.mime,
+        status: "clean",
+        scannedAt: { $gte: reuseSince(now) } as never,
+      },
+      { orderBy: { scannedAt: "desc" } },
+    ),
+  );
+  if (
+    !src ||
+    !isReusable(
+      {
+        ...src,
+        uploadedBy: src.uploadedBy as string,
+        sha256: src.sha256 ?? null,
+        scannedAt: src.scannedAt ?? null,
+      },
+      { userId: a.userID, sha256: sha, sizeBytes: req.sizeBytes, mime: req.mime },
+      now,
+    )
+  )
+    return null;
+  try {
+    const bytes = await careFiles.download(src.objectKey);
+    if (bytes.length !== req.sizeBytes || sha256Of(bytes) !== sha) return null;
+    const f = await withTenant(orm, a, async (em) => {
+      if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
+      await careFiles.upload(key, bytes, { contentType: req.mime });
+      return em.create(FileRow, {
+        id: id as never,
+        tenantId: a.tenantID as never,
+        purpose: req.purpose,
+        ownerId: null,
+        name: req.name.trim(),
+        mime: req.mime,
+        sizeBytes: req.sizeBytes,
+        sha256: sha,
+        durationSeconds: req.durationSeconds ?? null,
+        objectKey: key,
+        status: "clean",
+        uploadedBy: a.userID as never,
+        requestKey: req.idempotencyKey,
+        readers: [],
+        variants: [],
+        createdAt: now,
+        uploadedAt: now,
+        // The original scan time: reuse never extends the verdict's window.
+        scannedAt: src.scannedAt ?? null,
+      });
+    });
+    await recordAudit(a, a.tenantID, {
+      action: "file.uploaded",
+      scopePath: a.grantedPaths[0] ?? "",
+      target: { type: "file", id: f.id, label: f.purpose },
+      changes: [
+        { field: "mime", after: f.mime, class: "internal" },
+        { field: "sizeBytes", after: f.sizeBytes, class: "internal" },
+        { field: "reusedFrom", after: src.id, class: "internal" },
+      ],
+      idempotencyKey: req.idempotencyKey,
+    });
+    if (isDerivable(f))
+      await fileDerive.publish({
+        version: 1,
+        dedupeKey: `file-derive:${f.id}`,
+        tenantId: a.tenantID,
+        fileId: f.id,
+      });
+    return f;
+  } catch (e) {
+    if (e instanceof APIError) throw e; // the storage allowance: a real answer
+    warn("files: reuse skipped", { error: e instanceof Error ? e.message : "unknown" });
+    return null;
+  }
 }
 
 export const requestUpload = api(
@@ -122,18 +250,38 @@ export const requestUpload = api(
     mime: string;
     sizeBytes: number;
     sha256?: string | null;
-  }): Promise<{ file: StoredFileWire; uploadUrl: string; expiresAt: string }> =>
+    /** A voice note's length in whole seconds (message attachments only, 1 to 300). */
+    durationSeconds?: number | null;
+  }): Promise<{
+    file: StoredFileWire;
+    /** Null when `reused`: nothing to upload or confirm. */
+    uploadUrl: string | null;
+    expiresAt: string;
+    /** M11: the caller's identical earlier upload was reused; the file is already `clean`. */
+    reused?: boolean;
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       if (!(PURPOSES as readonly string[]).includes(req.purpose))
-        throw APIError.invalidArgument("unknown purpose");
-      const why = validateFile({
-        name: req.name,
-        mime: req.mime,
-        sizeBytes: req.sizeBytes,
-        sha256: req.sha256 ?? null,
-      });
-      if (why) throw APIError.invalidArgument(why);
+        throw coded.invalidArgument("files_unknown_purpose", "unknown purpose");
+      // Audio is admitted only as a message's voice note (≤ 5 MB, ≤ 5 minutes); it takes the
+      // same scan queue as every upload and is not attachable or downloadable before a verdict.
+      // An SVG only as the academy logo, behind the flag (V10); off, it is refused as before.
+      const allowSvg =
+        req.mime === SVG_MIME &&
+        req.purpose === "brand_logo" &&
+        (await config.capabilityFlag({ key: "branding.svgLogo" })).on;
+      const why = validateFile(
+        {
+          name: req.name,
+          mime: req.mime,
+          sizeBytes: req.sizeBytes,
+          sha256: req.sha256 ?? null,
+          durationSeconds: req.durationSeconds ?? null,
+        },
+        { voice: req.purpose === "message", allowSvg },
+      );
+      if (why) throw coded.invalidArgument("files_invalid_argument", why);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "requestUpload", key: req.idempotencyKey },
@@ -158,6 +306,14 @@ export const requestUpload = api(
               }),
               expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
             };
+          const reused = await reuseEarlier(a, req, id, key, allowance);
+          if (reused)
+            return {
+              file: fileWire(reused),
+              uploadUrl: null,
+              expiresAt: new Date().toISOString(),
+              reused: true,
+            };
           const f = await withTenant(await getOrm(), a, async (em) => {
             // shortcut: abandoned pending uploads count until removed; no advisory lock, so two
             // concurrent uploads can pass the last few MB together — fine for a storage allowance.
@@ -172,6 +328,7 @@ export const requestUpload = api(
               mime: req.mime,
               sizeBytes: req.sizeBytes,
               sha256: req.sha256 ?? null,
+              durationSeconds: req.durationSeconds ?? null,
               objectKey: key,
               status: "pending",
               uploadedBy: a.userID as never,
@@ -210,14 +367,34 @@ export const completeUpload = api(
       let event: FileUploadedV1 | null = null;
       const out = await withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, { id: req.fileId as never });
-        if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+        if (!f || f.uploadedBy !== a.userID)
+          throw coded.notFound("files_file_not_found", "file not found");
         if (f.status !== "pending") return fileWire(f);
         if (!(await careFiles.exists(f.objectKey)))
-          throw APIError.failedPrecondition("The file hasn't been uploaded yet");
+          throw coded.failedPrecondition(
+            "files_file_has_not_been_uploaded_yet",
+            "The file hasn't been uploaded yet",
+          );
         const attrs = await careFiles.attrs(f.objectKey);
-        if (attrs.size !== f.sizeBytes || attrs.size > 10 * 1024 * 1024) {
+        if (f.mime === SVG_MIME) {
+          // The stored object is the sanitised copy, so its size differs from the declared one.
+          // Prove it: sanitising it again must change nothing. Anything else is removed.
+          const stored = attrs.size <= MAX_SVG_BYTES ? await careFiles.download(f.objectKey) : null;
+          if (f.purpose !== "brand_logo" || !stored || !isSanitizedSvg(stored)) {
+            await careFiles.remove(f.objectKey).catch(() => undefined);
+            throw coded.invalidArgument(
+              "files_this_svg_could_not_be_made_safe",
+              "This SVG couldn't be made safe to use",
+            );
+          }
+          f.sizeBytes = stored.length;
+          f.sha256 = createHash("sha256").update(stored).digest("hex");
+        } else if (attrs.size !== f.sizeBytes || attrs.size > 10 * 1024 * 1024) {
           await careFiles.remove(f.objectKey).catch(() => undefined);
-          throw APIError.invalidArgument("The uploaded file doesn't match what was declared");
+          throw coded.invalidArgument(
+            "files_uploaded_file_does_not_match_what",
+            "The uploaded file doesn't match what was declared",
+          );
         }
         f.status = "scanning";
         f.uploadedAt = new Date();
@@ -252,6 +429,70 @@ export const completeUpload = api(
     }),
 );
 
+/**
+ * Who may read a file (its signed download, and its scan status): the uploader, granted readers,
+ * or the staff permission its purpose names. Safeguarding evidence attached to a case is sealed.
+ */
+function mayRead(a: AuthData, f: FileEntity): boolean {
+  const allowed =
+    f.uploadedBy === a.userID ||
+    f.readers.includes(a.userID) ||
+    (f.purpose === "document" && can(a, "documents.manage", null)) ||
+    // Commerce staff read the evidence / case attachments of their academy; the family is
+    // granted per note by commerce (`attachFiles` readers) when a note is visible to them.
+    (f.purpose === "dispute_evidence" && can(a, "disputes.manage", null)) ||
+    (f.purpose === "commerce_attachment" && can(a, "cases.manage", null)) ||
+    // Finance staff read expense receipts and vendor / recurring-expense papers (contract,
+    // lease, trade licence); a submitter without expenses.view reads only their own upload.
+    ((f.purpose === "expense_receipt" || f.purpose === "finance_document") &&
+      can(a, "expenses.view", null)) ||
+    // The staff file's HR papers (passport, visa, CV, contract …) — payroll staff only,
+    // once attached to the staff member (finance `saveStaffDocument`).
+    (f.purpose === "staff_document" && f.ownerId !== null && can(a, "payroll.view", null)) ||
+    // A business entity's legal papers (trade licence, VAT certificate), once tenancy
+    // attached them to the entity: the owners / admins who manage Settings → Invoicing.
+    (f.purpose === "entity_document" &&
+      f.ownerId !== null &&
+      can(a, "settings.tenant.view", null)) ||
+    // A staff profile photo, once its owner (tenancy's staff record) attached it, is shown
+    // across the academy — rosters, the family app's coach card, the front desk — so any
+    // member of the tenant may read it (`withTenant` above already bounds the tenant).
+    (f.purpose === "profile_photo" && f.ownerId !== null) ||
+    // The academy logo, once the saved theme attached it, brands every member's shell.
+    (f.purpose === "brand_logo" && f.ownerId !== null) ||
+    // A stylised avatar's render / model (row 12.25), once development attached it to the
+    // athlete: development only hands the id to members who can see that athlete.
+    ((f.purpose === "avatar_render" || f.purpose === "avatar_model") && f.ownerId !== null) ||
+    // A Studio prop's reference image and model (row 12.25), once studio attached them to
+    // the prop: the academy's Studio users, who list and place props.
+    ((f.purpose === "studio_prop_image" || f.purpose === "studio_prop_model") &&
+      f.ownerId !== null &&
+      can(a, "studio.use", null)) ||
+    // Safety staff read credential scans and incident / clearance attachments (special
+    // category: the safety service grants no wider reader).
+    ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&
+      can(a, "safety.manage", null)) ||
+    // An injury scan / photo, once medical attached it to a timeline entry: medical staff
+    // only (restricted `medical.profile.read`, never implied by owner / admin).
+    (f.purpose === "medical_media" && f.ownerId !== null && can(a, "medical.profile.read", null)) ||
+    // Activity attachments, once on a comment, are read by whoever reads the activity
+    // (`console.workspace` at the academy root, as services/platform/activity requires).
+    (f.purpose === "activity_attachment" &&
+      f.ownerId !== null &&
+      can(a, "console.workspace", a.grantedPaths[0]?.split(".")[0] ?? null));
+  // Safeguarding evidence has no permission bypass, and once attached to a case it stops
+  // answering its uploader: the raiser can't read the case back. Only the readers the safety
+  // service granted (the DSL rota, readers the DSL adds) can.
+  // A match's raw video (video analysis, ADR 0041) answers nobody, its uploader included: only
+  // the worker reads it inside the private bucket, and it is purged after 30 days.
+  const sealed =
+    (f.purpose === "safeguarding_evidence" &&
+      f.ownerId !== null &&
+      !f.readers.includes(a.userID)) ||
+    f.purpose === MATCH_VIDEO_PURPOSE;
+  return allowed && !sealed;
+}
+
 export const downloadUrl = api(
   { expose: true, auth: true, method: "GET", path: "/files/:fileId/download" },
   async ({
@@ -261,82 +502,24 @@ export const downloadUrl = api(
     fileId: string;
     /**
      * A derived size ("256" | "1024": WebP, EXIF stripped) for a photo / logo / activity image;
-     * the original is signed while it has none (not derived yet, or not an image).
+     * the original is signed while it has none (not derived yet, or not an image). An SVG logo
+     * also has PNG copies: "favicon-16" | "favicon-32" | "favicon-48" | "apple-180" |
+     * "maskable-192" | "maskable-512" | "email".
      */
     variant?: Query<"variant">;
   }): Promise<{ url: string; expiresAt: string; file: StoredFileWire }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("file", fileId);
-      if (variant != null && !isVariant(variant)) throw APIError.invalidArgument("unknown variant");
+      if (variant != null && !isVariant(variant))
+        throw coded.invalidArgument("files_unknown_variant", "unknown variant");
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: fileId as never }),
       );
-      const allowed =
-        !!f &&
-        (f.uploadedBy === a.userID ||
-          f.readers.includes(a.userID) ||
-          (f.purpose === "document" && can(a, "documents.manage", null)) ||
-          // Commerce staff read the evidence / case attachments of their academy; the family is
-          // granted per note by commerce (`attachFiles` readers) when a note is visible to them.
-          (f.purpose === "dispute_evidence" && can(a, "disputes.manage", null)) ||
-          (f.purpose === "commerce_attachment" && can(a, "cases.manage", null)) ||
-          // Finance staff read expense receipts and vendor / recurring-expense papers (contract,
-          // lease, trade licence); a submitter without expenses.view reads only their own upload.
-          ((f.purpose === "expense_receipt" || f.purpose === "finance_document") &&
-            can(a, "expenses.view", null)) ||
-          // The staff file's HR papers (passport, visa, CV, contract …) — payroll staff only,
-          // once attached to the staff member (finance `saveStaffDocument`).
-          (f.purpose === "staff_document" && f.ownerId !== null && can(a, "payroll.view", null)) ||
-          // A business entity's legal papers (trade licence, VAT certificate), once tenancy
-          // attached them to the entity: the owners / admins who manage Settings → Invoicing.
-          (f.purpose === "entity_document" &&
-            f.ownerId !== null &&
-            can(a, "settings.tenant.view", null)) ||
-          // A staff profile photo, once its owner (tenancy's staff record) attached it, is shown
-          // across the academy — rosters, the family app's coach card, the front desk — so any
-          // member of the tenant may read it (`withTenant` above already bounds the tenant).
-          (f.purpose === "profile_photo" && f.ownerId !== null) ||
-          // The academy logo, once the saved theme attached it, brands every member's shell.
-          (f.purpose === "brand_logo" && f.ownerId !== null) ||
-          // A stylised avatar's render / model (row 12.25), once development attached it to the
-          // athlete: development only hands the id to members who can see that athlete (studio
-          // passes it on to the staff of a team the athlete is rostered in), and only while
-          // photo consent stands — a withdrawal removes both files.
-          ((f.purpose === "avatar_render" || f.purpose === "avatar_model") && f.ownerId !== null) ||
-          // A Studio prop's reference image and model (row 12.25), once studio attached them to
-          // the prop: the academy's Studio users, who list and place props.
-          ((f.purpose === "studio_prop_image" || f.purpose === "studio_prop_model") &&
-            f.ownerId !== null &&
-            can(a, "studio.use", null)) ||
-          // Safety staff read credential scans and incident / clearance attachments (special
-          // category: the safety service grants no wider reader).
-          ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&
-            can(a, "safety.manage", null)) ||
-          // An injury scan / photo, once medical attached it to a timeline entry: medical staff
-          // only (restricted `medical.profile.read`, never implied by owner / admin).
-          (f.purpose === "medical_media" &&
-            f.ownerId !== null &&
-            can(a, "medical.profile.read", null)) ||
-          // Activity attachments, once on a comment, are read by whoever reads the activity
-          // (`console.workspace` at the academy root, as services/platform/activity requires).
-          (f.purpose === "activity_attachment" &&
-            f.ownerId !== null &&
-            can(a, "console.workspace", a.grantedPaths[0]?.split(".")[0] ?? null)));
-      // Safeguarding evidence has no permission bypass, and once attached to a case it stops
-      // answering its uploader: the raiser can't read the case back. Only the readers the safety
-      // service granted (the DSL rota, readers the DSL adds) can.
-      // A match's raw video (video analysis, ADR 0041) answers nobody, its uploader included: only
-      // the worker reads it inside the private bucket, and it is purged after 30 days.
-      const sealed =
-        !!f &&
-        ((f.purpose === "safeguarding_evidence" &&
-          f.ownerId !== null &&
-          !f.readers.includes(a.userID)) ||
-          f.purpose === MATCH_VIDEO_PURPOSE);
-      if (!f || !allowed || sealed) throw APIError.notFound("file not found");
+      if (!f || !mayRead(a, f)) throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "files_failed_precondition",
           f.status === "infected"
             ? "This file failed the virus scan"
             : f.status === "unscannable"
@@ -353,6 +536,25 @@ export const downloadUrl = api(
         expiresAt: new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString(),
         file: fileWire(f),
       };
+    }),
+);
+
+/**
+ * `GET /files/:fileId/status` (backlog M10): where a file stands (pending, scanning, clean,
+ * infected, unscannable) for whoever may read it, without signing a download. The console polls
+ * this while a file is checked, so a file still scanning is an answer, not an error.
+ */
+export const fileStatus = api(
+  { expose: true, auth: true, method: "GET", path: "/files/:fileId/status" },
+  async ({ fileId }: { fileId: string }): Promise<StoredFileWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", fileId);
+      const f = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(FileRow, { id: fileId as never }),
+      );
+      if (!f || !mayRead(a, f)) throw coded.notFound("files_file_not_found", "file not found");
+      return fileWire(f);
     }),
 );
 
@@ -380,13 +582,23 @@ export const attachFiles = api(
           fromPublicId("file", id);
           const f = await em.findOne(FileRow, { id: id as never });
           // Only the uploader's own files can be attached by their request.
-          if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+          if (!f || f.uploadedBy !== a.userID)
+            throw coded.notFound("files_file_not_found", "file not found");
           if (f.status === "pending")
-            throw APIError.failedPrecondition("Finish uploading the file first");
+            throw coded.failedPrecondition(
+              "files_finish_uploading_file_first",
+              "Finish uploading the file first",
+            );
           if (f.status === "infected")
-            throw APIError.failedPrecondition("This file failed the virus scan");
+            throw coded.failedPrecondition(
+              "files_this_file_failed_virus_scan",
+              "This file failed the virus scan",
+            );
           if (f.status === "unscannable")
-            throw APIError.failedPrecondition("This file couldn't be checked for viruses");
+            throw coded.failedPrecondition(
+              "files_this_file_could_not_be_checked",
+              "This file couldn't be checked for viruses",
+            );
           f.ownerId = req.ownerId;
           f.readers = [...new Set([...f.readers, ...req.readers])];
           out.push(f);
@@ -490,8 +702,10 @@ export const fileContent = api(
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: req.fileId as never }),
       );
-      if (!f || f.uploadedBy !== req.uploadedBy) throw APIError.notFound("file not found");
-      if (f.status !== "clean") throw APIError.failedPrecondition("This file is not ready");
+      if (!f || f.uploadedBy !== req.uploadedBy)
+        throw coded.notFound("files_file_not_found", "file not found");
+      if (f.status !== "clean")
+        throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       const bytes = await careFiles.download(f.objectKey);
       return { mime: f.mime, base64: Buffer.from(bytes).toString("base64") };
     }),
@@ -499,16 +713,25 @@ export const fileContent = api(
 
 /**
  * Files a service generated server-side (row 12.25: a stylised avatar's GLB model and PNG render,
- * a Studio prop's GLB model). Never a client upload purpose; the bytes take the same scan queue as
- * an upload, and the owning service names the record (`ownerId`) so `removeOwnedFiles` can delete
- * them on consent withdrawal.
+ * a Studio prop's GLB model; row 20.14: an export job's file, `ownerId` = the background job,
+ * kept one day; row 2.70: the image of a link preview, fetched by messaging under its SSRF guard).
+ * Never a client upload purpose; the bytes take the same scan queue as an upload, and the owning
+ * service names the record (`ownerId`) so `removeOwnedFiles` can delete them on consent withdrawal
+ * or when the message goes.
  */
 const GENERATED: Record<string, readonly string[]> = {
   avatar_model: ["model/gltf-binary"],
   avatar_render: ["image/png"],
   studio_prop_model: ["model/gltf-binary"],
+  // Row 20.14: a queued export's file (report / ledger / marketing CSV, a pay run's bank CSV or
+  // WPS SIF). Read only by the member who started the export (`downloadUrl`: its uploader, no
+  // permission bypass), and removed after a day (`exports.ts`).
+  export: ["text/csv", "text/plain"],
+  link_preview: ["image/jpeg", "image/png", "image/webp"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
+/** An export is a day's temporary file, not kept storage: a larger cap and no plan allowance. */
+const EXPORT_MAX_BYTES = 50 * 1024 * 1024;
 
 export const storeGenerated = api(
   {
@@ -528,13 +751,20 @@ export const storeGenerated = api(
     guard(async () => {
       const a = tenantCaller();
       if (!GENERATED[req.purpose]?.includes(req.mime))
-        throw APIError.invalidArgument("unknown generated file kind");
+        throw coded.invalidArgument(
+          "files_unknown_generated_file_kind",
+          "unknown generated file kind",
+        );
       const bytes = Buffer.from(req.base64, "base64");
-      if (bytes.length === 0 || bytes.length > GENERATED_MAX_BYTES)
-        throw APIError.invalidArgument("generated file is empty or too large");
+      const isExport = req.purpose === EXPORT_PURPOSE;
+      if (bytes.length === 0 || bytes.length > (isExport ? EXPORT_MAX_BYTES : GENERATED_MAX_BYTES))
+        throw coded.invalidArgument(
+          "files_generated_file_is_empty_or_too",
+          "generated file is empty or too large",
+        );
       const id = newPublicId("file");
       const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
-      const allowance = storageAllowance((await tenancy.planLimits()).plan);
+      const allowance = isExport ? null : storageAllowance((await tenancy.planLimits()).plan);
       await careFiles.upload(key, bytes, { contentType: req.mime });
       let event: FileUploadedV1 | null = null;
       const f = await withTenant(await getOrm(), a, async (em) => {
@@ -559,6 +789,8 @@ export const storeGenerated = api(
           scannedAt: null,
         });
         await enqueueScan(a.tenantID, id, key, em);
+        if (req.purpose === EXPORT_PURPOSE)
+          await scheduleExportExpiry(em, a.tenantID, id, key, now);
         event = {
           version: 1,
           dedupeKey: `file-uploaded:${id}`,
@@ -583,7 +815,8 @@ export const storeGenerated = api(
 /**
  * A signed URL for a file its owner service vouches for: the row must carry this `ownerId` and
  * `purpose`. Tenancy calls it as the uploading academy so a sibling academy of the same account
- * can read a business entity's legal papers (row 12.33); the caller's own check happens there.
+ * can read a business entity's legal papers (row 12.33); development signs a goal check-in's
+ * photos for whoever may see the goal (row 2.33). The caller's own check happens there.
  */
 export const ownedFileUrl = api(
   { expose: false, auth: true, method: "POST", path: "/internal/files/owned-url" },
@@ -591,10 +824,17 @@ export const ownedFileUrl = api(
     fileId: string;
     ownerId: string;
     purpose: string;
+    /**
+     * A derived size ("256" | "1024": WebP, EXIF / GPS stripped) where the file has one; the
+     * original is signed while it has none.
+     */
+    variant?: string;
   }): Promise<{ url: string; expiresAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("file", req.fileId);
+      if (req.variant != null && !isVariant(req.variant))
+        throw coded.invalidArgument("files_unknown_variant", "unknown variant");
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, {
           id: req.fileId as never,
@@ -602,9 +842,14 @@ export const ownedFileUrl = api(
           purpose: req.purpose,
         }),
       );
-      if (!f) throw APIError.notFound("file not found");
-      if (f.status !== "clean") throw APIError.failedPrecondition("This file is not ready");
-      const signed = await careFiles.signedDownloadUrl(f.objectKey, { ttl: DOWNLOAD_TTL_S });
+      if (!f) throw coded.notFound("files_file_not_found", "file not found");
+      if (f.status !== "clean")
+        throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
+      const key =
+        req.variant != null && f.variants.includes(req.variant)
+          ? variantKey(f.objectKey, req.variant)
+          : f.objectKey;
+      const signed = await careFiles.signedDownloadUrl(key, { ttl: DOWNLOAD_TTL_S });
       return {
         url: signed.url,
         expiresAt: new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString(),

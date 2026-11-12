@@ -19,6 +19,10 @@ interface Base extends PickerFieldProps {
   allLabel?: string;
   clearable?: boolean;
   variant?: "primary" | "secondary";
+  /** The list is still arriving: a spinner in the trigger and in the open list. */
+  isLoading?: boolean;
+  /** Shown in the open list when nothing matches (or nothing is there yet). */
+  emptyLabel?: string;
   "data-testid"?: string;
 }
 

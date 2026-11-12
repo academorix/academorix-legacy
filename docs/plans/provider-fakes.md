@@ -1,11 +1,18 @@
 # Provider fakes and seeded previews — design brief (2026-10-14, post-launch)
 
-Status: accepted, step 1 built (14.16); step 2 started (14.25): `fakeEmail()` and `fakeWhatsApp()`, `fakeStripe()`
-(`money/commerce/fake-stripe.ts`) and `fakeStripeBilling()` (`platform/tenancy/fake-stripe-billing.ts`) on the
-shared `fakeRecorder` / `fakeCalls` (`@academorix/backend-kit/fake-recorder`); `fakeAi()` (`platform/ai/fake-ai.ts`)
-and `fakeScan()` (`platform/files/fake-scan.ts`). Footbar already has its recorded-fixture fake
-(`coaching/wearables/test-world.ts`, `setFootbarFetchForTests`); calendar sync has no provider code yet, so no fake.
-Open work: the rest of row 14.25 (steps 3–5).
+Status: accepted, built (14.16, 14.25). Step 1: the override seam + `fakeSms()`. Step 2: `fakeEmail()` and
+`fakeWhatsApp()`, `fakeStripe()` (`money/commerce/fake-stripe.ts`), `fakeStripeBilling()`
+(`platform/tenancy/fake-stripe-billing.ts`), `fakeAi()` (`platform/ai/fake-ai.ts`), `fakeScan()`
+(`platform/files/fake-scan.ts`) and `fakeCalendar()` (`academy/calendar-sync/fake-calendar.ts`) on the shared
+`fakeRecorder` / `fakeCalls` (`@academorix/backend-kit/fake-recorder`); Footbar's recorded fake is
+`coaching/wearables/recorded-footbar.ts`. Steps 3–5 (row 14.25): provider selection in `services/lib/provider-mode.ts`
+(previews `fake`, everything else `live`, a `fake` selection outside test / preview fails at startup — tested); the
+recorded inbox `test_outbox` (notifications migration 12, RLS ENABLE + FORCE, system rows for messages of no
+academy) written by the preview fakes; operator-only `GET /ops/test/outbox` + `POST /ops/test/outbox/clear`
+(support/test-outbox.ts); Twilio Verify faked in previews (identity/phone-verify.ts); fixed preview signing values
+(`PREVIEW_SIGNING`) on every webhook; replay fixtures + the Playwright `preview` project (`tests/e2e/preview`);
+self-seeding previews (tenancy/preview-seed.ts) with a preview operator account. Not faked: Didit, OCR, wallets,
+Cloudflare, ZATCA, Slack and ad conversions keep their "not configured" state in a preview (no secrets there).
 
 ## Problem
 

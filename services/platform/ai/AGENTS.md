@@ -3,6 +3,15 @@
 - os tier: never import from or call a product service (`assistant`, `people`, …). Product
   services call `ai.generate` / `ai.stream`; context building and allow-lists live with them.
 - Never store, log or audit a prompt or an output. `ai_usage` and the audit carry counts only.
+- AI runs only when: `ai.engine` is on AND read from the flag store (`flagOnFromStore`; a
+  catalogue default never switches it back on). `ai.engine` defaults OFF in staging and
+  production (also `staging-aws`, `prod-aws`, previews: by Encore env type) and on only in
+  development / `encore test`; an operator turns it on with a global override (operator app →
+  Flags). Tests pose as production with `flagEnvForTest` (config/store.ts), the academy's `ai.enabled` is on AND
+  `ai.noticeAccepted` equals `AI_NOTICE_VERSION` (`aiRuns`). Both are read through `aiConfig`;
+  never read the former `ai_settings` table alone. The operator model check obeys the same switch.
+- A provider failure reaches the caller as a stable code or one fixed sentence, and the log as
+  status / error type / kind: never the provider's own text.
 - Keys are `secret("BedrockApiKey")` / `secret("AnthropicApiKey")`; a human sets the values. Never
   read or print them; never add a `.env`.
 - The fake engine is selected only by the test environment — never by a request field.
@@ -14,10 +23,11 @@
   ONE model step of a product's tool loop. The loop runs in the product, as the caller, over
   `services/lib/ai/remote-model.ts`; this service still owns every per-step rule — kill switch,
   academy switch, provider + model, `inference_geo`, the allow-list and redaction of everything
-  sent (tool results included, `step-call.ts`), the question's budget (`ai/turn/…` cache: steps in
-  order, ≤ 6, tokens ≤ `ai.agent.turnTokenCap`), limits and the credit (once per question, C2 /
-  C3), one `ai_usage` row per step. It still never executes a tool: tool calls go back as parts.
-  Product provider options never pass; the engine sets them (`stepProviderOptions`).
+  sent (tool results included, `step-call.ts`), the question's budget (read from the question's
+  own `ai_usage` rows, never a cache: steps in order, ≤ 6, tokens ≤ `ai.agent.turnTokenCap`),
+  limits and the credit (once per question, C2 / C3), one `ai_usage` row per step. It still never
+  executes a tool: tool calls go back as parts. Product provider options never pass; the engine
+  sets them (`stepProviderOptions`).
 - `ai.stepOnce` (internal, tests only): `encore test` (v1.58) can't open an authenticated
   streaming endpoint ("401 Unauthorized" on the websocket), so tests run the same `runStep` through
   this buffered entry (`bufferedStepSocket` in `services/lib/ai/remote-model.ts`; the assistant's
@@ -60,14 +70,16 @@
 
 ## PII
 
-| Data                                        | Table / place  | Class    | Notes                                              |
-| ------------------------------------------- | -------------- | -------- | -------------------------------------------------- |
-| Caller's user id per call                   | `ai_usage`     | internal | counts + capability + model only; RLS ENABLE+FORCE |
+| Data | Table / place | Class | Notes |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Caller's user id per call | `ai_usage` | internal | counts + capability + model only; RLS ENABLE+FORCE |
 | A question's turn id + step, cache / server-tool counts (migration 3) | `ai_usage` | internal | counts only; never a prompt, output or tool argument |
-| A question's budget (last step, tokens so far) | cache `ai/turn/:tenant/:user/:turn` | internal | counts only; 30 minutes |
-| Who changed the AI settings                 | `ai_settings`  | internal | `updated_by`; the change is audited                |
+| Who changed the AI settings | Settings Service (`ai.*` keys; `ai_settings` is the read-only former store, drop after `moveAiToRegistry`) | internal | history records the member; the change is audited |
 | A row's provider cost, credits, price version, conversation id, pool (migration 4) | `ai_usage` | internal | numbers + ids only; the monthly fold keeps credits + cost without the user id |
 | A member's own monthly credit cap and who set it | `ai_member_caps` | internal | owners / admins; audited (`ai_member_cap.changed`, ids + numbers) |
 | A turn's 1-credit hold (user id, turn id) | `ai_credit_holds` | internal | deleted when the step is metered; expires after 10 minutes |
 | Which 80% / 100% alerts were sent (tenant, month, threshold) | `ai_credit_alerts` | internal | no person; recipients are resolved per send and never stored here |
-| Prompt / output text (may name a child)     | memory only    | personal | redacted before the provider; never persisted here |
+| Prompt / output text (may name a child) | memory only | personal | redacted before the provider; never persisted here; `generate` / `stream` are `sensitive: true` (no payloads in traces) |
+| Monthly usage totals | `ai_usage_monthly` | internal | per capability / provider / outcome, no user ids (C7 fold after 13 months); RLS ENABLE+FORCE |
+| Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); in the tenant-erasure list |
+| Accepted AI notice version | Settings Service `ai.noticeAccepted` | internal | written only by `PUT /ai/settings` (`writtenBy`); AI runs only while it is the current `AI_NOTICE_VERSION` |

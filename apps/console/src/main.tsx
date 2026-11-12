@@ -28,6 +28,7 @@ import { RouterProvider } from "react-router";
 import { Providers } from "./app/providers";
 import { prefetchRoute, router } from "./app/router";
 import { installBackend } from "./lib/api";
+import { installDesktopFeel } from "./lib/desktop-feel";
 import { initErrorReporting } from "./lib/error-reporting";
 import { installIdentity } from "./lib/identity";
 import { captureInstallPrompt } from "./lib/install-prompt";
@@ -36,6 +37,8 @@ import { reloadOnStaleChunk } from "./lib/stale-chunk";
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
 function boot() {
   initErrorReporting();
+  // Desktop app only: no browser tells (a no-op in a browser).
+  installDesktopFeel();
   // A new deploy removed the chunk a lazy route needs: load the new build once, not a dead page.
   reloadOnStaleChunk();
   // Before React: Chromium fires the install prompt early and only once (11.17).

@@ -39,6 +39,7 @@ import {
   useTeamSessions,
 } from "./studio-kit";
 import { SurfaceSvg } from "./surface-svg";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 function BoardCard({ b }: { b: StudioBoardSummary }) {
   const t = useT();
@@ -254,6 +255,7 @@ function CreateForm({ kind, onDone }: { kind: Exclude<Creating, null>; onDone: (
 /** Route: /studio — boards, session plans and lineups for the teams you can see. */
 export function StudioHome() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const teams = useStudioTeams();
   const [team, setTeam] = useState(ALL);
   const teamId = team === ALL ? undefined : (team as Id<"team">);
@@ -299,7 +301,7 @@ export function StudioHome() {
         </Card>
       ) : null}
       <FilterSelect
-        allLabel={t("console.studio.home.allTeams")}
+        allLabel={allOf("team", t("console.studio.home.allTeams"))}
         label={t("console.studio.plan.team")}
         options={(teams.data ?? []).map((tm) => ({ id: tm.id, label: tm.name }))}
         value={team}

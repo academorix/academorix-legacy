@@ -3,14 +3,22 @@ import { randomUUID } from "node:crypto";
 import { fromPublicId } from "@academorix/db";
 import { avatarConfigWire, storedAvatar } from "@academorix/domain";
 import { emailLocale, renderEmail } from "@academorix/emails";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { Bucket } from "encore.dev/storage/objects";
-import { notifications, people, settings, tenancy } from "~encore/clients";
+import {
+  commerce,
+  medical,
+  messaging,
+  notifications,
+  people,
+  settings,
+  tenancy,
+} from "~encore/clients";
 
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
@@ -26,9 +34,12 @@ import { activeMembershipsOf } from "./membership-store";
  * `privacy.dataExport.cooldownHours` (default 24 h). The user always comes from AuthData; the
  * file and the link are never logged; a daily job deletes each file when its link expires.
  *
- * shortcut: the file covers identity, settings and people (the records an academy keeps); messages,
- * notifications, payments and medical records stay with each academy's own exports — add their
- * sections here when those services grow an account-export internal read.
+ * Per academy the file also carries the member's messages (messaging: sent and received), the
+ * invoices and payments they are the payer of (commerce) and the medical card + profile of the
+ * athletes they guard (medical: never clinical notes; audited there as `record.exported`).
+ *
+ * shortcut: notifications stay out of the file (the inbox is short-lived and delivery logs are
+ * staff records); add a section here when notifications grows an account-export internal read.
  */
 
 export const accountExports = new Bucket("account-exports", { public: false, versioned: false });
@@ -141,7 +152,8 @@ export const requestDataExport = api(
                   AND requested_at > ${new Date(now.getTime() - cooldownHours * HOUR)})
             RETURNING id`;
           if (!inserted)
-            throw APIError.resourceExhausted(
+            throw coded.resourceExhausted(
+              "identity_you_can_ask_for_one_copy",
               `You can ask for one copy of your data every ${cooldownHours} hours`,
             );
           await accountDataExportRequested.publish({
@@ -198,11 +210,21 @@ export async function buildAccountExport(userId: string, exportId: string) {
     : new Map<string, string>();
   const academies = [];
   for (const m of memberships) {
-    const records = await people.accountExportInternal({ tenantId: m.tenantId, userId, exportId });
+    const part = { tenantId: m.tenantId, userId, exportId };
+    // A failure in any part fails the job (Pub/Sub retries): never a silently partial export.
+    const [records, messages, payments, medicalRecords] = await Promise.all([
+      people.accountExportInternal(part),
+      messaging.accountExportInternal(part),
+      commerce.accountExportInternal(part),
+      medical.accountExportInternal(part),
+    ]);
     academies.push({
       academy: { id: m.tenantId, name: names.get(m.tenantId) ?? null },
       membership: { personas: [...m.personas], joinedAt: m.createdAt.toISOString() },
       ...records,
+      messages,
+      payments,
+      medical: medicalRecords,
     });
   }
   const { entries } = await settings.userExportInternal({ userId });
@@ -263,36 +285,48 @@ export async function onDataExportRequested(m: AccountDataExportRequestedV1): Pr
                      WHERE id = ${m.exportId}::uuid`;
       return;
     }
-    const key = `${fromPublicId("user", m.userId)}/${m.exportId}.json`;
+    // Each delivery writes its own object: two concurrent deliveries (the topic redelivers, the
+    // handler is idempotent) never share a key, so a late loser can't re-create a file the winner
+    // stored and the purge already deleted.
+    const key = `${fromPublicId("user", m.userId)}/${m.exportId}/${randomUUID()}.json`;
     await accountExports.upload(key, Buffer.from(JSON.stringify(doc, null, 2)), {
       contentType: "application/json",
     });
     const ttl = m.linkHours * 3600;
     const { url } = await accountExports.signedDownloadUrl(key, { ttl });
     const expiresAt = new Date(Date.now() + ttl * 1000);
-    const locale = emailLocale(doc.account.language);
-    const mail = await renderEmail("data-export-ready", {
-      firstName: (doc.account.preferredName ?? doc.account.name).trim().split(/\s+/)[0] ?? null,
-      url,
-      expiresAt: formatAt(expiresAt, locale),
-      locale,
-    });
-    await notifications.sendTransactionalEmail({
-      to: doc.account.email,
-      ...mail,
-      idempotencyKey: `data-export:${m.exportId}`,
-    });
-    // Only from queued: a concurrent delivery that finishes last must not reopen an export the
-    // other one sent (or the purge already expired) — and must not leave its file behind.
+    // Claim the export before mailing, only from queued: one delivery wins; a loser deletes its
+    // own file and mails nothing (the link in the one email always points at the stored file).
     const won = await db.queryRow<{ id: string }>`
       UPDATE account_data_exports
          SET status = 'sent', object_key = ${key}, expires_at = ${expiresAt}, completed_at = now()
        WHERE id = ${m.exportId}::uuid AND status = 'queued'
       RETURNING id::text AS id`;
     if (!won) {
-      const now = await db.queryRow<{ status: string }>`
-        SELECT status FROM account_data_exports WHERE id = ${m.exportId}::uuid`;
-      if (now?.status !== "sent") await accountExports.remove(key).catch(() => undefined);
+      await accountExports.remove(key).catch(() => undefined);
+      return;
+    }
+    try {
+      const locale = emailLocale(doc.account.language);
+      const mail = await renderEmail("data-export-ready", {
+        firstName: (doc.account.preferredName ?? doc.account.name).trim().split(/\s+/)[0] ?? null,
+        url,
+        expiresAt: formatAt(expiresAt, locale),
+        locale,
+      });
+      await notifications.sendTransactionalEmail({
+        to: doc.account.email,
+        ...mail,
+        idempotencyKey: `data-export:${m.exportId}`,
+      });
+    } catch (e) {
+      // Not mailed: back to queued (unless the purge got there first) so the retry builds again.
+      await db.exec`
+        UPDATE account_data_exports
+           SET status = 'queued', object_key = NULL, expires_at = NULL, completed_at = NULL
+         WHERE id = ${m.exportId}::uuid AND status = 'sent' AND object_key = ${key}`;
+      await accountExports.remove(key).catch(() => undefined);
+      throw e;
     }
   } catch (e) {
     // Never the address, the link or the file: the export id and the error only.

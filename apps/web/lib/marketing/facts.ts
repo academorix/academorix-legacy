@@ -1,0 +1,111 @@
+import { formatMoney, money } from "@academorix/domain";
+import { stegaClean } from "next-sanity";
+
+import { LOCALES, LOCALE_META, localePath, type Locale } from "@/lib/i18n/locale";
+
+import {
+  getAll,
+  getPage,
+  getSiteSettings,
+  hiddenPaths,
+  isHiddenPath,
+  pathOf,
+  type AnyDoc,
+  type FactsSection,
+  type FeatureGridSection,
+  type PriceTable,
+  type PricingPlansSection,
+} from "./content";
+import type { FactLink, SiteFacts } from "./llms";
+import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
+
+/**
+ * The site's facts in one locale (GEO audit L11, L14), for `/llms.txt` and `/about/facts`.
+ * Everything is read through the content loader — the same documents the pages render — so the
+ * facts cannot drift from the site and nothing is stated here that the site does not say:
+ *
+ *   what it is        siteSettings (description, seoDefaults)
+ *   at a glance       the home page's facts section
+ *   who it is for     the solution documents (roles and organisations)
+ *   what it does      the features page's description and feature groups
+ *   plans and prices  the pricing page's plans section (prices per currency, limits, trial)
+ *   countries         the pricing page's regions
+ *   languages         the site's locales
+ *   company, contact  siteSettings (footer legal notice, contact email)
+ */
+export async function getSiteFacts(locale: Locale): Promise<SiteFacts> {
+  const [settings, home, features, pricing, solutions, sports, resources, legal, pages] =
+    await Promise.all([
+      getSiteSettings(locale),
+      getPage("page", "home", locale),
+      getPage("page", "features", locale),
+      getPage("page", "pricing", locale),
+      getAll("solution", locale),
+      getAll("sport", locale),
+      getAll("resource", locale),
+      getAll("legal", locale),
+      getAll("page", locale),
+    ]);
+  const clean = (s: string | undefined) => stegaClean(s ?? "").trim();
+  const url = (path: string) => absoluteUrl(localePath(path, locale));
+  const hidden = hiddenPaths(settings);
+  const visible = (d: AnyDoc) => !d.seo.noIndex && !isHiddenPath(pathOf(d), hidden);
+  const docLink = (d: AnyDoc, summary?: string): FactLink => ({
+    title: clean(d.title),
+    summary: clean(summary ?? d.seo.description),
+    url: url(pathOf(d)),
+  });
+
+  const plansSection = pricing?.sections.find(
+    (s): s is PricingPlansSection => s._type === "pricingPlans",
+  );
+  const regions = plansSection?.regions ?? [];
+  const priced = (table: PriceTable) =>
+    regions.flatMap((r) => {
+      const minor = table[r.currency];
+      return minor === undefined ? [] : [formatMoney(money(minor, r.currency), locale)];
+    });
+  const trial = plansSection?.trialBand;
+  const glance = home?.sections.find((s): s is FactsSection => s._type === "facts");
+  const featuresPath = features ? pathOf(features) : "/features";
+
+  return {
+    name: SITE_NAME,
+    url: SITE_URL,
+    tagline: clean(settings.seoDefaults.organizationDescription),
+    summary: clean(settings.seoDefaults.softwareDescription),
+    description: clean(settings.description),
+    glance: (glance?.items ?? []).map((i) => ({ value: clean(i.value), label: clean(i.label) })),
+    audiences: solutions.filter(visible).map((d) => docLink(d, d.summary)),
+    featuresSummary: clean(features?.seo.description),
+    featureAreas: (features?.sections ?? [])
+      .filter((s): s is FeatureGridSection => s._type === "featureGrid")
+      .flatMap((s) => {
+        const title = clean(s.eyebrow) || clean(s.title);
+        if (!title) return [];
+        const anchor = s.anchor ?? s._key;
+        return [{ title, summary: clean(s.lede), url: `${url(featuresPath)}#${anchor}` }];
+      }),
+    sports: sports.filter(visible).map((d) => docLink(d, d.summary)),
+    plans: (plansSection?.plans ?? []).map((p) => {
+      const table = p.monthly ?? p.fromPrice ?? null;
+      return {
+        name: clean(p.name),
+        forWho: clean(p.forWho),
+        limits: clean(p.limits),
+        prices: table ? priced(table) : [],
+        from: !p.monthly && !!p.fromPrice,
+      };
+    }),
+    trial: trial ? `${clean(trial.title)} ${clean(trial.body)}` : undefined,
+    pricingNotes: (plansSection?.assurances ?? []).map(clean).filter(Boolean),
+    pricingUrl: url(pricing ? pathOf(pricing) : "/pricing"),
+    regions: regions.map((r) => ({ region: clean(r.region), currency: r.currency })),
+    languages: LOCALES.map((l) => LOCALE_META[l].label),
+    company: clean(settings.footer.legalNotice),
+    contactEmail: settings.contact.email,
+    pages: pages.filter((d) => visible(d) && pathOf(d) !== "/").map((d) => docLink(d)),
+    resources: resources.filter(visible).map((d) => docLink(d, d.summary)),
+    legal: legal.filter(visible).map((d) => docLink(d, d.summary)),
+  };
+}

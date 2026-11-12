@@ -120,6 +120,49 @@ export const STUDIO_ROUTES: HttpRoutes = {
     impl: (c) => (i) => wire(c.enc.studio.saveStudioPlan(w(i))),
   },
 
+  // --- curricula (row 2.34) -------------------------------------------------------------------
+  studioCurricula: {
+    service: "studio",
+    endpoint: "GET /studio/curricula",
+    impl: (c) => async (q) =>
+      wire(
+        (
+          await c.enc.studio.studioCurricula({
+            ...(q?.sportKey ? { sportKey: q.sportKey } : {}),
+            ...(q?.teamId ? { teamId: q.teamId } : {}),
+          })
+        ).curricula,
+      ),
+  },
+  studioCurriculum: {
+    service: "studio",
+    endpoint: "GET /studio/curricula/:id",
+    impl: (c) => (id) => wire(c.enc.studio.studioCurriculum(id)),
+  },
+  saveStudioCurriculum: {
+    service: "studio",
+    endpoint: "POST /studio/curricula",
+    impl: (c) => (i) => wire(c.enc.studio.saveStudioCurriculum(w(i))),
+  },
+  archiveStudioCurriculum: {
+    service: "studio",
+    endpoint: "PUT /studio/curricula/:id/archive",
+    impl: (c) => (i) =>
+      wire(c.enc.studio.archiveStudioCurriculum(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  planFromCurriculumUnit: {
+    service: "studio",
+    endpoint: "POST /studio/curricula/:id/units/:unitId/plan",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.planFromCurriculumUnit(i.id, i.unitId, {
+          idempotencyKey: i.idempotencyKey,
+          teamId: i.teamId,
+          ...(i.title !== undefined ? { title: i.title } : {}),
+        }),
+      ),
+  },
+
   // --- lineups -----------------------------------------------------------------------------
   studioLineups: {
     service: "studio",

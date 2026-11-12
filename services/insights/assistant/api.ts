@@ -1,11 +1,11 @@
 import { ASSISTANT_KINDS, ASSISTANT_MAX_PROMPT, isDeniedAssistantKind } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
 import { ai, config } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { profileOf } from "./agent/profile";
@@ -44,26 +44,31 @@ export interface AssistantInterestWire {
 }
 
 export const assistantInterest = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/interest" },
+  { expose: true, auth: true, method: "POST", path: "/assistant/interest", sensitive: true },
   async (req: InterestRequest): Promise<AssistantInterestWire> =>
     guard(async () => {
       const a = tenantCaller();
       const kind = req.context.kind?.trim() || null;
       if (isDeniedAssistantKind(kind))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "assistant_assistant_never_receives_safeguarding_or_medical",
           "The assistant never receives safeguarding or medical records",
         );
       const route = req.context.route?.split(/[?#]/)[0]?.trim() ?? "";
       if (!route.startsWith("/") || route.length > 300)
-        throw APIError.invalidArgument("route is required");
+        throw coded.invalidArgument("assistant_route_is_required", "route is required");
       const prompt = (req.prompt ?? "").trim();
       if (prompt.length > ASSISTANT_MAX_PROMPT)
-        throw APIError.invalidArgument(`Keep the request under ${ASSISTANT_MAX_PROMPT} characters`);
+        throw coded.invalidArgument(
+          "assistant_keep_request_under",
+          `Keep the request under ${ASSISTANT_MAX_PROMPT} characters`,
+        );
       const assistant = req.assistant ?? null;
       if (assistant !== null && !ASSISTANT_KINDS.some((k) => k === assistant))
-        throw APIError.invalidArgument("unknown assistant");
+        throw coded.invalidArgument("assistant_unknown_assistant", "unknown assistant");
       const recordId = req.context.recordId?.trim() || null;
-      if (recordId && recordId.length > 64) throw APIError.invalidArgument("recordId is too long");
+      if (recordId && recordId.length > 64)
+        throw coded.invalidArgument("assistant_recordid_is_too_long", "recordId is too long");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "assistantInterest", key: req.idempotencyKey },
@@ -122,7 +127,7 @@ export interface AssistantSavedRequestWire {
 }
 
 export const assistantRequests = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/requests" },
+  { expose: true, auth: true, method: "GET", path: "/assistant/requests", sensitive: true },
   async (q: {
     limit?: Query<number, "limit">;
   }): Promise<{

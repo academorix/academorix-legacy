@@ -1,0 +1,125 @@
+#!/usr/bin/env node
+/* Backlog L13, review finding 4: which price Settings, the billing card and onboarding show. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { heldUntilLabel, offerPricesPlan, planPrice } from "../src/lib/plan-price.ts";
+
+// Server-shaped offer (GET /tenancy/plan): every amount is the server's, nothing computed here.
+const offer = {
+  key: "founding_2026",
+  plan: "pro",
+  monthly: { amountMinor: 24_900, currency: "AED" },
+  yearly: { amountMinor: 298_800, currency: "AED" },
+  lockMonths: 12,
+  lockedUntil: "2027-11-11T10:00:00.000Z",
+  applies: true,
+  notApplicable: null,
+};
+// List prices as the caller reads them from the academy's price book (any whole numbers do).
+const LIST_PRO_MONTH = 44_900;
+const LIST_PRO_YEAR = 448_800;
+const LIST_STARTER_MONTH = 19_900;
+
+test("an applying offer prices its own plan monthly with the server's figure", () => {
+  assert.deepEqual(planPrice(offer, "pro", "month", LIST_PRO_MONTH, "AED"), {
+    source: "offer",
+    amountMinor: 24_900,
+    currency: "AED",
+    lockedUntil: "2027-11-11T10:00:00.000Z",
+  });
+});
+
+test("yearly is the server's yearly figure, never computed from monthly or the list", () => {
+  const odd = { ...offer, yearly: { amountMinor: 123_400, currency: "AED" } };
+  const p = planPrice(odd, "pro", "year", LIST_PRO_YEAR, "AED");
+  assert.equal(p?.source, "offer");
+  assert.equal(p?.amountMinor, 123_400);
+});
+
+test("another plan shows its list price while the offer applies", () => {
+  assert.deepEqual(planPrice(offer, "starter", "month", LIST_STARTER_MONTH, "AED"), {
+    source: "list",
+    amountMinor: LIST_STARTER_MONTH,
+    currency: "AED",
+  });
+});
+
+test("an offer that does not apply shows list price exactly", () => {
+  const ended = { ...offer, applies: false, notApplicable: "lock_ended" };
+  assert.deepEqual(planPrice(ended, "pro", "month", LIST_PRO_MONTH, "AED"), {
+    source: "list",
+    amountMinor: LIST_PRO_MONTH,
+    currency: "AED",
+  });
+  const noPrice = {
+    ...offer,
+    monthly: null,
+    yearly: null,
+    applies: false,
+    notApplicable: "no_price_for_market",
+  };
+  assert.deepEqual(planPrice(noPrice, "pro", "year", 1_234_000, "XYZ"), {
+    source: "list",
+    amountMinor: 1_234_000,
+    currency: "XYZ",
+  });
+});
+
+test("no offer shows list price; no list price shows nothing", () => {
+  assert.equal(planPrice(null, "pro", "month", LIST_PRO_MONTH, "AED")?.source, "list");
+  assert.equal(planPrice(undefined, "pro", "month", LIST_PRO_MONTH, "AED")?.source, "list");
+  assert.equal(planPrice(null, "pro", "month", null, "AED"), null);
+  assert.equal(planPrice(null, "pro", "month", 449.5, "AED"), null);
+  assert.equal(planPrice(null, "pro", "month", LIST_PRO_MONTH, ""), null);
+});
+
+test("only a literal true applies: a truthy value is not enough", () => {
+  assert.equal(planPrice({ ...offer, applies: "yes" }, "pro", "month", 1, "AED")?.source, "list");
+  assert.equal(offerPricesPlan({ ...offer, applies: 1 }, "pro"), false);
+});
+
+test("an applying offer with a bad figure shows nothing, never the list price", () => {
+  for (const bad of [
+    null,
+    undefined,
+    { amountMinor: 249.5, currency: "AED" },
+    { amountMinor: -1, currency: "AED" },
+    { amountMinor: "24900", currency: "AED" },
+    { amountMinor: 24_900, currency: "" },
+  ]) {
+    assert.equal(
+      planPrice({ ...offer, yearly: bad }, "pro", "year", LIST_PRO_YEAR, "AED"),
+      null,
+      JSON.stringify(bad),
+    );
+  }
+});
+
+test("the currency is the offer's, not the caller's list currency", () => {
+  const sar = {
+    ...offer,
+    monthly: { amountMinor: 24_900, currency: "SAR" },
+    yearly: { amountMinor: 298_800, currency: "SAR" },
+  };
+  assert.equal(planPrice(sar, "pro", "month", LIST_PRO_MONTH, "SAR")?.currency, "SAR");
+});
+
+test("no plan (custom academy) never matches the offer", () => {
+  assert.equal(offerPricesPlan(offer, null), false);
+  assert.equal(planPrice(offer, null, "month", null, "AED"), null);
+});
+
+test("a missing lockedUntil stays null", () => {
+  const p = planPrice({ ...offer, lockedUntil: undefined }, "pro", "month", 1, "AED");
+  assert.equal(p?.source, "offer");
+  assert.equal(p?.source === "offer" ? p.lockedUntil : "x", null);
+});
+
+test("heldUntilLabel formats by locale and refuses junk", () => {
+  assert.equal(heldUntilLabel("2027-11-11T10:00:00.000Z", "en-GB"), "11 November 2027");
+  assert.notEqual(heldUntilLabel("2027-11-11T10:00:00.000Z", "ar"), null);
+  assert.equal(heldUntilLabel(null, "en"), null);
+  assert.equal(heldUntilLabel("", "en"), null);
+  assert.equal(heldUntilLabel("not a date", "en"), null);
+});

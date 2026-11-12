@@ -2,6 +2,7 @@ import { Subscription } from "encore.dev/pubsub";
 
 import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";
 import {
+  tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
 } from "../../platform/tenancy/events";
@@ -16,7 +17,7 @@ import { getOrm } from "./orm";
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
 ): Promise<TenantErasureResult | null> {
-  return handleTenantErasure("ai", await getOrm(), msg, {
+  return handleTenantErasure((m) => tenantErasureHandled.publish(m), "ai", await getOrm(), msg, {
     globalTables: { known_tenants: "tenant_id" },
   });
 }

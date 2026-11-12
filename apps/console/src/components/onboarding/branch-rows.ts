@@ -1,15 +1,19 @@
-/** The structure step's rows: named branches with their city, plus the rows that lack one. */
+/**
+ * The structure step's rows: every named branch with its city, the rows that lack a city, and how
+ * many rows are over the plan limit (`over`). Rows are never dropped: the screen refuses to
+ * continue in words while `over` is above zero, so nothing the person typed disappears silently.
+ */
 export function branchRows(
   names: readonly string[],
   cities: readonly string[],
   max: number | null,
-): { rows: { name: string; city: string }[]; missing: number[] } {
+): { rows: { name: string; city: string }[]; missing: number[]; over: number } {
   const rows = names
     .map((b, i) => ({ name: b.trim(), city: (cities[i] ?? "").trim() }))
-    .filter((r) => r.name)
-    .slice(0, max ?? undefined);
+    .filter((r) => r.name);
   const missing = names.flatMap((b, i) => (b.trim() && !(cities[i] ?? "").trim() ? [i] : []));
-  return { rows, missing };
+  const over = max === null ? 0 : Math.max(0, rows.length - max);
+  return { rows, missing, over };
 }
 
 /** A short stable digest (FNV-1a) of a request: the same input replays, an edited one is a new write. */

@@ -20,12 +20,14 @@ import type { AuthData } from "../../lib/auth-data";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
+import { legacyOf } from "./api";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { AiMemberCapRow, AiSettingsRow, AiUsageRow } from "./entities";
 import { academyMemberCap, creditsThisMonth, memberCapOf, tokenPricedOn } from "./ledger";
 import { getOrm } from "./orm";
 import type { AiSpendRowWire, AiSpendWire } from "./credits-wire";
+import { aiConfig } from "./settings-read";
 import { CREDIT_ROWS } from "./usage-fold";
 
 export type { AiSpendRowWire, AiSpendWire } from "./credits-wire";
@@ -83,7 +85,11 @@ interface Limits {
 async function limitsOf(a: Tenant): Promise<Limits> {
   const tokenPriced = await tokenPricedOn();
   const plan = await planOf();
-  const settings = await withTenant(await getOrm(), a, (em) => em.findOne(AiSettingsRow, {}));
+  // The academy's cap from the Settings Service (`ai.monthlyCap`; the former row as a fallback).
+  const legacy = await withTenant(await getOrm(), a, async (em) =>
+    legacyOf(await em.findOne(AiSettingsRow, {})),
+  );
+  const cfg = await aiConfig(a.tenantID, legacy);
   return {
     tokenPriced,
     allowance: tokenPriced
@@ -91,7 +97,7 @@ async function limitsOf(a: Tenant): Promise<Limits> {
       : plan === null
         ? null
         : aiCreditAllowance(plan),
-    academyCap: settings?.monthlyCap ?? null,
+    academyCap: cfg.monthlyCap,
     topUpsLeft: await topUpsLeft(),
   };
 }

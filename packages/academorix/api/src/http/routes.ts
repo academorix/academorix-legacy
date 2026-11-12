@@ -21,11 +21,13 @@ import { COMPETITION_ROUTES } from "./routes-competition";
 import { MATCH_ROUTES } from "./routes-match";
 import { STORIES_ROUTES } from "./routes-stories";
 import { MONEY_ROUTES } from "./routes-money";
+import { SESSION_UNITS_ROUTES } from "./routes-session-units";
 import { FAMILY_INVITE_ROUTES } from "./routes-family-invites";
 import { HISTORY_IMPORT_ROUTES } from "./routes-history-import";
 import { FILES_ROUTES } from "./routes-files";
 import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
+import { HELD_INVITES_ROUTES } from "./routes-held-invites";
 import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
 import { SETTINGS_ROUTES } from "./routes-settings";
@@ -38,6 +40,7 @@ import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 import { VIDEO_ROUTES } from "./routes-video";
 import { VERIFICATION_ROUTES } from "./routes-verification";
+import { WORKFLOW_ROUTES } from "./routes-workflows";
 import { OCR_ROUTES } from "./routes-ocr";
 import { WALLET_ROUTES } from "./routes-wallet";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
@@ -364,6 +367,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           language: input.language,
           slug: input.slug,
           inviteCode: input.inviteCode,
+          ...(input.attribution ? { attribution: { ...input.attribution } } : {}),
         }),
       ),
   },
@@ -619,6 +623,19 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  setEntityVatStatus: {
+    service: "tenancy",
+    endpoint: "PUT /account/entities/:id/vat-status",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.setEntityVatStatus(input.id, {
+          idempotencyKey: input.idempotencyKey,
+          status: input.status,
+          ...(input.vatNumber !== undefined ? { vatNumber: input.vatNumber } : {}),
+          ...(input.effectiveFrom !== undefined ? { effectiveFrom: input.effectiveFrom } : {}),
+        }),
+      ),
+  },
   setBusinessEntityStatus: {
     service: "tenancy",
     endpoint: "PUT /account/entities/:id/status",
@@ -748,6 +765,56 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "facilities",
     endpoint: "GET /facilities/utilisation",
     impl: (c) => (i) => wire(c.enc.facilities.facilityUtilisation(w(i))),
+  },
+  // Recurring hires and deposits (row 2.34).
+  facilityHireSeries: {
+    service: "facilities",
+    endpoint: "GET /facilities/series",
+    impl: (c) => async (q) => wire((await c.enc.facilities.facilityHireSeries({ ...q })).items),
+  },
+  previewFacilityHireSeries: {
+    service: "facilities",
+    endpoint: "POST /facilities/series/preview",
+    impl: (c) => (d) => wire(c.enc.facilities.previewFacilityHireSeries(w(d) as never)),
+  },
+  createFacilityHireSeries: {
+    service: "facilities",
+    endpoint: "POST /facilities/series",
+    impl: (c) => (i) => wire(c.enc.facilities.createFacilityHireSeries(w(i) as never)),
+  },
+  skipFacilityHireOccurrence: {
+    service: "facilities",
+    endpoint: "PUT /facilities/series/:seriesId/occurrences/:bookingId/skip",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.facilities.skipFacilityHireOccurrence(i.seriesId, i.bookingId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  cancelFacilityHireSeries: {
+    service: "facilities",
+    endpoint: "PUT /facilities/series/:seriesId/cancel",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.facilities.cancelFacilityHireSeries(i.seriesId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  settleFacilityDeposit: {
+    service: "facilities",
+    endpoint: "PUT /facilities/bookings/:bookingId/deposit",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.facilities.settleFacilityDeposit(i.bookingId, {
+          idempotencyKey: i.idempotencyKey,
+          decision: i.decision,
+          reason: i.reason,
+        }),
+      ),
   },
   importAthletes: {
     service: "people",
@@ -1368,6 +1435,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           athleteId: i.athleteId,
           status: i.status,
           ...(i.note !== undefined ? { note: i.note } : {}),
+          ...(i.expectedVersion !== undefined ? { expectedVersion: i.expectedVersion } : {}),
         }),
       ),
   },
@@ -1449,6 +1517,8 @@ export const HTTP_ROUTES: HttpRoutes = {
           status: i.mark.status,
           method: i.mark.method,
           note: i.mark.note,
+          ...(i.observedAt ? { observedAt: i.observedAt } : {}),
+          ...(i.sentAt ? { sentAt: i.sentAt } : {}),
         }),
       ),
   },
@@ -1568,6 +1638,8 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Operations (BE-2): notifications, safety, medical status, documents + files.
   ...OPS_ROUTES,
+  // Held family invites (V6): the count and "Send invites now".
+  ...HELD_INVITES_ROUTES,
   ...FAMILY_INVITE_ROUTES,
   ...FILES_ROUTES,
   ...SEARCH_ROUTES,
@@ -1576,6 +1648,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Money (BE-1): invoices, payments, memberships, wallets, orders, refunds, returns, discounts.
   ...MONEY_ROUTES,
+  ...SESSION_UNITS_ROUTES,
 
   // Competition: fixtures, matches, results, league tables.
   ...COMPETITION_ROUTES,
@@ -1638,6 +1711,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Record identity + Activity (spec 056): display ids, QR tokens, comments, reactions.
   ...ACTIVITY_ROUTES,
   ...VERIFICATION_ROUTES,
+  ...WORKFLOW_ROUTES,
   ...OCR_ROUTES,
   ...WALLET_ROUTES,
   ...WEBHOOKS_ROUTES,

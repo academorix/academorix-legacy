@@ -1,9 +1,9 @@
 import { parseIsoDate } from "@academorix/domain";
 import { toPublicId } from "@academorix/db";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, type Query } from "encore.dev/api";
 import { scheduling, tenancy } from "~encore/clients";
 
-import { guard } from "../../../lib/errors";
+import { guard, coded } from "../../../lib/errors";
 import { me, read, staff } from "../shared";
 
 /*
@@ -128,10 +128,17 @@ export const sessionReport = api(
       staff(a, "entitlements.view");
       const from = parseIsoDate(req.from, "from");
       const to = parseIsoDate(req.to, "to");
-      if (to < from) throw APIError.invalidArgument("The window ends before it starts");
+      if (to < from)
+        throw coded.invalidArgument(
+          "commerce_window_ends_before_it_starts",
+          "The window ends before it starts",
+        );
       const by = (req.by ?? "programme") as SessionReportGroup;
       if (!GROUPS.includes(by))
-        throw APIError.invalidArgument("by: programme, coach, venue or kind");
+        throw coded.invalidArgument(
+          "commerce_programme_coach_venue_or_kind",
+          "by: programme, coach, venue or kind",
+        );
       const out = await read(a, async (em) => {
         const util = await em.execute<
           {

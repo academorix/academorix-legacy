@@ -9,18 +9,22 @@ import {
   quotedPeriodMinor,
   type AcademyPlanId,
   type BillingInterval,
+  foundingOffer,
+  offeredPeriodMinor,
+  offerActive,
+  type FoundingOffer,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type { IncomingMessage } from "node:http";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
 import { auditRecorded } from "../audit/events";
 import type { AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { verifyStripeSignature } from "@academorix/backend-kit/stripe-signature";
 import { systemAuditMessage } from "../../lib/system-audit";
@@ -118,7 +122,8 @@ function subscriptionWire(r: Row | null): SubscriptionWire | null {
 function provider(): BillingProvider {
   const p = billingProvider();
   if (!p)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "tenancy_subscription_billing_is_not_configured",
       "Subscription billing is not configured for this environment",
     );
   return p;
@@ -240,11 +245,15 @@ export const subscribeAcademyPlan = api(
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", null);
       if (!isSelfServePlan(req.plan))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "tenancy_choose_starter_pro_or_business_enterprise",
           "Choose Starter, Pro or Business (Enterprise is arranged with sales)",
         );
       if (!isBillingInterval(req.interval))
-        throw APIError.invalidArgument("interval is month or year");
+        throw coded.invalidArgument(
+          "tenancy_interval_is_month_or_year",
+          "interval is month or year",
+        );
       const plan = req.plan;
       const interval = req.interval;
       const successUrl = checkUrl(req.successUrl, "successUrl");
@@ -255,26 +264,47 @@ export const subscribeAcademyPlan = api(
         { tenant: a.tenantID, op: "subscribeAcademyPlan", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const { row, trialEnd, academyName, quote } = await withTenant(orm, a, async (em) => {
-            const r = await subscriptionRow(em);
-            const planRow = await em.findOne(TenantPlanRow, {});
-            const names = await em.execute<{ name: string }[]>(
-              `SELECT name FROM tenants WHERE id = ?`,
-              [fromPublicId("tenant", a.tenantID)],
-            );
-            // Stripe Checkout needs a trial end at least 48 hours out; a shorter rest is dropped.
-            const end = planRow?.status === "trialing" ? (planRow.trialEndsAt ?? null) : null;
-            return {
-              row: r,
-              trialEnd: end && end.getTime() - Date.now() > 2 * DAY_MS ? end : null,
-              academyName: names[0]?.name ?? "Academy",
-              // Row 20.17: the academy's billing-country price book (pinned once subscribed).
-              quote: await pricingQuoteOf(em, r),
-            };
-          });
-          const amountMinor = quotedPeriodMinor(quote, plan, interval);
+          const { row, trialEnd, academyName, quote, offer, heldOffer } = await withTenant(
+            orm,
+            a,
+            async (em) => {
+              const r = await subscriptionRow(em);
+              const planRow = await em.findOne(TenantPlanRow, {});
+              const names = await em.execute<{ name: string }[]>(
+                `SELECT name FROM tenants WHERE id = ?`,
+                [fromPublicId("tenant", a.tenantID)],
+              );
+              // Stripe Checkout needs a trial end at least 48 hours out; a shorter rest is dropped.
+              const end = planRow?.status === "trialing" ? (planRow.trialEndsAt ?? null) : null;
+              return {
+                row: r,
+                trialEnd: end && end.getTime() - Date.now() > 2 * DAY_MS ? end : null,
+                academyName: names[0]?.name ?? "Academy",
+                // Row 20.17: the academy's billing-country price book (pinned once subscribed).
+                quote: await pricingQuoteOf(em, r),
+                // L13: the founding offer the academy holds, only while inside its lock (review
+                // finding 1). After the lock a new checkout, re-subscribe or plan switch is list
+                // price; a subscription started inside the lock keeps its Stripe price.
+                offer: ((): { key: string; offer: FoundingOffer } | null => {
+                  const o = foundingOffer(planRow?.offer);
+                  return o && offerActive(o, planRow?.offerGrantedAt ?? null, new Date())
+                    ? { key: planRow!.offer!, offer: o }
+                    : null;
+                })(),
+                // The key the academy holds, active or not (for the audit when it falls to list).
+                heldOffer: planRow?.offer ?? null,
+              };
+            },
+          );
+          // The offer's price for its plan in the academy's market (book and currency); else the
+          // price book. The amount is part of the Stripe price's lookup key, so it gets its own price.
+          const offered = offer ? offeredPeriodMinor(offer.offer, plan, interval, quote) : null;
+          const amountMinor = offered ?? quotedPeriodMinor(quote, plan, interval);
           if (amountMinor === null)
-            throw APIError.failedPrecondition("This plan has no price in your market yet");
+            throw coded.failedPrecondition(
+              "tenancy_this_plan_has_no_price",
+              "This plan has no price in your market yet",
+            );
           const priceRef = await p.price({
             plan,
             planName: ACADEMY_PLANS[plan].name,
@@ -285,11 +315,43 @@ export const subscribeAcademyPlan = api(
             currency: quote.currency,
           });
 
+          // The offer that priced this period, or why an offer the academy holds did not (a key no
+          // longer in the catalogue, the lock ended, another plan, or no founding price for its
+          // market), so a fall to list price is never silent. Shared by every audit below.
+          const offerChanges = [
+            ...(offered !== null && offer
+              ? [{ field: "offer", after: offer.key, class: "public" as const }]
+              : []),
+            ...(heldOffer && offered === null
+              ? [
+                  {
+                    field: "offerNotApplied",
+                    after: `${heldOffer}: ${
+                      !foundingOffer(heldOffer)
+                        ? "not_in_catalogue"
+                        : !offer
+                          ? "lock_ended"
+                          : offer.offer.plan !== plan
+                            ? "other_plan"
+                            : "no_price_for_market"
+                    }`,
+                    class: "public" as const,
+                  },
+                ]
+              : []),
+          ];
           let checkoutUrl: string | null = null;
           let change: { before: string | null; after: string } | null = null;
+          // L13 confirming read: a plan or interval switch on a live subscription is always audited
+          // with what it charges, even when the plan name itself does not change (month ↔ year).
+          let switched = false;
           if (row?.subscription_ref && row.item_ref && row.status && LIVE.has(row.status)) {
+            switched = true;
             if (row.plan === plan && row.billing_interval === interval)
-              throw APIError.failedPrecondition("The academy is already on this plan");
+              throw coded.failedPrecondition(
+                "tenancy_academy_is_already_on_this_plan",
+                "The academy is already on this plan",
+              );
             const sub = await p.changePrice({
               subscriptionRef: row.subscription_ref,
               itemRef: row.item_ref,
@@ -336,6 +398,35 @@ export const subscribeAcademyPlan = api(
                 [quote.billingCountry, quote.book, quote.version, quote.currency],
               ),
             );
+            // L13 re-review: an operator may clear (or set) the offer between the read above and
+            // this point. Re-read it under a share lock now that the customer and price book are
+            // pinned: operator set / clear takes the plan row FOR UPDATE before checking for a
+            // pinned checkout, so either it sees the pin and refuses, or we see its change here
+            // and stop before Stripe is asked for a session at the old price.
+            const now = await withTenant(orm, a, async (em) => {
+              const rows = await em.execute<
+                { offer: string | null; granted: Date | string | null }[]
+              >(`SELECT offer, offer_granted_at AS granted FROM tenant_plans FOR SHARE`);
+              const o = foundingOffer(rows[0]?.offer ?? null);
+              // Raw SQL hands timestamptz back as text: make it a Date before the lock rule reads it.
+              const granted = rows[0]?.granted ? new Date(rows[0].granted) : null;
+              return o && offerActive(o, granted, new Date()) ? rows[0]!.offer : null;
+            });
+            if ((now ?? null) !== (offer?.key ?? null))
+              throw coded.aborted(
+                "tenancy_academy_founding_offer_changed_while_this_checkout",
+                "The academy's founding offer changed while this checkout was being prepared. Reload and try again.",
+              );
+            // L13 confirming read: stamp when this checkout opens, only once the re-check above has
+            // passed (an aborted checkout opens no Stripe session and must not block the operator).
+            // An operator may change the offer again only 24 hours later (a Stripe Checkout
+            // session's life) or never once subscribed.
+            await withTenant(orm, a, (em) =>
+              em.execute(
+                `UPDATE tenant_subscriptions SET checkout_opened_at = now()
+                  WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+              ),
+            );
             const out = await p.checkout({
               customerRef,
               priceRef,
@@ -350,19 +441,50 @@ export const subscribeAcademyPlan = api(
               idempotencyKey: `${a.tenantID}:checkout:${req.idempotencyKey}`,
             });
             checkoutUrl = out.url;
+            // L13 review (must-fix): with real Stripe the first subscription is a hosted Checkout and
+            // no subscription exists yet, so `change` stays null below. Record what this checkout
+            // will charge now: plan, interval, amount, currency, book, and the offer that priced it.
+            await recordAudit(a, a.tenantID, {
+              action: "plan.checkout_started",
+              scopePath: rootPath(a.grantedPaths),
+              target: { type: "settings", id: `${a.tenantID}:plan`, label: "Plan" },
+              changes: [
+                { field: "plan", after: plan, class: "public" },
+                { field: "interval", after: interval, class: "public" },
+                { field: "amountMinor", after: amountMinor, class: "internal" },
+                { field: "currency", after: quote.currency, class: "public" },
+                { field: "priceBook", after: quote.book, class: "public" },
+                ...offerChanges,
+              ],
+              reason: `Checkout · ${plan} / ${interval}`,
+              idempotencyKey: `${req.idempotencyKey}.checkout`,
+            });
             // The fake provider (local / test) finishes checkout at once; Stripe reports it by webhook.
             if (out.subscription)
               change = await withTenant(orm, a, (em) =>
                 applySubscription(em, out.subscription!, { plan, interval, eventAt: null }),
               );
           }
-          if (change)
+          if (change || switched)
             await recordAudit(a, a.tenantID, {
               action: "plan.changed",
               scopePath: rootPath(a.grantedPaths),
               target: { type: "settings", id: `${a.tenantID}:plan`, label: "Plan" },
               changes: [
-                { field: "plan", before: change.before, after: change.after, class: "public" },
+                change
+                  ? { field: "plan", before: change.before, after: change.after, class: "public" }
+                  : { field: "plan", after: plan, class: "public" },
+                {
+                  field: "interval",
+                  before: row?.billing_interval ?? null,
+                  after: interval,
+                  class: "public",
+                },
+                // L13 review (finding 3) and confirming read: what this period charges, list or
+                // offer, and the offer that priced it or why one held did not.
+                { field: "amountMinor", after: amountMinor, class: "internal" },
+                { field: "currency", after: quote.currency, class: "public" },
+                ...offerChanges,
               ],
               reason: `Subscription · ${plan} / ${interval}`,
               idempotencyKey: req.idempotencyKey,
@@ -410,7 +532,7 @@ export const billingPortal = api(
       const returnUrl = checkUrl(req.returnUrl, "returnUrl");
       const p = provider();
       const row = await withTenant(await getOrm(), a, subscriptionRow);
-      if (!row) throw APIError.failedPrecondition("Choose a plan first");
+      if (!row) throw coded.failedPrecondition("tenancy_choose_plan_first", "Choose a plan first");
       return { url: await p.portal({ customerRef: row.customer_ref, returnUrl }) };
     }),
 );

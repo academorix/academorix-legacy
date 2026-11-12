@@ -5,20 +5,20 @@ import {
   type BusinessType,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { brandColorOf } from "./brand-color";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
 import { tenantByCustomHost } from "./domains";
-import { siteHostQuery } from "./site-host";
+import { primarySiteHost, siteHostNames, siteHostQuery, siteHostsDetail } from "./site-host";
 import { themeWire } from "./theme";
+import { readStoredTheme, readStoredThemes } from "./theme-store";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
-import { activateNode, publishScope } from "./tree";
+import { publishScope } from "./tree";
 import { slugHeld } from "./workspace-slug";
 
 /*
@@ -44,7 +44,8 @@ export const resolveScope = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const n = await em.findOne(ScopeRow, { id: req.scopeId as never });
-        if (!n || n.status === "archived") throw APIError.notFound("scope not found");
+        if (!n || n.status === "archived")
+          throw coded.notFound("tenancy_scope_not_found", "scope not found");
         return { id: n.id, type: n.type, path: n.path, status: n.status };
       });
     }),
@@ -63,7 +64,7 @@ export const rootScope = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const n = await em.findOne(ScopeRow, { parentId: null });
-        if (!n) throw APIError.notFound("tenant root not found");
+        if (!n) throw coded.notFound("tenancy_tenant_root_not_found", "tenant root not found");
         return { id: n.id, type: n.type, path: n.path, status: n.status };
       });
     }),
@@ -100,6 +101,7 @@ export const tenantSummaries = api(
       const orm = await getOrm();
       return withGlobal(orm, async (em) => {
         const rows = await em.find(TenantRow, { id: { $in: req.ids.slice(0, 200) as never[] } });
+        const themes = await readStoredThemes(rows);
         return {
           tenants: rows.map((t) => ({
             id: t.id,
@@ -109,7 +111,7 @@ export const tenantSummaries = api(
             brandColor: brandColorOf(t),
             status: t.status,
             defaultLocale: t.defaultLocale ?? null,
-            theme: themeWire(t.theme),
+            theme: themeWire(themes.get(t.id)),
             sandbox: t.sandboxOf != null,
             setupMode: t.sandboxOf == null && t.liveAt == null,
             liveAt: t.liveAt?.toISOString() ?? null,
@@ -140,6 +142,8 @@ export interface AcademyProfile {
   logoUrl: string | null;
   brandColor: string;
   defaultLocale: string | null;
+  /** ISO 3166-1 alpha-2 country the academy registered in, or null. */
+  country: string | null;
   reportingCurrency: string;
   /** `BusinessType` key; drives the member payload's default modules (row 2.49). */
   businessType: string;
@@ -196,9 +200,10 @@ export const academyProfile = api(
           logoUrl: t.logoUrl ?? null,
           brandColor: brandColorOf(t),
           defaultLocale: t.defaultLocale ?? null,
+          country: t.country ?? null,
           reportingCurrency: t.reportingCurrency,
           businessType: t.businessType,
-          theme: themeWire(t.theme),
+          theme: themeWire(await readStoredTheme(t.id, t.theme)),
           timezone: !site && req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
         },
       };
@@ -276,15 +281,16 @@ export const provisionTenant = api(
   async (req: ProvisionTenantRequest): Promise<ProvisionedTenant> =>
     guard(async () => {
       if (!BUSINESS_TYPES[req.businessType as BusinessType])
-        throw APIError.invalidArgument("unknown business type");
+        throw coded.invalidArgument("tenancy_unknown_business_type", "unknown business type");
       if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(req.slug))
-        throw APIError.invalidArgument("invalid slug");
+        throw coded.invalidArgument("tenancy_invalid_slug", "invalid slug");
       if (req.dataRegion !== undefined && !DATA_REGIONS.includes(req.dataRegion))
-        throw APIError.invalidArgument("unknown data region");
+        throw coded.invalidArgument("tenancy_unknown_data_region", "unknown data region");
       const orm = await getOrm();
       const now = new Date();
       const { accountId, tenantId } = await withGlobal(orm, async (em) => {
-        if (await slugHeld(em, req.slug)) throw APIError.alreadyExists("slug taken");
+        if (await slugHeld(em, req.slug))
+          throw coded.alreadyExists("tenancy_slug_taken", "slug taken");
         let accountId = req.accountId;
         if (!accountId) {
           const acc = em.create(AccountRow, {
@@ -295,7 +301,7 @@ export const provisionTenant = api(
           accountId = acc.id;
           await em.flush();
         } else if (!(await em.findOne(AccountRow, { id: accountId as never })))
-          throw APIError.notFound("account not found");
+          throw coded.notFound("tenancy_account_not_found", "account not found");
         const t = em.create(TenantRow, {
           id: newPublicId("tenant"),
           accountId: accountId as never,
@@ -345,41 +351,21 @@ export const provisionTenant = api(
     }),
 );
 
-/** Nodes stuck in `provisioning` longer than this are reconciled. */
-const STUCK_MS = 2 * 60 * 1000;
+// Nodes left `provisioning` (a crash between create and activate) are finished by their
+// `provision-scope-node` workflow run (workflows.ts, BL 14.15) — the engine's tick and cron in
+// jobs.ts replaced the hand-written reconcile sweeper that used to live here.
 
-/** Reconcile nodes left in `provisioning` (a crash between create and activate). */
-export const reconcileProvisioning = api(
-  { expose: false, method: "POST", path: "/internal/tenancy/reconcile-provisioning" },
-  async (): Promise<{ activated: number }> =>
+/**
+ * The hosts serving an academy's public website (ADR-0021): marketing purges their cached pages
+ * when the site is published. `primary` is the one host search engines are told about (a
+ * website custom domain once it is live, else the slug host). `tenantId` is the caller's session
+ * tenant or the tenant a public host resolved to, never client input.
+ */
+export const academySiteHosts = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/site-hosts" },
+  async (req: { tenantId: string }): Promise<{ hosts: string[]; primary: string | null }> =>
     guard(async () => {
-      const orm = await getOrm();
-      const tenantIds = await withGlobal(orm, async (em) =>
-        (await em.find(TenantRow, {}, { fields: ["id"] })).map((t) => t.id as string),
-      );
-      let activated = 0;
-      for (const tenantId of tenantIds) {
-        const done = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-          const stuck = await em.find(ScopeRow, {
-            status: "provisioning",
-            createdAt: { $lt: new Date(Date.now() - STUCK_MS) },
-          });
-          const out = [];
-          for (const n of stuck) {
-            const a = await activateNode(em, n.id);
-            if (a) out.push(a);
-          }
-          return out;
-        });
-        for (const n of done) await publishScope(tenantId, n, "activated");
-        activated += done.length;
-      }
-      return { activated };
+      const hosts = await siteHostsDetail(req.tenantId);
+      return { hosts: siteHostNames(hosts), primary: primarySiteHost(hosts) };
     }),
 );
-
-export const _reconcile = new CronJob("tenancy-reconcile-provisioning", {
-  title: "Activate scope nodes stuck in provisioning",
-  every: "5m",
-  endpoint: reconcileProvisioning,
-});

@@ -4,9 +4,22 @@ import { frontdesk, scheduling, people } from "~encore/clients";
 import { authAs, grant, idem } from "../../lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../people/testing";
 import { dayFromNow, laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
-import { recordChanged } from "../../platform/live/events";
+import { recordChanged, type RecordChangedV1 } from "../../platform/live/events";
 
 /* Live publish tests: each write publishes a record-changed v1 message (ids only). */
+
+/**
+ * The last notice of one resource. A write may also make other services announce theirs (a
+ * decision notifies the requester: `notification`; a sale issues an invoice), so never "the last
+ * call" blindly.
+ */
+function lastOf(spy: { mock: { calls: unknown[][] } }, resource: string): RecordChangedV1 {
+  const mine = spy.mock.calls
+    .map((c) => c[0] as RecordChangedV1)
+    .filter((m) => m.resource === resource);
+  expect(mine.length, `a ${resource} notice`).toBeGreaterThan(0);
+  return mine[mine.length - 1]!;
+}
 
 let w: OpsWorld;
 let P: TestWorld;
@@ -34,8 +47,7 @@ describe("live publish", () => {
       { idempotencyKey: idem(), eventId: session, athleteIds: [a1!], stage: "arrived" },
       { authData: w.frontDesk },
     );
-    expect(publishSpy).toHaveBeenCalled();
-    const call = publishSpy.mock.calls[publishSpy.mock.calls.length - 1]![0];
+    const call = lastOf(publishSpy, "checkin");
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.tenantId,
@@ -68,8 +80,7 @@ describe("live publish", () => {
       },
       { authData: w.frontDesk },
     );
-    expect(publishSpy).toHaveBeenCalled();
-    const call = publishSpy.mock.calls[publishSpy.mock.calls.length - 1]![0];
+    const call = lastOf(publishSpy, "visitor");
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.tenantId,
@@ -98,8 +109,7 @@ describe("live publish", () => {
       { idempotencyKey: idem(), visitorId: v.id },
       { authData: w.frontDesk },
     );
-    expect(publishSpy).toHaveBeenCalled();
-    const call = publishSpy.mock.calls[publishSpy.mock.calls.length - 1]![0];
+    const call = lastOf(publishSpy, "visitor");
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.tenantId,
@@ -127,8 +137,7 @@ describe("live publish", () => {
       { idempotencyKey: idem(), visitorId: v.id, escortUserId: w.frontDesk.userID },
       { authData: w.frontDesk },
     );
-    expect(publishSpy).toHaveBeenCalled();
-    const call = publishSpy.mock.calls[publishSpy.mock.calls.length - 1]![0];
+    const call = lastOf(publishSpy, "visitor");
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.tenantId,
@@ -215,8 +224,7 @@ describe("live publish", () => {
       { idempotencyKey: idem(), passId: sale.passes[0]!.id },
       { authData: w.frontDesk },
     );
-    expect(publishSpy).toHaveBeenCalled();
-    const call = publishSpy.mock.calls[publishSpy.mock.calls.length - 1]![0];
+    const call = lastOf(publishSpy, "day_pass");
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.tenantId,
@@ -239,8 +247,7 @@ describe("live publish", () => {
       },
       { authData: w.frontDesk },
     );
-    expect(publishSpy).toHaveBeenCalled();
-    const call = publishSpy.mock.calls[publishSpy.mock.calls.length - 1]![0];
+    const call = lastOf(publishSpy, "approval");
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.tenantId,
@@ -270,7 +277,11 @@ describe("live publish", () => {
     );
     expect(result.ok).toContain(req.id);
     expect(publishSpy).toHaveBeenCalled();
-    const call = publishSpy.mock.calls[publishSpy.mock.calls.length - 1]![0];
+    // The requester's "your approval was decided" notice (notification gaps) now publishes its own
+    // inbox update after the approval's, so look for the approval's message, not the last one.
+    const call = publishSpy.mock.calls
+      .map(([m]) => m)
+      .find((m) => m.resource === "approval" && m.id === req.id);
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.tenantId,

@@ -9,7 +9,7 @@ import { ai, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { remoteModel, type RemoteStepSocket } from "../../lib/ai/remote-model";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
 import { askOptionsFor } from "./agent/ask-options";
@@ -346,7 +346,10 @@ export function questionOf(f: ChatInFrame): {
 } {
   const question = (f.question ?? "").trim();
   if (!question || question.length > ASSISTANT_MAX_PROMPT)
-    throw APIError.invalidArgument(`Ask a question under ${ASSISTANT_MAX_PROMPT} characters`);
+    throw coded.invalidArgument(
+      "assistant_ask_question_under",
+      `Ask a question under ${ASSISTANT_MAX_PROMPT} characters`,
+    );
   const history = (f.history ?? [])
     .slice(-MAX_TURNS)
     .filter(
@@ -761,7 +764,10 @@ export function agentSession(
       try {
         const appLocale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
         if (!ASSISTANT_LOCALES.includes(appLocale))
-          throw APIError.invalidArgument("locale must be en, ar or ru");
+          throw coded.invalidArgument(
+            "assistant_locale_must_be_en_ar_or_ru",
+            "locale must be en, ar or ru",
+          );
         // The person's own answer preferences (`ai.preferences`; null while off): read on every
         // turn, never inferred. A chosen reply language replaces the app's language.
         const prefs = await readPreferences(a);
@@ -800,7 +806,8 @@ export function agentSession(
           // question is never written to a saved conversation (the first step would be refused).
           const on = await ai.availability({ authData: a });
           if (!on.on)
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "assistant_ai_unavailable",
               on.message ?? "Academorix AI is not available right now",
             );
           const asked = regenerating ? null : questionOf(f);

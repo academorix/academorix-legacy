@@ -1,8 +1,10 @@
 import { withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
+import { identity } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { loadViewer, visibleAthlete, type Viewer } from "./access";
 import { recordAudit } from "./audit-publish";
 import { getOrm } from "./orm";
@@ -73,6 +75,8 @@ export const athleteDataExport = api(
       const a = tenantCaller();
       const root = a.grantedPaths[0]?.split(".")[0] ?? null;
       requirePermission(a, "settings.tenant.edit", root);
+      // Row 20.7: an export needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const out = await withTenant(await getOrm(), a, async (em) => {
         const v = await loadViewer(em, a);
         const { athlete } = await visibleAthlete(em, v, req.id);

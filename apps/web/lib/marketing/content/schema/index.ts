@@ -52,6 +52,8 @@ interface DocBase<T extends string> {
    * back to the English document): the page shows a "translation pending" notice.
    */
   translationPending?: boolean;
+  /** Set by the loader when the English document stands in for a missing translation (noindex). */
+  englishFallback?: boolean;
 }
 
 /** A free-standing page: home, safety, AI, trust, about, careers, contact, hubs. */

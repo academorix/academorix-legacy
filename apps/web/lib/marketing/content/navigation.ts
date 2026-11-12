@@ -178,9 +178,9 @@ const MODULES: NavItem[] = [
     icon: "report",
   },
   {
-    title: "Mobile apps",
-    description: "One app for coaches, families, athletes",
-    href: "/#app",
+    title: "Apps",
+    description: "iPhone, Android, Mac and Windows",
+    href: "/download",
     icon: "session",
   },
   {
@@ -386,6 +386,7 @@ export const NAVIGATION: NavigationDoc = {
         ...links(MODULES.slice(0, 5)),
         { title: "AI", href: "/ai" },
         { title: "Pricing", href: "/pricing" },
+        { title: "Download the apps", href: "/download" },
       ],
     },
     { heading: "Solutions", items: links([...ROLES, ...ORGANISATIONS]) },

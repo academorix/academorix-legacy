@@ -317,3 +317,74 @@ export interface MatchLiveWire {
   /** Staff only, while `match.fairMinutes` is on. */
   fairMinutes: FairMinutesWire | null;
 }
+
+// --- ladders (2.34) --------------------------------------------------------------------------------
+
+export interface LadderRulesWire {
+  challengeRange: number;
+  responseDays: number;
+  rematchDays: number;
+  maxOpen: number;
+  onWin: string;
+}
+
+export interface LadderRowWire {
+  id: string;
+  name: string;
+  sportKey: string;
+  status: string;
+  rules: LadderRulesWire;
+  createdAt: string;
+  version: number;
+  players: number;
+  openChallenges: number;
+  /** The top player's name, null on an empty ladder. */
+  leader: string | null;
+  canManage: boolean;
+}
+
+export interface LadderPlayerWire {
+  id: string;
+  ladderId: string;
+  athleteId: string;
+  athleteName: string;
+  position: number;
+  joinedAt: string;
+  /** The caller is this player or their guardian. */
+  mine: boolean;
+  played: number;
+  won: number;
+  /** Players this one may challenge right now, when the caller may challenge for them. */
+  canChallenge: string[];
+}
+
+export interface LadderChallengeWire {
+  id: string;
+  ladderId: string;
+  challengerId: string;
+  defenderId: string;
+  challengerName: string;
+  defenderName: string;
+  challengerPosition: number;
+  defenderPosition: number;
+  status: string;
+  playBy: string;
+  result: FixtureResultWire | null;
+  winner: string | null;
+  scoreLabel: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  version: number;
+  /** Past its play-by time and still open. */
+  overdue: boolean;
+  canEnterResult: boolean;
+  canWithdraw: boolean;
+}
+
+export interface LadderDetailWire {
+  ladder: LadderRowWire;
+  players: LadderPlayerWire[];
+  /** Open first, then the latest decided. */
+  challenges: LadderChallengeWire[];
+  canEnterResults: boolean;
+}

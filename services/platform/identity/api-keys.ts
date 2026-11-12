@@ -7,11 +7,11 @@ import {
   validateApiKeyPermissions,
   type ApiKeyPermissions,
 } from "@academorix/iam";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, scopeWithinGrants, tenantCaller, toIamGrants } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { API_KEY_PREFIX, hashOf, type ApiKeyAccess } from "./api-key-lookup";
 import { recordAudit } from "./audit-publish";
 import { getOrm } from "./orm";
@@ -211,22 +211,36 @@ export function checkKeyRequest(
   let scopePath: string | null = null;
   if (req.scopePath) {
     scopePath = isLtreePath(req.scopePath) ? scopeWithinGrants(a, req.scopePath) : null;
-    if (!scopePath) throw APIError.invalidArgument("Pick a scope inside your own access");
+    if (!scopePath)
+      throw coded.invalidArgument(
+        "identity_pick_scope_inside_your_own_access",
+        "Pick a scope inside your own access",
+      );
   }
   const raw = req.permissions ?? {};
   const problems = validateApiKeyPermissions(raw);
-  if (problems.length) throw APIError.invalidArgument(problems.join("; "));
+  if (problems.length)
+    throw coded.invalidArgument("identity_invalid_argument", problems.join("; "));
   const permissions = raw as ApiKeyPermissions;
   if (Object.keys(permissions).length === 0)
-    throw APIError.invalidArgument("Give the key at least one permission");
+    throw coded.invalidArgument(
+      "identity_give_key_at_least_one_permission",
+      "Give the key at least one permission",
+    );
   const over = aboveCeiling(permissions, apiKeyCeiling(toIamGrants(a), scopePath ?? rootOf(a)));
   if (over.length)
-    throw APIError.invalidArgument(`A key can't have more access than you: ${over.join(", ")}`);
+    throw coded.invalidArgument(
+      "identity_key_cannot_have_more_access",
+      `A key can't have more access than you: ${over.join(", ")}`,
+    );
   let expiresAt: Date | null = null;
   if (req.expiresAt) {
     expiresAt = new Date(req.expiresAt);
     if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= now)
-      throw APIError.invalidArgument("The expiry must be a date in the future");
+      throw coded.invalidArgument(
+        "identity_expiry_must_be_date_in_future",
+        "The expiry must be a date in the future",
+      );
   }
   return { scopePath, permissions, expiresAt };
 }
@@ -242,13 +256,20 @@ export const createApiKey = api(
       const a = manager();
       const name = req.name?.trim() ?? "";
       if (!name || name.length > 60)
-        throw APIError.invalidArgument("Give the key a name (60 characters at most)");
+        throw coded.invalidArgument(
+          "identity_give_key_name_60_characters",
+          "Give the key a name (60 characters at most)",
+        );
       const checked = checkKeyRequest(a, req);
       // Kept for the read-only middleware: a key with no Full group can't write anywhere.
       const access: ApiKeyAccess = Object.values(checked.permissions).includes("full")
         ? "write"
         : "read";
-      if (!req.idempotencyKey) throw APIError.invalidArgument("Idempotency-Key is required");
+      if (!req.idempotencyKey)
+        throw coded.invalidArgument(
+          "identity_idempotency_key_is_required",
+          "Idempotency-Key is required",
+        );
       const secret = `${API_KEY_PREFIX}${randomBytes(32).toString("base64url")}`;
       const id = uuidv7();
       const row = await withTenant(await getOrm(), a, async (em) => {
@@ -260,7 +281,8 @@ export const createApiKey = api(
           // A retry after a failed audit publish: the key exists, so make sure its audit does.
           const [again] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [dupe.id]);
           if (again) await auditCreated(a, again, req.idempotencyKey);
-          throw APIError.alreadyExists(
+          throw coded.alreadyExists(
+            "identity_this_key_was_already_created",
             "This key was already created and its secret shown once. Create a new key if it was lost.",
           );
         }
@@ -268,7 +290,8 @@ export const createApiKey = api(
           `SELECT count(*)::int AS n FROM api_keys WHERE revoked_at IS NULL`,
         );
         if ((count?.n ?? 0) >= MAX_ACTIVE_KEYS)
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "identity_academy_can_have_active_keys_revoke",
             `An academy can have ${MAX_ACTIVE_KEYS} active keys. Revoke one you no longer use.`,
           );
         await em.execute(
@@ -307,7 +330,7 @@ export const revokeApiKey = api(
       try {
         uuid = fromPublicId("apiKey", req.keyId);
       } catch {
-        throw APIError.notFound("API key not found");
+        throw coded.notFound("identity_api_key_not_found", "API key not found");
       }
       const { row, changed } = await withTenant(await getOrm(), a, async (em) => {
         const updated = await em.execute<{ id: string }[]>(
@@ -318,7 +341,7 @@ export const revokeApiKey = api(
         const [r] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [uuid]);
         return { row: r, changed: updated.length > 0 };
       });
-      if (!row) throw APIError.notFound("API key not found");
+      if (!row) throw coded.notFound("identity_api_key_not_found", "API key not found");
       if (changed)
         await recordAudit(a, a.tenantID, {
           action: "api_key.revoked",
@@ -353,12 +376,16 @@ export const rotateApiKey = api(
   }): Promise<{ key: ApiKeyView; secret: string; revoked: ApiKeyView }> =>
     guard(async () => {
       const a = manager();
-      if (!req.idempotencyKey) throw APIError.invalidArgument("Idempotency-Key is required");
+      if (!req.idempotencyKey)
+        throw coded.invalidArgument(
+          "identity_idempotency_key_is_required",
+          "Idempotency-Key is required",
+        );
       let oldUuid: string;
       try {
         oldUuid = fromPublicId("apiKey", req.keyId);
       } catch {
-        throw APIError.notFound("API key not found");
+        throw coded.notFound("identity_api_key_not_found", "API key not found");
       }
       const secret = `${API_KEY_PREFIX}${randomBytes(32).toString("base64url")}`;
       const newId = uuidv7();
@@ -372,7 +399,8 @@ export const rotateApiKey = api(
           const [again] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [dupe.id]);
           const [was] = await em.execute<Row[]>(`${SELECT} WHERE k.id = ?`, [oldUuid]);
           if (again && was) await auditRotated(a, was.id, was.name, again, req.idempotencyKey);
-          throw APIError.alreadyExists(
+          throw coded.alreadyExists(
+            "identity_this_key_was_already_rotated",
             "This key was already rotated and its new secret shown once. Rotate again if it was lost.",
           );
         }
@@ -391,19 +419,22 @@ export const rotateApiKey = api(
              FROM api_keys WHERE id = ? FOR UPDATE`,
           [oldUuid],
         );
-        if (!current) throw APIError.notFound("API key not found");
+        if (!current) throw coded.notFound("identity_api_key_not_found", "API key not found");
         // The new secret acts as the creator with the key's grants, so only the creator may
         // have it: another manager could otherwise act as them (createApiKey refuses the same).
         if (current.created_by !== fromPublicId("user", a.userID))
-          throw APIError.permissionDenied(
+          throw coded.permissionDenied(
+            "identity_only_person_who_created_this_key",
             "Only the person who created this key can rotate it. Create a new key for yourself instead.",
           );
         if (current.revoked_at)
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "identity_this_key_is_already_revoked_create",
             "This key is already revoked. Create a new key instead.",
           );
         if (current.expires_at && new Date(current.expires_at).getTime() <= Date.now())
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "identity_this_key_has_expired_create_new",
             "This key has expired. Create a new key with a new expiry instead.",
           );
         await em.execute(`UPDATE api_keys SET revoked_at = now(), revoked_by = ? WHERE id = ?`, [

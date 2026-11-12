@@ -52,17 +52,23 @@ export function ImportTeamsRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return { created: r.created.length, skipped: r.invalid, failed: r.failed };
+        return {
+          created: r.created.length,
+          skipped: r.invalid,
+          failed: r.failed,
+          jobId: r.jobId,
+          queued: r.queued,
+        };
       }}
       copy={{
         willCreate: (count) => t("console.teams.import.willCreate", { count }),
         willSkip: (count) => t("console.teams.import.willSkip", { count }),
         imported: (count) => t("console.teams.import.imported", { count }),
-        skipped: (count) => t("console.teams.import.skipped", { count }),
         confirmNote: t("console.teams.import.confirmNote"),
       }}
       description={t("console.teams.import.description")}
       fields={fields}
+      next={t("console.teams.import.next")}
       maxRows={MAX_TEAM_IMPORT_ROWS}
       template={{ filename: "teams-template", csv: TEAM_IMPORT_TEMPLATE_CSV }}
       title={t("console.teams.import.title")}

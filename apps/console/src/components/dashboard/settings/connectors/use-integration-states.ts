@@ -30,7 +30,7 @@ export function useIntegrationStates(only: readonly IntegrationId[]): {
   const wantSms = want("unifonic") || want("twilio");
   const stripe = useConnectStatus(want("stripe"));
   const sms = useSmsProvider({ enabled: wantSms });
-  const calendar = useCalendarSync({ enabled: want("calendar") });
+  const calendar = useCalendarSync(want("calendar"));
   const footbar = useFootbarIntegration({ enabled: want("footbar") });
 
   const key = only.join(",");

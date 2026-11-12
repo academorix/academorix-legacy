@@ -1,8 +1,9 @@
-import { CircleInfo } from "@gravity-ui/icons";
+import { CircleInfo, Lock } from "@gravity-ui/icons";
 import { Button, Link, Popover } from "@heroui/react";
 import { clsx } from "clsx";
 import { useState, type ReactNode } from "react";
 
+import { Pictogram } from "@/components/dashboard/pictogram";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -66,9 +67,18 @@ export function InlineHelp({
         <Popover.Dialog aria-label={label} className="flex outline-none">
           <span aria-hidden className="w-1 shrink-0 self-stretch bg-accent" />
           <div className="min-w-0 flex-1 space-y-2 p-3">
-            <Popover.Heading className="type-title text-base leading-tight">
-              {label}
-            </Popover.Heading>
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden
+                className="grid size-7 shrink-0 place-items-center rounded-md bg-accent-soft text-accent-soft-foreground"
+                data-testid="inline-help-pictogram"
+              >
+                <Pictogram name="ui-info" size={16} />
+              </span>
+              <Popover.Heading className="type-title min-w-0 text-base leading-tight">
+                {label}
+              </Popover.Heading>
+            </div>
             {whatItIs ? <p className="type-small">{whatItIs}</p> : null}
             {whatItChanges ? (
               <div className="type-small">
@@ -109,6 +119,59 @@ export function InlineHelp({
                 {t("platform.help.learnMore")}
               </Button>
             ) : null}
+          </div>
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
+  );
+}
+
+/**
+ * "Why is this locked?" (docs/standards/ui.md, "Inline help"; backlog S13): the lock beside a row
+ * or value the person can't change. Same button and card as `InlineHelp`; the card's title says
+ * the state ("Always on") and the body gives the reason the server sent.
+ */
+export function LockedReason({
+  label,
+  title,
+  reason,
+  className,
+  testId = "locked-reason-button",
+}: {
+  /** What is locked (the row's visible label) — names the button. */
+  label: string;
+  /** The state, e.g. "Always on". */
+  title: string;
+  /** Why it is locked, from the server when it gives one. */
+  reason: ReactNode;
+  className?: string;
+  testId?: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <Popover>
+      <Button
+        isIconOnly
+        aria-label={t("platform.help.lockedWhy", { label })}
+        className={clsx(
+          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted",
+          className,
+        )}
+        data-testid={testId}
+        size="sm"
+        variant="ghost"
+      >
+        <Lock aria-hidden className="size-3.5" />
+      </Button>
+      <Popover.Content
+        className="w-72 max-w-[calc(100vw-2rem)] overflow-hidden p-0"
+        placement="top"
+      >
+        <Popover.Dialog aria-label={title} className="flex outline-none">
+          <span aria-hidden className="w-1 shrink-0 self-stretch bg-accent" />
+          <div className="min-w-0 flex-1 space-y-2 p-3">
+            <Popover.Heading className="type-title leading-tight">{title}</Popover.Heading>
+            <p className="type-small">{reason}</p>
           </div>
         </Popover.Dialog>
       </Popover.Content>

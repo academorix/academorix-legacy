@@ -44,6 +44,7 @@ frame is still `resource`, `id`, `op`, `at`: no user, no tenant, no content. The
 | --------------- | --------------------------------------------------------------- | -------------------- | ------------------------------- |
 | `notification`  | `notifications/core.ts` `deliverIntent` (create); `markNotifications` (update) | the recipient only   | `["notifications"]` (inbox, counts / badge, preferences) |
 | `payer_invoice` | `commerce/outbox.ts` on every `invoice-changed`                 | the invoice's payer  | `["commerce"]`, `["family"]`    |
+| `background_job` | `notifications/jobs.ts` on a job's start, progress, finish, resume and retry (V2) | the job's starter only | `["notifications", "jobs"]` (jobs centre, the bell's Running group) |
 
 ## Match Day channels
 

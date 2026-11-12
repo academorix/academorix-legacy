@@ -190,20 +190,23 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
         { id: "staff", label: "Academy staff" },
         { id: "other", label: "Someone else" },
       ],
-      platforms: "Your phone",
+      platforms: "Your devices",
       platformOptions: [
-        { id: "ios", label: "iPhone (TestFlight)" },
+        { id: "ios", label: "iPhone or iPad (TestFlight)" },
         { id: "android", label: "Android (Google Play testing)" },
+        { id: "mac", label: "Mac (email me when it's ready)" },
+        { id: "windows", label: "Windows (email me when it's ready)" },
       ],
-      consent: "Academorix may email me the beta invitation and ask for feedback on the app.",
+      consent:
+        "Academorix may email me the invitation or the download link, and ask for feedback on the app.",
       submit: "Join the beta",
-      successTitle: "You're on the beta list, {name}",
+      successTitle: "You're on the list, {name}",
       successBody:
-        "We'll send the invitation to {email} for {picked}. Open it on your phone to install the app.",
+        "We'll email {email} about {picked}. Open the email on that device to install the app.",
       errors: {
         role: "Choose who you are.",
-        platforms: "Choose iPhone, Android or both.",
-        consent: "We need your permission to email you the beta invitation.",
+        platforms: "Choose at least one device.",
+        consent: "We need your permission to email you.",
       },
     },
     dpa: {
@@ -255,7 +258,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       playBetaLabel: "Google Play: join the Android beta",
     },
     pricing: {
-      perMonth: "/ month",
+      perMonth: "/ month, excl. VAT",
       fromPerMonth: "From {price} / month",
       pricedWithYou: "Priced with you",
       letsTalk: "Let’s talk",

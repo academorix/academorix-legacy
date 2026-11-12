@@ -1,12 +1,12 @@
 import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
@@ -136,7 +136,8 @@ export async function thread(em: EntityManager, t: Ticket): Promise<SupportTicke
 function parseCursor(cursor: string | undefined): Date | null {
   if (!cursor) return null;
   const d = new Date(cursor);
-  if (Number.isNaN(d.getTime())) throw APIError.invalidArgument("invalid cursor");
+  if (Number.isNaN(d.getTime()))
+    throw coded.invalidArgument("support_invalid_cursor", "invalid cursor");
   return d;
 }
 
@@ -148,10 +149,12 @@ function page<T extends { updatedAt: Date }>(rows: T[], limit: number) {
 
 /** The caller's visible ticket, or `not_found` (cross-tenant and invisible look the same). */
 async function visibleTicket(em: EntityManager, a: AuthData, id: string): Promise<Ticket> {
-  if (!id.startsWith("stk_")) throw APIError.notFound("support request not found");
+  if (!id.startsWith("stk_"))
+    throw coded.notFound("support_request_not_found", "support request not found");
   const row = await em.findOne(SupportTicketRow, { id: id as never });
   const t = row ? asTicket(row) : null;
-  if (!t || !seesTicket(a, t.userId)) throw APIError.notFound("support request not found");
+  if (!t || !seesTicket(a, t.userId))
+    throw coded.notFound("support_request_not_found", "support request not found");
   return t;
 }
 
@@ -176,7 +179,7 @@ export const listTickets = api(
       const a = tenantCaller();
       refuseInsideSession(a);
       if (req.status && !isTicketStatus(req.status))
-        throw APIError.invalidArgument("unknown status");
+        throw coded.invalidArgument("support_unknown_status", "unknown status");
       const limit = Math.max(1, Math.min(LIST_MAX, req.limit ?? 50));
       const before = parseCursor(req.cursor);
       const rows = await withTenant(await getOrm(), a, (em) => {
@@ -317,16 +320,18 @@ export async function requireSupportOperator(): Promise<AuthData> {
   const roster = await withGlobal(await getOrm(), (em) =>
     em.findOne(OperatorRosterRow, { userId: a.userID as never }),
   );
-  if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+  if (!roster?.capabilities.includes("support"))
+    throw coded.notFound("support_not_found", "not found");
   return a;
 }
 
 export async function privilegedTicket(id: string): Promise<Ticket> {
-  if (!id.startsWith("stk_")) throw APIError.notFound("support request not found");
+  if (!id.startsWith("stk_"))
+    throw coded.notFound("support_request_not_found", "support request not found");
   const row = await withPrivileged((em) =>
     em.findOne(SupportTicketRow, { id: id as never }, { filters: { tenant: false } }),
   );
-  if (!row) throw APIError.notFound("support request not found");
+  if (!row) throw coded.notFound("support_request_not_found", "support request not found");
   return asTicket(row);
 }
 
@@ -340,7 +345,7 @@ export const operatorTickets = api(
     guard(async () => {
       const a = await requireSupportOperator();
       if (req.status && !isTicketStatus(req.status))
-        throw APIError.invalidArgument("unknown status");
+        throw coded.invalidArgument("support_unknown_status", "unknown status");
       const limit = Math.max(1, Math.min(LIST_MAX, req.limit ?? 50));
       const before = parseCursor(req.cursor);
       const rows = await withPrivileged((em) => {

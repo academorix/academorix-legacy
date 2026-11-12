@@ -1,11 +1,12 @@
 import { api, APIError } from "encore.dev/api";
 
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth } from "./better-auth";
 import { signupAttempts } from "./cache";
 import { CHALLENGE, challengeCookie, nativeOriginOf } from "./security";
+import { markAppSession } from "./sign-in-alert";
 
 /*
  * Native passkey SIGN-IN for the mobile app (the enrolment half is in security.ts).
@@ -85,7 +86,10 @@ export function sessionTokenFrom(headers: Headers): string | null {
 function refused(e: unknown): never {
   if (e instanceof APIError) throw e;
   // Unknown credential, failed signature, expired challenge: one answer for all of them.
-  throw APIError.unauthenticated("that passkey couldn't be used to sign in; try another way");
+  throw coded.unauthenticated(
+    "identity_that_passkey_could_not_be_used",
+    "that passkey couldn't be used to sign in; try another way",
+  );
 }
 
 export const nativePasskeySignInOptions = api(
@@ -113,14 +117,15 @@ export const nativePasskeySignInVerify = api(
     guard(async () => {
       await hitIp(signupAttempts, PASSKEY_SIGN_IN_LIMIT);
       if (!CHALLENGE.test(req.challenge ?? ""))
-        throw APIError.invalidArgument("challenge is invalid");
+        throw coded.invalidArgument("identity_challenge_is_invalid", "challenge is invalid");
       const origin = nativeOriginOf(
         req.response?.response?.clientDataJSON ?? "",
         envConfig().passkeyNativeOrigins,
         "webauthn.get",
       );
       if (!origin)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "identity_passkeys_are_not_set_up",
           "passkeys aren't set up for this app on this platform yet",
         );
       const r = await getAuth()
@@ -132,6 +137,9 @@ export const nativePasskeySignInVerify = api(
         .catch(refused);
       const token = sessionTokenFrom(r.headers);
       if (!token) throw APIError.internal("sign-in didn't create a session");
+      // This route is the phone app's only: its session is created here, without the app's
+      // user agent, so it is marked directly (the token may carry its signature after a dot).
+      await markAppSession({ token: token.split(".")[0]! }, "mobile");
       return { token };
     }),
 );

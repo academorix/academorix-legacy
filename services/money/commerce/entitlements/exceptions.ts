@@ -1,0 +1,442 @@
+import {
+  ENTITLEMENT_EXCEPTION_KINDS,
+  UNRESOLVED_AFTER_HOURS,
+  entitlementExceptionKeys,
+  exceptionResolutionBlocker,
+  type EntitlementExceptionKind,
+  type EntitlementExceptionResolution,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { api, type Header } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
+import { error } from "encore.dev/log";
+import { Subscription } from "encore.dev/pubsub";
+
+import {
+  attendanceConflictDetected,
+  type AttendanceConflictDetectedV1,
+} from "../../../academy/attendance/events";
+import { coded, guard } from "../../../lib/errors";
+import { loadNames } from "../names";
+import { actorUserId, systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
+import { getOrm } from "../orm";
+import { knownTenants } from "../outbox";
+import { me, read, staff } from "../shared";
+import { settleUnresolvedReservation } from "./consumption";
+
+/*
+ * Spec 058 E.28 / E.31 — the exceptions queue beside the extras (`entitlement_exceptions`).
+ *
+ *   attendance-conflict-detected  → one `attendance_conflict` per athlete and session (an offline
+ *                                    device lost to the register; a second device or a replay only
+ *                                    counts another occurrence). The register kept one mark, so the
+ *                                    units moved once (AC-09); staff keep it or correct the register.
+ *   sweep (hourly)                → one `unresolved_reservation` per booking still reserved 24 h
+ *                                    after its session ended with no attendance outcome. Never
+ *                                    forfeited silently: staff release or forfeit it.
+ *
+ *   GET  /commerce/admin/exceptions                 the queue (entitlements.view)
+ *   POST /commerce/admin/exceptions/:id/resolve     one (entitlements.adjust; reason required)
+ *   POST /commerce/admin/exceptions/resolve         up to 50, all or none
+ *
+ * Ids, marks and codes only. The staff reason is stored and mirrored to the audit log (AC-11).
+ */
+
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
+const MAX_BATCH = 50;
+
+type Mark = "present" | "late" | "absent" | "excused";
+
+interface ExceptionRow {
+  id: string;
+  kind: EntitlementExceptionKind;
+  athlete_id: string;
+  session_id: string;
+  booking_id: string | null;
+  kept_status: Mark | null;
+  incoming_status: Mark | null;
+  occurrences: number;
+  status: "open" | "resolved";
+  resolution: EntitlementExceptionResolution | null;
+  resolved_by: string | null;
+  resolved_at: string | Date | null;
+  resolution_reason: string | null;
+  first_seen_at: string | Date;
+  last_seen_at: string | Date;
+}
+
+const SELECT = `SELECT id::text AS id, kind, athlete_id::text AS athlete_id,
+       session_id::text AS session_id, booking_id::text AS booking_id, kept_status,
+       incoming_status, occurrences, status, resolution, resolved_by::text AS resolved_by,
+       resolved_at, resolution_reason, first_seen_at, last_seen_at
+  FROM entitlement_exceptions WHERE tenant_id = ${T}`;
+
+const iso = (v: string | Date | null) => (v === null ? null : new Date(v).toISOString());
+
+// --- raising ---------------------------------------------------------------------------------------
+
+/** Insert the exception once (by key); a repeat counts an occurrence. Returns true when new. */
+async function raise(
+  tx: Tx,
+  e: {
+    key: string;
+    kind: EntitlementExceptionKind;
+    athleteUuid: string;
+    sessionUuid: string;
+    bookingUuid?: string | null;
+    kept?: Mark | null;
+    incoming?: Mark | null;
+  },
+): Promise<boolean> {
+  const now = tx.now.toISOString();
+  const id = fromPublicId("entitlementException", newPublicId("entitlementException"));
+  const rows = await tx.em.execute<{ id: string; fresh: boolean }[]>(
+    `INSERT INTO entitlement_exceptions (id, tenant_id, exception_key, kind, athlete_id, session_id,
+       booking_id, kept_status, incoming_status, first_seen_at, last_seen_at)
+     VALUES (?, ${T}, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (tenant_id, exception_key) DO UPDATE
+       SET occurrences = entitlement_exceptions.occurrences + 1,
+           last_seen_at = EXCLUDED.last_seen_at,
+           incoming_status = COALESCE(EXCLUDED.incoming_status, entitlement_exceptions.incoming_status)
+     RETURNING id::text AS id, (xmax = 0) AS fresh`,
+    [
+      id,
+      e.key,
+      e.kind,
+      e.athleteUuid,
+      e.sessionUuid,
+      e.bookingUuid ?? null,
+      e.kept ?? null,
+      e.incoming ?? null,
+      now,
+      now,
+    ],
+  );
+  const row = rows[0]!;
+  if (row.fresh)
+    await tx.audit({
+      action: "entitlement_exception.raised",
+      scopePath: await tenantRoot(tx),
+      target: {
+        type: "entitlement_exception",
+        id: toPublicId("entitlementException", row.id),
+        athleteId: toPublicId("athlete", e.athleteUuid),
+        eventId: toPublicId("event", e.sessionUuid),
+      },
+      changes: [{ field: "kind", after: e.kind, class: "public" }],
+      dedupeKey: `entitlement_exception.raised:${e.key}`,
+    });
+  return row.fresh;
+}
+
+/** Handler of `commerce-attendance-conflicts` (exported for tests). */
+export async function onAttendanceConflict(m: AttendanceConflictDetectedV1): Promise<void> {
+  const athlete = tryFromPublicId("athlete", m.athleteId);
+  const session = tryFromPublicId("event", m.eventId);
+  if (!athlete || !session) return;
+  await writeOp(
+    systemActor(m.tenantId, "Attendance sync"),
+    { op: "raiseAttendanceConflict", key: m.dedupeKey, request: m },
+    (tx) =>
+      raise(tx, {
+        key: entitlementExceptionKeys.conflict(session, athlete),
+        kind: "attendance_conflict",
+        athleteUuid: athlete,
+        sessionUuid: session,
+        kept: m.keptStatus,
+        incoming: m.incomingStatus,
+      }),
+  );
+}
+
+export const _attendanceConflicts = new Subscription(
+  attendanceConflictDetected,
+  "commerce-attendance-conflicts",
+  { handler: onAttendanceConflict },
+);
+
+/** One tenant's reservations still waiting 24 h after their session ended → the queue. */
+export async function sweepUnresolved(tenantId: string, now = new Date()): Promise<number> {
+  const cutoff = new Date(now.getTime() - UNRESOLVED_AFTER_HOURS * 3_600_000).toISOString();
+  const due = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ booking_id: string; athlete_id: string; session_id: string }[]>(
+      `SELECT f.booking_id::text AS booking_id, f.athlete_id::text AS athlete_id,
+              f.session_id::text AS session_id
+         FROM booking_fundings f
+        WHERE f.tenant_id = ${T} AND f.status = 'reserved' AND f.attendance_revision IS NULL
+          AND COALESCE(f.session_ends_at, f.session_starts_at) < ?
+          AND NOT EXISTS (SELECT 1 FROM entitlement_exceptions x
+                           WHERE x.tenant_id = f.tenant_id
+                             AND x.exception_key = 'unresolved:' || f.booking_id::text)
+        ORDER BY f.session_starts_at LIMIT 500`,
+      [cutoff],
+    ),
+  );
+  let raised = 0;
+  for (const d of due)
+    if (
+      await writeOp(
+        systemActor(tenantId, "Reservation sweep"),
+        {
+          op: "raiseUnresolved",
+          key: entitlementExceptionKeys.unresolved(d.booking_id),
+          request: d,
+        },
+        (tx) =>
+          raise(tx, {
+            key: entitlementExceptionKeys.unresolved(d.booking_id),
+            kind: "unresolved_reservation",
+            athleteUuid: d.athlete_id,
+            sessionUuid: d.session_id,
+            bookingUuid: d.booking_id,
+          }),
+      )
+    )
+      raised++;
+  return raised;
+}
+
+export const sweepUnresolvedReservations = api(
+  { expose: false, method: "POST", path: "/internal/commerce/exceptions/sweep" },
+  async (): Promise<{ raised: number }> => {
+    let raised = 0;
+    for (const t of await knownTenants())
+      try {
+        raised += await sweepUnresolved(t);
+      } catch (e) {
+        error("unresolved reservation sweep failed for a tenant", {
+          tenant: t,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+      }
+    return { raised };
+  },
+);
+
+export const _unresolvedSweep = new CronJob("commerce-unresolved-reservations", {
+  title: "Queue reservations still waiting 24 h after their session ended",
+  every: "1h",
+  endpoint: sweepUnresolvedReservations,
+});
+
+// --- the queue -------------------------------------------------------------------------------------
+
+export interface EntitlementExceptionWire {
+  id: string;
+  kind: EntitlementExceptionKind;
+  athleteId: string;
+  athleteName: string;
+  sessionId: string;
+  bookingId: string | null;
+  keptStatus: Mark | null;
+  incomingStatus: Mark | null;
+  occurrences: number;
+  status: "open" | "resolved";
+  resolution: EntitlementExceptionResolution | null;
+  resolvedAt: string | null;
+  resolutionReason: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
+export interface ListExceptionsRequest {
+  /** open (default) | resolved | all */
+  status?: string;
+  kind?: string;
+  athleteId?: string;
+}
+
+/** `GET /commerce/admin/exceptions` — entitlements.view; open first, 200 at most. */
+export const listEntitlementExceptions = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/admin/exceptions" },
+  async (
+    req: ListExceptionsRequest,
+  ): Promise<{ exceptions: EntitlementExceptionWire[]; open: number }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "entitlements.view");
+      const status = req.status ?? "open";
+      if (!["open", "resolved", "all"].includes(status))
+        throw coded.invalidArgument(
+          "commerce_status_open_resolved_or_all",
+          "status: open, resolved or all",
+        );
+      if (req.kind && !ENTITLEMENT_EXCEPTION_KINDS.includes(req.kind as EntitlementExceptionKind))
+        throw coded.invalidArgument(
+          "commerce_kind_one_of",
+          `kind: one of ${ENTITLEMENT_EXCEPTION_KINDS.join(", ")}`,
+        );
+      const athlete = req.athleteId ? fromPublicId("athlete", req.athleteId) : null;
+      const got = await read(a, async (em) => ({
+        rows: await em.execute<ExceptionRow[]>(
+          `${SELECT}
+             AND (?::text = 'all' OR status = ?::text)
+             AND (?::text IS NULL OR kind = ?::text)
+             AND (?::uuid IS NULL OR athlete_id = ?::uuid)
+           ORDER BY (status = 'open') DESC, first_seen_at DESC, id LIMIT 200`,
+          [status, status, req.kind ?? null, req.kind ?? null, athlete, athlete],
+        ),
+        open: Number(
+          (
+            await em.execute<{ n: string }[]>(
+              `SELECT COUNT(*)::text AS n FROM entitlement_exceptions
+                WHERE tenant_id = ${T} AND status = 'open'`,
+            )
+          )[0]?.n ?? 0,
+        ),
+      }));
+      const names = await loadNames(
+        got.rows.map((r) => toPublicId("athlete", r.athlete_id)),
+        [],
+      );
+      return {
+        open: got.open,
+        exceptions: got.rows.map((r) => {
+          const athleteId = toPublicId("athlete", r.athlete_id);
+          return {
+            id: toPublicId("entitlementException", r.id),
+            kind: r.kind,
+            athleteId,
+            athleteName: names.athleteName(athleteId),
+            sessionId: toPublicId("event", r.session_id),
+            bookingId: r.booking_id ? toPublicId("sessionBooking", r.booking_id) : null,
+            keptStatus: r.kept_status,
+            incomingStatus: r.incoming_status,
+            occurrences: r.occurrences,
+            status: r.status,
+            resolution: r.resolution,
+            resolvedAt: iso(r.resolved_at),
+            resolutionReason: r.resolution_reason,
+            firstSeenAt: iso(r.first_seen_at)!,
+            lastSeenAt: iso(r.last_seen_at)!,
+          };
+        }),
+      };
+    }),
+);
+
+// --- resolving -------------------------------------------------------------------------------------
+
+/** Resolve one exception inside a write; returns its resolution. */
+async function resolveOne(
+  tx: Tx,
+  id: string,
+  resolution: string,
+  reason: string | undefined,
+): Promise<EntitlementExceptionResolution> {
+  const uuid = fromPublicId("entitlementException", id);
+  const [row] = await tx.em.execute<ExceptionRow[]>(`${SELECT} AND id = ? FOR UPDATE`, [uuid]);
+  if (!row) throw coded.notFound("commerce_exception_not_found", "exception not found");
+  const blocker = exceptionResolutionBlocker(row.kind, row.status, resolution, reason);
+  if (blocker) throw coded.failedPrecondition("commerce_exception_resolution_refused", blocker);
+  const by = actorUserId(tx.actor);
+  if (!by)
+    throw coded.failedPrecondition(
+      "commerce_resolving_needs_signed_in_user",
+      "resolving needs a signed-in user",
+    );
+  const r = resolution as EntitlementExceptionResolution;
+  if (
+    row.kind === "unresolved_reservation" &&
+    row.booking_id &&
+    (r === "release" || r === "forfeit")
+  )
+    await settleUnresolvedReservation(tx, row.booking_id, r);
+  const now = tx.now.toISOString();
+  await tx.em.execute(
+    `UPDATE entitlement_exceptions SET status = 'resolved', resolution = ?, resolved_by = ?,
+            resolved_at = ?, resolution_reason = ?
+      WHERE tenant_id = ${T} AND id = ?`,
+    [r, fromPublicId("user", by), now, reason!.trim(), uuid],
+  );
+  await tx.audit({
+    action: "entitlement_exception.resolved",
+    scopePath: await tenantRoot(tx),
+    target: {
+      type: "entitlement_exception",
+      id,
+      athleteId: toPublicId("athlete", row.athlete_id),
+      eventId: toPublicId("event", row.session_id),
+    },
+    changes: [
+      { field: "status", before: "open", after: "resolved", class: "public" },
+      { field: "resolution", after: r, class: "public" },
+    ],
+    reason: reason!.trim(),
+  });
+  return r;
+}
+
+export interface ResolveExceptionRequest extends Idem {
+  id: string;
+  /** attendance_conflict: keep | corrected; unresolved_reservation: release | forfeit. */
+  resolution: string;
+  /** At least 5 characters; it goes to the audit log. */
+  reason: string;
+}
+
+/** `POST /commerce/admin/exceptions/:id/resolve` — entitlements.adjust. */
+export const resolveEntitlementException = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/exceptions/:id/resolve",
+    tags: ["financial"],
+  },
+  async (
+    req: ResolveExceptionRequest,
+  ): Promise<{ id: string; resolution: EntitlementExceptionResolution }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "entitlements.adjust");
+      const resolution = await writeOp(
+        userActor(a),
+        { op: "resolveEntitlementException", key: req.idempotencyKey, request: req },
+        (tx) => resolveOne(tx, req.id, req.resolution, req.reason),
+      );
+      return { id: req.id, resolution };
+    }),
+);
+
+export interface ResolveExceptionsRequest extends Idem {
+  ids: string[];
+  resolution: string;
+  reason: string;
+}
+
+/** `POST /commerce/admin/exceptions/resolve` — entitlements.adjust; up to 50, all or none. */
+export const resolveEntitlementExceptions = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/exceptions/resolve",
+    tags: ["financial"],
+  },
+  async (
+    req: ResolveExceptionsRequest,
+  ): Promise<{ results: { id: string; resolution: EntitlementExceptionResolution }[] }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "entitlements.adjust");
+      const ids = [...new Set(req.ids)];
+      if (!ids.length || ids.length > MAX_BATCH)
+        throw coded.invalidArgument(
+          "commerce_choose_between_1_and_exceptions",
+          `Choose between 1 and ${MAX_BATCH} exceptions`,
+        );
+      const results = await writeOp(
+        userActor(a),
+        { op: "resolveEntitlementExceptions", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const out: { id: string; resolution: EntitlementExceptionResolution }[] = [];
+          for (const id of ids)
+            out.push({ id, resolution: await resolveOne(tx, id, req.resolution, req.reason) });
+          return out;
+        },
+      );
+      return { results };
+    }),
+);

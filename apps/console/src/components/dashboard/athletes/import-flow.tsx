@@ -8,7 +8,8 @@ import {
 } from "@academorix/domain";
 import { useMemo, useState } from "react";
 
-import { HoldInvitesOption, SendHeldInvitesButton } from "@/components/platform/hold-invites";
+import { HoldInvitesOption } from "@/components/platform/hold-invites";
+import { HeldInvitesCard } from "@/components/dashboard/setup/held-invites-card";
 import { ImportDrawer, type ImportCheck } from "@/components/platform/import-drawer";
 import { useT } from "@/lib/i18n";
 
@@ -77,26 +78,29 @@ export function ImportAthletesRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey, holdInvites: held });
-        // One event per athlete created; the result carries ids only, so no sport.
+        // One event per athlete created inside the request; the result carries ids only, so no
+        // sport. A queued import (row 20.14) creates them in the background, untracked here.
         r.created.forEach(() => track("athlete_registered", { sport: "none", source: "import" }));
         return {
           created: r.created.length,
           skipped: r.report.invalid,
           failed: r.failed,
           incomplete: r.incomplete,
+          jobId: r.jobId,
+          queued: r.queued,
         };
       }}
-      completeExtra={held ? <SendHeldInvitesButton /> : null}
       confirmExtra={<HoldInvitesOption held={held} onChange={setHeld} />}
       copy={{
         willCreate: (count) => `${count} ${t("console.athletes.import.willCreate", { count })}`,
         willSkip: (count) => `${count} ${t("console.athletes.import.willSkip", { count })}`,
         imported: (count) => t("console.athletes.import.imported", { count }),
-        skipped: (count) => t("console.athletes.import.skipped", { count }),
         confirmNote: t("console.athletes.import.confirmNote"),
       }}
       description={t("console.athletes.import.description")}
       fields={fields}
+      next={t("console.athletes.import.next")}
+      followUp={<HeldInvitesCard />}
       maxRows={MAX_IMPORT_ROWS}
       template={{ filename: "athletes-template", csv: ATHLETE_IMPORT_TEMPLATE_CSV }}
       title={t("console.athletes.import.title")}

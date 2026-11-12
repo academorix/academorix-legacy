@@ -18,10 +18,10 @@ import {
   type PerformanceTestKey,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { settleAfterWrite } from "./api-goals";
 import { rootOf } from "./api-pathways";
@@ -63,8 +63,10 @@ import {
   today,
   type Caller,
   type Em,
+  visibleAthleteOr404,
 } from "./model";
 import { getOrm } from "./orm";
+import { tellReviewers } from "./suggestion-hand-off";
 import { storeResults } from "./results";
 import type {
   AthletePerformanceWire,
@@ -86,7 +88,7 @@ const batteryOf = (team: DevTeam) =>
 
 async function readableTeam(em: Em, a: Caller, teamId: string): Promise<DevTeam> {
   const team = await teamOr404(em, teamId);
-  if (!canReadTeam(a, team)) throw APIError.notFound("team not found");
+  if (!canReadTeam(a, team)) throw coded.notFound("development_team_not_found", "team not found");
   return team;
 }
 
@@ -244,9 +246,9 @@ export const testSession = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const s = await em.findOne(TestSessionRow, { id: id as never });
-        if (!s) throw APIError.notFound("session not found");
+        if (!s) throw coded.notFound("development_session_not_found", "session not found");
         await readableTeam(em, a, s.teamId).catch(() => {
-          throw APIError.notFound("session not found");
+          throw coded.notFound("development_session_not_found", "session not found");
         });
         return sessionDetail(em, a, s);
       });
@@ -275,22 +277,34 @@ export const recordTestResults = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "recordTestResults", key: req.idempotencyKey },
         async () => {
-          if (req.results.length === 0) throw APIError.invalidArgument("Enter at least one result");
+          if (req.results.length === 0)
+            throw coded.invalidArgument(
+              "development_enter_at_least_one_result",
+              "Enter at least one result",
+            );
           if (req.results.length > 500)
-            throw APIError.invalidArgument("At most 500 results at a time");
+            throw coded.invalidArgument(
+              "development_most_500_results_at_time",
+              "At most 500 results at a time",
+            );
           if (!/^\d{4}-\d{2}-\d{2}$/.test(req.testedOn) || req.testedOn > today())
-            throw APIError.invalidArgument("The test date can't be in the future");
+            throw coded.invalidArgument(
+              "development_test_date_cannot_be",
+              "The test date can't be in the future",
+            );
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const team = await readableTeam(em, a, req.teamId);
             if (!canOnTeam(a, "development.tests.record", team))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "development_only_team_s_coaches_or_academy",
                 "Only the team's coaches or academy admins can record results",
               );
             let session: TestSession;
             if (req.sessionId) {
               const s = await em.findOne(TestSessionRow, { id: req.sessionId as never });
-              if (!s || s.teamId !== team.id) throw APIError.notFound("session not found");
+              if (!s || s.teamId !== team.id)
+                throw coded.notFound("development_session_not_found", "session not found");
               session = s;
             } else {
               session = em.create(TestSessionRow, {
@@ -321,6 +335,8 @@ export const recordTestResults = api(
               label: `${team.name} · ${session.title}`,
             };
           });
+          // NL10: the coaches who approve suggestions hear that new ones wait (after the commit).
+          await tellReviewers(a.tenantID, out.created, a.userID);
           await recordAudit(a, a.tenantID, {
             action: "test_session.recorded",
             scopePath: out.scopePath,
@@ -409,7 +425,8 @@ export const athletePerformance = api(
         const athlete = await athleteOr404(em, athleteId);
         const ens = await activeEnrollments(em, [athlete.id]);
         const v = await loadViewer(em, a);
-        if (!canSeeAthlete(v, athlete.id, ens)) throw APIError.notFound("athlete not found");
+        if (!canSeeAthlete(v, athlete.id, ens))
+          throw coded.notFound("development_athlete_not_found", "athlete not found");
         const age = ageOn(athlete.dateOfBirth);
         const mine = await em.find(
           TestResultRow,
@@ -491,7 +508,8 @@ export const normTable = api(
   async ({ testKey }: { testKey: string }): Promise<NormTableViewWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isPerformanceTestKey(testKey)) throw APIError.notFound("test not found");
+      if (!isPerformanceTestKey(testKey))
+        throw coded.notFound("development_test_not_found", "test not found");
       const orm = await getOrm();
       const own = await withTenant(
         orm,
@@ -521,7 +539,8 @@ export const saveNormTable = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
       const testKey = req.testKey;
-      if (!isPerformanceTestKey(testKey)) throw APIError.notFound("test not found");
+      if (!isPerformanceTestKey(testKey))
+        throw coded.notFound("development_test_not_found", "test not found");
       const rows: NormRow[] = req.rows.map((r) => ({
         testKey,
         gender: r.gender as NormRow["gender"],
@@ -533,9 +552,12 @@ export const saveNormTable = api(
         p90: r.p90,
       }));
       if (req.rows.some((r) => r.testKey !== testKey))
-        throw APIError.invalidArgument("Every row must belong to this test");
+        throw coded.invalidArgument(
+          "development_every_row_must_belong_to_this_test",
+          "Every row must belong to this test",
+        );
       const why = validateNormRows(testKey, rows);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("development_api_tests_invalid_input", why);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveNormTable", key: req.idempotencyKey },
@@ -592,6 +614,8 @@ export const pbSuggestions = api(
       if (!isStaffView(a)) return { suggestions: [] };
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
+        // An unknown or other-tenant athlete is not_found, never an empty queue.
+        if (req.athleteId) await visibleAthleteOr404(em, await loadViewer(em, a), req.athleteId);
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
         if (req.athleteId) where.athleteId = req.athleteId;
@@ -645,7 +669,10 @@ export const decidePbSuggestion = api(
         { tenant: a.tenantID, op: "decidePbSuggestion", key: req.idempotencyKey },
         async () => {
           if (req.decision !== "approve" && req.decision !== "reject")
-            throw APIError.invalidArgument("decision is approve | reject");
+            throw coded.invalidArgument(
+              "development_decision_is_approve_reject",
+              "decision is approve | reject",
+            );
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const s = await em.findOne(SuggestionRow, { id: req.suggestionId as never });
@@ -657,22 +684,33 @@ export const decidePbSuggestion = api(
                 )
               : null;
             if (!s || !team || !canReadTeam(a, team))
-              throw APIError.notFound("suggestion not found");
+              throw coded.notFound("development_suggestion_not_found", "suggestion not found");
             if (s.status !== "pending")
-              throw APIError.failedPrecondition(`This suggestion was already ${s.status}`);
+              throw coded.failedPrecondition(
+                "development_this_suggestion_was_already",
+                `This suggestion was already ${s.status}`,
+              );
             if (!canOnTeam(a, "development.pb.approve", team))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "development_only_athlete_s_coach_can_approve",
                 "Only the athlete's coach can approve suggestions into the card",
               );
             if (req.decision === "reject" && !req.note?.trim())
-              throw APIError.invalidArgument("Say why you're rejecting it");
+              throw coded.invalidArgument(
+                "development_say_why_you_re_rejecting_it",
+                "Say why you're rejecting it",
+              );
             if (req.decision === "approve") {
               const ens = await activeEnrollments(em, [s.athleteId]);
               if (!ens.some((e) => e.id === s.enrollmentId))
-                throw APIError.failedPrecondition("The athlete is no longer in this team");
+                throw coded.failedPrecondition(
+                  "development_athlete_is_no_longer_in_this",
+                  "The athlete is no longer in this team",
+                );
               const card = await cardOf(em, s.enrollmentId);
               if (numericValue(card?.values ?? {}, s.attribute) !== (s.fromValue ?? null))
-                throw APIError.aborted(
+                throw coded.aborted(
+                  "development_card_changed_since_this_suggestion_was",
                   "The card changed since this suggestion was made — reload and review again",
                 );
             }
@@ -749,6 +787,7 @@ export const wearableSuggestions = api(
       const a = tenantCaller();
       if (!isStaffView(a)) return { suggestions: [] };
       return withTenant(await getOrm(), a, async (em) => {
+        if (req.athleteId) await visibleAthleteOr404(em, await loadViewer(em, a), req.athleteId);
         const where: Record<string, unknown> = { source: "wearable" };
         if (req.status) where.status = req.status;
         if (req.athleteId) where.athleteId = req.athleteId;

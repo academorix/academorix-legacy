@@ -1,10 +1,10 @@
 import { BUDGET_PERIOD, expenseAccount } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { BudgetRow, CategoryRow, type Budget } from "./entities";
 import { writeOp } from "./op";
 import { getOrm } from "./orm";
@@ -46,7 +46,10 @@ export const budgets = api(
       const a = tenantCaller();
       requirePermission(a, "expenses.manage", null);
       if (req.period && !BUDGET_PERIOD.test(req.period))
-        throw APIError.invalidArgument("Period is a month (YYYY-MM)");
+        throw coded.invalidArgument(
+          "finance_period_is_month_yyyy_mm",
+          "Period is a month (YYYY-MM)",
+        );
       const rows = await withScope(await getOrm(), a, (em) =>
         em.find(BudgetRow, req.period ? { period: req.period } : {}, {
           orderBy: { period: "asc", categoryCode: "asc", id: "asc" },
@@ -73,16 +76,26 @@ export const saveBudget = api(
       requirePermission(a, "expenses.manage", null);
       fromPublicId("expenseCategory", req.categoryId);
       if (!BUDGET_PERIOD.test(req.period))
-        throw APIError.invalidArgument("Period is a month (YYYY-MM)");
+        throw coded.invalidArgument(
+          "finance_period_is_month_yyyy_mm",
+          "Period is a month (YYYY-MM)",
+        );
       if (!Number.isSafeInteger(req.amountMinor) || req.amountMinor < 0)
-        throw APIError.invalidArgument("Amount must be a whole number of minor units, 0 or more");
+        throw coded.invalidArgument(
+          "finance_amount_must_be_whole_number",
+          "Amount must be a whole number of minor units, 0 or more",
+        );
       const scope = await tenancy.resolveScope({ scopeId: req.branchScopeId });
-      if (scope.type !== "branch") throw APIError.invalidArgument("Budgets are set per branch");
+      if (scope.type !== "branch")
+        throw coded.invalidArgument(
+          "finance_budgets_are_set_per_branch",
+          "Budgets are set per branch",
+        );
       requirePermission(a, "expenses.manage", scope.path);
       const d = await loadDirectory();
       return writeOp(a, { op: "saveBudget", key: req.idempotencyKey, request: req }, async (tx) => {
         const cat = await tx.em.findOne(CategoryRow, { id: req.categoryId as never });
-        if (!cat) throw APIError.invalidArgument("Unknown category");
+        if (!cat) throw coded.invalidArgument("finance_unknown_category", "Unknown category");
         // One cell per branch × category × month: serialise concurrent first saves.
         await tx.em.execute("SELECT pg_advisory_xact_lock(hashtext(?))", [
           `budget:${scope.id}:${cat.id}:${req.period}`,

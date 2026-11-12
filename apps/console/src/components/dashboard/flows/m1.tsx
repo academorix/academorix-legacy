@@ -15,6 +15,7 @@ import { branchForm } from "@academorix/forms/schemas";
 import { Button } from "@heroui/react";
 
 import { Field } from "../crud/resource-form";
+import { DrawerFacts } from "../drawer/resource-drawer";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { fieldHelp } from "../help/registry";
 import { SportTag } from "../programme";
@@ -578,19 +579,18 @@ export const branchFlow = (t: Translate) =>
         render: ({ values, data }) => {
           const r = data.regions.find((x) => x.id === values.regionId);
           return r ? (
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                [t("console.settings.general.currency"), r.currency],
-                [t("console.commerce.orders.detail.vat"), pct(r.taxBps)],
-                [t("console.settings.general.timeZone"), r.timezone],
-                [t("console.flows.m1.countries"), r.countries.join(", ")],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-md bg-surface-secondary p-3">
-                  <dt className="type-label text-muted">{label}</dt>
-                  <dd className="type-data mt-1 font-semibold">{value}</dd>
-                </div>
-              ))}
-            </dl>
+            <DrawerFacts
+              items={[
+                { label: t("console.settings.general.currency"), value: r.currency },
+                { label: t("console.commerce.orders.detail.vat"), value: pct(r.taxBps) },
+                { label: t("console.settings.general.timeZone"), value: r.timezone },
+                {
+                  label: t("console.flows.m1.countries"),
+                  value: r.countries.join(", "),
+                  wide: true,
+                },
+              ]}
+            />
           ) : null;
         },
       },

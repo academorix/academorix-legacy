@@ -103,15 +103,15 @@ export const WORKFLOW_COPY: Record<WorkflowKind, Record<"en" | "ar" | "ru", Copy
     },
     // DRAFT for native read
     ar: {
-      pushTitle: "ملخصك الصباحي جاهز",
+      pushTitle: "موجزك الصباحي جاهز",
       pushBody: "افتح Academorix لقراءته.",
-      inboxTitle: "الملخص الصباحي (مسودة من Academorix AI)",
+      inboxTitle: "الموجز الصباحي (مسودة من ذكاء Academorix الاصطناعي)",
     },
     // DRAFT for native read
     ru: {
       pushTitle: "Ваша утренняя сводка готова",
       pushBody: "Откройте Academorix, чтобы прочитать её.",
-      inboxTitle: "Утренняя сводка (черновик Academorix AI)",
+      inboxTitle: "Утренняя сводка (черновик ИИ Academorix)",
     },
   },
   family_weekly: {
@@ -124,13 +124,13 @@ export const WORKFLOW_COPY: Record<WorkflowKind, Record<"en" | "ar" | "ru", Copy
     ar: {
       pushTitle: "ملخصك الأسبوعي جاهز",
       pushBody: "افتح Academorix لقراءته.",
-      inboxTitle: "الملخص الأسبوعي (مسودة من Academorix AI)",
+      inboxTitle: "الملخص الأسبوعي (مسودة من ذكاء Academorix الاصطناعي)",
     },
     // DRAFT for native read
     ru: {
       pushTitle: "Ваша недельная сводка готова",
       pushBody: "Откройте Academorix, чтобы прочитать её.",
-      inboxTitle: "Недельная сводка (черновик Academorix AI)",
+      inboxTitle: "Недельная сводка (черновик ИИ Academorix)",
     },
   },
 };

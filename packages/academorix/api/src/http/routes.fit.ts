@@ -185,6 +185,32 @@ export const ROUTE_FITS = {
   updateCase: fits<Fits<Out<"updateCase">, Wire<"commerce", "updateCase">>>(true),
   updateDocument: fits<Fits<Out<"updateDocument">, Wire<"people", "updateDocument">>>(true),
   updateFacility: fits<Fits<Out<"updateFacility">, Wire<"facilities", "updateFacility">>>(true),
+  // Recurring hires and deposits (row 2.34).
+  facilityHireSeries:
+    fits<
+      Fits<
+        ElementOf<Out<"facilityHireSeries">>,
+        Wire<"facilities", "facilityHireSeries">["items"][number]
+      >
+    >(true),
+  previewFacilityHireSeries:
+    fits<Fits<Out<"previewFacilityHireSeries">, Wire<"facilities", "previewFacilityHireSeries">>>(
+      true,
+    ),
+  createFacilityHireSeries:
+    fits<Fits<Out<"createFacilityHireSeries">, Wire<"facilities", "createFacilityHireSeries">>>(
+      true,
+    ),
+  skipFacilityHireOccurrence:
+    fits<Fits<Out<"skipFacilityHireOccurrence">, Wire<"facilities", "skipFacilityHireOccurrence">>>(
+      true,
+    ),
+  cancelFacilityHireSeries:
+    fits<Fits<Out<"cancelFacilityHireSeries">, Wire<"facilities", "cancelFacilityHireSeries">>>(
+      true,
+    ),
+  settleFacilityDeposit:
+    fits<Fits<Out<"settleFacilityDeposit">, Wire<"facilities", "settleFacilityDeposit">>>(true),
   updateLead: fits<Fits<Out<"updateLead">, Wire<"people", "updateLead">>>(true),
   upsertDiscount: fits<Fits<Out<"upsertDiscount">, Wire<"commerce", "upsertDiscount">>>(true),
   upsertGuardianLink:
@@ -286,6 +312,8 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"commerce", "createInvoicePaymentLink">, Out<"createInvoicePaymentLink">>>(
       true,
     ),
+  createMyInvoicePayLink:
+    fits<Serves<Wire<"commerce", "createMyInvoicePayLink">, Out<"createMyInvoicePayLink">>>(true),
   openCase: fits<Serves<Wire<"commerce", "openCase">, Out<"openCase">>>(true),
   replyToCase: fits<Serves<Wire<"commerce", "replyToCase">, Out<"replyToCase">>>(true),
   addDisputeEvidence:
@@ -367,10 +395,27 @@ export const ROUTE_SERVES = {
   retryOcrJob: fits<Serves<Wire<"ocr", "retryJob">, Out<"retryOcrJob">>>(true),
   businessVerification:
     fits<Serves<Wire<"verification", "getBusinessCase">, Out<"businessVerification">>>(true),
+  notificationsWorkflowRuns:
+    fits<Serves<Wire<"notifications", "workflowRuns">, Out<"notificationsWorkflowRuns">>>(true),
+  notificationsWorkflowRun:
+    fits<Serves<Wire<"notifications", "workflowRun">, Out<"notificationsWorkflowRun">>>(true),
+  cancelNotificationsWorkflowRun:
+    fits<Serves<Wire<"notifications", "cancelWorkflowRun">, Out<"cancelNotificationsWorkflowRun">>>(
+      true,
+    ),
+  tenancyWorkflowRuns:
+    fits<Serves<Wire<"tenancy", "workflowRuns">, Out<"tenancyWorkflowRuns">>>(true),
+  tenancyWorkflowRun: fits<Serves<Wire<"tenancy", "workflowRun">, Out<"tenancyWorkflowRun">>>(true),
+  cancelTenancyWorkflowRun:
+    fits<Serves<Wire<"tenancy", "cancelWorkflowRun">, Out<"cancelTenancyWorkflowRun">>>(true),
   myVerificationChecks:
     fits<Serves<Wire<"verification", "myCases">, Out<"myVerificationChecks">>>(true),
   addBusinessVerificationParty:
     fits<Serves<Wire<"verification", "addBusinessParty">, Out<"addBusinessVerificationParty">>>(
+      true,
+    ),
+  linkBusinessVerificationParty:
+    fits<Serves<Wire<"verification", "linkBusinessParty">, Out<"linkBusinessVerificationParty">>>(
       true,
     ),
   appealVerificationCase:

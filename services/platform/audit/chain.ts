@@ -121,8 +121,9 @@ const BATCH = 1000;
 /** Re-verify the whole chain of the tenant `em` is bound to, and record the result on the head. */
 export async function verifyTenantChain(em: EntityManager): Promise<AuditChainStatusWire> {
   const head = await em.findOne(AuditHead, {});
-  let anchor = GENESIS_HASH;
-  let lastSeq = 0;
+  // After a retention purge the chain starts at the recorded anchor, not at genesis.
+  let anchor = head?.anchorHash ?? GENESIS_HASH;
+  let lastSeq = head?.anchorSeq ?? 0;
   let count = 0;
   let broken: AuditChainStatusWire["broken"] = null;
   for (;;) {
@@ -184,7 +185,13 @@ export async function verifyTenantChain(em: EntityManager): Promise<AuditChainSt
 /** The last recorded verification, or a fresh one when there is none. */
 export async function chainStatus(em: EntityManager): Promise<AuditChainStatusWire> {
   const head = await em.findOne(AuditHead, {});
-  if (!head || !head.verifiedAt || head.verifiedCount === null || head.verifiedCount !== head.seq)
+  // The count covers the events still held: those after the purge anchor, if any.
+  if (
+    !head ||
+    !head.verifiedAt ||
+    head.verifiedCount === null ||
+    head.verifiedCount !== head.seq - (head.anchorSeq ?? 0)
+  )
     return verifyTenantChain(em);
   return {
     ok: !!head.verifiedOk,

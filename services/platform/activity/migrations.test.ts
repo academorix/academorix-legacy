@@ -8,6 +8,7 @@ const TENANT_TABLES = [
   "activity_reactions",
   "record_refs",
   "record_qr_tokens",
+  "app_sessions",
 ];
 
 describe("activity migrations", () => {

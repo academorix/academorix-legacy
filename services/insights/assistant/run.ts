@@ -5,11 +5,11 @@ import {
   parseStructureDraft,
 } from "@academorix/domain";
 import { logAiAccess } from "./ai-access-log";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { ai, config } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { assertNotMinorAthlete } from "./minors";
@@ -107,16 +107,17 @@ async function runCredits(callIds: string[]) {
 const asLocale = (v: string | null | undefined, field: string): AssistantLocale => {
   const l = (v ?? "").slice(0, 2).toLowerCase();
   if (!ASSISTANT_LOCALES.some((x) => x === l))
-    throw APIError.invalidArgument(`${field} must be en, ar or ru`);
+    throw coded.invalidArgument("assistant_run_invalid_input", `${field} must be en, ar or ru`);
   return l as AssistantLocale;
 };
 
 export const assistantRun = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/run" },
+  { expose: true, auth: true, method: "POST", path: "/assistant/run", sensitive: true },
   async (req: RunRequest): Promise<AssistantRunWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isCapability(req.capability)) throw APIError.invalidArgument("unknown capability");
+      if (!isCapability(req.capability))
+        throw coded.invalidArgument("assistant_unknown_capability", "unknown capability");
       await assertNotMinorAthlete(); // DPIA C10: no AI for athletes under 18
       const capability = req.capability;
       // AI permissions (plan §14; `ai.permissions` off = unchanged): ceiling ∩ role ∩ choice.
@@ -128,19 +129,25 @@ export const assistantRun = api(
           : locale;
       const text = (req.text ?? "").trim();
       if (text.length > ASSISTANT_MAX_PROMPT)
-        throw APIError.invalidArgument(`Keep the text under ${ASSISTANT_MAX_PROMPT} characters`);
+        throw coded.invalidArgument(
+          "assistant_keep_text_under",
+          `Keep the text under ${ASSISTANT_MAX_PROMPT} characters`,
+        );
       const subjectId = req.subjectId?.trim() || null;
       if (subjectId && subjectId.length > 64)
-        throw APIError.invalidArgument("subjectId is too long");
+        throw coded.invalidArgument("assistant_subjectid_is_too_long", "subjectId is too long");
       if ((capability === "assistant.ask" || capability === "onboarding.guide") && !text)
-        throw APIError.invalidArgument("Ask a question first");
+        throw coded.invalidArgument("assistant_ask_question_first", "Ask a question first");
       // The guide serves the academy journey only, which needs the same permission.
       if (capability === "onboarding.guide" && !can(a, "settings.tenant.edit", null))
-        throw APIError.permissionDenied("only people who set the academy up can use the guide");
+        throw coded.permissionDenied(
+          "assistant_only_people_who_set_academy_up",
+          "only people who set the academy up can use the guide",
+        );
       // A flagged capability is refused (as unknown) while its flag is off for the academy.
       const flagKey = CAPABILITY_FLAG[capability];
       if (flagKey && !(await config.capabilityFlag({ key: flagKey })).on)
-        throw APIError.invalidArgument("unknown capability");
+        throw coded.invalidArgument("assistant_unknown_capability", "unknown capability");
       const def = capability === "assistant.ask" ? null : capabilityDef(capability);
       return idempotent(
         idempotencyStore,
@@ -195,7 +202,8 @@ export const assistantRun = api(
             });
           if (!checks.pass) {
             await draft("held");
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "assistant_academorix_ai_could_not_produce_draft",
               "Academorix AI couldn't produce a draft for this — write it yourself",
             );
           }
@@ -206,7 +214,10 @@ export const assistantRun = api(
             const placement =
               ctx.enrollments?.find((e) => e.id === req.enrollmentId) ?? ctx.enrollments?.[0];
             if (!placement)
-              throw APIError.failedPrecondition("this athlete has no active placement");
+              throw coded.failedPrecondition(
+                "assistant_this_athlete_has_no_active_placement",
+                "this athlete has no active placement",
+              );
             const parsed = parseAttributeSuggestions(res.text, placement.sportKey);
             suggestions = parsed.suggestions;
             out = parsed.rationale || res.text;

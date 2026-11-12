@@ -7,6 +7,8 @@ import type {
   SportKey,
 } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Player card — the academy's card settings, coach-awarded special cards, and the card
  * photo. The card itself is built on the client from `AthleteDetail` (`buildPlayerCard`);
@@ -17,10 +19,6 @@ import type {
  * Served by services/coaching/development (`/development/player-card/settings`,
  * `/development/athletes/:athleteId/card-{extras,specials,photo,avatar}`).
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 /** `GET /player-card/settings` */
 export interface CardSettingsView {

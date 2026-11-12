@@ -20,6 +20,9 @@ async function linkedUser(uuid: string | null) {
   return id;
 }
 
+/** A fake Emirates ID in the real 784-YYYY-NNNNNNN-N shape. */
+const EMIRATES_ID = "784-1990-1234567-1";
+
 describe("uae pass verification (16.6)", () => {
   it("SOP2 verifies; a later SOP1 login never lowers it; names are kept", async () => {
     const uuid = testSlug("uuid");
@@ -29,7 +32,7 @@ describe("uae pass verification (16.6)", () => {
       userType: "SOP2",
       fullnameEN: "Sara Ali",
       fullnameAR: "سارة علي",
-      idn: "784-1",
+      idn: EMIRATES_ID,
     });
     await recordUaePassProfile({ uuid, userType: "SOP1" });
     expect((await verifiedIdentitiesOf([id])).get(id)).toEqual({
@@ -40,7 +43,11 @@ describe("uae pass verification (16.6)", () => {
     const raw = await db.queryRow<{
       row: string;
     }>`SELECT row_to_json(l)::text AS row FROM uae_pass_links l WHERE uuid = ${uuid}`;
-    expect(raw?.row).not.toContain("784");
+    // The Emirates ID is never stored: not the value, not anything shaped like one, not an idn
+    // field. (A bare "784" substring is not a test: random ids and timestamps contain it.)
+    expect(raw?.row).not.toContain(EMIRATES_ID);
+    expect(raw?.row).not.toMatch(/784-?\d{4}-?\d{7}-?\d/);
+    expect(Object.keys(JSON.parse(raw!.row))).not.toContain("idn");
   });
 
   it("SOP1 alone is linked but not verified", async () => {

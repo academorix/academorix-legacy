@@ -8,17 +8,19 @@ import {
   useNotificationCounts,
 } from "@academorix/api/react";
 import type { BackgroundJob, InlineAction, Notification } from "@academorix/domain";
-import { Bell, Gear, Lock } from "@gravity-ui/icons";
+import { Bell, Gear, ListCheck, Lock } from "@gravity-ui/icons";
 import { Button, Spinner } from "@heroui/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { openJobs } from "@/components/platform/events";
 import { useT } from "@/lib/i18n";
 
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { ViewSegment } from "../layout/view-segment";
+import { JobsCentre } from "./jobs-centre";
 import { useNotificationLabels } from "./labels";
 import { RunningJobs } from "./running-jobs";
 
@@ -30,6 +32,7 @@ import { RunningJobs } from "./running-jobs";
  * log and notification settings. A row opens its deep link and marks it read. Background jobs
  * the member started (sample data, imports, exports, bulk sends) show in a "Running" group on
  * top until they finish; the finish lands in the inbox as a notification (rows 20.3 / 20.14).
+ * "All jobs" opens the jobs centre (V2), which the bell also mounts for the whole shell.
  */
 export function NotificationBell() {
   const t = useT();
@@ -79,6 +82,7 @@ export function NotificationBell() {
       >
         {open ? <Inbox jobs={jobs.data?.items ?? []} onClose={() => setOpen(false)} /> : null}
       </OverlaySheet>
+      <JobsCentre />
     </>
   );
 }
@@ -161,6 +165,17 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
           >
             {t("console.ops.notifications.deliveryLog")}
           </Link>
+          <button
+            className="inline-flex items-center gap-1 type-small font-medium text-link"
+            type="button"
+            onClick={() => {
+              onClose();
+              openJobs();
+            }}
+          >
+            <ListCheck aria-hidden className="size-4" />
+            {t("console.jobs.allJobs")}
+          </button>
           <Link
             aria-label={t("console.ops.notifications.settingsLabel")}
             className="inline-flex items-center gap-1 type-small text-muted hover:text-foreground"

@@ -19,7 +19,11 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PICTOGRAMS } from "@academorix/brand/pictograms";
+// Structure Wave D: the hook adds the `academorix-source` condition, so the brand package resolves to
+// its .ts source (not an unbuilt dist/). It must be registered before the import below is resolved.
+import "../../../tools/scripts/ts-resolve.mjs";
+
+const { PICTOGRAMS } = await import("@academorix/brand/pictograms");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, "..", "assets", "tabs");

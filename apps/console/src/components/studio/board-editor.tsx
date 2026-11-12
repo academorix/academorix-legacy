@@ -108,6 +108,7 @@ import { Link, useBlocker, useParams, useSearchParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
+import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";
 import { notify } from "@/components/platform/notify";
 import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
@@ -142,7 +143,7 @@ import { tokenRadius } from "./palette";
 import { PropsPanel } from "./props-panel";
 import { RosterPanel, type PlayerDragData } from "./roster-panel";
 import { SequenceBuilder, SwimSetBuilder } from "./set-builders";
-import { SelectInput, TextInput, toastError } from "./studio-kit";
+import { SaveStateChip, SelectInput, TextInput, toastError, type SaveState } from "./studio-kit";
 import { Timeline } from "./timeline";
 import { useLiveBoard } from "./live/use-live-board";
 import { CoachStudioShell, useStudioMode } from "./studio-shell";
@@ -1462,6 +1463,9 @@ function BoardEditor({
         onTranslate(selection, dx, dy, "move");
         return;
       }
+      // Letter, digit and symbol tool keys are single-key shortcuts: off with the console's others
+      // (WCAG 2.1.4). Space, Enter, Escape, Delete, arrows and Home / End above keep working.
+      if (!singleKeyShortcutsOn()) return;
       if (k === "g") {
         setGrid((g) => (g ? 0 : 0.5));
         return;
@@ -1580,6 +1584,15 @@ function BoardEditor({
           : liveOn
             ? tr("console.studio.board.liveSaved")
             : tr("console.studio.common.allSaved");
+  const saveState: SaveState = readOnly
+    ? "readOnly"
+    : save.isPending
+      ? "saving"
+      : liveOn && liveStatus !== "live"
+        ? "reconnecting"
+        : dirty
+          ? "unsaved"
+          : "saved";
 
   const headerTitle = (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -2495,11 +2508,7 @@ function BoardEditor({
           selectionCount: selection.length,
           collaborators: liveOn ? live.peers : [],
         }}
-        status={
-          <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
-            <Chip.Label aria-live="polite">{savedLabel}</Chip.Label>
-          </Chip>
-        }
+        status={<SaveStateChip label={savedLabel} state={saveState} />}
         title={headerTitle}
         toolbar={
           <BoardToolbar

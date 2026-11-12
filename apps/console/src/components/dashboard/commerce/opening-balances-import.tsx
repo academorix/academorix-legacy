@@ -67,17 +67,22 @@ export function ImportOpeningBalancesRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return { created: r.invoices + r.credits, skipped: r.invalid };
+        return {
+          created: r.invoices + r.credits,
+          skipped: r.invalid,
+          jobId: r.jobId,
+          queued: r.queued,
+        };
       }}
       copy={{
         willCreate: (count) => t("console.finance.openingBalances.willCreate", { count }),
         willSkip: (count) => t("console.finance.openingBalances.willSkip", { count }),
         imported: (count) => t("console.finance.openingBalances.imported", { count }),
-        skipped: (count) => t("console.finance.openingBalances.skipped", { count }),
         confirmNote: t("console.finance.openingBalances.confirmNote"),
       }}
       description={t("console.finance.openingBalances.description")}
       fields={fields}
+      next={t("console.finance.openingBalances.next")}
       maxRows={MAX_OPENING_BALANCE_ROWS}
       template={{ filename: "opening-balances-template", csv: TEMPLATE }}
       title={t("console.finance.openingBalances.title")}

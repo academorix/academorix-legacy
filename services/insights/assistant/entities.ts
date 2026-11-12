@@ -8,10 +8,10 @@ import type { DraftChecks } from "./checks";
 
 /*
  * assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback
- * (2_ai_drafts.up.sql), saved conversations (3_assistant_threads.up.sql), scheduled workflow
- * opt-ins and runs (4_workflow_runs.up.sql), outside assistant consents (6_connector_grants.up.sql),
- * saved AI guides (8_saved_guides.up.sql), Match Day reports (9_match_reports.up.sql) and auto
- * story drafts (10_story_drafts.up.sql).
+ * (2_ai_drafts.up.sql), saved conversations (4_assistant_threads.up.sql), scheduled workflow
+ * opt-ins and runs (5_workflow_runs.up.sql), outside assistant consents (7_connector_grants.up.sql),
+ * saved AI guides (9_saved_guides.up.sql), Match Day reports (10_match_reports.up.sql) and auto
+ * story drafts (11_story_drafts.up.sql).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -127,12 +127,12 @@ export const AssistantMessageRow = defineEntity({
     draftId: publicIdRef("aiDraft").nullable(),
     callId: publicIdRef("aiCall").nullable(),
     createdAt: ts(),
-    /** The athletes (ath_…) whose records this message's turn read (C9: 5_message_athletes). */
+    /** The athletes (ath_…) whose records this message's turn read (C9: 6_message_athletes). */
     athleteIds: p.array().columnType("text[]").defaultRaw("'{}'"),
   },
 });
 
-/** A member asked for one scheduled AI workflow here (4_workflow_runs.up.sql). */
+/** A member asked for one scheduled AI workflow here (5_workflow_runs.up.sql). */
 export const AssistantWorkflowOptInRow = defineEntity({
   name: "AssistantWorkflowOptInRow",
   tableName: "assistant_workflow_optins",
@@ -170,7 +170,7 @@ export const AssistantWorkflowRunRow = defineEntity({
   },
 });
 
-/** A member's consent for one outside assistant (6_connector_grants.up.sql; token stored hashed). */
+/** A member's consent for one outside assistant (7_connector_grants.up.sql; token stored hashed). */
 export const AssistantConnectorGrantRow = defineEntity({
   name: "AssistantConnectorGrantRow",
   tableName: "assistant_connector_grants",
@@ -209,7 +209,7 @@ export const AssistantSavedGuideRow = defineEntity({
   },
 });
 
-/** Match Day M2 (9_match_reports.up.sql): one per-role match report; families read it only once a coach approved it. */
+/** Match Day M2 (10_match_reports.up.sql): one per-role match report; families read it only once a coach approved it. */
 export const MatchReportRow = defineEntity({
   name: "MatchReportRow",
   tableName: "match_report_drafts",
@@ -234,7 +234,7 @@ export const MatchReportRow = defineEntity({
   },
 });
 
-/** Auto stories (plan ai-full-scope §17): one branded story draft (10_story_drafts.up.sql). */
+/** Auto stories (plan ai-full-scope §17): one branded story draft (11_story_drafts.up.sql). */
 export const StoryDraftRow = defineEntity({
   name: "StoryDraftRow",
   tableName: "assistant_story_drafts",

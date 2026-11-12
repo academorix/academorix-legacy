@@ -14,7 +14,6 @@ import {
   type TenantScopeConfig,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
-import { APIError } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -40,6 +39,7 @@ import type {
   TenantScopeConfigWire,
   TenantWire,
 } from "../../lib/contracts/tenancy";
+import { coded } from "../../lib/errors";
 
 /*
  * Tenancy's persistence + orchestration. The rules (placement, level migrations, labels)
@@ -124,7 +124,7 @@ export function visibleNodes(nodes: readonly Scope[], grantedPaths: readonly str
 
 export async function tenantById(em: EntityManager, id: string): Promise<Tenant> {
   const t = await em.findOne(TenantRow, { id: id as never });
-  if (!t) throw APIError.notFound("academy not found");
+  if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
   return t;
 }
 
@@ -169,13 +169,14 @@ export async function buildSnapshot(
   };
 }
 
-export async function publishScope(
+/** `scope-changed` v1 for one node (published directly, or emitted by a workflow step). */
+export function scopeChangedEvent(
   tenantId: string,
   n: Pick<Scope, "id" | "type" | "path">,
   kind: ScopeChangedV1["kind"],
   oldPath: string | null = null,
-): Promise<void> {
-  await scopeChanged.publish({
+): ScopeChangedV1 {
+  return {
     version: 1,
     tenantId,
     scopeId: n.id,
@@ -184,11 +185,28 @@ export async function publishScope(
     path: n.path,
     oldPath,
     occurredAt: new Date().toISOString(),
-  });
-  // Live tables (ids only): the structure, regions and teams screens refetch.
+  };
+}
+
+/** The live-tables notice (ids only) for a node change: structure, regions and teams refetch. */
+export function scopeRecordChange(
+  tenantId: string,
+  n: Pick<Scope, "id" | "type" | "path">,
+  kind: ScopeChangedV1["kind"],
+) {
   const op = kind === "created" ? "create" : kind === "archived" ? "archive" : "update";
   const resource = n.type === "team" ? "team" : "scope";
-  await announce(recordChanged.publish(recordChange(tenantId, n.path, resource, n.id, op)));
+  return recordChange(tenantId, n.path, resource, n.id, op);
+}
+
+export async function publishScope(
+  tenantId: string,
+  n: Pick<Scope, "id" | "type" | "path">,
+  kind: ScopeChangedV1["kind"],
+  oldPath: string | null = null,
+): Promise<void> {
+  await scopeChanged.publish(scopeChangedEvent(tenantId, n, kind, oldPath));
+  await announce(recordChanged.publish(scopeRecordChange(tenantId, n, kind)));
 }
 
 function uniqueLabel(nodes: readonly Scope[], parentPath: string, name: string, selfId?: string) {
@@ -215,7 +233,9 @@ export interface SaveNodeResult {
 
 /**
  * Create (status `provisioning`), rename or move a node. Moving rewrites every path below.
- * The caller activates a created node once any product extension rows exist (`activateNode`).
+ * A created node is provisioned by a `provision-scope-node` workflow run the caller starts in
+ * the same transaction (`startProvisionIn`, workflows.ts): it announces `created`, activates the
+ * node and announces `activated` — durably, so a crash between the two can't strand it.
  */
 export async function saveNode(
   em: EntityManager,
@@ -223,8 +243,9 @@ export async function saveNode(
   input: SaveNodeInput,
 ): Promise<SaveNodeResult> {
   const name = input.name.trim();
-  if (!name) throw APIError.invalidArgument("give it a name");
-  if (name.length > 80) throw APIError.invalidArgument("80 characters at most");
+  if (!name) throw coded.invalidArgument("tenancy_give_it_name", "give it a name");
+  if (name.length > 80)
+    throw coded.invalidArgument("tenancy_80_characters_at_most", "80 characters at most");
   const config = await loadConfig(em);
   const levels = resolveScopeLevels(ACADEMORIX_SCOPE_TYPES, config as TenantScopeConfig);
   const nodes = await liveNodes(em);
@@ -233,9 +254,12 @@ export async function saveNode(
 
   if (input.id) {
     const node = nodes.find((n) => n.id === input.id);
-    if (!node) throw APIError.notFound("scope not found");
+    if (!node) throw coded.notFound("tenancy_scope_not_found", "scope not found");
     if (node.type !== input.type)
-      throw APIError.invalidArgument("a node's level can't change — use the level migration");
+      throw coded.invalidArgument(
+        "tenancy_node_level_cannot_change_use_level",
+        "a node's level can't change — use the level migration",
+      );
     let moved: SaveNodeResult["moved"] = null;
     if ((node.parentId ?? null) !== input.parentId) {
       const issue = checkScopePlacement(domainNodes, levels, {
@@ -243,7 +267,7 @@ export async function saveNode(
         parentId: input.parentId as Id<"scope"> | null,
         nodeId: node.id as Id<"scope">,
       });
-      if (issue) throw APIError.failedPrecondition(issue.message);
+      if (issue) throw coded.failedPrecondition("tenancy_failed_precondition", issue.message);
       const parent = nodes.find((n) => n.id === input.parentId)!;
       const label = uniqueLabel(nodes, parent.path, pathLabels(node.path).at(-1)!, node.id);
       const from = node.path;
@@ -271,12 +295,12 @@ export async function saveNode(
     type: input.type,
     parentId: input.parentId as Id<"scope"> | null,
   });
-  if (issue) throw APIError.failedPrecondition(issue.message);
+  if (issue) throw coded.failedPrecondition("tenancy_failed_precondition", issue.message);
   let path: string;
   if (input.parentId === null) path = scopeLabelFromName(name);
   else {
     const parent = nodes.find((n) => n.id === input.parentId);
-    if (!parent) throw APIError.notFound("parent scope not found");
+    if (!parent) throw coded.notFound("tenancy_parent_scope_not_found", "parent scope not found");
     path = `${parent.path}.${uniqueLabel(nodes, parent.path, name)}`;
   }
   const node = em.create(ScopeRow, {
@@ -321,7 +345,8 @@ export async function planLevels(
 ): Promise<LevelsPlan> {
   // A level that doesn't exist is bad input, not a previewable "blocked" plan (api-e2e, ACA-482).
   const unknown = to.enabled.find((k) => !ACADEMORIX_SCOPE_TYPES.has(k));
-  if (unknown !== undefined) throw APIError.invalidArgument(`unknown level "${unknown}"`);
+  if (unknown !== undefined)
+    throw coded.invalidArgument("tenancy_unknown_level", `unknown level "${unknown}"`);
   const nodes = await liveNodes(em);
   const preview = previewScopeLevelChange({
     nodes: nodes.map(asDomain),
@@ -337,7 +362,8 @@ export async function planLevels(
   return {
     preview: wire,
     apply: async () => {
-      if (preview.blocked.length) throw APIError.failedPrecondition(preview.blocked[0]!);
+      if (preview.blocked.length)
+        throw coded.failedPrecondition("tenancy_failed_precondition", preview.blocked[0]!);
       const now = new Date();
       const byId = new Map(nodes.map((n) => [n.id as string, n]));
       const archived: Scope[] = [];

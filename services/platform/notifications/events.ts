@@ -67,3 +67,40 @@ export interface WhatsAppInboundV1 {
 export const whatsappInbound = new Topic<WhatsAppInboundV1>("whatsapp-inbound", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `notifications-workflow-tick` — a poke for this service's workflow engine (BL 14.15,
+ * workflows.ts): published after a run starts or a WhatsApp receipt completes a step, so the
+ * next step runs now instead of at the next one-minute cron. No payload beyond the time;
+ * a lost poke only delays the work to the cron.
+ */
+export interface WorkflowTickV1 {
+  version: 1;
+  at: string;
+}
+
+/** @internal-job — only notifications subscribes (jobs.ts). */
+export const workflowTick = new Topic<WorkflowTickV1>("notifications-workflow-tick", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `background-job-resume` v1 (V2) — run a queued background job again as a new attempt: its
+ * worker went silent (the jobs sweeper, `jobs.ts`) or the member pressed "Try again". Each service
+ * that queues jobs (`lib/queued-jobs.ts`) subscribes and acts only on its own `service`: it reads
+ * the job's stashed input and starter from its cache and runs it as that member, carrying on from
+ * the checkpoint the last attempt saved. Ids and counters only.
+ */
+export interface BackgroundJobResumeV1 {
+  version: 1;
+  tenantId: string;
+  jobId: string;
+  /** The Encore service that queued it (people, tenancy, iam, marketing, commerce, finance, reports). */
+  service: string;
+  /** The attempt to run; an older attempt still alive is fenced off by notifications. */
+  attempt: number;
+}
+
+export const backgroundJobResume = new Topic<BackgroundJobResumeV1>("background-job-resume", {
+  deliveryGuarantee: "at-least-once",
+});

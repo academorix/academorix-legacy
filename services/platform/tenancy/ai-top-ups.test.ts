@@ -182,6 +182,7 @@ describe("AI top-up packs", () => {
       mode: "payment",
       "line_items[0][price_data][currency]": "aed",
       "line_items[0][price_data][unit_amount]": 24_900,
+      "line_items[0][price_data][tax_behavior]": "exclusive",
       "automatic_tax[enabled]": "true",
       "metadata[kind]": "ai_top_up",
       "metadata[pack]": "ai_500",

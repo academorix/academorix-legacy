@@ -18,7 +18,7 @@ import { warn } from "encore.dev/log";
 import { config, files } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import type { TenantThemeInputWire, TenantThemeWire } from "../../lib/contracts/tenancy";
@@ -30,6 +30,7 @@ import { recordChanged } from "../live/events";
 import { rootPathOf } from "./org-access";
 import { getOrm } from "./orm";
 import { planOf } from "./plans";
+import { readStoredTheme, writeStoredTheme } from "./theme-store";
 import { tenantById } from "./tree";
 
 /*
@@ -73,10 +74,13 @@ type RefusalFinding = { code: string; subject: string; expected: string | null }
  * (field = the control, message = the finding code) for the shared http error mapping.
  */
 const refused = (message: string, findings: RefusalFinding[]) =>
-  APIError.invalidArgument(message).withDetails({
-    findings,
-    fields: findings.map((f) => ({ field: f.subject, message: f.code })),
-  });
+  withCode(
+    APIError.invalidArgument(message).withDetails({
+      findings,
+      fields: findings.map((f) => ({ field: f.subject, message: f.code })),
+    }),
+    "tenancy_invalid_argument",
+  );
 
 /** The stored theme on the wire (summaries for email, the theme endpoint). */
 export const themeWire = (raw: unknown): TenantThemeInputWire | null => toWire(storedTheme(raw));
@@ -153,7 +157,7 @@ export const tenantTheme = api(
       }));
       return {
         tenantId: a.tenantID,
-        theme: toWire(storedTheme(t.theme)),
+        theme: toWire(storedTheme(await readStoredTheme(a.tenantID, t.theme))),
         canEdit: mayEdit && entitled,
       };
     }),
@@ -173,9 +177,10 @@ export const saveTenantTheme = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
       if (req.theme && !(await withTenant(await getOrm(), a, (em) => brandingEntitled(em))))
-        throw APIError.failedPrecondition(BRANDING_NOT_IN_PLAN);
+        throw coded.failedPrecondition("tenancy_branding_not_in_plan", BRANDING_NOT_IN_PLAN);
       const read = req.theme ? readTenantTheme(req.theme) : null;
-      if (req.theme && !read) throw APIError.invalidArgument("theme is not an object");
+      if (req.theme && !read)
+        throw coded.invalidArgument("tenancy_theme_is_not_object", "theme is not an object");
       const input = read && isDefault(read) ? null : read;
       if (read) {
         // Unknown enum values are defaulted by readTenantTheme; refuse them explicitly instead.
@@ -206,25 +211,25 @@ export const saveTenantTheme = api(
         { tenant: a.tenantID, op: "saveTenantTheme", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const logoUrl = await attachLogos(
-            input,
-            await withTenant(orm, a, async (em) =>
-              storedTheme((await tenantById(em, a.tenantID)).theme),
+          const prev = storedTheme(
+            await readStoredTheme(
+              a.tenantID,
+              await withTenant(orm, a, async (em) => (await tenantById(em, a.tenantID)).theme),
             ),
-            a.tenantID,
           );
-          const before = await withTenant(orm, a, async (em) => {
+          const logoUrl = await attachLogos(input, prev, a.tenantID);
+          await writeStoredTheme(a.tenantID, input ? { version: 1, ...input } : null, a.userID);
+          await withTenant(orm, a, async (em) => {
             const t = await tenantById(em, a.tenantID);
-            const prev = storedTheme(t.theme);
-            t.theme = input ? { version: 1, ...input } : null;
             // #18: the theme is the brand colour's source; keep the legacy column in step.
-            if (input?.primary) t.brandColor = brandColorOf(t);
+            if (input?.primary)
+              t.brandColor = brandColorOf({ brandColor: t.brandColor, theme: input });
             // The legacy column now carries the logo's public address: emails and the
             // signed-out screens read it (a theme `fil_…` ref needs a member's signed URL).
             t.logoUrl = logoUrl;
             await em.flush();
-            return prev;
           });
+          const before = prev;
           await recordAudit(a, a.tenantID, {
             action: "settings.updated",
             scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",

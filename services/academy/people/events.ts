@@ -1,5 +1,7 @@
 import { Topic } from "encore.dev/pubsub";
 
+import type { JobRequestedV1 } from "../../lib/queued-jobs";
+
 /*
  * Events people publishes. Subscribers import only the Topic from here (the one allowed
  * cross-service import). Every message carries `version`; a breaking change is a new topic
@@ -194,6 +196,8 @@ export interface TransferChangedV1 {
   toBranchName: string;
   effectiveOn: string;
   requestedByName: string;
+  /** The requester's user id (NL3: told of the decision); optional, so older messages still parse. */
+  requestedByUserId?: string | null;
   requestedAt: string;
   occurredAt: string;
 }
@@ -289,5 +293,18 @@ export interface LeadChangedV1 {
 }
 
 export const leadChanged = new Topic<LeadChangedV1>("lead-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `people-job-requested` v1 (row 20.14) — a member queued a large import (athletes, guardians);
+ * the request returned at once and people's own worker (`jobs.ts`) runs it in the background as
+ * that member (their AuthData, captured server-side at request time — never request input),
+ * reporting progress on the notifications job. The CSV is not in the message: it waits in
+ * people's cache until the worker claims it. Internal to people: no other subscriber.
+ *
+ * @internal-job — only this service publishes and subscribes; exempt from event versioning.
+ */
+export const peopleJobRequested = new Topic<JobRequestedV1>("people-job-requested", {
   deliveryGuarantee: "at-least-once",
 });

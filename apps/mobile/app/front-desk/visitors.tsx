@@ -168,7 +168,7 @@ function VisitorList({ rows, canManage }: { rows: readonly VisitorView[]; canMan
                 onPress={() => signOut(v)}
                 className="min-h-12 flex-row items-center gap-1.5 rounded-md border border-border px-4"
               >
-                <Icon as={LogOut} size={18} color="foreground" />
+                <Icon as={LogOut} mirror size={18} color="foreground" />
                 <Text className="font-body-semibold text-foreground">
                   {t("mobile.visitors.checkOut")}
                 </Text>
@@ -235,12 +235,14 @@ function CheckInForm({
           setEscort(null);
           setTried(false);
         },
-        onError: (e) =>
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
             label: t("mobile.visitors.checkInFailed"),
             description: e instanceof Error ? e.message : undefined,
-          }),
+          });
+        },
       },
     );
   };

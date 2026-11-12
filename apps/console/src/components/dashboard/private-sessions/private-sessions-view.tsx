@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/platform/empty-state";
+import { ClockField } from "@/components/platform/clock-field";
 import { notify } from "@/components/platform/notify";
 import {
   privateSessionPrice,
@@ -18,10 +19,14 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, sport, type Id } from "@academorix/domain";
 import {
+  Ban,
+  Calendar,
   CircleCheck,
   CircleExclamation,
   CircleInfo,
+  CircleXmark,
   Clock,
+  Comment,
   Pencil,
   Plus,
   TrashBin,
@@ -56,7 +61,7 @@ import { formatDate, formatShortDate, formatTimeRange } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
-import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote, FormSkeleton, Panel, RowsSkeleton } from "../ui";
 import { fieldHelp } from "../help/registry";
 import {
   coachForm,
@@ -97,13 +102,18 @@ const PAY_STYLE: Record<PrivatePaymentStatus, { tone: ChipTone; icon: typeof Cir
   paid: { tone: "success", icon: CircleCheck },
   void: { tone: "default", icon: CircleInfo },
 };
-const STATUS_TONE: Record<PrivateBookingView["status"], ChipTone> = {
-  requested: "warning",
-  proposed: "default",
-  booked: "accent",
-  completed: "success",
-  cancelled: "default",
-  no_show: "warning",
+// Booking status: tone + icon, so no state is told by colour alone (S7). A proposal waits on
+// the family, so it reads as a warning like a request.
+const STATUS_STYLE: Record<
+  PrivateBookingView["status"],
+  { tone: ChipTone; icon: typeof CircleInfo }
+> = {
+  requested: { tone: "warning", icon: Clock },
+  proposed: { tone: "warning", icon: Comment },
+  booked: { tone: "accent", icon: Calendar },
+  completed: { tone: "success", icon: CircleCheck },
+  cancelled: { tone: "default", icon: Ban },
+  no_show: { tone: "warning", icon: CircleXmark },
 };
 
 /** Payment and booking status chips (tone + icon + word) in the UI language. */
@@ -128,7 +138,7 @@ function useChips() {
     return {
       pay: (s: PrivatePaymentStatus) => ({ ...PAY_STYLE[s], label: payLabel[s] }),
       status: (s: PrivateBookingView["status"]) => ({
-        tone: STATUS_TONE[s],
+        ...STATUS_STYLE[s],
         label: statusLabel[s],
       }),
     };
@@ -358,7 +368,7 @@ export function PrivateSessionsView() {
               id: "status",
               label: t("console.enrollment.privateSessions.statusHeader"),
               allLabel: t("console.enrollment.privateSessions.anyStatus"),
-              options: (Object.keys(STATUS_TONE) as PrivateBookingView["status"][]).map((s) => ({
+              options: (Object.keys(STATUS_STYLE) as PrivateBookingView["status"][]).map((s) => ({
                 id: s,
                 label: chips.status(s).label,
               })),
@@ -637,12 +647,15 @@ export function PrivateBookingRoute() {
           hideCancel
           title={
             q.isPending
-              ? t("console.enrollment.privateSessions.loadingEllipsis")
+              ? t("console.enrollment.privateSessions.session")
               : t("console.enrollment.privateSessions.notFound")
           }
         >
           {q.isPending ? (
-            <RowsSkeleton label={t("console.enrollment.privateSessions.loadingSession")} rows={4} />
+            <DetailSkeleton
+              label={t("console.enrollment.privateSessions.loadingSession")}
+              rows={4}
+            />
           ) : null}
         </ResourceDrawer>
       ) : (
@@ -870,12 +883,12 @@ export function PrivateCoachRoute() {
           hideCancel
           title={
             q.isPending
-              ? t("console.enrollment.privateSessions.loadingEllipsis")
+              ? t("console.enrollment.privateSessions.editAvailability")
               : t("console.enrollment.privateSessions.notFound")
           }
         >
           {q.isPending ? (
-            <RowsSkeleton label={t("console.enrollment.privateSessions.loadingAvailability")} />
+            <FormSkeleton label={t("console.enrollment.privateSessions.loadingAvailability")} />
           ) : null}
         </ResourceDrawer>
       ) : !q.data.can.book ? (
@@ -975,28 +988,20 @@ function CoachEditor({ coach }: { coach: PrivateCoachView }) {
                     {rows.length ? (
                       rows.map(({ w, index }) => (
                         <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
-                          <TextField
+                          <ClockField
+                            hideLabel
                             isInvalid={tried && problems.windows}
-                            type="time"
+                            label={t("console.enrollment.privateSessions.windowFrom", { day })}
                             value={w.from}
                             onChange={(from) => setWindow(index, { from })}
-                          >
-                            <Label className="sr-only">
-                              {t("console.enrollment.privateSessions.windowFrom", { day })}
-                            </Label>
-                            <Input />
-                          </TextField>
-                          <TextField
+                          />
+                          <ClockField
+                            hideLabel
                             isInvalid={tried && problems.windows}
-                            type="time"
+                            label={t("console.enrollment.privateSessions.windowTo", { day })}
                             value={w.to}
                             onChange={(to) => setWindow(index, { to })}
-                          >
-                            <Label className="sr-only">
-                              {t("console.enrollment.privateSessions.windowTo", { day })}
-                            </Label>
-                            <Input />
-                          </TextField>
+                          />
                           <Button
                             isIconOnly
                             aria-label={t("console.enrollment.privateSessions.removeWindow", {

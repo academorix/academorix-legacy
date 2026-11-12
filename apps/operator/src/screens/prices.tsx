@@ -13,7 +13,7 @@ import {
 import { useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
-import { Facts, PageHeader, Section } from "@/ui";
+import { Facts, PageHeader, Section, SummaryTable, type SummaryColumn } from "@/ui";
 
 /*
  * Price books (ACA-505, row 20.17): what academies pay Academorix, per regional book and
@@ -43,41 +43,29 @@ export function PricesScreen() {
               {currencies.length === 0 ? (
                 <p className="text-sm text-muted">{t("ops.prices.unauthored")}</p>
               ) : (
-                <div className="overflow-auto">
-                  <table className="w-full min-w-[560px] text-sm">
-                    <thead>
-                      <tr className="text-muted">
-                        <th className="py-1 text-start font-medium" scope="col">
-                          {t("ops.prices.currency")}
-                        </th>
-                        {ACADEMY_PLAN_IDS.map((p) => (
-                          <th key={p} className="py-1 text-end font-medium" scope="col">
-                            {ACADEMY_PLANS[p].name}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {currencies.map(([currency, list]) => (
-                        <tr key={currency} className="border-t border-separator">
-                          <th className="py-1 text-start font-medium" scope="row">
-                            {currency}
-                          </th>
-                          {ACADEMY_PLAN_IDS.map((p) => {
-                            const minor = list[p];
-                            return (
-                              <td key={p} className="py-1 text-end tabular-nums">
-                                {minor === undefined
-                                  ? "—"
-                                  : format.money({ amountMinor: minor, currency })}
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <SummaryTable
+                  caption={t(`ops.prices.book.${book}`)}
+                  columns={[
+                    {
+                      id: "currency",
+                      header: t("ops.prices.currency"),
+                      cell: ([currency]) => currency,
+                    },
+                    ...ACADEMY_PLAN_IDS.map((p): SummaryColumn<(typeof currencies)[number]> => ({
+                      id: p,
+                      header: ACADEMY_PLANS[p].name,
+                      align: "end",
+                      cell: ([currency, list]) => {
+                        const minor = list[p];
+                        return minor === undefined
+                          ? "—"
+                          : format.money({ amountMinor: minor, currency });
+                      },
+                    })),
+                  ]}
+                  getRowId={([currency]) => currency}
+                  rows={currencies}
+                />
               )}
             </div>
           );

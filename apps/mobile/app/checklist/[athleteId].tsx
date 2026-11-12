@@ -21,6 +21,7 @@ import { Icon } from "@/components/ui/icon";
 import { QueryPending, QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
+import { useModuleOn } from "@/lib/modules";
 import type { AcademorixMessageKey } from "@/lib/message";
 
 const WHEN: readonly ChecklistWhen[] = ["before_first_session", "within_14_days", "optional"];
@@ -54,6 +55,8 @@ export default function FamilyChecklistScreen() {
   const medical = useMedicalCard(athleteId);
   const pickup = usePickupOverview(guardian ? athleteId : null);
   const docs = useMyDocuments();
+  // U6: an academy that does not collect identity documents never asks an adult athlete for one.
+  const identityOn = useModuleOn("identityDocuments");
 
   const ready =
     family.isSuccess && medical.isSuccess && docs.isSuccess && (!guardian || pickup.isSuccess);
@@ -79,6 +82,7 @@ export default function FamilyChecklistScreen() {
             ).length,
             documents: docs.data.children.find((d) => d.athleteId === athleteId)?.documents ?? [],
             consents: c.current,
+            identityDocuments: identityOn,
           });
           const done = items.filter((i) => i.done).length;
           return (

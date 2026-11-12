@@ -12,6 +12,7 @@ const TENANT_TABLES = [
   "rpt_invoices",
   "rpt_collections",
   "rpt_refunds",
+  "rpt_payment_attempts",
   "rpt_leads",
   "rpt_people",
   "rpt_settings",

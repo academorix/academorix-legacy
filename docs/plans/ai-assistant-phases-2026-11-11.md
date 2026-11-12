@@ -55,7 +55,7 @@ Installed: `ai` 7.0.116 (`streamText`, `ToolLoopAgent`, `stepCountIs`, `hasToolC
 | C14 | zod block catalogue on the wire | Encore stream frames and API types must be static TypeScript interfaces (the existing frames are one flat interface with `t: string` and optional fields) | zod schemas live in `@academorix/domain` and validate on the server; Encore wire types are flat interfaces mirroring the parsed shape. |
 | C15 | Records in tool results and `ask_user` options | The model never needs raw record ids; ids reaching a provider are unnecessary exposure and invite made-up ids | Tools return **handles** (`r1`, `r2`, …) per turn; the server maps handle → id in the turn state. Blocks, asks and actions refer to handles; the server resolves and re-validates them. |
 | C16 | Approval through AI SDK `needsApproval` | The MCP token lives in `mcpConfirmations` (`assistant/mcp-confirm/:tenant/:user/:token`) with MCP-only fields | Generalise into `services/insights/assistant/confirmations.ts` with keyspace `assistant/confirm/:tenant/:user/:token` and a `channel` (`chat` / `mcp`). MCP tokens issued in the 15 minutes before the deploy stop working (the client asks again); documented in the commit. |
-| C17 | Engine "per-turn token / cost cap" | No turn concept in the engine | Turn budget keyed by `tenant + user + turnId` in the engine's cache (`ai/turn/:tenant/:user/:turn`, 30 minutes): steps ≤ 6, input + output tokens ≤ `ai.agent.turnTokenCap`. Over budget → `resource_exhausted` "This question used its AI budget". |
+| C17 | Engine "per-turn token / cost cap" | No turn concept in the engine | Turn budget keyed by `tenant + user + turnId`, read from the question's own `ai_usage` rows (first built on the engine's cache, which could drop the entry mid-question): steps ≤ 6, input + output tokens ≤ `ai.agent.turnTokenCap`. Over budget → `resource_exhausted` "This question used its AI budget". |
 | C18 | Mobile renders asks and blocks | The mobile sheet uses `assistantRun`, not the chat socket | With `ai.agent` on, the sheet's free question moves to the chat socket (v2); the ✨ cards keep `assistantRun`. |
 
 Kept as they are (contracts that must keep working): `POST /assistant/run` and every card
@@ -443,7 +443,7 @@ Tests: Encore `chat-cancel.test.ts` (unrun: `aborted` row, no credit), `drafts` 
 
 ### Item 6 — Saved conversations (Phase 1, builder D) — done (server, API, console, mobile)
 
-Built (2026-11-12): migration `3_assistant_threads.up.sql` (adds `kind` message | ask | answer,
+Built (2026-11-12): migration `4_assistant_threads.up.sql` (adds `kind` message | ask | answer,
 so the question picker's asks and answers are kept), ids `ait` / `aim`, `threads.ts` (store +
 the four endpoints), `thread-turns.ts` (pure rules, `thread-turns.test.ts`), `title.ts`,
 `thread-retention.ts` + cron, member + tenant erasure, frames `thread` and `done.threadId /
@@ -456,7 +456,7 @@ a header button opens the list with "+ New chat"; the open conversation's title 
 and Delete behind a native destructive confirm; turns stay in memory (nothing on the device). Left:
 contract scenarios (need a recording run).
 
-Migration `services/insights/assistant/migrations/3_assistant_threads.up.sql`:
+Migration `services/insights/assistant/migrations/4_assistant_threads.up.sql`:
 
 ```sql
 CREATE TABLE assistant_threads (
@@ -581,7 +581,7 @@ last tool + stable system block, `ai_usage` cache columns filled from provider m
 Built (2026-11-12): `identity.memberAuthData` (`services/platform/identity/member-auth.ts`; system
 jobs only, purpose allow-list, audited — Encore cannot name the calling service, so "service-name
 allow-list" became "no AuthData on the call + purpose allow-list"), migration
-`4_workflow_runs.up.sql` (`assistant_workflow_optins` + `assistant_workflow_runs`, RLS), ids
+`5_workflow_runs.up.sql` (`assistant_workflow_optins` + `assistant_workflow_runs`, RLS), ids
 `awo` / `awr`, `workflows/rules.ts` (periods, eligibility, copy, intents), `workflows/runner.ts`,
 `workflows/api.ts` (`GET` / `PUT /assistant/workflows`, retention), crons
 `assistant-coach-brief`, `assistant-family-weekly`, `assistant-workflow-run-retention`,
@@ -605,7 +605,7 @@ default off); push / email text never names a child ("Your weekly summary is rea
 holds the text (the inbox may name a child, as today). Term reports are `ai_drafts` rows for the
 coach (never sent to families).
 
-Migration `services/insights/assistant/migrations/4_workflow_runs.up.sql`:
+Migration `services/insights/assistant/migrations/5_workflow_runs.up.sql`:
 
 ```sql
 CREATE TABLE assistant_workflow_runs (
@@ -807,7 +807,7 @@ Phase 1 — builder C (blocks + controls, console)
 18. `feat(console): stop, regenerate, feedback and sources` (feedback hook + contract)
 
 Phase 1 — builder D (threads + mobile)
-19. `feat(assistant): saved conversations` (migration 3, ids, `threads.ts`, isolation, erasure, retention cron, flag `ai.threads`, PII)
+19. `feat(assistant): saved conversations` (migration 4, ids, `threads.ts`, isolation, erasure, retention cron, flag `ai.threads`, PII)
 20. `feat(api): thread endpoints and hooks`
 21. `feat(console): new chat and thread menu` (+ i18n)
 22. `feat(mobile): assistant chat v2 — asks, approvals, blocks, steps, threads` (+ i18n)
@@ -817,7 +817,7 @@ Phase 2 — one builder
 24. `feat(assistant): thread titles and question routing on the small model` (item 8)
 25. `feat(assistant): help corpus as a cached system block` (item 7)
 26. `feat(identity): member AuthData for scheduled AI workflows` (C10, internal, audited)
-27. `feat(assistant): scheduled AI workflows, flags off` (item 9, migration 4)
+27. `feat(assistant): scheduled AI workflows, flags off` (item 9, migration 5)
 28. `test(assistant): eval sets against the fake model` (item 10)
 
 Phase 3 — one builder

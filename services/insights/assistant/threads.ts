@@ -2,12 +2,12 @@ import { InvalidInputError, parseId } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { InferEntity } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { aiAllowedAthletes } from "./ai-consent";
 import type { AssistantBlockWire } from "./blocks";
@@ -223,7 +223,7 @@ export function threadStore(a: Caller): ThreadStore {
     append: (threadId, m: NewThreadMessage) =>
       tx(async (em) => {
         const t = await ownThread(em, a, threadId);
-        if (!t) throw APIError.notFound("conversation not found");
+        if (!t) throw coded.notFound("assistant_conversation_not_found", "conversation not found");
         const at = nextAt();
         const row = em.create(AssistantMessageRow, {
           id: newPublicId("aiMessage"),
@@ -347,7 +347,7 @@ const threadWire = (t: {
 
 /** GET /assistant/threads — the caller's own threads, most recent first. */
 export const assistantThreads = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/threads" },
+  { expose: true, auth: true, method: "GET", path: "/assistant/threads", sensitive: true },
   async (q: {
     limit?: Query<number, "limit">;
     before?: Query<string, "before">;
@@ -402,7 +402,7 @@ export const assistantThreads = api(
 
 /** GET /assistant/threads/:id — one of the caller's threads with its messages, oldest first. */
 export const assistantThread = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/threads/:id" },
+  { expose: true, auth: true, method: "GET", path: "/assistant/threads/:id", sensitive: true },
   async ({
     id,
   }: {
@@ -411,12 +411,13 @@ export const assistantThread = api(
     guard(async () => {
       const a = tenantCaller() as Caller;
       parseId("aiThread", id);
-      if (!(await threadsFlag())) throw APIError.notFound("conversation not found");
+      if (!(await threadsFlag()))
+        throw coded.notFound("assistant_conversation_not_found", "conversation not found");
       // C9: a withdrawn child's messages are deleted before the conversation is shown again.
       const checked = tryFromPublicId("aiThread", id) ? await consentChecked(a, id) : true;
       return withTenant(await getOrm(), a, async (em) => {
         const t = await ownThread(em, a, id);
-        if (!t) throw APIError.notFound("conversation not found");
+        if (!t) throw coded.notFound("assistant_conversation_not_found", "conversation not found");
         const msgs = (
           await em.find(
             AssistantMessageRow,
@@ -460,26 +461,32 @@ interface RenameRequest {
 
 /** PATCH /assistant/threads/:id — the owner renames their thread. */
 export const renameAssistantThread = api(
-  { expose: true, auth: true, method: "PATCH", path: "/assistant/threads/:id" },
+  { expose: true, auth: true, method: "PATCH", path: "/assistant/threads/:id", sensitive: true },
   async (req: RenameRequest): Promise<AssistantThreadWire> =>
     guard(async () => {
       const a = tenantCaller() as Caller;
       parseId("aiThread", req.id);
       const title = cleanTitle(typeof req.title === "string" ? req.title : "");
       if (!title || [...title].length > THREAD_TITLE_MAX)
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "assistant_give_conversation_name_of_1_to_characters",
           `Give the conversation a name of 1 to ${THREAD_TITLE_MAX} characters`,
         );
       if (specialTerms(title).length)
-        throw APIError.invalidArgument("Leave out health or safeguarding details");
-      if (!(await threadsFlag())) throw APIError.notFound("conversation not found");
+        throw coded.invalidArgument(
+          "assistant_leave_out_health_or_safeguarding_details",
+          "Leave out health or safeguarding details",
+        );
+      if (!(await threadsFlag()))
+        throw coded.notFound("assistant_conversation_not_found", "conversation not found");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "renameAssistantThread", key: req.idempotencyKey },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const t = await ownThread(em, a, req.id);
-            if (!t) throw APIError.notFound("conversation not found");
+            if (!t)
+              throw coded.notFound("assistant_conversation_not_found", "conversation not found");
             em.assign(t, { title, titleSource: "user", updatedAt: nextAt() });
             await em.flush();
             return threadWire(t);
@@ -504,7 +511,8 @@ export const deleteAssistantThread = api(
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const t = await ownThread(em, a, req.id);
-            if (!t) throw APIError.notFound("conversation not found");
+            if (!t)
+              throw coded.notFound("assistant_conversation_not_found", "conversation not found");
             await em.nativeDelete(AssistantMessageRow, { threadId: t.id, userId: a.userID });
             await em.nativeDelete(AssistantThreadRow, { id: t.id, userId: a.userID });
             return { deleted: true };

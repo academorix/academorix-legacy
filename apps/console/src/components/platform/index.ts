@@ -20,6 +20,8 @@ export {
   ariaKeyShortcuts,
   isTypingTarget,
   SHORTCUTS,
+  shortcutLive,
+  singleKeyShortcutsOn,
   type ShortcutId,
 } from "./command-center/shortcuts";
 export { useShortcut } from "./command-center/use-shortcut";
@@ -55,6 +57,10 @@ export {
   SidebarPreview,
   type ChoiceCardOption,
 } from "./choice-cards";
+export { MultiChoiceCards, type MultiChoiceOption } from "./multi-choice-cards";
+export { SwatchPicker } from "./swatch-picker";
+export { DisclosureSection } from "./disclosure-section";
+export { StepProgress, type StepProgressStatus, type StepProgressStep } from "./step-progress";
 export {
   AttentionChip,
   EligibilityChip,
@@ -80,6 +86,7 @@ export { errorSentence, notify, type NotifyOptions } from "./notify";
 export { NotifyBridge } from "./notify-bridge";
 export { Notice, NOTICE_KINDS, type NoticeKind, type NoticeProps } from "./notice";
 export { PageTitle } from "./page-title";
+export { SubPageHeader } from "./sub-page-header";
 // The KPI group (plan §8 "KPI Group") already exists over HeroUI Pro KPIGroup / KPI.
 export {
   KpiStrip as KpiGroup,
@@ -88,16 +95,19 @@ export {
 export { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
 export { SummaryTable, type SummaryColumn, type SummaryTotal } from "./summary-table";
 export { ColumnCustomizer, type CustomizableColumn } from "./column-customizer";
-export { BrandLogoSlots, type BrandLogoValue } from "./brand-logo-slots";
+export { BrandIconSlot, BrandLogoSlots, type BrandLogoValue } from "./brand-logo-slots";
 export { BrandSample } from "./brand-sample";
 export { BrandStatusNote } from "./brand-status-note";
 export { ResourceKpis, type KpiSpec } from "./resource-kpis";
 export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
-export { InlineHelp, LabelWithHelp, type InlineHelpContent } from "./inline-help";
+export { InlineHelp, LabelWithHelp, LockedReason, type InlineHelpContent } from "./inline-help";
+export { ClockField } from "./clock-field";
+export { DayField } from "./day-field";
+export { FillMeter, type FillMeterTone } from "./fill-meter";
 export { StoryInfoButton } from "./story-info-button";
 export { WhatsNewHost } from "./whats-new";
-// Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.
-export { ActivityPanel } from "./records/activity-panel";
+// Record identity: Copy ID / QR. ActivityPanel is imported from ./records/activity-panel directly:
+// it pulls the audit catalogue, which must stay out of the first-load graph.
 export { DisplayId } from "./records/display-id";
 export { recordHref, recordLink } from "./records/record-links";
 export {
@@ -106,6 +116,7 @@ export {
   type ImportDrawerProps,
   type ImportRowReport,
 } from "./import-drawer";
+export { SuccessState, type SuccessCounts, type SuccessStateProps } from "./success-state";
 export { TableLayoutSync } from "./table-layout-sync";
 export { AiAction, type AiActionProps } from "./ai-action";
 export { AiDraftLabel } from "./ai-draft-label";
@@ -113,3 +124,4 @@ export { AiMark } from "./ai-mark";
 export { AiNotForRole } from "./ai-not-for-role";
 export { AiStatus, type AiState } from "./ai-status";
 export { AiThinking } from "./ai-thinking";
+export { LogoHandover } from "./logo-handover";

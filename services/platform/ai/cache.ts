@@ -33,15 +33,3 @@ export const modelStatusStore = new StructKeyspace<
   keyPattern: "ai/model-status/:provider/:model",
   defaultExpiry: expireInHours(24 * 30),
 });
-
-/**
- * A product tool loop's question budget (ai.step, C17): the last step that ran and the tokens
- * so far. Counts only; keyed by the caller so one person's question never spends another's.
- */
-export const turnBudgets = new StructKeyspace<
-  { tenant: string; user: string; turn: string },
-  { steps: number; tokens: number }
->(cluster, {
-  keyPattern: "ai/turn/:tenant/:user/:turn",
-  defaultExpiry: expireInMinutes(30),
-});

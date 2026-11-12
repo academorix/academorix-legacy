@@ -12,6 +12,18 @@ export interface TrackedEvent {
   at: string;
   /** Undeclared or ill-typed keys that were dropped (for the debug adapter only). */
   dropped: readonly string[];
+  /**
+   * Advertising adapters only: the id the server sent the same conversion under (Meta `eventID`,
+   * Google Ads `transaction_id`), so the ad platform counts the browser and the server event once.
+   * Never given to an `analytics` or `local` adapter.
+   */
+  dedupeId?: string;
+}
+
+/** Per-call options for `track`. */
+export interface TrackOptions {
+  /** The server-side conversion's id, for advertising adapters only (`TrackedEvent.dedupeId`). */
+  dedupeId?: string;
 }
 
 export interface AnalyticsAdapter {
@@ -45,7 +57,7 @@ export interface AnalyticsOptions<C extends Catalog> {
 
 export interface Analytics<C extends Catalog> {
   readonly catalog: C;
-  track<K extends keyof C & string>(name: K, props: EventProps<C[K]>): void;
+  track<K extends keyof C & string>(name: K, props: EventProps<C[K]>, options?: TrackOptions): void;
   /** A route change: a `page_view` (web) plus the replay gate for that route. */
   page(path: string, referrerPath?: string): void;
   /** A native screen: a `screen_view` plus the replay gate. */
@@ -98,7 +110,7 @@ export function createAnalytics<const C extends Catalog>(opts: AnalyticsOptions<
   applyConsent(consent.get());
   consent.subscribe(applyConsent);
 
-  const send = (name: string, props: Readonly<Record<string, unknown>>) => {
+  const send = (name: string, props: Readonly<Record<string, unknown>>, options?: TrackOptions) => {
     const spec = catalog[name];
     if (!spec) {
       opts.onUnknownEvent?.(name);
@@ -112,9 +124,11 @@ export function createAnalytics<const C extends Catalog>(opts: AnalyticsOptions<
       at: now().toISOString(),
       dropped: clean.dropped,
     };
+    const dedupeId = options?.dedupeId?.trim();
+    const adEvent: TrackedEvent = dedupeId ? { ...event, dedupeId } : event;
     for (const a of deliverTo(consent.get())) {
       try {
-        a.track(event);
+        a.track(a.category === "advertising" ? adEvent : event);
       } catch {
         /* an adapter failure never breaks the app */
       }
@@ -131,7 +145,8 @@ export function createAnalytics<const C extends Catalog>(opts: AnalyticsOptions<
       impersonated = on;
       syncReplay();
     },
-    track: (name, props) => send(name, props as Readonly<Record<string, unknown>>),
+    track: (name, props, options) =>
+      send(name, props as Readonly<Record<string, unknown>>, options),
     page(path, referrerPath) {
       currentPath = path;
       syncReplay();

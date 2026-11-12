@@ -16,6 +16,7 @@ import { Empty } from "@/components/ui/empty";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { dayLabel } from "@/lib/format";
+import { useAllOfLevel } from "@academorix/tenancy";
 import { useI18n } from "@/lib/i18n";
 
 const DAYS = 14;
@@ -38,6 +39,7 @@ const startOfDay = (d: Date) => {
 /** C5 — two-week agenda ("Week", pushed from Today) with a day strip, team filter, recurrence labels and conflict banners. */
 export default function CoachSchedule() {
   const { t } = useI18n();
+  const allOf = useAllOfLevel();
   // Computed once per mount so the events query key stays stable.
   const range = useMemo(() => {
     const from = startOfDay(new Date());
@@ -95,7 +97,7 @@ export default function CoachSchedule() {
   // iOS: the team filter moves to the bottom toolbar (row 4.23); Android keeps the chips.
   const multiTeam = !!teamsQ.data && teamsQ.data.length > 1;
   const teamOptions = [
-    { value: "all", label: t("mobile.goals.team.all") },
+    { value: "all", label: allOf("team", t("mobile.goals.team.all")) },
     ...(teamsQ.data ?? []).map((tm) => ({ value: tm.team.id as string, label: tm.team.name })),
   ];
   return (
@@ -167,7 +169,7 @@ export default function CoachSchedule() {
                 contentContainerClassName="gap-2 px-4"
               >
                 <FilterChip
-                  label={t("mobile.goals.team.all")}
+                  label={allOf("team", t("mobile.goals.team.all"))}
                   selected={teamId === null}
                   onPress={() => setTeamId(null)}
                 />

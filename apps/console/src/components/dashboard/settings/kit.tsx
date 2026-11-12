@@ -36,8 +36,11 @@ export function SettingsPage({
   itemId,
   back,
   appliesTo,
+  wide,
 }: {
   title: string;
+  /** A wider column for a two-pane page (the Branding editor). */
+  wide?: boolean;
   description?: ReactNode;
   /** Replaces the "applies to" line; `null` hides it (a page with its own scope switcher). */
   appliesTo?: ReactNode | null;
@@ -50,7 +53,9 @@ export function SettingsPage({
 }) {
   const t = useT();
   return (
-    <div className="mx-auto w-full max-w-[1024px] space-y-5 px-4 py-6 sm:px-6">
+    <div
+      className={`mx-auto w-full ${wide ? "max-w-[1360px]" : "max-w-[1024px]"} space-y-5 px-4 py-6 sm:px-6`}
+    >
       <title>{t("console.settings.kit.documentTitle", { title })}</title>
       <SettingsPageHeader
         actions={actions}
@@ -89,7 +94,19 @@ export function SettingsCard({
         {action}
       </div>
       {children ? (
-        <div className={flush ? "border-t border-separator" : "px-4 pb-4 sm:px-5"}>{children}</div>
+        <div
+          className={
+            // Flush rows run edge to edge. The card is `overflow-visible` with a 32px radius, so a
+            // hovered last row painted square corners outside it: clip to the card's own bottom
+            // corners (`inherit`), leaving the top edge (under the header separator) and the
+            // middle rows square.
+            flush
+              ? "overflow-hidden rounded-b-[inherit] border-t border-separator"
+              : "px-4 pb-4 sm:px-5"
+          }
+        >
+          {children}
+        </div>
       ) : null}
     </Card>
   );
@@ -134,7 +151,7 @@ export function SettingsRow({
         <Link
           className={clsx(
             cls,
-            "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+            "transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
           )}
           to={to}
         >

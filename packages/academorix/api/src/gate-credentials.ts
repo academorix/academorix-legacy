@@ -5,9 +5,7 @@
  */
 import type { Id, Iso } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export type AccessCredentialKind = "nfc" | "qr";
 export type AccessCredentialStatus = "issued" | "active" | "lost" | "revoked" | "replaced";

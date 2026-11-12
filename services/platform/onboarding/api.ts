@@ -7,11 +7,11 @@ import {
   type JourneyId,
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { JourneyRunRow } from "./entities";
@@ -25,6 +25,7 @@ import {
   findRun,
   mutateRun,
   readRun,
+  savePosition,
   startRun,
   stepIdOf,
   toState,
@@ -41,6 +42,7 @@ import { sampleState, type SampleStateWire } from "./sample";
  *   PATCH /onboarding/runs/:runId/draft                 save the Draft Envelope (newest wins)
  *   PUT  /onboarding/runs/:runId/steps/:stepId/complete record the step's answers, advance
  *   PUT  /onboarding/runs/:runId/steps/:stepId/skip     mark skipped, advance
+ *   PUT  /onboarding/runs/:runId/position               record the step on screen (resume)
  *   PUT  /onboarding/runs/:runId/finish-later           keep in progress, stop auto-opening
  *   GET  /onboarding/summary                            the journeys + sample state, for gates
  *   GET  /onboarding/analytics?journey=                 per-step funnel over the academy's runs
@@ -61,7 +63,8 @@ export const startOnboardingRun = api(
   async (req: StartRequest): Promise<JourneyRunWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isJourneyId(req.journey)) throw APIError.invalidArgument("unknown journey");
+      if (!isJourneyId(req.journey))
+        throw coded.invalidArgument("onboarding_unknown_journey", "unknown journey");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `startOnboardingRun:${a.userID}`, key: req.idempotencyKey },
@@ -92,7 +95,11 @@ export const saveOnboardingDraft = api(
       const a = tenantCaller();
       assertSafeAnswers(req.answers);
       const at = Date.parse(req.updatedAt);
-      if (Number.isNaN(at)) throw APIError.invalidArgument("updatedAt must be an ISO time");
+      if (Number.isNaN(at))
+        throw coded.invalidArgument(
+          "onboarding_updatedat_must_be_iso_time",
+          "updatedAt must be an ISO time",
+        );
       // A clock far ahead would pin a draft forever: clamp to now.
       const updatedAt = new Date(Math.min(at, Date.now() + 60_000)).toISOString();
       return idempotent(
@@ -191,6 +198,29 @@ export const finishOnboardingLater = api(
     }),
 );
 
+interface PositionRequest extends Idem {
+  runId: string;
+  /** A step of the run's journey. */
+  step: string;
+}
+
+/**
+ * Resume on the step left: records `lastStep` only. The run's status, steps, answers and draft
+ * never change, and a complete run ignores it. Same ownership as every other run write.
+ */
+export const saveOnboardingPosition = api(
+  { expose: true, auth: true, method: "PUT", path: "/onboarding/runs/:runId/position" },
+  async (req: PositionRequest): Promise<JourneyRunWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: `saveOnboardingPosition:${req.runId}`, key: req.idempotencyKey },
+        () => savePosition(a, req.runId, req.step),
+      );
+    }),
+);
+
 // --- summary ----------------------------------------------------------------------------------
 
 export interface JourneySummaryWire {
@@ -200,7 +230,15 @@ export interface JourneySummaryWire {
   nextStep: string | null;
   /** Open the journey before the home screen (a new account's run, not deferred). */
   autoOpen: boolean;
+  /**
+   * Steps finished, INCLUDING skipped ones (`completed + skipped`). Kept for the mobile cards;
+   * new callers read `completed` and `skipped`, because a skipped step is not done.
+   */
   done: number;
+  /** Steps completed (not skipped). */
+  completed: number;
+  /** Steps skipped ("later"). */
+  skipped: number;
   total: number;
   /** Personal / academy: security was put off ("I'll do it later") — show the reminder item. */
   securityReminder: boolean;
@@ -236,6 +274,8 @@ export async function arrivalSummary(
     nextStep: s ? s.currentStep : (steps[0] ?? null),
     autoOpen: !s || shouldAutoOpen(s),
     done: steps.filter((x) => finished.includes(x)).length,
+    completed: s ? steps.filter((x) => s.completed.includes(x)).length : 0,
+    skipped: s ? steps.filter((x) => s.skipped.includes(x)).length : 0,
     total: steps.length,
     securityReminder: false,
     steps,
@@ -256,6 +296,8 @@ export async function journeySummary(
       nextStep: JOURNEY_STEPS[journey][0] ?? null,
       autoOpen: false,
       done: 0,
+      completed: 0,
+      skipped: 0,
       total,
       securityReminder: false,
     };
@@ -268,6 +310,8 @@ export async function journeySummary(
     nextStep: s.currentStep,
     autoOpen: shouldAutoOpen(s),
     done: s.completed.length + s.skipped.length,
+    completed: s.completed.length,
+    skipped: s.skipped.length,
     total,
     securityReminder:
       // The founder's one journey (academy) carries the security step too.
@@ -323,9 +367,11 @@ export const onboardingAnalytics = api(
   async (req: AnalyticsRequest): Promise<JourneyFunnelWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isJourneyId(req.journey)) throw APIError.invalidArgument("unknown journey");
+      if (!isJourneyId(req.journey))
+        throw coded.invalidArgument("onboarding_unknown_journey", "unknown journey");
       if (!can(a, "settings.tenant.edit", null))
-        throw APIError.permissionDenied(
+        throw coded.permissionDenied(
+          "onboarding_only_academy_owner_or_admin_sees",
           "Only the academy's owner or an admin sees onboarding analytics",
         );
       const journey = req.journey;

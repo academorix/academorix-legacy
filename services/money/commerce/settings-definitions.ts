@@ -1,7 +1,12 @@
 import {
   BOOKING_POLICY_LIMITS as LIMITS,
   DEFAULT_BOOKING_POLICY as POLICY,
+  DEFAULT_DUNNING_POLICY,
+  DEFAULT_FREEZE_POLICY,
+  DEFAULT_LOW_UNITS_AT,
+  DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
   DEFAULT_RESIDENT_PRICING,
+  DEFAULT_SIBLING_RULE,
   residentDiscountsError,
   residentProofError,
 } from "@academorix/domain";
@@ -69,6 +74,64 @@ export const bilingualTextError =
     }
     return null;
   };
+
+const isInt = (v: unknown, min: number, max: number): v is number =>
+  typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const dayList = (v: unknown): v is number[] =>
+  Array.isArray(v) && v.length <= 12 && v.every((d) => isInt(d, -60, 365));
+
+/** `pricing.sibling.rule`: the second and third-plus child discounts in basis points. */
+export const siblingRuleError = (v: unknown): string | null =>
+  isObject(v) && isInt(v.secondChildBps, 0, 10_000) && isInt(v.thirdPlusBps, 0, 10_000)
+    ? null
+    : "Give both sibling discounts as 0–10000 basis points";
+
+/** `memberships.freeze.policy`: whole days, shortest freeze first. */
+export const freezePolicyError = (v: unknown): string | null => {
+  if (
+    !isObject(v) ||
+    !isInt(v.minDays, 0, 365) ||
+    !isInt(v.maxDays, 0, 365) ||
+    !isInt(v.maxDaysPerYear, 0, 366) ||
+    !isInt(v.noticeDays, 0, 90)
+  )
+    return "Give the freeze rules as whole days";
+  return v.minDays > v.maxDays ? "The shortest freeze cannot be longer than the longest" : null;
+};
+
+/** `payments.dunning.policy`: reminder and retry offsets, the suspension day, the autopay heads-up. */
+export const dunningPolicyError = (v: unknown): string | null => {
+  if (!isObject(v) || !dayList(v.reminderDays) || !dayList(v.retryDays))
+    return "Give reminder and retry days as whole-day lists";
+  if (!isInt(v.suspendAfterDays, 0, 365)) return "Suspend after 0–365 days";
+  if (v.autopayNoticeDays !== undefined && !isInt(v.autopayNoticeDays, 1, 14))
+    return "Autopay heads-up: 1–14 days before the charge";
+  return null;
+};
+
+export const reportingCurrencyError = (v: unknown): string | null =>
+  v === "" || (typeof v === "string" && /^[A-Z]{3}$/.test(v))
+    ? null
+    : "Use a 3-letter ISO 4217 code, or leave it empty";
+
+/**
+ * The former `commerce_settings` row (spec 049 task 9): the keys below carry what it held beyond
+ * numbering, due days, currency and the policy keys above. The hand-written commerce settings
+ * pages still render them (`customPage`), saving through the Settings Service.
+ */
+const former = (order: number, group = "former") =>
+  ({
+    scopes: ["tenant"] as const,
+    permission: EDIT,
+    sensitivity: "public",
+    page: "payments",
+    group,
+    order,
+    surfaces: ["console"],
+    ui: { customPage: "commerce-settings" },
+  }) as const;
 
 export const PAYMENT_METHODS = [
   "card",
@@ -185,6 +248,16 @@ export default defineSettings("commerce", {
     i18n: label("tax.rounding"),
     keywords: ["VAT", "tax", "rounding"],
     ui: { options: opts("taxRounding", ["line", "document"]) },
+  },
+  // Owner decision P-7: which VAT period an erased academy's financial records belong to when
+  // the retention sweeps purge them (tenancy snapshots it, `lib/vat-period.ts`). UAE default.
+  "tax.vat.period": {
+    ...sales("tax", "tax", 5, false),
+    type: "enum",
+    default: "quarterly",
+    i18n: label("tax.vat.period"),
+    keywords: ["VAT", "tax", "period", "quarterly", "monthly", "return", "filing"],
+    ui: { options: opts("taxVatPeriod", ["quarterly", "monthly"]) },
   },
   "currency.default": {
     ...sales("currency", "currency", 1),
@@ -351,6 +424,20 @@ export default defineSettings("commerce", {
     group: "credits",
     order: 3,
   },
+  // Spec 058 E.29: tell the payer when a child's usable session units fall to this many (0 = never).
+  "credits.lowBalanceAt": {
+    ...policyKey,
+    type: "integer",
+    default: DEFAULT_LOW_UNITS_AT,
+    i18n: {
+      label: "setting.credits.lowBalanceAt",
+      description: "setting.credits.lowBalanceAt.description",
+    },
+    keywords: ["credits", "low", "balance", "reminder", "sessions left"],
+    group: "credits",
+    order: 5,
+    ui: { min: 0, max: 20, unit: "setting.unit.sessions" },
+  },
   "funding.parentOverride": {
     ...policyKey,
     type: "boolean",
@@ -400,6 +487,25 @@ export default defineSettings("commerce", {
       ],
     },
   },
+  "payg.mode": {
+    ...policyKey,
+    type: "enum",
+    default: POLICY.paygMode,
+    i18n: {
+      label: "setting.payg.mode",
+      description: "setting.payg.mode.description",
+    },
+    keywords: ["pay as you go", "online", "arrival", "invoice", "booking"],
+    group: "booking",
+    order: 5,
+    ui: {
+      options: [
+        { id: "online", i18n: "setting.option.paygMode.online" },
+        { id: "on_arrival", i18n: "setting.option.paygMode.on_arrival" },
+        { id: "invoice_after", i18n: "setting.option.paygMode.invoice_after" },
+      ],
+    },
+  },
   "revenue.recognition": {
     ...policyKey,
     type: "enum",
@@ -420,7 +526,9 @@ export default defineSettings("commerce", {
   },
   "payments.autopay.allowed": {
     type: "boolean",
-    default: true,
+    // Off until an operator (platform value) or the academy turns it on: no card is charged by the
+    // scheduled run for an academy that has not chosen it (money audit, B1).
+    default: false,
     scopes: ["tenant"],
     permission: EDIT,
     sensitivity: "public",
@@ -519,5 +627,87 @@ export default defineSettings("commerce", {
     group: "residents",
     order: 3,
     surfaces: ["console"],
+  },
+  "refunds.approvalThresholdMinor": {
+    ...former(1, "refunds"),
+    type: "integer",
+    default: DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
+    i18n: label("refunds.approvalThresholdMinor"),
+    keywords: ["refund", "approval", "threshold", "second approver"],
+    ui: {
+      customPage: "commerce-settings",
+      min: 0,
+      max: 10_000_000_000,
+      unit: "setting.unit.minorUnits",
+    },
+  },
+  "pricing.sibling.rule": {
+    ...former(2, "sibling"),
+    type: "json",
+    default: { ...DEFAULT_SIBLING_RULE },
+    validate: siblingRuleError,
+    i18n: label("pricing.sibling.rule"),
+    keywords: ["sibling", "brother", "sister", "discount"],
+  },
+  "memberships.freeze.policy": {
+    ...former(3, "freeze"),
+    type: "json",
+    default: { ...DEFAULT_FREEZE_POLICY },
+    validate: freezePolicyError,
+    i18n: label("memberships.freeze.policy"),
+    keywords: ["freeze", "pause", "membership", "notice"],
+  },
+  "payments.dunning.policy": {
+    ...former(4, "dunning"),
+    type: "json",
+    default: {
+      reminderDays: [...DEFAULT_DUNNING_POLICY.reminderDays],
+      retryDays: [...DEFAULT_DUNNING_POLICY.retryDays],
+      suspendAfterDays: DEFAULT_DUNNING_POLICY.suspendAfterDays,
+      autopayNoticeDays: 3,
+    },
+    validate: dunningPolicyError,
+    i18n: label("payments.dunning.policy"),
+    keywords: ["dunning", "reminder", "retry", "overdue", "suspend"],
+  },
+  "billing.prorateFirstPeriod": {
+    ...former(5, "billing"),
+    type: "boolean",
+    default: true,
+    i18n: label("billing.prorateFirstPeriod"),
+    keywords: ["prorate", "first period", "partial month"],
+  },
+  "payments.instalments.max": {
+    ...former(6, "billing"),
+    type: "integer",
+    default: 6,
+    i18n: label("payments.instalments.max"),
+    keywords: ["instalments", "installments", "plan", "split"],
+    ui: { customPage: "commerce-settings", min: 2, max: 12 },
+  },
+  // 0 = a make-up credit never expires.
+  "credits.makeUp.expiryDays": {
+    ...former(7, "billing"),
+    type: "integer",
+    default: 90,
+    i18n: label("credits.makeUp.expiryDays"),
+    keywords: ["make-up", "credit", "expiry"],
+    ui: { customPage: "commerce-settings", min: 0, max: 3650, unit: "setting.unit.days" },
+  },
+  "recommendations.plans.enabled": {
+    ...former(8, "billing"),
+    type: "boolean",
+    default: false,
+    i18n: label("recommendations.plans.enabled"),
+    keywords: ["recommend", "cheaper plan", "pack", "attendance"],
+  },
+  // "" = reports use the academy currency.
+  "reporting.currency": {
+    ...former(9, "currency"),
+    type: "string",
+    default: "",
+    validate: reportingCurrencyError,
+    i18n: label("reporting.currency"),
+    keywords: ["reporting", "currency", "convert", "FX"],
   },
 });

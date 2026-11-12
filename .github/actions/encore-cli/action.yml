@@ -1,0 +1,30 @@
+name: Encore CLI
+description: >-
+  The Encore CLI at the version of the encore.dev package in pnpm-lock.yaml, kept in the Actions
+  cache per version (one download per version instead of one per job), and put on PATH.
+runs:
+  using: composite
+  steps:
+    # The CLI must match the encore.dev package in the lockfile: the release API can lag a new
+    # package by hours, and the CLI refuses a newer package ("run encore version update").
+    - id: version
+      shell: bash
+      run: |
+        v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | cut -d@ -f2)
+        [ -n "$v" ] || { echo "::error::no encore.dev version in pnpm-lock.yaml"; exit 1; }
+        echo "version=$v" >> "$GITHUB_OUTPUT"
+    # Only the CLI install (~/.encore: binary + runtimes). The daemon's state, build cache and test
+    # databases (~/.cache/encore, Docker) stay per job: Encore starts in about 16 s, and a restored
+    # daemon socket or database would be a stale one.
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.encore
+        key: encore-cli-${{ runner.os }}-${{ runner.arch }}-${{ steps.version.outputs.version }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: curl -fsSL https://encore.dev/install.sh | bash -s -- "${{ steps.version.outputs.version }}"
+    - shell: bash
+      run: |
+        echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
+        "$HOME/.encore/bin/encore" version

@@ -9,6 +9,10 @@ inputs:
     description: Uniwind Pro licence token (pass secrets.UNIWIND_AUTH_TOKEN). Empty keeps a value already in the environment.
     required: false
     default: ""
+  turbo-cache:
+    description: Restore and save Turbo's local cache (.turbo/cache). "false" for jobs that run no turbo task (the Encore test shards).
+    required: false
+    default: "true"
 runs:
   using: composite
   steps:
@@ -54,11 +58,25 @@ runs:
         HEROUI_AUTH_TOKEN: ${{ inputs.heroui-token || env.HEROUI_AUTH_TOKEN }}
         UNIWIND_AUTH_TOKEN: ${{ inputs.uniwind-token || env.UNIWIND_AUTH_TOKEN }}
       run: pnpm install --frozen-lockfile --config.side-effects-cache=false
-    # Local Turbo cache fallback. With TURBO_TOKEN + TURBO_TEAM set the remote cache is used too.
-    - uses: actions/cache@v4
+    # Turbo's local cache, kept in the Actions cache (no remote cache, no account). Jobs that run no
+    # turbo task skip it: the Encore shards used to restore and re-save a 53 MB copy each run, which
+    # pushed the repository over its 10 GB cache limit and evicted the caches that matter.
+    - if: inputs.turbo-cache == 'true'
+      uses: actions/cache@v4
       with:
         path: .turbo/cache
         key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
         restore-keys: |
           turbo-${{ runner.os }}-${{ github.job }}-
           turbo-${{ runner.os }}-
+    # Every run restores the last cache and adds to it, so it only grew (verify's reached 690 MB).
+    # Drop entries older than a week before this run adds its own; a pruned entry that is still
+    # current is rebuilt once and saved again.
+    - if: inputs.turbo-cache == 'true'
+      name: Prune Turbo cache entries older than 7 days
+      shell: bash
+      run: |
+        [ -d .turbo/cache ] || exit 0
+        before=$(du -sm .turbo/cache | cut -f1)
+        find .turbo/cache -type f -mtime +7 -delete
+        echo "Turbo cache: ${before} MB restored, $(du -sm .turbo/cache | cut -f1) MB after pruning"

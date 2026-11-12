@@ -46,13 +46,7 @@ jobs:
       # No licence tokens here: the backend needs neither Pro package, and without a token the
       # installers skip (tools/scripts/heroui-pro-install.mjs), so this job spends no licence downloads.
       - uses: ./.github/actions/setup
-      - name: Encore CLI
-        run: |
-          # The CLI must match the encore.dev package in the lockfile: the release API can lag a new
-          # package by hours, and the CLI refuses a newer package ("run encore version update").
-          v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | cut -d@ -f2)
-          curl -fsSL https://encore.dev/install.sh | bash -s -- "$v"
-          echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/encore-cli
       - name: Inventory is current
         run: node tools/scripts/api-inventory.mjs --check
       - name: Unlink the app (a linked app fetches its secrets from Encore Cloud)

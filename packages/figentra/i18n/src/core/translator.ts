@@ -1,5 +1,6 @@
 import IntlMessageFormat from "intl-messageformat";
 
+import { ensurePluralRules } from "./plural-rules";
 import { pseudoLocalizeAst, type PseudoMode } from "./pseudo";
 
 /** A flat catalog: dotted key → ICU message. */
@@ -30,7 +31,7 @@ export interface TranslatorOptions {
   onMissing?: (key: string) => void;
 }
 
-/** `{name}` substitution only — the fallback when Intl is incomplete (older Hermes builds). */
+/** `{name}` substitution only — the last resort when a message can't be formatted at all. */
 function naiveFormat(message: string, values?: MessageValues): string {
   return message.replace(/\{\s*([A-Za-z0-9_]+)\s*\}/g, (m, name: string) => {
     const v = values?.[name];
@@ -42,6 +43,8 @@ export function createTranslator<K extends string = string>(
   options: TranslatorOptions,
 ): Translate<K> {
   const { locale, messages, fallback, overrides, pseudo, onMissing } = options;
+  // Hermes has no Intl.PluralRules: without it every `{n, plural, …}` would come out raw.
+  ensurePluralRules();
   const compiled = new Map<string, IntlMessageFormat>();
   const missing = new Set<string>();
 

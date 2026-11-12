@@ -5,17 +5,18 @@ import type { FactsLabels } from "./llms";
  * L14). They state nothing about the product: every fact beside them comes from the content
  * loader.
  *
- * English is authored. **Arabic and Russian are drafts** awaiting the owner's native read
- * (`FACTS_DRAFT_LOCALES`): until then `/ar/about/facts` and `/ru/about/facts` are `noindex` and
- * out of the sitemap.
+ * English is authored; Arabic and Russian were approved by the owner on 2026-11-12, so the page
+ * is indexable and in the sitemap in all three. A locale whose labels are added or reworded
+ * without a native read goes into `FACTS_DRAFT_LOCALES`: its page is then `noindex` and out of
+ * the sitemap until the read.
  *
  * Open: these belong in Sanity (`siteSettings.labels.facts`) like every other landing string —
  * kept here while the site-settings schema is being edited elsewhere (as `lib/share/labels.ts`).
  */
 type LocaleKey = "en" | "ar" | "ru";
 
-/** Locales whose labels below still need a native read. */
-export const FACTS_DRAFT_LOCALES: readonly LocaleKey[] = ["ar", "ru"];
+/** Locales whose labels below still need a native read (none today). */
+export const FACTS_DRAFT_LOCALES: readonly LocaleKey[] = [];
 
 export const FACTS_PATH = "/about/facts";
 
@@ -44,7 +45,6 @@ export const FACTS_LABELS: Record<LocaleKey, FactsLabels> = {
     legal: "Legal",
     seePricing: "Full pricing",
   },
-  // DRAFT — needs the owner's native read.
   ar: {
     title: "حقائق عن أكاديموريكس",
     lede: "الحقائق الأساسية عن أكاديموريكس في مكان واحد: ما هو، ولمن هو، وكم يكلّف وأين. كل ما هنا مأخوذ من صفحات هذا الموقع.",
@@ -68,7 +68,6 @@ export const FACTS_LABELS: Record<LocaleKey, FactsLabels> = {
     legal: "الوثائق القانونية",
     seePricing: "الأسعار كاملة",
   },
-  // DRAFT — needs the owner's native read.
   ru: {
     title: "Факты об Academorix",
     lede: "Основные факты об Academorix в одном месте: что это, для кого, сколько стоит и где. Всё здесь взято со страниц этого сайта.",

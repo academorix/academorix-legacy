@@ -1,6 +1,6 @@
 /**
  * `/llms.txt` and the facts page (GEO audit L11, L14): built from the content loader, nothing
- * invented, no personal data, Arabic and Russian headings held back as drafts.
+ * invented, no personal data; a locale whose headings are still a draft is held back.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -136,9 +136,11 @@ test("facts are read through the content loader only, with nothing about a perso
   assert.match(route, /text\/plain; charset=utf-8/);
 });
 
-test("Arabic and Russian facts pages are drafts: noindex and out of the sitemap", () => {
-  assert.deepEqual([...FACTS_DRAFT_LOCALES], ["ar", "ru"]);
+test("the facts page is indexable in every locale; a draft locale would be held back", () => {
+  // Arabic and Russian labels were approved by the owner (2026-11-12): no draft locale left.
+  assert.deepEqual([...FACTS_DRAFT_LOCALES], []);
   assert.equal(FACTS_PATH, "/about/facts");
+  // The mechanism stays: a locale put back in the list is noindex and out of the sitemap.
   const route = read("../components/marketing/facts-route.tsx");
   assert.match(route, /draft\s*\?\s*\{ index: false, follow: true \}/);
   assert.match(route, /alternates: !draft/);

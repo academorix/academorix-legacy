@@ -4,8 +4,8 @@
  * person, a search engine or an AI assistant can quote.
  *
  * Every fact comes from `getSiteFacts` (the content the other pages render); the only words
- * written for this page are the headings in `FACTS_LABELS`. Arabic and Russian headings are
- * drafts (`FACTS_DRAFT_LOCALES`), so those two pages stay `noindex` until a native read.
+ * written for this page are the headings in `FACTS_LABELS`. A locale listed in
+ * `FACTS_DRAFT_LOCALES` (none today) stays `noindex` until its headings have a native read.
  */
 import type { Metadata } from "next";
 import Link from "next/link";

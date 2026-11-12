@@ -25,7 +25,8 @@
  *
  * One heavy job at a time on this machine: the run takes the lock of tools/scripts/heavy.sh
  * (HEAVY_SH overrides the script, HEAVY_DIR its lock directory), waiting at most HEAVY_WAIT_MAX
- * seconds (default 2700 = 45 min), then fails with a message. It does not take the lock when
+ * seconds (default 2700 = 45 min) as a priority ticket, then runs the checks unlocked with a
+ * warning (they are small). It does not take the lock when
  * HEAVY_LOCK_HELD=1 (set by heavy.sh for its command, so a wrapped `heavy.sh git push` doesn't
  * wait for itself), when an ancestor process is a heavy.sh (an older copy that doesn't set it), or
  * on CI; and runs unlocked with a warning when the script is missing.
@@ -70,18 +71,34 @@ export function lockDecision({ env, scriptExists, ancestorHolds }) {
   return "take";
 }
 
+/**
+ * True when a process command line runs heavy.sh itself: `…/heavy.sh args` or `sh …/heavy.sh args`.
+ * A wrapper that merely mentions it (`zsh -c "… heavy.sh …; git push"`) does not count.
+ */
+export function isHeavyCommand(command) {
+  const [exe = "", script = ""] = command.trim().split(/\s+/);
+  if (/(^|\/)heavy\.sh$/.test(exe)) return true;
+  return /(^|\/)(sh|bash|dash|zsh|ksh)$/.test(exe) && /(^|\/)heavy\.sh$/.test(script);
+}
+
+/** `ps` for one pid: { ppid, command } or null. */
+function psOne(pid) {
+  const r = spawnSync("ps", ["-ww", "-o", "ppid=,command=", "-p", String(pid)], {
+    encoding: "utf8",
+  });
+  // trim(): ps ends with a newline, and without the m flag `$` matches only at the very end.
+  const m = /^(\d+)\s+(.*)$/s.exec((r.stdout ?? "").trim());
+  return m ? { ppid: Number(m[1]), command: m[2] } : null;
+}
+
 /** True when an ancestor process is a heavy.sh (it holds the lock; waiting again would deadlock). */
-export function ancestorIsHeavy(startPid = process.ppid) {
+export function ancestorIsHeavy(startPid = process.ppid, ps = psOne) {
   let pid = startPid;
   for (let i = 0; i < 30 && pid > 1; i++) {
-    const r = spawnSync("ps", ["-ww", "-o", "ppid=,command=", "-p", String(pid)], {
-      encoding: "utf8",
-    });
-    // trim(): ps ends with a newline, and without the m flag `$` matches only at the very end.
-    const m = /^(\d+)\s+(.*)$/s.exec((r.stdout ?? "").trim());
-    if (!m) return false;
-    if (m[2].includes("heavy.sh")) return true;
-    pid = Number(m[1]);
+    const p = ps(pid);
+    if (!p) return false;
+    if (isHeavyCommand(p.command)) return true;
+    pid = p.ppid;
   }
   return false;
 }
@@ -298,24 +315,24 @@ function main() {
   if (decision === "take") {
     const waitMax = process.env.HEAVY_WAIT_MAX ?? "2700";
     console.log(`pre-push: waiting for the heavy-job lock (${heavy}, at most ${waitMax} s)`);
-    const r = spawnSync("sh", [heavy, process.execPath, fileURLToPath(import.meta.url), ...argv], {
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        HEAVY_WAIT_MAX: waitMax,
-        // heavy.sh sets HEAVY_LOCK_HELD for its command; PRE_PUSH_IN_HEAVY covers an older copy.
-        PRE_PUSH_IN_HEAVY: "1",
-        PRE_PUSH_REFS: refsText ?? "",
-      },
-    });
-    if (r.status === WAIT_GAVE_UP) {
-      console.error(
-        `pre-push: gave up after ${waitMax} s waiting for the heavy-job lock (other sessions hold it). ` +
-          "Nothing was pushed. Push again later, or raise HEAVY_WAIT_MAX.",
-      );
-      process.exit(1);
-    }
-    process.exit(r.status ?? 1);
+    const env = {
+      ...process.env,
+      // A push is short and blocks an agent: it queues ahead of the long jobs.
+      HEAVY_PRIORITY: "1",
+      HEAVY_WAIT_MAX: waitMax,
+      // heavy.sh sets HEAVY_LOCK_HELD for its command; PRE_PUSH_IN_HEAVY covers an older copy.
+      PRE_PUSH_IN_HEAVY: "1",
+      PRE_PUSH_REFS: refsText ?? "",
+    };
+    const self = [process.execPath, fileURLToPath(import.meta.url), ...argv];
+    const r = spawnSync("sh", [heavy, ...self], { stdio: "inherit", env });
+    if (r.status !== WAIT_GAVE_UP) process.exit(r.status ?? 1);
+    // The lock stayed busy: the light checks are small, so run them anyway rather than fail the push.
+    console.warn(
+      `pre-push: warning: the heavy-job lock stayed busy for ${waitMax} s; running the light checks without it`,
+    );
+    const again = spawnSync(self[0], self.slice(1), { stdio: "inherit", env });
+    process.exit(again.status ?? 1);
   }
 
   if (flag(process.env.FULL_TESTS)) {

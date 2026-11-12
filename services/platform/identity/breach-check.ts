@@ -152,7 +152,11 @@ const MAX_ATTEMPTS = 24;
 export async function runBreachRechecks(
   limit = 200,
 ): Promise<{ checked: number; breached: number }> {
-  const rows = await db.query<{
+  // queryAll, not a streaming query: the loop writes (UPDATE / DELETE) and sendAuthEmail reads the
+  // member's locale, each on a pool connection of its own. A cursor kept open across them holds a
+  // connection for the whole loop; with the pool otherwise busy that waited 30 s per row and failed
+  // ("timeout establishing connection", CI run 43235902235, shard 2).
+  const rows = await db.queryAll<{
     id: string;
     email: string;
     prefix: string;
@@ -164,7 +168,7 @@ export async function runBreachRechecks(
     ORDER BY due_at LIMIT ${limit}`;
   let checked = 0;
   let breached = 0;
-  for await (const r of rows) {
+  for (const r of rows) {
     let suffixes: ReadonlySet<string>;
     try {
       suffixes = await lookupRange(r.prefix, 5_000);

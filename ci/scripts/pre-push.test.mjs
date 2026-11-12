@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import {
   ancestorIsHeavy,
   flag,
+  isHeavyCommand,
   lockDecision,
   parsePushRefs,
   planEncoreTests,
@@ -39,8 +40,30 @@ test("lock decision: held, CI, missing script, ancestor heavy.sh, else take it",
   );
 });
 
-test("an ancestor heavy.sh is detected (ps output ends in a newline)", () => {
-  assert.equal(ancestorIsHeavy(), false);
+test("only a process running heavy.sh counts, not a wrapper that mentions it", () => {
+  assert.equal(isHeavyCommand("sh /tmp/x/heavy.sh git push"), true);
+  assert.equal(isHeavyCommand("/bin/sh tools/scripts/heavy.sh node pre-push.mjs"), true);
+  assert.equal(isHeavyCommand("/repo/tools/scripts/heavy.sh git push"), true);
+  assert.equal(isHeavyCommand('zsh -c "sh /tmp/x/heavy.sh git push"'), false);
+  assert.equal(isHeavyCommand("/bin/zsh -c source snap; sh /x/heavy.sh git push"), false);
+  assert.equal(isHeavyCommand("node heavy.sh.bak"), false);
+});
+
+test("the ancestor walk stops at the first heavy.sh, or at the root", () => {
+  const table = {
+    40: { ppid: 30, command: "node ci/scripts/pre-push.mjs" },
+    30: { ppid: 20, command: "git push" },
+    20: { ppid: 10, command: "sh /x/heavy.sh git push" },
+    10: { ppid: 1, command: "zsh -c 'sh /x/heavy.sh git push'" },
+    21: { ppid: 11, command: "git push" },
+    11: { ppid: 1, command: "zsh -c 'sh /x/heavy.sh git push'" },
+  };
+  const ps = (pid) => table[pid] ?? null;
+  assert.equal(ancestorIsHeavy(40, ps), true);
+  assert.equal(ancestorIsHeavy(21, ps), false);
+});
+
+test("an ancestor heavy.sh is detected through the real ps (output ends in a newline)", () => {
   const dir = mkdtempSync(join(tmpdir(), "heavy-"));
   writeFileSync(join(dir, "heavy.sh"), '#!/bin/sh\n"$@"\n');
   const probe = `import(${JSON.stringify(join(here, "pre-push.mjs"))}).then((m) => console.log(m.ancestorIsHeavy()))`;

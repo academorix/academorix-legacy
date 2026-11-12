@@ -84,7 +84,7 @@ export function LabelAdornment({
   useLayoutEffect(() => {
     const box = root.current;
     if (!on || !box) return;
-    // The field's visible label. A picker renders React Aria's hidden native <select> with its
+    // The field's visible label. A picker renders React Aria's hidden native select element with its
     // own <label> in a visually hidden, fixed-position container, before its visible label (a
     // `<span>`); measuring that one put the ⓘ hundreds of pixels outside the row in RTL, and
     // the page scrolled sideways on a phone. Skip labels not laid out inside the field's box.

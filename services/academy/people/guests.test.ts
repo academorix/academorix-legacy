@@ -18,7 +18,9 @@ describe("guest athletes", () => {
     idempotencyKey: idem(),
     athlete: {
       firstName: "Noor",
-      lastName: "Visitor",
+      // A distinct guest per call: the people service refuses a second athlete with the same name
+      // and date of birth, and these tests each register their own.
+      lastName: `Visitor ${Array.from({ length: 6 }, () => "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)]).join("")}`,
       dateOfBirth: "2016-04-02",
       gender: "female",
     },

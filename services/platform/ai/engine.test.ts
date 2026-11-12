@@ -29,8 +29,22 @@ describe("providerFailure", () => {
     });
     expect(providerFailure(e)).toEqual({
       status: 400,
+      type: null,
       message: "AI_APICallError: The provided model identifier is invalid.",
     });
+  });
+
+  it("reads the provider's error type from its JSON body; a body that isn't JSON gives none", () => {
+    const e = (responseBody: string) =>
+      Object.assign(new Error("Your credit balance is too low."), {
+        name: "AI_APICallError",
+        statusCode: 400,
+        responseBody,
+      });
+    expect(
+      providerFailure(e(JSON.stringify({ error: { type: "billing_error", message: "x" } }))).type,
+    ).toBe("billing_error");
+    expect(providerFailure(e("<html>bad gateway</html>")).type).toBeNull();
   });
 
   it("reports 0 without a status, redacts and caps the message", () => {
@@ -42,6 +56,6 @@ describe("providerFailure", () => {
   });
 
   it("handles a non-Error throw", () => {
-    expect(providerFailure("boom")).toEqual({ status: 0, message: "boom" });
+    expect(providerFailure("boom")).toEqual({ status: 0, type: null, message: "boom" });
   });
 });

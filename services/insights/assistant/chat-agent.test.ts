@@ -1,14 +1,16 @@
 import { withTenant } from "@academorix/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { ai, assistant, config, scheduling } from "~encore/clients";
+import { ai, assistant, config, people, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { authAs, idem } from "../../lib/testing";
-import { oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { authAs, grant, idem } from "../../lib/testing";
+import { bufferedStepSocket } from "../../lib/ai/remote-model";
+import { claimFamilyInvites, draft } from "../../academy/people/testing";
+import { joinU10, oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { fakeAi } from "../../platform/ai/fake-ai";
 import { CACHED_CONTEXT_HEADER } from "../../platform/ai/step-call";
-import { agentFlag, agentSession, CANT_HELP } from "./chat-agent";
+import { agentFlag, agentSession, CANT_HELP, setStepOpenerForTests } from "./chat-agent";
 import type { ChatInFrame, ChatOutFrame } from "./chat-dispatch";
 import { AssistantThreadRow } from "./entities";
 import { getOrm } from "./orm";
@@ -18,12 +20,20 @@ import { NEW_CHAT } from "./title";
  * The chat agent over protocol v2 (chat-agent.ts), driven directly (the encore test client
  * cannot open the chat socket with auth; chat-dispatch.test.ts covers the routing, including
  * "flag off = v1 exactly"). The model is fakeAi().scriptSteps(): every step still goes through
- * ai.step (switches, budget, redaction, metering), so these assert what a provider would see,
- * the per-step usage rows and the one credit per question.
+ * the engine's step (switches, budget, redaction, metering), so these assert what a provider
+ * would see, the per-step usage rows and the one credit per question. `encore test` can't open
+ * the authenticated `ai.step` stream either, so each step goes to its buffered twin
+ * `ai.stepOnce` (the same `runStep`, platform/ai/step.ts) through `bufferedStepSocket`.
+ *
+ * The family tools read the guardian's children from people, so the booking test has its own
+ * family: a child people registered (guardian invite claimed), on U10's roster in scheduling with
+ * the guardian linked, and in safety with the guardian's AI "yes" in the Consent Centre (C9).
  */
 
 let w: OpsWorld;
 let session = "";
+/** The booking test's family: the guardian and their child, known to people, scheduling, safety. */
+let family: { guardian: AuthData; athleteId: string };
 const llm = fakeAi();
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -38,6 +48,48 @@ const flag = (key: string, value: boolean | null) =>
     { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
     { authData: operator },
   );
+
+/** A child people registered, on U10 in scheduling and in safety, with the guardian's AI "yes". */
+async function familyWithChild(
+  world: OpsWorld,
+): Promise<{ guardian: AuthData; athleteId: string }> {
+  const d = draft(null);
+  const made = await people.createAthlete(d as never, { authData: world.owner });
+  const athleteId = made.athlete.id;
+  const userId = made.guardians[0]!.userId;
+  await claimFamilyInvites(world.tenantId, world.rootPath, userId);
+  const guardian = authAs({
+    tenantID: world.tenantId,
+    userID: userId,
+    grants: [grant("guardian", world.rootPath)],
+    name: "Mona Nasser",
+  });
+  const child = {
+    athleteId,
+    firstName: d.athlete.firstName,
+    lastName: d.athlete.lastName,
+    dateOfBirth: d.athlete.dateOfBirth,
+  };
+  await joinU10(world, child);
+  await scheduling.syncPersonLinks(
+    { userId, links: [{ relation: "guardian", targetId: athleteId }] },
+    { authData: world.owner },
+  );
+  await safety.syncAthlete(
+    {
+      ...child,
+      scopePath: world.u10.path,
+      guardians: [{ userId, name: "Mona Nasser", isPrimary: true }],
+      teams: [{ teamId: world.u10.id, teamName: "U10 Boys", teamPath: world.u10.path }],
+    },
+    { authData: world.owner },
+  );
+  await safety.setConsent(
+    { idempotencyKey: idem(), athleteId, kind: "ai", granted: true },
+    { authData: guardian },
+  );
+  return { guardian, athleteId };
+}
 
 function socket(who: AuthData) {
   const frames: ChatOutFrame[] = [];
@@ -57,7 +109,11 @@ const tenantFlag = (key: string, value: boolean | null) =>
   );
 
 beforeAll(async () => {
+  setStepOpenerForTests((a) =>
+    Promise.resolve(bufferedStepSocket((req) => ai.stepOnce(req, { authData: a }))),
+  );
   w = await opsWorld("aiagent");
+  family = await familyWithChild(w);
   await ai.updateAiSettings(
     {
       idempotencyKey: idem(),
@@ -80,6 +136,7 @@ beforeAll(async () => {
 });
 
 afterEach(() => llm.restore());
+afterAll(() => setStepOpenerForTests(null));
 
 describe("chat agent (protocol v2)", () => {
   it("ai.agent is read per caller; off means the v1 path (chat-dispatch)", async () => {
@@ -96,11 +153,12 @@ describe("chat agent (protocol v2)", () => {
     llm.scriptSteps([
       { toolCalls: [{ name: "children", input: {} }] },
       { toolCalls: [{ name: "family_week", input: {} }] },
-      // r1 = the first child; the family week's first session handle follows the children.
-      { toolCalls: [{ name: "book_session", input: { session: "r3", athlete: "r1" } }] },
+      // r1 = the only child (the week's child row is the same handle); r2 = the week's one
+      // session, the bookable one beforeAll made.
+      { toolCalls: [{ name: "book_session", input: { session: "r2", athlete: "r1" } }] },
       { text: "Booked." },
     ]);
-    const { s, frames, signal } = socket(w.guardian);
+    const { s, frames, signal } = socket(family.guardian);
     await s.startTurn(ask("Book my child into the next session"), signal);
     const card = frames.find((f) => f.t === "approval");
     expect(card?.tool).toBe("book_session");
@@ -147,7 +205,8 @@ describe("chat agent (protocol v2)", () => {
     await s.startTurn(ask("Is her asthma getting worse?"), signal);
     expect(llm.stepCalls()).toHaveLength(0);
     expect(frames[0]).toMatchObject({ t: "delta", text: CANT_HELP.en });
-    expect(frames[1]).toMatchObject({ t: "done", draftId: undefined });
+    expect(frames[1]).toMatchObject({ t: "done" });
+    expect(frames[1]!.draftId).toBeUndefined();
   });
 
   it("the kill switch stops a paused approval: the write never runs", async () => {
@@ -213,6 +272,7 @@ describe("saved conversations (ai.threads)", () => {
         },
         { authData: w.owner },
       );
+    llm.scriptSteps([{ text: "should not run" }]); // a fresh record of what the model saw
     const before = await threadRows(w.headCoach);
     await off(false);
     try {

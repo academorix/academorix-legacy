@@ -18,11 +18,12 @@ let W: TestWorld;
 let teen: AuthData;
 let adult: AuthData;
 
-const login = async (dateOfBirth: string, first: string): Promise<AuthData> => {
+/** An athlete with their own login. Under 18 they need a guardian (draft's), an adult none. */
+const login = async (dateOfBirth: string, first: string, minor: boolean): Promise<AuthData> => {
   const r = await people.createAthlete(
     draft(null, {
       athlete: { firstName: first, lastName: "Test", dateOfBirth, gender: "male" },
-      guardians: [],
+      ...(minor ? {} : { guardians: [] }),
     }) as never,
     { authData: W.frontDesk },
   );
@@ -44,8 +45,8 @@ beforeAll(async () => {
     { authData: W.owner },
   );
   const year = new Date().getUTCFullYear();
-  teen = await login(`${year - 15}-01-01`, "Teen");
-  adult = await login(`${year - 30}-01-01`, "Grown");
+  teen = await login(`${year - 15}-01-01`, "Teen", true);
+  adult = await login(`${year - 30}-01-01`, "Grown", false);
 });
 
 describe("athletes under 18 get no AI (DPIA C10)", () => {

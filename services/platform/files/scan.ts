@@ -9,7 +9,7 @@ import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
-import { envConfig, type EnvName } from "../../lib/env-config";
+import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
 import { publishBrandAsset } from "./brand-assets";
@@ -88,28 +88,22 @@ export const SCAN_BUCKET_BY_ENV_NAME: Readonly<Record<string, ScanBucket>> = {
   "prod-aws": { bucket: "academorix-scan-prod-aws", region: "me-central-1" },
 };
 
-/** Fallback by environment type for any other cloud environment name. */
-const SCAN_BUCKET_BY_TYPE: Partial<Record<EnvName, ScanBucket>> = {
-  staging: SCAN_BUCKET_BY_ENV_NAME.staging!,
-  production: SCAN_BUCKET_BY_ENV_NAME.prod!,
-};
-
-/** The bucket and region for an Encore environment name (and its type); null = not configured. */
-export function scanBucketFor(encoreEnvName: string, env: EnvName): ScanBucket | null {
+/**
+ * The bucket and region for an Encore environment name; null = not configured (files stay
+ * `scanning`, fail-closed). Exact names only: an unknown name never falls back to another region.
+ */
+export function scanBucketFor(encoreEnvName: string): ScanBucket | null {
   return Object.hasOwn(SCAN_BUCKET_BY_ENV_NAME, encoreEnvName)
     ? SCAN_BUCKET_BY_ENV_NAME[encoreEnvName]!
-    : (SCAN_BUCKET_BY_TYPE[env] ?? null);
+    : null;
 }
 
 const scanKeyId = secret("ScanAwsAccessKeyId");
 const scanKeySecret = secret("ScanAwsSecretAccessKey");
 
 /** The scan-staging target, or null until the bucket and both secrets exist here. */
-export function scanTarget(
-  env: EnvName = envConfig().name,
-  encoreEnvName: string = appMeta().environment.name,
-): S3Target | null {
-  const b = scanBucketFor(encoreEnvName, env);
+export function scanTarget(encoreEnvName: string = appMeta().environment.name): S3Target | null {
+  const b = scanBucketFor(encoreEnvName);
   const accessKeyId = readAppSecret(scanKeyId) ?? "";
   const secretAccessKey = readAppSecret(scanKeySecret) ?? "";
   if (!b || !accessKeyId || !secretAccessKey) return null;

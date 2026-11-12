@@ -1,26 +1,39 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { objectTags, s3Host } from "./s3";
-import { scanBucketFor, scanTarget } from "./scan";
+import { deleteObject, objectTags, s3Host } from "./s3";
+import { SCAN_BUCKET_BY_ENV_NAME, scanBucketFor, scanTarget } from "./scan";
 
 describe("scan bucket per Encore environment", () => {
   it.each([
-    ["staging", "staging", "academorix-scan-staging", "eu-west-1"],
-    ["prod", "production", "academorix-scan-prod", "eu-west-1"],
-    ["staging-aws", "staging", "academorix-scan-staging-aws", "me-central-1"],
-    ["prod-aws", "production", "academorix-scan-prod-aws", "me-central-1"],
-  ] as const)("%s", (name, type, bucket, region) => {
-    expect(scanBucketFor(name, type)).toEqual({ bucket, region });
+    ["staging", "academorix-scan-staging", "eu-west-1"],
+    ["prod", "academorix-scan-prod", "eu-west-1"],
+    ["staging-aws", "academorix-scan-staging-aws", "me-central-1"],
+    ["prod-aws", "academorix-scan-prod-aws", "me-central-1"],
+  ] as const)("%s", (name, bucket, region) => {
+    expect(scanBucketFor(name)).toEqual({ bucket, region });
   });
 
-  it("falls back by type for another cloud environment name", () => {
-    expect(scanBucketFor("pr42", "staging")?.region).toBe("eu-west-1");
-    expect(scanBucketFor("live", "production")?.bucket).toBe("academorix-scan-prod");
+  it.each([
+    "prod_aws",
+    "Prod-AWS",
+    "prod-aws-2",
+    "staging-aws2",
+    "pr42",
+    "live",
+    "local",
+    "test",
+    "",
+  ])("an unknown name (%s) is not configured, never another region", (name) => {
+    expect(scanBucketFor(name)).toBeNull();
+    expect(scanTarget(name)).toBeNull();
   });
 
-  it("is not configured locally or in tests", () => {
-    expect(scanBucketFor("local", "local")).toBeNull();
-    expect(scanBucketFor("test", "test")).toBeNull();
-    expect(scanTarget("staging", "staging-aws")).toBeNull(); // no secrets in tests
+  it("no me-central-1 bucket can resolve to eu-west-1, and the name decides the region", () => {
+    for (const [name, b] of Object.entries(SCAN_BUCKET_BY_ENV_NAME)) {
+      expect(scanBucketFor(name)).toBe(b);
+      if (b.bucket.endsWith("-aws")) expect(b.region).toBe("me-central-1");
+      else expect(b.region).toBe("eu-west-1");
+    }
+    expect(scanTarget("staging-aws")).toBeNull(); // no secrets in tests
   });
 });
 
@@ -36,7 +49,7 @@ describe("S3 request region", () => {
         return new Response("<Tagging><TagSet></TagSet></Tagging>", { status: 200 });
       }),
     );
-    const b = scanBucketFor("staging-aws", "staging")!;
+    const b = scanBucketFor("staging-aws")!;
     const t = {
       ...b,
       accessKeyId: "AKIAEXAMPLE",
@@ -46,6 +59,27 @@ describe("S3 request region", () => {
     await objectTags(t, "t/f");
     expect(calls[0]!.url).toBe(
       "https://academorix-scan-staging-aws.s3.me-central-1.amazonaws.com/t/f?tagging=",
+    );
+    expect(calls[0]!.auth).toContain("/me-central-1/s3/aws4_request");
+  });
+
+  it("prod-aws goes to the me-central-1 host and signs for me-central-1", async () => {
+    const calls: { url: string; auth: string }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        calls.push({ url, auth: (init.headers as Record<string, string>).authorization! });
+        return new Response(null, { status: 204 });
+      }),
+    );
+    const t = {
+      ...scanBucketFor("prod-aws")!,
+      accessKeyId: "AKIAEXAMPLE",
+      secretAccessKey: "sentinel-scan-cd34-never-printed",
+    };
+    await deleteObject(t, "t/f");
+    expect(calls[0]!.url).toBe(
+      "https://academorix-scan-prod-aws.s3.me-central-1.amazonaws.com/t/f",
     );
     expect(calls[0]!.auth).toContain("/me-central-1/s3/aws4_request");
   });

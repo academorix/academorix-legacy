@@ -20,8 +20,8 @@ Uploads / downloads for the care services through a **private Encore object-stor
   protects, chosen by the Encore environment NAME (`SCAN_BUCKET_BY_ENV_NAME` in `scan.ts`):
   `staging` → `academorix-scan-staging` and `prod` → `academorix-scan-prod` (eu-west-1);
   `staging-aws` → `academorix-scan-staging-aws` and `prod-aws` → `academorix-scan-prod-aws` (me-central-1, the UAE, KS account 393764321955;
-  regional endpoint `<bucket>.s3.me-central-1.amazonaws.com`, SigV4 signed for the same region). Another cloud
-  name falls back by type (staging / production, eu-west-1); local and test are not configured. The sweeper reads the copy's
+  regional endpoint `<bucket>.s3.me-central-1.amazonaws.com`, SigV4 signed for the same region). Any other
+  name (previews, local, test, a misspelt name) is not configured: files stay `scanning`, never another region. The sweeper reads the copy's
   `GuardDutyMalwareScanStatus` tag: `NO_THREATS_FOUND` ⇒ `clean`, `THREATS_FOUND` ⇒ `infected`,
   `UNSUPPORTED` ⇒ `unscannable`; `ACCESS_DENIED` / `FAILED` ⇒ copy dropped and sent again. Every verdict
   deletes the copy.
@@ -54,7 +54,8 @@ Owner setup (buckets, GuardDuty, IAM user, secrets): `REMAINING-TASKS.md` 18.5. 
 2. GuardDuty → Malware Protection for S3 → protect that bucket, with "Tag objects" on.
 3. IAM → one user per environment with a policy allowing `s3:ListBucket` on the bucket and `s3:PutObject`,
    `s3:GetObjectTagging`, `s3:DeleteObject` on `bucket/*`; create an access key.
-4. Set `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` in that Encore environment (a human; never in a file). Check afterwards:
+4. Set `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` on the environment itself, `--env staging-aws` / `--env prod-aws` (never `--type production`, which would also hit other
+   environments of that type); a human sets the values, never in a file. Check afterwards:
 upload the EICAR test file in the console on staging → the row shows "Failed the virus scan" within two
 minutes and an "An upload was blocked" notification arrives.
 

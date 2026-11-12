@@ -13,6 +13,7 @@ import type { CommunityEvent } from "../http/community-stream";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 import { useRealtime } from "./collaboration";
+import { withoutGone } from "./gone";
 import { optimisticUpdate } from "./optimistic";
 
 /*
@@ -178,12 +179,15 @@ export const useCommunityPost = (id: Id<"communityPost"> | null | undefined) => 
     if (id && (!e || (e.targetType === "post" && e.targetId === id)))
       void qc.invalidateQueries({ queryKey: communityKeys.post(id) });
   });
-  return useQuery({
-    queryKey: communityKeys.post(id ?? ""),
-    queryFn: () => api.communityPost(id!),
-    enabled: !!id,
-    staleTime: MEDIA_STALE_MS,
-  });
+  // Removed, or hidden from this member by their own report: the earlier copy goes too.
+  return withoutGone(
+    useQuery({
+      queryKey: communityKeys.post(id ?? ""),
+      queryFn: () => api.communityPost(id!),
+      enabled: !!id,
+      staleTime: MEDIA_STALE_MS,
+    }),
+  );
 };
 
 /** The story rail: groups with unseen stories first. */
@@ -366,14 +370,18 @@ export const useLiveSession = (id: Id<"communityLive"> | null | undefined) => {
     if (id && (!e || (e.targetType === "live" && e.targetId === id && e.kind !== "comment")))
       void qc.invalidateQueries({ queryKey: communityKeys.liveSession(id) });
   });
-  return useQuery({
-    queryKey: communityKeys.liveSession(id ?? ""),
-    queryFn: () => api.liveSession(id!),
-    enabled: !!id,
-    // The playback token is refreshed while live even with a stream: it expires.
-    refetchInterval: (q) =>
-      q.state.data?.state === "live" ? (streaming ? 10 * 60_000 : LIVE_SESSION_POLL_MS) : false,
-  });
+  // Removed, or hidden from this member by their own report: the earlier copy (and its playback
+  // URL, which would keep the video running) goes too.
+  return withoutGone(
+    useQuery({
+      queryKey: communityKeys.liveSession(id ?? ""),
+      queryFn: () => api.liveSession(id!),
+      enabled: !!id,
+      // The playback token is refreshed while live even with a stream: it expires.
+      refetchInterval: (q) =>
+        q.state.data?.state === "live" ? (streaming ? 10 * 60_000 : LIVE_SESSION_POLL_MS) : false,
+    }),
+  );
 };
 
 // --- writes -----------------------------------------------------------------------------------------

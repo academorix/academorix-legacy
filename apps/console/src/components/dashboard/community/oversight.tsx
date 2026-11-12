@@ -182,7 +182,9 @@ function OversightBody({ id }: { id: CommunityPostView["id"] }) {
                           />
                           <StateChip state={x.state} />
                         </div>
-                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{x.body}</p>
+                        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">
+                          {x.body}
+                        </p>
                         <p className="type-small text-muted">{formatDateTime(x.createdAt)}</p>
                       </li>
                     )),

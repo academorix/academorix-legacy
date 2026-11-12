@@ -281,7 +281,7 @@ export function CommunityExternalCard() {
       label: t("console.community.external.card.enabled"),
       ok: s.enabled,
       detail: null,
-      fix: "/settings/privacy#community.externalPublishing",
+      fix: "/settings/privacy#setting-community.externalPublishing",
     },
     {
       id: "connected",
@@ -291,7 +291,7 @@ export function CommunityExternalCard() {
         s.connected && s.connectedAt
           ? t("console.community.external.card.connectedOn", { date: formatDate(s.connectedAt) })
           : t("console.community.external.card.howto"),
-      fix: "/settings/privacy#community.externalPublishing.buffer.token",
+      fix: "/settings/privacy#setting-community.externalPublishing.buffer.token",
     },
   ];
   const usable = s.channels.filter((c) => c.usable).length;

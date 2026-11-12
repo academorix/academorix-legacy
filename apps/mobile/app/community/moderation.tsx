@@ -15,6 +15,7 @@ import { Pill } from "@/components/ui/pill";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 /** Moderation queue (moderators only): child-safety and escalated items first. */
 export default function ModerationQueue() {
@@ -88,7 +89,9 @@ function Item({ item }: { item: CommunityModerationItem }) {
           </Text>
         </View>
       </View>
-      {item.body ? <Text className="font-body text-base text-foreground">{item.body}</Text> : null}
+      {item.body ? (
+        <Text className="font-body text-base text-foreground">{memberText(item.body)}</Text>
+      ) : null}
       {item.post ? <MediaCarousel media={item.post.media} /> : null}
       {item.holdReason ? (
         <Text className="font-body text-sm text-muted">{t(HOLD_TEXT[item.holdReason])}</Text>

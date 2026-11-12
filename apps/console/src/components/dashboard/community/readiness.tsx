@@ -14,8 +14,10 @@ import { SettingsCard } from "../settings/kit";
  * and turns the community read-only if either goes later. The server's answer, never recomputed.
  */
 
+// The contact is a framework setting on this page: its field's id is `setting-<key>`, which
+// `FrameworkCards` scrolls to and focuses.
 const WHERE: Record<CommunityReadinessGap, string> = {
-  moderationContact: "/settings/privacy#community.moderationContact",
+  moderationContact: "/settings/privacy#setting-community.moderationContact",
   safeguardingLead: "/settings/safeguarding",
 };
 

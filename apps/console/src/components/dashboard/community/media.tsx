@@ -147,7 +147,9 @@ export function SharedEmbed({ post }: { post: CommunitySharedPost }) {
         </p>
       ) : null}
       {post.body ? (
-        <p className="type-small whitespace-pre-wrap [overflow-wrap:anywhere]">{post.body}</p>
+        <p className="type-small whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">
+          {post.body}
+        </p>
       ) : null}
       <MediaGrid media={post.media} />
     </div>

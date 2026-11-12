@@ -195294,7 +195294,7 @@
     ],
     "name": "EffectiveEntryWire"
    },
-   "source": "services/platform/settings/api.ts:53"
+   "source": "services/platform/settings/api.ts:65"
   },
   {
    "service": "settings",
@@ -195337,6 +195337,11 @@
       "type": "string",
       "in": "header",
       "wireName": "ETag"
+     },
+     "cacheControl": {
+      "type": "string",
+      "in": "header",
+      "wireName": "Cache-Control"
      },
      "notModified": {
       "type": "boolean"
@@ -195461,6 +195466,7 @@
     },
     "required": [
      "etagHeader",
+     "cacheControl",
      "notModified",
      "scope",
      "version",
@@ -195469,7 +195475,7 @@
     ],
     "name": "EffectiveResponse"
    },
-   "source": "services/platform/settings/api.ts:37"
+   "source": "services/platform/settings/api.ts:43"
   },
   {
    "service": "settings",
@@ -195546,7 +195552,7 @@
      "items"
     ]
    },
-   "source": "services/platform/settings/api.ts:188"
+   "source": "services/platform/settings/api.ts:200"
   },
   {
    "service": "settings",
@@ -195618,7 +195624,7 @@
      "items"
     ]
    },
-   "source": "services/platform/settings/api.ts:123"
+   "source": "services/platform/settings/api.ts:135"
   },
   {
    "service": "settings",
@@ -195777,7 +195783,7 @@
     ],
     "name": "EffectiveEntryWire"
    },
-   "source": "services/platform/settings/api.ts:105"
+   "source": "services/platform/settings/api.ts:117"
   },
   {
    "service": "settings",
@@ -195955,7 +195961,7 @@
     ],
     "name": "EffectiveEntryWire"
    },
-   "source": "services/platform/settings/api.ts:81"
+   "source": "services/platform/settings/api.ts:93"
   },
   {
    "service": "structure",

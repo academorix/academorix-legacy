@@ -16,6 +16,7 @@ import { AudienceGlyph } from "./audience-glyph";
 import { HOLD_TEXT } from "./labels";
 import { MediaCarousel } from "./media";
 import * as Haptics from "@/lib/haptics";
+import { memberText } from "@/lib/member-text";
 
 import { myReaction, useReact } from "./hooks";
 import { ReactButton, ReactionSummary, ReactionTray } from "./reaction-ui";
@@ -88,7 +89,7 @@ export function SharedEmbed({ shared }: { shared: CommunitySharedPost }) {
         </View>
       ) : null}
       {shared.body ? (
-        <Text className="font-body text-sm text-foreground">{shared.body}</Text>
+        <Text className="font-body text-sm text-foreground">{memberText(shared.body)}</Text>
       ) : null}
       <MediaCarousel media={shared.media} />
     </View>
@@ -154,7 +155,9 @@ export function PostCard({
           <Text className="flex-1 font-body text-sm text-foreground">{post.removedReason}</Text>
         </View>
       ) : null}
-      {post.body ? <Text className="font-body text-base text-foreground">{post.body}</Text> : null}
+      {post.body ? (
+        <Text className="font-body text-base text-foreground">{memberText(post.body)}</Text>
+      ) : null}
       {post.taggedAthletes.length ? (
         <Text className="font-body text-xs text-muted">
           {t("mobile.community.with", { names: post.taggedAthletes.map((a) => a.name).join(", ") })}

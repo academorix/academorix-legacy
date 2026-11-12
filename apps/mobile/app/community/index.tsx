@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useActionMenu } from "@/components/community/action-menu";
 import { asQuery, useRulesGate } from "@/components/community/hooks";
 import { ImmersiveItem } from "@/components/community/immersive-item";
+import { CommunityPausedNotice } from "@/components/community/paused-notice";
 import { PostCard } from "@/components/community/post-card";
 import { usePostMenu } from "@/components/community/post-menu";
 import { StoryTray } from "@/components/community/story-tray";
@@ -194,6 +195,7 @@ export default function CommunityFeed() {
   const controls = (
     <View className="gap-1">
       {bar}
+      <CommunityPausedNotice className="mx-3" />
       <StoryTray groups={stories.data ?? []} canPost={canPost} />
     </View>
   );
@@ -316,6 +318,7 @@ export default function CommunityFeed() {
             style={{ paddingTop: insets.top + 44 }}
           >
             {bar}
+            <CommunityPausedNotice className="mx-3 mt-1" />
           </View>
         </View>
       )}

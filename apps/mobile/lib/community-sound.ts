@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { requireOptionalNativeModule } from "expo";
 import type { AudioPlayer } from "expo-audio";
 import { useSyncExternalStore } from "react";
 
@@ -16,11 +17,12 @@ import { useSyncExternalStore } from "react";
  */
 export type CommunitySound = "react" | "postSent" | "liveStart";
 
-const SOURCES: Record<CommunitySound, number> = {
+/** The bundled files, resolved only once the audio module is known to exist. */
+const sources = (): Record<CommunitySound, number> => ({
   react: require("../assets/sounds/react.wav"),
   postSent: require("../assets/sounds/send.wav"),
   liveStart: require("../assets/sounds/live.wav"),
-};
+});
 
 type Choice = "on" | "off" | null;
 
@@ -98,9 +100,15 @@ let failed = false;
 function ensure(): Partial<Record<CommunitySound, AudioPlayer>> | null {
   if (failed) return null;
   if (players) return players;
+  // A binary built before `expo-audio` has no native module: requiring the package there throws
+  // (a development build reports it as an uncaught error even inside this try), so check first,
+  // like the video guard in `community-native.ts`.
+  if (requireOptionalNativeModule("ExpoAudio") == null) {
+    failed = true;
+    return null;
+  }
   try {
-    // Loaded on first use: a dev client built before `expo-audio` has no native module, and a
-    // top-level import would stop the whole app from starting.
+    // Loaded on first use: a top-level import would stop an older binary from starting.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { createAudioPlayer, setAudioModeAsync } =
       require("expo-audio") as typeof import("expo-audio");
@@ -110,9 +118,10 @@ function ensure(): Partial<Record<CommunitySound, AudioPlayer>> | null {
       interruptionMode: "mixWithOthers",
       shouldPlayInBackground: false,
     }).catch(() => undefined);
+    const files = sources();
     const built: Partial<Record<CommunitySound, AudioPlayer>> = {};
-    for (const kind of Object.keys(SOURCES) as CommunitySound[])
-      built[kind] = createAudioPlayer(SOURCES[kind]);
+    for (const kind of Object.keys(files) as CommunitySound[])
+      built[kind] = createAudioPlayer(files[kind]);
     players = built;
     return players;
   } catch {

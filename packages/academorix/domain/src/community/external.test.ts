@@ -17,15 +17,15 @@ import {
  */
 
 const yes = { photo: true, video: true, marketing: true };
-const post = {
-  kind: "post" as const,
-  state: "published" as const,
+const post: Parameters<typeof communityExternalRefusals>[0]["post"] = {
+  kind: "post",
+  state: "published",
   isShare: false,
-  authorKind: "staff" as const,
+  authorKind: "staff",
   authorMinor: false,
   body: "Well played on Saturday",
-  media: [] as { kind: "image" | "video" }[],
-  taggedAthleteIds: [] as string[],
+  media: [],
+  taggedAthleteIds: [],
   noAthletesConfirmed: false,
 };
 const check = (

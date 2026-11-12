@@ -129,8 +129,12 @@ for (const lang of ["en", "ar"] as const) {
       await expect(contact).toContainText(w.missing);
       await expect(contact.getByRole("link", { name: w.contactFix })).toHaveAttribute(
         "href",
-        "/settings/privacy#community.moderationContact",
+        "/settings/privacy#setting-community.moderationContact",
       );
+      // Following it lands on the field itself (scrolled to and focused).
+      await contact.getByRole("link", { name: w.contactFix }).click();
+      await expect(page.locator('[id="setting-community.moderationContact"]')).toBeFocused();
+      await expect(page.locator('[id="setting-community.moderationContact"]')).toBeInViewport();
       // The seed puts the owner on the safeguarding lead rota: that row is done, with no link.
       const lead = row(page, w.leadRow);
       await expect(lead).toContainText(w.done);
@@ -160,7 +164,7 @@ for (const lang of ["en", "ar"] as const) {
       );
       await expect(
         row(page, w.contactRow).getByRole("link", { name: w.contactFix }),
-      ).toHaveAttribute("href", "/settings/privacy#community.moderationContact");
+      ).toHaveAttribute("href", "/settings/privacy#setting-community.moderationContact");
     });
 
     test("both named: both rows are Done and the community is open", async ({ page }) => {

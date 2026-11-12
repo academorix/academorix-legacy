@@ -136,7 +136,9 @@ function StoryViewer({ group, onClose }: { group: CommunityStoryGroup; onClose: 
                   <p className="type-small text-muted">{formatDateTime(story.createdAt)}</p>
                   <MediaGrid media={story.media} />
                   {story.body ? (
-                    <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{story.body}</p>
+                    <p className="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">
+                      {story.body}
+                    </p>
                   ) : null}
                   {story.viewCount !== null ? (
                     <p className="type-small text-muted">

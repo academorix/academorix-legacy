@@ -66,14 +66,21 @@ function ReportBody({ target, onClose }: { target: ReportTarget; onClose: () => 
           if (missing || !reason) return;
           setError(null);
           try {
-            const r = await report.mutateAsync({
+            await report.mutateAsync({
               targetType: target.targetType,
               targetId: target.targetId,
               reason,
               ...(note.trim() ? { note: note.trim() } : {}),
             });
             track("community_reported", { target: target.analyticsTarget, reason });
-            notify.success(r.message);
+            // The server's sentence is English only: say the same thing in the member's language.
+            notify.success(
+              t(
+                reason === "child_safety"
+                  ? "console.community.report.doneSafety"
+                  : "console.community.report.doneOther",
+              ),
+            );
             setReason(null);
             setNote("");
             onClose();

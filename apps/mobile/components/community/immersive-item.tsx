@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/ui/icon";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 import { AudienceGlyph } from "./audience-glyph";
 import { useReact } from "./hooks";
@@ -71,7 +72,7 @@ function Caption({ body, testID }: { body: string; testID: string }) {
       numberOfLines={expanded ? undefined : 2}
       onTextLayout={(e) => setLines(e.nativeEvent.lines.length)}
     >
-      {body}
+      {memberText(body)}
     </Text>
   );
   return (
@@ -183,13 +184,13 @@ export function ImmersiveItem({
             />
           ) : (
             <View
-              className="flex-1 justify-center gap-4 bg-surface-secondary px-8"
+              className="flex-1 justify-center gap-4 bg-surface-secondary ps-8 pe-24"
               style={{ paddingTop: topInset, paddingBottom: insets.bottom + 150 }}
             >
               <View className="h-1 w-12 rounded-full bg-accent" />
               {post.body ? (
                 <Text className="font-heading-semibold text-3xl leading-10 text-foreground">
-                  {post.body}
+                  {memberText(post.body)}
                 </Text>
               ) : null}
               {post.sharedPost ? <SharedEmbed shared={post.sharedPost} /> : null}

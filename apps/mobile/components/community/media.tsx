@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { ClipPlayer } from "./clip-player";
 import { Image } from "@/components/ui/styled";
 import { useI18n } from "@/lib/i18n";
+import { fullScreenFit } from "@/lib/media-fit";
 
 /**
  * One photo or clip slot. A file still being checked or prepared (`ready` false, no URL) shows a
@@ -21,9 +22,12 @@ export function MediaSlot({
   active = false,
   controlsTop,
   tapCount,
+  wholePhotos = false,
 }: {
   tapCount?: number;
   controlsTop?: number;
+  /** Full screen without overlay controls (a story): a photo wider than the screen shows whole. */
+  wholePhotos?: boolean;
   media: CommunityMedia;
   index: number;
   total: number;
@@ -63,12 +67,15 @@ export function MediaSlot({
       url={media.url}
       label={label}
       className={className}
-      adaptive={controlsTop !== undefined}
+      adaptive={controlsTop !== undefined || wholePhotos}
     />
   );
 }
 
-/** A photo: covers the frame; in the full-screen view a landscape photo is centred on a dark backdrop. */
+/**
+ * A photo: covers the frame; in the full-screen view a photo much wider than the screen (4:5,
+ * square, landscape) is shown whole on a dark backdrop instead of losing its sides.
+ */
 function ImageSlot({
   url,
   label,
@@ -80,17 +87,17 @@ function ImageSlot({
   className: string;
   adaptive: boolean;
 }) {
-  const [landscape, setLandscape] = useState(false);
+  const [whole, setWhole] = useState(false);
   return (
     <Image
       source={{ uri: url }}
       onLoad={(e: { source: { width: number; height: number } }) =>
-        setLandscape(adaptive && e.source.width > e.source.height)
+        setWhole(adaptive && fullScreenFit(e.source.width, e.source.height) === "contain")
       }
-      contentFit={landscape ? "contain" : "cover"}
+      contentFit={whole ? "contain" : "cover"}
       accessible
       accessibilityLabel={label}
-      className={`${className} ${landscape ? "bg-black" : ""}`}
+      className={`${className} ${whole ? "bg-black" : ""}`}
     />
   );
 }
@@ -103,8 +110,11 @@ export function MediaCarousel({
   active = false,
   overlayTop,
   tapCount,
+  wholePhotos = false,
 }: {
   tapCount?: number;
+  /** See `MediaSlot`: a story's photos show whole when wider than the screen. */
+  wholePhotos?: boolean;
   /** Full-bleed under a floating bar: where the counter and the clip buttons start. */
   overlayTop?: number;
   media: readonly CommunityMedia[];
@@ -126,6 +136,7 @@ export function MediaCarousel({
           total={1}
           className="h-full w-full"
           active={active}
+          wholePhotos={wholePhotos}
           {...(tapCount !== undefined ? { tapCount } : {})}
           {...(overlayTop !== undefined ? { controlsTop: overlayTop } : {})}
         />
@@ -153,6 +164,7 @@ export function MediaCarousel({
                 index={index}
                 total={media.length}
                 active={active && index === page}
+                wholePhotos={wholePhotos}
                 {...(tapCount !== undefined ? { tapCount } : {})}
                 {...(overlayTop !== undefined ? { controlsTop: overlayTop } : {})}
                 className={fill ? "h-full w-full" : cls}

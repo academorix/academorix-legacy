@@ -29417,6 +29417,13 @@ export namespace settings {
     export interface EffectiveResponse {
         etagHeader: string
         /**
+         * `no-store`: a browser (or iOS's URL cache) that kept this response would re-validate it on
+         * its own with `If-None-Match`, get the 200 `notModified` answer with no entries and show an
+         * empty settings page after a reload. Only a client that holds the set sends the header.
+         */
+        cacheControl: string
+
+        /**
          * True when `If-None-Match` matched: `entries` is empty and the cached set still applies.
          */
         notModified: boolean
@@ -29561,6 +29568,7 @@ export namespace settings {
             //Populate the return object from the JSON body and received headers
             const rtn = await resp.json() as EffectiveResponse
             rtn.etagHeader = mustBeSet("Header `etag`", resp.headers.get("etag"))
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
             return rtn
         }
 

@@ -132,7 +132,9 @@ export function CommentsPanel({
             onAction={(id) => onAction(c, top, id)}
           />
         </div>
-        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{c.body}</p>
+        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">
+          {c.body}
+        </p>
         <p className="type-small text-muted">{formatDateTime(c.createdAt)}</p>
         <ReactionBar
           compact

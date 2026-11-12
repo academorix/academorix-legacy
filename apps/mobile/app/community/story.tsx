@@ -13,6 +13,7 @@ import { Icon } from "@/components/ui/icon";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 /*
  * Story viewer: full screen, one story at a time. Tap the end half to go on, the start half to go
@@ -82,11 +83,11 @@ export default function StoryViewer() {
     <View className="flex-1 bg-black" testID="community.story">
       <View className="absolute inset-0">
         {story.media.length ? (
-          <MediaCarousel media={story.media} fill active />
+          <MediaCarousel media={story.media} fill active wholePhotos />
         ) : (
           <View className="flex-1 items-center justify-center bg-surface-secondary px-8">
             <Text className="text-center font-heading-semibold text-3xl text-foreground">
-              {story.body}
+              {memberText(story.body)}
             </Text>
           </View>
         )}
@@ -165,7 +166,7 @@ export default function StoryViewer() {
       >
         <HeldNotice post={story} />
         {story.body && story.media.length ? (
-          <Text className="font-body text-base text-white">{story.body}</Text>
+          <Text className="font-body text-base text-white">{memberText(story.body)}</Text>
         ) : null}
         <View className="flex-row items-center gap-3">
           {story.mine && story.viewCount !== null ? (

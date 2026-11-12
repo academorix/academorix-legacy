@@ -321,7 +321,7 @@ function ModerationBody({ target, onClose }: { target: ModerateTarget; onClose: 
                   <bdi>{author?.name ?? target.fallback?.authorName}</bdi>
                 </p>
               ) : null}
-              <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+              <p className="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">
                 {item?.body ?? target.fallback?.body}
               </p>
             </div>

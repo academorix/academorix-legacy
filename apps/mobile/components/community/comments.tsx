@@ -31,6 +31,7 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
+import { memberText } from "@/lib/member-text";
 
 import { useActionMenu } from "./action-menu";
 import { useRulesGate } from "./hooks";
@@ -238,7 +239,7 @@ function CommentLine({
               </Text>
             </View>
           ) : null}
-          <Text className="font-body text-base text-foreground">{c.body}</Text>
+          <Text className="font-body text-base text-foreground">{memberText(c.body)}</Text>
           <View className="flex-row items-center gap-2">
             <ReactButton
               testID={`${id}.react`}
@@ -293,7 +294,7 @@ function PendingLine({ p }: { p: PendingComment }) {
             · {t("mobile.community.comments.sending")}
           </Text>
         </Text>
-        <Text className="font-body text-base text-foreground">{p.body}</Text>
+        <Text className="font-body text-base text-foreground">{memberText(p.body)}</Text>
       </View>
     </Animated.View>
   );

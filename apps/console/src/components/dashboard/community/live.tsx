@@ -363,15 +363,19 @@ function SessionBody({ id }: { id: Id<"communityLive"> }) {
         {q.isPending ? <RowsSkeleton rows={5} /> : null}
         {s ? (
           <>
-            {s.paused && !s.playback ? (
+            {/* Paused for review: said to everyone, the safeguarding lead (who still gets the
+                video to decide) included. */}
+            {s.paused ? (
               <div
                 className="rounded-md border border-separator bg-surface-secondary p-4"
+                data-testid="community-live-paused"
                 role="status"
               >
                 <p className="type-body font-medium">{t("console.community.live.paused")}</p>
                 <p className="type-small text-muted">{t("console.community.live.pausedBody")}</p>
               </div>
-            ) : s.state === "ended" && !s.playback ? (
+            ) : null}
+            {s.paused && !s.playback ? null : s.state === "ended" && !s.playback ? (
               <p className="type-small text-muted">{t("console.community.live.endedNote")}</p>
             ) : (
               <VideoPlayer label={s.title} url={s.playback?.url ?? null} />

@@ -23,6 +23,7 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
+import { memberText } from "@/lib/member-text";
 
 function Rail({
   icon,
@@ -138,250 +139,263 @@ export default function LiveSession() {
   ].slice(-6);
 
   return (
-    <QueryState query={session}>
-      {(s) => {
-        return (
-          <View className="flex-1 bg-black" testID="community.live.screen">
-            <Stack.Screen options={{ headerShown: false }} />
-            {/* Player area: the stream or replay (a signed HLS URL that lasts 15 minutes); a neutral card while it is not ready. */}
-            {s.playback && s.state !== "scheduled" ? (
-              <View className="absolute inset-0 bg-black">
-                <ClipPlayer
-                  url={s.playback.url}
-                  expiresAt={s.playback.expiresAt}
-                  live={s.state === "live"}
-                  active
-                  loop={false}
-                  controlsTop={insets.top + 56 + 108}
-                  testID="community.live.player"
-                  onPlaybackError={() => void session.refetch()}
-                />
-              </View>
-            ) : (
-              <View className="absolute inset-0 items-center justify-center bg-surface-secondary px-8">
-                <View
-                  testID="community.live.placeholder"
-                  className="items-center gap-3 rounded-md border border-border bg-surface p-6"
-                  accessible
-                  accessibilityLabel={
-                    s.paused
-                      ? t("mobile.community.live.paused")
-                      : t("mobile.community.live.noPlayer")
-                  }
-                >
-                  <Icon as={Video} size={32} color="muted" />
-                  <Text className="text-center font-heading-semibold text-lg text-foreground">
-                    {s.paused
-                      ? t("mobile.community.live.paused")
-                      : t("mobile.community.live.noPlayer")}
-                  </Text>
-                  <Text className="text-center font-body text-sm text-muted">
-                    {s.paused
-                      ? t("mobile.community.live.pausedBody")
-                      : t("mobile.community.live.noPlayerBody")}
-                  </Text>
+    <>
+      {/* Not showing the room (loading, or gone for this member after their own report): the
+          header and its back button return, since the room's own close button is not there. */}
+      {session.data === undefined ? <Stack.Screen options={{ headerShown: true }} /> : null}
+      <QueryState query={session}>
+        {(s) => {
+          return (
+            <View className="flex-1 bg-black" testID="community.live.screen">
+              <Stack.Screen options={{ headerShown: false }} />
+              {/* Player area: the stream or replay (a signed HLS URL that lasts 15 minutes); a neutral card while it is not ready. */}
+              {s.playback && s.state !== "scheduled" ? (
+                <View className="absolute inset-0 bg-black">
+                  <ClipPlayer
+                    url={s.playback.url}
+                    expiresAt={s.playback.expiresAt}
+                    live={s.state === "live"}
+                    active
+                    loop={false}
+                    controlsTop={insets.top + 56 + 108}
+                    testID="community.live.player"
+                    onPlaybackError={() => void session.refetch()}
+                  />
                 </View>
-              </View>
-            )}
-
-            {/* Top: the host, a LIVE pill, the audience and a close button. */}
-            <View
-              className="absolute inset-x-0 top-0 flex-row items-center gap-3 bg-black/45 px-4 pb-3"
-              style={{ paddingTop: insets.top + 8 }}
-            >
-              <View pointerEvents="none" className="flex-1 flex-row items-center gap-3">
-                <RoleAvatar
-                  name={s.startedByName}
-                  role="coach"
-                  seed={s.id}
-                  shape="circle"
-                  className="size-11"
-                />
-                <View className="flex-1 gap-0.5">
-                  <View className="flex-row items-center gap-2">
-                    <Text className="shrink font-body-bold text-base text-white" numberOfLines={1}>
-                      {s.startedByName}
+              ) : (
+                <View className="absolute inset-0 items-center justify-center bg-surface-secondary px-8">
+                  <View
+                    testID="community.live.placeholder"
+                    className="items-center gap-3 rounded-md border border-border bg-surface p-6"
+                    accessible
+                    accessibilityLabel={
+                      s.paused
+                        ? t("mobile.community.live.paused")
+                        : t("mobile.community.live.noPlayer")
+                    }
+                  >
+                    <Icon as={Video} size={32} color="muted" />
+                    <Text className="text-center font-heading-semibold text-lg text-foreground">
+                      {s.paused
+                        ? t("mobile.community.live.paused")
+                        : t("mobile.community.live.noPlayer")}
                     </Text>
-                    <View className="flex-row items-center gap-1 rounded-full bg-danger px-2 py-0.5">
-                      <Icon as={Radio} size={11} rawColor="white" />
-                      <Text className="font-body-bold text-[11px] uppercase text-white">
-                        {t(`mobile.community.live.state.${s.state}`)}
-                      </Text>
-                    </View>
+                    <Text className="text-center font-body text-sm text-muted">
+                      {s.paused
+                        ? t("mobile.community.live.pausedBody")
+                        : t("mobile.community.live.noPlayerBody")}
+                    </Text>
                   </View>
-                  <Text className="font-body text-xs text-white/80" numberOfLines={1}>
-                    {s.audience.label}
-                  </Text>
-                  <Text className="font-heading-semibold text-sm text-white" numberOfLines={1}>
-                    {s.title}
-                  </Text>
                 </View>
-              </View>
-              <Pressable
-                testID="community.live.close"
-                accessibilityRole="button"
-                accessibilityLabel={t("mobile.community.live.close")}
-                hitSlop={8}
-                onPress={() => router.back()}
-                className="size-10 items-center justify-center rounded-full bg-black/45"
-              >
-                <Icon as={X} size={22} rawColor="white" />
-              </Pressable>
-            </View>
+              )}
 
-            {/* Live comments float up the lower third, newest at the bottom, the oldest fading out. */}
-            {/* Long-press a comment to report it (every comment has Report, also here). */}
-            <View
-              pointerEvents="box-none"
-              className="absolute inset-x-0 gap-1.5 pe-20 ps-4"
-              style={{ bottom: composerH + 8 }}
-            >
-              {flat.map((c, i) => (
-                <Animated.View
-                  key={c.id}
-                  entering={reduce ? undefined : FadeInDown.duration(260)}
-                  style={{ opacity: c.pending ? 0.55 : 0.35 + 0.65 * ((i + 1) / flat.length) }}
-                  className="self-start"
+              {/* Top: the host, a LIVE pill, the audience and a close button. */}
+              <View
+                className="absolute inset-x-0 top-0 flex-row items-center gap-3 bg-black/45 px-4 pb-3"
+                style={{ paddingTop: insets.top + 8 }}
+              >
+                <View pointerEvents="none" className="flex-1 flex-row items-center gap-3">
+                  <RoleAvatar
+                    name={s.startedByName}
+                    role="coach"
+                    seed={s.id}
+                    shape="circle"
+                    className="size-11"
+                  />
+                  <View className="flex-1 gap-0.5">
+                    <View className="flex-row items-center gap-2">
+                      <Text
+                        className="shrink font-body-bold text-base text-white"
+                        numberOfLines={1}
+                      >
+                        {s.startedByName}
+                      </Text>
+                      <View className="flex-row items-center gap-1 rounded-full bg-danger px-2 py-0.5">
+                        <Icon as={Radio} size={11} rawColor="white" />
+                        <Text className="font-body-bold text-[11px] uppercase text-white">
+                          {t(`mobile.community.live.state.${s.state}`)}
+                        </Text>
+                      </View>
+                    </View>
+                    <Text className="font-body text-xs text-white/80" numberOfLines={1}>
+                      {s.audience.label}
+                    </Text>
+                    <Text className="font-heading-semibold text-sm text-white" numberOfLines={1}>
+                      {s.title}
+                    </Text>
+                  </View>
+                </View>
+                <Pressable
+                  testID="community.live.close"
+                  accessibilityRole="button"
+                  accessibilityLabel={t("mobile.community.live.close")}
+                  hitSlop={8}
+                  onPress={() => router.back()}
+                  className="size-10 items-center justify-center rounded-full bg-black/45"
                 >
-                  <Pressable
-                    disabled={!c.canReport}
-                    testID={`community.live.comment.${c.id}`}
-                    accessibilityRole={c.canReport ? "button" : undefined}
-                    accessibilityLabel={`${c.name}: ${c.body}`}
-                    accessibilityHint={
-                      c.canReport ? t("mobile.community.live.reportCommentHint") : undefined
-                    }
-                    accessibilityActions={
-                      c.canReport
-                        ? [{ name: "longpress", label: t("mobile.community.menu.report") }]
-                        : undefined
-                    }
-                    onAccessibilityAction={() =>
+                  <Icon as={X} size={22} rawColor="white" />
+                </Pressable>
+              </View>
+
+              {/* Live comments float up the lower third, newest at the bottom, the oldest fading out. */}
+              {/* Long-press a comment to report it (every comment has Report, also here). */}
+              <View
+                pointerEvents="box-none"
+                className="absolute inset-x-0 gap-1.5 pe-20 ps-4"
+                style={{ bottom: composerH + 8 }}
+              >
+                {flat.map((c, i) => (
+                  <Animated.View
+                    key={c.id}
+                    entering={reduce ? undefined : FadeInDown.duration(260)}
+                    style={{ opacity: c.pending ? 0.55 : 0.35 + 0.65 * ((i + 1) / flat.length) }}
+                    className="self-start"
+                  >
+                    <Pressable
+                      disabled={!c.canReport}
+                      testID={`community.live.comment.${c.id}`}
+                      accessibilityRole={c.canReport ? "button" : undefined}
+                      accessibilityLabel={`${c.name}: ${c.body}`}
+                      accessibilityHint={
+                        c.canReport ? t("mobile.community.live.reportCommentHint") : undefined
+                      }
+                      accessibilityActions={
+                        c.canReport
+                          ? [{ name: "longpress", label: t("mobile.community.menu.report") }]
+                          : undefined
+                      }
+                      onAccessibilityAction={() =>
+                        router.push({
+                          pathname: "/community/report",
+                          params: { targetType: "comment", targetId: c.id, kind: "comment" },
+                        })
+                      }
+                      onLongPress={() => {
+                        void Haptics.selectionAsync();
+                        router.push({
+                          pathname: "/community/report",
+                          params: { targetType: "comment", targetId: c.id, kind: "comment" },
+                        });
+                      }}
+                      className="flex-row items-start gap-2"
+                    >
+                      {c.author ? (
+                        <AuthorAvatar author={c.author} className="size-8" />
+                      ) : (
+                        <RoleAvatar
+                          name={c.name}
+                          role="athlete"
+                          shape="circle"
+                          className="size-8"
+                        />
+                      )}
+                      <View className="shrink rounded-2xl bg-black/50 px-3 py-1.5">
+                        <Text className="font-body-bold text-xs text-white/80">{c.name}</Text>
+                        <Text className="font-body text-sm text-white">{memberText(c.body)}</Text>
+                      </View>
+                    </Pressable>
+                  </Animated.View>
+                ))}
+              </View>
+
+              <View
+                className="absolute end-3 gap-3.5"
+                style={{ bottom: composerH + 16 }}
+                accessibilityRole="toolbar"
+              >
+                <View className="items-center gap-1">
+                  <ReactButton
+                    testID="community.live.react"
+                    targetType="live"
+                    targetId={s.id}
+                    reactions={s.reactions}
+                    onMedia
+                  />
+                  <ReactionSummary testID="community.live" reactions={s.reactions} onMedia />
+                </View>
+                {s.canReport ? (
+                  <Rail
+                    testID="community.live.report"
+                    icon={Flag}
+                    label={t("mobile.community.menu.report")}
+                    onPress={() =>
                       router.push({
                         pathname: "/community/report",
-                        params: { targetType: "comment", targetId: c.id, kind: "comment" },
+                        params: { targetType: "live", targetId: s.id, kind: "live" },
                       })
                     }
-                    onLongPress={() => {
-                      void Haptics.selectionAsync();
-                      router.push({
-                        pathname: "/community/report",
-                        params: { targetType: "comment", targetId: c.id, kind: "comment" },
-                      });
-                    }}
-                    className="flex-row items-start gap-2"
-                  >
-                    {c.author ? (
-                      <AuthorAvatar author={c.author} className="size-8" />
-                    ) : (
-                      <RoleAvatar name={c.name} role="athlete" shape="circle" className="size-8" />
-                    )}
-                    <View className="shrink rounded-2xl bg-black/50 px-3 py-1.5">
-                      <Text className="font-body-bold text-xs text-white/80">{c.name}</Text>
-                      <Text className="font-body text-sm text-white">{c.body}</Text>
-                    </View>
-                  </Pressable>
-                </Animated.View>
-              ))}
-            </View>
-
-            <View
-              className="absolute end-3 gap-3.5"
-              style={{ bottom: composerH + 16 }}
-              accessibilityRole="toolbar"
-            >
-              <View className="items-center gap-1">
-                <ReactButton
-                  testID="community.live.react"
-                  targetType="live"
-                  targetId={s.id}
-                  reactions={s.reactions}
-                  onMedia
-                />
-                <ReactionSummary testID="community.live" reactions={s.reactions} onMedia />
+                  />
+                ) : null}
+                {s.canEnd ? (
+                  <Rail
+                    testID="community.live.end"
+                    icon={SquareX}
+                    danger
+                    label={t("mobile.community.live.end")}
+                    onPress={() =>
+                      Alert.alert(
+                        t("mobile.community.live.endTitle"),
+                        t("mobile.community.live.endBody"),
+                        [
+                          { text: t("mobile.community.cancel"), style: "cancel" },
+                          {
+                            text: t("mobile.community.live.end"),
+                            style: "destructive",
+                            onPress: () =>
+                              void end
+                                .mutateAsync({ liveId: s.id })
+                                .then(() => {
+                                  void Haptics.notificationAsync(
+                                    Haptics.NotificationFeedbackType.Warning,
+                                  );
+                                  toast.show({ label: t("mobile.community.live.ended") });
+                                })
+                                .catch((e: unknown) => {
+                                  void Haptics.notificationAsync(
+                                    Haptics.NotificationFeedbackType.Error,
+                                  );
+                                  toast.show({ variant: "danger", label: errorText(t, e) });
+                                }),
+                          },
+                        ],
+                      )
+                    }
+                  />
+                ) : null}
               </View>
-              {s.canReport ? (
-                <Rail
-                  testID="community.live.report"
-                  icon={Flag}
-                  label={t("mobile.community.menu.report")}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/community/report",
-                      params: { targetType: "live", targetId: s.id, kind: "live" },
-                    })
-                  }
-                />
-              ) : null}
-              {s.canEnd ? (
-                <Rail
-                  testID="community.live.end"
-                  icon={SquareX}
-                  danger
-                  label={t("mobile.community.live.end")}
-                  onPress={() =>
-                    Alert.alert(
-                      t("mobile.community.live.endTitle"),
-                      t("mobile.community.live.endBody"),
-                      [
-                        { text: t("mobile.community.cancel"), style: "cancel" },
-                        {
-                          text: t("mobile.community.live.end"),
-                          style: "destructive",
-                          onPress: () =>
-                            void end
-                              .mutateAsync({ liveId: s.id })
-                              .then(() => {
-                                void Haptics.notificationAsync(
-                                  Haptics.NotificationFeedbackType.Warning,
-                                );
-                                toast.show({ label: t("mobile.community.live.ended") });
-                              })
-                              .catch((e: unknown) => {
-                                void Haptics.notificationAsync(
-                                  Haptics.NotificationFeedbackType.Error,
-                                );
-                                toast.show({ variant: "danger", label: errorText(t, e) });
-                              }),
-                        },
-                      ],
-                    )
-                  }
-                />
-              ) : null}
-            </View>
 
-            {/* The emoji stream, up the trailing edge. */}
-            <View
-              pointerEvents="none"
-              className="absolute end-6 w-0"
-              style={{ bottom: composerH + 16 + 150, height: 0 }}
-            >
-              {stream.element}
-            </View>
+              {/* The emoji stream, up the trailing edge. */}
+              <View
+                pointerEvents="none"
+                className="absolute end-6 w-0"
+                style={{ bottom: composerH + 16 + 150, height: 0 }}
+              >
+                {stream.element}
+              </View>
 
-            <View
-              className="absolute inset-x-0 bottom-0 bg-black/60 px-4 pt-3"
-              onLayout={(e) => setComposerH(e.nativeEvent.layout.height)}
-              style={{ paddingBottom: insets.bottom + 8 }}
-            >
-              {s.state === "ended" ? (
-                <Text className="font-body text-sm text-muted">
-                  {t("mobile.community.live.endedNote")}
-                </Text>
-              ) : (
-                <CommentComposer
-                  target={{ targetType: "live", targetId: s.id }}
-                  canComment={s.canComment}
-                  pending={pending}
-                  pill
-                  blockedText={null}
-                />
-              )}
+              <View
+                className="absolute inset-x-0 bottom-0 bg-black/60 px-4 pt-3"
+                onLayout={(e) => setComposerH(e.nativeEvent.layout.height)}
+                style={{ paddingBottom: insets.bottom + 8 }}
+              >
+                {s.state === "ended" ? (
+                  <Text className="font-body text-sm text-muted">
+                    {t("mobile.community.live.endedNote")}
+                  </Text>
+                ) : (
+                  <CommentComposer
+                    target={{ targetType: "live", targetId: s.id }}
+                    canComment={s.canComment}
+                    pending={pending}
+                    pill
+                    blockedText={null}
+                  />
+                )}
+              </View>
             </View>
-          </View>
-        );
-      }}
-    </QueryState>
+          );
+        }}
+      </QueryState>
+    </>
   );
 }

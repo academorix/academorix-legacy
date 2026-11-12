@@ -21,7 +21,7 @@ import { useToast } from "@/lib/toast";
 /*
  * Report a post, story, comment or live session. The reporter is never named to anyone, the item
  * is hidden from them at once, and a child-safety report hides it for everyone and reaches the
- * safeguarding lead. The answer's wording is the server's.
+ * safeguarding lead.
  */
 export default function ReportSheet() {
   const { t } = useI18n();
@@ -48,10 +48,17 @@ export default function ReportSheet() {
         reason,
         ...(note.trim() ? { note: note.trim() } : {}),
       })
-      .then((r) => {
+      .then(() => {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
         track("community_reported", { target: kind ?? targetType, reason });
-        setDone(r.message);
+        // The server's sentence is English only: say the same thing in the member's language.
+        setDone(
+          t(
+            reason === "child_safety"
+              ? "mobile.community.report.doneSafety"
+              : "mobile.community.report.doneOther",
+          ),
+        );
       })
       .catch((e: unknown) => {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);

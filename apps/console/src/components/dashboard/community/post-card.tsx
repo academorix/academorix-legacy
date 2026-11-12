@@ -139,7 +139,9 @@ export function PostCard({
         </p>
       ) : null}
       {post.body ? (
-        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{post.body}</p>
+        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">
+          {post.body}
+        </p>
       ) : null}
       <MediaGrid media={post.media} />
       {post.sharedPost ? <SharedEmbed post={post.sharedPost} /> : null}

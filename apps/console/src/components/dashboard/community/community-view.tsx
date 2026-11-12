@@ -2,10 +2,12 @@ import type { CommunityPostView } from "@academorix/api";
 import {
   useAcceptCommunityRules,
   useCommunityHome,
+  useCommunityReadiness,
   useModerationQueue,
 } from "@academorix/api/react";
-import { Button } from "@heroui/react";
+import { Alert, Button } from "@heroui/react";
 import { useCallback, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 
 import { ErrorState, errorSentence, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -126,6 +128,7 @@ function CommunityPage({
         title={t("console.community.title")}
         variant="list"
       >
+        {home.paused.length > 0 ? <PausedNotice /> : null}
         <PageTabs ariaLabel={t("console.community.title")} tabs={tabs} />
       </PageShell>
       <ComposerSheet mode={composer} onClose={() => setComposer(null)} />
@@ -198,5 +201,34 @@ function CommunityPage({
         }}
       />
     </CommunityActionsProvider>
+  );
+}
+
+/*
+ * The release gate is not met (`home.paused`, the server's answer): members read and react, but
+ * nobody posts, comments or goes live. Says so instead of silently hiding the composer; whoever
+ * may see the readiness card (its endpoint answers them) gets a link to it.
+ */
+function PausedNotice() {
+  const t = useT();
+  const readiness = useCommunityReadiness();
+  return (
+    <Alert className="mb-4" data-testid="community-paused" status="warning">
+      <Alert.Indicator />
+      <Alert.Content>
+        <Alert.Title>{t("console.community.paused.title")}</Alert.Title>
+        <Alert.Description>
+          {t("console.community.paused.body")}
+          {readiness.data ? (
+            <>
+              {" "}
+              <Link className="text-link underline" to="/settings/privacy">
+                {t("console.community.paused.fix")}
+              </Link>
+            </>
+          ) : null}
+        </Alert.Description>
+      </Alert.Content>
+    </Alert>
   );
 }

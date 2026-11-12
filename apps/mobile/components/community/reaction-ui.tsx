@@ -435,7 +435,13 @@ export function ReactButton({
   const gesture = Gesture.Race(pan, tap);
 
   return (
-    <View style={{ width: size, height: size }} className={className}>
+    // Claims the touch for this button: inside a pressable card (the list feed), the card's own
+    // onPress would otherwise fire too and open the post on every reaction.
+    <View
+      style={{ width: size, height: size }}
+      className={className}
+      onStartShouldSetResponder={() => true}
+    >
       <GestureDetector gesture={gesture}>
         <Animated.View
           testID={testID}

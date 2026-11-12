@@ -108,6 +108,9 @@ describe("resolution and writes", () => {
       { authData: A.owner },
     );
     expect(cached).toMatchObject({ notModified: true, entries: [] });
+    // Never kept by a browser: its own re-validation would empty the console's settings pages.
+    expect(after.cacheControl).toBe("no-store");
+    expect(cached.cacheControl).toBe("no-store");
   });
 
   it("checks expectedVersion (aborted) and replays an Idempotency-Key without a second write", async () => {

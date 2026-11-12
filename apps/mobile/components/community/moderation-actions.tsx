@@ -1,7 +1,7 @@
 import { useDecideModeration } from "@academorix/api/react";
 import { Button } from "heroui-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 
 import { ReasonPrompt } from "@/components/coach/reason-prompt";
 import { errorText } from "@/components/safety/labels";
@@ -12,7 +12,8 @@ import { useToast } from "@/lib/toast";
 /**
  * Approve, close a review, remove (reason required) or escalate to the safeguarding lead (reason
  * required) — only the decisions the server says this member can make. The
- * two that change what people see are confirmed in a dialog that asks for the reason.
+ * two that change what people see are confirmed in a dialog that asks for the reason, and resuming
+ * a paused live stream is confirmed too.
  */
 export function ModerationActions({
   targetType,
@@ -43,13 +44,31 @@ export function ModerationActions({
       .mutateAsync({ targetType, targetId, action, ...(reason ? { reason } : {}) })
       .then(() => {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        toast.show({ label: t(`mobile.community.moderation.done.${action}`) });
+        toast.show({
+          label:
+            action === "approve" && targetType === "live"
+              ? t("mobile.community.moderation.done.resume")
+              : t(`mobile.community.moderation.done.${action}`),
+        });
         onDone?.();
       })
       .catch((e: unknown) => {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         toast.show({ variant: "danger", label: errorText(t, e) });
       });
+
+  // A stream paused for a child's safety goes back in front of every viewer: never on one tap.
+  const approve = () => {
+    if (targetType !== "live") return void run("approve");
+    Alert.alert(
+      t("mobile.community.moderation.resumeTitle"),
+      t("mobile.community.moderation.resumeBody"),
+      [
+        { text: t("mobile.community.cancel"), style: "cancel" },
+        { text: t("mobile.community.moderation.resume"), onPress: () => void run("approve") },
+      ],
+    );
+  };
 
   if (actions && actions.length === 0) return null;
   return (
@@ -62,7 +81,7 @@ export function ModerationActions({
             isDisabled={decide.isPending}
             testID={`${id}.approve`}
             accessibilityLabel={approveLabel}
-            onPress={() => void run("approve")}
+            onPress={approve}
           >
             <Button.Label className="font-body-semibold">{approveLabel}</Button.Label>
           </Button>

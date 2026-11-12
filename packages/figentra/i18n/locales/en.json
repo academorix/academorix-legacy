@@ -21583,5 +21583,18 @@
   "ops.module.override": "This academy only",
   "ops.module.inherit": "Follow the platform setting",
   "ops.module.dialogBody": "Changes this academy only. The reason is kept in the operator trail and the academy log.",
-  "error.code.read_only_auth": "This sign-in can only read data."
+  "error.code.read_only_auth": "This sign-in can only read data.",
+  "setting.support.chat.provider": "Support chat provider",
+  "setting.support.chat.provider.description": "Which support chat the console and the app load. None means no chat anywhere.",
+  "setting.option.chatProvider.none": "None",
+  "setting.option.chatProvider.intercom": "Intercom (outside service)",
+  "setting.option.chatProvider.chatwoot": "Chatwoot (Academorix, UAE)",
+  "setting.support.chatwoot.baseUrl": "Chatwoot address",
+  "setting.support.chatwoot.baseUrl.description": "The self-hosted Chatwoot, like https://support.academorix.com.",
+  "setting.support.chatwoot.websiteToken": "Chatwoot website token",
+  "setting.support.chatwoot.websiteToken.description": "The website inbox's public token, from Chatwoot › Settings › Inboxes › Configuration.",
+  "support.chat.privacy.chatwoot": "Chat runs on Academorix's own servers in the UAE. It sees your user id, role, academy and language only.",
+  "support.mobile.chat.title": "Support chat",
+  "support.mobile.chat.updateApp": "Update the app from the store to use the support chat.",
+  "support.mobile.chat.unavailable": "The support chat isn't available right now."
 }

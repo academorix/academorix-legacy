@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "2bkmzi";
+export const SETTINGS_REGISTRY_FINGERPRINT = "9j7ccw";
 
 export type SettingKey =
   | "ai.enabled"
@@ -263,6 +263,9 @@ export type SettingKey =
   | "support.chat.consent"
   | "support.chat.enabled"
   | "support.chat.mobile"
+  | "support.chat.provider"
+  | "support.chatwoot.baseUrl"
+  | "support.chatwoot.websiteToken"
   | "support.helpCentre.url"
   | "support.intercom.appId"
   | "support.intercom.region"
@@ -536,6 +539,9 @@ export interface SettingValues {
   "support.chat.consent": boolean;
   "support.chat.enabled": boolean;
   "support.chat.mobile": boolean;
+  "support.chat.provider": "none" | "intercom" | "chatwoot";
+  "support.chatwoot.baseUrl": string;
+  "support.chatwoot.websiteToken": string;
   "support.helpCentre.url": string;
   "support.intercom.appId": string;
   "support.intercom.region": "us" | "eu" | "au";
@@ -10251,6 +10257,123 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "support.chat.provider": {
+    "key": "support.chat.provider",
+    "module": "support",
+    "type": "enum",
+    "default": "none",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.chat.provider",
+    "description": "setting.support.chat.provider.description",
+    "keywords": [
+      "chatwoot",
+      "intercom",
+      "chat",
+      "provider"
+    ],
+    "page": "support",
+    "group": "chat",
+    "order": 0,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "none",
+        "i18n": "setting.option.chatProvider.none"
+      },
+      {
+        "id": "intercom",
+        "i18n": "setting.option.chatProvider.intercom"
+      },
+      {
+        "id": "chatwoot",
+        "i18n": "setting.option.chatProvider.chatwoot"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "support.chatwoot.baseUrl": {
+    "key": "support.chatwoot.baseUrl",
+    "module": "support",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.chatwoot.baseUrl",
+    "description": "setting.support.chatwoot.baseUrl.description",
+    "keywords": [
+      "chatwoot",
+      "chat",
+      "address"
+    ],
+    "page": "support",
+    "group": "chat",
+    "order": 6,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "support.chatwoot.websiteToken": {
+    "key": "support.chatwoot.websiteToken",
+    "module": "support",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.support.chatwoot.websiteToken",
+    "description": "setting.support.chatwoot.websiteToken.description",
+    "keywords": [
+      "chatwoot",
+      "chat",
+      "website token",
+      "inbox"
+    ],
+    "page": "support",
+    "group": "chat",
+    "order": 7,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "support.helpCentre.url": {
     "key": "support.helpCentre.url",
     "module": "support",
@@ -11713,11 +11836,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "chat",
         "keys": [
+          "support.chat.provider",
           "support.chat.enabled",
           "support.chat.mobile",
           "support.intercom.appId",
           "support.intercom.region",
-          "support.chat.consent"
+          "support.chat.consent",
+          "support.chatwoot.baseUrl",
+          "support.chatwoot.websiteToken"
         ]
       },
       {
@@ -12097,6 +12223,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.bookingFunding.off",
   "setting.option.calendar.gregory",
   "setting.option.calendar.islamicUmalqura",
+  "setting.option.chatProvider.chatwoot",
+  "setting.option.chatProvider.intercom",
+  "setting.option.chatProvider.none",
   "setting.option.coachLead.0",
   "setting.option.coachLead.120",
   "setting.option.coachLead.1440",
@@ -12320,6 +12449,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.support.chat.enabled",
   "setting.support.chat.enabled.description",
   "setting.support.chat.mobile",
+  "setting.support.chat.provider",
+  "setting.support.chat.provider.description",
+  "setting.support.chatwoot.baseUrl",
+  "setting.support.chatwoot.baseUrl.description",
+  "setting.support.chatwoot.websiteToken",
+  "setting.support.chatwoot.websiteToken.description",
   "setting.support.helpCentre.url",
   "setting.support.intercom.appId",
   "setting.support.intercom.appId.description",

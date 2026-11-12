@@ -19,6 +19,10 @@ import type { IntercomAttributes, IntercomIdentityWire } from "./wire";
  * attributes Intercom ever receives: user id, role, academy id and name, plan, locale. No
  * athlete, guardian, medical, safeguarding or message data; no free text.
  *
+ * Intercom is one of two chat providers (`support.chat.provider`; Chatwoot is in chatwoot.ts). This
+ * path stays working but is off unless an operator picks "intercom": with any other provider it
+ * answers `not_configured`, and the apps load no Messenger.
+ *
  * Off (enabled: false, with a reason) when `support.chat.enabled` is off for the academy, the
  * caller is not academy staff, the caller is inside an Impersonation Session (an operator never
  * chats as the member), the app id is not configured, or the secret is not set.
@@ -30,7 +34,7 @@ import type { IntercomAttributes, IntercomIdentityWire } from "./wire";
  */
 
 const GUARDIAN_ROLES = new Set(["guardian", "parent_guardian"]);
-const isGuardianRole = (r: string | null) => !!r && GUARDIAN_ROLES.has(r);
+export const isGuardianRole = (r: string | null) => !!r && GUARDIAN_ROLES.has(r);
 
 /** Who may chat and why not (pure; exported for the policy test). Staff wins over guardian. */
 export function chatAudience(input: {
@@ -48,7 +52,7 @@ export function chatAudience(input: {
 }
 
 /** The caller's own `support.chat.consent` (false when unreadable: no consent, no chat). */
-async function guardianConsent(): Promise<boolean> {
+export async function guardianConsent(): Promise<boolean> {
   try {
     const r = await settingsSvc.userValuesInternal({ keys: ["support.chat.consent"] });
     return r.entries[0]?.value === true;
@@ -127,6 +131,7 @@ export const intercomIdentity = api(
       });
       if ("off" in audience) return off(audience.off);
       const role = audience.role;
+      if (settings.chatProvider !== "intercom") return off("not_configured");
       if (!settings.intercomAppId) return off("not_configured");
       const secret = intercomSecret();
       if (!secret) return off("not_configured");

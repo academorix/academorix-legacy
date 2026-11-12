@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { grant } from "../../lib/testing";
+import { CHATWOOT_ATTRIBUTE_KEYS, chatwootAttributes, chatwootIdentifierHash } from "./chatwoot";
 import { articlesFor } from "./help-articles";
 import { chatAudience, INTERCOM_ATTRIBUTE_KEYS, intercomAttributes, intercomJwt } from "./intercom";
 import jwt from "jsonwebtoken";
@@ -144,6 +145,35 @@ describe("Intercom identity (Property 10, server half)", () => {
     });
     expect(Object.keys(attrs).sort()).toEqual([...INTERCOM_ATTRIBUTE_KEYS].sort());
     expect(attrs.locale).toBe("en");
+  });
+});
+
+describe("Chatwoot identity (HMAC identity validation, server half)", () => {
+  it("identifier_hash is HMAC-SHA256 hex of the identifier with the inbox token", () => {
+    // RFC 4231 test case 2 (key "Jefe"), the same function Chatwoot's OpenSSL::HMAC.hexdigest runs.
+    expect(chatwootIdentifierHash("Jefe", "what do ya want for nothing?")).toBe(
+      "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843",
+    );
+    const h = chatwootIdentifierHash("inbox-token", "usr_123");
+    expect(h).toMatch(/^[0-9a-f]{64}$/);
+    expect(chatwootIdentifierHash("other-token", "usr_123")).not.toBe(h);
+    expect(chatwootIdentifierHash("inbox-token", "usr_124")).not.toBe(h);
+  });
+
+  it("custom attributes are exactly the allow-list (Intercom's data, the user id is the identifier)", () => {
+    const attrs = chatwootAttributes({
+      role: "owner",
+      academyId: "ten_1",
+      academyName: "Elite",
+      plan: "growth",
+      locale: "xx",
+    });
+    expect(Object.keys(attrs).sort()).toEqual([...CHATWOOT_ATTRIBUTE_KEYS].sort());
+    expect(attrs.locale).toBe("en");
+    // Nothing Intercom does not get: the same keys minus user_id (sent as the identifier).
+    expect([...CHATWOOT_ATTRIBUTE_KEYS, "user_id"].sort()).toEqual(
+      [...INTERCOM_ATTRIBUTE_KEYS].sort(),
+    );
   });
 });
 

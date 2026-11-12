@@ -21583,5 +21583,18 @@
   "ops.module.override": "Только эта академия",
   "ops.module.inherit": "Следовать настройке платформы",
   "ops.module.dialogBody": "Меняет только эту академию. Причина сохраняется в журнале оператора и журнале академии.",
-  "error.code.read_only_auth": "Этот вход работает только на чтение."
+  "error.code.read_only_auth": "Этот вход работает только на чтение.",
+  "setting.support.chat.provider": "Сервис чата поддержки",
+  "setting.support.chat.provider.description": "Какой чат поддержки открывают консоль и приложение. «Нет» — чата нигде нет.",
+  "setting.option.chatProvider.none": "Нет",
+  "setting.option.chatProvider.intercom": "Intercom (внешний сервис)",
+  "setting.option.chatProvider.chatwoot": "Chatwoot (Academorix, ОАЭ)",
+  "setting.support.chatwoot.baseUrl": "Адрес Chatwoot",
+  "setting.support.chatwoot.baseUrl.description": "Собственный сервер Chatwoot, например https://support.academorix.com.",
+  "setting.support.chatwoot.websiteToken": "Токен сайта Chatwoot",
+  "setting.support.chatwoot.websiteToken.description": "Публичный токен входящего канала сайта: Chatwoot › Настройки › Входящие › Конфигурация.",
+  "support.chat.privacy.chatwoot": "Чат работает на собственных серверах Academorix в ОАЭ. Он видит только ваш id пользователя, роль, академию и язык.",
+  "support.mobile.chat.title": "Чат поддержки",
+  "support.mobile.chat.updateApp": "Обновите приложение в магазине, чтобы пользоваться чатом поддержки.",
+  "support.mobile.chat.unavailable": "Чат поддержки сейчас недоступен."
 }

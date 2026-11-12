@@ -21583,5 +21583,18 @@
   "ops.module.override": "هذه الأكاديمية فقط",
   "ops.module.inherit": "اتباع إعداد المنصة",
   "ops.module.dialogBody": "يغيّر هذه الأكاديمية فقط. يُحفظ السبب في سجل المشغّل وسجل الأكاديمية.",
-  "error.code.read_only_auth": "تسجيل الدخول هذا للقراءة فقط."
+  "error.code.read_only_auth": "تسجيل الدخول هذا للقراءة فقط.",
+  "setting.support.chat.provider": "مزوّد محادثة الدعم",
+  "setting.support.chat.provider.description": "محادثة الدعم التي تفتحها لوحة التحكم والتطبيق. «بلا» تعني عدم وجود محادثة في أي مكان.",
+  "setting.option.chatProvider.none": "بلا",
+  "setting.option.chatProvider.intercom": "Intercom (خدمة خارجية)",
+  "setting.option.chatProvider.chatwoot": "Chatwoot (أكاديموريكس، الإمارات)",
+  "setting.support.chatwoot.baseUrl": "عنوان Chatwoot",
+  "setting.support.chatwoot.baseUrl.description": "خادم Chatwoot المستضاف ذاتيًا، مثل https://support.academorix.com.",
+  "setting.support.chatwoot.websiteToken": "رمز موقع Chatwoot",
+  "setting.support.chatwoot.websiteToken.description": "الرمز العام لصندوق الموقع، من Chatwoot › الإعدادات › صناديق الوارد › الإعداد.",
+  "support.chat.privacy.chatwoot": "تعمل المحادثة على خوادم أكاديموريكس في الإمارات. لا ترى إلا معرّف المستخدم والدور والأكاديمية واللغة.",
+  "support.mobile.chat.title": "محادثة الدعم",
+  "support.mobile.chat.updateApp": "حدّث التطبيق من المتجر لاستخدام محادثة الدعم.",
+  "support.mobile.chat.unavailable": "محادثة الدعم غير متاحة الآن."
 }

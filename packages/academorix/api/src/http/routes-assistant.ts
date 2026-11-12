@@ -41,6 +41,36 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "PUT /ai/settings",
     impl: (c) => (i) => wire(c.enc.ai.updateAiSettings(i)),
   },
+  myAiCredits: {
+    service: "ai",
+    endpoint: "GET /ai/credits/me",
+    impl: (c) => () => wire(c.enc.ai.myAiCredits()),
+  },
+  academyAiCredits: {
+    service: "ai",
+    endpoint: "GET /ai/credits/academy",
+    impl: (c) => () => wire(c.enc.ai.academyAiCredits()),
+  },
+  setMemberAiCap: {
+    service: "ai",
+    endpoint: "PUT /ai/credits/member-caps/:userId",
+    impl: (c) => (i) =>
+      wire(c.enc.ai.setMemberAiCap(i.userId, { idempotencyKey: i.idempotencyKey, cap: i.cap })),
+  },
+  // The operator app's AI views are served by support (a tenant service answers an operator
+  // not_found outside a support session); the owning services re-check the operator.
+  aiOperatorSpend: {
+    service: "support",
+    endpoint: "GET /support/operator/ai/spend",
+    impl: (c) => (q) =>
+      wire(c.enc.support.operatorAiSpend(q?.months !== undefined ? { months: q.months } : {})),
+  },
+  assistantOperatorFeedback: {
+    service: "support",
+    endpoint: "GET /support/operator/ai/feedback",
+    impl: (c) => (q) =>
+      wire(c.enc.support.operatorAiFeedback(q?.days !== undefined ? { days: q.days } : {})),
+  },
   assistantInterest: {
     service: "assistant",
     endpoint: "POST /assistant/interest",
@@ -122,6 +152,54 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
           ...(i.locale !== undefined ? { locale: i.locale } : {}),
         }),
       ),
+  },
+  sidekickSettings: {
+    service: "assistant",
+    endpoint: "GET /assistant/sidekick",
+    impl: (c) => () => wire(c.enc.assistant.sidekickSettings()),
+  },
+  setAiPreferences: {
+    service: "assistant",
+    endpoint: "PUT /assistant/preferences",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.setAiPreferences({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.tone !== undefined ? { tone: i.tone } : {}),
+          ...(i.length !== undefined ? { length: i.length } : {}),
+          ...(i.language !== undefined ? { language: i.language } : {}),
+          ...(i.dictation !== undefined ? { dictation: i.dictation } : {}),
+          ...(i.suggestHints !== undefined ? { suggestHints: i.suggestHints } : {}),
+        }),
+      ),
+  },
+  aiHints: {
+    service: "assistant",
+    endpoint: "GET /assistant/hints",
+    impl: (c) => () => wire(c.enc.assistant.aiHints()),
+  },
+  aiHintShown: {
+    service: "assistant",
+    endpoint: "POST /assistant/hints/:kind/shown",
+    impl: (c) => (i) =>
+      wire(c.enc.assistant.aiHintShown(i.kind, { idempotencyKey: i.idempotencyKey })),
+  },
+  aiHintUsed: {
+    service: "assistant",
+    endpoint: "POST /assistant/hints/:kind/used",
+    impl: (c) => (i) =>
+      wire(c.enc.assistant.aiHintUsed(i.kind, { idempotencyKey: i.idempotencyKey })),
+  },
+  aiHintDismissed: {
+    service: "assistant",
+    endpoint: "POST /assistant/hints/:kind/dismissed",
+    impl: (c) => (i) =>
+      wire(c.enc.assistant.aiHintDismissed(i.kind, { idempotencyKey: i.idempotencyKey })),
+  },
+  resetAiHints: {
+    service: "assistant",
+    endpoint: "POST /assistant/hints/reset",
+    impl: (c) => (i) => wire(c.enc.assistant.resetAiHints({ idempotencyKey: i.idempotencyKey })),
   },
   assistantDraftFeedback: {
     service: "assistant",

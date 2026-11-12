@@ -15,12 +15,15 @@
  */
 import {
   isDeniedAssistantKind,
+  type AiHintKind,
+  type AiHintState,
   type Id,
   type Iso,
   type Money,
   type StructureDraft,
 } from "@academorix/domain";
 
+import type { AiCreditsApi, AiTurnCredits } from "./ai-credits";
 import { isApiError } from "./errors";
 
 /** The four assistants the console's "What I can do" grid shows. */
@@ -110,7 +113,7 @@ export interface AttributeSuggestion {
   value: number | string | boolean;
 }
 
-export interface AssistantRunResult {
+export interface AssistantRunResult extends AiTurnCredits {
   /** The metered engine call (`aic_...`). */
   id: string;
   capability: string;
@@ -259,6 +262,8 @@ export interface AssistantFeatures {
   studio: boolean;
   /** Credits priced from tokens (ADR 0038). */
   credits: boolean;
+  /** The Sidekick settings drawer behind the panel's gear. */
+  settings: boolean;
   /** Answer preferences (tone, length, language). */
   preferences: boolean;
   /** "Let AI draft this" hints. */
@@ -285,7 +290,7 @@ export interface AssistantFeatures {
   video: boolean;
 }
 
-export interface AssistantApi {
+export interface AssistantApi extends AiCreditsApi {
   /** Whether AI is available to the caller: never for an athlete under 18; else the switches. */
   assistantAvailability(): Promise<AssistantAvailability>;
   /** Runs one AI capability; the answer is a draft the person reviews (never saved here). */
@@ -329,6 +334,80 @@ export interface AssistantApi {
   assistantWorkflows(): Promise<{ workflows: readonly AssistantWorkflow[] }>;
   /** Opt in (only while available) or out (always) of one workflow: the caller's own choice. */
   setAssistantWorkflow(input: SetAssistantWorkflowInput): Promise<AssistantWorkflow>;
+  /**
+   * The Sidekick settings drawer (`ai.sidekick.settings`; not_found while off): the tabs this
+   * person gets (the server's answer, never a client role check) and their own preferences.
+   */
+  sidekickSettings(): Promise<SidekickSettings>;
+  /** Set the caller's own tone / length / reply language / dictation / hint suggestions. */
+  setAiPreferences(input: SetAiPreferencesInput): Promise<SidekickSettings>;
+  /** "Let AI draft this": the caller's own hint counters (`ai.hints`; not_found while off). */
+  aiHints(): Promise<AiHints>;
+  /** About to show a hint: the server answers `show` from the frequency rules and counts it. */
+  aiHintShown(input: AiHintPressInput): Promise<AiHints & { show: boolean }>;
+  /** The person opened the Sidekick from a hint. */
+  aiHintUsed(input: AiHintPressInput): Promise<AiHints>;
+  /** "Don't suggest this". */
+  aiHintDismissed(input: AiHintPressInput): Promise<AiHints>;
+  /** Settings → Me → Reset: every hint counter back to zero. */
+  resetAiHints(input: { idempotencyKey: string }): Promise<AiHints>;
+}
+
+/** The Sidekick settings tabs (plan ai-full-scope §4), in the order the server lists them. */
+export type SidekickTab = "me" | "academy" | "usage" | "history";
+
+export type AiTone = "friendly" | "formal";
+export type AiLength = "short" | "detailed";
+export type AiReplyLanguage = "auto" | "en" | "ar" | "ru";
+
+/** The person's own answer preferences (never inferred; read by the server on every turn). */
+export interface AiPreferences {
+  tone: AiTone;
+  length: AiLength;
+  /** `auto` = the app's language. */
+  language: AiReplyLanguage;
+}
+
+export interface SidekickSettings {
+  tabs: readonly SidekickTab[];
+  /** null while `ai.preferences` is off. */
+  preferences: AiPreferences | null;
+  /** The mobile composer mic; null while `ai.dictation` is off. */
+  dictation: boolean | null;
+  /** "Suggest AI on tasks"; null while `ai.hints` is off. */
+  suggestHints: boolean | null;
+  /** A guardian: the Me tab shows their children's AI consent summary. */
+  guardian: boolean;
+}
+
+export interface SetAiPreferencesInput {
+  idempotencyKey: string;
+  tone?: AiTone;
+  length?: AiLength;
+  language?: AiReplyLanguage;
+  dictation?: boolean;
+  suggestHints?: boolean;
+}
+
+export interface AiHints {
+  /** "Suggest AI on tasks". */
+  suggest: boolean;
+  state: AiHintState;
+  /** Today (UTC), the day the per-day cap counts. */
+  day: string;
+}
+
+export interface AiHintPressInput {
+  idempotencyKey: string;
+  kind: AiHintKind;
+}
+
+/** The approval card's Edit: where the person finishes the change by hand (server-built). */
+export interface AssistantApprovalEdit {
+  /** expo-router path. */
+  mobile: string;
+  /** Console path; null = no console flow (the card shows no Edit there). */
+  console: string | null;
 }
 
 export type AssistantWorkflowKind = "coach_brief" | "family_weekly";
@@ -531,10 +610,12 @@ export type AssistantChatFrame =
       tool: string;
       preview: AssistantApprovalPreview;
       expiresAt: Iso;
+      /** The card's Edit (denies the token, then opens this flow); absent = no Edit. */
+      edit?: AssistantApprovalEdit | null;
     }
   | { t: "delta"; turnId?: string; text: string }
   | { t: "blocks"; turnId: string; blocks: readonly AssistantBlock[] }
-  | {
+  | ({
       t: "done";
       turnId?: string;
       id: string;
@@ -543,7 +624,11 @@ export type AssistantChatFrame =
       /** `ai.threads` on: the conversation and this answer's message. */
       threadId?: string;
       messageId?: string;
-    }
+      /**
+       * `ai.credits.tokenPriced` on (ADR 0038): the question's credits, what the person has left
+       * this month and what that is "of", from the ledger. Absent while it is off.
+       */
+    } & AiTurnCredits)
   /** `cancelled` after Stop; `invalid_argument` leaves an ask / approval open. */
   | { t: "error"; turnId?: string; code: string; message: string };
 

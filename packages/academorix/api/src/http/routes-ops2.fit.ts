@@ -111,8 +111,23 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"assistant", "assistantAvailability">, Out<"assistantAvailability">>>(true),
   aiSettings: fits<Serves<Wire<"ai", "aiSettings">, Out<"aiSettings">>>(true),
   updateAiSettings: fits<Serves<Wire<"ai", "updateAiSettings">, Out<"updateAiSettings">>>(true),
+  myAiCredits: fits<Serves<Wire<"ai", "myAiCredits">, Out<"myAiCredits">>>(true),
+  academyAiCredits: fits<Serves<Wire<"ai", "academyAiCredits">, Out<"academyAiCredits">>>(true),
+  setMemberAiCap: fits<Serves<Wire<"ai", "setMemberAiCap">, Out<"setMemberAiCap">>>(true),
+  aiOperatorSpend: fits<Serves<Wire<"support", "operatorAiSpend">, Out<"aiOperatorSpend">>>(true),
+  assistantOperatorFeedback:
+    fits<Serves<Wire<"support", "operatorAiFeedback">, Out<"assistantOperatorFeedback">>>(true),
   assistantInterest:
     fits<Serves<Wire<"assistant", "assistantInterest">, Out<"assistantInterest">>>(true),
+  sidekickSettings:
+    fits<Serves<Wire<"assistant", "sidekickSettings">, Out<"sidekickSettings">>>(true),
+  setAiPreferences:
+    fits<Serves<Wire<"assistant", "setAiPreferences">, Out<"setAiPreferences">>>(true),
+  aiHints: fits<Serves<Wire<"assistant", "aiHints">, Out<"aiHints">>>(true),
+  aiHintShown: fits<Serves<Wire<"assistant", "aiHintShown">, Out<"aiHintShown">>>(true),
+  aiHintUsed: fits<Serves<Wire<"assistant", "aiHintUsed">, Out<"aiHintUsed">>>(true),
+  aiHintDismissed: fits<Serves<Wire<"assistant", "aiHintDismissed">, Out<"aiHintDismissed">>>(true),
+  resetAiHints: fits<Serves<Wire<"assistant", "resetAiHints">, Out<"resetAiHints">>>(true),
   assistantWaitlist:
     fits<Serves<Wire<"assistant", "assistantWaitlist">, Out<"assistantWaitlist">>>(true),
   assistantRequests:

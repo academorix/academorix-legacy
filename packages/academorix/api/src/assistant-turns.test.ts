@@ -64,6 +64,26 @@ describe("assistant turns", () => {
     assert.equal(t.draftId, null);
   });
 
+  it("keeps the ledger's credits from done; without them (token pricing off) none are set", () => {
+    let t = applyFrame(base(), { t: "delta", turnId: "t1", text: "Hi" }, 0);
+    t = applyFrame(
+      t,
+      {
+        t: "done",
+        turnId: "t1",
+        id: "aic",
+        model: "m",
+        credits: 3,
+        remaining: 120,
+        allowance: 150,
+      },
+      0,
+    );
+    partial(t, { credits: 3, remaining: 120, allowance: 150, nearCap: false });
+    const off = applyFrame(base(), { t: "done", turnId: "t1", id: "aic", model: "m" }, 0);
+    assert.equal("credits" in off, false);
+  });
+
   it("pauses on a question; a refused answer keeps it open; the next step moves it to the trail", () => {
     let t = applyFrame(
       base(),

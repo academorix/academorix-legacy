@@ -6,10 +6,16 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "12arws7";
+export const SETTINGS_REGISTRY_FINGERPRINT = "yooqj1";
 
 export type SettingKey =
   | "ai.credits.memberCap"
+  | "ai.dictation"
+  | "ai.hints.state"
+  | "ai.hints.suggest"
+  | "ai.preferences.language"
+  | "ai.preferences.length"
+  | "ai.preferences.tone"
   | "appearance.appIcon"
   | "appearance.density"
   | "appearance.digits"
@@ -225,6 +231,12 @@ export type SettingKey =
 
 export interface SettingValues {
   "ai.credits.memberCap": number;
+  "ai.dictation": boolean;
+  "ai.hints.state": unknown;
+  "ai.hints.suggest": boolean;
+  "ai.preferences.language": "auto" | "en" | "ar" | "ru";
+  "ai.preferences.length": "short" | "detailed";
+  "ai.preferences.tone": "friendly" | "formal";
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
@@ -498,6 +510,261 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "unit": "setting.unit.credits",
     "surfaces": [
       "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.dictation": {
+    "key": "ai.dictation",
+    "module": "assistant",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.dictation",
+    "description": "setting.ai.dictation.description",
+    "keywords": [
+      "ai",
+      "dictation",
+      "voice",
+      "microphone",
+      "speech"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 4,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.hints.state": {
+    "key": "ai.hints.state",
+    "module": "assistant",
+    "type": "json",
+    "default": {
+      "v": 1,
+      "kinds": {},
+      "day": "",
+      "today": 0
+    },
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.hints.state",
+    "description": null,
+    "keywords": [
+      "ai",
+      "hints"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 6,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.hints.suggest": {
+    "key": "ai.hints.suggest",
+    "module": "assistant",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.hints.suggest",
+    "description": "setting.ai.hints.suggest.description",
+    "keywords": [
+      "ai",
+      "hints",
+      "suggest",
+      "tasks"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 5,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.preferences.language": {
+    "key": "ai.preferences.language",
+    "module": "assistant",
+    "type": "enum",
+    "default": "auto",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.preferences.language",
+    "description": "setting.ai.preferences.language.description",
+    "keywords": [
+      "ai",
+      "language",
+      "arabic",
+      "english",
+      "russian"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 3,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [
+      {
+        "id": "auto",
+        "i18n": "setting.option.aiLanguage.auto"
+      },
+      {
+        "id": "en",
+        "i18n": "setting.option.locale.en"
+      },
+      {
+        "id": "ar",
+        "i18n": "setting.option.locale.ar"
+      },
+      {
+        "id": "ru",
+        "i18n": "setting.option.locale.ru"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.preferences.length": {
+    "key": "ai.preferences.length",
+    "module": "assistant",
+    "type": "enum",
+    "default": "short",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.preferences.length",
+    "description": "setting.ai.preferences.length.description",
+    "keywords": [
+      "ai",
+      "length",
+      "short",
+      "detailed"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 2,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [
+      {
+        "id": "short",
+        "i18n": "setting.option.aiLength.short"
+      },
+      {
+        "id": "detailed",
+        "i18n": "setting.option.aiLength.detailed"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "ai.preferences.tone": {
+    "key": "ai.preferences.tone",
+    "module": "assistant",
+    "type": "enum",
+    "default": "friendly",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.preferences.tone",
+    "description": "setting.ai.preferences.tone.description",
+    "keywords": [
+      "ai",
+      "tone",
+      "formal",
+      "friendly"
+    ],
+    "page": "assistant",
+    "group": "preferences",
+    "order": 1,
+    "control": "custom",
+    "customPage": "sidekick",
+    "options": [
+      {
+        "id": "friendly",
+        "i18n": "setting.option.aiTone.friendly"
+      },
+      {
+        "id": "formal",
+        "i18n": "setting.option.aiTone.formal"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
     ],
     "planGate": null,
     "lockable": false,
@@ -8709,6 +8976,22 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     ]
   },
   {
+    "id": "assistant",
+    "groups": [
+      {
+        "id": "preferences",
+        "keys": [
+          "ai.preferences.tone",
+          "ai.preferences.length",
+          "ai.preferences.language",
+          "ai.dictation",
+          "ai.hints.suggest",
+          "ai.hints.state"
+        ]
+      }
+    ]
+  },
+  {
     "id": "billing",
     "groups": [
       {
@@ -9342,6 +9625,17 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.timezone",
   "setting.ai.credits.memberCap",
   "setting.ai.credits.memberCap.description",
+  "setting.ai.dictation",
+  "setting.ai.dictation.description",
+  "setting.ai.hints.state",
+  "setting.ai.hints.suggest",
+  "setting.ai.hints.suggest.description",
+  "setting.ai.preferences.language",
+  "setting.ai.preferences.language.description",
+  "setting.ai.preferences.length",
+  "setting.ai.preferences.length.description",
+  "setting.ai.preferences.tone",
+  "setting.ai.preferences.tone.description",
   "setting.appearance.appIcon",
   "setting.appearance.appIcon.description",
   "setting.appearance.density",
@@ -9583,6 +9877,11 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.weeklyDigest.at.description",
   "setting.notifications.weeklyDigest.day",
   "setting.notifications.weeklyDigest.day.description",
+  "setting.option.aiLanguage.auto",
+  "setting.option.aiLength.detailed",
+  "setting.option.aiLength.short",
+  "setting.option.aiTone.formal",
+  "setting.option.aiTone.friendly",
   "setting.option.analytics.denied",
   "setting.option.analytics.granted",
   "setting.option.analytics.unset",

@@ -17099,6 +17099,50 @@ export namespace assistant {
         } | null
     }
 
+    export interface AiHintCounterWire {
+        shown: number
+        used: number
+        off: boolean
+    }
+
+    /**
+     * `ai.hints.state` on the wire (domain `AiHintState`): coded kinds and counts only.
+     */
+    export interface AiHintStateWire {
+        v: number
+        kinds: { [key: string]: AiHintCounterWire }
+        day: string
+        today: number
+    }
+
+    export interface AiHintsWire {
+        /**
+         * "Suggest AI on tasks" (Settings → Me).
+         */
+        suggest: boolean
+
+        state: AiHintStateWire
+        /**
+         * Today (UTC), the day the per-day cap counts.
+         */
+        day: string
+    }
+
+    export type AiLength = "short" | "detailed"
+
+    export interface AiPreferencesWire {
+        tone: AiTone
+        length: AiLength
+        language: AiReplyLanguage
+    }
+
+    export type AiReplyLanguage = "auto" | "en" | "ar" | "ru"
+
+    /**
+     * Explicit unions (not `(typeof X)[number]`): the Encore parser reads these wire types.
+     */
+    export type AiTone = "friendly" | "formal"
+
     /**
      * A next step the assistant offers beside its answer (spec 058 E.42). Built from the records,
      * never from the model's text; the app opens its own screen, where the person confirms and the
@@ -17113,8 +17157,11 @@ export namespace assistant {
 
     /**
      * Whether Academorix AI is available to the caller, and why not (DPIA C10): an athlete under 18
-     * never gets it; otherwise the platform kill switch and the academy's switch decide. The apps
-     * hide their AI entry points from this answer; every AI endpoint still checks on its own.
+     * and a member whose only roles are medical or safeguarding staff never get it (plan
+     * ai-full-scope §2, "none, stated in the product"); otherwise the platform kill switch and the
+     * academy's switch decide. The apps hide their AI entry points from this answer and show the
+     * "not available for this role" line for `minor_athlete` / `role_excluded`; every AI endpoint
+     * still checks on its own.
      */
     export interface AssistantAvailabilityWire {
         available: boolean
@@ -17221,6 +17268,11 @@ export namespace assistant {
         credits: boolean
 
         /**
+         * The Sidekick settings drawer behind the panel's gear (`ai.sidekick.settings`).
+         */
+        settings: boolean
+
+        /**
          * Answer preferences: tone, length, language (`ai.preferences`).
          */
         preferences: boolean
@@ -17320,6 +17372,17 @@ export namespace assistant {
          * family.billing: next steps from the records (spec 058 E.42); the app confirms each.
          */
         actions: AssistantActionWire[]
+
+        /**
+         * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this
+         * answer's credits (with its one regeneration), what the person has left this month, what that
+         * is "of", and whether they are at 80% of their own cap. From the ledger, never the model.
+         */
+        credits: number | null
+
+        remaining: number | null
+        allowance: number | null
+        nearCap: boolean
     }
 
     export interface AssistantSavedRequestWire {
@@ -17488,6 +17551,44 @@ export namespace assistant {
         }
     }
 
+    export interface FeedbackGroupWire {
+        capability: string
+        model: string
+        /**
+         * The price table the answer was charged with (null for answers before ADR 0038).
+         */
+        priceVersion: string | null
+
+        /**
+         * Answers saved as drafts in the window.
+         */
+        drafts: number
+
+        /**
+         * Drafts the output checks held (no text kept).
+         */
+        held: number
+
+        /**
+         * Thumbs up (`useful`).
+         */
+        up: number
+
+        /**
+         * Thumbs down, any reason.
+         */
+        down: number
+
+        /**
+         * The reasons given with a thumbs down.
+         */
+        reasons: {
+            wrong: number
+            notNeeded: number
+            tone: number
+        }
+    }
+
     export interface FeedbackRequest {
         idempotencyKey: string
         /**
@@ -17501,6 +17602,36 @@ export namespace assistant {
         note?: string | null
     }
 
+    export interface FeedbackSampleWire {
+        draftId: string
+        capability: string
+        model: string
+        verdict: string
+        /**
+         * The asker's note (≤ 500 characters).
+         */
+        note: string
+
+        /**
+         * The draft text ('' when it was held).
+         */
+        text: string
+
+        createdAt: string
+    }
+
+    export interface HintPress {
+        idempotencyKey: string
+    }
+
+    export interface HintPress {
+        idempotencyKey: string
+    }
+
+    export interface HintPress {
+        idempotencyKey: string
+    }
+
     export interface InterestRequest {
         idempotencyKey: string
         context: {
@@ -17511,6 +17642,33 @@ export namespace assistant {
         prompt?: string
         assistant?: string | null
         notify: boolean
+    }
+
+    export interface OperatorFeedbackWire {
+        /**
+         * Days covered (drafts are kept 90 days).
+         */
+        days: number
+
+        /**
+         * "operator" = counts across academies; "session" = one academy inside a support session.
+         */
+        view: "operator" | "session"
+
+        groups: FeedbackGroupWire[]
+        /**
+         * Rated-down drafts with text: inside a support session only; [] otherwise.
+         */
+        samples: FeedbackSampleWire[]
+    }
+
+    export interface PreferencesRequest {
+        idempotencyKey: string
+        tone?: string
+        length?: string
+        language?: string
+        dictation?: boolean
+        suggestHints?: boolean
     }
 
     export interface RenameRequest {
@@ -17555,6 +17713,35 @@ export namespace assistant {
         subjectKind?: string | null
     }
 
+    export interface SidekickSettingsWire {
+        /**
+         * The tabs this person gets, in order (the server's answer).
+         */
+        tabs: SidekickTab[]
+
+        /**
+         * Tone, length and reply language; null while `ai.preferences` is off.
+         */
+        preferences: AiPreferencesWire | null
+
+        /**
+         * The mobile composer mic; null while `ai.dictation` is off.
+         */
+        dictation: boolean | null
+
+        /**
+         * "Suggest AI on tasks"; null while `ai.hints` is off.
+         */
+        suggestHints: boolean | null
+
+        /**
+         * The person is a guardian: the app shows their children's AI consent summary (Me tab).
+         */
+        guardian: boolean
+    }
+
+    export type SidekickTab = "me" | "academy" | "usage" | "history"
+
     export interface StructureDraftWire {
         branches: string[]
         seasonName: string | null
@@ -17569,11 +17756,16 @@ export namespace assistant {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.aiHintDismissed = this.aiHintDismissed.bind(this)
+            this.aiHintShown = this.aiHintShown.bind(this)
+            this.aiHintUsed = this.aiHintUsed.bind(this)
+            this.aiHints = this.aiHints.bind(this)
             this.assistantAvailability = this.assistantAvailability.bind(this)
             this.assistantChat = this.assistantChat.bind(this)
             this.assistantDraft = this.assistantDraft.bind(this)
             this.assistantDraftFeedback = this.assistantDraftFeedback.bind(this)
             this.assistantInterest = this.assistantInterest.bind(this)
+            this.assistantOperatorFeedback = this.assistantOperatorFeedback.bind(this)
             this.assistantRequests = this.assistantRequests.bind(this)
             this.assistantRun = this.assistantRun.bind(this)
             this.assistantThread = this.assistantThread.bind(this)
@@ -17583,7 +17775,75 @@ export namespace assistant {
             this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
             this.mcp = this.mcp.bind(this)
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
+            this.resetAiHints = this.resetAiHints.bind(this)
+            this.setAiPreferences = this.setAiPreferences.bind(this)
             this.setAssistantWorkflow = this.setAssistantWorkflow.bind(this)
+            this.sidekickSettings = this.sidekickSettings.bind(this)
+        }
+
+        public async aiHintDismissed(kind: string, params: HintPress): Promise<AiHintsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/hints/${encodeURIComponent(kind)}/dismissed`, undefined, {headers})
+            return await resp.json() as AiHintsWire
+        }
+
+        public async aiHintShown(kind: string, params: HintPress): Promise<{
+    /**
+     * "Suggest AI on tasks" (Settings → Me).
+     */
+    suggest: boolean
+
+    state: AiHintStateWire
+    /**
+     * Today (UTC), the day the per-day cap counts.
+     */
+    day: string
+
+    show: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/hints/${encodeURIComponent(kind)}/shown`, undefined, {headers})
+            return await resp.json() as {
+    /**
+     * "Suggest AI on tasks" (Settings → Me).
+     */
+    suggest: boolean
+
+    state: AiHintStateWire
+    /**
+     * Today (UTC), the day the per-day cap counts.
+     */
+    day: string
+
+    show: boolean
+}
+        }
+
+        public async aiHintUsed(kind: string, params: HintPress): Promise<AiHintsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/hints/${encodeURIComponent(kind)}/used`, undefined, {headers})
+            return await resp.json() as AiHintsWire
+        }
+
+        public async aiHints(): Promise<AiHintsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/hints`)
+            return await resp.json() as AiHintsWire
         }
 
         public async assistantAvailability(): Promise<AssistantAvailabilityWire> {
@@ -17648,6 +17908,24 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/interest`, JSON.stringify(body), {headers})
             return await resp.json() as AssistantInterestWire
+        }
+
+        /**
+         * `GET /assistant/operator/feedback` — inside a spec-046 support session only (the session's
+         * academy; the impersonation middleware records the request). An operator outside a session gets
+         * `not_found` from the middleware; anyone else `permission_denied`.
+         */
+        public async assistantOperatorFeedback(params: {
+    days?: number
+}): Promise<OperatorFeedbackWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                days: params.days === undefined ? undefined : String(params.days),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/operator/feedback`, undefined, {query})
+            return await resp.json() as OperatorFeedbackWire
         }
 
         public async assistantRequests(params: {
@@ -17794,6 +18072,39 @@ export namespace assistant {
             return await resp.json() as AssistantThreadWire
         }
 
+        public async resetAiHints(params: {
+    idempotencyKey: string
+}): Promise<AiHintsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/hints/reset`, undefined, {headers})
+            return await resp.json() as AiHintsWire
+        }
+
+        public async setAiPreferences(params: PreferencesRequest): Promise<SidekickSettingsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                dictation:    params.dictation,
+                language:     params.language,
+                length:       params.length,
+                suggestHints: params.suggestHints,
+                tone:         params.tone,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/preferences`, JSON.stringify(body), {headers})
+            return await resp.json() as SidekickSettingsWire
+        }
+
         public async setAssistantWorkflow(kind: string, params: workflows.SetWorkflowRequest): Promise<workflows.AssistantWorkflowWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -17809,6 +18120,12 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/workflows/${encodeURIComponent(kind)}`, JSON.stringify(body), {headers})
             return await resp.json() as workflows.AssistantWorkflowWire
+        }
+
+        public async sidekickSettings(): Promise<SidekickSettingsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/sidekick`)
+            return await resp.json() as SidekickSettingsWire
         }
     }
 }
@@ -24703,6 +25020,61 @@ export namespace activity {
  * `ai.stream` through `~encore/clients`; this service never calls them back.
  */
 export namespace ai {
+    export interface AcademyAiCreditsWire {
+        tokenPriced: boolean
+        month: string
+        resetsAt: string
+        /**
+         * The academy's credits this month.
+         */
+        used: number
+
+        /**
+         * The plan allowance (null = no plan limit).
+         */
+        allowance: number | null
+
+        /**
+         * The academy's own monthly cap (null = none).
+         */
+        academyCap: number | null
+
+        /**
+         * Purchased credits left.
+         */
+        topUpsLeft: number
+
+        /**
+         * Plan left + top-ups, never above the academy cap's room (null = no limit).
+         */
+        remaining: number | null
+
+        /**
+         * `ai.credits.memberCap` (0 = none); null while token pricing is off.
+         */
+        memberCap: number | null
+
+        /**
+         * This month's credits per capability, most used first.
+         */
+        byCapability: {
+            capability: string
+            credits: number
+        }[]
+
+        /**
+         * Members who used AI this month or have their own cap: names read from identity per request
+         * (never stored here), credits, their cap and whether it is their own override.
+         */
+        byMember: {
+            userId: string
+            name: string
+            credits: number
+            cap: number | null
+            override: boolean
+        }[]
+    }
+
     export interface AiSettingsWire {
         enabled: boolean
         /**
@@ -24746,6 +25118,47 @@ export namespace ai {
         } | null
     }
 
+    export interface AiSpendRowWire {
+        tenantId: string
+        /**
+         * The academy's name (tenancy, read per request).
+         */
+        name: string
+
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * Credits charged to the academy (ok rows).
+         */
+        credits: number
+
+        /**
+         * Provider cost in micro-US$, every outcome (errors and stops included).
+         */
+        costMicros: number
+
+        /**
+         * Model calls / steps.
+         */
+        calls: number
+    }
+
+    export interface AiSpendWire {
+        months: string[]
+        rows: AiSpendRowWire[]
+    }
+
+    export interface MemberCapWire {
+        userId: string
+        /**
+         * The member's own cap (null = the academy's applies).
+         */
+        cap: number | null
+    }
+
     export interface ModelCheckWire {
         results: {
             provider: string
@@ -24770,6 +25183,51 @@ export namespace ai {
      */
     export type ModelStatus = "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown"
 
+    export interface MyAiCreditsWire {
+        /**
+         * Credits are priced from tokens (ADR 0038); false = one credit per answer (legacy).
+         */
+        tokenPriced: boolean
+
+        /**
+         * The caller's credits this month.
+         */
+        used: number
+
+        /**
+         * What the reply line shows: the smaller of the member's and the academy's remaining.
+         */
+        remaining: number | null
+
+        /**
+         * The caller's monthly cap (null = none).
+         */
+        cap: number | null
+
+        /**
+         * What `remaining` is "of": the member cap when it binds, else the academy's allowance.
+         */
+        allowance: number | null
+
+        /**
+         * The caller is at 80% (or more) of their own cap.
+         */
+        nearCap: boolean
+
+        /**
+         * When the credits reset (00:00 UTC on the 1st).
+         */
+        resetsAt: string
+    }
+
+    export interface SetMemberCapRequest {
+        idempotencyKey: string
+        /**
+         * Credits per month for this member; 0 = no cap; null = back to the academy's cap.
+         */
+        cap: number | null
+    }
+
     export interface UpdateAiSettingsRequest {
         idempotencyKey: string
         enabled: boolean
@@ -24790,9 +25248,18 @@ export namespace ai {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.academyAiCredits = this.academyAiCredits.bind(this)
             this.aiSettings = this.aiSettings.bind(this)
             this.checkModels = this.checkModels.bind(this)
+            this.myAiCredits = this.myAiCredits.bind(this)
+            this.setMemberAiCap = this.setMemberAiCap.bind(this)
             this.updateAiSettings = this.updateAiSettings.bind(this)
+        }
+
+        public async academyAiCredits(): Promise<AcademyAiCreditsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/academy`)
+            return await resp.json() as AcademyAiCreditsWire
         }
 
         public async aiSettings(): Promise<AiSettingsWire> {
@@ -24812,6 +25279,28 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/check-models`)
             return await resp.json() as ModelCheckWire
+        }
+
+        public async myAiCredits(): Promise<MyAiCreditsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/me`)
+            return await resp.json() as MyAiCreditsWire
+        }
+
+        public async setMemberAiCap(userId: string, params: SetMemberCapRequest): Promise<MemberCapWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                cap: params.cap,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/credits/member-caps/${encodeURIComponent(userId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as MemberCapWire
         }
 
         public async updateAiSettings(params: UpdateAiSettingsRequest): Promise<AiSettingsWire> {
@@ -27441,6 +27930,15 @@ export namespace notifications {
         }[]
         actedWith: string | null
         data: { [key: string]: string | number | boolean | null }
+        /**
+         * "Let AI draft this" (plan ai-full-scope §5): present only while `ai.hints` is on and the
+         * reader keeps "Suggest AI on tasks" on; attached at delivery only when the assistant allowed it.
+         */
+        ai: {
+            kind: string
+            capability: string
+            recordRef: string | null
+        } | null
     }
 
     export interface PreferencePatchWire {
@@ -30544,6 +31042,8 @@ export namespace support {
             this.listTickets = this.listTickets.bind(this)
             this.markAcademyLive = this.markAcademyLive.bind(this)
             this.operatorAcademyInvites = this.operatorAcademyInvites.bind(this)
+            this.operatorAiFeedback = this.operatorAiFeedback.bind(this)
+            this.operatorAiSpend = this.operatorAiSpend.bind(this)
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
@@ -30925,6 +31425,32 @@ export namespace support {
             return await resp.json() as {
     invites: AcademyInviteWire[]
 }
+        }
+
+        public async operatorAiFeedback(params: {
+    days?: number
+}): Promise<assistant.OperatorFeedbackWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                days: params.days === undefined ? undefined : String(params.days),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/ai/feedback`, undefined, {query})
+            return await resp.json() as assistant.OperatorFeedbackWire
+        }
+
+        public async operatorAiSpend(params: {
+    months?: number
+}): Promise<ai.AiSpendWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                months: params.months === undefined ? undefined : String(params.months),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/ai/spend`, undefined, {query})
+            return await resp.json() as ai.AiSpendWire
         }
 
         public async operatorAnnouncement(): Promise<AnnouncementWire> {
@@ -36118,6 +36644,11 @@ export namespace agent {
         preview?: ApprovalPreview
         expiresAt?: string
         /**
+         * The card's Edit: where the person finishes the change by hand (approval-edit.ts).
+         */
+        edit?: ApprovalEditRoute | null
+
+        /**
          * delta
          */
         text?: string
@@ -36135,6 +36666,17 @@ export namespace agent {
         model?: string
         draftId?: string
         /**
+         * done, only while `ai.credits.tokenPriced` is on (ADR 0038 §11): the question's credits, what
+         * the person has left this month and what that is "of" (their cap when it binds, else the
+         * academy's allowance), and whether they are at 80% of their own cap. From the ledger, never the
+         * model's text.
+         */
+        credits?: number
+
+        remaining?: number | null
+        allowance?: number | null
+        nearCap?: boolean
+        /**
          * thread / done, only while `ai.threads` is on: the saved conversation and the answer's message.
          */
         threadId?: string
@@ -36147,6 +36689,18 @@ export namespace agent {
         code?: string
 
         message?: string
+    }
+
+    export interface ApprovalEditRoute {
+        /**
+         * expo-router path in the mobile app.
+         */
+        mobile: string
+
+        /**
+         * Console path, or null when the console has no such flow (the card shows no Edit there).
+         */
+        console: string | null
     }
 
     /**

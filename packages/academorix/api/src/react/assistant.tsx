@@ -1,9 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
+import type { SetMemberAiCapInput } from "../ai-credits";
+import type { AiHintKind } from "@academorix/domain";
+
 import type {
+  AiHints,
   AssistantDraftFeedbackInput,
   AssistantRunInput,
+  SetAiPreferencesInput,
   DeleteAssistantThreadInput,
   RenameAssistantThreadInput,
   SetAssistantWorkflowInput,
@@ -28,6 +33,14 @@ export const assistantKeys = {
   availability: ["assistant", "availability"] as const,
   /** Every saved-conversation read (list and detail), for a refresh after a chat turn. */
   threads: ["assistantThreads"] as const,
+  /** AI credits (ADR 0038): the caller's month, the academy's view, operator spend / feedback. */
+  myCredits: ["assistant", "ai-credits", "me"] as const,
+  academyCredits: ["assistant", "ai-credits", "academy"] as const,
+  operatorSpend: (months: number) => ["assistant", "ai-operator", "spend", months] as const,
+  operatorFeedback: (days: number) => ["assistant", "ai-operator", "feedback", days] as const,
+  /** The Sidekick settings drawer's answer and the caller's own hint counters (plan §4, §5). */
+  sidekick: ["assistant", "sidekick"] as const,
+  hints: ["assistant", "hints"] as const,
 };
 
 /**
@@ -72,7 +85,69 @@ export function useAssistantRun() {
   return useMutation({
     mutationFn: (input: Omit<AssistantRunInput, "idempotencyKey">) =>
       api.assistantRun({ ...input, idempotencyKey: newIdempotencyKey() }),
-    onSettled: () => qc.invalidateQueries({ queryKey: assistantKeys.aiSettings }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: assistantKeys.aiSettings });
+      void qc.invalidateQueries({ queryKey: assistantKeys.myCredits });
+    },
+  });
+}
+
+/**
+ * The signed-in person's AI credits this month: used, remaining, their cap and what it is "of",
+ * and the reset date. Every figure is the server's ledger (ADR 0038).
+ */
+export function useMyAiCredits(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.myCredits,
+    queryFn: () => api.myAiCredits(),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** The academy's AI credits: by feature, by member (names), allowance and limits (owners / admins). */
+export function useAcademyAiCredits(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.academyCredits,
+    queryFn: () => api.academyAiCredits(),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** Set one member's monthly AI credit cap (0 = none, null = the academy's); refreshes both views. */
+export function useSetMemberAiCap() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<SetMemberAiCapInput, "idempotencyKey">) =>
+      api.setMemberAiCap({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: assistantKeys.academyCredits });
+      void qc.invalidateQueries({ queryKey: assistantKeys.myCredits });
+    },
+  });
+}
+
+/** Platform operators: AI credits and provider cost per academy per month. */
+export function useAiOperatorSpend(months = 3, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.operatorSpend(months),
+    queryFn: () => api.aiOperatorSpend({ months }),
+    enabled,
+  });
+}
+
+/** Platform operators: AI feedback per capability / model / price version over `days`. */
+export function useAiOperatorFeedback(days = 30, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.operatorFeedback(days),
+    queryFn: () => api.assistantOperatorFeedback({ days }),
+    enabled,
   });
 }
 
@@ -175,3 +250,87 @@ export const useSetAssistantWorkflow = () =>
   useEndpointMutation(setWorkflow, (api, input: SetAssistantWorkflowInput) =>
     api.setAssistantWorkflow(input),
   );
+
+// --- the Sidekick settings drawer, preferences and hints (plan ai-full-scope §4, §5) ---------
+
+/**
+ * The Sidekick settings drawer: the tabs this person gets (the server's answer, never a client
+ * role check) and their own preferences. not_found while `ai.sidekick.settings` is off — pass
+ * `enabled` from `useAssistantAvailability().data?.features?.settings`.
+ */
+export function useSidekickSettings(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.sidekick,
+    queryFn: () => api.sidekickSettings(),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** Set the caller's own tone / length / reply language / dictation / hint suggestions. */
+export function useSetAiPreferences() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Omit<SetAiPreferencesInput, "idempotencyKey">) =>
+      api.setAiPreferences({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (s) => {
+      qc.setQueryData(assistantKeys.sidekick, s);
+      void qc.invalidateQueries({ queryKey: assistantKeys.hints });
+      void qc.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
+
+/** The caller's own hint counters (`ai.hints`; pass `enabled` from `features.hints`). */
+export function useAiHints(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.hints,
+    queryFn: () => api.aiHints(),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+type HintPress = "shown" | "used" | "dismissed";
+
+/**
+ * Tell the server a hint was shown / used / dismissed. `shown` answers whether it may show at all
+ * (the server applies the frequency rules); render the hint only when `show` is true.
+ */
+export function useAiHintPress() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      press,
+      kind,
+    }: {
+      press: HintPress;
+      kind: AiHintKind;
+    }): Promise<AiHints & { show?: boolean }> => {
+      const input = { kind, idempotencyKey: newIdempotencyKey() };
+      if (press === "shown") return api.aiHintShown(input);
+      if (press === "used") return api.aiHintUsed(input);
+      return api.aiHintDismissed(input);
+    },
+    onSuccess: (h) =>
+      qc.setQueryData<AiHints>(assistantKeys.hints, {
+        suggest: h.suggest,
+        state: h.state,
+        day: h.day,
+      }),
+  });
+}
+
+/** Settings → Me → Reset: every hint counter back to zero. */
+export function useResetAiHints() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.resetAiHints({ idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (h) => qc.setQueryData(assistantKeys.hints, h),
+  });
+}

@@ -1,6 +1,7 @@
 import {
   aiFailure,
   type AiFailure,
+  type AssistantApprovalEdit,
   type AssistantApprovalPreview,
   type AssistantBlock,
   type AssistantCapability,
@@ -46,6 +47,8 @@ export interface ApprovalView {
   token: string;
   tool: string;
   preview: AssistantApprovalPreview;
+  /** Edit: deny the token, then open this flow to finish by hand (null = no Edit). */
+  edit?: AssistantApprovalEdit | null;
   expiresAt: string;
   error: string | null;
   /** The person's press on its way. */
@@ -92,6 +95,14 @@ export interface Turn {
    * kept in a saved conversation and never goes back to the server as history.
    */
   web?: boolean;
+  /**
+   * The answer's credits and what the person has left, from the server's ledger (`done`, only
+   * while `ai.credits.tokenPriced` is on; ADR 0038). `nearCap`: at 80% of their own cap.
+   */
+  credits?: number | null;
+  remaining?: number | null;
+  allowance?: number | null;
+  nearCap?: boolean;
 }
 
 export function newTurn(
@@ -169,6 +180,7 @@ export function applyFrame(turn: Turn, f: AssistantChatFrame, now: number): Turn
           tool: f.tool,
           preview: f.preview,
           expiresAt: f.expiresAt,
+          edit: f.edit ?? null,
           error: null,
           pending: null,
         },
@@ -185,6 +197,14 @@ export function applyFrame(turn: Turn, f: AssistantChatFrame, now: number): Turn
         text: t.text.trim(),
         agent: t.agent || !!f.turnId,
         draftId: f.draftId || null,
+        ...(typeof f.credits === "number"
+          ? {
+              credits: f.credits,
+              remaining: f.remaining ?? null,
+              allowance: f.allowance ?? null,
+              nearCap: f.nearCap === true,
+            }
+          : {}),
         workedMs: worked(t, now),
         ask: null,
         approval: null,

@@ -335,7 +335,8 @@ test("autosave: debounced at 800 ms, safety-checked, conflict handed over, no lo
   assert.match(draft, /if \(doc === refused\.current\) return;/);
   // After a conflict this copy sends nothing more (no second refusal, no second reload).
   assert.match(draft, /conflicted\.current = true;\s*conflict\.current\(\);/);
-  assert.equal(draft.match(/if \(conflicted\.current\) return;/g)?.length, 3);
+  // The same three guards also stop while saves are paused (Back to classic).
+  assert.equal(draft.match(/if \(conflicted\.current \|\| paused\.current\) return;/g)?.length, 3);
 });
 
 test("Publish lists the switch to the new design only for a live classic site", () => {

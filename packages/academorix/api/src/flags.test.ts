@@ -110,6 +110,25 @@ describe("Bedrock provider flag (the Claude API at launch)", () => {
       "not_overridable",
     );
   });
+
+  it("defaults to the Claude API, GLM-5 in eu-north-1, and no per-capability override (safe)", () => {
+    for (const env of ["development", "staging", "production"] as const) {
+      const f = defaultFlags(env);
+      expect(f["ai.provider.default"], env).toBe("anthropic");
+      expect(f["ai.provider.byCapability"], env).toBe("");
+      expect(f["ai.bedrock.model"], env).toBe("zai.glm-5");
+      expect(f["ai.bedrock.region"], env).toBe("eu-north-1");
+    }
+    for (const key of [
+      "ai.provider.default",
+      "ai.provider.byCapability",
+      "ai.bedrock.model",
+      "ai.bedrock.region",
+    ])
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", "bedrock"), key).toBe(
+        "not_overridable",
+      );
+  });
 });
 
 describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md items 7–9)", () => {

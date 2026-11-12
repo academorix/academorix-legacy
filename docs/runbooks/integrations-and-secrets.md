@@ -170,14 +170,74 @@ Google verification before going beyond 100 test users).
 | `FootbarClientSecret` | Footbar partner portal (OAuth app) | redirect `{API}/integrations/footbar/callback`; webhook `{API}/integrations/footbar/webhook/<FootbarWebhookPathToken>` | guardian consent required before connecting |
 | `UaePassClientId` / `UaePassClientSecret` | UAE PASS onboarding team — staging pair after the SPA (16.1), production pair after the Go-Live form (16.8) | redirect `{API}/auth/oauth2/callback/uaepass` | staging pair in `--env staging` only, production pair in `--type production` only; either unset = provider off. Checklist: `docs/integrations/uae-pass-onboarding.md` §5 |
 | `IntercomIdentitySecret` | Intercom → Settings → Security → Messenger → Identity verification secret | — | signs `intercom_user_jwt`. **`IntercomToken` is a duplicate set on 2026-10-13 — delete it** after confirming nothing reads it (`git grep IntercomToken` → none) |
-| `AnthropicApiKey` | console.anthropic.com → API keys (the org was out of credits on 2026-10-13 — top up) | — | AI assistant |
-| `BedrockApiKey` | AWS → Bedrock → API keys (scoped to the region and models used) | — | alternative AI provider |
+| `AnthropicApiKey` | the Anthropic console, one key per environment — see [Academorix AI providers](#academorix-ai-providers--anthropicapikey-bedrockapikey) | — | Academorix AI on the Claude API (launch provider); empty = provider off |
+| `BedrockApiKey` | a Bedrock long-term API key, eu-north-1 — see [Academorix AI providers](#academorix-ai-providers--anthropicapikey-bedrockapikey) | — | Academorix AI on Amazon Bedrock (Z.ai GLM-5 only); empty = provider off |
 | `ExpoAccessToken` | expo.dev → Account → Access tokens (robot user preferred) | — | server-side push via Expo |
 | `WebPushVapidPrivateKey` | generate locally: `npx web-push generate-vapid-keys` — the **private** key goes here; the **public** key goes in the console build as `VITE_WEB_PUSH_PUBLIC_KEY` (not secret) | — | browser push to the console PWA (row 11.17); unset = web devices skipped, Expo unaffected. Rotating it invalidates every browser subscription |
 | `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` | AWS IAM user with only the file-scanning permissions | — | staging + prod only; prefer short-lived credentials later |
 | `OcrAwsAccessKeyId` / `OcrAwsSecretAccessKey` | AWS IAM user (eu-west-1) allowed only `textract:AnalyzeID`, `textract:AnalyzeExpense`, `textract:AnalyzeDocument` | — | document scanning (row 12.13, ADR 0024); unset = scans fail "not configured"; staging + prod only |
 | `SentryDsn` | sentry.io → project → Client keys (DSN) | — | not really secret, set in staging + prod |
 | `CloudflareCustomHostnameToken` | Cloudflare → My Profile → API Tokens → custom token: Zone → **SSL and Certificates: Edit** + **Custom Hostnames: Edit** on the `academorix.com` zone only | — | **not set anywhere yet**; arrives with the settings lane (academy custom domains) |
+
+## Academorix AI providers — `AnthropicApiKey`, `BedrockApiKey`
+
+Owner decision 2026-11-12: exactly two providers. The Claude API through the plain Vercel AI SDK
+(`@ai-sdk/anthropic`, no AI Gateway), and Z.ai GLM-5 (`zai.glm-5`) on Amazon Bedrock in eu-north-1
+through the Converse API (`@ai-sdk/amazon-bedrock`, the key sent as the bearer token). The backend
+reads both only through `readAppSecret()` (`services/platform/ai/config.ts`). **An empty value
+means that provider is off**: calls answer "not configured" and Settings → AI names the secret.
+
+**Where the values come from**
+
+- `AnthropicApiKey`: console.anthropic.com → **API keys** → *Create key*, **one key per
+  environment**, named `academorix-dev`, `academorix-staging` and `academorix-prod`. Then
+  console.anthropic.com → **Billing** → top up credits (the org ran out on 2026-10-13; with no
+  credit every call fails and Settings → AI says "no credit left").
+- `BedrockApiKey`: a Bedrock **long-term API key** on a dedicated IAM user `academorix-bedrock` in
+  AWS account `393764321955`, allowed only to call `zai.glm-5` in `eu-north-1`: `bedrock:InvokeModel`
+  (what Converse uses) and `bedrock:InvokeModelWithResponseStream` (what ConverseStream, the
+  streamed path, uses) on `arn:aws:bedrock:eu-north-1::foundation-model/zai.glm-5`, plus
+  `bedrock:CallWithBearerToken` with `bedrock:bearerTokenType` = `LONG_TERM` (what lets an API key
+  be used at all; AWS: docs.aws.amazon.com/bedrock/latest/userguide/api-keys-permissions.html).
+  Nothing else. AWS console → Region **Europe (Stockholm) eu-north-1** → Amazon Bedrock →
+  **Model catalog** → *Z.ai GLM-5* → request or confirm access and accept the end-user licence if
+  asked (Apache-2.0, <https://github.com/zai-org/GLM-5/blob/main/LICENSE>) → Amazon Bedrock →
+  **API keys** → *Generate long-term API key* for `academorix-bedrock`, expiry **90 days**. Write
+  the expiry date in the Infisical comment for the key; rotate before it.
+
+**Where they are stored:** Infisical, project `academorix-legacy`, folder `/services/backend`,
+environments `dev`, `staging` and `prod` — the exact names above, one value per environment.
+
+**How they reach Encore:** the owner runs `tools/scripts/secrets/sync-to-encore.sh <env> ...` (per
+the project secrets standard; see the top of this runbook). No `encore secret set` by hand.
+
+**Switching providers (operator flags, global, read per call — no deploy):**
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `ai.provider.bedrock` | off | Bedrock allowed at all. Off: Bedrock is hidden and refused everywhere |
+| `ai.provider.default` | `anthropic` | The provider for academies on "Platform default" (`anthropic` \| `bedrock`; `bedrock` only while the flag above is on) |
+| `ai.provider.byCapability` | empty | JSON of capability → provider, e.g. `{"assistant.web":"anthropic"}`; beats the academy's choice |
+| `ai.bedrock.model` | `zai.glm-5` | Locked: anything else is refused |
+| `ai.bedrock.smallModel` | empty (= GLM-5) | Locked to GLM-5: anything else is refused |
+| `ai.bedrock.region` | `eu-north-1` | Locked: anything else is refused |
+| `ai.engine` | on | The kill switch for both providers |
+
+To move the platform to Bedrock: set `BedrockApiKey`, sync it, turn `ai.provider.bedrock` on, then
+set `ai.provider.default` to `bedrock`. Back: set it to `anthropic` (or turn `ai.provider.bedrock`
+off). Web search, image understanding and prompt caching are the Claude API's only.
+
+**Check a key works (the owner, by hand, never CI):** after `pnpm install`,
+
+```bash
+infisical run --env=dev --path=/services/backend -- pnpm --filter @academorix/backend ai:live -- --provider anthropic
+infisical run --env=dev --path=/services/backend -- pnpm --filter @academorix/backend ai:live -- --provider bedrock
+```
+
+It runs one plain question, one tool-using question and the safeguarding eval cases against the
+real provider, and prints only pass / fail and token counts. It refuses to run without the key, in
+CI or under a test runner. In a deployed environment, a Platform Operator can also use
+`POST /ai/operator/check-models` (Settings → AI then shows "Ready" or what is wrong).
 
 ## Gaps to close
 

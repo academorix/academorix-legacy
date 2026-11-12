@@ -509,9 +509,9 @@ Whatever the choice:
   (Anthropic's commercial terms; AWS Bedrock does not share inputs with model providers).
 - Request **zero data retention** where offered, and document the retention period that does
   apply.
-- The API keys are an application secret declared with `secret("AnthropicApiKey")` in
-  `services/platform/ai`, and a human sets the value. Bedrock uses the task's IAM role, which needs no
-  secret.
+- The API keys are application secrets declared with `secret("AnthropicApiKey")` and
+  `secret("BedrockApiKey")` in `services/platform/ai`, and a human sets the values (Infisical →
+  sync to Encore). Superseded on providers by §11 (owner decision 2026-11-12).
 
 ### 2.9 Streaming to console and mobile
 
@@ -1086,7 +1086,7 @@ until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` (Proposed)
 | --- | --- | --- |
 | Graph database | **No.** | Players, teams, sessions and match events are relational and already in Postgres per service. |
 | Vectors | Later and small: pgvector for consented clip search only. | Structured event queries come first (phase 5). |
-| vLLM / a self-hosted LLM | **No.** Language stays on the Claude API (US inference, owner decision 2026-11-11). | Revisit only for a UAE-only data requirement or a volume where self-hosting is cheaper. |
+| vLLM / a self-hosted LLM | **No.** Language stays on the Claude API (US inference, owner decision 2026-11-11) or Z.ai GLM-5 on Amazon Bedrock in eu-north-1 (§11). | Revisit only for a UAE-only data requirement or a volume where self-hosting is cheaper. |
 | Vision models | Self-hosted, open licences (RF-DETR, ByteTrack, PaddleOCR, RTMPose) as batch jobs (PyTorch / ONNX / TensorRT); Triton only for live (5b / 5c). | No face recognition; detector licence in ADR 0042. |
 | Python | **One video worker only**: a container in ECR on AWS Batch (`g6` GPUs, me-central-1). A worker, not a web service. | The Encore backend owns the API, permissions, tenancy, consent and credits; the worker only turns video into structured events (ADR 0041). |
 | Kafka | **No.** Encore pub/sub plus an AWS Batch queue; live video on MediaConnect → MediaLive → MediaPackage. | Revisit Kinesis Data Streams or MSK Serverless only at 5b, if per-frame events need many real-time consumers. |
@@ -1096,3 +1096,98 @@ until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` (Proposed)
 Flags for the work that builds on these (all off in development, staging and production; registered
 in `packages/academorix/api/src/flags.ts`): `video.analysis`, `video.analysis.runner` ("fake" until the
 video DPIA and ADR 0042 are signed off) and `ai.video.summaries`.
+
+## 11. Providers (owner decision 2026-11-12)
+
+Exactly **two** providers. Nothing else is a path in code.
+
+| Provider | Model | Where inference runs | SDK | Secret |
+| --- | --- | --- | --- | --- |
+| **Claude API (Anthropic)**, the launch provider | `claude-sonnet-5-5` (small tier `claude-haiku-5-5`) | Anthropic, `inference_geo: "us"` (owner decision 2026-11-11, flag `ai.anthropic.inferenceGeo`) | the plain Vercel AI SDK, `@ai-sdk/anthropic` 4.0.65. **Not** the Vercel AI Gateway (that would be a new processor and a new secret) | `AnthropicApiKey` |
+| **Amazon Bedrock** | **Z.ai GLM-5 only** (`zai.glm-5`, also the small tier) | AWS **eu-north-1 (Stockholm) only**, In-Region (GLM-5 has no geo or global inference profile) | `@ai-sdk/amazon-bedrock` 5.0.97 (Apache-2.0; same AI SDK major: it depends on exactly `@ai-sdk/anthropic` 4.0.65), the **Converse API** on `bedrock-runtime`, the key as the bearer token | `BedrockApiKey` |
+
+Claude on Bedrock (the Anthropic Messages API on `bedrock-runtime`, the `eu.anthropic.*` EU geo
+profile, eu-west-1) is **removed**: the owner's AWS accounts can't use it. IAM credentials for
+Bedrock are supported by the SDK (`credentialProvider` / access keys) but not wired: the API key
+is the only Bedrock credential, so no new secret exists.
+
+### 11.1 Switching (operator flags, global, read per call — no deploy)
+
+The provider a call runs on is decided by one pure function, `resolveProvider`
+(`services/platform/ai/provider-policy.ts`, tested): **`ai.provider.bedrock` off → the Claude API**,
+whatever anything else says. Otherwise: an operator's per-capability override
+(`ai.provider.byCapability`, JSON, e.g. `{"assistant.web":"anthropic"}`), else the academy's
+explicit choice in Settings → AI, else the platform default (`ai.provider.default`,
+`anthropic` | `bedrock`, default `anthropic`). Academies may choose ("Platform default", "Claude
+API", "Amazon Bedrock") only while `ai.provider.bedrock` is on. Migration 50 turned every stored
+"anthropic" into "default" (no academy could choose before), so the platform default applies to
+them and nothing changed at deploy.
+
+Bedrock is **locked** (`services/platform/ai/bedrock-policy.ts`): `ai.bedrock.model` and
+`ai.bedrock.smallModel` accept only `zai.glm-5` (empty = GLM-5) and `ai.bedrock.region` only
+`eu-north-1` (empty = eu-north-1). Any other value is **refused** (failed_precondition, before
+Bedrock is called), never replaced silently; Settings → AI then shows Bedrock as not callable.
+
+### 11.2 Capability matrix (enforced on the server, shown in Settings → AI)
+
+| | Claude API | Bedrock (GLM-5) |
+| --- | --- | --- |
+| Text, streaming, client-side tool calling (the agent loop, `ai.step`) | yes | yes |
+| Video "Ask about this match" and summaries (text over structured stats) | yes | yes |
+| Web search / fetch (server tools) | yes | **no**: a web step answers "Web search is not available with this AI provider" before the credit and before any call; the assistant hides the web choice |
+| Vision (Claude on a few consented keyframes, ADR 0041) | yes | **no**: a call that `needs: ["vision"]` answers "Image understanding is not available with this AI provider" |
+| Prompt caching | yes | **no**: no cache marker is sent (silent: an optimisation, not an answer) |
+| `inference_geo` | yes | n/a: the Region is the endpoint, recorded on each `ai_usage` row (`region`, migration 50) |
+| Server-side `fallbacks` | yes (Sonnet) | n/a: a refusal or filtered answer is final |
+
+### 11.3 Prices
+
+Price version `2026-11-12.1` (`services/platform/ai/prices.ts`): GLM-5 in eu-north-1, On-Demand,
+**US$1.20 per million input tokens, US$3.84 per million output tokens** (no cache prices; no geo
+multiplier). Source: <https://aws.amazon.com/bedrock/pricing/> (Z AI › GLM 5, "Europe
+(Stockholm)"), read 2026-11-12. A model or Region missing from the table can't run while
+`ai.credits.tokenPriced` is on. The Claude prices are unchanged.
+
+### 11.4 Safety parity
+
+The system prompts, the minors gate, the local answer to health / safeguarding questions (no model
+call), redaction, the per-child consent split, the output checks, the turn budget and the kill
+switch (`ai.engine`) all run **before** the provider call, in the product or the engine, whichever
+provider it is. Tests prove it on both: `services/platform/ai/bedrock.test.ts` (the real Bedrock
+SDK over a Converse-shaped fake, `services/lib/ai/bedrock-converse-fake.ts`) and the eval harness,
+which now runs every golden case on the Bedrock path too (`evals.test.ts`). GLM-5's tool calls
+arrive as Converse `toolUse` blocks, which the SDK maps to the same AI SDK tool calls.
+
+The owner's opt-in live check against the real provider (never CI, never an agent):
+`infisical run --env=dev --path=/services/backend -- pnpm --filter @academorix/backend ai:live -- --provider anthropic|bedrock`
+— one plain question, one tool-using question and the safeguarding eval cases; prints pass / fail
+and token counts only (`services/scripts/ai-live.ts`).
+
+### 11.5 For the DPIA
+
+Facts for the owner's privacy assessment (do not treat this section as the DPIA; the policies live
+in `docs/policies`):
+
+- **Where Bedrock processes data:** AWS eu-north-1 (Stockholm, Sweden) only. GLM-5 is In-Region:
+  the model card lists no geo or global inference profile, so a request is not routed to another
+  Region. Not in the UAE: GLM-5 is not offered in me-central-1 (model card, read 2026-11-12:
+  <https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html>). The Claude API
+  runs inference in the US (`inference_geo: "us"`).
+- **AWS does not share Bedrock inputs or outputs with the model provider (Z.ai):** "Model providers
+  don't have any access to those accounts … they don't have access to Amazon Bedrock logs or to
+  customer prompts and completions" (Amazon Bedrock user guide, *Data protection*,
+  <https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html>, read 2026-11-12). The
+  *Data retention* page adds that under the `default` mode "AWS may retain the data for safety and
+  abuse-prevention purposes. The model provider does not receive it", and that "Amazon Bedrock does
+  not share your content with model providers today"; `none` is zero data retention
+  (<https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html>). Owner item: decide the
+  account's retention mode in eu-north-1 (`none` if GLM-5 allows it).
+- **Model licence:** Z.ai GLM-5 is under the **Apache License 2.0**, "Copyright 2026 Z.AI Co., Ltd"
+  (<https://github.com/zai-org/GLM-5/blob/main/LICENSE>, the end-user licence the model card links).
+- **Processors:** Anthropic (Claude API) and Amazon Web Services (Bedrock). Z.ai is the model's
+  author, not a processor: it gets no access to the data.
+- **What reaches either provider:** only the allow-listed, redacted context (`redactPii` on every
+  text, tool results included), never a minor athlete's question, never a health or safeguarding
+  question (answered locally), never an athlete without AI consent. Per row, Academorix stores counts
+  and the Bedrock Region only, never a prompt or an output.
+

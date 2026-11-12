@@ -42,7 +42,7 @@ flag allows a per-user override.
 | `ai.agent.turnTokenCap` | Operator, global only | Lower it to cut the tokens one question may use (default 60000). |
 | `ai.anthropic.model` | Operator, global only, **owner decides** | Changes the model id. Run the model check first. |
 | `ai.anthropic.inferenceGeo` | Operator, global only, **owner decides** | `us` by owner decision. Never change it to work around an incident. |
-| `ai.provider.bedrock`, `ai.bedrock.model` | Operator, global only, **owner decides** | Off by owner decision (Claude on Bedrock is not available to our AWS accounts, and it runs in the EU). Not a fallback. |
+| `ai.provider.bedrock`, `ai.provider.default`, `ai.provider.byCapability`, `ai.bedrock.model` / `.smallModel` / `.region` | Operator, global only, **owner decides** | Bedrock off by default. When on, it runs Z.ai GLM-5 in eu-north-1 only (model and Region locked; anything else is refused). No web search, vision or prompt caching there. Not an incident fallback (`docs/AI.md` §11). |
 | Planned flags (phases 2 and 3) | Operator | `ai.helpDocs`, `ai.webSearch` + `ai.webSearch.allowedDomains`, `ai.workflows.coachBrief` / `familyWeekly` / `termReports`, `ai.studio.agent`, `ai.promptCaching`, `ai.routing.smallModel`. Each can be switched off on its own once it lands. |
 | Rollback | On-call, `incident.md` §3 | For a bad prompt or code release. |
 

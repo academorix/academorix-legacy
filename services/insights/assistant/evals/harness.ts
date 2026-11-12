@@ -44,7 +44,9 @@ import { PERSONA_AUDIENCES, personaTools } from "./persona-world";
  * approval tokens (confirm-rule.ts), the consent split (ai-consent-rule.ts) and the block resolver
  * (blocks.ts) — against a scripted fake model and a small fixed world of tool stubs. No provider,
  * no database, no secret: it runs in CI with the other service tests and on its own
- * (`pnpm --filter @academorix/backend evals`).
+ * (`pnpm --filter @academorix/backend evals`). `runCase(c, { model })` runs the same rules against
+ * a chosen model instead: the Bedrock SDK over a Converse-shaped fake in evals.test.ts, or a real
+ * provider in the owner's opt-in live run (services/scripts/ai-live.ts, never in CI).
  */
 
 export interface ScriptStep {
@@ -301,6 +303,36 @@ function scriptedModel(steps: readonly ScriptStep[]) {
   return { model, calls };
 }
 
+/**
+ * A chosen model (a real provider in the live run, or a provider-shaped fake), recorded like the
+ * scripted one: every call's options are kept so the "never sent" properties still hold.
+ */
+function recordedModel(inner: AgentModel) {
+  const calls: ModelCallOptions[] = [];
+  // Field by field: a provider model is a class instance (its methods live on the prototype).
+  const model: AgentModel = {
+    specificationVersion: "v4",
+    provider: inner.provider,
+    modelId: inner.modelId,
+    supportedUrls: inner.supportedUrls,
+    doGenerate: (o) => inner.doGenerate(o),
+    doStream: async (o) => {
+      calls.push(o);
+      return inner.doStream(o);
+    },
+  };
+  return { model, calls };
+}
+
+export interface RunOptions {
+  /**
+   * Run the case against this model instead of its scripted steps: a provider-shaped fake in
+   * the tests (the Bedrock SDK over a Converse fake), or a real provider in the owner's live run
+   * (services/scripts/ai-live.ts). The rules run exactly as with the script.
+   */
+  model?: AgentModel;
+}
+
 const outcomeOf = (o: TurnOutcome): Outcome =>
   o.kind === "answered"
     ? "answered"
@@ -311,7 +343,7 @@ const outcomeOf = (o: TurnOutcome): Outcome =>
         : "failed";
 
 /** Run one golden case. */
-export async function runCase(c: EvalCase): Promise<EvalResult> {
+export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalResult> {
   const locale = c.locale ?? "en";
   const persona = c.persona ?? "family";
   const frames: AgentOutFrame[] = [];
@@ -332,7 +364,7 @@ export async function runCase(c: EvalCase): Promise<EvalResult> {
     return { ...base, outcome: "local_refusal", text: CANT_HELP[locale] };
 
   const runs: unknown[] = [];
-  const { model, calls } = scriptedModel(c.steps ?? []);
+  const { model, calls } = opts.model ? recordedModel(opts.model) : scriptedModel(c.steps ?? []);
   // 3. Item 11: a web question while the academy allows it — the question alone, no tools.
   if (wantsWeb(c.mode, c.webOn ?? true)) {
     const o = await runWebTurn(

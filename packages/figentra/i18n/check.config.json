@@ -58,6 +58,8 @@
     "mobile.ai.card.actionLabel",
     "console.assistant.settings.bedrock",
     "console.assistant.settings.anthropic",
+    "mobile.ai.settings.provider.anthropic",
+    "mobile.ai.settings.provider.bedrock",
     "console.commerce.disputes.field.namePlaceholder",
     "console.commerce.discounts.field.codePlaceholder",
     "console.commerce.settings.invoicing.field.prefixPlaceholder",

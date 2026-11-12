@@ -230,6 +230,20 @@ export async function webSearchOn(a: Caller): Promise<boolean> {
   return parseAllowedDomains(text).length > 0 && (await aiPermits(a, "web.search"));
 }
 
+/**
+ * Whether the provider in effect for web questions has web search (the Claude API does; Amazon
+ * Bedrock does not — services/platform/ai/provider-features.ts). Only hides the web choice: a web
+ * question that still arrives is refused by the engine with "not available with this AI
+ * provider", never answered without the web. Fails closed.
+ */
+export async function webProviderOn(a: Caller): Promise<boolean> {
+  try {
+    return (await ai.providerFeatures({ capability: WEB_CAPABILITY }, { authData: a })).webSearch;
+  } catch {
+    return false;
+  }
+}
+
 /** Client UI tools (ADR 0037): AI drives the interface through the catalogue. */
 export const UI_TOOLS_FLAG = "ai.uiTools";
 /** AI guides from guide anchors (plan §15). */

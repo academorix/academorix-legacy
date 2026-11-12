@@ -154,15 +154,35 @@ export interface AssistantAction {
 export interface AiSettings {
   enabled: boolean;
   canManage: boolean;
-  /** Staff with settings.tenant.view only (null / [] for everyone else). */
+  /**
+   * The provider calls run on now (the Claude API while Bedrock is not allowed). This and the
+   * rest: staff with settings.tenant.view only (null / [] / false for everyone else).
+   */
   provider: string | null;
+  /** What the academy saved: "default" (follow the platform), "anthropic" or "bedrock". */
+  providerChoice: string | null;
+  /** The platform default provider. */
+  defaultProvider: string | null;
+  /** Owners / admins may choose, only while the operator allows Bedrock. */
+  canChooseProvider: boolean;
+  /** The choices a save may send right now ([] while the choice is hidden). */
+  choices: readonly string[];
   monthlyCap: number | null;
   providers: readonly {
     id: string;
     configured: boolean;
     secretName: string;
-    /** The model id calls use (operator flag, else the default). */
+    /** The model id calls use (operator flag, else the default); shown read-only. */
     model: string;
+    /** Bedrock: the Region calls run in (eu-north-1); null for the Claude API. */
+    region: string | null;
+    /** The capability matrix: what this provider can do (shown as notes). */
+    features: {
+      webSearch: boolean;
+      vision: boolean;
+      promptCaching: boolean;
+      inferenceGeo: boolean;
+    };
     /** From the last real call or the operator's check; "not_callable" = the account can't use it. */
     modelStatus: "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown";
   }[];
@@ -179,7 +199,8 @@ export interface AiSettings {
 export interface UpdateAiSettingsInput {
   idempotencyKey: string;
   enabled: boolean;
-  provider: "bedrock" | "anthropic";
+  /** Omit to keep the stored choice (the choice is hidden while Bedrock is not allowed). */
+  provider?: "default" | "anthropic" | "bedrock";
   monthlyCap: number | null;
   /** Turning AI on: the AI notice version the admin accepted (`AI_NOTICE_VERSION`). */
   acceptedNotice?: string;

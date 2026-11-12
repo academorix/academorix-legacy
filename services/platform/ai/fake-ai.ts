@@ -1,8 +1,10 @@
 import { fakeRecorder } from "@academorix/backend-kit/fake-recorder";
 
+import type { ConverseScript, ConverseSeen } from "../../lib/ai/bedrock-converse-fake";
 import {
   ModelRefusedError,
   fakeEngine,
+  overrideBedrockConverse,
   fakeFinish,
   fakeStepStream,
   overrideEngine,
@@ -145,6 +147,7 @@ export function fakeAi() {
     },
   });
   const stepCalls: StepCallOptions[] = [];
+  const bedrockCalls: ConverseSeen[] = [];
   return {
     ...rec.api,
     /** The next call is declined by the model (stop_reason "refusal"). */
@@ -176,9 +179,28 @@ export function fakeAi() {
     },
     /** The call options of every step so far (after redaction). */
     stepCalls: (): readonly StepCallOptions[] => stepCalls,
+    /**
+     * Script Amazon Bedrock: while set, every Bedrock call (one-shot, stream and ai.step) runs the
+     * REAL Bedrock SDK over a Converse-shaped fake (lib/ai/bedrock-converse-fake.ts) that answers
+     * the next entry (past the script: the echo). Each request is recorded as Bedrock would have
+     * read it (Region, model id, bearer auth present, Converse body), after redaction.
+     */
+    scriptBedrock: (script: readonly ConverseScript[] = []) => {
+      let n = 0;
+      bedrockCalls.length = 0;
+      overrideBedrockConverse((seen) => {
+        bedrockCalls.push(seen);
+        const s = script[n];
+        n++;
+        return s ?? { text: `[bedrock test model] done` };
+      });
+    },
+    /** Every Converse request so far (since the last `scriptBedrock`). */
+    bedrockCalls: (): readonly ConverseSeen[] => bedrockCalls,
     restore: () => {
       overrideEngine(null);
       overrideStepModel(null);
+      overrideBedrockConverse(null);
     },
   };
 }

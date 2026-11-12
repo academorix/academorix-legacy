@@ -9,7 +9,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { profileOf } from "./agent/profile";
-import { studioOn, webSearchOn } from "./chat-agent";
+import { studioOn, webProviderOn, webSearchOn } from "./chat-agent";
 import { AssistantRequestRow, AssistantWaitlistRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
 import { aiRoleExcluded } from "./role-rule";
@@ -260,7 +260,10 @@ async function featuresFor(a: ReturnType<typeof tenantCaller>): Promise<Assistan
     string,
   ][])
     f[feature] = on[key] === true && (staff || !STAFF_ONLY.has(feature));
-  f.webSearch = await webSearchOn(a as Parameters<typeof webSearchOn>[0]);
+  // The web choice needs the flags AND a provider with web search (not Bedrock).
+  f.webSearch =
+    (await webSearchOn(a as Parameters<typeof webSearchOn>[0])) &&
+    (await webProviderOn(a as Parameters<typeof webProviderOn>[0]));
   f.studio = await studioOn(a as Parameters<typeof studioOn>[0]);
   return f;
 }

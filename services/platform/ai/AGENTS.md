@@ -3,7 +3,7 @@
 - os tier: never import from or call a product service (`assistant`, `people`, …). Product
   services call `ai.generate` / `ai.stream`; context building and allow-lists live with them.
 - Never store, log or audit a prompt or an output. `ai_usage` and the audit carry counts only.
-- Keys are `secret("BedrockApiKey")` / `secret("AnthropicApiKey")`; a human sets the values. Never
+- Keys are `secret("BedrockApiKey")` (Z.ai GLM-5 on Bedrock, eu-north-1 only) / `secret("AnthropicApiKey")` (the Claude API); a human sets the values. Never
   read or print them; never add a `.env`.
 - The fake engine is selected only by the test environment — never by a request field.
 - Redaction (`redact.ts`) runs on everything sent; extend it with a test, never weaken it.
@@ -67,6 +67,7 @@
 | A question's budget (last step, tokens so far) | cache `ai/turn/:tenant/:user/:turn` | internal | counts only; 30 minutes |
 | Who changed the AI settings                 | `ai_settings`  | internal | `updated_by`; the change is audited                |
 | A row's provider cost, credits, price version, conversation id, pool (migration 4) | `ai_usage` | internal | numbers + ids only; the monthly fold keeps credits + cost without the user id |
+| The Bedrock Region a call ran in (migration 50) | `ai_usage.region` | internal | a Region name (`eu-north-1`) or null; never a prompt or output |
 | A member's own monthly credit cap and who set it | `ai_member_caps` | internal | owners / admins; audited (`ai_member_cap.changed`, ids + numbers) |
 | A turn's 1-credit hold (user id, turn id) | `ai_credit_holds` | internal | deleted when the step is metered; expires after 10 minutes |
 | Which 80% / 100% alerts were sent (tenant, month, threshold) | `ai_credit_alerts` | internal | no person; recipients are resolved per send and never stored here |

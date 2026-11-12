@@ -46,7 +46,8 @@ search (`web_search_20260209`, ≤ 3 uses) and web fetch (`web_fetch_20260318`, 
 `ai.webSearch.allowedDomains` (comma list, `services/lib/ai/web-domains.ts`), only while
 `ai.webSearch` is on for the academy and the list is not empty; otherwise `failed_precondition`
 "Web search is not available" before anything is spent. The call may hold system text and one
-question only; Bedrock answers "Web search runs on the Claude API only". `source` parts come back
+question only; with Bedrock in effect it answers "Web search is not available with this AI provider"
+before the credit. `source` parts come back
 (http(s) only); provider-run tool calls are counted into `server_tool_uses`, never forwarded.
 
 ## Credits ledger (ADR 0038)
@@ -86,15 +87,18 @@ message, `unavailable` when the provider fails.
 
 ## Secrets and config
 
-- `BedrockApiKey` (default provider), `AnthropicApiKey` — `encore secret set --type <env> <Name>`.
-- `config.ts`: `BEDROCK_REGION` (`eu-west-1`, where the backend runs), `BEDROCK_BASE_URL` (Claude in
-  Amazon Bedrock: the Anthropic Messages API at `bedrock-runtime.eu-west-1.amazonaws.com/anthropic`)
-  and the model ids (`eu.anthropic.claude-sonnet-5-5` / `claude-sonnet-5-5`). Not secret. Sonnet 5.5
-  is not on `bedrock-mantle` in any EU Region and has no in-Region option in eu-west-1, so it runs
-  on the EU geo profile (requests stay in EU Regions) — see the
-  [model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html).
-  The Bedrock API key is sent as `x-api-key`; it needs `bedrock:InvokeModel` on the `eu.` inference
-  profile and its EU destination models, plus `bedrock:CallWithBearerToken`.
+- Two providers (owner decision 2026-11-12, `docs/AI.md` §11): the Claude API (`AnthropicApiKey`,
+  `@ai-sdk/anthropic`, no AI Gateway) and Amazon Bedrock with Z.ai GLM-5 only in eu-north-1 only
+  (`BedrockApiKey` as the bearer token, `@ai-sdk/amazon-bedrock`, the Converse API). Values live in
+  Infisical (`/services/backend`) and reach Encore through the owner's sync script; an empty value
+  means that provider is off (`docs/runbooks/integrations-and-secrets.md`).
+- Which provider: `provider-policy.ts` `resolveProvider` (`ai.provider.bedrock` off → the Claude
+  API; else `ai.provider.byCapability`, the academy's choice, `ai.provider.default`). Bedrock's
+  model and Region are locked (`bedrock-policy.ts`: `zai.glm-5`, `eu-north-1`; anything else is
+  refused). What each provider can do: `provider-features.ts` (web search, vision and prompt
+  caching are the Claude API's). Each `ai_usage` row records the Bedrock Region (`region`).
+- Tests never call a provider: the Claude path uses the fake engine / scripted steps, the Bedrock
+  path the real Bedrock SDK over `lib/ai/bedrock-converse-fake.ts` (`fakeAi().scriptBedrock`).
 - A provider failure is logged with its HTTP status and error message (never the prompt) and the
   caller gets `unavailable`.
 - Owners / admins manage the switch, provider and monthly limit in the console at Settings → AI.

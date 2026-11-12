@@ -70,6 +70,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/commerce",
   },
   {
+    name: "commerce-settings-move",
+    title: "Copy any not-yet-moved commerce settings row into the Settings Service",
+    schedule: "17 * * * *",
+    service: "money/commerce",
+  },
+  {
     name: "commerce-unit-expiry",
     title: "Expire session units past their last day; 7- and 1-day expiry notices",
     schedule: "20 0 * * *",

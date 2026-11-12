@@ -67,16 +67,20 @@ export const copyTenantValuesInternal = api(
       const a = tenantCaller();
       if (req.sourceTenantId === a.tenantID)
         throw APIError.invalidArgument("source and target are the same academy");
-      fromPublicId("tenant", req.sourceTenantId); // a malformed id answers invalid_argument
+      const sourceUuid = fromPublicId("tenant", req.sourceTenantId); // malformed: invalid_argument
       const list = `{${copyableKeys().join(",")}}`;
       const sql = `SELECT key, value FROM scope_values
-          WHERE scope_kind = 'tenant' AND scope_ref = '' AND key = ANY(?::text[]) AND NOT cleared`;
+          WHERE tenant_id = ?::uuid AND scope_kind = 'tenant' AND scope_ref = ''
+            AND key = ANY(?::text[]) AND NOT cleared`;
       const orm = await getOrm();
       const source = await withTenant(orm, { tenantID: req.sourceTenantId }, (em) =>
-        em.execute<{ key: string; value: unknown }[]>(sql, [list]),
+        em.execute<{ key: string; value: unknown }[]>(sql, [sourceUuid, list]),
       );
       const target = await withTenant(orm, a, (em) =>
-        em.execute<{ key: string; value: unknown }[]>(sql, [list]),
+        em.execute<{ key: string; value: unknown }[]>(sql, [
+          fromPublicId("tenant", a.tenantID),
+          list,
+        ]),
       );
       const have = new Map(target.map((r) => [r.key, JSON.stringify(r.value)]));
       const copied: string[] = [];

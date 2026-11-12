@@ -21,7 +21,11 @@ describe("mobile Settings IA (spec 057 V.22)", () => {
   it("shows persona groups only to their personas", () => {
     expect(groupsInSection(userGroups, "persona", "family")).toEqual(["autopay", "receipts"]);
     expect(groupsInSection(userGroups, "persona", "staff")).toEqual(["desk"]);
-    expect(groupsInSection(userGroups, "persona", "coach")).toEqual(["coaching", "attendance"]);
+    expect(groupsInSection(userGroups, "persona", "coach")).toEqual([
+      "coaching",
+      "attendance",
+      "calendar",
+    ]);
     expect(groupsInSection(userGroups, "privacy", "athlete")).toEqual([
       "analytics",
       "profile",

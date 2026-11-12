@@ -47,7 +47,7 @@
     "clsx": "2.1.1",
     "country-flag-icons": "^1.6.20",
     "motion": "^13.4.4",
-    "next": "16.4.1",
+    "next": "16.4.6",
     "next-sanity": "13.3.4",
     "next-themes": "0.4.6",
     "react": "19.3.0",
@@ -60,7 +60,7 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1.20.11",
+    "@opennextjs/cloudflare": "^1.20.16",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "20.19.43",
     "@types/react": "19.3.0",

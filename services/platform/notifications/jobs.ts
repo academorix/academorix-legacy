@@ -248,7 +248,13 @@ interface WorkflowRunsRequest {
 }
 
 export const workflowRuns = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/workflow-runs" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/notifications/workflow-runs",
+    tags: ["operator-system"],
+  },
   async (req: WorkflowRunsRequest): Promise<WorkflowRunsWire> =>
     guard(async () => {
       const { scope } = workflowScope(req.system, "workflows.view");
@@ -267,7 +273,13 @@ interface WorkflowRunRequest {
 }
 
 export const workflowRun = api(
-  { expose: true, auth: true, method: "GET", path: "/notifications/workflow-runs/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/notifications/workflow-runs/:id",
+    tags: ["operator-system"],
+  },
   async (req: WorkflowRunRequest): Promise<WorkflowRunDetailWire> =>
     guard(async () => {
       const { scope } = workflowScope(req.system, "workflows.view");
@@ -282,7 +294,13 @@ interface CancelWorkflowRunRequest {
 }
 
 export const cancelWorkflowRun = api(
-  { expose: true, auth: true, method: "POST", path: "/notifications/workflow-runs/:id/cancel" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/notifications/workflow-runs/:id/cancel",
+    tags: ["operator-system"],
+  },
   async (req: CancelWorkflowRunRequest): Promise<WorkflowRunDetailWire> =>
     guard(async () => {
       const { scope, a } = workflowScope(req.system, "workflows.manage");

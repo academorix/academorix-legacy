@@ -45,3 +45,18 @@ test("a stale or blocked staged brand: said plainly, with Discard staged brand a
     "console.website.brand.publishFailedDetail",
   ]);
 });
+
+// --- 2. Confirm waits while the staged brand saves ----------------------------------------------
+
+test("Publish: Confirm is disabled with 'Saving brand…' while the staged brand is not settled", () => {
+  const dialog = src("publish-dialog.tsx");
+  assert.match(dialog, /brandSettled\(brand\.status\)/);
+  assert.match(dialog, /waiting: savingBrand/);
+  assert.match(dialog, /if \(savingBrand\) return;/);
+  const confirm = read("../src/components/dashboard/crud/confirm-dialog.tsx");
+  assert.match(confirm, /isDisabled=\{waiting\}/);
+  assert.match(confirm, /!busy && !waiting/);
+  hasKeys(["console.website.publish.savingBrand"]);
+});
+
+// (follow-up tests are added above this line)

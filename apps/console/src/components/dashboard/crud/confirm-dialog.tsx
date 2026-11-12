@@ -1,4 +1,4 @@
-import { AlertDialog, Button } from "@heroui/react";
+import { AlertDialog, Button, Spinner } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
 import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
@@ -40,6 +40,8 @@ export function ConfirmDialog({
             <ConfirmButton
               danger={danger}
               label={spec?.confirmLabel}
+              waiting={spec?.waiting ?? false}
+              waitingLabel={spec?.waitingLabel}
               onConfirm={onConfirm}
               onOpenChange={onOpenChange}
             />
@@ -54,16 +56,21 @@ export function ConfirmDialog({
 function ConfirmButton({
   danger,
   label,
+  waiting,
+  waitingLabel,
   onConfirm,
   onOpenChange,
 }: {
   danger: boolean;
   label: ReactNode;
+  waiting: boolean;
+  waitingLabel?: string;
   onConfirm: () => void | Promise<unknown>;
   onOpenChange: (open: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const confirm = async () => {
+    if (waiting) return;
     setBusy(true);
     try {
       await onConfirm();
@@ -72,16 +79,26 @@ function ConfirmButton({
       setBusy(false);
     }
   };
-  useShortcut(SHORTCUTS.primary, () => void confirm(), !busy);
+  useShortcut(SHORTCUTS.primary, () => void confirm(), !busy && !waiting);
   return (
     <Button
       aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
+      isDisabled={waiting}
       isPending={busy}
       variant={danger ? "danger" : "secondary"}
       onPress={confirm}
     >
-      {label}
-      <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
+      {waiting ? (
+        <>
+          <Spinner aria-hidden size="sm" />
+          {waitingLabel ?? label}
+        </>
+      ) : (
+        <>
+          {label}
+          <ShortcutKbd className="ms-1" shortcut={SHORTCUTS.primary} />
+        </>
+      )}
     </Button>
   );
 }

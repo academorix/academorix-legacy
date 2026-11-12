@@ -6676,6 +6676,7 @@
   "console.website.publish.page.added": "{count, plural, zero {صفحات جديدة:} one {صفحة جديدة:} two {صفحتان جديدتان:} few {صفحات جديدة:} many {صفحات جديدة:} other {صفحات جديدة:}}",
   "console.website.publish.page.changed": "{count, plural, zero {صفحات معدلة:} one {صفحة معدلة:} two {صفحتان معدلتان:} few {صفحات معدلة:} many {صفحات معدلة:} other {صفحات معدلة:}}",
   "console.website.publish.page.removed": "{count, plural, zero {صفحات محذوفة:} one {صفحة محذوفة:} two {صفحتان محذوفتان:} few {صفحات محذوفة:} many {صفحات محذوفة:} other {صفحات محذوفة:}}",
+  "console.website.publish.savingBrand": "جارٍ حفظ الهوية…",
   "console.website.publish.section.added": "{count, plural, zero {أقسام جديدة:} one {قسم جديد:} two {قسمان جديدان:} few {أقسام جديدة:} many {أقسام جديدة:} other {أقسام جديدة:}}",
   "console.website.publish.section.changed": "{count, plural, zero {أقسام معدلة:} one {قسم معدل:} two {قسمان معدلان:} few {أقسام معدلة:} many {أقسام معدلة:} other {أقسام معدلة:}}",
   "console.website.publish.section.removed": "{count, plural, zero {أقسام محذوفة:} one {قسم محذوف:} two {قسمان محذوفان:} few {أقسام محذوفة:} many {أقسام محذوفة:} other {أقسام محذوفة:}}",

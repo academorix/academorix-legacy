@@ -13,6 +13,7 @@ import { notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { useBrandDraft } from "./brand-draft";
+import { brandSettled } from "./brand-model";
 
 import { findSection, publishOutcome, sectionHeading } from "./website-model";
 
@@ -50,7 +51,11 @@ export function PublishDialog({
   const publish = usePublishSiteV2();
   const brand = useBrandDraft();
 
+  // The staged brand is still being saved: a Confirm now could apply an older staged copy.
+  const savingBrand = !!brand && brand.canEdit && !brandSettled(brand.status);
+
   const run = async () => {
+    if (savingBrand) return;
     try {
       const r = await publish.mutateAsync({ version });
       const o = publishOutcome(r.result, (key, values) => t.dynamic(key, key, values));
@@ -89,6 +94,8 @@ export function PublishDialog({
               ),
               confirmLabel: t("console.website.publish.confirm"),
               tone: "default",
+              waiting: savingBrand,
+              waitingLabel: t("console.website.publish.savingBrand"),
             }
           : null
       }

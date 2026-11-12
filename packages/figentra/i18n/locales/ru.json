@@ -6676,6 +6676,7 @@
   "console.website.publish.page.added": "{count, plural, one {Новая страница:} few {Новые страницы:} many {Новые страницы:} other {Новые страницы:}}",
   "console.website.publish.page.changed": "{count, plural, one {Изменённая страница:} few {Изменённые страницы:} many {Изменённые страницы:} other {Изменённые страницы:}}",
   "console.website.publish.page.removed": "{count, plural, one {Удалённая страница:} few {Удалённые страницы:} many {Удалённые страницы:} other {Удалённые страницы:}}",
+  "console.website.publish.savingBrand": "Сохраняем стиль…",
   "console.website.publish.section.added": "{count, plural, one {Новый раздел:} few {Новые разделы:} many {Новые разделы:} other {Новые разделы:}}",
   "console.website.publish.section.changed": "{count, plural, one {Изменённый раздел:} few {Изменённые разделы:} many {Изменённые разделы:} other {Изменённые разделы:}}",
   "console.website.publish.section.removed": "{count, plural, one {Удалённый раздел:} few {Удалённые разделы:} many {Удалённые разделы:} other {Удалённые разделы:}}",

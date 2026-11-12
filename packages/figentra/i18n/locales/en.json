@@ -6676,6 +6676,7 @@
   "console.website.publish.page.added": "{count, plural, one {New page:} other {New pages:}}",
   "console.website.publish.page.changed": "{count, plural, one {Changed page:} other {Changed pages:}}",
   "console.website.publish.page.removed": "{count, plural, one {Removed page:} other {Removed pages:}}",
+  "console.website.publish.savingBrand": "Saving brand…",
   "console.website.publish.section.added": "{count, plural, one {New section:} other {New sections:}}",
   "console.website.publish.section.changed": "{count, plural, one {Changed section:} other {Changed sections:}}",
   "console.website.publish.section.removed": "{count, plural, one {Removed section:} other {Removed sections:}}",

@@ -299,6 +299,11 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     group: "Competition",
     label: "Enter fixture results and scorers",
   },
+  // Match Day (plan ai-full-scope §16): a scorer records the live event log without managing results.
+  "competitions.match.score": {
+    group: "Competition",
+    label: "Record live match events (goals, substitutions, cards, injury flags)",
+  },
 
   // --- front desk (M9) ---------------------------------------------------------------------
   "reception.use": {

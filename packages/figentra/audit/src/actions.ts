@@ -1016,6 +1016,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   "fixture.cancelled": a("Fixture cancelled", "development", "fixture", "transition"),
+  // Match Day (plan ai-full-scope §16): ids, kinds and counts only; never a note or a name
+  "match.event_voided": a("Match event voided", "development", "fixture", "update"),
+  "match.full_time_confirmed": a("Match full time confirmed", "development", "fixture", "update"),
+  "match_report.approved": a(
+    "Match report approved for families",
+    "development",
+    "fixture",
+    "transition",
+  ),
+  "match_report.discarded": a("Match report discarded", "development", "fixture", "transition"),
   // reports & analytics
   "report.exported": a("Report exported (CSV)", "reports", "report", "export", "access"),
   "report.saved": a("Saved report changed", "reports", "report", "update"),

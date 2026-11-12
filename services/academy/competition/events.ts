@@ -35,3 +35,46 @@ export interface FixtureChangedV1 {
 export const fixtureChanged = new Topic<FixtureChangedV1>("fixture-changed", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `competition.match-events` v1 — Match Day (plan ai-full-scope §16): an event of a fixture's
+ * live log was recorded or voided, or full time was confirmed. Ids and the kind only: no name,
+ * no note, no score (subscribers read what they may through competition's endpoints, which
+ * apply the read rules). Published only while `match.eventLog` is on for the academy.
+ *
+ *   notifications  goal / full-time pushes (match.goalPush), injury flags to medical staff + guardians
+ *   development    appearances, minutes, goals, assists, clean sheets, milestones (match.realtimeProfiles)
+ */
+export interface MatchEventsV1 {
+  version: 1;
+  /** `${kind}:${eventId or fixtureId}`: redelivery-safe. */
+  dedupeKey: string;
+  tenantId: string;
+  fixtureId: string;
+  teamId: string;
+  /** The team's scope path (live fan-out, recipients' coverage). */
+  scopePath: string;
+  /** The log entry (`mle_…`); null for `full_time_confirmed`. */
+  eventId: string | null;
+  kind:
+    | "kickoff"
+    | "goal"
+    | "shot"
+    | "substitution"
+    | "card"
+    | "injury_flag"
+    | "period_end"
+    | "full_time"
+    | "note"
+    | "voided"
+    | "full_time_confirmed";
+  /** goal: ours | theirs; otherwise null. */
+  side: "ours" | "theirs" | null;
+  /** goal / card / injury flag: our athlete (`ath_…`), else null. */
+  athleteId: string | null;
+  occurredAt: string;
+}
+
+export const matchEvents = new Topic<MatchEventsV1>("match-events", {
+  deliveryGuarantee: "at-least-once",
+});

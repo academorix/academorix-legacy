@@ -7,6 +7,8 @@ import { DisplayId } from "@/components/platform/records/display-id";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
+import { ShownOnWebsite } from "@/components/website/shown-on-website";
+
 import { RecordPresence } from "../presence/record-presence";
 import { colorOf } from "./agenda-board";
 import { ConflictList } from "./move-dialog";
@@ -50,6 +52,8 @@ export function SessionPanel({
           <h2 className="type-h3 truncate">{session.teamName}</h2>
           <p className="type-small text-muted">{session.title}</p>
           <DisplayId className="mt-1" publicId={session.eventId} />
+          {/* A trial session the published website lists (only trials can be chosen there). */}
+          <ShownOnWebsite className="mt-1" id={session.eventId} kind="trial" />
           <RecordPresence className="mt-2" id={session.eventId} type="session" />
         </div>
         <Button

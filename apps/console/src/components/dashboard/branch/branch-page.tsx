@@ -9,6 +9,7 @@ import { useNavigate, useParams, Outlet, Link } from "react-router";
 import { useOne, type HttpError } from "@refinedev/core";
 
 import { useAllowed } from "@/components/dashboard/athletes/use-allowed";
+import { ShownOnWebsite } from "@/components/website/shown-on-website";
 
 import { PageShell } from "@/components/dashboard/layout/page-shell";
 import { PageTabs } from "@/components/dashboard/layout/page-tabs";
@@ -121,6 +122,7 @@ export function BranchPage() {
             {b.city} · {r.name}
           </Chip.Label>
         </Chip>
+        <ShownOnWebsite id={b.scopeId} kind="branch" />
         <Chip size="sm" variant="soft">
           <Chip.Label className="type-data">{r.currency}</Chip.Label>
         </Chip>

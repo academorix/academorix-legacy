@@ -1,0 +1,93 @@
+import { isApiError } from "@academorix/api";
+import { useFlag, useSiteEditorV2 } from "@academorix/api/react";
+import { useTenant } from "@academorix/tenancy";
+import { Spinner } from "@heroui/react";
+import { useState } from "react";
+import { Link } from "react-router";
+
+import { EmptyState, ErrorState, Notice } from "@/components/platform";
+import { useT } from "@/lib/i18n";
+
+import { WebsiteEditor } from "./editor";
+import { WEBSITE_SLOTS } from "./slots";
+import { siteOrigin } from "./website-model";
+
+/*
+ * Route: /website — the academy Website editor (plan sites-builder-2026-11-12 §3), behind
+ * `sites.builder`. With the flag off this page says the editor isn't available and points at
+ * Settings → Website (the server refuses every v2 call too). Owners and admins edit; anyone else
+ * gets the server's refusal in words.
+ */
+
+/** The sites apex (`<slug>.<apex>`) and, for local work, an explicit site origin. */
+const SITES_APEX = (import.meta.env.VITE_SITES_APEX as string | undefined) ?? null;
+const SITES_ORIGIN = (import.meta.env.VITE_SITES_PREVIEW_ORIGIN as string | undefined) ?? null;
+
+export function WebsiteEditorRoute() {
+  const t = useT();
+  const on = useFlag("sites.builder");
+  const q = useSiteEditorV2({ enabled: on });
+  const { tenant } = useTenant();
+  // A conflict or a return to the classic site reloads the editor from the server's copy.
+  const [generation, setGeneration] = useState(0);
+  const [conflict, setConflict] = useState(false);
+
+  if (!on)
+    return (
+      <EmptyState
+        action={
+          <Link className="type-small font-semibold text-link underline" to="/settings/website">
+            {t("console.website.off.action")}
+          </Link>
+        }
+        pictogram="venue"
+        title={t("console.website.off.title")}
+        why={t("console.website.off.why")}
+      />
+    );
+  if (q.isPending)
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center">
+        <Spinner aria-label={t("console.settings.website.loading")} />
+      </div>
+    );
+  if (q.isError)
+    return isApiError(q.error, "permission_denied") ? (
+      <EmptyState pictogram="venue" title={t("console.settings.website.ownersOnly")} />
+    ) : (
+      <ErrorState error={q.error} onRetry={() => void q.refetch()} />
+    );
+  if (!q.data.canEdit)
+    return <EmptyState pictogram="venue" title={t("console.settings.website.ownersOnly")} />;
+
+  const reload = (afterConflict: boolean) =>
+    void q.refetch().then(() => {
+      setGeneration((g) => g + 1);
+      setConflict(afterConflict);
+    });
+
+  return (
+    <WebsiteEditor
+      key={generation}
+      academyName={tenant?.name ?? ""}
+      banner={
+        conflict ? (
+          <Notice
+            dismissLabel={t("console.website.conflict.dismiss")}
+            kind="warning"
+            layout="banner"
+            title={t("console.website.conflict.title")}
+            onDismiss={() => setConflict(false)}
+          >
+            {t("console.website.conflict.body")}
+          </Notice>
+        ) : null
+      }
+      siteOrigin={siteOrigin(tenant?.slug, SITES_APEX, SITES_ORIGIN)}
+      slots={WEBSITE_SLOTS}
+      view={q.data}
+      onConflict={() => reload(true)}
+      onReverted={() => reload(false)}
+    />
+  );
+}

@@ -3,12 +3,15 @@ import { describe, expect, it } from "vitest";
 import { addPolicyPage, emptySite, validateSite, type SiteDocument } from "./site";
 import {
   isSiteV2,
+  noSiteChanges,
   publicSiteView,
   safePublicSiteView,
+  siteChanges,
   sitePublishProblems,
   siteSafetyProblems,
   upgradeSite,
   type SiteDocumentV2,
+  type SiteHeroSectionV2,
 } from "./site-v2";
 
 /** Every v1 shape the old editor can save: each section kind, optional fields absent and set. */
@@ -348,5 +351,103 @@ describe("safePublicSiteView (re-checked on read, F4)", () => {
   it("answers null for a document that is unusable as a whole", () => {
     expect(safePublicSiteView({ ...v2(), defaultLocale: "fr" as never })).toBeNull();
     expect(safePublicSiteView({ ...v2(), pages: [] })).toBeNull();
+  });
+});
+
+describe("siteChanges (the Publish summary)", () => {
+  it("lists every page and section as new on a first publish, and no setting", () => {
+    const d = v2();
+    const c = siteChanges(null, d);
+    expect(c.pages.added).toEqual(["home", "secret"]);
+    expect(c.sections.added).toEqual(d.pages[0]!.sections.map((s) => s.id));
+    expect(c.pages.removed).toEqual([]);
+    expect(c.settings).toEqual([]);
+    expect(noSiteChanges(c)).toBe(false);
+  });
+
+  it("finds nothing when only key order differs", () => {
+    const before = v2();
+    const after = JSON.parse(JSON.stringify(before)) as SiteDocumentV2;
+    const hero = after.pages[0]!.sections[0]!;
+    after.pages[0]!.sections[0] = {
+      layout: "split",
+      ...hero,
+      background: "pattern",
+    } as typeof hero;
+    after.design = { mode: "system", preset: "bold" };
+    const c = siteChanges(before, after);
+    expect(noSiteChanges(c)).toBe(true);
+  });
+
+  it("treats an undefined field as absent", () => {
+    const before = v2();
+    const after = v2();
+    (after.pages[0]!.sections[0] as { eyebrow?: unknown }).eyebrow = undefined;
+    expect(noSiteChanges(siteChanges(before, after))).toBe(true);
+  });
+
+  it("names added, removed and changed sections by id", () => {
+    const before = v2();
+    const after = v2();
+    after.pages[0]!.sections = after.pages[0]!.sections.filter((s) => s.id !== "faq");
+    after.pages[0]!.sections.push({ id: "about", kind: "text", body: { en: "Hello" } });
+    after.pages[0]!.sections[0] = { ...after.pages[0]!.sections[0]!, hidden: true };
+    const c = siteChanges(before, after);
+    expect(c.sections).toEqual({ added: ["about"], removed: ["faq"], changed: ["hero"] });
+    // The order of the home page changed too (a section left, one arrived).
+    expect(c.pages.changed).toEqual(["home"]);
+  });
+
+  it("lists a reorder as a page change, not a section change", () => {
+    const before = v2();
+    const after = v2();
+    const [a, b, ...rest] = after.pages[0]!.sections;
+    after.pages[0]!.sections = [b!, a!, ...rest];
+    const c = siteChanges(before, after);
+    expect(c.pages.changed).toEqual(["home"]);
+    expect(c.sections.changed).toEqual([]);
+  });
+
+  it("keys a section across pages: moving it is a change, never a remove and an add", () => {
+    const before = v2();
+    const after = v2();
+    const faq = after.pages[0]!.sections.find((s) => s.id === "faq")!;
+    after.pages[0]!.sections = after.pages[0]!.sections.filter((s) => s.id !== "faq");
+    after.pages[1]!.sections.push(faq);
+    const c = siteChanges(before, after);
+    expect(c.sections).toEqual({ added: [], removed: [], changed: ["faq"] });
+    expect(c.pages.changed).toEqual(["home", "secret"]);
+  });
+
+  it("does not list a page whose sections only changed inside", () => {
+    const before = v2();
+    const after = v2();
+    const hero = after.pages[0]!.sections[0] as SiteHeroSectionV2;
+    after.pages[0]!.sections[0] = { ...hero, title: { en: "New words" } };
+    const c = siteChanges(before, after);
+    expect(c.pages.changed).toEqual([]);
+    expect(c.sections.changed).toEqual(["hero"]);
+  });
+
+  it("names pages added, removed and renamed", () => {
+    const before = v2();
+    const after = v2();
+    after.pages = after.pages.filter((p) => p.id !== "secret");
+    after.pages[0]!.title = { en: "Welcome" };
+    after.pages.push({ id: "about", path: "/about", title: { en: "About" }, sections: [] });
+    const c = siteChanges(before, after);
+    expect(c.pages).toEqual({ added: ["about"], removed: ["secret"], changed: ["home"] });
+  });
+
+  it("lists the site-wide settings that changed, in a fixed order", () => {
+    const before = v2();
+    const after = v2();
+    after.seo = { title: { en: "Falcons" } };
+    after.design = { preset: "night", mode: "dark" };
+    after.announcement = null;
+    after.locales = ["en"];
+    const c = siteChanges(before, after);
+    expect(c.settings).toEqual(["locales", "design", "announcement", "seo"]);
+    expect(c.pages.changed).toEqual([]);
   });
 });

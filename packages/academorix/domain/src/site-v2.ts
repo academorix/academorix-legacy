@@ -956,6 +956,115 @@ export function publicSiteView(doc: SiteDocumentV2): PublicSiteDocument {
   };
 }
 
+// --- what a publish changes (the Publish dialog's summary) --------------------------------------
+
+/** The site-wide parts of a document, in the order the Publish dialog lists them. */
+export type SiteSettingKey =
+  | "defaultLocale"
+  | "locales"
+  | "design"
+  | "announcement"
+  | "header"
+  | "footer"
+  | "seo";
+export const SITE_SETTING_KEYS = [
+  "defaultLocale",
+  "locales",
+  "design",
+  "announcement",
+  "header",
+  "footer",
+  "seo",
+] as const satisfies readonly SiteSettingKey[];
+
+export interface SiteChangeList {
+  added: string[];
+  removed: string[];
+  changed: string[];
+}
+
+/** Pages and sections by id; settings by name. Empty lists = nothing changed there. */
+export interface SiteChanges {
+  pages: SiteChangeList;
+  sections: SiteChangeList;
+  settings: SiteSettingKey[];
+}
+
+/**
+ * The same JSON whatever order the keys were written in, with `undefined` members dropped (the
+ * editor rebuilds objects as it edits, so key order says nothing about content).
+ */
+function canonical(v: unknown): string {
+  if (v === null || typeof v !== "object") return JSON.stringify(v) ?? "null";
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  const o = v as Record<string, unknown>;
+  return `{${Object.keys(o)
+    .filter((k) => o[k] !== undefined)
+    .sort()
+    .map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`)
+    .join(",")}}`;
+}
+
+const sameValue = (a: unknown, b: unknown) => canonical(a) === canonical(b);
+
+/** A page without its sections' content: its own fields plus the order of its section ids. */
+const pageShell = (p: SitePageV2) => ({
+  path: p.path,
+  title: p.title,
+  hidden: p.hidden ?? false,
+  seo: p.seo ?? {},
+  order: p.sections.map((s) => s.id),
+});
+
+function listChanges<T>(
+  before: ReadonlyMap<string, T>,
+  after: ReadonlyMap<string, T>,
+  same: (a: T, b: T) => boolean,
+): SiteChangeList {
+  const out: SiteChangeList = { added: [], removed: [], changed: [] };
+  for (const [id, b] of after) {
+    const a = before.get(id);
+    if (a === undefined) out.added.push(id);
+    else if (!same(a, b)) out.changed.push(id);
+  }
+  for (const id of before.keys()) if (!after.has(id)) out.removed.push(id);
+  return out;
+}
+
+/**
+ * What publishing `after` changes against what is live (`before`; null = never published, so
+ * every page and section is new and no setting is listed as changed). Pure; ids only, so the
+ * caller names things in its own language.
+ *
+ * - A page is changed when its path, title, hidden flag, SEO or section order differs; a page
+ *   whose sections only changed inside is not (those sections are listed instead).
+ * - A section is keyed by its id across the whole document: moved to another page = changed,
+ *   never removed and added. Hiding one is a change.
+ * - Settings are the site-wide parts (`SITE_SETTING_KEYS`).
+ */
+export function siteChanges(before: SiteDocumentV2 | null, after: SiteDocumentV2): SiteChanges {
+  const sectionsOf = (d: SiteDocumentV2 | null) =>
+    new Map(
+      (d?.pages ?? []).flatMap((p) =>
+        p.sections.map((s) => [s.id, { page: p.id, section: s }] as const),
+      ),
+    );
+  const pagesOf = (d: SiteDocumentV2 | null) =>
+    new Map((d?.pages ?? []).map((p) => [p.id, pageShell(p)] as const));
+  return {
+    pages: listChanges(pagesOf(before), pagesOf(after), sameValue),
+    sections: listChanges(sectionsOf(before), sectionsOf(after), sameValue),
+    settings: before
+      ? SITE_SETTING_KEYS.filter((k) => !sameValue(before[k] ?? null, after[k] ?? null))
+      : [],
+  };
+}
+
+/** True when `siteChanges` found nothing to publish. */
+export const noSiteChanges = (c: SiteChanges): boolean =>
+  [c.pages, c.sections].every((l) => !l.added.length && !l.removed.length && !l.changed.length) &&
+  c.settings.length === 0;
+
 /**
  * The public view of a stored document under the safety rules as they are **now** (review F4): a
  * document published under older rules is checked again on every read, and any part that fails

@@ -1,6 +1,7 @@
 import { useFlag, useTenantTheme } from "@academorix/api/react";
 import { EMPTY_TENANT_THEME, readTenantTheme } from "@academorix/theming";
 
+import { WebsiteEditorNotice } from "@/components/website/old-page-notice";
 import { useI18n } from "@/lib/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
@@ -35,6 +36,8 @@ export function BrandingSettingsPage() {
       title={t("theming.branding.title")}
     >
       <BrandingAreaNav />
+      {/* With `sites.builder` on: brand edits in the Website editor wait for its Publish. */}
+      <WebsiteEditorNotice page="branding" />
       {view.isPending ? (
         <FormSkeleton label={t("console.settings.loading")} rows={6} />
       ) : view.isError ? (

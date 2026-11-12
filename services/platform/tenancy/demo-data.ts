@@ -8,9 +8,8 @@ import {
   type DemoCoverageResponse,
 } from "../../lib/seed/tenant-data";
 import { isAcademyPlanId, parseId } from "@academorix/domain";
-import { TenantPlanRow, TenantRow } from "./entities";
+import { TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
-import { POLICY_KINDS, starterText } from "./policy-templates";
 import { coded } from "../../lib/errors";
 
 /*
@@ -125,64 +124,6 @@ export const seedDemoPlan = api(
         });
       await em.flush();
       return { created: !row };
-    });
-  },
-);
-
-export interface DemoPoliciesRequest {
-  tenantId: string;
-  /** The demo owner persona who publishes (`usr_…` and display name). */
-  publishedBy: string;
-  publishedByName: string;
-  contactEmail: string | null;
-}
-
-/**
- * The academy's policy texts (row E10): one published version per kind (terms, refund, privacy),
- * written from `starterText(kind, facts)` with the demo academy's own facts. Demo-only rows written
- * straight into `policy_versions` / `policy_drafts` (policies.ts keeps the shape: version 1, origin
- * "starter", who + when); the platform `policies.starterTemplates` flag is not touched, so real
- * academies still get no starter text. A draft equal to the text is kept as well, so the
- * Settings page and the coverage check see both tables. A kind that already has a version is
- * left alone (a re-seed adds nothing and never re-creates a draft the owner discarded).
- */
-export const seedDemoPolicies = api(
-  { expose: false, method: "POST", path: "/internal/tenancy/demo/policies" },
-  async (req: DemoPoliciesRequest): Promise<{ published: number }> => {
-    assertDemoSeedAllowed();
-    fromPublicId("tenant", req.tenantId);
-    return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
-      const t = await em.findOne(TenantRow, { id: req.tenantId as never });
-      if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
-      const facts = {
-        name: t.name,
-        country: t.country ?? null,
-        currency: t.reportingCurrency,
-        contactEmail: req.contactEmail,
-      };
-      let published = 0;
-      for (const kind of POLICY_KINDS) {
-        const [have] = await em.execute<{ n: string }[]>(
-          `SELECT count(*)::text AS n FROM policy_versions WHERE kind = ?`,
-          [kind],
-        );
-        if (Number(have?.n ?? 0) > 0) continue;
-        const body = starterText(kind, facts);
-        await em.execute(
-          `INSERT INTO policy_versions
-             (tenant_id, kind, version, body, origin, published_by, published_by_name, published_at)
-           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, 1, ?, 'starter', ?, ?, now())`,
-          [kind, body, req.publishedBy, req.publishedByName],
-        );
-        await em.execute(
-          `INSERT INTO policy_drafts (tenant_id, kind, body, origin, updated_by, updated_by_name, updated_at)
-           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, 'starter', ?, ?, now())
-           ON CONFLICT (tenant_id, kind) DO NOTHING`,
-          [kind, body, req.publishedBy, req.publishedByName],
-        );
-        published++;
-      }
-      return { published };
     });
   },
 );

@@ -36,22 +36,16 @@ export function athleteAvatarEditor(
   return null;
 }
 
-/** What a client may send: every key optional; the values are checked against the allow-list. */
-export interface AthleteAvatarInput {
-  style?: string | null;
-  head?: string | null;
-  skin?: string | null;
-  hair?: string | null;
-  expression?: string | null;
-  background?: string | null;
-  extras?: string[] | null;
-}
-
 interface SaveAthleteAvatarRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   id: string;
-  /** The athlete's choices; null goes back to the avatar picked from their id. */
-  avatar: AthleteAvatarInput | null;
+  /**
+   * The athlete's choices (style, head, skin, hair, expression, background, extras: preset ids,
+   * every key optional); null goes back to the avatar picked from their id. Typed loosely on
+   * purpose: a typed object would let Encore drop an unknown key (a `photo` URL) before
+   * `parseAvatarConfig` sees it, and the allow-list must refuse it instead.
+   */
+  avatar: Record<string, unknown> | null;
 }
 
 export interface AthleteAvatarResponse {

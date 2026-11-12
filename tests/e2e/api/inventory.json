@@ -155869,40 +155869,9 @@
      "required": true,
      "schema": {
       "type": "object",
-      "properties": {
-       "style": {
-        "type": "string",
-        "nullable": true
-       },
-       "head": {
-        "type": "string",
-        "nullable": true
-       },
-       "skin": {
-        "type": "string",
-        "nullable": true
-       },
-       "hair": {
-        "type": "string",
-        "nullable": true
-       },
-       "expression": {
-        "type": "string",
-        "nullable": true
-       },
-       "background": {
-        "type": "string",
-        "nullable": true
-       },
-       "extras": {
-        "type": "array",
-        "items": {
-         "type": "string"
-        },
-        "nullable": true
-       }
+      "additionalProperties": {
+       "type": "any"
       },
-      "name": "AthleteAvatarInput",
       "nullable": true
      }
     }
@@ -155962,7 +155931,7 @@
     ],
     "name": "AthleteAvatarResponse"
    },
-   "source": "services/academy/people/athlete-avatar.ts:62"
+   "source": "services/academy/people/athlete-avatar.ts:56"
   },
   {
    "service": "people",

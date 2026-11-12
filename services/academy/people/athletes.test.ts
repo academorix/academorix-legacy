@@ -177,9 +177,11 @@ describe("athlete reads (mobile)", () => {
   it("an athlete with their own login reads their own profile, never another athlete's", async () => {
     const born15 = `${new Date().getUTCFullYear() - 15}-01-01`;
     const teen = (lastName: string) =>
-      create({
-        athlete: { firstName: "Zain", lastName, dateOfBirth: born15, gender: "male" },
-      });
+      create(
+        { athlete: { firstName: "Zain", lastName, dateOfBirth: born15, gender: "male" } },
+        W.frontDesk,
+        W.teams.swim.id,
+      );
     const own = await teen(`Rahman${letters()}`);
     const other = await teen(`Saleh${letters()}`);
     const userId = newPublicId("user");

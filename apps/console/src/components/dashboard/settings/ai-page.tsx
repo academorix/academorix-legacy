@@ -14,6 +14,7 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
+import { AiMark } from "@/components/platform/ai-mark";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 
@@ -90,7 +91,8 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
       data-testid="ai-settings"
     >
       <div className="space-y-1">
-        <h2 className="font-semibold" id="ai-settings-title">
+        <h2 className="flex items-center gap-1.5 font-semibold" id="ai-settings-title">
+          <AiMark size={16} />
           {settings.enabled
             ? t("console.assistant.settings.title")
             : t("console.assistant.settings.off")}

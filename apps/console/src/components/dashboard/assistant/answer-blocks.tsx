@@ -10,7 +10,6 @@ import {
   Person,
   Persons,
   Receipt,
-  Sparkles,
 } from "@gravity-ui/icons";
 import { ChatSource } from "@heroui-pro/react/chat-source";
 import { ItemCard } from "@heroui-pro/react/item-card";
@@ -28,6 +27,7 @@ import { handOffStudioInstruction } from "@/components/studio/studio-handoff";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { toolKey } from "./tool-names";
+import { AiMark } from "@/components/platform/ai-mark";
 
 /*
  * An answer's blocks (docs/standards/ui.md "Assistant answers"): the fixed catalogue the server
@@ -313,7 +313,7 @@ function ActionBlock({ block, onOpen }: { block: AssistantBlock; onOpen: (href: 
             onOpen(href);
           }}
         >
-          <Sparkles aria-hidden className="size-4" />
+          <AiMark size={16} />
           {t("console.assistant.studio.open", { label: a.record.label })}
         </Button>
         <p className="type-small text-muted" id={hintId}>

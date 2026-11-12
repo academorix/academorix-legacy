@@ -1,12 +1,6 @@
 import { useTenantContext } from "@academorix/api/react";
 import { avatarRoleFor, fullName } from "@academorix/domain";
-import {
-  Bars,
-  ChevronsExpandVertical,
-  LayoutSideContentLeft,
-  Magnifier,
-  Sparkles,
-} from "@gravity-ui/icons";
+import { Bars, ChevronsExpandVertical, LayoutSideContentLeft, Magnifier } from "@gravity-ui/icons";
 import { Breadcrumbs, Button, Skeleton } from "@heroui/react";
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sheet } from "@heroui-pro/react/sheet";
@@ -75,6 +69,7 @@ import { rememberRoute } from "./settings/last-route";
 import { AvatarDefs, RoleAvatar } from "./role-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
 import { Wordmark } from "./wordmark";
+import { AiMark } from "@/components/platform/ai-mark";
 
 /** Below this width the sidebar folds into the top bar + a nav sheet (brand rule). */
 const WIDE = "(min-width: 900px)";
@@ -172,7 +167,7 @@ const roleLabel = (role: string) => {
   return key ? ACADEMORIX_ROLES[key].label : role;
 };
 
-/** ✨ Assistant: icon plus the word (UX backlog A11); opens the assistant (every width; ⌘J / Ctrl+J). */
+/** Academorix AI: the AI mark plus the word (UX backlog A11); opens the assistant (every width; ⌘J / Ctrl+J). */
 function AssistantButton({ wide, showWord }: { wide: boolean; showWord: boolean }) {
   const { open, isOpen } = useAssistant();
   const t = useT();
@@ -194,7 +189,7 @@ function AssistantButton({ wide, showWord }: { wide: boolean; showWord: boolean 
       variant="ghost"
       onPress={() => open()}
     >
-      <Sparkles aria-hidden className="size-4 text-(--mark)" />
+      <AiMark size={16} />
       {showWord ? (
         <span className="type-small font-medium">{t("console.shell.assistantShort")}</span>
       ) : null}

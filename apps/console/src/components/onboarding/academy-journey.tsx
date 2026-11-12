@@ -84,7 +84,6 @@ import {
   LogoApple,
   Plus,
   ShieldCheck,
-  Sparkles,
   TrashBin,
   TriangleExclamation,
   Wallet,
@@ -149,6 +148,7 @@ import { GuidePanel } from "./guide-panel";
 import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
 import { ContextNote, StepShell } from "./wizard-frame";
+import { AiMark } from "@/components/platform/ai-mark";
 
 /*
  * /onboarding/academy — the founder's ONE journey on the console (spec 045 Req 4, 7, 11; owner
@@ -1290,7 +1290,7 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
               variant="secondary"
               onPress={() => void draftFromDescription()}
             >
-              <Sparkles aria-hidden className="size-4" />
+              <AiMark size={16} />
               {t("console.onb.structure.describe.draft")}
             </Button>
           </Tabs.Panel>
@@ -1307,7 +1307,7 @@ function StructureStep({ ctx }: { ctx: StepContext }) {
               )}
               role="status"
             >
-              <Sparkles aria-hidden className="size-3.5" />
+              <AiMark size={14} />
               {drafted === "ok"
                 ? t("console.onb.structure.describe.drafted")
                 : t("console.onb.structure.describe.failed")}

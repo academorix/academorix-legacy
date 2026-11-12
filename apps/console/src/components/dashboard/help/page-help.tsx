@@ -1,4 +1,4 @@
-import { ChevronDown, Sparkles } from "@gravity-ui/icons";
+import { ChevronDown } from "@gravity-ui/icons";
 import { Accordion, Button, Drawer, Tabs } from "@heroui/react";
 import { clsx } from "clsx";
 import {
@@ -33,6 +33,7 @@ import {
   type PageHelpTab,
   type PageHelpTarget,
 } from "./registry";
+import { AiMark } from "@/components/platform/ai-mark";
 
 /*
  * PageHelp — the ⓘ next to a page title opens a side drawer (inline end; a bottom sheet
@@ -317,7 +318,7 @@ function PageHelpDrawer({
                   assistant.open({ prompt: t("help.page.askAssistantPrompt", { page: title }) });
                 }}
               >
-                <Sparkles aria-hidden className="size-4" />
+                <AiMark size={16} />
                 {t("help.page.askAssistant")}
               </Button>
             </Drawer.Footer>

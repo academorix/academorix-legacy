@@ -93,7 +93,6 @@ import {
   FloppyDisk,
   PauseFill,
   PlayFill,
-  Sparkles,
 } from "@gravity-ui/icons";
 import { Button, Card, Chip, Dropdown } from "@heroui/react";
 import { clsx } from "clsx";
@@ -148,6 +147,7 @@ import { ShareMenu } from "./share-menu";
 import { exportGif, exportVideo, type AnimationSource } from "./video-export";
 import { StudioAiBar } from "./studio-ai";
 import { clearStudioHandOff, peekStudioHandOff, studioPrefill } from "./studio-handoff";
+import { AiAction } from "@/components/platform/ai-action";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
@@ -1555,18 +1555,15 @@ function BoardEditor({
   const headerActions = (
     <div className="flex flex-wrap items-center gap-1.5">
       {content.mode === "field" && !readOnly ? (
-        <Button
-          aria-pressed={aiOpen}
-          size="sm"
-          variant={aiOpen ? "primary" : "secondary"}
+        <AiAction
+          action={tr("console.studio.ai.open")}
+          isPressed={aiOpen}
+          used={aiOpen}
           onPress={() => {
             if (aiOpen) setAiPreview(null);
             setAiOpen(!aiOpen);
           }}
-        >
-          <Sparkles aria-hidden className="size-4" />
-          {tr("console.studio.ai.open")}
-        </Button>
+        />
       ) : null}
       {content.mode === "field" ? (
         <Dropdown>

@@ -1,4 +1,5 @@
 import {
+  aiNotForRole,
   answering,
   applyError,
   applyFrame,
@@ -59,6 +60,8 @@ import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "
 import { useNavigate } from "react-router";
 
 import { AiMark } from "@/components/platform/ai-mark";
+import { AiNotForRole } from "@/components/platform/ai-not-for-role";
+import { AiThinking } from "@/components/platform/ai-thinking";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
 
@@ -177,6 +180,8 @@ export function AssistantPanel() {
   const availability = useAssistantAvailability(isOpen);
   /** Item 11: "Search the web" only while the server says the academy allows it. */
   const webOn = availability.data?.features?.webSearch === true;
+  /** Medical / safeguarding staff (and under-18 athletes): the server says AI is not for them. */
+  const notForRole = aiNotForRole(availability.data);
   const [web, setWeb] = useState(false);
   const chat = useAssistantChat();
   const run = useAssistantRun();
@@ -727,50 +732,55 @@ export function AssistantPanel() {
       </Sheet.Body>
 
       <Sheet.Footer className="flex-col items-stretch gap-2 border-t border-separator pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {turns.length ? <Suggestions compact prompts={prompts} onPick={ask} /> : null}
-        <PromptInput
-          className="w-full"
-          size="sm"
-          status={busy ? "streaming" : "ready"}
-          value={draft}
-          onStop={stop}
-          onSubmit={() => ask(draft)}
-          onValueChange={setDraft}
-        >
-          <PromptInput.Shell>
-            <PromptInput.Content>
-              <PromptInput.TextArea
-                aria-label={t("console.assistant.input")}
-                data-testid="assistant-input"
-                placeholder={t("console.assistant.placeholder")}
-              />
-            </PromptInput.Content>
-            <PromptInput.Toolbar>
-              {webOn ? (
-                <PromptInput.ToolbarStart>
-                  <WebToggle isDisabled={busy} selected={web} onChange={setWeb} />
-                </PromptInput.ToolbarStart>
-              ) : null}
-              <PromptInput.ToolbarEnd>
-                <PromptInput.Send
-                  aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
+        {notForRole ? <AiNotForRole className="py-2" /> : null}
+        {turns.length && !notForRole ? (
+          <Suggestions compact prompts={prompts} onPick={ask} />
+        ) : null}
+        {notForRole ? null : (
+          <PromptInput
+            className="w-full"
+            size="sm"
+            status={busy ? "streaming" : "ready"}
+            value={draft}
+            onStop={stop}
+            onSubmit={() => ask(draft)}
+            onValueChange={setDraft}
+          >
+            <PromptInput.Shell>
+              <PromptInput.Content>
+                <PromptInput.TextArea
+                  aria-label={t("console.assistant.input")}
+                  data-testid="assistant-input"
+                  placeholder={t("console.assistant.placeholder")}
                 />
-              </PromptInput.ToolbarEnd>
-            </PromptInput.Toolbar>
-          </PromptInput.Shell>
-          <PromptInput.Footer>
-            {webOn && web ? (
-              <span className="block" data-testid="assistant-web-hint">
-                {t("console.assistant.web.hint")}
+              </PromptInput.Content>
+              <PromptInput.Toolbar>
+                {webOn ? (
+                  <PromptInput.ToolbarStart>
+                    <WebToggle isDisabled={busy} selected={web} onChange={setWeb} />
+                  </PromptInput.ToolbarStart>
+                ) : null}
+                <PromptInput.ToolbarEnd>
+                  <PromptInput.Send
+                    aria-label={t(busy ? "console.assistant.stop" : "console.assistant.send")}
+                  />
+                </PromptInput.ToolbarEnd>
+              </PromptInput.Toolbar>
+            </PromptInput.Shell>
+            <PromptInput.Footer>
+              {webOn && web ? (
+                <span className="block" data-testid="assistant-web-hint">
+                  {t("console.assistant.web.hint")}
+                </span>
+              ) : null}
+              {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
+              <span className="block font-medium text-foreground">
+                {t("console.assistant.freeTextGuard")}
               </span>
-            ) : null}
-            {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
-            <span className="block font-medium text-foreground">
-              {t("console.assistant.freeTextGuard")}
-            </span>
-            {t("console.assistant.footer")}
-          </PromptInput.Footer>
-        </PromptInput>
+              {t("console.assistant.footer")}
+            </PromptInput.Footer>
+          </PromptInput>
+        )}
       </Sheet.Footer>
     </OverlaySheet>
   );
@@ -864,10 +874,7 @@ function Reply({
           // A quick draft's text, or a v1 answer: the chat sends only a checked answer, whole.
           <AnswerText className="motion-answer" text={turn.text} />
         ) : steps.length ? null : (
-          <div className="flex items-center gap-2 type-small" role="status">
-            <TextShimmer className="text-muted">{t("console.assistant.thinking")}</TextShimmer>
-            <ChatLoader.Dots aria-hidden />
-          </div>
+          <AiThinking label={t("console.assistant.thinking")} />
         )}
       </>
     );

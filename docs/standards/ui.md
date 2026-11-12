@@ -142,7 +142,8 @@ button.
   imports a `.svg` file or imports `react-native-svg` (any deep path) unless
   `ci/scripts/illustration-allowlist.json` lists it with the reason it is not an illustration (the set's
   renderer, a logo, a pictogram, a chart, a QR code, a signature, a board, a UI preview, a small UI
-  glyph).
+  glyph). On a short phone (under 700 pt tall) mobile `Illustration` draws heroes at 70 % (never below
+  96 pt), so a hero above a form never crowds it once the keyboard is up.
 - **Icons.** `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms;
   flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
 - **Avatars** (owner decisions, 2026-11-11: characters drawn by us, no third-party avatar library, so no

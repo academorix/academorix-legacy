@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { fromPublicId } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
@@ -97,7 +99,9 @@ describe("POST /identity/me/data-export", () => {
     expect(doc.academies).toHaveLength(1);
     expect(doc.academies[0].academy.name).toBe("Export academy");
 
-    // The topic may have delivered first (policy lead, 72 h): purge just after whatever expiry won.
+    // The topic delivers this export too, maybe still in flight: whichever delivery won holds
+    // the stored key (each delivery writes its own object; a loser removes only its own), so
+    // nothing re-creates the file after the purge. Purge just after whatever expiry won.
     const row2 = await db.queryRow<{ expires_at: Date }>`
       SELECT expires_at FROM account_data_exports WHERE id = ${row!.id}::uuid`;
     const later = new Date(row2!.expires_at.getTime() + 60_000);
@@ -106,5 +110,30 @@ describe("POST /identity/me/data-export", () => {
     const after = await identity.dataExportStatus({ authData: m.auth });
     expect(after.last?.status).toBe("expired");
     expect(await accountExports.exists(stored!.object_key)).toBe(false);
+  });
+
+  it("two concurrent deliveries: one wins, the loser leaves no file behind", async () => {
+    // A row with no topic message, so only these two deliveries ever touch it.
+    const m = await member();
+    const userUuid = fromPublicId("user", m.userId);
+    const exportId = randomUUID();
+    await db.exec`
+      INSERT INTO account_data_exports (id, user_id, requested_at, status)
+      VALUES (${exportId}::uuid, ${userUuid}::uuid, now(), 'queued')`;
+    const msg = {
+      version: 1 as const,
+      exportId,
+      userId: m.userId,
+      linkHours: 1,
+      requestedAt: new Date().toISOString(),
+    };
+    await Promise.all([onDataExportRequested(msg), onDataExportRequested(msg)]);
+    const row = await db.queryRow<{ status: string; object_key: string }>`
+      SELECT status, object_key FROM account_data_exports WHERE id = ${exportId}::uuid`;
+    expect(row?.status).toBe("sent");
+    const files: string[] = [];
+    for await (const e of accountExports.list({ prefix: `${userUuid}/${exportId}/` }))
+      files.push(e.name);
+    expect(files).toEqual([row!.object_key]);
   });
 });

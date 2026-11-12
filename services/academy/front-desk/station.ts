@@ -43,10 +43,14 @@ export const STATION_LOOKUP_RULE: RateLimitRule = {
   max: 30,
   windowMs: 60_000,
 };
-/** And an hourly ceiling, so a patient script can't walk the academy a few names a minute. */
+/**
+ * And an hourly ceiling, so a patient script can't walk the academy a few names a minute. 600 an
+ * hour keeps a busy arrival hour (250 children plus typos) working; the real bound on enumeration
+ * is the exact first name + initial, and 30 a minute (review S7).
+ */
 export const STATION_LOOKUP_HOURLY_RULE: RateLimitRule = {
   bucket: "station-lookup-hour",
-  max: 200,
+  max: 600,
   windowMs: 3_600_000,
 };
 export const stationLookupRules = [STATION_LOOKUP_RULE, STATION_LOOKUP_HOURLY_RULE] as const;

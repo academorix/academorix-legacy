@@ -481,7 +481,7 @@ test("P7: the lookup counts both windows and refuses while the counter is down",
   const server = source("../../services/academy/front-desk/station.ts");
   assert.match(server, /stationLookupRules = \[STATION_LOOKUP_RULE, STATION_LOOKUP_HOURLY_RULE\]/);
   assert.match(server, /await hit\(stationLookups, rule, who, Date\.now\(\), true\)/);
-  assert.match(server, /max: 200,\s*windowMs: 3_600_000/);
+  assert.match(server, /max: 600,\s*windowMs: 3_600_000/);
 });
 
 // --- R1 + R3 + R4 --------------------------------------------------------------------------------

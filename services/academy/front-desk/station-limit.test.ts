@@ -25,15 +25,15 @@ const broken = {
 describe("station lookup limits", () => {
   it("has a per-minute and an hourly rule", () => {
     expect(stationLookupRules).toEqual([STATION_LOOKUP_RULE, STATION_LOOKUP_HOURLY_RULE]);
-    expect(STATION_LOOKUP_HOURLY_RULE).toMatchObject({ max: 200, windowMs: 3_600_000 });
+    expect(STATION_LOOKUP_HOURLY_RULE).toMatchObject({ max: 600, windowMs: 3_600_000 });
   });
 
-  it("the hourly rule refuses the 201st search in an hour and lets the next hour start fresh", async () => {
+  it("the hourly rule refuses the 601st search in an hour and lets the next hour start fresh", async () => {
     const c = memory();
     const t0 = 10 * 3_600_000;
-    for (let i = 0; i < 200; i++)
-      expect((await consume(c, STATION_LOOKUP_HOURLY_RULE, "s", t0 + i * 1000)).allowed).toBe(true);
-    expect((await consume(c, STATION_LOOKUP_HOURLY_RULE, "s", t0 + 201_000)).allowed).toBe(false);
+    for (let i = 0; i < 600; i++)
+      expect((await consume(c, STATION_LOOKUP_HOURLY_RULE, "s", t0 + i * 5)).allowed).toBe(true);
+    expect((await consume(c, STATION_LOOKUP_HOURLY_RULE, "s", t0 + 3_000_000)).allowed).toBe(false);
     expect((await consume(c, STATION_LOOKUP_HOURLY_RULE, "s", t0 + 3_600_000)).allowed).toBe(true);
   });
 

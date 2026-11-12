@@ -260,6 +260,8 @@ export const AI_CAPABILITY_PERMISSION: Readonly<Record<string, AiPermissionId>> 
   "assistant.ask": "answers.ask",
   "assistant.chat": "answers.ask",
   "assistant.title": "answers.ask",
+  // Help vs records on the small tier (the question alone; services/insights/assistant/question-kind.ts).
+  "assistant.classify": "answers.ask",
   "assistant.web": "web.search",
   "coach.brief": "schedule.drafts",
   "coach.session-notes": "schedule.drafts",

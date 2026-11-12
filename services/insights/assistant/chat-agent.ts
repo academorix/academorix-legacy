@@ -18,6 +18,13 @@ import { agentInstructions } from "./agent/instructions";
 import { profileOf } from "./agent/profile";
 import { toolsFor } from "./agent/tools";
 import {
+  CLASSIFY_CAPABILITY,
+  CLASSIFY_SYSTEM,
+  classifyWithModel,
+  helpByKind,
+  parseQuestionKind,
+} from "./question-kind";
+import {
   NO_PERSONAS,
   PERSONA_FLAG,
   PERSONA_KEYS,
@@ -250,6 +257,33 @@ async function agentWrites(
     (profile.athlete && personas.athlete) ||
     (profile.finance && personas.finance)
   );
+}
+
+/**
+ * Item 7 + 8: whether the public help goes with this question. With `ai.helpDocs` and the
+ * operator's `ai.routing.smallModel` both on, the small tier classifies the question alone (one
+ * word, question-kind.ts); otherwise, or on any failure, the local `looksLikeHowTo` guess.
+ */
+async function helpFor(a: Caller, question: string): Promise<boolean> {
+  const helpOn = await flagOn(a, HELP_FLAG);
+  if (!helpOn) return false;
+  if (!classifyWithModel({ helpOn, routingOn: await flagOn(a, "ai.routing.smallModel") }))
+    return wantsHelp(true, question);
+  try {
+    const r = await ai.generate(
+      {
+        capability: CLASSIFY_CAPABILITY,
+        system: CLASSIFY_SYSTEM,
+        prompt: question,
+        maxOutputTokens: 64,
+        tier: "small",
+      },
+      { authData: a },
+    );
+    return helpByKind(question, parseQuestionKind(r.text));
+  } catch {
+    return wantsHelp(true, question);
+  }
 }
 
 /**
@@ -756,7 +790,7 @@ export function agentSession(
         const ctx = await guard(() => chatContext(kind, recordId));
         const screen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
         // Item 7: a how-to question gets the public help (flag off: nothing changes).
-        const help = wantsHelp(await flagOn(a, HELP_FLAG), question);
+        const help = await helpFor(a, question);
         const personas = await personaFlags(a, profile);
         const s = newTurn({
           turnId,

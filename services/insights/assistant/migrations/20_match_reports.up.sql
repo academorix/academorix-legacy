@@ -19,7 +19,7 @@ CREATE TABLE match_report_drafts (
   locale              text NOT NULL,                  -- en | ar | ru
   draft_id            uuid NULL,                      -- aid_… (the stored AI draft)
   body                text NOT NULL,
-  status              text NOT NULL DEFAULT 'draft',
+  status              text NOT NULL,
   created_by          uuid NOT NULL,                  -- usr_… (the coach who asked)
   created_at          timestamptz NOT NULL,
   approved_by         uuid NULL,

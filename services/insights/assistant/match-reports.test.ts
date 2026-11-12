@@ -170,7 +170,8 @@ describe("match reports", () => {
       { idempotencyKey: idem(), fixtureId, version },
       { authData: w.coach },
     );
-    expect(await code(generate(w.guardian))).toBe("permission_denied");
+    // No existence leak: a guardian of a child in the squad gets not_found, like another coach.
+    expect(await code(generate(w.guardian))).toBe("not_found");
     expect(await code(generate(w.otherCoach))).toBe("not_found");
   });
 

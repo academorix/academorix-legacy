@@ -198,6 +198,28 @@ describe("KYB before Academorix Pay (row 17.6)", () => {
   });
 });
 
+describe("AI capability flags (plan 2026-11-11)", () => {
+  it("every AI phase 1-3 capability is off in every environment until an operator turns it on", () => {
+    // The launch rule and the safety review: no academy gets agent tools, approved writes or
+    // stored conversations (or any later capability) without an operator's override.
+    const keys = [
+      "ai.agent",
+      "ai.agent.writeTools",
+      "ai.threads",
+      "ai.helpDocs",
+      "ai.workflows.coachBrief",
+      "ai.workflows.familyWeekly",
+      "ai.routing.smallModel",
+      "ai.promptCaching",
+      "ai.webSearch",
+      "ai.studio.agent",
+      "branding.import.contextDev",
+    ] as const;
+    for (const env of ["development", "staging", "production"] as const)
+      for (const k of keys) expect([env, k, defaultFlags(env)[k]]).toEqual([env, k, false]);
+  });
+});
+
 describe("business-type modules (decision D-1, row 2.49)", () => {
   it("a gym loses competition, progress, medical and safeguarding; keeps core and front desk", () => {
     const m = businessTypeModules("gym", MODULE_KEYS);

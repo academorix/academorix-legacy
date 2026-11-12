@@ -317,8 +317,8 @@ CREATE INDEX ai_usage_tenant_turn_idx ON ai_usage (tenant_id, turn_id) WHERE tur
 (`usage-fold.ts` keeps folding calls + tokens; a credit query counts `step IS NULL OR step = 1`.
 `outcome` gains `aborted`, never counted.)
 
-Flags: `ai.agent` (boolean; dev true, staging true, production false; tenant-overridable, so an
-operator pilots one academy), `ai.agent.turnTokenCap` (string number; "60000" everywhere; global).
+Flags: `ai.agent` (boolean; false in development, staging and production (safety review
+2026-11-12); tenant-overridable, so an operator pilots one academy), `ai.agent.turnTokenCap` (string number; "60000" everywhere; global).
 
 Safety: minors check and academy / platform switches at turn start (and per step in the engine);
 consent inside every athlete-reading tool; no tool reads safeguarding, medical or message text (the
@@ -345,7 +345,7 @@ Files: add `services/insights/assistant/confirmations.ts` (+ test), move `askToC
 `cache.ts` (keyspace `assistant/confirm/:tenant/:user/:token`); audit through the existing
 `recordAudit` path (`assistant.tool_executed`).
 
-Flags: `ai.agent.writeTools` (boolean; dev true, staging true, production false; tenant-overridable).
+Flags: `ai.agent.writeTools` (boolean; false everywhere (safety review 2026-11-12); tenant-overridable).
 
 Tests: `confirmations.test.ts` (single use, expiry, other user / tenant / args / turn / channel
 refused), `mcp.test.ts` stays green, `agent/approval.test.ts` (no execute without `approve`; model
@@ -514,7 +514,7 @@ renameAssistantThread / deleteAssistantThread`, `routes-assistant.ts`, contract 
 the thread list replaces `sessionStorage` when `ai.threads` is on. Mobile sheet: the same with a
 `formSheet` list.
 
-Flags: `ai.threads` (boolean; dev true, staging true, production false; tenant-overridable). With it
+Flags: `ai.threads` (boolean; false everywhere (safety review 2026-11-12); tenant-overridable). With it
 off nothing is stored (v2 still works; the client keeps the history as today).
 
 i18n: `console.assistant.threads.*`, `mobile.ai.threads.*`.
@@ -722,10 +722,10 @@ i18n: `console.assistant.studio.*`, `mobile.ai.studio.*`.
 
 | Key | Type | development / staging / production | Tenant override |
 | --- | --- | --- | --- |
-| `ai.agent` | boolean | true / true / false | yes |
+| `ai.agent` | boolean | false / false / false (safety review) | yes |
 | `ai.agent.turnTokenCap` | string (number) | "60000" / "60000" / "60000" | no |
-| `ai.agent.writeTools` | boolean | true / true / false | yes |
-| `ai.threads` | boolean | true / true / false | yes |
+| `ai.agent.writeTools` | boolean | false / false / false (safety review) | yes |
+| `ai.threads` | boolean | false / false / false (safety review) | yes |
 | `ai.helpDocs` | boolean | false / false / false (launch rule) | yes |
 | `ai.routing.smallModel` | boolean | false / false / false | no |
 | `ai.anthropic.smallModel` | string | `claude-haiku-5-5` everywhere | no |
@@ -868,7 +868,9 @@ Then: one test pass over everything, one independent safety review (the workflow
 
 One row per capability this plan adds, for the DPIA / privacy review. Flag defaults are read from
 `packages/academorix/api/src/flags.ts` (development / staging / production). They are not the
-plan's first proposal in §4: the launch rule turned every Phase 2 and 3 capability off everywhere.
+plan's first proposal in §4: the launch rule turned every Phase 2 and 3 capability off everywhere, and the safety review
+(2026-11-12) turned `ai.agent`, `ai.agent.writeTools` and `ai.threads` off in development and
+staging too: every capability below is off until an operator turns it on.
 
 These hold for every row and are not repeated below. Every model call goes through `ai.generate` /
 `ai.step`, which check the platform kill switch `ai.engine`, the academy AI switch (on only after the
@@ -885,11 +887,11 @@ with record data or a write tool.
 
 | Capability | Flag (dev / staging / prod; tenant override) | Sent to the model (fields, whose data, gates) | Can write (endpoint, approval path) | Stored, and for how long |
 | --- | --- | --- | --- | --- |
-| Tool-calling chat agent with read tools (item 1) | `ai.agent` (true / true / **false**; yes). `ai.agent.turnTokenCap` "60000" everywhere (no) | The caller's question. The allow-listed facts of the record on screen, as today. Earlier answers: the saved conversation's last 12 `done` messages (text only) with `ai.threads` on, otherwise the history the client sends, with web answers taken out. Tool results read **as the caller** (their AuthData): `my_schedule` / `session_details` (staff: session title, kind, status, team, start, venue, opponent, RSVP counts; the register by first name, status and minutes late for staff who manage it), `athlete_summary` (consented athlete: first name, age, teams + squad role, recorded sport attributes, attendance), `my_teams` (team name, age group, level, branch, role, headcount), `children` / `family_week` (guardian: consented children's first name, age, teams, attendance, sessions), `billing_overview` (payer: sessions left, credit lots + expiry, reservations, invoice lines, tax, amount due, pre-formatted). Records are shown as handles (r1, r2), never ids. No contact details, dates of birth, notes, medical, safeguarding or message text. Tools are picked on the server from the caller's grants | Nothing (read tools only) | Paused question state (the conversation the model saw, handle map, open ask): cache `assistant/turn/…`, **15 minutes**, the caller's own key. Each answer is an `ai_drafts` row (`assistant.chat`), purged **90 days** after creation |
+| Tool-calling chat agent with read tools (item 1) | `ai.agent` (false everywhere; yes). `ai.agent.turnTokenCap` "60000" everywhere (no) | The caller's question. The allow-listed facts of the record on screen, as today. Earlier answers: the saved conversation's last 12 `done` messages (text only) with `ai.threads` on, otherwise the history the client sends, with web answers taken out. Tool results read **as the caller** (their AuthData): `my_schedule` / `session_details` (staff: session title, kind, status, team, start, venue, opponent, RSVP counts; the register by first name, status and minutes late for staff who manage it), `athlete_summary` (consented athlete: first name, age, teams + squad role, recorded sport attributes, attendance), `my_teams` (team name, age group, level, branch, role, headcount), `children` / `family_week` (guardian: consented children's first name, age, teams, attendance, sessions), `billing_overview` (payer: sessions left, credit lots + expiry, reservations, invoice lines, tax, amount due, pre-formatted). Records are shown as handles (r1, r2), never ids. No contact details, dates of birth, notes, medical, safeguarding or message text. Tools are picked on the server from the caller's grants | Nothing (read tools only) | Paused question state (the conversation the model saw, handle map, open ask): cache `assistant/turn/…`, **15 minutes**, the caller's own key. Each answer is an `ai_drafts` row (`assistant.chat`), purged **90 days** after creation |
 | `ask_user` question picker (item 3) | part of `ai.agent` | The question the model asks and the person's pick. Record options are listed by the server as the caller (AI-consented athletes only, at most 6) and checked again on the answer. Free-text answers pass `specialTerms`, and a refused answer is never sent. A question about health is refused | Nothing | Asks and answers in the paused turn (15 minutes). With `ai.threads` on they are also saved as `ask` / `answer` messages (see saved conversations) |
-| Write tools with approval: `book_session`, `cancel_booking` (item 2) | `ai.agent.writeTools` (true / true / **false**; yes); also needs `ai.agent` | `booking_quote` result (plan sessions, credits or pay-as-you-go amount, free-cancellation deadline) for a consented child. The approval token never enters the model's context | `scheduling.bookSession` / `scheduling.cancelSessionBooking`, called as the caller. Runs only after the person presses Approve on a card the app shows. The single-use token is bound to person, channel, tool, canonical arguments, resolved record ids, turn and tool call, and is taken atomically. `assertConfirmed` checks it again inside the write. Before a resumed approval runs, the kill switch, the academy switch and the minors rule are checked again. Model text and `ask_user` answers never count as approval. MCP uses the same module | Confirmation (channel, tool, canonical arguments, record ids, token): cache `assistant/confirm/…`, **15 minutes**, single use. Audit `assistant.tool_executed` with ids only, once per idempotency key (audit retention) |
+| Write tools with approval: `book_session`, `cancel_booking` (item 2) | `ai.agent.writeTools` (false everywhere; yes); also needs `ai.agent` | `booking_quote` result (plan sessions, credits or pay-as-you-go amount, free-cancellation deadline) for a consented child. The approval token never enters the model's context | `scheduling.bookSession` / `scheduling.cancelSessionBooking`, called as the caller. Runs only after the person presses Approve on a card the app shows. The single-use token is bound to person, channel, tool, canonical arguments, resolved record ids, turn and tool call, and is taken atomically. `assertConfirmed` checks it again inside the write. Before a resumed approval runs, the kill switch, the academy switch and the minors rule are checked again. Model text and `ask_user` answers never count as approval. MCP uses the same module | Confirmation (channel, tool, canonical arguments, record ids, token): cache `assistant/confirm/…`, **15 minutes**, single use. Audit `assistant.tool_executed` with ids only, once per idempotency key (audit retention) |
 | Answer blocks, step progress, Stop, Regenerate, feedback, sources (items 4–5) | part of `ai.agent` | Nothing new: blocks are resolved on the server from the tools' raw results, and no number is taken from the model's text. Block labels pass the same output checks as the answer | Feedback on the person's own answer (`assistantDraftFeedback`, existing drafts feedback path) | Feedback on the `ai_drafts` row, **90 days**. A Stop is metered as `aborted` (no credit) |
-| Saved conversations (item 6) | `ai.threads` (true / true / **false**; yes) | Nothing extra beyond the agent row (the last 12 `done` messages become history) | Rename / delete by the owner (`renameAssistantThread`, `deleteAssistantThread`). Delete works with the flag off | `assistant_threads` / `assistant_messages` (RLS ENABLE + FORCE): title, questions, checked answers, resolved blocks, asks + answers, tool names (never arguments, results or tokens), draft / call ids. A refused question is an empty `refused` placeholder and never a title. Owner only (others get `not_found`). Purged **90 days** after the last message. Erased with the member and with the academy |
+| Saved conversations (item 6) | `ai.threads` (false everywhere; yes) | Nothing extra beyond the agent row (the last 12 `done` messages become history) | Rename / delete by the owner (`renameAssistantThread`, `deleteAssistantThread`). Delete works with the flag off | `assistant_threads` / `assistant_messages` (RLS ENABLE + FORCE): title, questions, checked answers, resolved blocks, asks + answers, tool names (never arguments, results or tokens), draft / call ids. A refused question is an empty `refused` placeholder and never a title. Owner only (others get `not_found`). Purged **90 days** after the last message. Erased with the member and with the academy |
 | Model-written conversation titles (item 8) | `ai.routing.smallModel` (false everywhere; no). `ai.anthropic.smallModel` `claude-haiku-5-5`; `ai.bedrock.smallModel` "" (= the main model) | The first question and answer of a new conversation, one more step of the same question, with no tools and no extra credit. A title with special-category words is refused | Nothing (the owner's rename always wins) | The title on `assistant_threads` (above) |
 | Prompt caching (item 8) | `ai.promptCaching` (false everywhere; no) | Nothing new: it marks up to 4 cache breakpoints on what is already sent | Nothing | Provider-side prompt cache only (Anthropic's short-lived cache). Cache token counts in `ai_usage` |
 | Help answers (item 7) | `ai.helpDocs` (false everywhere; yes) | Only with a question that looks like a how-to: the public in-product help text (`help.*` catalog keys, generated corpus; lines with special-category words left out). No academy or person data | Nothing | Nothing beyond the agent row (the corpus is code, `generated/help-corpus.ts`) |

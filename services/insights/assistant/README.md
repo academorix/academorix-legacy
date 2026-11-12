@@ -32,7 +32,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
 - Every `run` answer is stored in `ai_drafts` with its output-check results (`checks.ts`); a
   draft that fails twice is held (kept without text) and the call answers `failed_precondition`.
   Drafts are purged after 90 days (`jobs.ts`).
-- Chat protocol v2 (`ask` with `v: 2`; `ai.agent` on, production off): the tool-calling agent
+- Chat protocol v2 (`ask` with `v: 2`; `ai.agent` on; off everywhere by default): the tool-calling agent
   (`chat-agent.ts`, loop core `agent/turn.ts`). Read tools wrap the `context.ts` builders and the
   owning services as the caller (`agent/tools/`); `ask_user` pauses on a server-built question
   (≤ 2 per question; record options listed and re-checked as the caller); write tools
@@ -43,7 +43,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   Every model step goes through `ai.step` (engine-side switches, budget, redaction, metering;
   one credit per question). Each answer is an `ai_drafts` row (`assistant.chat`) for feedback.
   With `ai.agent` off a v2 `ask` gets the v1 answer and the other frames are ignored.
-- Saved conversations (`ai.threads`, production off; `threads.ts`, rules in `thread-turns.ts`):
+- Saved conversations (`ai.threads`, off everywhere by default; `threads.ts`, rules in `thread-turns.ts`):
   a v2 `ask` without `threadId` opens a thread titled with the question's first 60 characters
   (`title.ts`) and sends `thread` first; with `threadId` it continues the caller's own thread and
   the model's history is the thread's last 12 answered messages (not the client's). `regenerate`

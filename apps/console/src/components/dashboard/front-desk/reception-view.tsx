@@ -42,7 +42,7 @@ import { ArrivalPill, timeOf, useDeskCan } from "./kit";
 import { PickupCameraScan } from "./pickup-scan";
 import { TillPanel } from "./till-panel";
 import { useDeskIdleSignOut } from "@/lib/desk-idle";
-import { openKiosk, openScheduleWindow } from "@/lib/desktop";
+import { isDesktop, openKiosk, openScheduleWindow } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -86,15 +86,18 @@ export function ReceptionView() {
         <>
           <ModuleChip module="M9" status="live" />
           <DeskBranchSelect desk={desk} />
-          <Button
-            variant="secondary"
-            onPress={() =>
-              openWindow(() => openKiosk((path, options) => void navigate(path, options)))
-            }
-          >
-            <Display aria-hidden className="size-4" />
-            {t("console.kiosk.reception.open")}
-          </Button>
+          {/* Browser-only for launch: the desktop shell does not confine the station yet. */}
+          {!isDesktop() ? (
+            <Button
+              variant="secondary"
+              onPress={() =>
+                openWindow(() => openKiosk((path, options) => void navigate(path, options)))
+              }
+            >
+              <Display aria-hidden className="size-4" />
+              {t("console.kiosk.reception.open")}
+            </Button>
+          ) : null}
           <Button variant="secondary" onPress={() => openWindow(openScheduleWindow)}>
             <Calendar aria-hidden className="size-4" />
             {t("console.kiosk.reception.openSchedule")}

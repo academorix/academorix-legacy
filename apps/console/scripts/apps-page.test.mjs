@@ -132,10 +132,10 @@ describe("inside the desktop app", () => {
 
   it("opens the check-in station and the schedule in windows of their own there, the pages elsewhere", () => {
     const all = () => true;
+    // The desktop app does not offer the station until its shell confines it.
     assert.deepEqual(frontDeskActions({ inDesktopApp: true, enabled: all }), [
       "checkIn",
       "reception",
-      "stationWindow",
       "scheduleWindow",
     ]);
     assert.deepEqual(frontDeskActions({ inDesktopApp: false, enabled: all }), [
@@ -157,10 +157,7 @@ describe("inside the desktop app", () => {
     assert.deepEqual(frontDeskActions({ inDesktopApp: false, enabled: () => false }), []);
     // The station goes with the front desk's module: off with it, on with it.
     const deskOnly = (path) => path.startsWith(FRONT_DESK_PATHS.reception);
-    assert.deepEqual(frontDeskActions({ inDesktopApp: true, enabled: deskOnly }), [
-      "reception",
-      "stationWindow",
-    ]);
+    assert.deepEqual(frontDeskActions({ inDesktopApp: true, enabled: deskOnly }), ["reception"]);
     assert.deepEqual(frontDeskActions({ inDesktopApp: false, enabled: deskOnly }), [
       "reception",
       "station",

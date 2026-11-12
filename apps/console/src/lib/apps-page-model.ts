@@ -115,8 +115,8 @@ export type FrontDeskAction =
 
 /**
  * What the front-desk card offers: the pages that are on in this academy (`enabled`, the module
- * gate) and, inside the desktop app, the check-in station and the schedule in windows of their
- * own instead of the pages.
+ * gate) and, inside the desktop app, the schedule in a window of its own instead of the page.
+ * The check-in station is a browser page for now: the desktop app does not offer it.
  */
 export function frontDeskActions(input: {
   inDesktopApp: boolean;
@@ -125,8 +125,9 @@ export function frontDeskActions(input: {
   const out: FrontDeskAction[] = [];
   if (input.enabled(FRONT_DESK_PATHS.checkIn)) out.push("checkIn");
   if (input.enabled(FRONT_DESK_PATHS.reception)) out.push("reception");
-  if (input.enabled(FRONT_DESK_PATHS.station))
-    out.push(input.inDesktopApp ? "stationWindow" : "station");
+  // The desktop app does not offer the station until its shell confines it (the station ships
+  // browser-only for launch; DESKTOP-SHELL-REQUEST-STATION.md).
+  if (input.enabled(FRONT_DESK_PATHS.station) && !input.inDesktopApp) out.push("station");
   if (input.enabled(FRONT_DESK_PATHS.schedule))
     out.push(input.inDesktopApp ? "scheduleWindow" : "schedule");
   return out;

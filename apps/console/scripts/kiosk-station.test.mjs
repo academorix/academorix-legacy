@@ -254,3 +254,19 @@ test("N3: while a station is open on the device, every console route is the stat
   const clears = view.match(/clearStationOpen\(storage\)/g) ?? [];
   assert.equal(clears.length, 2, "the PIN-checked exit and the completed sign-out");
 });
+
+// --- desktop: no station entry until the shell confines it ----------------------------------------
+
+test("desktop: the app offers no check-in station entry (browser-only for launch)", () => {
+  const reception = source("src/components/dashboard/front-desk/reception-view.tsx");
+  assert.match(
+    reception,
+    /\{!isDesktop\(\) \? \(\s*<Button[\s\S]*?console\.kiosk\.reception\.open/,
+  );
+  const model = source("src/lib/apps-page-model.ts");
+  assert.match(
+    model,
+    /FRONT_DESK_PATHS\.station\) && !input\.inDesktopApp\) out\.push\("station"\)/,
+  );
+  assert.doesNotMatch(model, /"stationWindow" : "station"/);
+});

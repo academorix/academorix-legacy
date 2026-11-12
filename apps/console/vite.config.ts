@@ -12,6 +12,7 @@ import {
   reachableForeign,
   readSources,
 } from "./build/catalog-prune.ts";
+import { isAriaModule, keepLocales } from "./build/aria-locales.ts";
 import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
 
 /*
@@ -56,6 +57,22 @@ function encoreClientBinds(): Plugin {
     enforce: "pre",
     transform(code, id) {
       return isEncoreClient(id) ? { code: stripServiceBinds(code), map: null } : null;
+    },
+  };
+}
+
+/**
+ * React Aria's built-in strings in the console's languages only (en / ar / ru;
+ * `build/aria-locales.ts`): the other 31 locales were never read.
+ */
+function ariaLocales(): Plugin {
+  return {
+    name: "academorix:aria-locales",
+    enforce: "pre",
+    transform(code, id) {
+      if (!isAriaModule(id)) return null;
+      const out = keepLocales(code);
+      return out === null ? null : { code: out, map: null };
     },
   };
 }
@@ -159,6 +176,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       consoleCatalogs(),
       encoreClientBinds(),
+      ariaLocales(),
       maplibreWorker(),
       react(),
       tailwindcss(),

@@ -107300,8 +107300,8 @@
         "type": "string",
         "enum": [
          "totp",
-         "passkey",
-         "backup_code"
+         "backup_code",
+         "passkey"
         ],
         "nullable": true
        },

@@ -11,11 +11,20 @@
 -- 'default' resolves to the Claude API while the flag says "anthropic" (its default), so no
 -- academy's provider changes at deploy. A stored 'bedrock' stays an explicit choice.
 
-ALTER TABLE ai_usage
-  ADD COLUMN region text NULL,
-  ADD CONSTRAINT ai_usage_region_chk CHECK (region IS NULL OR region ~ '^[a-z]{2}-[a-z]+-[0-9]$');
+-- Idempotent and safe to re-run on staging / prod-aws data: every step checks before it changes.
+-- Reverting the code needs no down step: 'default' and 'anthropic' both resolve to the Claude API
+-- while `ai.provider.default` is "anthropic", and the extra column is nullable.
 
-ALTER TABLE ai_settings DROP CONSTRAINT ai_settings_provider_chk;
+ALTER TABLE ai_usage ADD COLUMN IF NOT EXISTS region text NULL;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ai_usage_region_chk') THEN
+    ALTER TABLE ai_usage
+      ADD CONSTRAINT ai_usage_region_chk CHECK (region IS NULL OR region ~ '^[a-z]{2}-[a-z]+-[0-9]$');
+  END IF;
+END $$;
+
+ALTER TABLE ai_settings DROP CONSTRAINT IF EXISTS ai_settings_provider_chk;
 ALTER TABLE ai_settings
   ADD CONSTRAINT ai_settings_provider_chk CHECK (provider IN ('default', 'bedrock', 'anthropic'));
 

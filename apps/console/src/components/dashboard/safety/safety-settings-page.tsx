@@ -21,9 +21,12 @@ import { Button, Card } from "@heroui/react";
 import { useCan } from "@refinedev/core";
 import { useEffect, useMemo, useState } from "react";
 
+import { ConfirmPressButton } from "@/components/platform/confirm-press-button";
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
-import { useT } from "@/lib/i18n";
+import type { Translate } from "@academorix/i18n";
+import { scopeLevelWord, useScopeLevels } from "@academorix/tenancy";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { runWithToast } from "../crud";
 import { Field } from "../crud/resource-form";
@@ -32,6 +35,7 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "../settings/kit";
 import { ToneChip, formatWhen, useSafetyLabels } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { Notice } from "@/components/platform";
 
 /*
  * Settings → Safeguarding (/settings/safeguarding): supervision ratios (with a live
@@ -69,9 +73,15 @@ function CardActions({
           {t("console.care.safety.settings.unsavedChanges")}
         </span>
       ) : null}
-      <Button isDisabled={!dirty || saving} size="sm" variant="tertiary" onPress={onReset}>
-        {t("console.care.safety.settings.discard")}
-      </Button>
+      {/* Throws away edits you can retype: press twice, no dialog (ui.md, "Confirming"). */}
+      <ConfirmPressButton
+        armedLabel={t("console.confirmPress.discard")}
+        isDisabled={!dirty || saving}
+        label={t("console.care.safety.settings.discard")}
+        size="sm"
+        variant="tertiary"
+        onConfirm={onReset}
+      />
       <Button isDisabled={!dirty || disabled} isPending={saving} size="sm" onPress={onSave}>
         {t("console.care.safety.settings.save")}
       </Button>
@@ -82,13 +92,9 @@ function CardActions({
 function ErrorLine({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p
-      className="type-small flex items-start gap-1.5 rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-      role="alert"
-    >
-      <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+    <Notice kind="danger" role="alert">
       {message}
-    </p>
+    </Notice>
   );
 }
 
@@ -306,7 +312,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
             {preview.map(({ session: s, check }) => (
               <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">
+                  <span className="block type-small font-medium">
                     {s.title} · {s.teamName}
                   </span>
                   <span className="type-small block text-muted">
@@ -561,13 +567,13 @@ function PickupLogCard() {
         id: "when",
         header: t("console.care.safety.settings.when"),
         cell: (e) => (
-          <time className="type-data text-sm whitespace-nowrap">{formatWhen(e.at)}</time>
+          <time className="type-data type-small whitespace-nowrap">{formatWhen(e.at)}</time>
         ),
       },
       {
         id: "verifiedBy",
         header: t("console.care.safety.settings.verifiedBy"),
-        cell: (e) => <span className="text-sm">{e.verifiedByName}</span>,
+        cell: (e) => <span className="type-small">{e.verifiedByName}</span>,
       },
     ],
     [t],
@@ -647,6 +653,8 @@ const LEVELS = Object.keys(AUTONOMY_LABELS) as AutonomyLevel[];
 
 function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit: boolean }) {
   const t = useT();
+  const { t: translate, definition } = useI18n();
+  const { levels } = useScopeLevels();
   const labels = useSafetyLabels();
   const save = useSaveAutonomyPolicy();
   const policies = settings.autonomy.length ? settings.autonomy : [DEFAULT_AUTONOMY_POLICY];
@@ -663,8 +671,18 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
   const setBand = (i: number, patch: Partial<AutonomyPolicy["bands"][number]>) =>
     setDraft((d) => ({ ...d, bands: d.bands.map((b, j) => (j === i ? { ...b, ...patch } : b)) }));
 
-  const regionLabel = (r: string) =>
-    r === "default" ? t("console.care.safety.settings.defaultRegion") : r;
+  // The "default" policy covers every region: name the level the way the academy words it.
+  const defaultLabel = levels
+    ? t("console.care.safety.settings.defaultLevel", {
+        levelPlural: scopeLevelWord(
+          levels,
+          "region",
+          { t: translate as unknown as Translate, language: definition.catalog },
+          { plural: true },
+        ).toLocaleLowerCase(definition.catalog),
+      })
+    : t("console.care.safety.settings.defaultRegion");
+  const regionLabel = (r: string) => (r === "default" ? defaultLabel : r);
 
   return (
     <Card className="gap-0 p-0">

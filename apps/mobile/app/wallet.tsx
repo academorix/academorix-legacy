@@ -7,6 +7,7 @@ import { Text, View } from "react-native";
 
 import { AiCard } from "@/components/ai/ai-card";
 import { CREDIT_SOURCE_KEY, LEDGER_KIND_KEY } from "@/components/commerce/labels";
+import { ExtrasWaiting } from "@/components/commerce/extras-waiting";
 import { SessionUnits } from "@/components/commerce/session-units";
 import { Callout } from "@/components/safety/callout";
 import { Empty } from "@/components/ui/empty";
@@ -73,6 +74,9 @@ export default function WalletScreen() {
               </Card>
 
               <SessionUnits />
+
+              {/* Spec 058 E.25: extra sessions to agree to, and buying more sessions. */}
+              <ExtrasWaiting />
 
               {/* Academorix AI explains balances and charges (spec 058 E.42); it changes nothing. */}
               <AiCard

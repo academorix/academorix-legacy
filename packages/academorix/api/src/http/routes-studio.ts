@@ -115,6 +115,49 @@ export const STUDIO_ROUTES: HttpRoutes = {
     impl: (c) => (i) => wire(c.enc.studio.saveStudioPlan(w(i))),
   },
 
+  // --- curricula (row 2.34) -------------------------------------------------------------------
+  studioCurricula: {
+    service: "studio",
+    endpoint: "GET /studio/curricula",
+    impl: (c) => async (q) =>
+      wire(
+        (
+          await c.enc.studio.studioCurricula({
+            ...(q?.sportKey ? { sportKey: q.sportKey } : {}),
+            ...(q?.teamId ? { teamId: q.teamId } : {}),
+          })
+        ).curricula,
+      ),
+  },
+  studioCurriculum: {
+    service: "studio",
+    endpoint: "GET /studio/curricula/:id",
+    impl: (c) => (id) => wire(c.enc.studio.studioCurriculum(id)),
+  },
+  saveStudioCurriculum: {
+    service: "studio",
+    endpoint: "POST /studio/curricula",
+    impl: (c) => (i) => wire(c.enc.studio.saveStudioCurriculum(w(i))),
+  },
+  archiveStudioCurriculum: {
+    service: "studio",
+    endpoint: "PUT /studio/curricula/:id/archive",
+    impl: (c) => (i) =>
+      wire(c.enc.studio.archiveStudioCurriculum(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  planFromCurriculumUnit: {
+    service: "studio",
+    endpoint: "POST /studio/curricula/:id/units/:unitId/plan",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.planFromCurriculumUnit(i.id, i.unitId, {
+          idempotencyKey: i.idempotencyKey,
+          teamId: i.teamId,
+          ...(i.title !== undefined ? { title: i.title } : {}),
+        }),
+      ),
+  },
+
   // --- lineups -----------------------------------------------------------------------------
   studioLineups: {
     service: "studio",
@@ -163,6 +206,34 @@ export const STUDIO_ROUTES: HttpRoutes = {
               format: i.format,
             }),
       );
+    },
+  },
+
+  // --- studio props (row 12.25) -------------------------------------------------------------
+  studioProps: {
+    service: "studio",
+    endpoint: "GET /studio/props",
+    impl: (c) => async () => wire<R<"studioProps">>((await c.enc.studio.studioProps()).props),
+  },
+  createStudioProp: {
+    service: "studio",
+    endpoint: "POST /studio/props",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.studio.createStudioProp({
+          idempotencyKey: i.idempotencyKey,
+          kind: i.kind,
+          name: i.name,
+          imageFileId: i.imageFileId,
+        }),
+      ),
+  },
+  archiveStudioProp: {
+    service: "studio",
+    endpoint: "PUT /studio/props/:id/archive",
+    impl: (c) => async (i) => {
+      await c.enc.studio.archiveStudioProp(i.id, { idempotencyKey: i.idempotencyKey });
+      return { archived: true } as const;
     },
   },
 

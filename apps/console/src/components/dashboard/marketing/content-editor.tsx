@@ -35,6 +35,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 
 import { useChannelLabel, useFormatNumber } from "./shared";
+import { Notice } from "@/components/platform";
 
 /*
  * The content editor shared by the campaign wizard and the template editor (2.3, 3.3, 3.4):
@@ -310,18 +311,16 @@ export function ContentEditor({
         ) : null}
 
         {problems.length && validateContent(value).length ? (
-          <ul
-            aria-label={t("marketing.content.problems")}
-            className="space-y-1 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground"
-            role="alert"
-          >
-            {problems.map((p) => (
-              <li key={p} className="flex items-start gap-1.5">
-                <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                {p}
-              </li>
-            ))}
-          </ul>
+          <Notice kind="danger" role="alert">
+            <ul aria-label={t("marketing.content.problems")} className="space-y-1">
+              {problems.map((p) => (
+                <li key={p} className="flex items-start gap-1.5">
+                  <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </Notice>
         ) : null}
       </div>
 
@@ -448,7 +447,7 @@ export function ChannelPreviews({
                   <span className="min-w-0 flex-1">
                     <span className="type-small block text-muted">{academyName}</span>
                     <span className="block font-semibold">{fill(copy.title)}</span>
-                    <span className="line-clamp-3 block text-sm">{fill(copy.body)}</span>
+                    <span className="line-clamp-3 block type-small">{fill(copy.body)}</span>
                     <span className="type-small mt-1 block text-muted">
                       {preferenceLine(locale)}
                     </span>
@@ -493,7 +492,7 @@ function EmailFrame({
         <p className="font-semibold">{subject}</p>
       </div>
       <div className="px-4 py-4">
-        <p className="mb-3 text-lg font-semibold">{academy}</p>
+        <p className="mb-3 type-body-lg font-semibold">{academy}</p>
         <p className="type-small whitespace-pre-line">{body}</p>
       </div>
       <div className="type-small border-t border-separator px-4 py-3 text-muted">

@@ -143,6 +143,9 @@ export function CloseAcademyBody() {
     );
   const c = closure.data;
 
+  if (c.status === "erased")
+    return <p className="type-small text-muted">{t("console.settings.privacy.close.erased")}</p>;
+
   if (c.status === "erasing")
     return <p className="type-small text-muted">{t("console.settings.privacy.close.erasing")}</p>;
 

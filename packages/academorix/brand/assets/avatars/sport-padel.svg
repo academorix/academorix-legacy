@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 132" role="img" aria-label="Default avatar: Sport: Padel">
-<clipPath id="mask"><rect width="132" height="132" rx="36"/></clipPath>
-<g clip-path="url(#mask)">
-<rect width="132" height="132" fill="#3A7411"/>
-<g transform="scale(0.55)" fill="none" stroke="#1B3F0B" stroke-width="3.5" opacity="0.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 12h456v216h-456z M12 36h456M12 204h456 M132 36v168M348 36v168M132 120h216 M12 116v8M468 116v8"/><path d="M240 12v216" stroke-dasharray="4 4"/></g>
-<g transform="translate(30 30) scale(3)" fill="none" stroke="#F5F5F4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4l5 15H7zM9.3 12h5.4M4 19h16"/></g>
-<polygon points="100,122 110,122 116,92 106,92" fill="#B5FF56"/>
-</g>
-</svg>

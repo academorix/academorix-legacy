@@ -40,6 +40,8 @@ export interface Rsvp {
   note: string | null;
   respondedBy: Id<"user"> | null;
   respondedAt: Iso | null;
+  /** Optimistic-lock version: send it back as `expectedVersion` when answering. */
+  version?: number;
 }
 
 /**
@@ -84,6 +86,8 @@ export interface AttendanceSheet {
   rejectReason?: string | null;
   /** The server's answer: may this caller confirm or send it back (head coach / manager). */
   canConfirm?: boolean;
+  /** The server's answer: may this caller correct one mark after submit (head coach / manager). */
+  canCorrect?: boolean;
   /** Optimistic-lock version; a stale save is rejected. */
   version: number;
 }

@@ -1,19 +1,15 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useSearchEntities } from "../generated/hooks/search";
 
-import { useApi } from "./api-context";
+/*
+ * Entity search for the command center. The read is generated (row 14.4,
+ * `generated/hooks/search.ts`: kept on screen while typing, fresh for 15 s, no retry); this file
+ * only holds the screen rule — trim, and stay idle below 2 characters.
+ */
 
 export const MIN_SEARCH_LENGTH = 2;
 
 /** Entity hits for the command center; idle below 2 characters. Caller debounces `q`. */
 export const useEntitySearch = (q: string, enabled = true) => {
-  const api = useApi();
   const term = q.trim();
-  return useQuery({
-    queryKey: ["search", term] as const,
-    queryFn: () => api.search(term),
-    enabled: enabled && term.length >= MIN_SEARCH_LENGTH,
-    staleTime: 15_000,
-    placeholderData: keepPreviousData,
-    retry: false,
-  });
+  return useSearchEntities(enabled && term.length >= MIN_SEARCH_LENGTH ? term : null);
 };

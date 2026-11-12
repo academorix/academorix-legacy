@@ -17,10 +17,16 @@ import { Empty } from "@/components/ui/empty";
 import { CONSENT_KIND_KEYS } from "@/components/safety/domain-labels";
 import { useI18n } from "@/lib/i18n";
 
-/** One toggle per consent kind (confirm + haptic on change) and the full decision history. */
+/**
+ * One toggle per consent kind (confirm + haptic on change) and the full decision history. With
+ * `self=1` an adult athlete (18+) decides their own Academorix AI consent: only that row, in the
+ * first person (the server allows an adult athlete the "ai" kind only, C9).
+ */
 export default function ConsentCenter() {
   const { t } = useI18n();
-  const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
+  const { athleteId, self } = useLocalSearchParams<{ athleteId: Id<"athlete">; self?: string }>();
+  const asSelf = self === "1";
+  const kinds: readonly ConsentCenterKind[] = asSelf ? ["ai"] : CONSENT_CENTER_KINDS;
   const q = useConsentCenter(athleteId);
   const set = useSetConsent();
   const { toast } = useToast();
@@ -32,9 +38,11 @@ export default function ConsentCenter() {
       next
         ? t("mobile.safety.consents.allowTitle", { label })
         : t("mobile.safety.consents.turnOffTitle", { label }),
-      kind === "photo" && !next
-        ? t("mobile.safety.consents.photoOffBody", { first })
-        : t("mobile.safety.consents.followBody", { first }),
+      asSelf
+        ? t("mobile.safety.consents.followBodySelf")
+        : kind === "photo" && !next
+          ? t("mobile.safety.consents.photoOffBody", { first })
+          : t("mobile.safety.consents.followBody", { first }),
       [
         { text: t("mobile.safety.common.cancel"), style: "cancel" },
         {
@@ -77,10 +85,12 @@ export default function ConsentCenter() {
           return (
             <Screen onRefresh={() => q.refetch()}>
               <Text className="px-1 font-body text-sm text-muted">
-                {t("mobile.safety.consents.intro", { first })}
+                {asSelf
+                  ? t("mobile.safety.consents.introSelf")
+                  : t("mobile.safety.consents.intro", { first })}
               </Text>
 
-              {!d.current.photo.granted ? (
+              {!asSelf && !d.current.photo.granted ? (
                 <Callout
                   tone="info"
                   icon={EyeOff}
@@ -91,11 +101,13 @@ export default function ConsentCenter() {
               ) : null}
 
               <ListGroup className="rounded-md">
-                {CONSENT_CENTER_KINDS.map((k) => {
+                {kinds.map((k) => {
                   const v = d.current[k];
                   const meta = CONSENT_KIND_KEYS[k];
                   const metaLabel = t(meta.labelKey);
-                  const metaDescription = t(meta.descriptionKey);
+                  const metaDescription = t(
+                    asSelf ? "mobile.safety.consentKind.ai.descriptionSelf" : meta.descriptionKey,
+                  );
                   const state = v.granted
                     ? t("mobile.safety.common.on")
                     : t("mobile.safety.common.off");

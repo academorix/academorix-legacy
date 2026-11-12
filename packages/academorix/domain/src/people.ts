@@ -1,3 +1,4 @@
+import type { AvatarConfigWire } from "./avatar-config";
 import type { Id, Iso, IsoDate } from "./ids";
 import type { AttributeValues, SportKey } from "./sports";
 import type { Tenant } from "./tenancy";
@@ -37,6 +38,11 @@ export interface User {
   phone: string | null;
   /** What the member asked to be called (spec 057 V.35); null / absent until set. */
   preferredName?: string | null;
+  /**
+   * The character avatar the member built (`avatar-config.ts`); null / absent = their default.
+   * A preference made of preset ids, never a photo.
+   */
+  avatar?: AvatarConfigWire | null;
   avatarUrl: string | null;
   locale: "en" | "ar" | "ru";
   /** Server flag; absent on fixtures. `false` = show the soft verify-email prompt. */
@@ -88,10 +94,22 @@ export interface Athlete {
   dateOfBirth: IsoDate;
   gender: Gender;
   photoUrl: string | null;
+  /**
+   * The character avatar chosen for the athlete (`avatar-config.ts`); null / absent = their
+   * default. Shown wherever the athlete is, to everyone who may see them.
+   */
+  avatar?: AvatarConfigWire | null;
+  /** The day the athlete joined the academy; drives the "new joiner" badge. Absent on fixtures. */
+  joinedOn?: IsoDate;
   status: AthleteStatus;
   /** Optional link to the cross-academy Academorix ID — never PII from another tenant. */
   personId: Id<"person"> | null;
   medicalNotes: string | null;
+  /**
+   * Optimistic-lock version of the profile fields (name, date of birth, gender, medical note):
+   * an edit sends it back as `expectedVersion` and a stale one is refused.
+   */
+  version: number;
 }
 
 /**

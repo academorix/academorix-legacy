@@ -29,6 +29,7 @@ import {
   useMarketingPolicy,
   useTrackCampaign,
 } from "./shared";
+import { Notice } from "@/components/platform";
 
 /*
  * /marketing/campaigns/:campaignId — one campaign: facts, the next send times (already out of
@@ -138,7 +139,7 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
       <PageHeader
         actions={
           <>
-            <Link className="text-sm font-medium text-link" to="/marketing/campaigns">
+            <Link className="type-small font-medium text-link" to="/marketing/campaigns">
               {t("marketing.wizard.backToCampaigns")}
             </Link>
             {c.can.edit && campaignEditable(c.state) ? (
@@ -167,31 +168,34 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
       />
 
       {confirmCancel ? (
-        <div
-          className="flex flex-wrap items-center gap-3 rounded-md border border-danger bg-danger-soft px-4 py-3 text-danger-soft-foreground"
-          role="alertdialog"
-          aria-label={t("marketing.campaign.cancelConfirmTitle")}
-        >
-          <p className="min-w-0 flex-1 type-small">{t("marketing.campaign.cancelConfirm")}</p>
-          <Button size="sm" variant="secondary" onPress={() => setConfirmCancel(false)}>
-            {t("marketing.campaign.keep")}
-          </Button>
-          <Button
-            isPending={cancel.isPending}
-            size="sm"
-            variant="danger"
-            onPress={() => void doCancel()}
+        <div role="alertdialog" aria-label={t("marketing.campaign.cancelConfirmTitle")}>
+          <Notice
+            kind="danger"
+            actions={
+              <>
+                <Button size="sm" variant="secondary" onPress={() => setConfirmCancel(false)}>
+                  {t("marketing.campaign.keep")}
+                </Button>
+                <Button
+                  isPending={cancel.isPending}
+                  size="sm"
+                  variant="danger"
+                  onPress={() => void doCancel()}
+                >
+                  {t("marketing.campaign.cancelConfirmAction")}
+                </Button>
+              </>
+            }
           >
-            {t("marketing.campaign.cancelConfirmAction")}
-          </Button>
+            {t("marketing.campaign.cancelConfirm")}
+          </Notice>
         </div>
       ) : null}
 
       {c.state === "awaiting_approval" ? (
-        <p className="flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 type-small text-warning-soft-foreground">
-          <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <Notice kind="warning" icon={CircleInfo}>
           {t("marketing.campaign.approverRule", { requester: c.requestedByName ?? "—" })}
-        </p>
+        </Notice>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
@@ -200,14 +204,14 @@ function CampaignDetailView({ campaign: c }: { campaign: CampaignDetail }) {
             {facts.map((f) => (
               <div key={f.label} className="rounded-md bg-surface-secondary p-3">
                 <dt className="type-label text-muted">{f.label}</dt>
-                <dd className="mt-1 text-sm font-medium [overflow-wrap:anywhere]">{f.value}</dd>
+                <dd className="mt-1 type-small font-medium [overflow-wrap:anywhere]">{f.value}</dd>
               </div>
             ))}
           </dl>
         </Panel>
         <Panel title={t("marketing.schedule.nextSends")}>
           {c.nextSendTimes.length ? (
-            <ol className="space-y-1 text-sm tabular-nums">
+            <ol className="space-y-1 type-data tabular-nums">
               {c.nextSendTimes.map((iso) => (
                 <li key={iso}>
                   <time dateTime={iso}>{when(iso)}</time>

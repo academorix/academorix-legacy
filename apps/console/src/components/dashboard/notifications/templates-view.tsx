@@ -174,7 +174,6 @@ export function NotificationTemplatesView() {
         resource={resource}
         search={(r) => `${r.name} ${r.description} ${r.key} ${r.emailTemplate ?? ""}`}
         searchPlaceholder={t("console.ops.notifications.templates.search")}
-        selectable={false}
       />
       <TemplateCopySheet template={editing} onClose={() => setEditing(null)} />
     </div>

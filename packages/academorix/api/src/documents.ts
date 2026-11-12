@@ -28,10 +28,7 @@ import type {
 
 import type { DocumentView } from "./client";
 import type { FileInput } from "./files";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export interface QueueDocument extends DocumentView {
   athleteName: string;
@@ -119,6 +116,8 @@ export interface DocumentsApi {
     /** Only records expiring within 30 days or expired. */
     expiring?: boolean;
     athleteId?: Id<"athlete">;
+    /** Only the records this person added (a guardian's Documents tab). */
+    uploadedBy?: Id<"user">;
   }): Promise<DocumentQueue>;
   /** M2's missing action: return a record to the family with a reason. */
   rejectDocument(
@@ -155,6 +154,8 @@ export interface DocumentsApi {
     status?: SignatureRequestStatus | "all";
     athleteId?: Id<"athlete">;
     templateId?: Id<"documentTemplate">;
+    /** Only the forms addressed to this signer (a guardian's Documents tab). */
+    signerUserId?: Id<"user">;
   }): Promise<readonly SignatureRequestView[]>;
   signatureRequest(id: Id<"signatureRequest">): Promise<SignableDocument>;
   signDocument(

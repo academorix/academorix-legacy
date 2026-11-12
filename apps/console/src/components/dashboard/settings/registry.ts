@@ -9,6 +9,7 @@ import {
   FileText,
   Flag,
   Folder,
+  Envelope,
   Gear,
   Globe,
   Hierarchy,
@@ -43,6 +44,7 @@ export type SettingsLevel = "tenant" | "scope";
 
 export const SETTINGS_GROUPS = [
   "academy",
+  "branding",
   "people",
   "money",
   "programmes",
@@ -88,13 +90,26 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     // Spec 043. Branding ships on every plan today; the capability flag can gate it per plan.
     id: "branding",
-    group: "academy",
+    group: "branding",
     flag: "academyBranding",
-    label: "Branding", // i18n-ignore: English fallback, catalog key by id
+    label: "Console and app", // i18n-ignore: English fallback, catalog key by id
     level: "tenant",
     icon: Palette,
     description: "Logo, colours, typeface and corners.", // i18n-ignore: English fallback, catalog key by id
-    keywords: ["logo", "brand", "colour", "color", "theme", "font", "radius", "dark"],
+    keywords: ["logo", "brand", "branding", "colour", "color", "theme", "font", "radius", "dark"],
+  },
+  {
+    // Backlog E14: the emails families and staff get, in the academy's frame (it moved here
+    // from the notifications page; the one Branding area now holds all three).
+    id: "email-branding",
+    group: "branding",
+    flag: "academyBranding",
+    label: "Email", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: Envelope,
+    description: "How emails look: sign-in links, invites, invoices and receipts.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["email", "branding", "logo", "footer", "template", "preview", "test"],
+    href: "/settings/branding/email",
   },
   {
     id: "users",
@@ -282,12 +297,32 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   {
     id: "memberships",
     group: "money",
-    label: "Membership plans & discounts", // i18n-ignore: English fallback, catalog key by id
+    label: "Membership defaults", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: Ticket,
-    description: "Plans, sibling discounts and proration.", // i18n-ignore: English fallback, catalog key by id
+    description: "Sibling discounts, freezes, late payments and proration. Plans are in Finance.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["plans", "discounts", "siblings"],
     href: "/finance/memberships/plans",
+  },
+  {
+    id: "pricing",
+    group: "money",
+    label: "Pricing", // i18n-ignore: English fallback, catalog key by id
+    level: "scope",
+    icon: Ticket,
+    description: "Plan, pack and pay-as-you-go prices with their versions.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["price", "pack", "pay as you go", "credit rule", "schedule"],
+    href: "/finance/pricing",
+  },
+  {
+    id: "booking-policies",
+    group: "money",
+    label: "Booking policies", // i18n-ignore: English fallback, catalog key by id
+    level: "scope",
+    icon: Ticket,
+    description: "Cancellation, no-show, extras and funding rules, versioned.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["cancellation", "no-show", "extras", "override", "policy"],
+    href: "/finance/booking-policies",
   },
   {
     id: "notifications",
@@ -346,7 +381,7 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   },
   {
     id: "website",
-    group: "academy",
+    group: "branding",
     label: "Website", // i18n-ignore: English fallback, catalog key by id
     level: "scope",
     icon: LayoutHeaderCells,

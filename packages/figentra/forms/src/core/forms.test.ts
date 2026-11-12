@@ -175,14 +175,15 @@ describe("money", () => {
 });
 
 describe("landing schemas (shared with the route handlers)", () => {
-  it("beta: platforms are ios / android only, at least one", () => {
+  it("beta: platforms are the four apps only, at least one", () => {
     const base = { name: "Reem", email: "reem@example.com", role: "parent", consent: true };
     expect(betaSchema.safeParse({ ...base, platforms: ["ios", "android"] }).success).toBe(true);
     const none = zodIssuesToFieldErrors(
       betaSchema.safeParse({ ...base, platforms: [] }).error!.issues,
     );
-    expect(none).toEqual({ platforms: "Choose iPhone, Android or both." });
-    expect(betaSchema.safeParse({ ...base, platforms: ["windows"] }).success).toBe(false);
+    expect(none).toEqual({ platforms: "Choose at least one device." });
+    expect(betaSchema.safeParse({ ...base, platforms: ["mac", "windows"] }).success).toBe(true);
+    expect(betaSchema.safeParse({ ...base, platforms: ["linux"] }).success).toBe(false);
   });
 
   it("waitlist: the landing's messages, trimmed output", () => {

@@ -405,6 +405,60 @@ export const sessionInfo = api(
     }),
 );
 
+export interface ImportedSessionWire {
+  externalId: string;
+  eventId: string;
+  /** scheduled | cancelled */
+  status: string;
+  teamId: string;
+  scopePath: string;
+  startsAt: string;
+  endsAt: string;
+  /** The team's current roster (public athlete ids): history marks are for these athletes. */
+  athleteIds: string[];
+}
+
+/**
+ * Sessions loaded by the history import (`history-import.ts`), by their external ids — the
+ * attendance history import's way to find the session a mark belongs to. Only imported sessions
+ * answer, so a normal session can never receive history marks. Tenant from AuthData.
+ */
+export const importedSessions = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/imported-sessions" },
+  async (req: { externalIds: string[] }): Promise<{ sessions: ImportedSessionWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.externalIds)].slice(0, 5000);
+      if (!ids.length) return { sessions: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(
+          EventRow,
+          { externalId: { $in: ids }, importedAt: { $ne: null } },
+          { filters: { scope: false } },
+        );
+        const roster = rows.length
+          ? await em.find(RosterRow, {
+              teamId: { $in: [...new Set(rows.map((e) => e.teamId as string))] as never[] },
+            })
+          : [];
+        return {
+          sessions: rows.map((e) => ({
+            externalId: e.externalId as string,
+            eventId: e.id as string,
+            status: e.status,
+            teamId: e.teamId as string,
+            scopePath: e.scopePath,
+            startsAt: e.startsAt.toISOString(),
+            endsAt: e.endsAt.toISOString(),
+            athleteIds: roster
+              .filter((r) => r.teamId === e.teamId)
+              .map((r) => r.athleteId as string),
+          })),
+        };
+      });
+    }),
+);
+
 async function sessionInfos(
   em: Parameters<Parameters<typeof withTenant>[2]>[0],
   tenantId: string,
@@ -421,7 +475,7 @@ async function sessionInfos(
         status: { $in: ["declined", "cancelled", "confirmed"] },
       })
     : [];
-  const cal = await loadCalendar(em, tenantId);
+  const cal = await loadCalendar(tenantId);
   return events.map((e) => {
     const t = teams.get(e.teamId);
     return {
@@ -654,7 +708,7 @@ export const occupancy = api(
           teamId: { $in: [...new Set(events.map((e) => e.teamId))] as never[] },
         }))
           counts.set(r.teamId, (counts.get(r.teamId) ?? 0) + 1);
-        const cal = await loadCalendar(em, a.tenantID);
+        const cal = await loadCalendar(a.tenantID);
         return {
           resources: res.map((r) => ({ ...resourceWire(resourceOf(r)), scopePath: r.scopePath })),
           sessions: events.map((e) => ({

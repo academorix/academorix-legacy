@@ -3,7 +3,7 @@ import { useI18n } from "@/lib/i18n";
 import { useQueue } from "@/lib/queue-runtime";
 import { Empty } from "@/components/ui/empty";
 import { Screen } from "@/components/ui/screen";
-import { View, ScrollView } from "react-native";
+import { View } from "react-native";
 import { ConflictRow } from "@/components/sync/conflict-row";
 import type { QueueEntry } from "@/lib/mutation-queue";
 
@@ -13,6 +13,10 @@ function review(entry: QueueEntry) {
     router.push({ pathname: "/attendance/[eventId]", params: { eventId: payload.eventId } });
   } else if (payload.kind === "rsvp.respond") {
     router.push({ pathname: "/events/[id]", params: { id: payload.eventId } });
+  } else if (payload.kind === "test.record") {
+    router.push({ pathname: "/tests/[teamId]", params: { teamId: payload.teamId } });
+  } else if (payload.kind === "message.send") {
+    router.push(`/messages/${payload.threadId}`);
   } else {
     router.push("/front-desk");
   }
@@ -36,7 +40,7 @@ export default function SyncConflictsScreen() {
             description=""
           />
         ) : (
-          <ScrollView contentContainerClassName="gap-4">
+          <View className="gap-4">
             {conflicts.map((entry) => (
               <ConflictRow
                 key={entry.key}
@@ -47,7 +51,7 @@ export default function SyncConflictsScreen() {
                 }}
               />
             ))}
-          </ScrollView>
+          </View>
         )}
       </Screen>
     </View>

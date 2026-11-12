@@ -26,7 +26,7 @@ export function SupportActivity({ grantId }: { grantId: string }) {
       id: "time",
       header: t("support.console.column.time"),
       cell: (e: (typeof entries)[number]) => (
-        <time className="type-data text-sm whitespace-nowrap" dateTime={e.at}>
+        <time className="type-data type-small whitespace-nowrap" dateTime={e.at}>
           {format.dateTime(e.at)}
         </time>
       ),
@@ -46,7 +46,7 @@ export function SupportActivity({ grantId }: { grantId: string }) {
             {t("support.grants.redacted")}
           </span>
         ) : (
-          <code className="text-xs break-all" dir="ltr">
+          <code className="type-caption break-all" dir="ltr">
             {e.method} {e.route}
           </code>
         ),

@@ -5,13 +5,14 @@ import { Check } from "lucide-react-native";
 import { Alert, Platform, View } from "react-native";
 import { router } from "expo-router";
 
+import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
 import { Pill } from "@/components/ui/pill";
 import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/lib/i18n";
 
 import { useRsvpAction } from "./use-rsvp-action";
 
-type RsvpRow = Pick<Rsvp, "athleteId" | "status"> & {
+type RsvpRow = Pick<Rsvp, "athleteId" | "status" | "version"> & {
   athlete: { firstName: string; lastName: string };
 };
 
@@ -56,6 +57,7 @@ export function RsvpActions({
       status,
       self,
       ...(note ? { note } : {}),
+      ...(rsvp.version !== undefined ? { expectedVersion: rsvp.version } : {}),
     });
 
   const askReason = () => {
@@ -121,23 +123,31 @@ export function RsvpActions({
             </Button>
           ) : null}
           {canDecline ? (
-            <Button
-              size={size}
-              variant={declineTo === "cancelled" ? "danger-soft" : "tertiary"}
-              isDisabled={busy}
+            <MorphConfirmButton
               className="flex-1"
               testID={`home.rsvp.notGoing.${eventId}`}
+              tone={declineTo === "cancelled" ? "danger" : "neutral"}
+              direction="top"
+              isDisabled={busy}
+              label={t("mobile.family.rsvp.cantMakeIt")}
               accessibilityLabel={
                 declineTo === "cancelled"
                   ? t("mobile.family.rsvp.cancelA11y", { who: whoKind, name })
                   : t("mobile.family.rsvp.markNotGoingA11y", { who: whoKind, name })
               }
-              onPress={() => (declineTo === "cancelled" ? askReason() : send("declined"))}
-            >
-              <Button.Label className="font-body-semibold">
-                {t("mobile.family.rsvp.cantMakeIt")}
-              </Button.Label>
-            </Button>
+              prompt={
+                declineTo === "cancelled"
+                  ? `${cantTitle} ${t("mobile.family.rsvp.letCoachesKnow")}`
+                  : cantTitle
+              }
+              confirmLabel={
+                declineTo === "cancelled"
+                  ? t("mobile.family.rsvp.cancelRsvp")
+                  : t("mobile.family.rsvp.cantMakeIt")
+              }
+              keepLabel={t("mobile.family.rsvp.keepGoing")}
+              onConfirm={() => (declineTo === "cancelled" ? askReason() : send("declined"))}
+            />
           ) : null}
         </>
       )}

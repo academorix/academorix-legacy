@@ -2,17 +2,20 @@ import { emptySite, validateSite, type SiteDocument, type SiteLocale } from "@ac
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { tenancy } from "~encore/clients";
+import { files, tenancy } from "~encore/clients";
 
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { can, requirePermission } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hitIp } from "../../lib/rate-limit";
+import { isFormerSiteHost } from "../../lib/site-hosts";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
+import { purgeSiteCache } from "./site-purge";
 import { tid } from "./tenant-sql";
 
 /*
@@ -20,7 +23,8 @@ import { tid } from "./tenant-sql";
  *
  *   GET /marketing/site            the draft + what is live (`site.content.edit`)
  *   PUT /marketing/site            save the draft (validated; optimistic `version`; idempotent)
- *   PUT /marketing/site/publish    make the current draft live (idempotent; audited)
+ *   PUT /marketing/site/publish    make the current draft live (idempotent; audited), then
+ *                                  purge the academy's hosts from the apps/sites cache (site-purge.ts)
  *   GET /sites/resolve?host&path   PUBLIC: the live site for a host (apps/sites calls it)
  *
  * The document is schema-driven (`SiteDocument`): menus, pages of allow-listed sections and
@@ -161,7 +165,7 @@ export const publishSite = api(
   async (req: Idem & { version: number }): Promise<SiteEditorWire> =>
     guard(async () => {
       const a = editor();
-      return idempotent(
+      const view = await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "publishSite", key: req.idempotencyKey },
         () =>
@@ -198,6 +202,9 @@ export const publishSite = api(
             return editorView(r, r.draft, a);
           }),
       );
+      // After the commit, and on a repeat too (it retries a purge that failed). Best effort.
+      await purgeSiteCache(a.tenantID);
+      return view;
     }),
 );
 
@@ -210,26 +217,66 @@ export interface PublicSiteWire {
     logoUrl: string | null;
     brandColor: string;
     defaultLocale: SiteLocale;
+    /** ISO country of the academy (public: it picks `og:locale`, e.g. `en_AE`), or null. */
+    country: string | null;
     theme: TenantThemeInputWire | null;
   };
   site: SiteDocument;
+  /**
+   * The one canonical host of this site (SEO audit C1): the academy's verified website custom
+   * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
+   * hreflang and JSON-LD ids from it, whichever host the visitor asked for.
+   */
+  primaryHost: string;
+  /** When the live copy was published (ISO), for the sitemap's lastmod; null if unknown. */
+  publishedAt: string | null;
+  /**
+   * True when the asked host is under an apex the sites have left (ADR-0021 §4): `apps/sites`
+   * answers a permanent redirect to `primaryHost` instead of the page.
+   */
+  moved: boolean;
 }
+
+/** The request host as tenancy reads it: lowercase, no port, no trailing dot. */
+const normalHost = (raw: string): string =>
+  raw.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
 
 /** Per visitor IP (apps/sites forwards it) — the Worker caches, so this is generous. */
 const RESOLVE_IP = { bucket: "site-resolve-ip", max: 600, windowMs: 600_000 };
+
+/**
+ * The favicon as a visitor's browser can load it. An uploaded favicon is a `fil_…` ref in the
+ * theme, which only a member's signed URL opens; the public site gets its `brand-assets` copy
+ * (files answers it only for a clean logo attached to this academy), else none. A typed `https`
+ * favicon passes through as before. `tenantId` is the academy the host resolved to.
+ */
+export async function publicFavicon(
+  tenantId: string,
+  favicon: string | null | undefined,
+): Promise<string | null> {
+  if (!favicon) return null;
+  if (!favicon.startsWith("fil_")) return favicon;
+  return (await files.publicBrandAsset({ tenantId, fileId: favicon })).url;
+}
 
 /** The live site for a host, or null (unknown host, inactive academy, never published). */
 export async function publicSite(host: string): Promise<PublicSiteWire | null> {
   const { academy } = await tenancy.academyProfile({ siteHost: host });
   if (!academy) return null;
-  const published = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
-    const [r] = await em.execute<{ published: SiteDocument | null }[]>(
-      `SELECT published FROM site_documents WHERE tenant_id = ?::uuid`,
-      [tid(em)],
-    );
-    return r?.published ?? null;
+  const live = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
+    const [r] = await em.execute<
+      { published: SiteDocument | null; published_at: Date | string | null }[]
+    >(`SELECT published, published_at FROM site_documents WHERE tenant_id = ?::uuid`, [tid(em)]);
+    return r?.published ? { doc: r.published, at: r.published_at } : null;
   });
-  if (!published) return null;
+  if (!live) return null;
+  const published = live.doc;
+  // The tenant is the one the host resolved to above, never client input.
+  const { primary } = await tenancy.academySiteHosts({ tenantId: academy.id });
+  const theme = academy.theme && {
+    ...academy.theme,
+    favicon: await publicFavicon(academy.id, academy.theme.favicon),
+  };
   return {
     academy: {
       slug: academy.slug,
@@ -237,9 +284,14 @@ export async function publicSite(host: string): Promise<PublicSiteWire | null> {
       logoUrl: academy.logoUrl,
       brandColor: academy.brandColor,
       defaultLocale: published.defaultLocale,
-      theme: academy.theme,
+      country: academy.country,
+      theme,
     },
     site: published,
+    // The asked host is one of the academy's hosts (it resolved), so it is a safe last resort.
+    primaryHost: primary ?? normalHost(host),
+    publishedAt: live.at ? new Date(live.at).toISOString() : null,
+    moved: isFormerSiteHost(host, envConfig().sites.formerApexes),
   };
 }
 

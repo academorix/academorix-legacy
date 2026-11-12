@@ -29,7 +29,7 @@ export function ToolbarToggle({
         <Switch.Control>
           <Switch.Thumb />
         </Switch.Control>
-        <Label className="whitespace-nowrap text-sm">{children}</Label>
+        <Label className="whitespace-nowrap type-small">{children}</Label>
       </Switch.Content>
     </Switch>
   );

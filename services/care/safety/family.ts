@@ -21,8 +21,8 @@ import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
 import { consentChanged } from "./events";
+import { idempotencyStore } from "./cache";
 import {
   ageOf,
   athleteOr404,
@@ -41,6 +41,7 @@ import {
   regionPolicy,
   rememberCaller,
   rememberTenant,
+  requireConsentDecider,
   requireGuardian,
   selfAthleteOf,
   type Caller,
@@ -484,8 +485,9 @@ export const consentCenter = api(
     guard(async () => {
       const a = tenantCaller();
       return read(a, async (em) => {
-        const x = await requireGuardian(em, a, athleteId);
-        return consentView(em, athleteId, fullName(x));
+        // A guardian, or an adult athlete reading their own (C9: they decide AI for themselves).
+        const { athlete: x } = await requireConsentDecider(em, a, athleteId, null);
+        return consentView(em, x);
       });
     }),
 );
@@ -502,14 +504,17 @@ export const setConsent = api(
     guard(async () => {
       const a = tenantCaller();
       const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
-        const x = await requireGuardian(em, a, req.athleteId);
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw APIError.invalidArgument("Unknown consent");
-        const cur = consentSet(await consentEntries(em, [x.id]), x.id)[
+        // A guardian decides every kind; an adult athlete only their own "ai" decision (C9).
+        const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
+        // From 18 only the athlete's own "ai" decision counts, so their first "yes" is recorded
+        // even when a guardian's lapsed "yes" is the latest row.
+        const cur = consentSet(await consentEntries(em, [x.id]), x.id, x)[
           req.kind as keyof ReturnType<typeof consentSet>
         ];
         if (!(cur.at !== null && cur.granted === req.granted)) {
-          await rememberCaller(em, a, "guardian");
+          await rememberCaller(em, a, asSelf ? "athlete" : "guardian");
           em.create(ConsentRow, {
             id: newPublicId("consentEntry") as never,
             tenantId: a.tenantID as never,
@@ -532,9 +537,10 @@ export const setConsent = api(
             idempotencyKey: req.idempotencyKey,
           });
         }
-        return consentView(em, x.id, fullName(x));
+        return consentView(em, x);
       });
-      // After the commit, the current answer is announced (community follows the Consent Centre).
+      // After the commit, the current answer is announced (community follows the Consent Centre;
+      // Assistant forgets its stored drafts about the child on an AI withdrawal, C9).
       // On every call — a change, a retry served from the idempotency cache, or a no-op — so a
       // publish that was lost is repeated by the next request; consumers keep the latest by
       // `occurredAt` (the decision row's own time). Never fatal: the guardian's consent is saved,

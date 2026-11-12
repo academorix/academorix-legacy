@@ -29,9 +29,21 @@ export const actionLabel = (e: Pick<AuditEventView, "action">) =>
 export const targetLabel = (e: Pick<AuditEventView, "target">) =>
   `${AUDIT_TARGET_LABELS[e.target.type] ?? e.target.type}${e.target.label ? ` · ${e.target.label}` : ""}`;
 
-/** The record an event is about (its target, else the record it hangs off), when it has a display id. */
-export const auditRecordId = (e: Pick<AuditEventView, "target">): string | null =>
-  [e.target.id, e.target.parent?.id].find((id) => !!id && recordTypeOf(id) !== null) ?? null;
+/**
+ * The record an event is about (its target, else the record it hangs off), when it has a display
+ * id. A user id is a record only where the event names a guardian: a member, an invite or a role
+ * change points at a user too, and none of those is a Guardian 360. A composite id (a guardian
+ * link's `ath_…:usr_…`) is no record id, so such an event falls through to its parent.
+ */
+export const auditRecordId = (e: Pick<AuditEventView, "target">): string | null => {
+  for (const ref of [e.target, e.target.parent]) {
+    if (!ref?.id || !/^[a-z0-9]+_[A-Za-z0-9]+$/.test(ref.id)) continue;
+    const type = recordTypeOf(ref.id);
+    if (!type || (type === "guardian" && ref.type !== "guardian")) continue;
+    return ref.id;
+  }
+  return null;
+};
 
 export const roleLabel = (t: Translate, role: string) =>
   role === "system"

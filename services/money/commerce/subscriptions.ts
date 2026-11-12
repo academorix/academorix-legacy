@@ -13,7 +13,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { athleteRegistered, type AthleteRegisteredV1 } from "../../academy/people/events";
 import { InvoiceRow, OrderRow, PlanRow } from "./entities";
 import { invoiceChanged, invoiceIssuedForRegistration, type InvoiceChangedV1 } from "./events";
-import { voidExternalOrder } from "./external-orders";
+import { BOOKING_DEPOSIT_LINE, voidExternalOrder } from "./external-orders";
 import { startMembershipCore } from "./internal";
 import { resolveIssuer } from "./issuer";
 import { invoicePayments } from "./ledger";
@@ -101,7 +101,10 @@ export const _athleteRegistered = new Subscription(athleteRegistered, "commerce-
 });
 
 export async function onBookingCreated(msg: BookingCreatedV1): Promise<void> {
-  if (!msg.awaitsPayment || !msg.customerUserId || !msg.quote || msg.quote.totalMinor <= 0) return;
+  const depositMinor = Math.max(0, msg.depositMinor ?? 0);
+  if (!msg.awaitsPayment || !msg.customerUserId || !msg.quote) return;
+  if (msg.quote.totalMinor + depositMinor <= 0) return;
+  const when = msg.startsAt.slice(0, 16).replace("T", " ");
   const actor = systemActor(msg.tenantId, "Facility booking");
   const orm = await getOrm();
   let root = await withTenant(orm, { tenantID: msg.tenantId }, (em) => tenantRoot({ em, actor }));
@@ -122,12 +125,27 @@ export async function onBookingCreated(msg: BookingCreatedV1): Promise<void> {
             payerUserId: msg.customerUserId!,
             scopeId: issuer.scopeId,
             lines: [
-              {
-                kind: "event",
-                description: `Facility hire · ${msg.title} · ${msg.startsAt.slice(0, 16).replace("T", " ")}`,
-                unitMinor: msg.quote!.totalMinor,
-                quantity: 1,
-              },
+              ...(msg.quote!.totalMinor > 0
+                ? [
+                    {
+                      kind: "event",
+                      description: `Facility hire · ${msg.title} · ${when}`,
+                      unitMinor: msg.quote!.totalMinor,
+                      quantity: 1,
+                    },
+                  ]
+                : []),
+              // The refundable deposit is its own line, so releasing it refunds exactly this line.
+              ...(depositMinor > 0
+                ? [
+                    {
+                      kind: "event",
+                      description: `${BOOKING_DEPOSIT_LINE} · ${msg.title} · ${when}`,
+                      unitMinor: depositMinor,
+                      quantity: 1,
+                    },
+                  ]
+                : []),
             ],
             submit: true,
             note: `booking ${msg.bookingId}`,

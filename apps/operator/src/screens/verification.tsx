@@ -6,6 +6,7 @@ import {
   type ReviewCase,
   type ReviewQueueItem,
   type ReviewReason,
+  type VerificationStatus,
   type VerificationUsageRow,
 } from "@academorix/api";
 import {
@@ -15,24 +16,30 @@ import {
   useVerificationUsage,
 } from "@academorix/api/react";
 import { VERIFICATION_PURPOSES } from "@academorix/domain";
-import { ShieldKeyhole } from "@gravity-ui/icons";
-import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
-  Button,
-  Chip,
-  Description,
-  FieldError,
-  Label,
-  ListBox,
-  Select,
-  TextArea,
-  TextField,
-} from "@heroui/react";
-import { useState, type Key } from "react";
+  ArrowUpFromLine,
+  Ban,
+  CircleCheck,
+  CircleDashed,
+  CircleMinus,
+  CircleQuestion,
+  CircleXmark,
+  Clock,
+  Eye,
+  Flag,
+  Hourglass,
+  ShieldKeyhole,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
+import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { Button, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
+import { useState } from "react";
 
+import { Picker } from "@/components/picker";
+import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { decisionProblem, hiddenFromSubject, NOTES_MAX } from "@/lib/review";
-import { Empty, LoadError, Loading, PageHeader } from "@/ui";
+import { Empty, LoadError, Loading, PageHeader, StatusNote, Trail } from "@/ui";
 
 type T = ReturnType<typeof useI18n>["t"];
 
@@ -116,7 +123,7 @@ export function VerificationScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.verify.title")}>
+      <PageHeader description={t("ops.desc.verify")} title={t("ops.verify.title")}>
         <div className="flex flex-wrap items-end gap-3">
           <div aria-label={t("ops.verify.filter")} className="flex gap-1" role="group">
             {([false, true] as const).map((v) => (
@@ -134,31 +141,19 @@ export function VerificationScreen() {
               </Button>
             ))}
           </div>
-          <Select
+          <Picker
             className="w-56"
-            selectionMode="single"
+            label={t("ops.verify.col.purpose")}
+            options={[ALL, ...VERIFICATION_PURPOSES].map((p) => ({
+              id: p,
+              label: purposeLabel(t, p),
+            }))}
             value={purpose}
-            onChange={(k: Key | Key[] | null) => {
-              setPurpose(typeof k === "string" ? k : ALL);
+            onChange={(id) => {
+              setPurpose(id ?? ALL);
               setCursors([]);
             }}
-          >
-            <Label>{t("ops.verify.col.purpose")}</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {[ALL, ...VERIFICATION_PURPOSES].map((p) => (
-                  <ListBox.Item key={p} id={p} textValue={purposeLabel(t, p)}>
-                    {purposeLabel(t, p)}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+          />
         </div>
       </PageHeader>
       <p className="text-xs text-muted">{t("ops.verify.note")}</p>
@@ -292,9 +287,11 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
             {q.data.attemptList.length === 0 ? (
               <p className="text-sm text-muted">{t("ops.verify.noAttempts")}</p>
             ) : (
-              <ol className="space-y-1 text-sm">
-                {q.data.attemptList.map((a) => (
-                  <li key={a.attemptNo}>
+              <Trail
+                getKey={(a) => String(a.attemptNo)}
+                items={q.data.attemptList}
+                render={(a) => (
+                  <p>
                     {t("ops.verify.attemptLine", {
                       no: a.attemptNo,
                       provider: a.provider,
@@ -304,17 +301,19 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
                     {a.reason ? (
                       <span className="text-muted"> · {t(`ops.verify.reason.${a.reason}`)}</span>
                     ) : null}
-                  </li>
-                ))}
-              </ol>
+                  </p>
+                )}
+              />
             )}
             <h3 className="text-sm font-semibold">{t("ops.verify.history")}</h3>
             {q.data.decisions.length === 0 ? (
               <p className="text-sm text-muted">{t("ops.verify.noHistory")}</p>
             ) : (
-              <ol className="space-y-2 text-sm">
-                {q.data.decisions.map((d) => (
-                  <li key={d.id} className="space-y-0.5">
+              <Trail
+                getKey={(d) => d.id}
+                items={q.data.decisions}
+                render={(d) => (
+                  <>
                     <p>
                       {t(`ops.verify.action.${d.action}`)}
                       {d.reasonCode ? ` · ${reviewReasonLabel(t, d.reasonCode)}` : ""}
@@ -324,9 +323,9 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
                       </span>
                     </p>
                     {d.notes ? <p className="text-muted">{d.notes}</p> : null}
-                  </li>
-                ))}
-              </ol>
+                  </>
+                )}
+              />
             )}
           </div>
           <DecisionForm c={q.data} onDecided={onClose} />
@@ -410,63 +409,36 @@ function DecisionForm({ c, onDecided }: { c: ReviewCase; onDecided: () => void }
       }}
     >
       <h3 className="text-sm font-semibold">{t("ops.verify.decide")}</h3>
-      <Select
+      <Picker
+        errorMessage={t("ops.verify.actionRequired")}
         isInvalid={tried && problem === "action"}
         isRequired
-        selectionMode="single"
+        label={t("ops.verify.actionLabel")}
+        options={REVIEW_ACTIONS.map((a) => ({ id: a, label: t(`ops.verify.action.${a}`) }))}
         value={action}
-        onChange={(k: Key | Key[] | null) => {
-          setAction(typeof k === "string" ? (k as ReviewAction) : null);
+        onChange={(id) => {
+          setAction(id ? (id as ReviewAction) : null);
           setReasonCode(null);
         }}
-      >
-        <Label>{t("ops.verify.actionLabel")}</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        <FieldError>{t("ops.verify.actionRequired")}</FieldError>
-        <Select.Popover>
-          <ListBox>
-            {REVIEW_ACTIONS.map((a) => (
-              <ListBox.Item key={a} id={a} textValue={t(`ops.verify.action.${a}`)}>
-                {t(`ops.verify.action.${a}`)}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-          </ListBox>
-        </Select.Popover>
-      </Select>
-      <Select
+      />
+      <Picker
+        description={
+          reasonCode && action !== "approve" && hiddenFromSubject(reasonCode)
+            ? t("ops.verify.reasonHidden")
+            : undefined
+        }
+        errorMessage={t("ops.verify.reasonRequired")}
         isDisabled={!action}
         isInvalid={tried && problem === "reason"}
         isRequired
-        selectionMode="single"
+        label={t("ops.verify.reasonLabel")}
+        options={(action ? REVIEW_REASONS[action] : []).map((r) => ({
+          id: r,
+          label: reviewReasonLabel(t, r),
+        }))}
         value={reasonCode}
-        onChange={(k: Key | Key[] | null) =>
-          setReasonCode(typeof k === "string" ? (k as ReviewReason) : null)
-        }
-      >
-        <Label>{t("ops.verify.reasonLabel")}</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        {reasonCode && action !== "approve" && hiddenFromSubject(reasonCode) ? (
-          <Description>{t("ops.verify.reasonHidden")}</Description>
-        ) : null}
-        <FieldError>{t("ops.verify.reasonRequired")}</FieldError>
-        <Select.Popover>
-          <ListBox>
-            {(action ? REVIEW_REASONS[action] : []).map((r) => (
-              <ListBox.Item key={r} id={r} textValue={reviewReasonLabel(t, r)}>
-                {reviewReasonLabel(t, r)}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-          </ListBox>
-        </Select.Popover>
-      </Select>
+        onChange={(id) => setReasonCode(id ? (id as ReviewReason) : null)}
+      />
       <TextField
         className="w-full"
         isInvalid={tried && problem === "notes"}
@@ -499,17 +471,35 @@ function DecisionForm({ c, onDecided }: { c: ReviewCase; onDecided: () => void }
   );
 }
 
+/** Each case status as a tone and an icon, so no two read the same without colour. */
+const STATUS_STYLE: Record<VerificationStatus, { tone: ChipTone; icon: ChipIcon }> = {
+  not_started: { tone: "default", icon: CircleDashed },
+  session_created: { tone: "default", icon: Clock },
+  in_progress: { tone: "accent", icon: Hourglass },
+  submitted: { tone: "accent", icon: ArrowUpFromLine },
+  needs_review: { tone: "warning", icon: Eye },
+  verified: { tone: "success", icon: CircleCheck },
+  rejected: { tone: "danger", icon: CircleXmark },
+  expired: { tone: "default", icon: CircleMinus },
+  cancelled: { tone: "default", icon: Ban },
+  provider_error: { tone: "danger", icon: TriangleExclamation },
+};
+
 function StatusChip({ c }: { c: { status: string; escalated: boolean } }) {
   const { t } = useI18n();
+  const style = STATUS_STYLE[c.status as VerificationStatus] ?? {
+    tone: "default",
+    icon: CircleQuestion,
+  };
   return (
     <span className="flex flex-wrap gap-1">
-      <Chip size="sm" variant="soft">
-        <Chip.Label>{t(`ops.verify.status.${c.status}` as Parameters<T>[0])}</Chip.Label>
-      </Chip>
+      <ToneChip
+        icon={style.icon}
+        label={t(`ops.verify.status.${c.status}` as Parameters<T>[0])}
+        tone={style.tone}
+      />
       {c.escalated ? (
-        <Chip color="warning" size="sm" variant="soft">
-          <Chip.Label>{t("ops.verify.escalated")}</Chip.Label>
-        </Chip>
+        <ToneChip icon={Flag} label={t("ops.verify.escalated")} tone="warning" />
       ) : null}
     </span>
   );
@@ -517,16 +507,12 @@ function StatusChip({ c }: { c: { status: string; escalated: boolean } }) {
 
 function Notice({ title, body }: { title: string; body: string }) {
   return (
-    <div
-      className="mx-auto flex max-w-2xl items-start gap-3 rounded-lg border border-separator px-4 py-4"
-      role="status"
-    >
-      <ShieldKeyhole aria-hidden className="size-5 text-muted" />
-      <div className="space-y-1">
-        <p className="text-sm font-semibold">{title}</p>
-        <p className="text-sm text-muted">{body}</p>
-      </div>
-    </div>
+    <StatusNote
+      body={body}
+      className="mx-auto max-w-2xl"
+      icon={<ShieldKeyhole aria-hidden className="size-5" />}
+      title={title}
+    />
   );
 }
 

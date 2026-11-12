@@ -376,7 +376,7 @@ function Row({
           </Checkbox.Control>
         </Checkbox.Content>
       </Checkbox>
-      <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
+      <span className="min-w-0 flex-1 truncate type-small">{label}</span>
       <ViewSegment<`${WidgetSpan}`>
         ariaLabel={t("console.studio.width", { widget: label })}
         options={(["1", "2", "3"] as const).map((id) => ({

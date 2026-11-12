@@ -1,0 +1,66 @@
+import { fromPublicId, withTenant } from "@academorix/db";
+import { settings } from "~encore/clients";
+
+import { getOrm } from "./orm";
+import { dropTenantValues, TENANT_PREFIXES } from "./settings-read";
+import { settingsRows, type Settings } from "./settings-keys";
+
+/*
+ * Moves an academy's former `commerce_settings` row into the Settings Service (spec 049 task 9).
+ * Idempotent: a key the academy already holds in the Registry (a row version above 0) is never
+ * overwritten, so a re-run, or a value saved since, is left alone. Done once per academy
+ * (`moved_at`); the table is kept only as the retired source until every row is marked.
+ */
+
+/** Rows moved for one academy (0 = nothing to move, or already moved). */
+export async function moveTenantSettings(tenantId: string): Promise<number> {
+  const orm = await getOrm();
+  const [row] = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ settings: Partial<Settings> }[]>(
+      `SELECT settings FROM commerce_settings WHERE tenant_id = ?::uuid AND moved_at IS NULL`,
+      [fromPublicId("tenant", tenantId)],
+    ),
+  );
+  if (!row) return 0;
+  // Fresh read: the cache may predate a value written a moment ago.
+  dropTenantValues(tenantId);
+  const stored = new Set<string>();
+  for (const prefix of TENANT_PREFIXES) {
+    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix });
+    for (const e of entries) if (e.rowVersion > 0) stored.add(e.key);
+  }
+  const rows = settingsRows(tenantId, row.settings).filter((r) => !stored.has(r.key));
+  if (rows.length)
+    await settings.importLegacyOverrides({ rows, actor: "system:commerce-settings-move" });
+  await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute(`UPDATE commerce_settings SET moved_at = now() WHERE tenant_id = ?::uuid`, [
+      fromPublicId("tenant", tenantId),
+    ]),
+  );
+  dropTenantValues(tenantId);
+  return rows.length;
+}
+
+/*
+ * Launch batch G: every read of an academy's commerce settings (`settingsFor`) moves its former
+ * row first, once per academy per process, so no cron, subscriber or write computes money from
+ * Registry defaults for an academy the hourly `commerce-settings-move` has not reached yet. A
+ * failed move is not remembered (the next read tries again) and its error reaches the caller:
+ * money is never computed from guessed values.
+ */
+const moved = new Set<string>();
+const moving = new Map<string, Promise<void>>();
+
+export async function ensureTenantSettingsMoved(tenantId: string): Promise<void> {
+  if (moved.has(tenantId)) return;
+  let run = moving.get(tenantId);
+  if (!run) {
+    run = moveTenantSettings(tenantId)
+      .then(() => {
+        moved.add(tenantId);
+      })
+      .finally(() => moving.delete(tenantId));
+    moving.set(tenantId, run);
+  }
+  await run;
+}

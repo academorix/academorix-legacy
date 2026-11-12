@@ -1,4 +1,9 @@
-import { newIdempotencyKey, type AdminHouseholdQuery } from "@academorix/api";
+import {
+  newIdempotencyKey,
+  type AdminAthleteDetail,
+  type AdminHouseholdQuery,
+  type GuardianView,
+} from "@academorix/api";
 import {
   queryKeys,
   useApi,
@@ -7,15 +12,25 @@ import {
   useUpsertGuardianLink,
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Relationship } from "@academorix/domain";
-import { ArrowUpFromLine, Envelope, Link as LinkIcon, Megaphone } from "@gravity-ui/icons";
-import { Button, Chip, Input, Label, TextArea, TextField } from "@heroui/react";
+import {
+  ArrowUpFromLine,
+  CircleCheck,
+  CircleExclamation,
+  CircleXmark,
+  Envelope,
+  Link as LinkIcon,
+  Megaphone,
+} from "@gravity-ui/icons";
+import { Chip, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useQueries } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
+import { useOpenRecord } from "@/components/platform/records/use-open-record";
+import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { fieldHelp } from "../help/registry";
@@ -35,7 +50,9 @@ import {
   OverlaySheet,
   ResourceDrawer,
   RouteDrawer,
+  StackedDrawer,
   useOverlayLayer,
+  useStackedOverlay,
 } from "../drawer";
 import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -45,10 +62,14 @@ import {
   useMarketingOpen,
   useSendMarketingMessage,
 } from "../marketing/household-marketing";
+import { GUARDIAN_STACK_ID, GuardianProfile, guardianName } from "../athletes/guardian-360";
 import { useAllowed } from "../athletes/use-allowed";
 import { RoleAvatar } from "../role-avatar";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
+import { Notice } from "@/components/platform";
+import { StatusChip } from "@/components/platform/status";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /families — Families & guardians (M2). One households read (`adminHouseholds`, people
@@ -103,6 +124,7 @@ function toQuery(f: Filters): Omit<AdminHouseholdQuery, "cursor" | "limit"> {
 
 export function FamiliesView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const canLink = useAllowed("guardians", "create");
   const navigate = useNavigate();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -113,6 +135,27 @@ export function FamiliesView() {
   const list = useAllHouseholds(toQuery(filters));
   const households = useMemo(() => all.data ?? [], [all.data]);
   const [messaging, setMessaging] = useState<readonly Household[] | null>(null);
+
+  // `?open=<usr_…>` (a GRD-… link, ⌘K, a QR code): the guardian's household, with their
+  // Guardian 360 stacked over it (12.28). Not in any household here → "not in this list".
+  const guardianRows = useMemo(
+    () =>
+      all.data
+        ? households.flatMap((h) =>
+            h.guardians.map((g) => ({ userId: g.userId as string, householdId: h.id as string })),
+          )
+        : null,
+    [all.data, households],
+  );
+  const [, setOpenGuardian, openedGuardian] = useOpenRecord(guardianRows, (r) => r.userId);
+  useEffect(() => {
+    if (!openedGuardian) return;
+    setOpenGuardian(null);
+    void navigate(
+      `/people/guardians/${encodeURIComponent(openedGuardian.householdId)}?guardian=${encodeURIComponent(openedGuardian.userId)}`,
+      { replace: true },
+    );
+  }, [openedGuardian, navigate, setOpenGuardian]);
 
   const resource = useResource<Household>({
     noun: t("console.athletes.families.noun"),
@@ -209,20 +252,28 @@ export function FamiliesView() {
         value: (h) => h.consents.status,
         cell: (h) => {
           const c = h.consents;
+          // Tone + icon + word, so a missing consent never reads by colour alone (S7). Kept on
+          // one line ("2 missing" never breaks inside the chip).
           return (
-            <Chip
-              color={
-                c.status === "complete" ? "success" : c.status === "none" ? "danger" : "warning"
-              }
-              size="sm"
-              variant="soft"
-            >
-              <Chip.Label className="whitespace-nowrap">
-                {c.status === "complete"
-                  ? t("console.athletes.families.allGiven")
-                  : t("console.athletes.families.nMissing", { count: c.total - c.granted })}
-              </Chip.Label>
-            </Chip>
+            <span className="inline-flex whitespace-nowrap">
+              <StatusChip
+                icon={
+                  c.status === "complete"
+                    ? CircleCheck
+                    : c.status === "none"
+                      ? CircleXmark
+                      : CircleExclamation
+                }
+                label={
+                  c.status === "complete"
+                    ? t("console.athletes.families.allGiven")
+                    : t("console.athletes.families.nMissing", { count: c.total - c.granted })
+                }
+                tone={
+                  c.status === "complete" ? "success" : c.status === "none" ? "danger" : "warning"
+                }
+              />
+            </span>
           );
         },
       },
@@ -344,7 +395,7 @@ export function FamiliesView() {
                 {
                   id: "branch",
                   label: t("console.athletes.register.branch"),
-                  allLabel: t("console.athletes.list.allBranches"),
+                  allLabel: allOf("branch", t("console.athletes.list.allBranches")),
                   options: branches,
                   value: filters.branch,
                   onChange: setFilter("branch"),
@@ -394,6 +445,9 @@ export function HouseholdRoute() {
     })),
   });
   const links = details.flatMap((d) => d.data?.guardians ?? []);
+  const athletes = details.flatMap((d) => (d.data ? [d.data] : []));
+  // `?guardian=<usr_…>` (a GRD-… link): open that guardian's Guardian 360 over the household.
+  const [params] = useSearchParams();
 
   // Guardians in contact order (the primary is always 1), from the M2 guardian links.
   const ordered = (h?.guardians ?? [])
@@ -437,11 +491,11 @@ export function HouseholdRoute() {
                 </Chip.Label>
               </Chip>
               {h.balance?.amountMinor ? (
-                <Chip color="danger" size="sm" variant="soft">
-                  <Chip.Label>
-                    {t("console.athletes.families.owes", { amount: money(h.balance) })}
-                  </Chip.Label>
-                </Chip>
+                <StatusChip
+                  icon={CircleExclamation}
+                  label={t("console.athletes.families.owes", { amount: money(h.balance) })}
+                  tone="danger"
+                />
               ) : null}
             </>
           }
@@ -477,82 +531,13 @@ export function HouseholdRoute() {
           title={h.name}
         >
           <div className="space-y-6">
-            <DrawerSection
-              action={
-                canLink ? (
-                  <Link
-                    className="inline-flex items-center gap-1 text-sm font-medium text-link"
-                    to={`/people/guardians/link?household=${h.id}`}
-                  >
-                    <LinkIcon aria-hidden className="size-3.5" />
-                    {t("console.athletes.families.link")}
-                  </Link>
-                ) : undefined
-              }
-              title={t("console.athletes.families.guardiansOrder")}
-            >
-              <ol className="divide-y divide-separator rounded-md border border-separator">
-                {ordered.map(({ g, link }) => (
-                  <li key={g.userId} className="flex items-start gap-3 p-3">
-                    <RoleAvatar className="size-8" name={g.name} role="guardian" seed={g.userId} />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold">{g.name}</span>
-                        {[...new Set(g.relationships.map((r) => r.relationship))].map((r) => {
-                          const rel = RELATIONSHIPS.find((x) => x.id === r);
-                          return (
-                            <Chip key={r} color="accent" size="sm" variant="soft">
-                              <Chip.Label>{rel ? t(rel.label) : r}</Chip.Label>
-                            </Chip>
-                          );
-                        })}
-                        {g.isPrimary ? (
-                          <Chip color="success" size="sm" variant="soft">
-                            <Chip.Label>
-                              {t("console.athletes.guardian.primaryGuardian")}
-                            </Chip.Label>
-                          </Chip>
-                        ) : null}
-                        {g.isPayer ? (
-                          <Chip color="accent" size="sm" variant="soft">
-                            <Chip.Label>{t("console.athletes.families.payer")}</Chip.Label>
-                          </Chip>
-                        ) : null}
-                      </span>
-                      <span className="type-small block text-muted [overflow-wrap:anywhere]">
-                        {[g.email, g.phone].filter(Boolean).join(" · ")}
-                      </span>
-                      <span className="type-small block text-muted">
-                        {g.relationships
-                          .map((r) => {
-                            const rel = RELATIONSHIPS.find((x) => x.id === r.relationship);
-                            return t("console.athletes.families.relationshipOf", {
-                              relationship: rel ? t(rel.label) : r.relationship,
-                              child:
-                                h.children.find((c) => c.athleteId === r.athleteId)?.firstName ??
-                                "—",
-                            });
-                          })
-                          .join(" · ")}
-                        {` · ${t("console.athletes.families.prefers", {
-                          channels: (link?.communication ?? g.communication).channels
-                            .map((c) => t(CHANNEL_LABEL[c]))
-                            .join(", "),
-                        })}`}
-                        {link && !link.canPickUp
-                          ? ` · ${t("console.athletes.families.cantCollect")}`
-                          : ""}
-                      </span>
-                      {link?.custodyNote ? (
-                        <span className="type-small mt-1 block rounded-sm bg-warning-soft px-2 py-1 text-warning-soft-foreground">
-                          {link.custodyNote}
-                        </span>
-                      ) : null}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </DrawerSection>
+            <HouseholdGuardians
+              athletes={athletes}
+              canLink={canLink}
+              h={h}
+              initialOpen={params.get("guardian")}
+              ordered={ordered}
+            />
 
             {marketingOpen ? (
               <DrawerSection title={t("marketing.household.consentTitle")}>
@@ -582,15 +567,17 @@ export function HouseholdRoute() {
                           {c.age} · {c.teams || t("console.athletes.families.noTeam")}
                         </span>
                       </span>
-                      <Chip color={missing ? "warning" : "success"} size="sm" variant="soft">
-                        <Chip.Label>
-                          {missing
+                      <StatusChip
+                        icon={missing ? CircleExclamation : CircleCheck}
+                        label={
+                          missing
                             ? t("console.athletes.families.consentsMissingCount", {
                                 count: missing,
                               })
-                            : t("console.athletes.families.consentsIn")}
-                        </Chip.Label>
-                      </Chip>
+                            : t("console.athletes.families.consentsIn")
+                        }
+                        tone={missing ? "warning" : "success"}
+                      />
                     </li>
                   );
                 })}
@@ -600,7 +587,7 @@ export function HouseholdRoute() {
             <DrawerSection
               action={
                 <Link
-                  className="text-sm font-medium text-link"
+                  className="type-small font-medium text-link"
                   to={
                     payers(h).length
                       ? `/finance/invoices?payer=${payers(h)
@@ -618,7 +605,7 @@ export function HouseholdRoute() {
                 {h.children.map((c) => (
                   <li
                     key={c.athleteId}
-                    className="flex items-center justify-between gap-3 p-3 text-sm"
+                    className="flex items-center justify-between gap-3 p-3 type-small"
                   >
                     <span>{c.firstName}</span>
                     <span
@@ -634,7 +621,7 @@ export function HouseholdRoute() {
                     </span>
                   </li>
                 ))}
-                <li className="flex items-center justify-between gap-3 bg-surface-secondary p-3 text-sm font-semibold">
+                <li className="flex items-center justify-between gap-3 bg-surface-secondary p-3 type-small font-semibold">
                   <span>
                     {t("console.athletes.families.household")}
                     {payers(h).length ? (
@@ -655,7 +642,7 @@ export function HouseholdRoute() {
 
             <DrawerSection title={t("console.athletes.families.messages")}>
               <p className="type-small text-muted">{t("console.athletes.families.messagesHint")}</p>
-              <Link className="text-sm font-medium text-link" to="/communication/messages">
+              <Link className="type-small font-medium text-link" to="/communication/messages">
                 {t("console.athletes.families.openMessages")}
               </Link>
             </DrawerSection>
@@ -664,6 +651,152 @@ export function HouseholdRoute() {
       )}
       <MessageHouseholds households={messaging} onClose={() => setMessaging(null)} />
     </RouteDrawer>
+  );
+}
+
+type OrderedGuardian = {
+  g: Household["guardians"][number];
+  link: GuardianView | undefined;
+};
+
+/**
+ * The household's guardians in contact order. A name opens Guardian 360 (12.28) stacked over
+ * the household, read through the link of a child they guard; `?guardian=<usr_…>` (a GRD-…
+ * link, ⌘K) opens it once that child's detail has loaded.
+ */
+function HouseholdGuardians({
+  h,
+  ordered,
+  athletes,
+  canLink,
+  initialOpen,
+}: {
+  h: Household;
+  ordered: readonly OrderedGuardian[];
+  athletes: readonly AdminAthleteDetail[];
+  canLink: boolean;
+  initialOpen: string | null;
+}) {
+  const t = useT();
+  const { setIsOpen } = useStackedOverlay();
+  const coach = useIsTeamScoped();
+  // The guardian picked here; until one is, the one the link named.
+  const [picked, setPicked] = useState<string | null>(null);
+  const openId = picked ?? initialOpen;
+  const detailOf = (userId: string) =>
+    athletes.find((d) => d.guardians.some((x) => x.userId === userId)) ?? null;
+  const canOpen = (userId: string) => detailOf(userId) !== null;
+  const open = (userId: string) => {
+    setPicked(userId);
+    setIsOpen(GUARDIAN_STACK_ID, true);
+  };
+
+  // A linked guardian opens once a child's detail naming them has loaded.
+  const linkedReady =
+    initialOpen !== null && athletes.some((d) => d.guardians.some((x) => x.userId === initialOpen));
+  useEffect(() => {
+    if (linkedReady) setIsOpen(GUARDIAN_STACK_ID, true);
+  }, [linkedReady, setIsOpen]);
+
+  const detail = openId ? detailOf(openId) : null;
+  const guardian = detail?.guardians.find((x) => x.userId === openId) ?? null;
+
+  return (
+    <>
+      <DrawerSection
+        action={
+          canLink ? (
+            <Link
+              className="inline-flex items-center gap-1 type-small font-medium text-link"
+              to={`/people/guardians/link?household=${h.id}`}
+            >
+              <LinkIcon aria-hidden className="size-3.5" />
+              {t("console.athletes.families.link")}
+            </Link>
+          ) : undefined
+        }
+        title={t("console.athletes.families.guardiansOrder")}
+      >
+        <ol className="divide-y divide-separator rounded-md border border-separator">
+          {ordered.map(({ g, link }) => (
+            <li key={g.userId} className="flex items-start gap-3 p-3">
+              <RoleAvatar className="size-8" name={g.name} role="guardian" seed={g.userId} />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  {canOpen(g.userId) ? (
+                    <button
+                      aria-label={t("console.people360.guardian.open", { name: g.name })}
+                      className="font-semibold text-link underline-offset-4 hover:underline"
+                      type="button"
+                      onClick={() => open(g.userId)}
+                    >
+                      {g.name}
+                    </button>
+                  ) : (
+                    <span className="font-semibold">{g.name}</span>
+                  )}
+                  {[...new Set(g.relationships.map((r) => r.relationship))].map((r) => {
+                    const rel = RELATIONSHIPS.find((x) => x.id === r);
+                    return (
+                      <Chip key={r} color="accent" size="sm" variant="soft">
+                        <Chip.Label>{rel ? t(rel.label) : r}</Chip.Label>
+                      </Chip>
+                    );
+                  })}
+                  {g.isPrimary ? (
+                    <Chip color="success" size="sm" variant="soft">
+                      <Chip.Label>{t("console.athletes.guardian.primaryGuardian")}</Chip.Label>
+                    </Chip>
+                  ) : null}
+                  {g.isPayer ? (
+                    <Chip color="accent" size="sm" variant="soft">
+                      <Chip.Label>{t("console.athletes.families.payer")}</Chip.Label>
+                    </Chip>
+                  ) : null}
+                </span>
+                <span className="type-small block text-muted [overflow-wrap:anywhere]">
+                  {[g.email, g.phone].filter(Boolean).join(" · ")}
+                </span>
+                <span className="type-small block text-muted">
+                  {g.relationships
+                    .map((r) => {
+                      const rel = RELATIONSHIPS.find((x) => x.id === r.relationship);
+                      return t("console.athletes.families.relationshipOf", {
+                        relationship: rel ? t(rel.label) : r.relationship,
+                        child:
+                          h.children.find((c) => c.athleteId === r.athleteId)?.firstName ?? "—",
+                      });
+                    })
+                    .join(" · ")}
+                  {` · ${t("console.athletes.families.prefers", {
+                    channels: (link?.communication ?? g.communication).channels
+                      .map((c) => t(CHANNEL_LABEL[c]))
+                      .join(", "),
+                  })}`}
+                  {link && !link.canPickUp
+                    ? ` · ${t("console.athletes.families.cantCollect")}`
+                    : ""}
+                </span>
+                {link?.custodyNote ? (
+                  <Notice kind="warning" className="mt-1">
+                    {link.custodyNote}
+                  </Notice>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </DrawerSection>
+      <StackedDrawer
+        ariaLabel={guardian ? guardianName(guardian) : undefined}
+        id={GUARDIAN_STACK_ID}
+        size="lg"
+      >
+        {detail && guardian ? (
+          <GuardianProfile coach={coach} detail={detail} guardian={guardian} />
+        ) : null}
+      </StackedDrawer>
+    </>
   );
 }
 

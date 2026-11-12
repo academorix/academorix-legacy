@@ -24,6 +24,8 @@ export const CardRow = defineEntity({
     medications: p.json<string[]>().defaultRaw("'[]'"),
     emergencyContacts: p.json<EmergencyContact[]>().defaultRaw("'[]'"),
     bloodType: p.text().nullable(),
+    /** Optimistic lock: bumped on every save; a save names the version its form loaded. */
+    version: p.integer().default(0),
     updatedAt: ts(),
     updatedBy: publicIdRef("user"),
   },
@@ -38,6 +40,8 @@ export const ProfileRow = defineEntity({
     ...tenantColumns(),
     immunisations: p.json<Immunisation[]>().defaultRaw("'[]'"),
     emergencyPlan: p.json<EmergencyPlan | null>().nullable(),
+    /** Optimistic lock over immunisations, plan and clinical notes (one save writes all three). */
+    version: p.integer().default(0),
     updatedAt: ts(),
     updatedBy: publicIdRef("user"),
   },
@@ -129,7 +133,23 @@ export const ClearanceReminderRow = defineEntity({
   },
 });
 
+/** J3: that a guardian answered the medical-card prompt, and when. No card value lives here. */
+export const CardPromptRow = defineEntity({
+  name: "CardPromptRow",
+  tableName: "card_prompts",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    state: p.text(),
+    answeredBy: publicIdRef("user"),
+    answeredAt: ts(),
+    remindAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
+  CardPromptRow,
   CardRow,
   ProfileRow,
   ClinicalRow,

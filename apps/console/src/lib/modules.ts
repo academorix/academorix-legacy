@@ -58,6 +58,10 @@ const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] =
   ["/health/pickup", "pickup"],
   // money
   ["/finance/memberships", "memberships"],
+  ["/finance/pricing", "memberships"],
+  ["/finance/booking-policies", "memberships"],
+  ["/finance/entitlements", "memberships"],
+  ["/finance/exceptions", "memberships"],
   ["/settings/memberships", "memberships"],
   ["/finance/expenses", "expenses"],
   ["/finance/payroll", "payroll"],

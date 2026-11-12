@@ -24,6 +24,7 @@ import { useI18n } from "@/lib/i18n";
 
 import { Bound } from "../../commerce/kit";
 import { ResourceTable } from "../../crud/resource-table";
+import { bulkConfirm, runBulk } from "../../crud/run-bulk";
 import type { FieldValue, FormField, FormValues, ResourceColumn } from "../../crud/types";
 import { useResource } from "../../crud/use-resource";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../../drawer";
@@ -55,7 +56,7 @@ export function WebhooksSettingsPage() {
 function WebhooksPanels() {
   const { t, formatLocale } = useI18n();
   const endpoints = useWebhookEndpoints();
-  const deliveries = useWebhookDeliveries();
+  const deliveries = useWebhookDeliveries({ limit: 100 });
   const update = useUpdateWebhookEndpoint();
   const rotate = useRotateWebhookSecret();
   const test = useSendWebhookTest();
@@ -323,7 +324,40 @@ function WebhooksPanels() {
             },
           ]}
           search={(e) => `${e.url} ${e.description ?? ""}`}
-          selectable={false}
+          bulkActions={[
+            {
+              id: "resume",
+              label: t("console.settings.webhooks.resume"),
+              confirm: (picked) =>
+                bulkConfirm(
+                  t,
+                  t("console.settings.webhooks.resume"),
+                  picked.filter((e) => !e.enabled).length,
+                ),
+              onAction: (picked) =>
+                runBulk(t, picked, (e) => update.mutateAsync({ id: e.id, enabled: true }), {
+                  applies: (e) => !e.enabled,
+                }),
+            },
+            {
+              id: "pause",
+              label: t("console.settings.webhooks.pause"),
+              tone: "danger",
+              confirm: (picked) => ({
+                title: t("console.bulk.confirm.title", {
+                  action: t("console.settings.webhooks.pause"),
+                  count: picked.filter((e) => e.enabled).length,
+                }),
+                body: t("console.settings.webhooks.pauseBody"),
+                confirmLabel: t("console.settings.webhooks.pause"),
+                tone: "danger",
+              }),
+              onAction: (picked) =>
+                runBulk(t, picked, (e) => update.mutateAsync({ id: e.id, enabled: false }), {
+                  applies: (e) => e.enabled,
+                }),
+            },
+          ]}
           csvFilename="webhook-endpoints"
           tableId="settings-webhook-endpoints"
         />
@@ -371,7 +405,22 @@ function WebhooksPanels() {
             },
           ]}
           search={(d) => `${d.eventType} ${d.messageId} ${urlOf(d.endpointId)}`}
-          selectable={false}
+          bulkActions={[
+            {
+              id: "replay",
+              label: t("console.settings.webhooks.replay"),
+              confirm: (picked) =>
+                bulkConfirm(
+                  t,
+                  t("console.settings.webhooks.replay"),
+                  picked.filter((d) => isReplayable(d.status)).length,
+                ),
+              onAction: (picked) =>
+                runBulk(t, picked, (d) => replay.mutateAsync({ id: d.id }), {
+                  applies: (d) => isReplayable(d.status),
+                }),
+            },
+          ]}
           csvFilename="webhook-deliveries"
           tableId="settings-webhook-deliveries"
         />

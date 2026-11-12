@@ -1,7 +1,17 @@
 import type { AiSettings } from "@academorix/api";
 import { useAiSettings, useUpdateAiSettings } from "@academorix/api/react";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Description, Input, Label, Radio, RadioGroup, TextField } from "@heroui/react";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
+import {
+  Button,
+  Checkbox,
+  Description,
+  Input,
+  Label,
+  Radio,
+  RadioGroup,
+  TextField,
+} from "@heroui/react";
 import { useState } from "react";
 
 import { errorSentence, notify } from "@/components/platform/notify";
@@ -47,16 +57,25 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
   const t = useT();
   const update = useUpdateAiSettings();
   const [provider, setProvider] = useState<Provider>(
-    settings.provider === "anthropic" ? "anthropic" : "bedrock",
+    settings.provider === "bedrock" ? "bedrock" : "anthropic",
   );
   const [cap, setCap] = useState(settings.monthlyCap === null ? "" : String(settings.monthlyCap));
+
+  // Turning AI on: the notice is shown and must be accepted (recorded server-side).
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const [accepted, setAccepted] = useState(false);
 
   const capValue = cap.trim() === "" ? null : Number(cap);
   const capInvalid = capValue !== null && (!Number.isInteger(capValue) || capValue < 0);
 
-  const save = (enabled: boolean) =>
+  const save = (enabled: boolean, acceptedNotice?: string) =>
     update.mutate(
-      { enabled, provider, monthlyCap: capInvalid ? settings.monthlyCap : capValue },
+      {
+        enabled,
+        provider,
+        monthlyCap: capInvalid ? settings.monthlyCap : capValue,
+        ...(acceptedNotice ? { acceptedNotice } : {}),
+      },
       {
         onSuccess: () => notify.success(t("console.assistant.settings.saved")),
         onError: (e) => notify.danger(errorSentence(e)),
@@ -93,9 +112,15 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
                   : t("console.assistant.settings.bedrock")}
               </Label>
               <Description>
-                {p.configured
-                  ? t("console.assistant.settings.ready")
-                  : t("console.assistant.settings.notConfigured", { secret: p.secretName })}
+                {!p.configured
+                  ? t("console.assistant.settings.notConfigured", { secret: p.secretName })
+                  : p.modelStatus === "key_rejected"
+                    ? t("console.assistant.settings.keyRejected", { secret: p.secretName })
+                    : p.modelStatus === "no_credit"
+                      ? t("console.assistant.settings.noCredit")
+                      : p.modelStatus === "not_callable"
+                        ? t("console.assistant.settings.modelUnavailable", { model: p.model })
+                        : t("console.assistant.settings.ready")}
               </Description>
             </Radio.Content>
           </Radio>
@@ -118,6 +143,18 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
         <p className="type-small inline-flex items-start gap-1.5 text-warning" role="note">
           <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
           {t("console.assistant.settings.notConfigured", { secret: chosen.secretName })}
+        </p>
+      ) : chosen &&
+        (chosen.modelStatus === "not_callable" ||
+          chosen.modelStatus === "key_rejected" ||
+          chosen.modelStatus === "no_credit") ? (
+        <p className="type-small inline-flex items-start gap-1.5 text-warning" role="note">
+          <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {chosen.modelStatus === "key_rejected"
+            ? t("console.assistant.settings.keyRejected", { secret: chosen.secretName })
+            : chosen.modelStatus === "no_credit"
+              ? t("console.assistant.settings.noCredit")
+              : t("console.assistant.settings.modelUnavailable", { model: chosen.model })}
         </p>
       ) : settings.enabled ? (
         <p className="type-small inline-flex items-center gap-1.5" role="status">
@@ -148,18 +185,65 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
               {t("console.assistant.settings.turnOff")}
             </Button>
           </>
-        ) : (
+        ) : noticeOpen ? null : (
           <Button
             className="min-h-11 sm:min-h-9"
             isDisabled={capInvalid}
-            isPending={update.isPending}
             size="sm"
-            onPress={() => save(true)}
+            onPress={() => setNoticeOpen(true)}
           >
             {t("console.assistant.settings.turnOn")}
           </Button>
         )}
       </div>
+
+      {!settings.enabled && noticeOpen ? (
+        <section
+          aria-labelledby="ai-notice-title"
+          className="space-y-3 rounded-lg border border-separator bg-surface-secondary px-4 py-3"
+          data-testid="ai-notice"
+        >
+          <h3 className="font-semibold" id="ai-notice-title">
+            {t("console.assistant.notice.title")}
+          </h3>
+          <ul className="type-small list-disc space-y-1.5 ps-5">
+            <li>{t("console.assistant.notice.sent")}</li>
+            <li>{t("console.assistant.notice.to")}</li>
+            <li>{t("console.assistant.notice.children")}</li>
+            <li>{t("console.assistant.notice.staff")}</li>
+          </ul>
+          <Checkbox isSelected={accepted} onChange={setAccepted}>
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label>{t("console.assistant.notice.accept")}</Label>
+            </Checkbox.Content>
+          </Checkbox>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              className="min-h-11 sm:min-h-9"
+              isDisabled={!accepted || capInvalid}
+              isPending={update.isPending}
+              size="sm"
+              onPress={() => save(true, AI_NOTICE_VERSION)}
+            >
+              {t("console.assistant.notice.confirm")}
+            </Button>
+            <Button
+              className="min-h-11 sm:min-h-9"
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                setNoticeOpen(false);
+                setAccepted(false);
+              }}
+            >
+              {t("console.assistant.notice.cancel")}
+            </Button>
+          </div>
+        </section>
+      ) : null}
     </section>
   );
 }

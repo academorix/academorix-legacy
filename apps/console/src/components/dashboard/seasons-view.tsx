@@ -1,10 +1,20 @@
+import type { SeasonStatus } from "@academorix/domain";
+import { useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo } from "react";
 import { useT } from "@/lib/i18n";
 import { useNavigate } from "react-router";
 
 import { ResourceKpis } from "@/components/platform";
 
-import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "./crud";
+import {
+  bulkConfirm,
+  ResourcePageHeader,
+  ResourceTable,
+  runBulk,
+  useResource,
+  type BulkAction,
+  type ResourceColumn,
+} from "./crud";
 import { formatDate } from "./format";
 import { useSeasonList } from "./refine";
 import { RegistrationChip, SeasonChip, ViewOnlyNote } from "./structure-kit";
@@ -45,7 +55,7 @@ function useColumns(): readonly ResourceColumn<SeasonRow>[] {
         card: "field",
         value: (r) => `${r.season.startsOn}–${r.season.endsOn}`,
         cell: (r) => (
-          <span className="type-data text-sm">
+          <span className="type-data type-small">
             {formatDate(r.season.startsOn)} – {formatDate(r.season.endsOn)}
           </span>
         ),
@@ -104,6 +114,37 @@ export function SeasonsView() {
     list: { ...q, data: data?.seasons },
   });
 
+  // Bulk moves follow the season machine one step: close an active season, archive a closed one.
+  // Activating stays on the season page (one active season per organization). The server re-checks.
+  const update = useUpdate<{ name: string; status: SeasonStatus }, HttpError>();
+  const move = (from: SeasonStatus, to: SeasonStatus, label: string): BulkAction<SeasonRow> => ({
+    id: to,
+    label,
+    tone: "danger",
+    confirm: (rows) =>
+      bulkConfirm(t, label, rows.filter((r) => r.season.status === from).length, "danger"),
+    onAction: (rows) =>
+      runBulk(
+        t,
+        rows,
+        (r) =>
+          update.mutateAsync({
+            resource: "seasons",
+            id: r.season.id,
+            values: { status: to },
+            successNotification: false,
+            errorNotification: false,
+          }),
+        { applies: (r) => r.season.status === from },
+      ),
+  });
+  const bulkActions: readonly BulkAction<SeasonRow>[] = data?.canManage
+    ? [
+        move("active", "closed", t("console.seasonDetail.action.closed")),
+        move("closed", "archived", t("console.seasonDetail.action.archived")),
+      ]
+    : [];
+
   return (
     <div className="space-y-6">
       <ResourcePageHeader
@@ -160,6 +201,7 @@ export function SeasonsView() {
           />
           <ResourceTable
             ariaLabel={t("console.seasons.title")}
+            bulkActions={bulkActions}
             columns={columns}
             csvFilename="seasons"
             empty={{
@@ -169,7 +211,6 @@ export function SeasonsView() {
             displayId={(r) => r.season.id}
             getRowId={(r) => r.season.id}
             resource={resource}
-            selectable={false}
             onView={(r) => void navigate(`/academy/seasons/${r.season.id}`)}
           />
         </>

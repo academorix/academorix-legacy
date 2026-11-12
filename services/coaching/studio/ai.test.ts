@@ -1,11 +1,19 @@
-import { applyFormation, emptyBoardContent, type BoardContent } from "@academorix/domain";
+import {
+  AI_NOTICE_VERSION,
+  applyFormation,
+  emptyBoardContent,
+  type BoardContent,
+} from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ai, studio } from "~encore/clients";
+import { ai, safety, studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import type { OpsWorld } from "../../academy/scheduling/test-world";
+import { careWorld } from "../../care/safety/test-world";
+import { fakeAi } from "../../platform/ai/fake-ai";
 import { boardFacts, readProposal, studioSystemPrompt } from "./ai";
 import type { BoardContentWire } from "./wire";
+import { flagStoreUnreachableForTest } from "../../platform/config/store";
 
 /*
  * Studio AI (row 12.12, plan §77): proposal → preview → apply/reject. The test engine calls the
@@ -27,7 +35,8 @@ const code = async (p: Promise<unknown>) => {
 
 let w: OpsWorld;
 beforeAll(async () => {
-  w = await opsWorld("studioai");
+  // The care world: the athletes and Adam's guardian are in safety (AI consent, C9).
+  w = await careWorld("studioai");
 });
 
 const propose = (instruction: string, content = field(), who = w.headCoach) =>
@@ -46,7 +55,13 @@ describe("proposeStudioBoardChanges", () => {
 
   it("returns a validated proposal and a preview, without saving", async () => {
     await ai.updateAiSettings(
-      { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: null },
+      {
+        idempotencyKey: idem(),
+        acceptedNotice: AI_NOTICE_VERSION,
+        enabled: true,
+        provider: "anthropic",
+        monthlyCap: null,
+      },
       { authData: w.owner },
     );
     const b = field();
@@ -67,11 +82,53 @@ describe("proposeStudioBoardChanges", () => {
     expect(moved.y).toBe(2);
   });
 
+  it("is refused while the flag store can't be read (the kill switch fails closed, review F2)", async () => {
+    flagStoreUnreachableForTest(true);
+    try {
+      await expect(propose("Move the winger wider")).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: "Academorix AI is not available right now",
+      });
+    } finally {
+      flagStoreUnreachableForTest(false);
+    }
+  });
+
   it("rejects non-field boards and empty instructions", async () => {
     expect(await code(propose("Add a cone", emptyBoardContent("sets", null)))).toBe(
       "failed_precondition",
     );
     expect(await code(propose("  "))).toBe("invalid_argument");
+  });
+});
+
+describe("the endpoint asks safety for AI consent on every call (C9, review tests)", () => {
+  it("a linked child's roster name reaches the model only while their AI consent stands", async () => {
+    const adam = w.u10.athletes[0]!;
+    const b = field();
+    b.tokens[0] = { ...b.tokens[0]!, athleteId: adam, label: "Adam Haddad" };
+    const consent = (granted: boolean) =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted },
+        { authData: w.guardian },
+      );
+    const llm = fakeAi();
+    try {
+      await propose("Move the winger wider", b); // no decision yet = no
+      await consent(true);
+      await propose("Move the winger wider", b);
+      await consent(false); // withdrawn: the next call goes without the name again
+      await propose("Move the winger wider", b);
+      const prompts = llm.sent().map((r) => r.prompt);
+      expect(prompts).toHaveLength(3);
+      expect(prompts[0]).not.toContain("Adam");
+      expect(prompts[1]).toContain("Adam Haddad");
+      expect(prompts[2]).not.toContain("Adam");
+      // Role and shirt number still go, so the model can still refer to the token.
+      expect(prompts[0]).toContain(`"id":"${b.tokens[0]!.id}"`);
+    } finally {
+      llm.restore();
+    }
   });
 });
 

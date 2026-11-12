@@ -9,6 +9,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
+import { readStoredTheme } from "./theme-store";
 import { planOf } from "./plans";
 import {
   computeSteps,
@@ -112,7 +113,7 @@ async function gather(a: ReturnType<typeof tenantCaller>): Promise<{
         complete: !!e && !!e.legal_name.trim() && !!e.address.trim() && !!(e.vat || e.cr),
       },
       profile: {
-        logo: !!t.logoUrl || t.theme != null,
+        logo: !!t.logoUrl || (await readStoredTheme(t.id, t.theme)) != null,
         sports: (t.sports ?? []).filter((s) => s.enabled).length,
       },
       plan: { status: local.plan?.status ?? null },

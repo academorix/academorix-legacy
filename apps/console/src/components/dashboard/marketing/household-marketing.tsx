@@ -27,6 +27,7 @@ import { notify } from "@/components/platform/notify";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import type { SingleSendSeed } from "./campaign-wizard";
 import { CheckList, useChannelLabel, useErrorText, useFormatDateTime } from "./shared";
+import { Notice } from "@/components/platform";
 
 /*
  * Marketing on the household drawer: the "Send marketing message" single send (2.9 — the same
@@ -124,16 +125,15 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
   return (
     <div className="space-y-3">
       {view.marketingBlocker ? (
-        <p className="type-small flex items-start gap-1.5 rounded-sm bg-danger-soft px-2 py-1.5 text-danger-soft-foreground">
-          <Ban aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <Notice kind="danger" icon={Ban}>
           {t("marketing.consent.blocked", { reason: view.marketingBlocker })}
-        </p>
+        </Notice>
       ) : null}
       <ul className="grid gap-1.5 sm:grid-cols-2">
         {view.channels.map((c) => {
           const I = VALUE_ICON[c.value];
           return (
-            <li key={c.channel} className="flex items-start gap-1.5 text-sm">
+            <li key={c.channel} className="flex items-start gap-1.5 type-small">
               <I
                 aria-hidden
                 className={`mt-0.5 size-4 shrink-0 ${c.value === "opt_in" ? "text-success" : c.value === "opt_out" ? "text-danger" : "text-muted"}`}
@@ -156,7 +156,10 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
 
       {capturing ? (
         <div className="space-y-3 rounded-md bg-surface-secondary p-3">
-          <blockquote className="text-sm whitespace-pre-line" lang={locale === "ar" ? "ar" : "en"}>
+          <blockquote
+            className="type-small whitespace-pre-line"
+            lang={locale === "ar" ? "ar" : "en"}
+          >
             {text}
           </blockquote>
           <p className="type-small text-muted">
@@ -240,7 +243,7 @@ function ConsentBody({ view }: { view: PersonConsentView }) {
       )}
 
       {view.history.length ? (
-        <details className="text-sm">
+        <details className="type-small">
           <summary className="cursor-pointer font-medium">
             {t("marketing.consent.history", { count: view.history.length })}
           </summary>

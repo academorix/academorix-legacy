@@ -1,4 +1,4 @@
-import { notify } from "@/components/platform";
+import { notify, Notice } from "@/components/platform";
 import {
   newIdempotencyKey,
   type OrderDraft,
@@ -13,7 +13,7 @@ import {
   useOrderQuote,
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Product, type ProductId } from "@academorix/domain";
-import { Plus, TrashBin, TriangleExclamation } from "@gravity-ui/icons";
+import { Plus, TrashBin } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 
@@ -243,7 +243,7 @@ function QuoteTotals({ quote }: { quote: OrderQuote }) {
   return (
     <dl
       aria-live="polite"
-      className="type-data grid grid-cols-2 gap-x-6 gap-y-1 rounded-md bg-surface-secondary px-3 py-2 text-sm sm:grid-cols-4"
+      className="type-data grid grid-cols-2 gap-x-6 gap-y-1 rounded-md bg-surface-secondary px-3 py-2 type-small sm:grid-cols-4"
     >
       <div>
         <dt className="type-label text-muted">
@@ -274,20 +274,13 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
   return (
     <div className="space-y-4" aria-live="polite">
       {quote.problems.length ? (
-        <div
-          className="type-small space-y-1 rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-          role="alert"
-        >
-          <p className="flex items-center gap-1.5 font-semibold">
-            <TriangleExclamation aria-hidden className="size-3.5" />
-            {t("console.commerce.orderCreate.quote.problems")}
-          </p>
+        <Notice kind="danger" role="alert" title={t("console.commerce.orderCreate.quote.problems")}>
           <ul className="list-disc ps-5">
             {quote.problems.map((p, i) => (
               <li key={`${p.field}-${i}`}>{p.message}</li>
             ))}
           </ul>
-        </div>
+        </Notice>
       ) : null}
       <SummaryTable
         caption={t("console.commerce.orderCreate.quote.caption")}
@@ -371,7 +364,7 @@ function QuoteView({ quote }: { quote: OrderQuote }) {
         </h4>
         {quote.issuer ? (
           <>
-            <p className="text-sm font-medium">{quote.issuer.legalName}</p>
+            <p className="type-small font-medium">{quote.issuer.legalName}</p>
             <p className="type-small text-muted">
               {quote.issuer.regime.name} · {quote.issuer.regime.rateBps / 100}% ·{" "}
               {quote.issuer.regime.taxNumberLabel}{" "}

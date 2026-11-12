@@ -1,6 +1,7 @@
 import { consoleRolesWith } from "@academorix/iam";
 import type {
   AgeingBucket,
+  AthleteReportDefinition,
   ArrearsAgeing,
   AttendanceDimension,
   AttendanceGroupRow,
@@ -22,16 +23,21 @@ import type {
   ReportSchedule,
   ReportScheduleId,
   ReportTable,
+  QueuedJob,
   RetentionCohort,
   RevenueMonth,
   RsvpStatus,
   SavedReport,
   SavedReportId,
   ScheduleCadence,
+  TermReview,
+  TermReviewAudience,
+  TermReviewFormat,
   VenueOccupancyRow,
 } from "@academorix/domain";
 
 import type { AnalyticsApi } from "./analytics";
+import type { Idempotent } from "./idempotency";
 
 export * from "./analytics";
 
@@ -51,10 +57,6 @@ export * from "./analytics";
  * from the session.
  */
 
-interface Idempotent {
-  idempotencyKey: string;
-}
-
 /** Console roles that open Reports & exports. Derived from @academorix/iam. */
 export const REPORT_ROLES = consoleRolesWith("reports.view");
 /** Console roles that see revenue and arrears. */
@@ -67,6 +69,8 @@ export interface ReportOption {
 
 export interface ReportCatalog {
   reports: readonly (ReportDefinition & { available: boolean; reason: string | null })[];
+  /** Per-athlete reports (the term review): one athlete and a date range, never saved. */
+  athleteReports: readonly AthleteReportDefinition[];
   can: { export: boolean; finance: boolean; schedule: boolean };
   options: {
     branches: readonly ReportOption[];
@@ -191,6 +195,33 @@ export interface ReportExport {
   rows: number;
 }
 
+// --- term review (per athlete) ---------------------------------------------------------------
+
+/** An athlete the caller may open a term review for (on a team under their grants). */
+export interface TermReviewAthlete {
+  id: Id<"athlete">;
+  name: string;
+  teams: readonly string[];
+}
+
+export interface TermReviewQuery {
+  period: ReportFilters["period"];
+  /** Only with period "custom". */
+  from?: IsoDate;
+  to?: IsoDate;
+  /** "family" drops card numbers where the academy hides them by age. Default "staff". */
+  audience?: TermReviewAudience;
+}
+
+export interface TermReviewExport {
+  filename: string;
+  format: TermReviewFormat;
+  /** RFC 4180, CRLF; null for a PDF (print `review`). */
+  csv: string | null;
+  rows: number;
+  review: TermReview;
+}
+
 // --- saved + scheduled ----------------------------------------------------------------------
 
 export interface SavedReportView extends SavedReport {
@@ -298,8 +329,20 @@ export interface ReportsApi extends AnalyticsApi {
   attendanceAnalytics(q: AttendanceAnalyticsQuery): Promise<AttendanceAnalytics>;
   athleteAttendance(athleteId: Id<"athlete">, q: ReportFilters): Promise<AthleteAttendance>;
   runReport(input: RunReportInput): Promise<ReportRun>;
-  /** Needs `reports.export`; audited as `report.exported`. */
-  exportReport(input: Idempotent & RunReportInput): Promise<ReportExport>;
+  /**
+   * Needs `reports.export`; audited as `report.exported`. A background job (row 20.14): answers
+   * the job at once; the finished job carries the CSV as a file only the caller can download.
+   */
+  exportReport(input: Idempotent & RunReportInput): Promise<QueuedJob>;
+
+  /** Athletes on the teams the caller's grants cover, by name. `reports.view`. */
+  termReviewAthletes(): Promise<readonly TermReviewAthlete[]>;
+  /** One athlete's term: attendance, card change, goals, awards, shared coach notes. */
+  termReview(athleteId: Id<"athlete">, q: TermReviewQuery): Promise<TermReview>;
+  /** CSV, or the review to print as PDF. Needs `reports.export`; audited as `report.exported`. */
+  exportTermReview(
+    input: Idempotent & TermReviewQuery & { athleteId: Id<"athlete">; format: TermReviewFormat },
+  ): Promise<TermReviewExport>;
 
   savedReports(): Promise<readonly SavedReportView[]>;
   saveReport(input: SaveReportInput): Promise<SavedReportView>;

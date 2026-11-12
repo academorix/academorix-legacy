@@ -23,6 +23,7 @@ import {
 } from "./structure-kit";
 import { ErrorNote, Panel, RowsSkeleton } from "./ui";
 import { PageShell } from "./layout";
+import { FillMeter } from "@/components/platform/fill-meter";
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 
 /*
@@ -236,7 +237,7 @@ export function SeasonDetailView({ id }: { id: string }) {
                       </span>
                     </span>
                   </span>
-                  <span className="type-data text-sm">
+                  <span className="type-data type-small">
                     {athleteCount}/{team.capacity}
                   </span>
                 </li>
@@ -279,14 +280,14 @@ const WINDOWS_COLUMNS = (
       w.scope.kind === "programme" ? (
         <SportTag sportKey={w.scope.sportKey} />
       ) : (
-        <span className="text-sm">{w.scopeLabel}</span>
+        <span className="type-small">{w.scopeLabel}</span>
       ),
   },
   {
     id: "opens-closes",
     header: t("console.seasonDetail.opensCloses"),
     cell: (w) => (
-      <span className="type-data text-sm">
+      <span className="type-data type-small">
         {when(w.opensAt)} – {when(w.closesAt)}
       </span>
     ),
@@ -298,30 +299,24 @@ const WINDOWS_COLUMNS = (
       const pct = w.capacity ? Math.min(100, Math.round((w.registered / w.capacity) * 100)) : null;
       return (
         <>
-          <span className="type-data text-sm">
+          <span className="type-data type-small">
             <span className="font-semibold">{w.registered}</span>
             <span className="text-muted">
               {w.capacity !== null ? ` / ${w.capacity}` : ` · ${t("console.flows.m1.uncapped")}`}
             </span>
           </span>
           {pct !== null ? (
-            <div
-              aria-label={t("console.seasonDetail.placesTaken", { name: w.name })}
-              aria-valuemax={w.capacity ?? 0}
-              aria-valuemin={0}
-              aria-valuenow={w.registered}
-              aria-valuetext={t("console.seasonDetail.ofCapacity", {
+            <FillMeter
+              className="mt-1 w-28"
+              label={t("console.seasonDetail.placesTaken", { name: w.name })}
+              max={w.capacity ?? 0}
+              tone={pct >= 100 ? "warning" : "mark"}
+              value={w.registered}
+              valueText={t("console.seasonDetail.ofCapacity", {
                 registered: w.registered,
                 capacity: w.capacity ?? 0,
               })}
-              className="mt-1 h-1.5 w-28 overflow-hidden rounded-full bg-surface-secondary"
-              role="meter"
-            >
-              <div
-                className={pct >= 100 ? "h-full bg-warning" : "h-full bg-(--mark)"}
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+            />
           ) : null}
         </>
       );
@@ -405,7 +400,7 @@ const RULES_COLUMNS = (
   {
     id: "cutoff",
     header: t("console.seasonDetail.cutOff"),
-    cell: (r) => <span className="type-data text-sm">{formatDate(r.cutoff)}</span>,
+    cell: (r) => <span className="type-data type-small">{formatDate(r.cutoff)}</span>,
   },
   {
     id: "eligible",
@@ -609,7 +604,7 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
                 {
                   id: "branch",
                   header: t("console.analytics.branches.branch"),
-                  cell: (i) => <span className="text-sm">{i.branchName}</span>,
+                  cell: (i) => <span className="type-small">{i.branchName}</span>,
                 },
                 {
                   id: "places",

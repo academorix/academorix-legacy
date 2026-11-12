@@ -4,6 +4,8 @@ import type { SiteDocument, SiteLocale } from "@academorix/domain";
 import { headers } from "next/headers";
 import { cache } from "react";
 
+import { siteTag } from "./revalidate";
+import { indexableEnv } from "./seo";
 import { normalizeHost } from "./site-url";
 
 /**
@@ -18,12 +20,29 @@ export interface PublicSite {
     logoUrl: string | null;
     brandColor: string;
     defaultLocale: SiteLocale;
+    /** ISO country of the academy, or null (picks `og:locale`). */
+    country: string | null;
     theme: { primary: string | null; favicon?: string | null } | null;
   };
   site: SiteDocument;
+  /**
+   * The one canonical host of this site (audit C1): the academy's verified custom domain when it
+   * has one, else its slug host. Canonical, og:url, sitemap, hreflang and JSON-LD ids use it.
+   */
+  primaryHost: string;
+  /** When the live copy was published (ISO), or null. */
+  publishedAt: string | null;
+  /** The asked host is under an apex the sites have left: redirect to `primaryHost`. */
+  moved: boolean;
 }
 
-/** Seconds a resolved site is reused before the next visit asks the API again. */
+/** Only the production deployment may be indexed (audit C2): staging and local never are. */
+export const siteIndexable = (): boolean => indexableEnv(process.env.ACADEMORIX_APP_ENV);
+
+/**
+ * Seconds a resolved site is reused before the next visit asks the API again. A publish does not
+ * wait for it: marketing posts the academy's hosts to /api/revalidate, which expires their tag.
+ */
 const REVALIDATE_SECONDS = 60;
 
 function apiOrigin(): string | null {
@@ -52,12 +71,20 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
   const ip = (await headers()).get("cf-connecting-ip")?.trim();
   const res = await fetch(`${origin}/sites/resolve?host=${encodeURIComponent(host)}`, {
     headers: ip ? { "X-Forwarded-For": ip } : undefined,
-    next: { revalidate: REVALIDATE_SECONDS, tags: [`site:${host}`] },
+    next: { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host)] },
   });
   if (res.status === 404) return null;
   // Anything else is an outage: a 500 (not a 404) so search engines keep the pages.
   if (!res.ok) throw new Error(`sites/resolve answered ${res.status}`);
-  return (await res.json()) as PublicSite;
+  const found = (await res.json()) as PublicSite;
+  // An answer without a usable primary host (an older API) falls back to the asked host.
+  return {
+    ...found,
+    academy: { ...found.academy, country: found.academy.country ?? null },
+    primaryHost: normalizeHost(found.primaryHost) ?? host,
+    publishedAt: found.publishedAt ?? null,
+    moved: found.moved === true,
+  };
 });
 
 /** The site for the current request. */

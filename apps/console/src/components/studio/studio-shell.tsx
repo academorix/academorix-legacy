@@ -14,6 +14,7 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { Button, Kbd, Tabs, Tooltip } from "@heroui/react";
+import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -263,9 +264,7 @@ export function CoachStudioShell({
               <Tooltip.Content>
                 <span className="flex items-center gap-1">
                   {t("console.studio.shell.mode.presentation")}{" "}
-                  <Kbd>
-                    <Kbd.Abbr keyValue="shift" />P
-                  </Kbd>
+                  <ShortcutKbd shortcut={{ shift: true, key: "P" }} />
                 </span>
               </Tooltip.Content>
             </Tooltip>
@@ -330,7 +329,7 @@ export function CoachStudioShell({
       {/* Status bar */}
       {layout.statusBar && statusBar ? (
         <div
-          className="flex shrink-0 items-center gap-x-3 gap-y-1.5 border-t border-separator bg-surface px-3 py-1.5 text-xs text-muted"
+          className="flex shrink-0 items-center gap-x-3 gap-y-1.5 border-t border-separator bg-surface px-3 py-1.5 type-caption text-muted"
           role="status"
           data-slot="studio-status-bar"
         >

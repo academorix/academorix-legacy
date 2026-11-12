@@ -6,6 +6,7 @@ import {
   type TrialDecision,
   type TrialSlotId,
   type TrialSlotView,
+  type TrialStage,
 } from "@academorix/api";
 import {
   useConvertTrialCandidate,
@@ -16,7 +17,16 @@ import {
   useTrialBoard,
 } from "@academorix/api/react";
 import { sport, type Gender, type Id } from "@academorix/domain";
-import { Calendar } from "@gravity-ui/icons";
+import {
+  Ban,
+  Calendar,
+  CircleCheck,
+  CircleXmark,
+  Clock,
+  Envelope,
+  Flag,
+  type CircleInfo,
+} from "@gravity-ui/icons";
 import { Button, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -39,12 +49,29 @@ import { TeamFilterSelect } from "../pickers";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatShortDate, formatTimeRange } from "../format";
 import { PageShell, useUrlView, ViewSegment } from "../layout";
-import { ToneChip } from "../tone-chip";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { ToneChip, type ChipTone } from "../tone-chip";
+import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import { useTrialLabels } from "./labels";
 import { TrialStageBoard } from "./trial-board";
 import { fieldHelp } from "../help/registry";
 import { useEnrollmentLabels } from "../enrollment/kit";
+import { useAllOfLevel } from "@academorix/tenancy";
+
+// Trial chips: tone + icon + word, never colour alone (S7).
+type ChipStyle = { tone: ChipTone; icon: typeof CircleInfo };
+const BOOKING_STYLE: Record<TrialBookingView["status"], ChipStyle> = {
+  booked: { tone: "default", icon: Calendar },
+  attended: { tone: "success", icon: CircleCheck },
+  no_show: { tone: "warning", icon: CircleXmark },
+  cancelled: { tone: "default", icon: Ban },
+};
+const STAGE_STYLE: Record<TrialStage, ChipStyle> = {
+  invited: { tone: "default", icon: Envelope },
+  attended: { tone: "default", icon: Flag },
+  offer: { tone: "success", icon: CircleCheck },
+  waitlist: { tone: "default", icon: Clock },
+  decline: { tone: "danger", icon: CircleXmark },
+};
 
 /*
  * /teams/trials — the trial board (canvas): invite → attend → outcome (offer / waitlist /
@@ -79,6 +106,7 @@ export function TrialsView() {
   const [text, setText] = useState("");
   const [stage, setStage] = useState<string>(ALL);
   const t = useT();
+  const allOf = useAllOfLevel();
   const labels = useTrialLabels();
 
   const candidates = useMemo(
@@ -140,7 +168,7 @@ export function TrialsView() {
       filterCount={Number(team !== ALL) + Number(stage !== ALL)}
       filters={
         <TeamFilterSelect
-          allLabel={t("console.enrollment.trials.allTeams")}
+          allLabel={allOf("team", t("console.enrollment.trials.allTeams"))}
           label={t("console.enrollment.trials.team")}
           teams={(board?.teams ?? []).map((x) => ({
             id: x.id,
@@ -283,11 +311,19 @@ function Sessions({
                   </p>
                 </div>
                 {s.past ? (
-                  <ToneChip label={t("console.enrollment.trials.done")} tone="default" />
+                  <ToneChip
+                    icon={Flag}
+                    label={t("console.enrollment.trials.done")}
+                    tone="default"
+                  />
                 ) : full ? (
-                  <ToneChip label={t("console.enrollment.trials.full")} tone="warning" />
+                  <ToneChip icon={Ban} label={t("console.enrollment.trials.full")} tone="warning" />
                 ) : (
-                  <ToneChip label={t("console.enrollment.trials.open")} tone="success" />
+                  <ToneChip
+                    icon={CircleCheck}
+                    label={t("console.enrollment.trials.open")}
+                    tone="success"
+                  />
                 )}
               </div>
               <p className="type-small tabular-nums">{when(s)}</p>
@@ -345,16 +381,7 @@ function LeadBookings({ bookings }: { bookings: readonly TrialBookingView[] }) {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <ToneChip
-                label={labels.trialStatus(b.status)}
-                tone={
-                  b.status === "attended"
-                    ? "success"
-                    : b.status === "no_show"
-                      ? "warning"
-                      : "default"
-                }
-              />
+              <ToneChip {...BOOKING_STYLE[b.status]} label={labels.trialStatus(b.status)} />
               {b.leadId ? (
                 <Link
                   className="type-small font-medium text-accent underline-offset-2 hover:underline"
@@ -431,29 +458,18 @@ export function TrialCandidateRoute() {
           hideCancel
           title={
             q.isPending
-              ? t("console.enrollment.trials.loadingEllipsis")
+              ? t("console.enrollment.trials.trialist")
               : t("console.enrollment.trials.notFound")
           }
         >
           {q.isPending ? (
-            <RowsSkeleton label={t("console.enrollment.trials.loadingTrialist")} rows={4} />
+            <DetailSkeleton label={t("console.enrollment.trials.loadingTrialist")} rows={4} />
           ) : null}
         </ResourceDrawer>
       ) : (
         <ResourceDrawer
           cancelLabel={t("console.enrollment.trials.close")}
-          meta={
-            <ToneChip
-              label={labels.stage(trialStage(c))}
-              tone={
-                trialStage(c) === "decline"
-                  ? "danger"
-                  : trialStage(c) === "offer"
-                    ? "success"
-                    : "default"
-              }
-            />
-          }
+          meta={<ToneChip {...STAGE_STYLE[trialStage(c)]} label={labels.stage(trialStage(c))} />}
           primary={
             c.can.convert
               ? {
@@ -612,7 +628,7 @@ export function TrialCandidateRoute() {
                   </p>
                 ) : (
                   <Link
-                    className="text-sm font-medium text-link"
+                    className="type-small font-medium text-link"
                     to={`/enrollment/registrations/${c.registrationId}`}
                   >
                     {t("console.enrollment.trials.openRequest")}

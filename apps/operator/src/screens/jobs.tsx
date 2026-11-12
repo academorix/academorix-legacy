@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
-import { Empty, LoadError, Loading, PageHeader, ReasonDialog, Section } from "@/ui";
+import { Empty, LoadError, Loading, PageHeader, ReasonDialog, RefreshAction, Section } from "@/ui";
 
 /*
  * Technical ops (ACA-505): the dead-letter queue (deliveries whose retries ran out — retry one
@@ -119,12 +119,11 @@ export function JobsScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.jobs.title")}>
-        <Button size="sm" variant="secondary" onPress={() => void q.refetch()}>
-          {t("ops.health.refresh")}
-        </Button>
-      </PageHeader>
-      <p className="text-xs text-muted">{t("ops.jobs.note")}</p>
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.jobs.note")}
+        title={t("ops.jobs.title")}
+      />
       <Section title={t("ops.jobs.dead")}>
         {v.deadLetters === null ? (
           <p className="text-sm text-muted">{t("ops.jobs.unavailable")}</p>

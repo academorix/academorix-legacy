@@ -3,9 +3,9 @@ import type { GeoPoint } from "@academorix/domain";
 import { Map, useMap } from "@heroui-pro/react/map";
 import { clsx } from "clsx";
 import { useEffect, useMemo } from "react";
-// MapLibre v6 can't find its ESM worker once bundled: Vite builds it as a worker chunk
-// and hands the map its URL.
-import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+// MapLibre v6 can't find its ESM worker once bundled: the build emits it as a chunk sharing the
+// map's MapLibre core (vite.config.ts `maplibreWorker`) and hands the map its URL.
+import mapWorkerUrl from "virtual:maplibre-worker-url";
 
 /*
  * VenueMap — branches and venues as pins on a HeroUI Pro Map (MapLibre). One component
@@ -106,7 +106,7 @@ export function VenueMap({
                   aria-label={`${p.name}${p.count != null ? `, ${p.count} sessions` : ""}`}
                   className={clsx(
                     "flex items-center justify-center rounded-full border-2 border-surface font-semibold shadow-md transition-transform",
-                    p.kind === "venue" ? "size-6 text-[10px]" : "size-8 text-xs",
+                    p.kind === "venue" ? "size-6 text-[10px]" : "size-8 type-caption",
                     selected
                       ? "scale-110 bg-accent text-accent-foreground ring-2 ring-accent/40"
                       : "bg-foreground text-background",

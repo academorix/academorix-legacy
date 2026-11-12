@@ -45,11 +45,11 @@ import { getOrm } from "./orm";
 import { recordMembershipRedemption, registrationPromo } from "./orders";
 import { walkInPayerOf } from "./walk-in";
 import { knownTenants } from "./outbox";
-import { registryRows } from "./numbering";
 import { loadSettings, type Settings } from "./settings";
+import { moveTenantSettings } from "./settings-move";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
 import { customerRefOf } from "./stripe-customers";
-import { paymentProvider } from "./stripe";
+import { paymentProviderFor } from "./stripe";
 import { planWire } from "./views";
 import { reconcileTenant } from "./reconcile";
 import { regionalPlanPrice } from "./region-price";
@@ -167,6 +167,14 @@ export interface StartMembershipRequest {
   promoCode?: string | null;
   /** Dedupe key (the registering event's dedupeKey): the same key starts one membership. */
   sourceKey: string;
+  /**
+   * Start without the first invoice (backlog J4: a member migrating from another system, already
+   * paid up). The period that contains today becomes the current one — a start date in the past
+   * never bills a backlog — and the first bill is the next renewal. No promo code, no invoice.
+   * Always audited as "first invoice skipped", with `note` as the reason.
+   */
+  skipFirstInvoice?: boolean;
+  note?: string | null;
 }
 
 const PERIOD_MONTHS = { monthly: 1, termly: 4, annual: 12 } as const;
@@ -190,8 +198,17 @@ export async function startMembershipCore(
       const existing = await tx.em.findOne(MembershipRow, { sourceKey: req.sourceKey });
       if (existing) return membershipWire(existing);
       const months = PERIOD_MONTHS[req.cadence];
+      // Skipping the first invoice: the cycle that contains today is the current one, so the
+      // renewal job never bills a backlog for a start date in the past.
+      let periodStart = req.startsOn;
+      if (req.skipFirstInvoice)
+        for (let k = 1; k <= 600; k++) {
+          const next = addMonthsIso(req.startsOn, k * months);
+          if (next > tx.today) break;
+          periodStart = next;
+        }
       const periodEnd = new Date(
-        Date.parse(`${addMonthsIso(req.startsOn, months)}T00:00:00Z`) - 86_400_000,
+        Date.parse(`${addMonthsIso(periodStart, months)}T00:00:00Z`) - 86_400_000,
       )
         .toISOString()
         .slice(0, 10);
@@ -207,9 +224,9 @@ export async function startMembershipCore(
         currency: issuer.currency,
         cadence: req.cadence,
         status: "active",
-        currentPeriodStart: req.startsOn,
+        currentPeriodStart: periodStart,
         currentPeriodEnd: periodEnd,
-        nextBillOn: addMonthsIso(req.startsOn, months),
+        nextBillOn: addMonthsIso(periodStart, months),
         siblingDiscountBps: req.siblingDiscountBps ?? 0,
         planId: (req.planId ?? null) as never,
         cancelAtPeriodEnd: false,
@@ -220,7 +237,24 @@ export async function startMembershipCore(
         updatedAt: tx.now,
       });
       await tx.em.flush();
-      await grantAllowanceForCycle(tx, m, req.startsOn, periodEnd);
+      await grantAllowanceForCycle(tx, m, periodStart, periodEnd);
+      if (req.skipFirstInvoice) {
+        await tx.audit({
+          action: "membership.created",
+          scopePath: m.scopePath,
+          target: { type: "membership", id: m.id, label: req.planName, athleteId: req.athleteId },
+          changes: [
+            { field: "priceMinor", after: req.priceMinor, class: "public" },
+            { field: "cadence", after: req.cadence, class: "public" },
+            { field: "firstInvoice", after: "skipped", class: "public" },
+            { field: "startsOn", after: req.startsOn, class: "public" },
+            { field: "currentPeriodStart", after: periodStart, class: "public" },
+          ],
+          reason: req.note?.trim() || "Started without a first invoice",
+          dedupeKey: `membership.created:${req.sourceKey}`,
+        });
+        return membershipWire(m);
+      }
       const s = await loadSettings(tx.em);
       const sibling = Math.round((req.priceMinor * (req.siblingDiscountBps ?? 0)) / 10_000);
       const promo = req.promoCode?.trim()
@@ -574,7 +608,9 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
             });
           else if (step.action === "retry" && card) {
             const onAccount = await chargeAccount(em, tx.tenantID, due);
-            const created = await paymentProvider().createPaymentIntent({
+            const created = await (
+              await paymentProviderFor(tx.tenantID)
+            ).createPaymentIntent({
               amountMinor: due,
               currency: inv.currency,
               paymentMethodRef: card.providerRef,
@@ -801,31 +837,21 @@ export const _fxBackfill = new CronJob("commerce-fx-backfill", {
 });
 
 /**
- * Internal, run by a human once after deploy (settings audit 2026-10-18, slice 2): copy each
- * academy's numbering prefixes and invoice due days from `commerce_settings` into the Settings
- * Registry. Idempotent: a key the academy already holds in the Registry is never overwritten, so
- * a re-run (or a value saved since) is left alone. Issued numbers are never touched.
+ * Internal (spec 049 task 9): copy each academy's former `commerce_settings` row (numbering
+ * prefixes, due days, currency, refund threshold, sibling rule, freeze, dunning, instalments,
+ * make-up expiry, plan recommendations, reporting currency) into the Settings Service. Idempotent:
+ * a key the academy already holds there is never overwritten, and a moved academy is skipped.
+ * Issued numbers are never touched. Runs hourly (below) and may be run by hand after a deploy.
  */
-export const moveNumberingToRegistry = api(
-  { expose: false, method: "POST", path: "/internal/commerce/settings/move-numbering" },
+export const moveSettingsToRegistry = api(
+  { expose: false, method: "POST", path: "/internal/commerce/settings/move-all" },
   async (): Promise<{ moved: number }> => ({
-    moved: await forEachTenant("numbering move", async (t) => {
-      const [row] = await withTenant(await getOrm(), { tenantID: t }, (em) =>
-        em.execute<{ settings: Partial<Settings> }[]>(
-          `SELECT settings FROM commerce_settings WHERE tenant_id = ?::uuid`,
-          [fromPublicId("tenant", t)],
-        ),
-      );
-      if (!row) return 0;
-      const { entries } = await settings.tenantValuesInternal({
-        tenantId: t,
-        prefix: "invoicing.",
-      });
-      const stored = new Set(entries.filter((e) => e.rowVersion > 0).map((e) => e.key));
-      const rows = registryRows(t, row.settings).filter((r) => !stored.has(r.key));
-      if (rows.length)
-        await settings.importLegacyOverrides({ rows, actor: "system:commerce-numbering-move" });
-      return rows.length;
-    }),
+    moved: await forEachTenant("settings move", (t) => moveTenantSettings(t)),
   }),
 );
+
+export const _settingsMove = new CronJob("commerce-settings-move", {
+  title: "Copy any not-yet-moved commerce settings row into the Settings Service",
+  schedule: "17 * * * *",
+  endpoint: moveSettingsToRegistry,
+});

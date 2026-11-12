@@ -30,9 +30,12 @@ import { useNavigate } from "react-router";
 import { Bound, errorText, NoAccess } from "../commerce/kit";
 import { notify } from "@/components/platform/notify";
 import {
+  bulkConfirm,
   ResourcePageHeader,
   ResourceTable,
+  runBulk,
   useResource,
+  type BulkAction,
   type ResourceColumn,
   type RowAction,
 } from "../crud";
@@ -44,6 +47,7 @@ import { DayPassQrButton, DeskScanner } from "./desk-scan";
 import { timeOf, useDeskCan, VisitorFlagPill, VisitorStatusPill } from "./kit";
 import { useT } from "@/lib/i18n";
 import { fieldHelp } from "../help/registry";
+import { Notice } from "@/components/platform";
 
 type T = ReturnType<typeof useT>;
 
@@ -208,6 +212,27 @@ export function VisitorsView() {
       ]
     : [];
 
+  // End of day: sign out everyone selected who is still on site (badges are freed).
+  const bulkActions: readonly BulkAction<VisitorView>[] = manage.can
+    ? [
+        {
+          id: "out",
+          label: t("console.rest.visitors.signOut"),
+          icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
+          confirm: (picked) =>
+            bulkConfirm(
+              t,
+              t("console.rest.visitors.signOut"),
+              picked.filter((v) => !v.outAt).length,
+            ),
+          onAction: (picked) =>
+            runBulk(t, picked, (v) => out.mutateAsync({ visitorId: v.id }), {
+              applies: (v) => !v.outAt,
+            }),
+        },
+      ]
+    : [];
+
   const alerts = log.data?.onSite.filter((v) => v.flags.includes("unescorted_with_minors")) ?? [];
 
   return (
@@ -241,10 +266,11 @@ export function VisitorsView() {
         title={t("console.rest.visitors.title")}
       />
       {alerts.length ? (
-        <div className="rounded-md border border-danger/40 bg-danger/10 p-3" role="alert">
-          <p className="font-semibold">
-            {t("console.rest.reception.visitorAlerts", { count: alerts.length })}
-          </p>
+        <Notice
+          kind="danger"
+          role="alert"
+          title={t("console.rest.reception.visitorAlerts", { count: alerts.length })}
+        >
           <p className="type-small">
             {t("console.rest.visitors.alertBody", {
               list: alerts.map((v) => `${v.name} (${v.badge}, ${v.area})`).join(" · "),
@@ -260,7 +286,7 @@ export function VisitorsView() {
               {t("console.rest.visitors.assignEscort")}
             </Button>
           ) : null}
-        </div>
+        </Notice>
       ) : null}
       <ResourceTable
         ariaLabel={t("console.rest.visitors.log")}
@@ -282,7 +308,7 @@ export function VisitorsView() {
         resource={visitors}
         rowActions={rowActions}
         searchPlaceholder={t("console.rest.visitors.search")}
-        selectable={false}
+        bulkActions={bulkActions}
       />
       <DayPasses canSell={manage.can} />
       <EscortPicker

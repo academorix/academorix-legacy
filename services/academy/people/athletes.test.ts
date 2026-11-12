@@ -148,7 +148,13 @@ describe("athlete reads (mobile)", () => {
     const mine = await create();
     const p = await people.athleteProfile({ id: mine.athlete.id }, { authData: W.coach });
     expect(p.viewer).toBe("coach");
-    expect(p.can).toEqual({ editConsents: false, editPreferences: false, addDocument: false });
+    // The avatar is the athlete's and their guardians' to choose (AGENTS.md PII table), never a coach's.
+    expect(p.can).toEqual({
+      editConsents: false,
+      editPreferences: false,
+      addDocument: false,
+      editAvatar: false,
+    });
     expect(p.documents.every((d) => !d.canEdit)).toBe(true);
     expect(
       p.documents.every((d) => d.numberMasked === null || d.numberMasked.startsWith("••••")),
@@ -185,7 +191,12 @@ describe("athlete reads (mobile)", () => {
     const asMona = W.guardianAuth(mona, "Mona Nasser");
     const p = await people.athleteProfile({ id: r.athlete.id }, { authData: asMona });
     expect(p.viewer).toBe("guardian");
-    expect(p.can).toEqual({ editConsents: true, editPreferences: true, addDocument: true });
+    expect(p.can).toEqual({
+      editConsents: true,
+      editPreferences: true,
+      addDocument: true,
+      editAvatar: true,
+    });
     // Khalid's decision (recorded by staff) is the latest on transport.
     expect(p.consents.transport).toMatchObject({
       granted: false,
@@ -1021,6 +1032,65 @@ describe("bulk + import", () => {
         people.importAthletes({ idempotencyKey: idem(), csv, dryRun: true }, { authData: W.coach }),
       ),
     ).toBe("permission_denied");
+  });
+
+  it("imports every row of a request, each with a guardian and a team (a guardian may repeat)", async () => {
+    // Launch blocker: on staging only the first row of a file was created before the request
+    // failed. Three rows, three teams' worth of work, one guardian shared by rows 1 and 3.
+    const sfx = letters(5);
+    const csv = [
+      "first_name,last_name,date_of_birth,gender,guardian_first_name,guardian_email,team,jersey",
+      `Omar,Haddad${sfx},2017-06-01,male,Dina,dina.${sfx}@example.com,U10 Boys,41`,
+      `Lara,Costa${sfx},2015-05-05,female,Ruba,ruba.${sfx}@example.com,U12 Girls,`,
+      `Sami,Haddad${sfx},2017-07-07,male,Dina,dina.${sfx}@example.com,U10 Boys,42`,
+    ].join("\n");
+    const done = await people.importAthletes(
+      { idempotencyKey: idem(), csv, dryRun: false },
+      { authData: W.frontDesk },
+    );
+    expect(done.created).toHaveLength(3);
+    expect(done.failed).toEqual([]);
+    expect(done.incomplete).toEqual([]);
+    const found = await people.listAthletes({ q: `Haddad${sfx}` }, { authData: W.owner });
+    expect(found.items).toHaveLength(2);
+    expect(found.items.every((x) => x.guardians[0]?.email === `dina.${sfx}@example.com`)).toBe(
+      true,
+    );
+    // Running the same file again is safe: every row now reads as a duplicate.
+    const again = await people.importAthletes(
+      { idempotencyKey: idem(), csv, dryRun: false },
+      { authData: W.frontDesk },
+    );
+    expect(again.created).toEqual([]);
+  });
+
+  it("holds the families' invites when asked (backlog J6) and sends them later", async () => {
+    const sfx = letters(5);
+    const csv = [
+      "first_name,last_name,date_of_birth,gender,guardian_first_name,guardian_email,team,jersey",
+      `Hadi,Holdon${sfx},2017-06-01,male,Mira,mira.${sfx}@example.com,U10 Boys,`,
+    ].join("\n");
+    const done = await people.importAthletes(
+      { idempotencyKey: idem(), csv, dryRun: false, holdInvites: true },
+      { authData: W.frontDesk },
+    );
+    expect(done.created).toHaveLength(1);
+    const state = await people.athleteInvites(
+      { athleteId: done.created[0]! },
+      { authData: W.frontDesk },
+    );
+    expect(state.guardians[0]).toMatchObject({ linkStatus: "pending_claim" });
+    expect(state.guardians[0]!.invite?.status).toBe("held");
+    const sent = await people.sendHeldFamilyInvites(
+      { idempotencyKey: idem(), athleteIds: [done.created[0]!] },
+      { authData: W.frontDesk },
+    );
+    expect(sent.sent).toBe(1);
+    const after = await people.athleteInvites(
+      { athleteId: done.created[0]! },
+      { authData: W.frontDesk },
+    );
+    expect(after.guardians[0]!.invite?.status).toBe("sent");
   });
 
   it("bulk-updates with per-athlete results", async () => {

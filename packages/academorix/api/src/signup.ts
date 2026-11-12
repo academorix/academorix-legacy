@@ -105,6 +105,26 @@ export interface CreateAcademyInput {
   slug: string;
   /** Operator-issued invitation code; required while sign-up is invite-only. */
   inviteCode?: string;
+  /** Ad attribution from the sign-up page; the server ignores it without `advertising: true`. */
+  attribution?: SignupAttribution;
+}
+
+/**
+ * What the sign-up page forwards for the server-side ad conversion (row 20.16). Sent only after
+ * the visitor's Advertising yes; every field is the visitor's own browser cookie, never a name,
+ * an email or an id of ours.
+ */
+export interface SignupAttribution {
+  /** The visitor's Advertising consent answer. Only `true` counts. */
+  advertising?: boolean;
+  /** Meta browser id cookie `_fbp`. */
+  fbp?: string;
+  /** Meta click id cookie `_fbc`. */
+  fbc?: string;
+  /** GA4 client id from the `_ga` cookie. */
+  gaClientId?: string;
+  /** Google Ads click id (`gclid`). */
+  gclid?: string;
 }
 
 export type ReadinessStepState = "not_started" | "in_progress" | "done" | "blocked";
@@ -186,6 +206,23 @@ export interface AcademyPlanView {
     version: number;
     currency: string;
   };
+  /**
+   * Backlog L13: the founding offer the academy holds, or null. Amounts are integer minor units for
+   * the academy's own market; show them with `formatMoney`, never compute them (`yearly` is the
+   * server's figure). Show the offer only when `applies`; `notApplicable` says why not
+   * (`no_price_for_market`: no founding price set for this currency yet, amounts null;
+   * `lock_ended`). `lockedUntil` is when the promised price ends.
+   */
+  offer: {
+    key: string;
+    plan: string;
+    monthly: { amountMinor: number; currency: string } | null;
+    yearly: { amountMinor: number; currency: string } | null;
+    lockMonths: number;
+    lockedUntil: string | null;
+    applies: boolean;
+    notApplicable: "no_price_for_market" | "lock_ended" | null;
+  } | null;
 }
 
 /** The academy's Academorix subscription (Stripe Billing on the platform account). */
@@ -259,6 +296,11 @@ export interface CreatedAcademy {
   slug: string;
   name: string;
   plan: AcademyPlanView;
+  /**
+   * The dedupe id of the server-side ad conversion, only when `attribution.advertising` was
+   * true: fire the sign-up pixel with this id so the ad platform counts it once. Null otherwise.
+   */
+  conversionEventId: string | null;
 }
 
 export interface SignupApi {

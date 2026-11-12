@@ -14,11 +14,13 @@ import {
   Check,
   CircleCheck,
   Clock,
+  EyeSlash,
   Person,
   ShieldExclamation,
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
+import { StatusChip } from "@/components/platform/status";
 
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
@@ -101,9 +103,7 @@ export function VisitorStatusPill({ v }: { v: Pick<VisitorView, "outAt" | "redac
   const t = useT();
   if (v.redactedAt)
     return (
-      <Chip size="sm" variant="soft">
-        <Chip.Label>{t("console.rest.frontDesk.redacted")}</Chip.Label>
-      </Chip>
+      <StatusChip icon={EyeSlash} label={t("console.rest.frontDesk.redacted")} tone="default" />
     );
   return v.outAt ? (
     <Chip size="sm" variant="soft">

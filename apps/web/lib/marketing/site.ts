@@ -33,6 +33,38 @@ export const INDEXABLE = /^https:\/\/(www\.)?academorix\.com$/.test(SITE_URL);
 
 export const SITE_NAME = "Academorix";
 
+/**
+ * The registered company behind the brand, as the footer's legal notice and the legal pages
+ * state it ("Academorix is a brand of Figentra Technologies FZ-LLC"). In the Organization
+ * JSON-LD (SEO audit L13) Academorix is the node, this is its `legalName` and seat, and the
+ * company is also named as its `parentOrganization`; change it only with those pages.
+ */
+export const LEGAL_ENTITY = {
+  legalName: "Figentra Technologies FZ-LLC",
+  addressLocality: "Ras Al Khaimah",
+  addressCountry: "AE",
+} as const;
+
+/**
+ * Academorix's own social profiles, confirmed by the owner (2026-11-12): the Organization
+ * JSON-LD publishes exactly these as `sameAs`. Add a line only for a page the owner has
+ * confirmed is ours; profiles set in Sanity (`siteSettings.social`) join the list.
+ */
+export const SOCIAL_PROFILES: readonly string[] = [
+  "https://www.instagram.com/academorix",
+  "https://www.tiktok.com/@academorix",
+];
+
+/**
+ * The parent company's pages (Figentra Technologies FZ-LLC), sent by the owner on 2026-11-12.
+ * Published as the `sameAs` of the `parentOrganization` node only — they describe Figentra, not
+ * the Academorix brand, so they never join `SOCIAL_PROFILES`.
+ */
+export const PARENT_COMPANY_PROFILES: readonly string[] = [
+  "https://www.linkedin.com/company/figentra",
+  "https://www.facebook.com/figentra",
+];
+
 /** An https store listing URL from the build environment, else `undefined`. */
 function storeUrl(value: string | undefined): string | undefined {
   return value && /^https:\/\/\S+$/.test(value) ? value : undefined;
@@ -56,10 +88,38 @@ export const TESTING_URLS = {
   googlePlay: storeUrl(process.env.NEXT_PUBLIC_PLAY_TESTING_URL),
 } as const;
 
-/** Where each store button (and `/app`) sends people today: the listing, else the public beta. */
+/**
+ * Where the desktop installers and the updater's feed are hosted: our own download host (the R2
+ * bucket `academorix-downloads`). `.github/workflows/desktop-release.yml` uploads there, the
+ * desktop app's updater reads `/updates/latest.json` (`apps/console/src-tauri/tauri.conf.json`),
+ * and `/download` reads `/release.json`. The installer addresses never change between versions.
+ */
+export const DOWNLOADS_URL = "https://downloads.academorix.com";
+export const DESKTOP_DOWNLOADS = {
+  /** The universal Mac disk image. */
+  mac: `${DOWNLOADS_URL}/mac/Academorix.dmg`,
+  /** The Windows x64 setup program (it also runs on Arm). */
+  windows: `${DOWNLOADS_URL}/windows/Academorix-setup.exe`,
+  /** What the newest production release holds: version, files, SHA-256 (`desktop-publish.mjs`). */
+  manifest: `${DOWNLOADS_URL}/release.json`,
+} as const;
+
+/**
+ * The one source of every download link (owner decision 2026-11-11: desktop apps are direct
+ * downloads from our own site, the phone apps come from the stores). Each store button (and
+ * `/app`) uses the listing, else the public beta. A desktop button uses a fixed installer URL
+ * from the build (`NEXT_PUBLIC_DESKTOP_MAC_URL`, `NEXT_PUBLIC_DESKTOP_WINDOWS_URL`), else the
+ * stable address on `DOWNLOADS_URL` once a production release is published there
+ * (`getDownloadLinks` in `./desktop-release` reads its manifest), else it says "Coming soon" and
+ * offers an email. Never a dead link.
+ */
 export const APP_LINKS = {
   appStore: STORE_URLS.appStore ?? TESTING_URLS.appStore,
   googlePlay: STORE_URLS.googlePlay ?? TESTING_URLS.googlePlay,
+  desktop: {
+    mac: storeUrl(process.env.NEXT_PUBLIC_DESKTOP_MAC_URL),
+    windows: storeUrl(process.env.NEXT_PUBLIC_DESKTOP_WINDOWS_URL),
+  },
 } as const;
 export const DOWNLOAD_HREF = "/download";
 export const DEMO_HREF = "/demo";

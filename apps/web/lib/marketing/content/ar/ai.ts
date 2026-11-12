@@ -4,6 +4,42 @@
  * and no entry conflicts with another part. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
+  // DPIA C5 (2026-11-11): corrected English claims. The owner's native read of 2026-11-11 approved
+  // the entries in this block except the four marked "Re-reviewed 2026-11-12" (spec 1.1 and the FAQ
+  // answers on decisions, data and training): their English changed after that read. Those four,
+  // the hero lede, spec 1.4 and the R5 step 5 body below were re-reviewed by model on 2026-11-12
+  // (NATIVE-READ-AI-AR-RU-2026-11-12) and are DRAFT: they still need Qossai's native read.
+  // The old entries below are no longer used by the page.
+  "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts that name the record they used; people decide.":
+    "ذكاء اصطناعي في لوحة التحكم وتطبيقات Academorix يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل تذكر السجل الذي استُخدم، والقرار للبشر.",
+  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
+  "Only data your academy already holds: sessions, attendance, assessments and, for billing questions, balances and invoices, plus what you type":
+    "البيانات التي تملكها أكاديميتك فقط: الحصص والحضور والتقييمات، والأرصدة والفواتير عند الأسئلة المتعلقة بالفوترة، إضافةً إلى ما تكتبه",
+  "The record on screen, named beside the answer": "السجل المعروض على الشاشة، مذكور بجانب الإجابة",
+  "Remove contact details": "إزالة بيانات التواصل",
+  "Strip contact details and ID numbers": "حذف بيانات التواصل وأرقام الهوية",
+  "Before anything leaves Academorix, email addresses and long numbers (phone, card, ID, IBAN) are replaced with placeholders. Children appear by first name; their age, teams, attendance and assessment values are sent. Only a count of what was removed is kept.":
+    "قبل أن يغادر أي شيء Academorix، تُستبدل عناوين البريد الإلكتروني والأرقام الطويلة (الهاتف والبطاقة والهوية والآيبان) برموز بديلة. يظهر الأطفال بأسمائهم الأولى، وتُرسَل أعمارهم وفرقهم وحضورهم وقيم تقييماتهم. لا يُحفظ إلا عدد ما أُزيل.",
+  "Draft something useful": "صياغة شيء مفيد",
+  "The record it is about named beside it": "السجل الذي يتناوله مذكور بجانبه",
+  "AI requests go to Anthropic (the Claude API), listed as a sub-processor, and are processed in the United States":
+    "تُرسَل طلبات الذكاء الاصطناعي إلى Anthropic (واجهة Claude البرمجية)، المُدرجة كمعالج فرعي، وتُعالَج في الولايات المتحدة",
+  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
+  "No. It never selects, rates or grades a child on its own. It drafts and suggests, says which screen it was asked about, and a coach or owner decides.":
+    "لا. لا يختار طفلاً أو يقيّمه أو يمنحه درجة من تلقاء نفسه أبداً. يصوغ ويقترح ويذكر الشاشة التي سُئل عنها، والقرار للمدرّب أو المالك.",
+  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
+  "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, session balances and invoices. Whatever you type is sent too. Message text is never sent. It never reads safeguarding or medical records.":
+    "فقط ما تسجّله أكاديميتك في Academorix، وفقط قائمة ثابتة من الحقائق لكل نوع من الطلبات: الحصص والحضور والتقييمات، وأرصدة الحصص والفواتير عند الأسئلة المتعلقة بالفوترة. ويُرسَل أيضاً كل ما تكتبه. لا يُرسَل نص الرسائل أبداً، ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
+  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
+  "No. Requests go to Anthropic's Claude API and are processed in the United States, email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.":
+    "لا. تُرسَل الطلبات إلى واجهة Claude البرمجية من Anthropic وتُعالَج في الولايات المتحدة، وتُزال عناوين البريد الإلكتروني وأرقام الهوية قبل إرسالها، ولا تُضمَّن بيانات الطفل إلا بموافقة أسرته على استخدام الذكاء الاصطناعي، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
+  "Six kinds of output, each an editable draft, labelled as AI-generated, that a person checks.":
+    "ستة أنواع من المخرجات، كلٌّ منها مسوّدة قابلة للتعديل، موسومة بأنها من إنتاج الذكاء الاصطناعي، يراجعها شخص.",
+  "For athletes aged 18 and over: an encouraging progress note, and three simple drills aimed at what they're working on.":
+    "للرياضيين في سن ١٨ عاماً فما فوق: ملاحظة تقدّم مشجّعة، وثلاثة تمارين بسيطة تستهدف ما يعملون على تحسينه.",
+  "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and requests are processed by Anthropic's Claude API in the United States.":
+    "Academorix AI في مرحلة تجريبية. كل مخرَج مسوّدة موسومة بأنها من إنتاج الذكاء الاصطناعي، وتعالج الطلباتِ واجهةُ Claude البرمجية من Anthropic في الولايات المتحدة.",
+
   "The Academorix Engine": "محرّك Academorix",
   "The Academorix Engine: AI for sports academies (coming soon)":
     "محرّك Academorix: ذكاء اصطناعي للأكاديميات الرياضية (قريباً)",
@@ -177,8 +213,9 @@ export const STRINGS: Record<string, string> = {
   "Academorix AI: assistants for sports academies": "Academorix AI: مساعدات للأكاديميات الرياضية",
   "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts, sources shown, people decide.":
     "ذكاء اصطناعي في لوحة التحكم وتطبيقات Academorix يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل، المصادر ظاهرة، والقرار للبشر.",
-  "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft that shows the record it came from, and a person decides what happens next.":
-    "يقرأ Academorix AI ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخّصات واقتراحات. كل إجابة مسوّدة قابلة للتعديل تظهر السجل الذي جاءت منه، وشخص يقرر ما يحدث لاحقاً.",
+  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
+  "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft, labelled as AI-generated, and a person decides what happens next.":
+    "يقرأ Academorix AI ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخّصات واقتراحات. كل إجابة مسوّدة قابلة للتعديل وموسومة بأنها من إنتاج الذكاء الاصطناعي، ويقرّر شخصٌ ما يحدث بعد ذلك.",
   "Academorix AI · Beta · On every plan": "Academorix AI · نسخة تجريبية · على كل خطة",
   "Follow one request through the engine: what it may read, what is removed before anything leaves Academorix, and the checks that run before a draft reaches a person.":
     "تابع طلباً واحداً عبر المحرّك: ما يحق له قراءته، وما يُزال قبل أن يغادر Academorix، والفحوص التي تجري قبل أن تصل مسوّدة إلى شخص.",
@@ -190,7 +227,9 @@ export const STRINGS: Record<string, string> = {
   "Only data your academy already holds: sessions, attendance, assessments and messages":
     "فقط البيانات الموجودة لدى أكاديميتك: الحصص، والحضور، والتقييمات، والرسائل",
   "A fixed list of facts for each kind of request": "قائمة حقائق ثابتة لكل نوع من الطلبات",
-  "Children are named by first name only": "الأطفال يُسمّون بأسمائهم الأولى فقط",
+  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
+  "Only children whose family allowed AI are included; what you type is sent as you typed it":
+    "لا يُضمَّن إلا الأطفال الذين وافقت أسرهم على استخدام الذكاء الاصطناعي؛ وما تكتبه يُرسَل كما كتبته",
   "Know who's asking": "معرفة من يسأل",
   "Run with the asker's own permissions": "العمل بصلاحيات السائل",
   "The same question means different things to a coach, an owner, a guardian and an athlete. The engine reads as the person asking, so it can only use records they could already open.":
@@ -212,8 +251,10 @@ export const STRINGS: Record<string, string> = {
   "Written in English, Arabic or Russian": "مكتوبة بالعربية أو الإنجليزية أو الروسية",
   "The record it is about shown as its source": "السجل المعني يظهر كمصدر لها",
   "Check it before anyone uses it": "التحقق منها قبل أن يستخدمها أحد",
-  "Suggestions are checked against your academy's own data before they reach a screen. Anything that does not fit is dropped, not guessed.":
-    "تُفحص الاقتراحات مقابل بيانات أكاديميتك قبل أن تصل إلى الشاشة. أي شيء لا يناسب يُلقى، ولا يُخمَّن.",
+  // Review R5 (2026-11-12): what the checks do. Re-reviewed 2026-11-12 by model ("the right
+  // language", not "correct grammar"; grading is منح درجة). DRAFT for Qossai's native read.
+  "Before a draft reaches a screen, it is checked for health or safeguarding terms that weren't in the request, for grading or ranking a child, and for the right language. A draft that fails is held back.":
+    "قبل أن تصل المسوّدة إلى الشاشة، تُفحص للتأكد من خلوّها من مصطلحات صحية أو تتعلق بحماية الأطفال لم ترد في الطلب، ومن أي منحٍ لدرجة أو ترتيبٍ لطفل، ومن أنها مكتوبة باللغة الصحيحة. والمسوّدة التي لا تجتاز الفحص تُحجب.",
   "Rating suggestions must name a real attribute of the sport and fit its scale":
     "اقتراحات التقييم يجب أن تسمّي سمة حقيقية للرياضة وتناسب مقياسها",
   "The engine never saves ratings: it pre-fills, and a coach decides":

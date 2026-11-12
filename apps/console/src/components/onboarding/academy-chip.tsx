@@ -19,7 +19,7 @@ export function AcademyChip() {
         fallback={
           <span
             aria-hidden
-            className="grid size-5 place-items-center rounded-md bg-accent-soft text-xs font-semibold"
+            className="grid size-5 place-items-center rounded-md bg-accent-soft type-caption font-semibold"
           >
             {name.slice(0, 1).toUpperCase()}
           </span>

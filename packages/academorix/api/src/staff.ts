@@ -1,12 +1,15 @@
 import type {
   CoachRole,
   Id,
+  ImportJobFields,
   SportKey,
   Staff,
   StaffTitle,
   Team,
   TeamLevel,
 } from "@academorix/domain";
+
+import type { Idempotent } from "./idempotency";
 
 /*
  * Staff + team setup for the pilot console (BE-2, 2026-09-30):
@@ -20,11 +23,16 @@ import type {
  *   The accept link is `/invite/accept?token=…` on the console.
  */
 
-interface Idempotent {
-  idempotencyKey: string;
-}
-
-export type StaffInviteRole = "coach" | "head_coach" | "front_desk";
+export type StaffInviteRole =
+  | "coach"
+  | "head_coach"
+  | "front_desk"
+  | "admin"
+  | "branch_manager"
+  | "finance"
+  | "medical"
+  /** An academy-defined role (ADR 0032): `custom:<rol_…>`. */
+  | `custom:${string}`;
 export type StaffInviteStatus = "pending" | "accepted" | "revoked" | "expired";
 
 export interface StaffInviteView {
@@ -86,7 +94,7 @@ export interface BranchStaffView extends BranchNotes {
   }[];
 }
 
-export interface TeamImportResult {
+export interface TeamImportResult extends ImportJobFields {
   dryRun: boolean;
   total: number;
   valid: number;
@@ -98,8 +106,10 @@ export interface TeamImportResult {
     raw: Readonly<Record<string, string>>;
     errors: readonly { field: string; message: string }[];
   }[];
-  /** Teams created (empty on a dry run). */
+  /** Teams created inside the request (empty on a dry run or when the commit was queued). */
   created: readonly string[];
+  /** Rows not created, each with a reason safe to show. */
+  failed: readonly { line: number; reason: string }[];
 }
 
 /** The staff CSV report (row 12.28): one invite per valid row; same shape as the team import. */
@@ -126,8 +136,10 @@ export interface StaffApi {
       /** Optional: the invitee sets their own; the server falls back to the address. */
       name?: string;
       role: StaffInviteRole;
-      /** Coaches' teams; none = academy-wide. Ignored for front desk. */
+      /** Coaches' teams; none = academy-wide. Ignored for every other role (held academy-wide). */
       teamIds?: readonly Id<"team">[];
+      /** Branch manager: the branch (a node inside the caller's grants) the role is held on; required. */
+      scopeId?: Id<"scope">;
     },
   ): Promise<StaffInviteView>;
   /** Owner / admin: set (`fileId`) or remove (`null`) a staff member's profile photo. */

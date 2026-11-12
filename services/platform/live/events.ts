@@ -19,6 +19,12 @@ export interface RecordChangedV1 {
   /** The record's public id (`ath_…`, `evt_…`). */
   id: string;
   op: "create" | "update" | "delete" | "archive";
+  /**
+   * Member-targeted notice (the notification inbox, a payer's invoices): only the connection of
+   * this user (`usr_…`) in this tenant hears it, whatever its grants; `scopePath` is then a
+   * placeholder (`member`) and is not used. Still ids only.
+   */
+  userId?: string;
   /** ISO 8601. */
   at: string;
 }

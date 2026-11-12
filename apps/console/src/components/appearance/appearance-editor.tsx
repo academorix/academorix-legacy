@@ -16,7 +16,7 @@ import { PRESET_SWATCHES } from "./swatches";
  * The member's Appearance Preference editor (spec 043, requirement 8): mode, colour preset and
  * text size. Colours only — the academy's logo, typeface, corners and the status colours stay.
  * Every change applies at once (animated by the runtime) and is saved to the member's account
- * and this device. Opened from the account menu; INTEGRATION(045): the personal onboarding
+ * and this device. Opened from the account menu; the personal onboarding
  * journey renders <AppearanceEditor /> as its appearance step.
  */
 export function AppearanceEditor() {
@@ -27,7 +27,7 @@ export function AppearanceEditor() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <p className="text-sm font-semibold" id="appearance-mode">
+        <p className="type-small font-semibold" id="appearance-mode">
           {t("theming.mode.label")}
         </p>
         <ChoiceCards<ModePreference>
@@ -49,7 +49,7 @@ export function AppearanceEditor() {
         value={appearance.preset}
         onChange={(preset) => setAppearance({ preset })}
       >
-        <Label className="text-sm font-semibold">{t("theming.preset.label")}</Label>
+        <Label className="type-small font-semibold">{t("theming.preset.label")}</Label>
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           <Swatch
             id="academy"
@@ -69,7 +69,7 @@ export function AppearanceEditor() {
       </RadioGroup>
 
       <div className="space-y-2">
-        <p className="text-sm font-semibold">{t("theming.textSize.label")}</p>
+        <p className="type-small font-semibold">{t("theming.textSize.label")}</p>
         <ViewSegment<TextSize>
           fullWidth
           ariaLabel={t("theming.textSize.label")}
@@ -122,7 +122,7 @@ function Swatch({
               </span>
             ) : null}
           </span>
-          <span className="text-xs font-medium">{label}</span>
+          <span className="type-caption font-medium">{label}</span>
         </>
       )}
     </Radio>

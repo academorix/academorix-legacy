@@ -1,5 +1,6 @@
-// Smoke: the shell launches and the webview renders the console. Sign-in, deep-link and update-check
-// specs follow once 3D.3 / 3D.4 register those plugins (see README "Not yet covered").
+// Smoke: the shell launches and the webview renders the console. The sign-in screen is checked for
+// its one action; the round trip through the system browser, deep links and the update check are
+// on the manual checklist (see README "Not yet covered").
 describe("desktop shell", () => {
   it("opens the console window", async () => {
     await expect(browser).toHaveTitle(expect.stringContaining("Academorix"));
@@ -35,5 +36,25 @@ describe("desktop shell", () => {
         ).length,
     );
     expect(bad).toBe(0);
+  });
+
+  // Sign-in is through the system browser (3D.4): when the sign-in screen is up (a first run
+  // shows the welcome first), it offers that one way in and nothing that needs the window to be
+  // a web page. The round trip through the browser is on the manual checklist.
+  it("the sign-in screen offers only the browser", async () => {
+    const screen = await $('[data-testid="desktop-sign-in"]');
+    if (!(await screen.isExisting())) return;
+    await expect($('[data-testid="desktop-sign-in-browser"]')).toBeExisting();
+    const fields = await browser.execute(
+      () =>
+        document.querySelectorAll(
+          '[data-testid="desktop-sign-in"] input, input[type="password"], input[type="email"]',
+        ).length,
+    );
+    expect(fields).toBe(0);
+    const buttons = await browser.execute(
+      () => document.querySelectorAll('[data-testid="desktop-sign-in"] button').length,
+    );
+    expect(buttons).toBe(1);
   });
 });

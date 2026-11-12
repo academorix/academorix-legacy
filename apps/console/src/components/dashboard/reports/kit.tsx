@@ -1,5 +1,5 @@
 import { formatNumber } from "@/components/dashboard/format";
-import type { ReportCatalog, ReportExport } from "@academorix/api";
+import type { ReportCatalog } from "@academorix/api";
 import { useExportReport } from "@academorix/api/react";
 import {
   REPORT_PERIODS,
@@ -17,13 +17,14 @@ import { Link } from "react-router";
 
 import { SummaryTable } from "@/components/platform/summary-table";
 
-import { saveFile } from "@/lib/save-file";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n, useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Bound } from "../commerce/kit";
 import { runWithToast } from "../crud";
+import { exportQueuedMessage } from "../notifications/running-jobs";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * Shared pieces for Reports & exports and Attendance analytics: permissions, formatting,
@@ -83,6 +84,7 @@ export function ReportFilterFields({
   team?: boolean;
 }) {
   const t = useT();
+  const allOf = useAllOfLevel();
   const o = catalog?.options;
   const teams = (o?.teams ?? []).filter(
     (tm) =>
@@ -97,7 +99,7 @@ export function ReportFilterFields({
           label: t("console.ops.reports.filter.branch"),
           kind: "select",
           options: [
-            { id: "", label: t("console.ops.reports.filter.allBranches") },
+            { id: "", label: allOf("branch", t("console.ops.reports.filter.allBranches")) },
             ...(o?.branches ?? []),
           ],
         }}
@@ -129,7 +131,10 @@ export function ReportFilterFields({
             name: "team",
             label: t("console.ops.reports.filter.team"),
             kind: "select",
-            options: [{ id: "", label: t("console.ops.reports.filter.allTeams") }, ...teams],
+            options: [
+              { id: "", label: allOf("team", t("console.ops.reports.filter.allTeams")) },
+              ...teams,
+            ],
           }}
           value={value.teamId ?? ""}
           onChange={(v) =>
@@ -236,7 +241,7 @@ export function ChartWithTable({
   return (
     <div>
       {chart}
-      <details className="mt-3 text-sm print:hidden">
+      <details className="mt-3 type-small print:hidden">
         <summary className="type-small cursor-pointer text-muted select-none">
           {t("console.ops.reports.showAsTable")}
         </summary>
@@ -250,12 +255,10 @@ export function ChartWithTable({
 
 // --- export + print -----------------------------------------------------------------------
 
-export function downloadCsv(x: ReportExport) {
-  // BOM so Excel opens UTF-8 (Arabic names) correctly.
-  const blob = new Blob(["﻿", x.csv], { type: "text/csv;charset=utf-8" });
-  saveFile(x.filename, blob);
-}
-
+/**
+ * Print, and the CSV export — a background job (row 20.14): the press answers at once, the bell's
+ * "Running" group follows it and the finished job offers the file there.
+ */
 export function ExportButtons({
   input,
   canExport,
@@ -276,12 +279,7 @@ export function ExportButtons({
           isPending={ex.isPending}
           size="sm"
           variant="secondary"
-          onPress={() =>
-            void runWithToast(
-              () => ex.mutateAsync(input).then(downloadCsv),
-              t("console.ops.reports.csvDownloaded"),
-            )
-          }
+          onPress={() => void runWithToast(() => ex.mutateAsync(input), exportQueuedMessage(t))}
         >
           <ArrowDownToLine aria-hidden className="size-4" />
           {t("console.ops.reports.exportCsv")}
@@ -327,7 +325,7 @@ export function PrintHeader({
   return (
     <header className="mb-4 hidden border-b border-separator pb-2 print:block">
       <p className="type-label text-muted">{academy ? `${academy} · Academorix` : "Academorix"}</p>
-      <h1 className="text-xl font-semibold">{title}</h1>
+      <h1 className="type-h3 font-semibold">{title}</h1>
       <p className="type-small text-muted">
         {scope} · {t("console.ops.reports.generated", { time: format.dateTime(generatedAt) })}
       </p>

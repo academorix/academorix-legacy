@@ -1,5 +1,7 @@
-import { ResourceKpis, SummaryTable } from "@/components/platform";
+import { ResourceKpis, SummaryTable, Notice } from "@/components/platform";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
+import { StatusChip } from "@/components/platform/status";
+import { CircleExclamation, TriangleExclamation } from "@gravity-ui/icons";
 import {
   newIdempotencyKey,
   type FinanceSetup,
@@ -59,7 +61,6 @@ import {
   useCommerceToasts,
 } from "../commerce/kit";
 import {
-  downloadText,
   payRunStatusLabel,
   PayRunStatusPill,
   percentBps,
@@ -157,9 +158,11 @@ const runColumns = (
     value: (r) => r.warnings,
     cell: (r) =>
       r.warnings ? (
-        <Chip color="warning" size="sm" variant="soft">
-          <Chip.Label>{r.warnings}</Chip.Label>
-        </Chip>
+        <StatusChip
+          icon={TriangleExclamation}
+          label={t("console.finance.payroll.slip.warnings", { count: r.warnings })}
+          tone="warning"
+        />
       ) : (
         <span className="text-muted">—</span>
       ),
@@ -304,9 +307,11 @@ const profileColumns = (t: Translate): readonly ResourceColumn<PayProfileView>[]
           <span className="type-small text-muted">{p.bank.bankName}</span>
         </span>
       ) : (
-        <Chip color="warning" size="sm" variant="soft">
-          <Chip.Label>{t("console.finance.payroll.profiles.missing")}</Chip.Label>
-        </Chip>
+        <StatusChip
+          icon={CircleExclamation}
+          label={t("console.finance.payroll.profiles.missing")}
+          tone="warning"
+        />
       ),
   },
   {
@@ -317,9 +322,11 @@ const profileColumns = (t: Translate): readonly ResourceColumn<PayProfileView>[]
       p.wpsPersonIdMasked ? (
         <span className="type-data">{p.wpsPersonIdMasked}</span>
       ) : (
-        <Chip color="warning" size="sm" variant="soft">
-          <Chip.Label>{t("console.finance.payroll.profiles.missing")}</Chip.Label>
-        </Chip>
+        <StatusChip
+          icon={CircleExclamation}
+          label={t("console.finance.payroll.profiles.missing")}
+          tone="warning"
+        />
       ),
   },
 ];
@@ -443,11 +450,11 @@ function PayslipCard({
         </span>
         <span className="flex items-center gap-2">
           {slip.warnings.length ? (
-            <Chip color="warning" size="sm" variant="soft">
-              <Chip.Label>
-                {t("console.finance.payroll.slip.warnings", { count: slip.warnings.length })}
-              </Chip.Label>
-            </Chip>
+            <StatusChip
+              icon={TriangleExclamation}
+              label={t("console.finance.payroll.slip.warnings", { count: slip.warnings.length })}
+              tone="warning"
+            />
           ) : null}
           <span className="type-data font-semibold">{money(slip.net)}</span>
         </span>
@@ -522,19 +529,18 @@ function PayslipCard({
           </p>
         ) : null}
         {slip.warnings.length ? (
-          <ul
-            className="type-small space-y-1 rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-            role="note"
-          >
-            {slip.warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
+          <Notice kind="warning">
+            <ul className="list-disc space-y-1 ps-5">
+              {slip.warnings.map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+            </ul>
+          </Notice>
         ) : null}
         {slip.adjustments.length && onRemoveAdjustment ? (
           <ul className="space-y-1">
             {slip.adjustments.map((a) => (
-              <li key={a.id} className="flex items-center justify-between gap-2 text-sm">
+              <li key={a.id} className="flex items-center justify-between gap-2 type-small">
                 <span>
                   {t(ADJ_LABEL[a.kind])} · {a.label} · {money(a.amount)}
                 </span>
@@ -828,15 +834,15 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
 
   const download = async (format: PayrollExportFormat) => {
     try {
-      const f = await exportRun.mutateAsync({ runId: r.id, format });
-      downloadText(f.filename, f.content, f.contentType);
-      notify.success(
+      // Row 20.14: a background job — the bell's "Running" group follows it; the finished job
+      // offers the file there (the member's alone, removed after a day) and the run moves to
+      // exported.
+      await exportRun.mutateAsync({ runId: r.id, format });
+      notify.info(
         format === "wps_sif"
-          ? t("console.finance.payroll.toast.wpsDownloaded")
-          : t("console.finance.payroll.toast.bankDownloaded"),
-        {
-          description: t("console.finance.payroll.toast.downloadedHint", { filename: f.filename }),
-        },
+          ? t("console.finance.payroll.toast.wpsQueued")
+          : t("console.finance.payroll.toast.bankQueued"),
+        { description: t("console.finance.payroll.toast.queuedHint") },
       );
     } catch (e) {
       toastError(e, t("console.finance.payroll.toast.exportFailed"));
@@ -935,26 +941,17 @@ function PayRunDetail({ id }: { id: PayRunId | undefined }) {
     >
       <div className="space-y-6">
         {r.status === "draft" && r.can.blocker ? (
-          <p
-            className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted"
-            role="note"
-          >
-            {r.can.blocker}
-          </p>
+          <Notice kind="info">{r.can.blocker}</Notice>
         ) : null}
         {(r.status === "approved" || r.status === "exported") && r.wpsProblems.length ? (
-          <div
-            className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-            role="note"
-          >
-            <p className="font-semibold">{t("console.finance.payroll.run.wpsNotReady")}</p>
+          <Notice kind="warning" title={t("console.finance.payroll.run.wpsNotReady")}>
             <ul className="list-disc ps-5">
               {r.wpsProblems.map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
             <p>{t("console.finance.payroll.run.wpsFix")}</p>
-          </div>
+          </Notice>
         ) : null}
         <DrawerFacts
           items={[

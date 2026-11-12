@@ -1,8 +1,9 @@
 import { workspaceSlugProblem } from "@academorix/domain";
-import { toPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 
 import { envConfig } from "../../lib/env-config";
 import { normaliseHostname } from "./domains";
+import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -17,11 +18,20 @@ import { getOrm } from "./orm";
 
 export type SiteHost = { slug: string } | { hostname: string };
 
-/** Parse a request host (port and trailing dot dropped, lowercased). Exported for tests. */
-export function parseSiteHost(raw: string, apex: string): SiteHost | null {
+/**
+ * Parse a request host (port and trailing dot dropped, lowercased). `<slug>.<apex>` is a slug
+ * host; so is `<slug>.<former apex>` (an apex the sites used to live under: the academy is still
+ * found, and the site redirects to its primary host). Exported for tests.
+ */
+export function parseSiteHost(
+  raw: string,
+  apex: string,
+  formerApexes: readonly string[] = [],
+): SiteHost | null {
   const host = raw.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
-  if (apex && host.endsWith(`.${apex}`)) {
-    const slug = host.slice(0, -apex.length - 1);
+  for (const a of [apex, ...formerApexes]) {
+    if (!a || !host.endsWith(`.${a}`)) continue;
+    const slug = host.slice(0, -a.length - 1);
     return !slug.includes(".") && !workspaceSlugProblem(slug) ? { slug } : null;
   }
   const hostname = normaliseHostname(host);
@@ -46,9 +56,66 @@ export async function websiteDomainTenant(hostname: string): Promise<string | nu
 export async function siteHostQuery(
   raw: string,
 ): Promise<{ slug: string } | { tenantId: string } | null> {
-  const parsed = parseSiteHost(raw, envConfig().sites.apex);
+  const { apex, formerApexes } = envConfig().sites;
+  const parsed = parseSiteHost(raw, apex, formerApexes);
   if (!parsed) return null;
   if ("slug" in parsed) return parsed;
   const tenantId = await websiteDomainTenant(parsed.hostname);
   return tenantId ? { tenantId } : null;
+}
+
+/** The hosts of an academy's website: its slug host and its verified website custom domains. */
+export interface SiteHosts {
+  /** `<slug>.<sites apex>`, or null while no apex is configured. */
+  slugHost: string | null;
+  /** Verified website domains by name; `live` once its certificate is issued and it routes. */
+  domains: { hostname: string; live: boolean }[];
+}
+
+/**
+ * Every host that serves an academy's website now: `<slug>.<sites apex>` (when the apex is set)
+ * and its verified website custom domains. The inverse of `siteHostQuery`; an academy that isn't
+ * active has none. `tenantId` (`ten_…`) comes from the caller's session, never from client input.
+ */
+export async function siteHostsDetail(tenantId: string): Promise<SiteHosts> {
+  const orm = await getOrm();
+  const tenant = await withGlobal(orm, (em) =>
+    em.findOne(TenantRow, { id: tenantId as never, status: "active" }),
+  );
+  if (!tenant) return { slugHost: null, domains: [] };
+  // Tenant-owned rows: RLS context plus an explicit tenant filter.
+  const domains = await withTenant(orm, { tenantID: tenantId }, (em) =>
+    em.execute<{ hostname: string; live: boolean }[]>(
+      `SELECT hostname, live_at IS NOT NULL AS live FROM custom_domains
+        WHERE tenant_id = ?::uuid AND status = 'verified' AND purpose = 'website'
+        ORDER BY hostname`,
+      [fromPublicId("tenant", tenantId)],
+    ),
+  );
+  const apex = envConfig().sites.apex;
+  return {
+    slugHost: apex ? `${tenant.slug}.${apex}` : null,
+    domains: domains.map((d) => ({ hostname: d.hostname, live: d.live === true })),
+  };
+}
+
+/** The host names of `siteHostsDetail` (slug host first), for the publish purge. */
+export const siteHostNames = (h: SiteHosts): string[] => [
+  ...(h.slugHost ? [h.slugHost] : []),
+  ...h.domains.map((d) => d.hostname),
+];
+
+export async function siteHostsOf(tenantId: string): Promise<string[]> {
+  return siteHostNames(await siteHostsDetail(tenantId));
+}
+
+/**
+ * The one canonical host of an academy's website (SEO audit C1): its website custom domain once
+ * that domain is **live** (the first by name when several are), else the slug host. A domain
+ * that is verified but not serving yet is never canonical — the site would point search engines
+ * at a page that is not the site (review S2). Without a slug host, the first custom domain is
+ * the only host there is. Pure. Null when the academy has no host.
+ */
+export function primarySiteHost(h: SiteHosts): string | null {
+  return h.domains.find((d) => d.live)?.hostname ?? h.slugHost ?? h.domains[0]?.hostname ?? null;
 }

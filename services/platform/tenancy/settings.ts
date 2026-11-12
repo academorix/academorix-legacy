@@ -46,7 +46,81 @@ const footerField = (
  * this key only changes how they are shown, for everyone in the academy.
  */
 
+/**
+ * The coded settings pages of the console (`apps/console/.../settings/specs.tsx`, plus General),
+ * saved as one JSON document per page (spec 049, row 2.8d: the former `scope_settings` store).
+ * `GET|PATCH /settings/:key` (`<scopeId|tenant>:<page>`) read and write these keys at the
+ * academy or the node. Add a page here when a new coded settings page ships.
+ */
+export const SETTINGS_PAGES = [
+  "billing",
+  "calendar",
+  "documents",
+  "domains",
+  "general",
+  "invoicing",
+  "languages",
+  "locations",
+  "memberships",
+  "notifications",
+  "payments",
+  "policies",
+  "privacy",
+  "profile",
+  "seasons",
+  "wallets",
+  "website",
+] as const;
+export type SettingsPage = (typeof SETTINGS_PAGES)[number];
+
+/** The Setting Key a page's values are stored under. */
+export const pageSettingKey = (page: SettingsPage) => `pages.${page}` as const;
+
+const MAX_PAGE_VALUES = 200;
+
+/** A page document: a plain object of string | number | boolean | string[] | null values. */
+function pageValuesError(v: unknown): string | null {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return "must be an object";
+  const entries = Object.entries(v as Record<string, unknown>);
+  if (entries.length > MAX_PAGE_VALUES) return "has too many values";
+  for (const [, x] of entries) {
+    const ok =
+      x === null ||
+      typeof x === "string" ||
+      typeof x === "number" ||
+      typeof x === "boolean" ||
+      (Array.isArray(x) && x.every((i) => typeof i === "string"));
+    if (!ok) return "holds only text, numbers, yes/no and lists of text";
+  }
+  return null;
+}
+
+const pageKeys = Object.fromEntries(
+  SETTINGS_PAGES.map((page, i) => [
+    pageSettingKey(page),
+    {
+      type: "json" as const,
+      default: {},
+      scopes: ["tenant" as const, "node" as const],
+      permission: { tenant: "settings.tenant.edit", node: "settings.tenant.edit" },
+      validate: pageValuesError,
+      sensitivity: "public" as const,
+      i18n: {
+        label: `setting.pages.${page}`,
+        description: "setting.pages.description",
+      },
+      keywords: ["settings page", page],
+      page: "general",
+      group: "savedPages",
+      order: 100 + i,
+      ui: { customPage: "settings-pages" },
+      surfaces: ["console" as const],
+    },
+  ]),
+);
+
 export default defineSettings("tenancy", {
+  ...pageKeys,
   "units.system": {
     type: "enum",
     default: "metric",
@@ -68,6 +142,34 @@ export default defineSettings("tenancy", {
   },
   // Spec 057 §4.7 (V.7). `brandingFor` applies the `academyBranding` plan gate to all of them, so
   // no `planGate` here (the Settings Service's gate ranks plans, not capabilities).
+  // E15: DNS providers (the host in their `_domainconnect` TXT record) that accepted our Domain
+  // Connect template (docs/domain-connect). EMPTY by default: no one-click DNS offer until set.
+  "domains.connect.providers": {
+    type: "json",
+    default: [],
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Array.isArray(v) &&
+      v.every(
+        (h) =>
+          typeof h === "string" &&
+          /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/.test(h),
+      )
+        ? null
+        : "Use a list of lower-case provider hosts, for example domainconnect.api.example.com",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.domains.connect.providers",
+      description: "setting.domains.connect.providers.description",
+    },
+    keywords: ["dns", "domain connect", "provider", "domains"],
+    page: "platform",
+    group: "domains",
+    order: 1,
+    surfaces: ["console"],
+  },
   "branding.email.fromName": {
     type: "string",
     default: "", // "" = the academy name
@@ -97,6 +199,8 @@ export default defineSettings("tenancy", {
       String(v).trim() === "" || sanitiseReplyTo(String(v)) !== null
         ? null
         : "Use one email address the academy reads, not an Academorix address",
+    // Saving it mails a one-time code to the address (reply-to.ts); `brandingFor` uses it only
+    // once that code was entered. The validator checks the format, the code proves the mailbox.
     // May be a named person's mailbox: masked in the settings audit like other personal data.
     sensitivity: "pii",
     i18n: {
@@ -220,6 +324,53 @@ export default defineSettings("tenancy", {
     order: 2,
     surfaces: ["console"],
   },
+  // Row E10: the starter policy texts (policies.ts). Off everywhere until Figentra's counsel has
+  // approved the wording; an operator turns it on. Drafting and publishing never depend on it.
+  "policies.starterTemplates": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.policies.starterTemplates",
+      description: "setting.policies.starterTemplates.description",
+    },
+    keywords: ["policies", "terms", "refund", "privacy", "starter", "counsel"],
+    page: "platform",
+    group: "policies",
+    order: 1,
+    surfaces: ["console"],
+  },
+  // Row 2.8 (spec 043 / 049): the academy's Tenant Theme Input (logo pair, tab icon, colours,
+  // radius, typeface, default mode), formerly the `tenants.theme` column. Edited only through
+  // `PATCH /tenancy/theme` (plan gate, @academorix/theming validation, logo attach, audit); this
+  // key is its storage, so the Settings page shows it as the Branding Custom Page.
+  "branding.theme": {
+    type: "json",
+    default: null,
+    scopes: ["tenant"],
+    permission: {},
+    // Every member write goes through `PATCH /tenancy/theme` (its checks); the generic settings
+    // route is closed to academies so it cannot skip them.
+    operatorOnly: true,
+    validate: (v) =>
+      v === null || (typeof v === "object" && !Array.isArray(v))
+        ? null
+        : "must be a theme object or null",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.branding.theme",
+      description: "setting.branding.theme.description",
+    },
+    keywords: ["branding", "theme", "logo", "colour", "color", "font", "radius"],
+    page: "branding",
+    group: "theme",
+    order: 0,
+    ui: { customPage: "branding" },
+    surfaces: ["console"],
+  },
   "branding.fallback": {
     type: "boolean",
     default: false,
@@ -245,18 +396,39 @@ export default defineSettings("tenancy", {
   ...creditCap("whatsapp", 3),
   // Tenant erasure (row 7.10, docs/policies/tenant-erasure.md): how long the statutory carve-outs
   // are kept after the academy is erased. The platform defaults are floors — an academy may
-  // lengthen a period, never shorten it below the statutory minimum (Bahrain NBR 10 years for
-  // financial records since 2024; safeguarding 7 years after the case closes, or the child's 25th
+  // lengthen a period, never shorten it below the minimum (owner decision P-7: financial
+  // records five years from the end of the VAT period each belongs to; safeguarding 7 years after the case closes, or the child's 25th
   // birthday when later; the audit log outlives the academy for its own 7 years).
+  // Integration decision (launch batch F): the carve-out retention sweeps (commerce, finance,
+  // safety, audit `retention.ts`) hard-delete an erased academy's ledger, sealed safeguarding
+  // cases and audit log. OFF everywhere until the owner turns retention purges on: while it is
+  // off `retentionTargets` (erasure.ts) answers no academy, so every sweep deletes nothing.
+  "retention.purge.enabled": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.retention.purge.enabled",
+      description: "setting.retention.purge.enabled.description",
+    },
+    keywords: ["retention", "purge", "erasure", "ledger", "safeguarding", "audit", "kill switch"],
+    page: "platform",
+    group: "retention",
+    order: 1,
+    surfaces: ["console"],
+  },
   "retention.financial.years": {
     type: "integer",
-    default: 10,
+    default: 5,
     scopes: ["tenant"],
     permission: { tenant: "settings.tenant.edit" },
     validate: (v) =>
-      Number.isInteger(v) && Number(v) >= 10 && Number(v) <= 25
+      Number.isInteger(v) && Number(v) >= 5 && Number(v) <= 25
         ? null
-        : "Choose at least 10 years (the statutory minimum)",
+        : "Choose at least 5 years (the minimum, counted from the end of each record's VAT period)",
     sensitivity: "public",
     i18n: {
       label: "setting.retention.financial.years",
@@ -266,7 +438,7 @@ export default defineSettings("tenancy", {
     page: "privacy",
     group: "retention",
     order: 1,
-    ui: { control: "number", min: 10, max: 25, unit: "setting.unit.years" },
+    ui: { control: "number", min: 5, max: 25, unit: "setting.unit.years" },
     surfaces: ["console"],
   },
   "retention.safeguarding.yearsAfterClose": {
@@ -309,6 +481,30 @@ export default defineSettings("tenancy", {
     group: "retention",
     order: 3,
     ui: { control: "number", min: 7, max: 25, unit: "setting.unit.years" },
+    surfaces: ["console"],
+  },
+  // DPIA C7: per-call AI usage detail (who, which capability, token counts) is folded into
+  // monthly totals after this many months; the totals stay for billing. 13 by default so a
+  // month can always be compared with the same month last year.
+  "retention.ai.usageMonths": {
+    type: "integer",
+    default: 13,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 13 && Number(v) <= 120
+        ? null
+        : "Choose from 13 to 120 months",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.retention.ai.usageMonths",
+      description: "setting.retention.ai.usageMonths.description",
+    },
+    keywords: ["retention", "ai", "usage", "delete"],
+    page: "privacy",
+    group: "retention",
+    order: 4,
+    ui: { control: "number", min: 13, max: 120, unit: "setting.unit.months" },
     surfaces: ["console"],
   },
 });

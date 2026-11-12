@@ -173,7 +173,7 @@ function useEntityColumns(): readonly ResourceColumn<BusinessEntity>[] {
           const missing = missingTaxDetails(e);
           return (
             <span className="flex items-center gap-2.5">
-              <span aria-hidden className="text-lg leading-none">
+              <span aria-hidden className="type-body-lg leading-none">
                 {flag(e.country)}
               </span>
               <span className="min-w-0">
@@ -206,7 +206,7 @@ function useEntityColumns(): readonly ResourceColumn<BusinessEntity>[] {
         minWidth: 140,
         value: (e) => maskTaxNumber(e.vatNumber),
         cell: (e) => (
-          <span className="type-data text-sm">
+          <span className="type-data type-small">
             <span className="block">
               {t("console.settings.organization.vatMasked", { number: maskTaxNumber(e.vatNumber) })}
             </span>
@@ -261,7 +261,6 @@ function EntitiesTable({
       getRowId={(e) => e.id}
       resource={resource}
       searchPlaceholder={t("console.settings.organization.entitySearch")}
-      selectable={false}
       onView={(e) => onOpen(e.id)}
     />
   );
@@ -306,7 +305,7 @@ function useAcademyColumns() {
             />
             <span className="min-w-0">
               <span className="block font-semibold">{a.name}</span>
-              <span className="block font-mono text-xs text-muted">
+              <span className="block font-mono type-caption text-muted">
                 {workspaceHost(a.slug) ?? a.slug}
               </span>
             </span>
@@ -316,7 +315,7 @@ function useAcademyColumns() {
       {
         id: "type",
         header: t("console.settings.organization.type"),
-        cell: (a: AcademyRow) => <span className="text-sm">{a.businessTypeLabel}</span>,
+        cell: (a: AcademyRow) => <span className="type-small">{a.businessTypeLabel}</span>,
       },
       {
         id: "status",

@@ -126,8 +126,7 @@ const SUB_PROCESSORS = [
   "Expo — delivery of push notifications to the mobile apps.",
   "Footbar — optional wearables integration, only when a guardian consents.",
   "Better Stack — our status page (status.academorix.com).",
-  "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on. Processed in the EU.",
-  "Anthropic — Academorix AI, only when an academy chooses it as its AI provider.",
+  "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
   "Intercom — in-app support chat for academy staff. Hosted in the EU.",
 ];

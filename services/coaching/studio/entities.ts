@@ -193,6 +193,55 @@ export const MapEventRow = defineEntity({
   },
 });
 
+/**
+ * A prop asset (row 12.25): a kit, ball, cones or trophy made by an image→3D provider from a
+ * reference image of the object. Both files are platform/files slots owned by the prop's id.
+ */
+export const StudioPropRow = defineEntity({
+  name: "StudioPropRow",
+  tableName: "studio_props",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("studioProp"),
+    ...tenantColumns(),
+    kind: p.text(),
+    name: p.text(),
+    provider: p.text(),
+    providerRef: p.text(),
+    imageFileId: publicIdRef("file"),
+    modelFileId: publicIdRef("file"),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    archivedAt: ts().nullable(),
+  },
+});
+
+/** A curriculum (row 2.34): ordered units of library drills for a sport / level / age group. */
+export const CurriculumRow = defineEntity({
+  name: "CurriculumRow",
+  tableName: "curricula",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("curriculum"),
+    ...tenantColumns(),
+    sportKey: p.text(),
+    title: p.text(),
+    /** "" = every level. */
+    level: p.text(),
+    /** "" = every age group. */
+    ageGroup: p.text(),
+    /** draft | published */
+    status: p.text(),
+    /** CurriculumContent: summary and units (each an ordered list of drill ids). */
+    content: p.json<Record<string, unknown>>(),
+    updatedBy: publicIdRef("user"),
+    updatedByName: p.text(),
+    version: p.integer(),
+    updatedAt: ts(),
+    archivedAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
   BoardRow,
   DrillRow,
@@ -202,7 +251,11 @@ export const ENTITIES = [
   BoardDocumentRow,
   FormationRow,
   MapEventRow,
+  StudioPropRow,
+  CurriculumRow,
 ];
+export type StudioPropEntity = InferEntity<typeof StudioPropRow>;
+export type CurriculumEntity = InferEntity<typeof CurriculumRow>;
 export type FormationEntity = InferEntity<typeof FormationRow>;
 export type Board = InferEntity<typeof BoardRow>;
 export type DrillEntity = InferEntity<typeof DrillRow>;

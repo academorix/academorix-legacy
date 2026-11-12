@@ -38,6 +38,8 @@ export const AthleteRow = defineEntity({
     dateOfBirth: p.date(),
     gender: p.text(),
     photoUrl: p.text().nullable(),
+    /** The chosen character avatar: preset ids only (`parseAvatarConfig`); null = default. */
+    avatar: p.json<Record<string, unknown>>().nullable(),
     status: p.text(),
     personId: publicIdRef("person").nullable(),
     medicalNotes: p.text().nullable(),
@@ -48,6 +50,8 @@ export const AthleteRow = defineEntity({
     /** The payer asked for when the first membership was requested (commerce owns the truth). */
     payerUserId: publicIdRef("user").nullable(),
     createdBy: publicIdRef("user").nullable(),
+    /** Optimistic lock of the profile fields `updateAthlete` writes; bumped by it alone. */
+    version: p.integer().default(0),
     createdAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
   },

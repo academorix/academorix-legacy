@@ -12,6 +12,7 @@ import { recordAudit } from "./audit-publish";
 import { IdempotencyRow, MarkRow, RegisterRow, type Mark, type Register } from "./entities";
 import { absenceStreaks, streaksToAlert } from "./absence-streak";
 import {
+  attendanceConflictDetected,
   attendanceCorrected,
   attendanceRecorded,
   attendanceRejected,
@@ -32,7 +33,11 @@ import { recordChanged } from "../../platform/live/events";
  *   - submit by the head coach (or a manager) confirms and locks; an assistant's submit waits
  *     for `lock` — or is sent back (`reject`, back to draft with a note); a confirmed register
  *     is never edited;
- *   - every write is idempotent on its key, durably (the offline queue replays for days).
+ *   - every write is idempotent on its key, durably (the offline queue replays for days);
+ *   - a per-athlete mark carries when it was observed on the device. The newest observation of
+ *     an athlete on a session stays: an older one that says something else is `aborted` (the
+ *     phone lists it as a conflict), so a queued mark replayed late never overwrites a later
+ *     correction, and publishes nothing to commerce.
  */
 
 const STATUSES = ["present", "late", "absent", "excused"] as const;
@@ -67,6 +72,8 @@ export interface AttendanceSheetWire {
   canTake: boolean;
   /** The caller's submit confirms (head coach / manager), and they may lock a submitted one. */
   canConfirm: boolean;
+  /** The caller may correct one mark on a submitted / confirmed register (`attendance.correct`). */
+  canCorrect: boolean;
 }
 
 type Session = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
@@ -77,7 +84,12 @@ function access(a: AuthData, s: Session) {
   const view = take || allowedOn(a, "attendance.view", obj);
   const confirm =
     take && (hasRoleOn(a, "head_coach", s.scopePath) || can(a, "events.manage", s.scopePath));
-  return { take, view, confirm: confirm || (can(a, "events.manage", s.scopePath) && view) };
+  return {
+    take,
+    view,
+    confirm: confirm || (can(a, "events.manage", s.scopePath) && view),
+    correct: allowedOn(a, "attendance.correct", obj),
+  };
 }
 
 async function session(eventId: string): Promise<Session> {
@@ -158,6 +170,7 @@ async function sheet(
     locked: reg?.state === "confirmed",
     canTake: acc.take && reg?.state !== "confirmed",
     canConfirm: acc.confirm,
+    canCorrect: acc.correct,
   };
 }
 
@@ -277,12 +290,51 @@ function checkMark(m: MarkInput, roster: Set<string>) {
     throw APIError.invalidArgument("keep notes under 280 characters");
 }
 
+/**
+ * When a queued mark was observed. No time = now (a mark made online). With the device's send
+ * time (`sentAt`) the observation is first moved onto the server's clock. A time still ahead of
+ * the server's clock counts as now, so a phone with a fast clock can't lock out later marks; there
+ * is no lower bound (the queue replays for days) because an old mark only ever loses.
+ */
+export function observedAtOrNow(
+  iso: string | null | undefined,
+  now = Date.now(),
+  sentAt?: string | null,
+): Date {
+  if (iso == null) return new Date(now);
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) throw APIError.invalidArgument("observedAt must be an ISO date-time");
+  // A device clock that runs fast or slow (review F1): the device's own send time says by how
+  // much, so shift its observation onto the server's clock before the cap.
+  let skew = 0;
+  if (sentAt != null) {
+    const sent = Date.parse(sentAt);
+    if (Number.isNaN(sent)) throw APIError.invalidArgument("sentAt must be an ISO date-time");
+    skew = now - sent;
+  }
+  return new Date(Math.min(t + skew, now));
+}
+
+/** A queued mark loses when the athlete's mark was observed after it. */
+export function isStaleObservation(
+  row: Pick<Mark, "observedAt"> | undefined,
+  observed: Date,
+): boolean {
+  return !!row?.observedAt && row.observedAt.getTime() > observed.getTime();
+}
+
+/**
+ * Write one mark. `observedAt` is set when the write is an observation of this athlete: always
+ * for a per-athlete mark (`observed`), and for a register save only on the marks it changes (a
+ * full register carries every row, most of them untouched).
+ */
 export function applyMark(
   em: EntityManager,
   a: AuthData & { tenantID: string },
   reg: Register,
   existing: Map<string, Mark>,
   m: MarkInput,
+  observed?: Date,
 ) {
   const row = existing.get(m.athleteId);
   const now = new Date();
@@ -294,8 +346,15 @@ export function applyMark(
     updatedBy: a.userID as never,
     updatedAt: now,
   };
-  if (row) Object.assign(row, values);
-  else
+  if (row) {
+    const changed =
+      row.status !== values.status ||
+      row.method !== values.method ||
+      (row.note ?? null) !== values.note ||
+      (row.minutesLate ?? null) !== values.minutesLate;
+    Object.assign(row, values);
+    if (observed || changed) row.observedAt = observed ?? now;
+  } else
     em.create(MarkRow, {
       eventId: reg.eventId,
       athleteId: m.athleteId as never,
@@ -303,6 +362,7 @@ export function applyMark(
       scopeId: reg.scopeId,
       scopePath: reg.scopePath,
       ...values,
+      observedAt: observed ?? now,
     });
 }
 
@@ -577,12 +637,47 @@ export const saveAttendance = api(
 interface MarkRequest extends MarkInput {
   idempotencyKey: Header<"Idempotency-Key">;
   eventId: string;
+  /**
+   * When the device took the mark (ISO date-time): the offline queue sends when the coach made
+   * the mark, not when it got through. Omitted = now (an online mark).
+   */
+  observedAt?: string;
+  /** Spec 058 E.31's name for `observedAt`, sent by builds before row 13. */
+  recordedAt?: string | null;
+  /**
+   * The device's clock when it sent this request (ISO). With it, the server corrects a device
+   * clock that runs fast or slow: `observedAt + (server now − sentAt)`, never in the future.
+   */
+  sentAt?: string;
+}
+
+type MarkStatusName = "present" | "late" | "absent" | "excused";
+
+/**
+ * Spec 058 E.31: an offline mark that lost to the register; null = it applies normally. It loses
+ * when the register is confirmed, or when the athlete's mark on the register was observed after
+ * it (per-mark `observed_at`, row 13) and says something else. An online mark never loses.
+ */
+export function offlineConflict(
+  prior: (Pick<Mark, "observedAt"> & { status: string }) | undefined,
+  incoming: string,
+  observed: Date | null,
+  confirmed: boolean,
+): { kept: MarkStatusName; reason: "newer_mark" | "register_confirmed" } | null {
+  if (!observed || !prior || prior.status === incoming) return null;
+  if (confirmed) return { kept: prior.status as MarkStatusName, reason: "register_confirmed" };
+  if (isStaleObservation(prior, observed))
+    return { kept: prior.status as MarkStatusName, reason: "newer_mark" };
+  return null;
 }
 
 /**
  * One athlete's mark (the quick "late" / "absent" actions and the offline queue's unit). No
- * version: marks for different athletes never conflict; the same athlete's last write wins.
- * Refused once the register is confirmed.
+ * register version: marks for different athletes never conflict. For the same athlete the
+ * newest observation stays: an offline mark observed before the one on the register that says
+ * something else is kept out and goes to commerce's exceptions queue (E.31, no error), as is one
+ * that arrives after the register is confirmed; one that agrees is a no-op. An online mark on a
+ * confirmed register is refused.
  */
 export const markAthlete = api(
   { expose: true, auth: true, method: "POST", path: "/attendance/:eventId/marks" },
@@ -600,12 +695,16 @@ export const markAthlete = api(
       checkOpen(s);
       await checkNotClosed(a, s);
       checkMark(req, new Set(s.roster.map((r) => r.athleteId)));
+      // The device's time (observedAt, or E.31's recordedAt), clock-corrected by sentAt; null for
+      // an online mark, which is observed now and never an offline conflict.
+      const deviceTime = req.observedAt ?? req.recordedAt ?? undefined;
+      const observed = observedAtOrNow(deviceTime, Date.now(), req.sentAt);
+      const offline = deviceTime === undefined ? null : observed;
       let outcomes: Outcome[] = [];
+      let conflict: ReturnType<typeof offlineConflict> = null;
       const { result, fresh } = await durable(a, "markAthlete", req.idempotencyKey, async (em) => {
         const reg = await ensureRegister(em, a, s);
         await em.flush();
-        if (reg.state === "confirmed")
-          throw APIError.failedPrecondition("attendance is already confirmed");
         const existing = new Map(
           (
             await em.find(MarkRow, {
@@ -614,7 +713,16 @@ export const markAthlete = api(
             })
           ).map((m) => [m.athleteId as string, m]),
         );
-        applyMark(em, a, reg, existing, req);
+        const current = existing.get(req.athleteId);
+        // E.31: an offline mark that lost to the register is kept out of it (units move once) and
+        // reported for review instead of failing the device's sync.
+        conflict = offlineConflict(current, req.status, offline, reg.state === "confirmed");
+        if (conflict) return sheet(em, s, acc, dflt);
+        if (reg.state === "confirmed")
+          throw APIError.failedPrecondition("attendance is already confirmed");
+        // Older and in agreement with the register: nothing to write.
+        if (isStaleObservation(current, observed)) return sheet(em, s, acc, dflt);
+        applyMark(em, a, reg, existing, req, observed);
         reg.version += 1;
         reg.updatedAt = new Date();
         await em.flush();
@@ -622,6 +730,22 @@ export const markAthlete = api(
         return sheet(em, s, acc, dflt);
       });
       if (fresh) await publishOutcomes(a, s, outcomes, "register_edit");
+      const lost = conflict as ReturnType<typeof offlineConflict>;
+      if (fresh && lost)
+        await attendanceConflictDetected.publish({
+          version: 1,
+          dedupeKey: `conflict:${s.event.id}:${req.athleteId}:${req.idempotencyKey}`,
+          tenantId: a.tenantID,
+          eventId: s.event.id,
+          athleteId: req.athleteId,
+          teamId: s.team.id,
+          scopePath: s.scopePath,
+          keptStatus: lost.kept,
+          incomingStatus: req.status as MarkStatusName,
+          reason: lost.reason,
+          recordedAt: observed.toISOString(),
+          occurredAt: new Date().toISOString(),
+        });
       await announce(
         recordChanged.publish(
           recordChange(a.tenantID, s.scopePath, "attendance", s.event.id, "update"),
@@ -827,6 +951,8 @@ export const correctMark = api(
         mark.minutesLate = req.status === "late" ? (req.minutesLate ?? null) : null;
         mark.updatedBy = a.userID as never;
         mark.updatedAt = now;
+        // A correction is the newest observation: a queued mark replayed later loses to it.
+        mark.observedAt = now;
         reg.version += 1;
         reg.updatedAt = now;
         await em.flush();

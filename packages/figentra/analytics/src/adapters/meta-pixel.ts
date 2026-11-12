@@ -17,7 +17,8 @@ export interface MetaPixelOptions {
   /**
    * Which catalogued events are ad conversions, as Meta standard event names
    * (`Lead`, `CompleteRegistration`). Return null for everything else — only these and
-   * `PageView` are sent, with no properties.
+   * `PageView` are sent, with no properties (an event carrying a `dedupeId` adds it as the
+   * `eventID`, matching the server-side Conversions API event).
    */
   conversion: (e: TrackedEvent) => string | null;
   win?: Window & FbqWindow;
@@ -26,7 +27,8 @@ export interface MetaPixelOptions {
 }
 
 /**
- * Meta Pixel for the landing only, gated on the `advertising` consent. Nothing loads before
+ * Meta Pixel for the landing and the console sign-up only, gated on the `advertising`
+ * consent. Nothing loads before
  * that yes; no advanced matching (no email / phone hashing on the client — server-side
  * conversions carry hashed ids instead) and no automatic button / form scraping.
  */
@@ -71,7 +73,10 @@ export function metaPixelAdapter({
       if (!allowed || !fbq) return;
       if (e.name === "page_view") return void fbq("track", "PageView");
       const name = conversion(e);
-      if (name) fbq("track", name);
+      if (!name) return;
+      // The same `eventID` as the server's Conversions API event: Meta counts the pair once.
+      if (e.dedupeId) fbq("track", name, {}, { eventID: e.dedupeId });
+      else fbq("track", name);
     },
     setConsent(c: ConsentChoices) {
       allowed = c.advertising;

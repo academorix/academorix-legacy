@@ -1,6 +1,13 @@
+import {
+  ENTITLEMENT_NOTICE_COPY,
+  ENTITLEMENT_NOTICE_KEY,
+  entitlementCopyKey,
+  entitlementNoticeCopy,
+} from "@academorix/domain";
 import { EMAIL_LOCALES, type EmailLocale } from "@academorix/emails";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
+import { formatInstant, type FamilyContext } from "./family-copy";
 import { NOTIFICATION_TEMPLATES } from "./templates";
 
 /*
@@ -43,7 +50,25 @@ export const TEMPLATE_VARIABLES: Record<string, Record<string, string>> = {
   "documents.document_expiring": { documentLabel: "Medical form", expiresOn: "2026-11-01" },
   "documents.document_rejected": { documentLabel: "Medical form" },
   "documents.signature_requested": { documentLabel: "Consent form" },
+  // One booking notice per booking: the seat fields always; a funded booking (spec 058 E.29,
+  // built-in copy in en / ar / ru) adds units, deadline and amount. An academy may override it.
+  "schedule.booking_confirmed": {
+    title: SESSION.title,
+    startsAt: SESSION.startsAt,
+    units: "1",
+    deadline: "2026-10-19 17:00",
+    amount: "AED 180.00",
+  },
+  "schedule.booking_cancelled": { title: SESSION.title, startsAt: SESSION.startsAt, units: "1" },
+  "schedule.booking_changed": { units: "1" },
+  "payments.session_units_low": { available: "2" },
+  "payments.session_allowance_renewed": { units: "8", cycleEnd: "2026-11-30" },
+  "payments.extra_session_approval": { amount: "AED 180.00" },
+  "payments.extra_session_charged": { amount: "AED 180.00" },
 };
+
+/** Spec 058 E.29: the session-units notices carry built-in copy in en / ar / ru. */
+const BUILT_IN_COPY_KEYS = new Set(Object.values(ENTITLEMENT_NOTICE_KEY));
 
 export const isCatalogueKey = (key: string) => NOTIFICATION_TEMPLATES.some((t) => t.key === key);
 
@@ -70,9 +95,20 @@ const plain = (v: unknown): string | null => {
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) ? v.slice(0, 16).replace("T", " ") : v;
 };
 
-/** Fill `{{slots}}`; a slot without a value renders empty (never the raw braces). */
-export function fill(text: string, vars: Record<string, unknown>): string {
-  return text.replace(SLOT, (_, name: string) => plain(vars[name]) ?? "").trim();
+/**
+ * Fill `{{slots}}`; a slot without a value renders empty (never the raw braces). With `local`
+ * (U3), an ISO instant is shown in the academy's time zone and the recipient's language instead
+ * of the raw UTC slice.
+ */
+export function fill(text: string, vars: Record<string, unknown>, local?: FamilyContext): string {
+  return text
+    .replace(SLOT, (_, name: string) => {
+      const v = vars[name];
+      if (local && typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v))
+        return formatInstant(v, local);
+      return plain(v) ?? "";
+    })
+    .trim();
 }
 
 export interface CopyRow {
@@ -98,6 +134,7 @@ export function applyCopy(
   rows: readonly CopyRow[],
   locale: EmailLocale,
   academyName: string,
+  local?: Pick<FamilyContext, "timeZone" | "digits">,
 ): { title: string; body: string } {
   const row = rows.find((r) => r.locale === locale);
   if (!row) return { title: n.title, body: n.body };
@@ -107,7 +144,11 @@ export function applyCopy(
     defaultTitle: n.title,
     defaultBody: n.body,
   };
-  return { title: row.subject ? fill(row.subject, vars) : n.title, body: fill(row.body, vars) };
+  const ctx = local ? { locale, ...local } : undefined;
+  return {
+    title: row.subject ? fill(row.subject, vars, ctx) : n.title,
+    body: fill(row.body, vars, ctx),
+  };
 }
 
 /** The published overrides for one key + channel, all languages (inside withTenant). */
@@ -123,6 +164,15 @@ export async function publishedCopy(
   );
 }
 
+/** What `renderCopy` needs about the recipient; the zone and digits (U3) are optional. */
+export interface CopyContext {
+  locale: EmailLocale;
+  academyName: string;
+  /** The academy's IANA zone: instants in an academy's copy are shown in it. */
+  timeZone?: string;
+  digits?: "latn" | "arab";
+}
+
 /**
  * The text one channel sends for a notification: the academy's published copy in the
  * recipient's language, else the producer's. `context` is only resolved when an override
@@ -132,11 +182,29 @@ export async function renderCopy(
   em: EntityManager,
   n: CopySource,
   channel: string,
-  context: () => Promise<{ locale: EmailLocale; academyName: string }>,
+  context: () => Promise<CopyContext>,
 ): Promise<{ title: string; body: string; overridden: boolean }> {
-  const rows = await publishedCopy(em, `${n.category}.${n.kind}`, channel);
-  if (rows.length === 0) return { title: n.title, body: n.body, overridden: false };
+  const key = `${n.category}.${n.kind}`;
+  const rows = await publishedCopy(em, key, channel);
+  if (rows.length === 0) {
+    // Spec 058 E.29: kinds with built-in copy speak the recipient's language (en / ar / ru). A
+    // seat-only booking notice shares the key but has no built-in wording: the producer's text.
+    const data = (n.data ?? {}) as Record<string, unknown>;
+    if (!BUILT_IN_COPY_KEYS.has(key) || !ENTITLEMENT_NOTICE_COPY[entitlementCopyKey(key, data)])
+      return { title: n.title, body: n.body, overridden: false };
+    const c = await context();
+    const built = entitlementNoticeCopy(key, c.locale, data);
+    return built
+      ? { ...built, overridden: false }
+      : { title: n.title, body: n.body, overridden: false };
+  }
   const c = await context();
-  const out = applyCopy(n, rows, c.locale, c.academyName);
+  const out = applyCopy(
+    n,
+    rows,
+    c.locale,
+    c.academyName,
+    c.timeZone ? { timeZone: c.timeZone, digits: c.digits ?? "latn" } : undefined,
+  );
   return { ...out, overridden: rows.some((r) => r.locale === c.locale) };
 }

@@ -1,5 +1,15 @@
+import { DARK_HOOK } from "../components/dark-mode";
 import { Layout } from "../components/layout";
-import { Cta, Facts, LinkFallback, Note, Paragraph, Title } from "../components/parts";
+import {
+  Cta,
+  Facts,
+  LinkFallback,
+  Note,
+  Paragraph,
+  Small,
+  Steps,
+  Title,
+} from "../components/parts";
 import { emailMarkup } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 import { color } from "../tokens";
@@ -92,6 +102,7 @@ export default function AcademyInviteEmail(p: AcademyInviteEmailProps) {
             <span
               key="code"
               dir="ltr"
+              className={DARK_HOOK.text}
               style={{
                 fontFamily: "ui-monospace, Menlo, Consolas, monospace",
                 fontWeight: 700,
@@ -104,11 +115,10 @@ export default function AcademyInviteEmail(p: AcademyInviteEmailProps) {
           ],
         ]}
       />
-      <Paragraph muted>{t.codeHint}</Paragraph>
       <Cta href={p.signUpUrl}>{t.cta}</Cta>
+      <Small>{t.expires(p.expiresOn)}</Small>
       <LinkFallback locale={p.locale} href={p.signUpUrl} label={t.cta} />
-      <Paragraph>{t.signIn}</Paragraph>
-      <Paragraph>{t.expires(p.expiresOn)}</Paragraph>
+      <Steps items={[t.signIn, t.codeHint]} />
       <Note>{t.note}</Note>
     </Layout>
   );

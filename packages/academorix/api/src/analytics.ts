@@ -128,9 +128,15 @@ export interface FinanceStats {
   ageing: readonly { id: AgeingBucket; label: string; amountMinor: number; count: number }[];
   /**
    * 0–1: invoices due in the last 30 days that were paid by their due date (vs the 30
-   * before). Card-level success needs the provider's attempts — phase 2.
+   * before).
    */
   onTimeRate: Metric;
+  /**
+   * 0–1: card payment attempts the provider settled in the last 30 days that succeeded (vs the
+   * 30 before); `null` with no attempts. From `payment_attempts` in commerce (ANALYTICS.md
+   * `fin.card_success_rate`).
+   */
+  cardSuccessRate: Metric;
   refunds: { count: Metric; amountMinor: Metric };
   /**
    * Money billed by branches in a currency other than `currency` (a second region), this month
@@ -182,9 +188,44 @@ export interface DevelopmentStats {
     behind: number;
     dueSoon: number;
     proposed: number;
-    /** Achieved, last 30 days vs the 30 before. */
+    /** Achieved, last 30 days vs the 30 before (by `achievedAt`). */
     achieved: Metric;
+    /** Missed (due date passed unmet), last 30 days vs the 30 before (by `missedAt`). */
+    missed: Metric;
   };
+}
+
+// --- engagement (row 2.20) ----------------------------------------------------------------
+
+/** One delivery channel's outcomes (ANALYTICS.md `comm.notification_delivery`). */
+export interface ChannelDeliveryStat {
+  /** `push`, `email`, `sms` or `whatsapp`. */
+  channel: string;
+  /** Delivered plus failed in the last 30 days (queued and skipped don't count). */
+  attempted: number;
+  failed: number;
+  /** 0–1: delivered ÷ attempted, last 30 days vs the 30 before; null with no attempts. */
+  rate: Metric;
+}
+
+/**
+ * How families are answered, read and reached (ANALYTICS.md section 8). Academy-wide: messages,
+ * deliveries and app sessions keep no branch. A figure whose source was unavailable is null.
+ */
+export interface EngagementStats {
+  asOf: Iso;
+  /** Median seconds from a family message to the first staff reply; last 30 days vs the 30 before. */
+  responseTime: Metric;
+  /** Family messages still waiting for a staff reply, opened in the last 30 days. */
+  waitingForReply: number;
+  /** Median seconds from a staff message to the first family read. */
+  messageReadTime: Metric;
+  /** 0–1: recipients who read an announcement sent in the period. */
+  announcementReadRate: Metric;
+  /** 0–1: guardians with an app session in the period. */
+  appActiveFamilies: Metric;
+  /** All channels together, and one entry per channel with attempts. */
+  notificationDelivery: { overall: ChannelDeliveryStat; channels: readonly ChannelDeliveryStat[] };
 }
 
 // --- the front desk's day -----------------------------------------------------------------
@@ -217,6 +258,8 @@ export interface AnalyticsApi {
   enrollmentStats(q?: AnalyticsQuery): Promise<EnrollmentStats>;
   /** `reports.view`, or a coach (their own teams only). */
   developmentStats(q?: AnalyticsQuery): Promise<DevelopmentStats>;
+  /** `reports.view`: message response and read times, delivery by channel, announcement reads, app use. */
+  engagementStats(): Promise<EngagementStats>;
   /** Roles that work the front desk. */
   frontDeskToday(): Promise<FrontDeskToday>;
 }

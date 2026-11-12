@@ -66,13 +66,13 @@ export function PlayerCardPreview({
                 >
                   <div className="flex items-center gap-2">
                     <Pictogram name={pictogram} size={20} />
-                    <span className="flex-1 truncate text-xs font-semibold uppercase tracking-wider opacity-75">
+                    <span className="flex-1 truncate type-caption font-semibold uppercase tracking-wider opacity-75">
                       {card.sportName}
                       {card.season ? ` · ${card.season}` : ""}
                     </span>
                     <Notches count={frame.notches} color={frame.token.edge} />
                     {card.tierLabel ? (
-                      <span className="text-xs font-bold uppercase">{card.tierLabel}</span>
+                      <span className="type-caption font-bold uppercase">{card.tierLabel}</span>
                     ) : null}
                   </div>
                   <div className="flex-1">
@@ -88,7 +88,7 @@ export function PlayerCardPreview({
                       />
                     ) : null}
                     <div className="min-w-0">
-                      <div className="truncate font-[family-name:var(--font-display)] text-2xl font-extrabold uppercase">
+                      <div className="truncate font-[family-name:var(--font-display)] type-h2 font-extrabold uppercase">
                         {card.athleteName}
                       </div>
                       {card.group ? (
@@ -125,7 +125,7 @@ const DASH = "—";
 
 function Big({ children }: { children: ReactNode }) {
   return (
-    <div className="font-[family-name:var(--font-display)] text-7xl font-black italic leading-none tabular-nums">
+    <div className="font-[family-name:var(--font-display)] type-display-xl font-black italic leading-none tabular-nums">
       {children}
     </div>
   );
@@ -136,10 +136,10 @@ function Grid({ stats }: { stats: readonly CardStat[] }) {
     <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
       {stats.map((s) => (
         <div key={s.key} className="flex items-baseline gap-1.5" title={s.label}>
-          <dd className="m-0 font-[family-name:var(--font-display)] text-2xl font-extrabold tabular-nums">
+          <dd className="m-0 font-[family-name:var(--font-display)] type-h2 font-extrabold tabular-nums">
             {s.display}
           </dd>
-          <dt className="text-xs opacity-75">
+          <dt className="type-caption opacity-75">
             {s.abbr}
             {s.delta ? <span className="ms-1">{s.delta > 0 ? `+${s.delta}` : s.delta}</span> : null}
           </dt>
@@ -155,7 +155,7 @@ function Rows({
   rows: readonly { key: string; label: string; value: string; note?: string | null }[];
 }) {
   return (
-    <ul className="m-0 list-none p-0 text-sm">
+    <ul className="m-0 list-none p-0 type-small">
       {rows.map((r) => (
         <li
           key={r.key}
@@ -163,7 +163,7 @@ function Rows({
         >
           <span className="opacity-80">{r.label}</span>
           <span className="tabular-nums">
-            {r.note ? <span className="me-2 text-xs font-semibold">{r.note}</span> : null}
+            {r.note ? <span className="me-2 type-caption font-semibold">{r.note}</span> : null}
             <span className="font-semibold">{r.value}</span>
           </span>
         </li>
@@ -180,7 +180,7 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
         <div className="flex items-center gap-4">
           <div className="text-center">
             <Big>{card.overall ?? DASH}</Big>
-            {card.position ? <div className="text-sm font-bold">{card.position}</div> : null}
+            {card.position ? <div className="type-small font-bold">{card.position}</div> : null}
           </div>
           <Grid stats={card.stats} />
         </div>
@@ -207,13 +207,13 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-3">
             <Big>{card.overall ?? DASH}</Big>
-            {card.position ? <div className="text-sm font-bold">{card.position}</div> : null}
+            {card.position ? <div className="type-small font-bold">{card.position}</div> : null}
           </div>
           <dl className="m-0 flex justify-between border-y py-1" style={{ borderColor: edge }}>
             {card.line.map((l) => (
               <div key={l.key} className="text-center" title={l.label}>
-                <dd className="m-0 text-lg font-bold tabular-nums">{l.display}</dd>
-                <dt className="text-xs opacity-75">{l.abbr}</dt>
+                <dd className="m-0 type-body-lg font-bold tabular-nums">{l.display}</dd>
+                <dt className="type-caption opacity-75">{l.abbr}</dt>
               </div>
             ))}
           </dl>
@@ -226,7 +226,7 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
           {card.headline ? (
             <div>
               <Big>{card.headline.display}</Big>
-              <div className="text-sm font-bold">
+              <div className="type-small font-bold">
                 {card.headline.label}
                 {card.headline.deltaDisplay ? ` · ${card.headline.deltaDisplay}s` : ""}
               </div>
@@ -265,14 +265,14 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
             ))}
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-lg font-bold">
+            <span className="type-body-lg font-bold">
               {t("console.playerCard.belt", { belt: p.belt ?? DASH })}
             </span>
-            <span className="text-xs tabular-nums opacity-75">
+            <span className="type-data tabular-nums opacity-75">
               {t("console.playerCard.stripes", { count: p.stripes, max: p.maxStripes })}
             </span>
           </div>
-          <div className="text-sm font-semibold">
+          <div className="type-small font-semibold">
             {p.isTop
               ? t("console.playerCard.topBelt")
               : p.readyToGrade
@@ -289,7 +289,7 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
         <div className="flex flex-col gap-2">
           <div className="flex items-end gap-2">
             <Big>{card.level ?? DASH}</Big>
-            <span className="pb-2 text-sm font-bold">Level · of {card.of}</span>
+            <span className="pb-2 type-small font-bold">Level · of {card.of}</span>
           </div>
           <Rows
             rows={card.apparatus.map((s) => ({ key: s.key, label: s.label, value: s.display }))}
@@ -302,7 +302,7 @@ function Body({ card, edge }: { card: PlayerCardView; edge: string }) {
           {card.best ? (
             <div>
               <Big>{card.best.display}</Big>
-              <div className="text-sm font-bold">{card.best.label}</div>
+              <div className="type-small font-bold">{card.best.label}</div>
             </div>
           ) : null}
           <Rows

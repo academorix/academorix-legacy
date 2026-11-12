@@ -1,4 +1,4 @@
-import { ResourceKpis } from "@/components/platform";
+import { ResourceKpis, Notice } from "@/components/platform";
 import type { PlacementOption, RegistrationView } from "@academorix/api";
 import {
   useAdminRegistration,
@@ -32,12 +32,17 @@ import { useNavigate, useParams } from "react-router";
 import { useI18n } from "@/lib/i18n";
 
 import { NotePrompt } from "../commerce/kit";
+import { notify } from "@/components/platform/notify";
+
 import {
+  bulkConfirm,
   errorMessage,
   ResourcePageHeader,
   ResourceTable,
+  runBulk,
   runWithToast,
   useResource,
+  type BulkAction,
   type ResourceColumn,
 } from "../crud";
 import {
@@ -182,6 +187,41 @@ export function RegistrationsView() {
     list,
   });
   const [status, setStatus] = useState<string>("open");
+  // Bulk: start review on new requests, or decline with one reason the families see. Accepting
+  // stays in the review drawer (it needs a placement per child). `can.review` decides per row.
+  const decide = useDecideRegistration();
+  const [declining, setDeclining] = useState<readonly RegistrationView[] | null>(null);
+  const decidable = (r: RegistrationView) =>
+    r.can.review && ["submitted", "in_review", "waitlisted"].includes(r.status);
+  const bulkActions: readonly BulkAction<RegistrationView>[] = [
+    {
+      id: "review",
+      label: t("console.enrollment.registrations.markInReview"),
+      confirm: (picked) =>
+        bulkConfirm(
+          t,
+          t("console.enrollment.registrations.markInReview"),
+          picked.filter((r) => r.can.review && r.status === "submitted").length,
+        ),
+      onAction: (picked) =>
+        runBulk(
+          t,
+          picked,
+          (r) => decide.mutateAsync({ registrationId: r.id, decision: "start_review" }),
+          { applies: (r) => r.can.review && r.status === "submitted" },
+        ),
+    },
+    {
+      id: "decline",
+      label: t("console.enrollment.registrations.decline"),
+      tone: "danger",
+      onAction: (picked) => {
+        const eligible = picked.filter(decidable);
+        if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
+        else setDeclining(eligible);
+      },
+    },
+  ];
   const open = (rows.rows ?? []).filter(
     (r) => r.status === "submitted" || r.status === "in_review",
   ).length;
@@ -267,9 +307,30 @@ export function RegistrationsView() {
         ]}
         getRowId={(r) => r.id}
         initialSort={{ column: "submitted", direction: "descending" }}
+        bulkActions={bulkActions}
         resource={rows}
         searchPlaceholder={t("console.enrollment.registrations.searchPlaceholder")}
         onView={(r) => void navigate(r.id)}
+      />
+      <NotePrompt
+        required
+        confirmLabel={t("console.enrollment.registrations.declineRegistration")}
+        description={t("console.enrollment.registrations.declineHint")}
+        isOpen={declining !== null}
+        label={t("console.enrollment.registrations.reason")}
+        title={t("console.enrollment.registrations.declineBulkTitle", {
+          count: declining?.length ?? 0,
+        })}
+        tone="danger"
+        onOpenChange={(v) => !v && setDeclining(null)}
+        onSubmit={(reason) =>
+          runBulk(
+            t,
+            declining ?? [],
+            (r) => decide.mutateAsync({ registrationId: r.id, decision: "decline", reason }),
+            { done: (count) => t("console.enrollment.registrations.declinedBulk", { count }) },
+          )
+        }
       />
     </div>
   );
@@ -363,7 +424,7 @@ function PlacementRow({ p, preferred }: { p: PlacementOption; preferred: boolean
  */
 function RegistrationAnswers({ form }: { form: NonNullable<RegistrationView["form"]> }) {
   const { t, locale } = useI18n();
-  const version = usePublishedForm(form.key, form.version);
+  const version = usePublishedForm({ key: form.key, version: form.version });
   const locales = [locale, "en"];
   // The service validated it with `storedFormSchema` on save and publish.
   const doc = version.data?.document as unknown as StoredForm | undefined;
@@ -525,13 +586,12 @@ function RegistrationReview({ id }: { id: RegistrationId }) {
     >
       <div className="space-y-6">
         {duplicateOf ? (
-          <p className="flex items-start gap-2 rounded-md bg-warning/10 p-3 type-small" role="note">
-            <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
+          <Notice kind="warning">
             <span>
               <strong>{t("console.enrollment.registrations.duplicateTitle")}</strong>{" "}
               {t("console.enrollment.registrations.duplicateBody", { name: duplicateOf.name })}
             </span>
-          </p>
+          </Notice>
         ) : null}
         <DrawerSection title={t("console.enrollment.registrations.child")}>
           <DrawerFacts

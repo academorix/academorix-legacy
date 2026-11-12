@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { support } from "~encore/clients";
+import { identity, support } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, idem, testSlug } from "../../lib/testing";
 import { versionBelow } from "./ops-platform";
 import { selfLockout } from "./policy";
 import { supportWorld, type SupportWorld } from "./test-world";
@@ -123,6 +123,70 @@ describe("ops console platform modules (ops-platform.ts)", () => {
         as,
       ),
     ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("resetting another operator's second factor: roster only, never self or a non-operator", async () => {
+    const as = { authData: W.operator };
+    const colleague = await identity.createUser({
+      email: `${testSlug("op2")}@example.test`,
+      name: "Lina Lost",
+      password: null,
+      givenName: "Lina",
+      familyName: "Lost",
+    });
+    await support.setOperatorRoster(
+      {
+        userId: colleague.userId,
+        idempotencyKey: idem(),
+        capabilities: ["support"],
+        reason: "Second support operator for the launch",
+      },
+      as,
+    );
+    const reset = (userId: string, reason = "Lost phone, verified by video call") =>
+      support.resetOperatorFactor({ userId, idempotencyKey: idem(), reason }, as);
+
+    // Not for oneself, not for a member who is not on the roster, not without a reason.
+    await expect(reset(W.operator.userID)).rejects.toMatchObject({ code: "failed_precondition" });
+    await expect(reset(W.owner.userID)).rejects.toMatchObject({ code: "not_found" });
+    await expect(reset(colleague.userId, "short")).rejects.toMatchObject({
+      code: "invalid_argument",
+    });
+    // Without the roster capability the route is not_found, as for any operator route: a real
+    // operator (on the roster with `support` only, second factor passed) is refused the same way.
+    const supportOnly = {
+      ...authAs({ tenantID: null, userID: colleague.userId, name: "Lina Lost" }),
+      operator: true,
+      secondFactor: "totp" as const,
+    };
+    await expect(
+      support.resetOperatorFactor(
+        {
+          userId: W.operator.userID,
+          idempotencyKey: idem(),
+          reason: "Lost phone, verified by call",
+        },
+        { authData: supportOnly },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      support.resetOperatorFactor(
+        {
+          userId: colleague.userId,
+          idempotencyKey: idem(),
+          reason: "Lost phone, verified by call",
+        },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+
+    expect(await reset(colleague.userId)).toMatchObject({ totpRemoved: false, passkeysRemoved: 0 });
+    const { entries } = await support.operatorTrail({}, as);
+    const row = entries.find((e) => e.action === "operator.factor_reset")!;
+    expect(row).toMatchObject({ tenantId: null, source: "action", operatorName: "Sam Support" });
+    expect(row.body).toContain("Lina Lost");
+    expect(row.body).toContain("Lost phone, verified by video call");
+    expect(row.body).not.toContain("@");
   });
 
   it("a global flag change lands in the trail as a platform-wide action", async () => {

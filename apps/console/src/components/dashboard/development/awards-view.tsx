@@ -1,19 +1,24 @@
 import { EmptyState } from "@/components/platform/empty-state";
-import type { AwardView } from "@academorix/api";
+import { certificatesPdfBytes, type AwardView } from "@academorix/api";
 import { notify } from "@/components/platform";
 import {
   useAdminAthletes,
   useAwards,
   useAwardTemplates,
+  useExportCertificatesPdf,
   useIssueAward,
   useRevokeAward,
   useSaveAwardTemplate,
 } from "@academorix/api/react";
 import {
+  ATTENDANCE_STREAK_MAX,
+  ATTENDANCE_STREAK_MIN,
   awardPeriodOf,
   CERTIFICATE_PLACEHOLDERS,
   REGISTRY_SPORTS,
   sport,
+  type AwardAutoRule,
+  type AwardAutoTrigger,
   type AwardKind,
   type CertificateAccent,
   type CertificateView,
@@ -21,17 +26,20 @@ import {
 } from "@academorix/domain";
 import { awardIssueForm, type AwardIssueValues } from "@academorix/forms/schemas";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { Lock, Medal, Plus } from "@gravity-ui/icons";
+import { ArrowDownToLine, Ban, CircleCheck, Lock, Medal, Plus } from "@gravity-ui/icons";
 import { Button, Card, Chip, TextArea, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { StatusChip } from "@/components/platform/status";
+import { saveFile } from "@/lib/save-file";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { useHolds } from "@/lib/access";
-import { ResourceColumn, ResourceTable, useResource } from "../crud";
+import { ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
+import { ReasonDialog } from "../reason-dialog";
 import type { FormField, FormValues } from "../crud/types";
 import {
   DrawerFacts,
@@ -63,6 +71,42 @@ const ACCENT: Record<CertificateAccent, string> = {
   navy: "from-certificate-navy/25 border-certificate-navy",
 };
 
+const TRIGGER_LABEL: Record<AwardAutoTrigger, AcademorixMessageKey> = {
+  attendance_streak: "console.development.awards.auto.streak",
+  goal_achieved: "console.development.awards.auto.goal",
+  grade_passed: "console.development.awards.auto.grade",
+};
+
+/** "Every 10 sessions in a row" / "When Green is passed" — the rule as the screen says it. */
+function useAutoRuleText() {
+  const tr = useT();
+  return (rule: AwardAutoRule | null) => {
+    if (!rule) return tr("console.development.awards.auto.byHand");
+    if (rule.trigger === "attendance_streak")
+      return tr("console.development.awards.auto.streakRule", { count: rule.sessions });
+    if (rule.trigger === "goal_achieved") return tr("console.development.awards.auto.goalRule");
+    return rule.grade
+      ? tr("console.development.awards.auto.gradeRuleOne", { grade: rule.grade })
+      : tr("console.development.awards.auto.gradeRuleAny");
+  };
+}
+
+/** Download live certificates as one printable PDF (the server keeps only what the caller may print). */
+function useCertificateExport() {
+  const tr = useT();
+  const pdf = useExportCertificatesPdf();
+  const run = async (q: Parameters<typeof pdf.mutateAsync>[0]) => {
+    try {
+      const f = await pdf.mutateAsync(q);
+      saveFile(f.filename, new Blob([certificatesPdfBytes(f)], { type: f.contentType }));
+      notify.success(tr("console.development.awards.exported", { count: f.count }));
+    } catch (e) {
+      notify.apiError(e);
+    }
+  };
+  return { run, pending: pdf.isPending };
+}
+
 const KIND_LABEL: Record<AwardKind, AcademorixMessageKey> = {
   player_of_month: "console.development.awards.kind.playerOfMonth",
   belt_grading: "console.development.awards.kind.beltGrading",
@@ -90,8 +134,8 @@ export function CertificatePreview({ c }: { c: CertificateView }) {
     >
       <Medal aria-hidden className="mx-auto size-8 text-muted" />
       <p className="type-label mt-2 tracking-widest text-muted uppercase">{c.academyName}</p>
-      <p className="mt-3 text-2xl font-semibold">{c.title}</p>
-      <p className="mt-1 text-lg">{c.recipientName}</p>
+      <p className="mt-3 type-h2 font-semibold">{c.title}</p>
+      <p className="mt-1 type-body-lg">{c.recipientName}</p>
       <p className="mx-auto mt-3 max-w-md type-small">{c.body}</p>
       <figcaption className="type-small mt-4 text-muted">
         {c.issuedOn} · <span className="font-mono">#{c.code}</span>
@@ -110,6 +154,8 @@ export function AwardsView() {
   const canTemplate = holds("awards.manage");
   const awards = useAwards();
   const templates = useAwardTemplates();
+  const ruleText = useAutoRuleText();
+  const exporter = useCertificateExport();
   const [q, setQ] = useState("");
   const rows = (awards.data ?? []).filter((a) =>
     `${a.athleteName} ${a.templateName} ${a.level ?? ""} ${a.period ?? ""}`
@@ -126,12 +172,33 @@ export function AwardsView() {
               {tr("console.development.awards.newTemplate")}
             </Button>
           ) : undefined
-        ) : canIssue ? (
-          <Button onPress={() => void navigate("issue")}>
-            <Plus aria-hidden className="size-4" />
-            {tr("console.development.awards.issueAward")}
-          </Button>
-        ) : undefined
+        ) : (
+          <>
+            {canIssue && rows.some((a) => !a.revokedAt) ? (
+              <Button
+                isPending={exporter.pending}
+                variant="secondary"
+                onPress={() =>
+                  void exporter.run({
+                    awardIds: rows
+                      .filter((a) => !a.revokedAt)
+                      .slice(0, 200)
+                      .map((a) => a.id),
+                  })
+                }
+              >
+                <ArrowDownToLine aria-hidden className="size-4" />
+                {tr("console.development.awards.exportPdf")}
+              </Button>
+            ) : null}
+            {canIssue ? (
+              <Button onPress={() => void navigate("issue")}>
+                <Plus aria-hidden className="size-4" />
+                {tr("console.development.awards.issueAward")}
+              </Button>
+            ) : null}
+          </>
+        )
       }
       description={tr("console.development.awards.description")}
       search={
@@ -244,6 +311,15 @@ export function AwardsView() {
                         : ""}
                       {t.oncePerPeriod ? tr("console.development.awards.oncePerPeriodSuffix") : ""}
                     </p>
+                    <p className="type-small">
+                      {t.autoRule ? (
+                        <Chip color="accent" size="sm" variant="soft">
+                          <Chip.Label>{ruleText(t.autoRule)}</Chip.Label>
+                        </Chip>
+                      ) : (
+                        <span className="text-muted">{ruleText(null)}</span>
+                      )}
+                    </p>
                     <p className="type-small text-muted tabular-nums">
                       {tr("console.development.awards.issuedCount", { count: t.issuedCount })}
                     </p>
@@ -310,23 +386,25 @@ function useAwardColumns(): readonly ResourceColumn<AwardView>[] {
               ? t("console.development.awards.shareable")
               : t("console.development.awards.needsConsent"),
         cell: (r) =>
+          // Tone + icon + word for every sharing state (S7): revoked, shareable, needs consent.
           r.revokedAt ? (
-            <Chip color="danger" size="sm" variant="soft">
-              <Chip.Label>{t("console.development.awards.revoked")}</Chip.Label>
-            </Chip>
+            <StatusChip icon={Ban} label={t("console.development.awards.revoked")} tone="danger" />
           ) : r.share.allowed ? (
-            <Chip color="success" size="sm" variant="soft">
-              <Chip.Label>
-                {r.share.minor
+            <StatusChip
+              icon={CircleCheck}
+              label={
+                r.share.minor
                   ? t("console.development.awards.firstNameOnly")
-                  : t("console.development.awards.shareable")}
-              </Chip.Label>
-            </Chip>
+                  : t("console.development.awards.shareable")
+              }
+              tone="success"
+            />
           ) : (
-            <Chip color="warning" size="sm" variant="soft">
-              <Lock aria-hidden className="size-3" />
-              <Chip.Label>{t("console.development.awards.needsConsent")}</Chip.Label>
-            </Chip>
+            <StatusChip
+              icon={Lock}
+              label={t("console.development.awards.needsConsent")}
+              tone="warning"
+            />
           ),
       },
     ],
@@ -358,22 +436,53 @@ function IssuedTable({
     module: "M11",
     list,
   });
+  const revoke = useRevokeAward();
+  // Revoke needs a reason, like the drawer; each award's own `can.revoke` decides.
+  const [revoking, setRevoking] = useState<readonly AwardView[] | null>(null);
+  const bulkActions: readonly BulkAction<AwardView>[] = [
+    {
+      id: "revoke",
+      label: t("console.development.awards.revoke"),
+      tone: "danger",
+      onAction: (picked) => {
+        const eligible = picked.filter((a) => a.can.revoke && !a.revokedAt);
+        if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
+        else setRevoking(eligible);
+      },
+    },
+  ];
 
   return (
-    <ResourceTable
-      ariaLabel={t("console.development.awards.issuedAwards")}
-      columns={columns}
-      csvFilename="awards"
-      empty={{
-        title: t("console.empty.awards.title"),
-        description: t("console.empty.awards.body"),
-        illustration: "pennant-win",
-      }}
-      getRowId={(r) => r.id}
-      resource={resource}
-      selectable={false}
-      onView={(a) => void navigate(a.id)}
-    />
+    <>
+      <ReasonDialog
+        body={t("console.development.awards.revokeBulkBody")}
+        confirmLabel={t("console.development.awards.revokeAward")}
+        isOpen={revoking !== null}
+        reasonLabel={t("console.development.awards.revokeReasonLabel")}
+        title={t("console.development.awards.revokeBulkTitle", { count: revoking?.length ?? 0 })}
+        onConfirm={async (reason) => {
+          if (!revoking?.length) return;
+          await runBulk(t, revoking, (a) => revoke.mutateAsync({ awardId: a.id, reason }), {
+            done: (count) => t("console.development.awards.revokedBulk", { count }),
+          });
+        }}
+        onOpenChange={(o) => !o && setRevoking(null)}
+      />
+      <ResourceTable
+        ariaLabel={t("console.development.awards.issuedAwards")}
+        bulkActions={bulkActions}
+        columns={columns}
+        csvFilename="awards"
+        empty={{
+          title: t("console.empty.awards.title"),
+          description: t("console.empty.awards.body"),
+          illustration: "pennant-win",
+        }}
+        getRowId={(r) => r.id}
+        resource={resource}
+        onView={(a) => void navigate(a.id)}
+      />
+    </>
   );
 }
 
@@ -384,6 +493,7 @@ export function AwardDetailRoute() {
   const { awardId } = useParams();
   const q = useAwards();
   const revoke = useRevokeAward();
+  const exporter = useCertificateExport();
   const [reason, setReason] = useState("");
   const [revoking, setRevoking] = useState(false);
   const a = q.data?.find((x) => x.id === awardId);
@@ -441,6 +551,17 @@ export function AwardDetailRoute() {
                     variant: "danger-soft",
                     onPress: () => setRevoking(true),
                   }
+              : undefined
+          }
+          secondary={
+            !a.revokedAt && !revoking
+              ? [
+                  {
+                    label: t("console.development.awards.downloadPdf"),
+                    isPending: exporter.pending,
+                    onPress: () => void exporter.run({ awardIds: [a.id] }),
+                  },
+                ]
               : undefined
           }
           subtitle={`${a.templateName}${a.level ? ` · ${a.level}` : ""}`}
@@ -626,6 +747,9 @@ type TemplateValues = {
   title: string;
   body: string;
   accent: string | null;
+  autoTrigger: string | null;
+  autoSessions: number | null;
+  autoGrade: string;
 };
 
 function useTemplateFlow() {
@@ -651,6 +775,9 @@ function useTemplateFlow() {
           title: "{award}",
           body: tr("console.development.awards.defaultBody"),
           accent: "gold",
+          autoTrigger: "none",
+          autoSessions: 10,
+          autoGrade: "",
         }),
         steps: [
           {
@@ -724,12 +851,51 @@ function useTemplateFlow() {
                   label: tr(ACCENT_LABEL[a]),
                 })),
               },
+              {
+                kind: "select",
+                name: "autoTrigger",
+                section: tr("console.development.awards.auto.section"),
+                label: tr("console.development.awards.auto.when"),
+                description: tr("console.development.awards.auto.hint"),
+                options: [
+                  { id: "none", label: tr("console.development.awards.auto.byHand") },
+                  ...(Object.keys(TRIGGER_LABEL) as AwardAutoTrigger[]).map((k) => ({
+                    id: k,
+                    label: tr(TRIGGER_LABEL[k]),
+                  })),
+                ],
+              },
+              {
+                kind: "number",
+                name: "autoSessions",
+                label: tr("console.development.awards.auto.sessions"),
+                min: ATTENDANCE_STREAK_MIN,
+                max: ATTENDANCE_STREAK_MAX,
+                required: true,
+                hidden: (v) => v.autoTrigger !== "attendance_streak",
+              },
+              {
+                kind: "text",
+                name: "autoGrade",
+                label: tr("console.development.awards.auto.grade"),
+                description: tr("console.development.awards.auto.gradeHint"),
+                hidden: (v) => v.autoTrigger !== "grade_passed",
+              },
             ],
           },
         ],
       }),
     [tr],
   );
+}
+
+function autoRuleOf(v: TemplateValues): AwardAutoRule | null {
+  if (v.autoTrigger === "attendance_streak")
+    return { trigger: "attendance_streak", sessions: Number(v.autoSessions ?? 10) };
+  if (v.autoTrigger === "goal_achieved") return { trigger: "goal_achieved" };
+  if (v.autoTrigger === "grade_passed")
+    return { trigger: "grade_passed", grade: v.autoGrade.trim() || null };
+  return null;
 }
 
 export function AwardTemplateCreateRoute() {
@@ -757,6 +923,7 @@ export function AwardTemplateCreateRoute() {
             body: v.body,
             accent: (v.accent ?? "gold") as CertificateAccent,
           },
+          autoRule: autoRuleOf(v),
         });
         notify.success(tr("console.development.awards.savedToast", { name: t.name }));
         return { to: "/development/awards?tab=templates" };

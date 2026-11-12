@@ -13,6 +13,7 @@ import { GoalDetailDrawer, GoalRow } from "../development/goals-kit";
 import { DrawerSection, useStackedOverlay } from "../drawer";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { TabHeader } from "./profile-kit";
+import { Notice } from "@/components/platform";
 
 /*
  * Athlete drawer → Goals: current (active + proposed) and past goals with progress, pace and
@@ -60,9 +61,7 @@ export function GoalsTab({ detail: d }: { detail: AdminAthleteDetail }) {
       ) : (
         <>
           {g.activeCount >= g.limit && g.current.some((x) => x.status === "proposed") ? (
-            <p className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground">
-              {t("console.goals.limitReached", { limit: g.limit })}
-            </p>
+            <Notice kind="warning">{t("console.goals.limitReached", { limit: g.limit })}</Notice>
           ) : null}
           <DrawerSection title={t("console.goals.current", { count: g.current.length })}>
             {g.current.length === 0 ? (

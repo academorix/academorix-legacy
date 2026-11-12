@@ -16,6 +16,7 @@ import {
   sortApprovals,
   staffIntents,
   type ApprovalKind,
+  type NotificationIntent,
   type DocumentType,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
@@ -24,11 +25,13 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { commerce, iam, notifications, people, scheduling } from "~encore/clients";
+import { commerce, iam, notifications, people, scheduling, tenancy } from "~encore/clients";
 
 import {
+  extraSessionChanged,
   invoiceChanged,
   refundChanged,
+  type ExtraSessionChangedV1,
   type RefundChangedV1,
   type InvoiceChangedV1,
 } from "../../money/commerce/events";
@@ -43,6 +46,12 @@ import {
   type TransferChangedV1,
   type DocumentChangedV1,
 } from "../people/events";
+import {
+  approverIntents,
+  approversScope,
+  requesterIntents,
+  type DecidedApproval,
+} from "./approval-notices";
 import { recordAudit } from "./audit-publish";
 import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
@@ -70,6 +79,8 @@ const DECIDE: Record<ApprovalKind, AcademorixPermission> = {
   leave: "leave.approve",
   // Or a head coach of the other session's branch (`decidesClash`); scheduling checks again.
   schedule_conflict: "events.manage",
+  // Spec 058 E.28: commerce checks extras.decide again on its own decide endpoint.
+  extra_session: "extras.decide",
 };
 const DECIDER_COPY: Record<ApprovalKind, string> = {
   refund: "Finance, owners and admins approve refunds",
@@ -79,6 +90,7 @@ const DECIDER_COPY: Record<ApprovalKind, string> = {
   document: "Your role can't verify documents",
   leave: "Owners, admins and branch managers approve leave",
   schedule_conflict: "The other session's branch decides this clash",
+  extra_session: "Finance, owners, admins and branch managers decide extra sessions",
 };
 
 /** Whether the caller may see a kind at all (read permission in the owning module). */
@@ -98,6 +110,8 @@ function seesKind(a: AuthData, kind: ApprovalKind): boolean {
     case "schedule_conflict":
       // Row-level: only staff reaching one of the two branches (`rowVisible`).
       return true;
+    case "extra_session":
+      return can(a, "entitlements.view", null);
   }
 }
 
@@ -385,6 +399,7 @@ export const raiseApprovalRequest = api(
           );
           if (req.kind === "schedule_conflict" && result.scopePath)
             await notifyClashDeciders(result.id, result.scopePath);
+          else await notifyApprovers(result.id, req.kind, result.scopePath, a.userID);
           return result.view;
         },
       );
@@ -435,7 +450,12 @@ async function decideOne(
   approve: boolean,
   note: string | null,
   key: string,
-): Promise<{ id: string; scopePath: string }> {
+): Promise<{
+  id: string;
+  scopePath: string;
+  requestedBy: string | null;
+  outcome: "approved" | "declined";
+}> {
   const parsed = parseApprovalId(id);
   if (!parsed) throw APIError.invalidArgument("unknown approval");
   const orm = await getOrm();
@@ -515,6 +535,16 @@ async function decideOne(
         });
       }
       break;
+    case "extra_session":
+      // Spec 058 E.28: approve → commerce invoices the extra; decline → it is waived with the
+      // note as the reason (audited there). Commerce refuses an extra already decided.
+      await commerce.decideExtraSession({
+        idempotencyKey: k,
+        id: src,
+        decision: approve ? "approve" : "waive",
+        ...(note?.trim() ? { reason: note.trim() } : {}),
+      });
+      break;
     case "schedule_conflict": {
       // Approving frees the coach through scheduling's own move / cancel (which checks the
       // decider's rights on that session and runs the conflict engine again); declining keeps
@@ -558,7 +588,12 @@ async function decideOne(
     reason: note,
     idempotencyKey: k,
   });
-  return { id, scopePath: row.scopePath ?? a.grantedPaths[0] ?? "root" };
+  return {
+    id,
+    scopePath: row.scopePath ?? a.grantedPaths[0] ?? "root",
+    requestedBy: row.requestedBy ?? null,
+    outcome: approve ? ("approved" as const) : ("declined" as const),
+  };
 }
 
 /** Decide up to 50 requests; each through its owning module. `approvals.view`. */
@@ -581,7 +616,7 @@ export const decideApprovals = api(
         async () => {
           const ok: string[] = [];
           const failed: { id: string; message: string }[] = [];
-          const decided: { id: string; scopePath: string }[] = [];
+          const decided: Awaited<ReturnType<typeof decideOne>>[] = [];
           for (const id of req.approvalIds)
             try {
               const result = await decideOne(
@@ -602,11 +637,72 @@ export const decideApprovals = api(
               recordChanged.publish(recordChange(a.tenantID, scopePath, "approval", id, "update")),
             );
           }
+          // The requesters hear the outcome (in-app + push). After the decisions committed;
+          // best effort, and never the decider themselves.
+          await notifyRequesters(decided, a.userID);
           return { ok, failed };
         },
       );
     }),
 );
+
+/** Approval decided: the requester is told approved / declined, nothing else (no names, no note). */
+async function notifyRequesters(decided: DecidedApproval[], deciderUserId: string): Promise<void> {
+  try {
+    const intents = requesterIntents(decided, deciderUserId, new Date().toISOString());
+    if (intents.length) await notifications.emitIntents({ intents: intents.map(wireOf) });
+  } catch (e) {
+    log.warn("frontdesk: approval decision notification hand-off failed", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
+}
+
+const wireOf = (i: NotificationIntent) => ({
+  category: i.category,
+  kind: i.kind,
+  dedupeKey: i.dedupeKey,
+  recipientUserId: i.recipientUserId,
+  athleteId: null,
+  title: i.title,
+  body: i.body,
+  createdAt: i.createdAt,
+  data: i.data as unknown as Record<string, string | number | boolean | null>,
+});
+
+/**
+ * A request was raised: whoever can open and decide it hears that one is waiting, kind only:
+ * holders of `approvals.view` whose grant covers the request's scope. A tenant-wide request (no
+ * scope) is covered only by a grant on the academy root, so a branch-scoped approver is not told
+ * about it (`approversScope`). The requester is left out. A coach clash is addressed to the other
+ * branch's deciders instead (`notifyClashDeciders`). Best effort, after the request committed.
+ */
+async function notifyApprovers(
+  approvalId: string,
+  kind: string,
+  scopePath: string | null,
+  requesterUserId: string,
+): Promise<void> {
+  try {
+    const coversPath = await approversScope(
+      scopePath,
+      async () => (await tenancy.rootScope()).path,
+    );
+    const { holders } = await iam.permissionHolders({ permission: "approvals.view", coversPath });
+    const intents = approverIntents({
+      approvalId,
+      kind,
+      holderUserIds: holders.map((h) => h.userId),
+      requesterUserId,
+      at: new Date().toISOString(),
+    });
+    if (intents.length) await notifications.emitIntents({ intents: intents.map(wireOf) });
+  } catch (e) {
+    log.warn("frontdesk: approvers notification hand-off failed", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
+}
 
 // --- the read model: owners' events ------------------------------------------------------------
 
@@ -703,6 +799,46 @@ export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
 export const _refunds = new Subscription(refundChanged, "frontdesk-approvals-refunds", {
   handler: onRefundChanged,
 });
+
+/**
+ * Spec 058 E.28: an extra session waiting for staff review is a row here; any other status
+ * (invoiced, waived, voided, back to the family's authorization) closes it. Ids and the amount
+ * only — the athlete's name stays with people; the row links to Finance › Exceptions.
+ */
+export async function onExtraSessionChanged(m: ExtraSessionChangedV1): Promise<void> {
+  const amount = m.amount
+    ? formatMoney({ amountMinor: m.amount.amountMinor, currency: m.amount.currency } as never)
+    : null;
+  await upsert(m.tenantId, `extra_session:${m.extraId}`, m.status === "pending_review", () => ({
+    kind: "extra_session",
+    sourceId: m.extraId,
+    origin: "event",
+    scopePath: null,
+    title: `Extra session · attended ${m.attendedOn}`,
+    summary:
+      m.flag === "no_price"
+        ? "No pay-as-you-go price for this programme — set one in Settings › Pricing, or waive it"
+        : m.flag === "no_payer"
+          ? "No paying guardian is linked — link one before approving, or waive it"
+          : m.flag === "policy_breach"
+            ? `Attended without a booking although extras are refused${amount ? ` · ${amount}` : ""}`
+            : `Approve to invoice${amount ? ` ${amount}` : ""}, or waive it with a reason`,
+    requestedBy: null,
+    requestedByName: "Attendance",
+    requestedAt: new Date(m.occurredAt),
+    amount: m.amount ? { amountMinor: m.amount.amountMinor, currency: m.amount.currency } : null,
+    athlete: null,
+    href: `/finance/exceptions?athleteId=${encodeURIComponent(m.athleteId)}`,
+    priority: m.flag === "policy_breach" ? "high" : "normal",
+    payload: { athleteId: m.athleteId, sessionId: m.sessionId, status: m.status },
+  }));
+}
+
+export const _extraSessions = new Subscription(
+  extraSessionChanged,
+  "frontdesk-approvals-extra-sessions",
+  { handler: onExtraSessionChanged },
+);
 
 export async function onTransferChanged(m: TransferChangedV1): Promise<void> {
   const soon = new Date(Date.now() + 7 * DAY).toISOString().slice(0, 10);

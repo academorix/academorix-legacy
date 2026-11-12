@@ -71,7 +71,7 @@ export async function refreshRollup(
   // Server-built AuthData bound to this academy: reports answers for it alone.
   const figures = await reports.academyRollupFigures(
     { currency: t.reportingCurrency },
-    { authData: authAs({ tenantID: tenantId, name: "Organization roll-up" }) },
+    { authData: authAs({ tenantID: tenantId, name: "Organisation roll-up" }) },
   );
   const now = new Date();
   return withTenant(db, { tenantID: tenantId }, async (em) => {

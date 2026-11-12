@@ -12,6 +12,8 @@ function kindLabel(
 ): string {
   if (kind === "attendance.mark") return t("mobile.sync.kind.attendance");
   if (kind === "desk.checkIn") return t("mobile.sync.kind.deskCheckIn");
+  if (kind === "test.record") return t("mobile.sync.kind.testRecord");
+  if (kind === "message.send") return t("mobile.sync.kind.message");
   return t("mobile.sync.kind.rsvp");
 }
 

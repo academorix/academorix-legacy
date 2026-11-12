@@ -14,8 +14,6 @@ import {
   MessageSquareWarning,
   ShieldCheck,
   ShieldX,
-  Square,
-  SquareCheck,
   UserCheck,
 } from "lucide-react-native";
 import { useState } from "react";
@@ -26,6 +24,7 @@ import { Callout } from "@/components/safety/callout";
 import { moduleOn } from "@/lib/config";
 import { errorText, splitName } from "@/components/safety/labels";
 import { Avatar } from "@/components/ui/avatar";
+import { CheckField } from "@/components/ui/check-field";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -418,9 +417,10 @@ function RosterRow({
     <View
       className={`flex-row items-center gap-3 px-3 py-2.5 ${first ? "" : "border-t border-border"}`}
     >
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: selected, disabled: !selectable }}
+      <CheckField
+        checked={selected}
+        onCheckedChange={onToggle}
+        isDisabled={!selectable}
         accessibilityLabel={[
           r.name,
           stage,
@@ -430,15 +430,8 @@ function RosterRow({
         ]
           .filter(Boolean)
           .join(", ")}
-        disabled={!selectable}
-        onPress={onToggle}
-        className="flex-1 flex-row items-center gap-3"
+        className="flex-1"
       >
-        <Icon
-          as={selected ? SquareCheck : Square}
-          size={20}
-          color={selectable ? (selected ? "foreground" : "muted") : "muted"}
-        />
         <View>
           <Avatar
             role="athlete"
@@ -449,7 +442,7 @@ function RosterRow({
             seed={r.athleteId}
           />
           {!r.mediaConsent ? (
-            <View className="absolute -bottom-1 -end-1 size-4 items-center justify-center rounded-full border border-border bg-surface">
+            <View className="absolute -bottom-1 -end-1 size-4 items-center justify-center rounded-full border border-border bg-surface-secondary">
               <Icon as={EyeOff} size={10} color="muted" />
             </View>
           ) : null}
@@ -475,7 +468,7 @@ function RosterRow({
             </Text>
           ) : null}
         </View>
-      </Pressable>
+      </CheckField>
       {r.hasMedicalAlert && !moduleOn("medicalRecords") ? (
         // Medical cards are off here (pilot: medical status only): keep the alert, no dead link.
         <View

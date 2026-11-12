@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { identity } from "~encore/clients";
+import { toPublicId } from "@academorix/db";
+import { identity, support } from "~encore/clients";
 
-import { testSlug } from "../../lib/testing";
-import { getAuth } from "./better-auth";
+import { idem, testSlug } from "../../lib/testing";
+import { supportWorld } from "../support/test-world";
+import { getAuth, opsOrigin, resetPageURLFor } from "./better-auth";
 import { db } from "./db";
 import { devOutboxEntry, renderAuthEmail, type AuthEmail } from "./mailer";
 import { RESET_LIMITS } from "./password-reset";
@@ -120,6 +122,36 @@ describe("POST /identity/password/forgot → /identity/password/reset", () => {
     });
   });
 
+  it("opens the reset page on the ops host only for the configured ops origin", async () => {
+    const ops = await verifiedAccount("reset-ops");
+    // On the roster (added by an operator holding `roster`): the ops host's page is allowed.
+    const world = await supportWorld("rstops");
+    await support.setOperatorRoster(
+      {
+        userId: toPublicId("user", ops.userId),
+        idempotencyKey: idem(),
+        capabilities: ["support"],
+        reason: "Second support operator for the launch",
+      },
+      { authData: world.operator },
+    );
+    await identity.forgotPassword({ email: ops.address, origin: opsOrigin() });
+    const link = new URL(devOutboxEntry(ops.address)!.url);
+    expect(link.origin).toBe(opsOrigin());
+    expect(link.pathname).toBe("/reset-password");
+    expect(link.searchParams.get("token")!.length).toBeGreaterThan(10);
+
+    // Any other origin, even a trusted one, falls back to the sign-in host's page.
+    const other = await verifiedAccount("reset-other");
+    await identity.forgotPassword({ email: other.address, origin: "https://evil.example" });
+    expect(new URL(devOutboxEntry(other.address)!.url).origin).toBe("http://localhost:3200");
+    // An account that is not on the operator roster never gets an ops link, even when asked.
+    const member = await verifiedAccount("reset-member");
+    await identity.forgotPassword({ email: member.address, origin: opsOrigin() });
+    expect(new URL(devOutboxEntry(member.address)!.url).origin).toBe("http://localhost:3200");
+    expect(resetPageURLFor("https://staging.ops.academorix.com")).toBe(resetPageURLFor(null));
+  });
+
   it("answers the same for an unknown address and sends nothing", async () => {
     const address = email("nobody");
     expect(await identity.forgotPassword({ email: address })).toEqual({ status: "reset_sent" });
@@ -158,6 +190,21 @@ describe("new-sign-in alert", () => {
       ),
     ).toEqual({ browser: "Safari", os: "iOS" });
     expect(deviceLabel(null)).toEqual({ browser: null, os: null });
+    // The desktop app's own token: the app, not a browser; the phone app keeps its label.
+    expect(
+      deviceLabel(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) AcademorixDesktop/1.4.0",
+      ),
+    ).toEqual({ browser: "Academorix desktop app", os: "macOS" });
+    expect(
+      deviceLabel(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/605.1.15 (KHTML, like Gecko) AcademorixDesktop/1.4.0",
+      ),
+    ).toEqual({ browser: "Academorix desktop app", os: "Windows" });
+    expect(deviceLabel("Academorix/1.0 CFNetwork/1568 Darwin/24.0")).toEqual({
+      browser: "Academorix app",
+      os: "iOS",
+    });
     // Same browser family, different version → same device.
     const a = deviceHash("u1", deviceLabel("Firefox/130.0 (Windows NT 10.0)"));
     const b = deviceHash("u1", deviceLabel("Firefox/131.0 (Windows NT 10.0)"));

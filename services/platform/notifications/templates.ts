@@ -1,6 +1,10 @@
 import type { NotificationTemplate } from "@academorix/api";
-import type { EmailTemplateName } from "@academorix/emails";
-import type { AnnouncementPersona } from "@academorix/domain";
+import type { EmailLocale, EmailTemplateName } from "@academorix/emails";
+import {
+  STAFF_PUSH_COPY,
+  type AnnouncementPersona,
+  type StaffNotificationKind,
+} from "@academorix/domain";
 
 /**
  * The template catalog (console Settings → Notifications, `GET /admin/notifications/settings`).
@@ -74,6 +78,48 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     category: "schedule",
     name: "Waitlist place offered",
     description: "Family: a place freed on a full session; book it before the offer ends",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  // Spec 058 E.29 — session bookings and units (built-in copy in en / ar / ru, copy.ts). Booking
+  // confirmed / cancelled are listed once, below, with the seat notice (one notice per booking).
+  {
+    key: "schedule.booking_changed",
+    category: "schedule",
+    name: "Booked session cancelled by the academy",
+    description: "Family: the units are back (and a make-up credit when the policy gives one)",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.session_units_low",
+    category: "payments",
+    name: "Sessions running low",
+    description: "Family: a child's usable sessions fell to the academy's low mark",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.session_allowance_renewed",
+    category: "payments",
+    name: "Sessions renewed",
+    description: "Family: the membership renewed and this cycle's sessions are there",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.extra_session_approval",
+    category: "payments",
+    name: "Extra session to approve",
+    description: "Family: a session was attended with nothing left to pay for it",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.extra_session_charged",
+    category: "payments",
+    name: "Extra session invoiced",
+    description: "Family: the receipt for an authorized extra session",
     channels: ["in_app", "push"],
     emailTemplate: null,
   },
@@ -210,6 +256,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "incident-report",
   },
   {
+    key: "staff.clearance_due",
+    category: "staff",
+    name: "Clearance due",
+    description: "Medical staff: an athlete's clearance needs recording",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-task",
+  },
+  {
     key: "account.new_sign_in",
     category: "account",
     name: "New sign-in",
@@ -234,6 +288,217 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "marketing-campaign",
   },
   {
+    key: "account.trial_ended",
+    category: "account",
+    name: "Trial ended",
+    description: "Billing managers: the trial ended without a plan; the academy is read-only",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
+    key: "account.subscription_payment_failed",
+    category: "account",
+    name: "Subscription payment failed",
+    description: "Billing managers: the first failed Academorix subscription payment",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
+    key: "account.operator_action",
+    category: "account",
+    name: "Account changed by support",
+    description:
+      "Owners: an operator extended the trial, changed the plan, applied a credit or marked the academy live",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
+    key: "account.closure_update",
+    category: "account",
+    name: "Academy closure",
+    description: "Owners and admins: closure started or cancelled",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
+    key: "account.role_changed",
+    category: "account",
+    name: "Access changed",
+    description: "The staff member: a role was granted, changed or revoked",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
+    key: "account.invite_accepted",
+    category: "account",
+    name: "Invite accepted",
+    description: "The person who invited: the invitee joined",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
+    key: "account.organization_member_changed",
+    category: "account",
+    name: "Organization membership",
+    description: "Added to or removed from an organization",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
+    key: "staff.approval_requested",
+    category: "staff",
+    name: "Approval requested",
+    description: "Approvers: a request waits for a decision. Kind only",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-notice",
+  },
+  {
+    key: "staff.approval_decided",
+    category: "staff",
+    name: "Approval decided",
+    description: "The requester: approved or declined",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "staff.expense_submitted",
+    category: "staff",
+    name: "Expense submitted",
+    description: "Reviewers: a claim waits for review. Kind only",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-notice",
+  },
+  {
+    key: "staff.expense_decided",
+    category: "staff",
+    name: "Expense decided",
+    description: "The claimant: approved or rejected",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "staff.expense_paid",
+    category: "staff",
+    name: "Expense paid",
+    description: "The claimant: the claim was paid",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "staff.card_suggestion_proposed",
+    category: "staff",
+    name: "Card suggestion",
+    description: "The reviewing coach: a suggestion was proposed",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
+    key: "staff.message_reported",
+    category: "staff",
+    name: "Message reported",
+    description: "Who oversees messages: a report was filed. No text",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "schedule.private_session_update",
+    category: "schedule",
+    name: "Private session update",
+    description: "Guardian and coach: requested, proposed, accepted, cancelled, no-show",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "schedule.booking_confirmed",
+    category: "schedule",
+    name: "Booking confirmed",
+    description:
+      "A seat was booked for your child; a funded booking adds what pays for it and the cancellation deadline",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "schedule.booking_cancelled",
+    category: "schedule",
+    name: "Booking cancelled",
+    description:
+      "A booked seat was given back; a funded booking adds whether its session units came back",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.dispute_opened",
+    category: "payments",
+    name: "Payment disputed",
+    description: "Finance staff: a chargeback with a reply deadline",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
+    key: "payments.invoice_voided",
+    category: "payments",
+    name: "Invoice cancelled",
+    description: "The payer: staff voided the invoice",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
+    key: "payments.plan_cancelled",
+    category: "payments",
+    name: "Payment plan cancelled",
+    description: "The payer: staff cancelled the plan",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
+    key: "payments.membership_paused",
+    category: "payments",
+    name: "Membership paused",
+    description: "The payer: staff paused a membership",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
+    key: "progress.return_to_play_update",
+    category: "progress",
+    name: "Return-to-play update",
+    description: "Guardians and coach: a step or clearance. Status word only",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "progress.injury_status",
+    category: "progress",
+    name: "Availability update",
+    description: "Guardians and coach: injured or available. Status word only",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "documents.document_update",
+    category: "documents",
+    name: "Document signed or uploaded",
+    description: "Status word only: no label, no file name",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "safeguarding.concern_update",
+    category: "safeguarding",
+    name: "Case updated",
+    description: "Staff who hold the case: there is an update. Nothing else. Always sent",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: "staff-notice",
+  },
+  {
+    key: "announcements.transfer_update",
+    category: "announcements",
+    name: "Transfer update",
+    description: "Requested, approved or declined",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
     key: "digest.daily",
     category: "announcements",
     name: "Daily digest",
@@ -242,6 +507,95 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "digest",
   },
 ];
+
+/**
+ * Staff push copy per language (spec 054 Requirement 10.3, row 15.12): kind-only — no child's
+ * name, no medical detail, no amount. English is the domain's `STAFF_PUSH_COPY` (the text stored
+ * on the inbox row); push, SMS and WhatsApp send the recipient's language, and the `staff-task`
+ * email carries the same words. An academy's published override (2.47) still wins.
+ */
+export const STAFF_TEMPLATE_COPY: Record<
+  EmailLocale,
+  Partial<Record<StaffNotificationKind, { title: string; body: string }>>
+> = {
+  en: STAFF_PUSH_COPY,
+  ar: {
+    approval_requested: { title: "مطلوب اعتماد", body: "هناك طلب بانتظار قرارك." },
+    expense_submitted: { title: "مصروف للمراجعة", body: "هناك مطالبة مصروفات بانتظارك." },
+    registration_submitted: { title: "تسجيل جديد", body: "هناك طلب تسجيل بانتظار المراجعة." },
+    clearance_due: { title: "تصريح طبي مستحق", body: "يلزم تسجيل التصريح الطبي لأحد الرياضيين." },
+    incident_reported_staff: { title: "تم الإبلاغ عن حادثة", body: "افتح التطبيق لقراءة التقرير." },
+    approval_decided: {
+      title: "تم البت في الطلب",
+      body: "افتح التطبيق لمعرفة القرار.",
+    },
+    expense_decided: {
+      title: "تم البت في المصروف",
+      body: "افتح التطبيق لمعرفة القرار.",
+    },
+    expense_paid: {
+      title: "تم صرف المصروف",
+      body: "تم صرف مطالبة المصروفات الخاصة بك.",
+    },
+    card_suggestion_proposed: {
+      title: "اقتراح للبطاقة",
+      body: "هناك اقتراح على بطاقة لاعب بانتظار المراجعة.",
+    },
+    message_reported: {
+      title: "تم الإبلاغ عن رسالة",
+      body: "هناك رسالة مُبلَّغ عنها بانتظار المراجعة.",
+    },
+  },
+  ru: {
+    approval_requested: { title: "Нужно одобрение", body: "Запрос ожидает вашего решения." },
+    expense_submitted: { title: "Расход на проверку", body: "Заявка на расход ожидает вас." },
+    registration_submitted: {
+      title: "Новая регистрация",
+      body: "Заявка на регистрацию ожидает проверки.",
+    },
+    clearance_due: { title: "Нужен допуск", body: "Нужно оформить медицинский допуск спортсмена." },
+    incident_reported_staff: {
+      title: "Сообщение об инциденте",
+      body: "Откройте приложение, чтобы прочитать отчёт.",
+    },
+    approval_decided: {
+      title: "Запрос рассмотрен",
+      body: "Откройте приложение, чтобы увидеть решение.",
+    },
+    expense_decided: {
+      title: "Расход рассмотрен",
+      body: "Откройте приложение, чтобы увидеть решение.",
+    },
+    expense_paid: {
+      title: "Расход выплачен",
+      body: "Ваша заявка на расход оплачена.",
+    },
+    card_suggestion_proposed: {
+      title: "Предложение по карточке",
+      body: "Для карточки игрока есть предложение на проверку.",
+    },
+    message_reported: {
+      title: "Жалоба на сообщение",
+      body: "На сообщение пожаловались: его нужно проверить.",
+    },
+  },
+};
+
+const STAFF_KINDS = new Set<string>(Object.keys(STAFF_PUSH_COPY));
+
+/**
+ * The kind-only staff copy in `locale`, or null when `category.kind` isn't a staff kind (every
+ * other notification keeps its producer's text).
+ */
+export function staffCopy(
+  category: string,
+  kind: string,
+  locale: EmailLocale,
+): { title: string; body: string } | null {
+  if (category !== "staff" || !STAFF_KINDS.has(kind)) return null;
+  // A kind with no translation here keeps its producer's text.
+  return STAFF_TEMPLATE_COPY[locale]?.[kind as StaffNotificationKind] ?? null;
+}
 
 /** Audience personas for announcements (labels shown in the console composer). */
 export const ANNOUNCEMENT_PERSONA_LABELS: Record<

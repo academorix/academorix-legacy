@@ -8,6 +8,9 @@ import {
   organizationUsage,
   quotedPeriodMinor,
   type OrganizationAcademy,
+  foundingOffer,
+  offerActive,
+  offeredPeriodMinor,
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
@@ -116,7 +119,7 @@ export const organizationBilling = api(
             accountId: self.accountId as never,
             isDemo: false,
             sandboxOf: null,
-            status: { $nin: ["erasing"] },
+            status: { $nin: ["erasing", "erased"] },
           },
           { orderBy: { createdAt: "asc" } },
         );
@@ -171,7 +174,13 @@ export const organizationBilling = api(
           invoices: [],
         };
       }
-      const planPeriod = quotedPeriodMinor(active.quote, plan, interval) ?? 0;
+      // L13 review (finding 4): the founding offer prices the plan while it applies, as at checkout.
+      const offer = foundingOffer(active.state?.offer);
+      const offerOn = offerActive(offer, active.state?.offerGrantedAt ?? null, new Date());
+      const planPeriod =
+        (offerOn ? offeredPeriodMinor(offer, plan, interval, active.quote) : null) ??
+        quotedPeriodMinor(active.quote, plan, interval) ??
+        0;
       return {
         accountId,
         plan,

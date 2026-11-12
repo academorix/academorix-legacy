@@ -336,4 +336,119 @@ describe("Better Auth adapter", () => {
       (e) => isIdentityError(e) && e.detail === "PHONE_NUMBER_EXIST",
     );
   });
+  it("the browser mints a desktop code; an old sign-in and a missing factor are told apart", async () => {
+    const answers = [
+      new Response(JSON.stringify({ code: "c1", expiresAt: "2026-11-11T00:01:00Z" })),
+      new Response(JSON.stringify({ code: "unauthenticated" }), { status: 401 }),
+      new Response(
+        JSON.stringify({
+          code: "permission_denied",
+          details: { fields: [{ field: "code", message: "step_up_required" }] },
+        }),
+        { status: 403 },
+      ),
+    ];
+    const calls: { url: string; body: unknown; credentials: unknown }[] = [];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init?.body)), credentials: init?.credentials });
+      return answers.shift()!;
+    });
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const input = { state: "s".repeat(22), codeChallenge: "c".repeat(43) };
+    expect((await id.authorizeDesktop(input)).code).toBe("c1");
+    expect(calls[0]).toEqual({
+      url: "https://api.test/identity/desktop/authorize",
+      body: input,
+      credentials: "include",
+    });
+    await expect(id.authorizeDesktop(input)).rejects.toSatisfy((e) =>
+      isIdentityError(e, "unauthenticated"),
+    );
+    await expect(id.authorizeDesktop(input)).rejects.toSatisfy((e) =>
+      isIdentityError(e, "second_factor_required"),
+    );
+  });
+
+  it("the desktop app exchanges its code for a token in its store, and ends it on sign-out", async () => {
+    const calls: { url: string; body: unknown; auth: string | null; credentials: unknown }[] = [];
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({
+        url,
+        body: JSON.parse(String(init?.body)),
+        auth: new Headers(init?.headers).get("authorization"),
+        credentials: init?.credentials,
+      });
+      return url.endsWith("/exchange")
+        ? new Response(JSON.stringify({ token: "desk", expiresAt: "2026-12-11T00:00:00Z" }))
+        : new Response(JSON.stringify({ ok: true }));
+    });
+    const bearer = memoryTokenStore();
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      bearer,
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const input = { code: "k".repeat(43), codeVerifier: "v".repeat(43), state: "s".repeat(22) };
+    expect((await id.exchangeDesktopCode(input)).status).toBe("signed_in");
+    expect(await bearer.get()).toBe("desk");
+    expect(calls[0]).toEqual({
+      url: "https://api.test/identity/desktop/exchange",
+      body: input,
+      auth: null,
+      credentials: "omit",
+    });
+    await id.signOutDesktop();
+    expect(calls[1]).toMatchObject({
+      url: "https://api.test/identity/desktop/sign-out",
+      auth: "Bearer desk",
+    });
+    expect(await bearer.get()).toBeNull();
+  });
+
+  it("a refused exchange stores nothing, and a cookie client never exchanges", async () => {
+    const fetchMock = vi.fn(
+      async () => new Response(JSON.stringify({ code: "permission_denied" }), { status: 403 }),
+    );
+    const bearer = memoryTokenStore();
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      bearer,
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const input = { code: "k".repeat(43), codeVerifier: "v".repeat(43), state: "s".repeat(22) };
+    await expect(id.exchangeDesktopCode(input)).rejects.toBeTruthy();
+    expect(await bearer.get()).toBeNull();
+    const web = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    await expect(web.exchangeDesktopCode(input)).rejects.toSatisfy((e) =>
+      isIdentityError(e, "method_unavailable"),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("the app's token is kept while the server can't be reached, and forgotten once it answers", async () => {
+    const bearer = memoryTokenStore("desk");
+    let answer: () => Promise<Response> = async () => {
+      throw new Error("offline");
+    };
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test",
+      bearer,
+      fetch: (() => answer()) as unknown as typeof fetch,
+    });
+    await expect(id.signOutDesktop()).rejects.toSatisfy((e) => isIdentityError(e, "network"));
+    expect(await bearer.get()).toBe("desk");
+    answer = async () => new Response(JSON.stringify({ code: "internal" }), { status: 500 });
+    await expect(id.signOutDesktop()).rejects.toBeTruthy();
+    expect(await bearer.get()).toBe("desk");
+    // The session is already gone on the server: nothing left to end.
+    answer = async () => new Response(JSON.stringify({ code: "unauthenticated" }), { status: 401 });
+    await id.signOutDesktop();
+    expect(await bearer.get()).toBeNull();
+  });
 });

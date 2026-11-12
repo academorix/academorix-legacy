@@ -38,6 +38,11 @@ export interface IdentityClient {
     errorCallbackURL?: string;
     /** A bare token (web One Tap) or the native SDK token with its raw nonce (Apple). */
     idToken?: string | { token: string; nonce?: string; accessToken?: string };
+    /**
+     * Extra authorize parameters for the provider (UAE PASS: `ui_locales`, `acr_values` from
+     * `uaePassAuthorizationParams`). The server keeps only the ones it allows for that provider.
+     */
+    authorizationParams?: Readonly<Record<string, string>>;
   }): Promise<SignInOutcome>;
   /** Emails a single-use link (15 minutes). Resolves the same whether or not the email exists. */
   requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;
@@ -85,6 +90,33 @@ export interface IdentityClient {
     codeChallenge: string;
   }): Promise<{ code: string; expiresAt: string }>;
 
+  /**
+   * The browser's side of the desktop app's sign-in (backlog 3D.4): a one-time code (60 s,
+   * single use) for the app's `state` and PKCE `codeChallenge`, from this browser's session.
+   * Rejects with `unauthenticated` when the sign-in is missing or too old, and with
+   * `second_factor_required` when the account has two-step verification and this session has
+   * not proved it.
+   */
+  authorizeDesktop(input: {
+    state: string;
+    codeChallenge: string;
+  }): Promise<{ code: string; expiresAt: string }>;
+  /**
+   * The desktop app's side: the code, the PKCE verifier and the state for a session of its
+   * own, kept in the client's token store (the OS keychain). Bearer clients only.
+   */
+  exchangeDesktopCode(input: {
+    code: string;
+    codeVerifier: string;
+    state: string;
+  }): Promise<SignInOutcome>;
+  /**
+   * The desktop app ends its own session on the server, then forgets the token. When the server
+   * can't be reached the token is KEPT and the call rejects, so the app can try again (now, and
+   * at its next launch): a forgotten token's session could never be ended from this device.
+   */
+  signOutDesktop(): Promise<void>;
+
   /** Sign-in methods linked to this account (password, Google, UAE PASS …). */
   listLinkedAccounts(): Promise<readonly LinkedAccount[]>;
   /** Links a provider to the signed-in account; web returns the provider's URL to open. */
@@ -92,6 +124,8 @@ export interface IdentityClient {
     provider: SocialProvider;
     callbackURL: string;
     errorCallbackURL?: string;
+    /** As on `signInSocial` (UAE PASS: the page language and login level). */
+    authorizationParams?: Readonly<Record<string, string>>;
   }): Promise<{ url: string }>;
   /** Unlinks one method; the server refuses the last one. Needs a fresh session. */
   unlinkAccount(id: string): Promise<void>;

@@ -23,7 +23,16 @@ import { useT } from "@/lib/i18n";
 import { CaseEvidence } from "./case-evidence";
 
 import { KpiStrip, MetricKpi } from "../analytics";
-import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
+import {
+  ResourcePageHeader,
+  ResourceTable,
+  runBulk,
+  useResource,
+  type BulkAction,
+  type ResourceColumn,
+} from "../crud";
+import { EnumCombobox } from "../pickers";
+import { ReasonDialog } from "../reason-dialog";
 import { Field } from "../crud/resource-form";
 import {
   DrawerFacts,
@@ -135,7 +144,7 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<Safeguar
     sortable: true,
     value: (r) => r.raisedAt,
     cell: (r) => (
-      <span className="text-sm">
+      <span className="type-small">
         {formatWhen(r.raisedAt)}
         <span className="type-small block text-muted">
           {t("console.care.safety.safeguarding.byName", { name: r.raisedByName })}
@@ -166,36 +175,94 @@ function CasesTable({
     module: "M11",
     list: { ...query, data: rows },
   });
+  // Bulk assign open cases to one person on the DSL rota, with the note every case change needs.
+  // Status moves stay per case (each needs its own note). Only DSL staff reach this table, and
+  // the server re-checks every update.
+  const settings = useSafetySettings();
+  const update = useUpdateSafeguardingCase();
+  const people = settings.data?.leadOptions ?? [];
+  const [assigning, setAssigning] = useState<readonly SafeguardingCaseRow[] | null>(null);
+  const [assignee, setAssignee] = useState<string | null>(null);
+  const bulkActions: readonly BulkAction<SafeguardingCaseRow>[] =
+    !closed && people.length > 0
+      ? [
+          {
+            id: "assign",
+            label: t("console.care.safety.safeguarding.bulkAssign"),
+            icon: <PersonPlus aria-hidden className="size-4" />,
+            onAction: (picked) => {
+              setAssignee(null);
+              setAssigning(picked);
+            },
+          },
+        ]
+      : [];
+  const person = people.find((p) => p.userId === assignee) ?? null;
   return (
-    <ResourceTable
-      ariaLabel={label}
-      columns={cols}
-      csvFilename="safeguarding-cases"
-      empty={{
-        title: closed
-          ? t("console.care.safety.safeguarding.noClosedCases")
-          : t("console.care.safety.safeguarding.noOpenCases"),
-        description: closed
-          ? t("console.care.safety.safeguarding.noClosedCasesWhy")
-          : t("console.care.safety.safeguarding.noOpenCasesWhy"),
-      }}
-      filters={[
-        {
-          id: "severity",
-          label: t("console.care.safety.safeguarding.severity"),
-          allLabel: t("console.care.safety.safeguarding.allSeverities"),
-          options: (Object.keys(SEVERITY_LABEL) as (keyof typeof SEVERITY_LABEL)[]).map((s) => ({
-            id: s,
-            label: labels.severity(s),
-          })),
-          match: (r, v) => r.severity === v,
-        },
-      ]}
-      getRowId={(r) => r.id}
-      resource={resource}
-      searchPlaceholder={t("console.care.safety.safeguarding.searchPlaceholder")}
-      onView={(r) => void navigate(r.id)}
-    />
+    <>
+      <ReasonDialog
+        confirmLabel={t("console.care.safety.safeguarding.bulkAssign")}
+        extra={
+          <EnumCombobox
+            label={t("console.care.safety.safeguarding.assignedTo")}
+            options={people.map((p) => ({ id: p.userId, label: p.name }))}
+            value={assignee}
+            onChange={setAssignee}
+          />
+        }
+        isOpen={assigning !== null}
+        reasonLabel={t("console.care.safety.safeguarding.bulkAssignNote")}
+        title={t("console.care.safety.safeguarding.bulkAssignTitle", {
+          count: assigning?.length ?? 0,
+        })}
+        tone="default"
+        onConfirm={async (note) => {
+          if (!assigning?.length) return;
+          if (!person) throw new Error(t("console.care.safety.safeguarding.bulkAssignPick"));
+          await runBulk(
+            t,
+            assigning,
+            (c) => update.mutateAsync({ caseId: c.id, note, assignTo: person.userId }),
+            {
+              applies: (c) => c.status !== "closed",
+              done: (count) =>
+                t("console.care.safety.safeguarding.bulkAssigned", { count, name: person.name }),
+            },
+          );
+        }}
+        onOpenChange={(o) => !o && setAssigning(null)}
+      />
+      <ResourceTable
+        ariaLabel={label}
+        bulkActions={bulkActions}
+        columns={cols}
+        csvFilename="safeguarding-cases"
+        empty={{
+          title: closed
+            ? t("console.care.safety.safeguarding.noClosedCases")
+            : t("console.care.safety.safeguarding.noOpenCases"),
+          description: closed
+            ? t("console.care.safety.safeguarding.noClosedCasesWhy")
+            : t("console.care.safety.safeguarding.noOpenCasesWhy"),
+        }}
+        filters={[
+          {
+            id: "severity",
+            label: t("console.care.safety.safeguarding.severity"),
+            allLabel: t("console.care.safety.safeguarding.allSeverities"),
+            options: (Object.keys(SEVERITY_LABEL) as (keyof typeof SEVERITY_LABEL)[]).map((s) => ({
+              id: s,
+              label: labels.severity(s),
+            })),
+            match: (r, v) => r.severity === v,
+          },
+        ]}
+        getRowId={(r) => r.id}
+        resource={resource}
+        searchPlaceholder={t("console.care.safety.safeguarding.searchPlaceholder")}
+        onView={(r) => void navigate(r.id)}
+      />
+    </>
   );
 }
 
@@ -598,7 +665,7 @@ function CaseDetail({ id }: { id: string | null }) {
           {c.readers.length ? (
             <ul className="flex flex-wrap gap-1.5">
               {c.readers.map((r) => (
-                <li key={r.userId} className="rounded-sm bg-surface-secondary px-2 py-1 text-sm">
+                <li key={r.userId} className="rounded-sm bg-surface-secondary px-2 py-1 type-small">
                   {r.name}
                 </li>
               ))}

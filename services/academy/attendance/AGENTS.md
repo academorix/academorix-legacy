@@ -4,6 +4,10 @@
 - RSVP state machine: pending → confirmed/declined.
 - Check-in methods: manual (coach), qr, nfc, self (adult athlete).
 - Optimistic locking via version field; stale updates are `aborted`.
+- Per-athlete marks (`markAthlete`, the offline queue's unit) carry `observedAt`, the device's time
+  for the mark. `marks.observed_at` keeps the newest observation; an older mark that says something
+  else is `aborted` (no write, no outcome published), one that agrees is a no-op. A register save
+  moves `observed_at` only on the marks it changes; `correctMark` and a gate tap always do.
 - Publish `attendance-submitted`, `attendance-rejected` (send-back, 2.61), `consecutive-absence-detected` (unexcused streak at `attendance.absenceAlertAfter`, count + team only), `rsvp-changed`, `checked-in` events.
 - Publish `attendance-submitted`, `rsvp-changed`, `checked-in` events.
 - Spec 058 E.13: once a register is submitted, each athlete's mark is published once as
@@ -12,6 +16,12 @@
   v1 with `supersedesEventId` — `correctMark` (`attendance.correct`, reason mandatory, audited;
   the reason never leaves this service) or a coach's edit of a submitted, unconfirmed register.
   No outbox yet: publish happens after commit.
+- Spec 058 E.31: the mobile offline queue sends `recordedAt` (the tap time) with each mark. When
+  another device recorded a different mark after that tap, or the register was confirmed before
+  the mark arrived, `markAthlete` keeps the register as it is (so units move once, AC-09), answers
+  the sheet without an error (the device's entry is synced once) and publishes
+  `attendance-conflict-detected` v1 (`offlineConflict`); commerce queues ONE exception per athlete
+  and session for staff. A mark without `recordedAt` keeps last-write-wins.
 - Consumes `session-changed` from scheduling to create/update sheets.
 
 ## PII

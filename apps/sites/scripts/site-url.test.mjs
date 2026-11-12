@@ -5,9 +5,12 @@ import { test } from "node:test";
 import {
   dirFor,
   httpsUrl,
+  isOwnHost,
+  joinParts,
   localeFor,
   localizeHref,
   normalizeHost,
+  OWN_IMAGE_HOSTS,
   paragraphs,
   pathFrom,
   safeColor,
@@ -58,6 +61,35 @@ test("httpsUrl keeps https addresses only", () => {
   assert.equal(httpsUrl(null), null);
 });
 
+test("an academy image never points at one of our own hosts (review S4)", () => {
+  // The browser would fetch it with the visitor's session cookie while sites are under academorix.com.
+  for (const url of [
+    "https://api.academorix.com/auth/sign-out",
+    "https://app.academorix.com/logo.png",
+    "https://auth.academorix.com/x.png",
+    "https://academorix.com/logo.png",
+    "https://falcons.academorix.com/a.png",
+    "https://other.sites.academorix.com/a.png",
+    "https://API.Academorix.com/a.png",
+    "https://api.academorix.com./a.png",
+    "https://x.academorix.app/a.png",
+    "https://staging.api.academorix.com/a.png",
+    "https://user:pw@cdn.test/a.png",
+  ])
+    assert.equal(httpsUrl(url), null, url);
+  assert.equal(isOwnHost("api.academorix.com"), true);
+  // Look-alikes and other people's hosts are still fine.
+  for (const url of [
+    "https://cdn.test/logo.png",
+    "https://notacademorix.com/logo.png",
+    "https://academorix.com.cdn.test/logo.png",
+    "https://storage.example/brand-assets/fil_1",
+  ])
+    assert.equal(httpsUrl(url), url, url);
+  // No file host under our domains is allowed today.
+  assert.deepEqual([...OWN_IMAGE_HOSTS], []);
+});
+
 test("safeColor accepts hex and oklch(), never anything that could carry CSS", () => {
   assert.equal(safeColor("#1a2b3c"), "#1a2b3c");
   assert.equal(safeColor("oklch(0.62 0.19 259)"), "oklch(0.62 0.19 259)");
@@ -69,4 +101,16 @@ test("safeColor accepts hex and oklch(), never anything that could carry CSS", (
 test("paragraphs split on blank lines and drop empty ones", () => {
   assert.deepEqual(paragraphs("One\nstill one\n\n  Two  \n\n\n"), ["One\nstill one", "Two"]);
   assert.deepEqual(paragraphs(""), []);
+});
+
+test("address parts are joined with the language's own comma", () => {
+  assert.equal(
+    joinParts(["12 Al Wasl Road", "Dubai", "", "AE"], "en"),
+    "12 Al Wasl Road, Dubai, AE",
+  );
+  assert.equal(joinParts(["شارع الوصل", "دبي", "الإمارات"], "ar"), "شارع الوصل، دبي، الإمارات");
+  assert.equal(joinParts(["ул. Ленина", " Москва "], "ru"), "ул. Ленина, Москва");
+  // No Latin comma in an Arabic line.
+  assert.equal(joinParts(["أ", "ب"], "ar").includes(","), false);
+  assert.equal(joinParts([], "ar"), "");
 });

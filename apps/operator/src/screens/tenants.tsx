@@ -12,31 +12,57 @@ import {
   Description,
   FieldError,
   Label,
-  SearchField,
   TextArea,
   TextField,
 } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
-import { matchesAcademy, SEGMENTS, segmentOf, type Segment } from "@/lib/filter";
+import { BillingLabel, LifecycleChip } from "@/components/academy-state";
+import { DetailDrawer } from "@/components/detail-drawer";
+import { Picker } from "@/components/picker";
+import { matchesAcademy, matchesPlan, type PlanFilter } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { Choice, Empty, LoadError, Loading, PageHeader } from "@/ui";
+import {
+  BILLINGS,
+  billingOf,
+  LIFECYCLES,
+  lifecycleOf,
+  matchesStates,
+  subscriptionsByTenant,
+  type Billing,
+  type Lifecycle,
+} from "@/lib/lifecycle";
+import {
+  Choice,
+  Empty,
+  Facts,
+  LoadError,
+  Loading,
+  PageHeader,
+  RefreshAction,
+  SearchBox,
+  Toolbar,
+} from "@/ui";
 
 /*
- * Academies (ADR-0015 module 1, feedback #62): every academy with its commercial segment, plan,
- * usage against the plan's limits, country and age — counts only, never a person. A row opens
- * the academy's page; suspend / reinstate stay one click away here.
+ * Academies (ADR-0015 module 1, feedback #62): every academy with its lifecycle (Setting up →
+ * Live → Suspended / Closing) and, separately, its billing state (Trial / Active / Past due /
+ * Read-only / Cancelling), plan, usage against the plan's limits, country and age — counts only,
+ * never a person. A row opens the academy's page; suspend / reinstate stay one click away here.
  */
 export function TenantsScreen() {
   const { t, format } = useI18n();
   const q = useOperatorTenants();
   const subs = useOperatorSubscriptions();
   const [search, setSearch] = useState("");
-  const [segment, setSegment] = useState<Segment | "all">("all");
+  const [lifecycle, setLifecycle] = useState<Lifecycle | "all">("all");
+  const [billing, setBilling] = useState<Billing | "all">("all");
   const [target, setTarget] = useState<OperatorTenant | null>(null);
-  const billing = useMemo(
-    () => new Map((subs.data?.subscriptions ?? []).map((s) => [s.tenantId, s.billingStatus])),
+  const [plan, setPlan] = useState<PlanFilter>("all");
+  const [peek, setPeek] = useState<OperatorTenant | null>(null);
+  const byTenant = useMemo(
+    () => subscriptionsByTenant(subs.data?.subscriptions ?? []),
     [subs.data],
   );
   const rows = useMemo(
@@ -44,9 +70,10 @@ export function TenantsScreen() {
       (q.data ?? []).filter(
         (a) =>
           matchesAcademy(search, a) &&
-          (segment === "all" || segmentOf(a, billing.get(a.id) ?? null) === segment),
+          matchesPlan(a.plan, plan) &&
+          matchesStates(a, byTenant.get(a.id) ?? null, { lifecycle, billing }),
       ),
-    [q.data, search, segment, billing],
+    [q.data, search, lifecycle, billing, plan, byTenant],
   );
   const ratio = (used: number | null, limit: number | null) =>
     `${used === null ? "—" : format.number(used)}${limit === null ? "" : ` / ${format.number(limit)}`}`;
@@ -64,9 +91,14 @@ export function TenantsScreen() {
     },
     { id: "slug", header: t("ops.tenants.col.slug"), cell: (a) => <span dir="ltr">{a.slug}</span> },
     {
-      id: "segment",
-      header: t("ops.tenants.col.status"),
-      cell: (a) => t(`ops.segment.${segmentOf(a, billing.get(a.id) ?? null)}`),
+      id: "lifecycle",
+      header: t("ops.lifecycle.label"),
+      cell: (a) => <LifecycleChip lifecycle={lifecycleOf(a)} />,
+    },
+    {
+      id: "billing",
+      header: t("ops.billing.label"),
+      cell: (a) => <BillingLabel billing={billingOf(a, byTenant.get(a.id) ?? null)} />,
     },
     {
       id: "plan",
@@ -100,46 +132,78 @@ export function TenantsScreen() {
       header: t("ops.tenants.col.actions"),
       align: "end",
       // Only active ⇄ suspended (tenancy refuses the rest): no button for closing / setup.
-      cell: (a) =>
-        a.status === "active" || a.status === "suspended" ? (
+      cell: (a) => (
+        <div className="flex justify-end gap-1">
           <Button
-            aria-label={t(
-              a.status === "active" ? "ops.tenants.suspendOf" : "ops.tenants.reinstateOf",
-              {
-                name: a.name,
-              },
-            )}
+            aria-label={t("ops.tenants.peekOf", { name: a.name })}
             size="sm"
-            variant={a.status === "active" ? "danger-soft" : "secondary"}
-            onPress={() => setTarget(a)}
+            variant="secondary"
+            onPress={() => setPeek(a)}
           >
-            {t(a.status === "active" ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+            {t("ops.drawer.details")}
           </Button>
-        ) : null,
+          {a.status === "active" || a.status === "suspended" ? (
+            <Button
+              aria-label={t(
+                a.status === "active" ? "ops.tenants.suspendOf" : "ops.tenants.reinstateOf",
+                {
+                  name: a.name,
+                },
+              )}
+              size="sm"
+              variant={a.status === "active" ? "danger-soft" : "secondary"}
+              onPress={() => setTarget(a)}
+            >
+              {t(a.status === "active" ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+            </Button>
+          ) : null}
+        </div>
+      ),
     },
   ];
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.tenants.title")}>
-        <SearchField className="w-full sm:w-72" name="search" value={search} onChange={setSearch}>
-          <Label className="sr-only">{t("ops.tenants.search")}</Label>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={t("ops.tenants.search")} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
-      </PageHeader>
-      <Choice
-        label={t("ops.tenants.filter")}
-        options={[
-          { id: "all" as const, label: t("ops.segment.all") },
-          ...SEGMENTS.map((s) => ({ id: s, label: t(`ops.segment.${s}`) })),
-        ]}
-        value={segment}
-        onChange={setSegment}
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.desc.tenants")}
+        title={t("ops.tenants.title")}
       />
+      <Toolbar>
+        <SearchBox label={t("ops.tenants.search")} value={search} onChange={setSearch} />
+        <Choice
+          label={t("ops.lifecycle.label")}
+          options={[
+            { id: "all" as const, label: t("ops.lifecycle.all") },
+            ...LIFECYCLES.map((s) => ({ id: s, label: t(`ops.lifecycle.${s}`) })),
+          ]}
+          value={lifecycle}
+          onChange={setLifecycle}
+        />
+        <Choice
+          label={t("ops.billing.label")}
+          options={[
+            { id: "all" as const, label: t("ops.billing.all") },
+            ...BILLINGS.map((s) => ({ id: s, label: t(`ops.billing.${s}`) })),
+          ]}
+          value={billing}
+          onChange={setBilling}
+        />
+        <Picker
+          className="w-56"
+          label={t("ops.tenants.col.plan")}
+          options={[
+            { id: "all", label: t("ops.billing.all") },
+            ...Object.values(ACADEMY_PLANS).map((p) => ({ id: p.id, label: p.name })),
+            { id: "none", label: t("ops.dash.noPlan") },
+          ]}
+          value={plan}
+          onChange={(id) => setPlan(id ?? "all")}
+        />
+      </Toolbar>
+      {subs.isError ? (
+        <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
+      ) : null}
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -150,13 +214,63 @@ export function TenantsScreen() {
         <DataGrid<OperatorTenant>
           aria-label={t("ops.tenants.title")}
           columns={columns}
-          contentClassName="min-w-[1080px]"
+          contentClassName="min-w-[1180px]"
           data={rows}
           getRowId={(a) => a.id}
           scrollContainerClassName="overflow-auto"
           variant="secondary"
         />
       )}
+      <DetailDrawer
+        eyebrow={peek ? t(`ops.lifecycle.${lifecycleOf(peek)}`) : undefined}
+        footer={
+          peek ? (
+            <Link className="button button--primary button--sm" to={`/tenants/${peek.id}`}>
+              {t("ops.tenants.openPage")}
+            </Link>
+          ) : null
+        }
+        isOpen={!!peek}
+        title={peek?.name ?? ""}
+        onClose={() => setPeek(null)}
+      >
+        {peek ? (
+          <Facts
+            single
+            items={[
+              {
+                label: t("ops.tenants.col.slug"),
+                value: <span dir="ltr">{peek.slug}</span>,
+              },
+              {
+                label: t("ops.tenants.col.plan"),
+                value: isAcademyPlanId(peek.plan) ? ACADEMY_PLANS[peek.plan].name : "—",
+              },
+              {
+                label: t("ops.subs.col.trialEnds"),
+                value:
+                  peek.planStatus === "trialing" && peek.trialEndsAt
+                    ? format.date(peek.trialEndsAt)
+                    : "—",
+              },
+              {
+                label: t("ops.tenants.col.branches"),
+                value: ratio(peek.usage.branches, peek.limits.branches),
+              },
+              {
+                label: t("ops.tenants.col.athletesLimit"),
+                value: ratio(peek.usage.athletes, peek.limits.athletes),
+              },
+              {
+                label: t("ops.tenants.col.staffLogins"),
+                value: ratio(peek.usage.staffLogins, peek.limits.staffLogins),
+              },
+              { label: t("ops.tenants.col.country"), value: peek.country ?? "—" },
+              { label: t("ops.tenants.col.created"), value: format.date(peek.createdAt) },
+            ]}
+          />
+        ) : null}
+      </DetailDrawer>
       <SuspendDialog academy={target} onClose={() => setTarget(null)} />
     </div>
   );
@@ -238,11 +352,4 @@ function SuspendDialog({
       </AlertDialog.Container>
     </AlertDialog.Backdrop>
   );
-}
-
-export function planStatusLabel(t: ReturnType<typeof useI18n>["t"], status: string | null): string {
-  if (status === "trialing") return t("ops.planStatus.trialing");
-  if (status === "active") return t("ops.planStatus.active");
-  if (status === "read_only") return t("ops.planStatus.readOnly");
-  return status ?? "—";
 }

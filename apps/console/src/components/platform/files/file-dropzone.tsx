@@ -7,6 +7,7 @@ import {
   UPLOAD_ACCEPTED_MIME,
   UPLOAD_MAX_BYTES,
   UPLOAD_MAX_FILES,
+  UPLOAD_SVG_MIME,
   type FileRef,
   type FileStatus,
   type UploadPurpose,
@@ -70,6 +71,11 @@ interface Common {
   description?: string;
   /** MIME types (or `image/*`), narrowed to what the service accepts. */
   accept?: readonly string[];
+  /**
+   * Academy logo slots only, while the `branding.svgLogo` flag is on: also take an SVG. The
+   * service stores a sanitised copy and says why when it refuses one.
+   */
+  allowSvg?: boolean;
   /** Per-file limit in bytes; never above the service's 10 MB. */
   maxSizeBytes?: number;
   isRequired?: boolean;
@@ -116,6 +122,7 @@ const FORMAT_LABEL: Readonly<Record<string, string>> = {
   "image/png": "PNG",
   "image/heic": "HEIC",
   "image/webp": "WebP",
+  [UPLOAD_SVG_MIME]: "SVG",
 };
 const FORMAT_COLOR: Readonly<Record<string, "red" | "blue" | "green" | "purple" | "gray">> = {
   "application/pdf": "red",
@@ -141,9 +148,13 @@ export function FileDropzone(props: FileDropzoneProps) {
   const fieldId = useId();
 
   // --- limits -------------------------------------------------------------------------------
+  const allowSvg = props.allowSvg === true && purpose === "brand_logo";
   const accept = useMemo(
-    () => UPLOAD_ACCEPTED_MIME.filter((m) => !props.accept || mimeAccepted(m, props.accept)),
-    [props.accept],
+    () =>
+      (allowSvg ? [...UPLOAD_ACCEPTED_MIME, UPLOAD_SVG_MIME] : UPLOAD_ACCEPTED_MIME).filter(
+        (m) => !props.accept || mimeAccepted(m, props.accept),
+      ),
+    [props.accept, allowSvg],
   );
   const maxSizeBytes = Math.min(props.maxSizeBytes ?? UPLOAD_MAX_BYTES, UPLOAD_MAX_BYTES);
   const maxFiles = multiple ? Math.max(1, props.maxFiles ?? UPLOAD_MAX_FILES) : 1;
@@ -223,6 +234,7 @@ export function FileDropzone(props: FileDropzoneProps) {
       patch(u.key, { phase: "preparing", progress: 0, error: null });
       try {
         const ref = await uploader.upload(u.file, {
+          allowSvg,
           signal: ctl.signal,
           onProgress: (f) => patch(u.key, { phase: "uploading", progress: f }),
         });
@@ -250,7 +262,7 @@ export function FileDropzone(props: FileDropzoneProps) {
         controllers.current.delete(u.key);
       }
     },
-    [emit, multiple, patch, t, uploader],
+    [allowSvg, emit, multiple, patch, t, uploader],
   );
 
   const removeUpload = useCallback((u: Upload) => {
@@ -294,7 +306,7 @@ export function FileDropzone(props: FileDropzoneProps) {
       const problems: string[] = [];
       const ok: File[] = [];
       for (const f of incoming) {
-        const why = checkUploadFile(f, { accept, maxSizeBytes });
+        const why = checkUploadFile(f, { accept, maxSizeBytes, allowSvg });
         if (why) problems.push(rejectionMessage(why, f.name));
         else ok.push(f);
       }
@@ -337,6 +349,7 @@ export function FileDropzone(props: FileDropzoneProps) {
     },
     [
       accept,
+      allowSvg,
       emit,
       isDisabled,
       maxFiles,
@@ -398,7 +411,7 @@ export function FileDropzone(props: FileDropzoneProps) {
           onRetry={upload ? () => void run(upload) : undefined}
         />
         {errors.length > 0 ? (
-          <ul className="m-0 list-none space-y-1 p-0 text-sm text-danger" role="alert">
+          <ul className="m-0 list-none space-y-1 p-0 type-small text-danger" role="alert">
             {errors.map((msg, i) => (
               <li key={i} className="flex items-start gap-1.5">
                 <CircleExclamationFill aria-hidden className="mt-0.5 size-3.5 shrink-0" />
@@ -445,7 +458,7 @@ export function FileDropzone(props: FileDropzoneProps) {
       />
 
       {errors.length > 0 ? (
-        <ul className="m-0 list-none space-y-1 p-0 text-sm text-danger" role="alert">
+        <ul className="m-0 list-none space-y-1 p-0 type-small text-danger" role="alert">
           {errors.map((msg, i) => (
             <li key={i} className="flex items-start gap-1.5">
               <CircleExclamationFill aria-hidden className="mt-0.5 size-3.5 shrink-0" />
@@ -602,7 +615,7 @@ function FileRow({
       {openUrl ? (
         <a
           aria-label={t("files.action.openNamed", { name })}
-          className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-accent underline-offset-4 hover:underline sm:min-h-9"
+          className="inline-flex min-h-11 items-center px-2 type-small font-semibold text-mark underline-offset-4 hover:underline sm:min-h-9"
           href={openUrl}
           rel="noopener noreferrer"
           target="_blank"
@@ -662,7 +675,7 @@ function FileCard({
     <div
       className={clsx(
         "flex flex-wrap items-center gap-3 rounded-lg border p-3",
-        over ? "border-accent bg-accent/10" : "border-separator bg-surface",
+        over ? "border-mark bg-accent/10" : "border-separator bg-surface",
       )}
       role="group"
       aria-label={name}
@@ -693,7 +706,7 @@ function FileCard({
         />
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium" title={name}>
+        <p className="truncate type-small font-medium" title={name}>
           <bdi>{name}</bdi>
         </p>
         <p className="type-caption text-muted">{sizeLabel(size)}</p>

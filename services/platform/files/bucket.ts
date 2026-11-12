@@ -26,3 +26,7 @@ export const variantKey = (objectKey: string, size: string) =>
   appMeta().environment.cloud === "local" && appMeta().environment.type !== "test"
     ? `${objectKey}.v.${size}`
     : `${objectKey}/v/${size}`;
+
+/** A numbered variant ("256") is WebP; a named one ("favicon-32", "email": SVG logos) is PNG. */
+export const variantMime = (variant: string) =>
+  /^\d+$/.test(variant) ? "image/webp" : "image/png";

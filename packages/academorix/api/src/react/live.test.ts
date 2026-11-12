@@ -6,6 +6,7 @@ import { competitionKeys } from "./competition";
 import { createInvalidationBatcher, LIVE_RESOURCE_KEYS, liveKeysFor } from "./live";
 import { developmentKeys } from "./development";
 import { documentsKeys } from "./documents";
+import { notificationKeys } from "./notifications";
 import { facilityKeys } from "./facilities";
 import { financeKeys } from "./finance";
 import { frontDeskKeys } from "./front-desk";
@@ -309,5 +310,29 @@ describe("the change feed", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("the notification inbox and a burst of changes", () => {
+  it("a notification notice refreshes the inbox list and the unread badge", () => {
+    expect(hits("notification", notificationKeys.inbox({} as never))).toBe(true);
+    expect(hits("notification", notificationKeys.counts)).toBe(true);
+    expect(hits("payer_invoice", ["commerce", "orders", "all"])).toBe(true);
+  });
+
+  it("400 changes in a burst flush once, with each key prefix once", () => {
+    const flush = vi.fn();
+    const timers: (() => void)[] = [];
+    const b = createInvalidationBatcher({
+      flush,
+      setTimer: (fn) => timers.push(fn),
+      clearTimer: () => undefined,
+    });
+    for (let i = 0; i < 400; i++) b.add("athlete");
+    // Only the last armed timer fires; the batcher cleared the earlier ones.
+    timers.at(-1)!();
+    expect(flush).toHaveBeenCalledTimes(1);
+    const keys = flush.mock.calls[0]![0] as string[][];
+    expect(new Set(keys.map((k) => JSON.stringify(k))).size).toBe(keys.length);
   });
 });

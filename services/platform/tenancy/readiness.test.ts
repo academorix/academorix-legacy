@@ -67,9 +67,9 @@ describe("go-live readiness endpoints", () => {
   });
 
   it("holds external notifications for non-staff while in setup mode", async () => {
-    expect((await tenancy.tenantSummaries({ ids: [setup.tenantId] })).tenants[0]?.setupMode).toBe(
-      true,
-    );
+    const [summary] = (await tenancy.tenantSummaries({ ids: [setup.tenantId] })).tenants;
+    // The ops console reads both: setting up, and no live date yet.
+    expect(summary).toMatchObject({ setupMode: true, liveAt: null });
   });
 
   it("refuses Go live with the reason, and only for managers", async () => {
@@ -85,8 +85,9 @@ describe("go-live readiness endpoints", () => {
       authData: authAs({ tenantID: live.tenantId, grants: [grant("owner", live.rootPath)] }),
     };
     expect(await tenancy.getReadiness(o)).toMatchObject({ live: true, canGoLive: false });
-    expect((await tenancy.tenantSummaries({ ids: [live.tenantId] })).tenants[0]?.setupMode).toBe(
-      false,
-    );
+    const [summary] = (await tenancy.tenantSummaries({ ids: [live.tenantId] })).tenants;
+    expect(summary?.setupMode).toBe(false);
+    // Provisioned live: the live date is the moment it was created.
+    expect(Date.parse(summary?.liveAt ?? "")).toBeLessThanOrEqual(Date.now());
   });
 });

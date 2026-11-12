@@ -94,7 +94,7 @@ describe("threads under the safeguarding rules", () => {
       { idempotencyKey: idem(), threadId, body: "Yes, in the starting squad." },
       { authData: w.headCoach },
     );
-    expect(reply.receiptSummary).toBe("Delivered");
+    expect(reply.receiptSummary).toBe("Sent");
     const g = await messaging.messageThread({ threadId }, { authData: w.guardian });
     const theirs = g.messages.find((m) => m.id === reply.id)!;
     expect(theirs.canHide).toBe(true);

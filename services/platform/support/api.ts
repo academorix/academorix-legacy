@@ -311,6 +311,7 @@ export const supportSession = api(
           operator: false,
           operatorFactor: false,
           capabilities: [],
+          self: null,
           actingFor: {
             operatorUserId: a.actingFor.operatorUserID,
             operatorName: a.actingFor.operatorName,
@@ -323,17 +324,31 @@ export const supportSession = api(
           },
         };
       if (a.operator !== true)
-        return { operator: false, operatorFactor: false, capabilities: [], actingFor: null };
+        return {
+          operator: false,
+          operatorFactor: false,
+          capabilities: [],
+          self: null,
+          actingFor: null,
+        };
       const row = await withGlobal(await getOrm(), (em) =>
         em.findOne(OperatorRosterRow, { userId: a.userID as never }),
       );
       if (!row) warn("support: operator flag without a roster row");
+      // The operator's own name and address, for the console's header (I3). Never anyone else's.
+      const email = row
+        ? await identity
+            .userDirectory({ userIds: [a.userID] })
+            .then((r) => r.users[0]?.email ?? null)
+            .catch(() => null)
+        : null;
       return {
         operator: !!row,
         // Criterion 5.3: whether this sign-in completed a second factor; the console shows the
         // enrol / sign-in-again state when it did not (the operator endpoints refuse anyway).
         operatorFactor: !!row && operatorFactorSatisfied(a),
         capabilities: row?.capabilities ?? [],
+        self: row ? { name: row.name || a.displayName, email } : null,
         actingFor: null,
       };
     }),

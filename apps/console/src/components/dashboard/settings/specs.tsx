@@ -10,6 +10,7 @@ import type { useT } from "@/lib/i18n";
 import type { SettingsScope } from "./scope";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
+import { PayEntryRows } from "./pay-parts";
 import { BusinessVerificationRows } from "../people/verification-checks";
 import { CustomDomainsBody } from "./domains-card";
 import { WorkspaceAddressBody } from "./workspace-address-card";
@@ -63,6 +64,8 @@ export interface CardSpec {
    */
   capability?: CapabilityKey;
   capabilityNote?: string;
+  /** A button in the card's header that goes to where the thing is done (hidden when not allowed). */
+  action?: { label: string; to: string };
 }
 
 export interface PageSpec {
@@ -273,6 +276,12 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
               description: t("console.settings.privacy.auditRowBody"),
               to: "/settings/audit",
             },
+            {
+              id: "workflows",
+              label: t("console.settings.privacy.workflowsRow"),
+              description: t("console.settings.privacy.workflowsRowBody"),
+              to: "/settings/workflows",
+            },
           ],
         },
         {
@@ -320,26 +329,26 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         {
           id: "pay",
           title: t("console.pay.title"),
-          rows: () => [
-            {
-              id: "open",
-              label: t("console.pay.open"),
-              description: t("console.pay.openDescription"),
-              to: "/settings/pay",
-            },
-          ],
+          helper: t("console.pay.description"),
+          flush: true,
+          render: () => <PayEntryRows />,
         },
         {
           id: "kyb",
           title: t("console.verification.business.cardTitle"),
           helper: t("console.verification.business.cardHelper"),
           flush: true,
-          render: () => <BusinessVerificationRows />,
+          // The anchor "Create one for me" scrolls to when the business check comes first.
+          render: () => (
+            <div className="scroll-mt-24" id="business-verification">
+              <BusinessVerificationRows />
+            </div>
+          ),
         },
         {
           id: "stripe",
-          title: "Stripe", // i18n-ignore: product name
-          helper: t("console.settings.specs.payments.stripeHelper"),
+          title: t("console.pay.own.title"),
+          helper: t("console.pay.own.helper"),
           flush: true,
           render: () => <StripeConnectRows />,
         },
@@ -567,6 +576,11 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
         {
           id: "venues",
           title: t("console.settings.specs.locations.venuesTitle"),
+          helper: t("console.settings.specs.locations.venuesHelper"),
+          action: {
+            label: t("console.settings.specs.locations.add"),
+            to: "/academy/organizations/branches/new",
+          },
           rows: ({ structure, scope }) =>
             (structure?.organizations ?? [])
               .flatMap((o) => o.branches)
@@ -589,6 +603,18 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
                     : "—",
                 to: `/academy/organizations/branches/${b.branch.scopeId}`,
               })),
+        },
+        {
+          id: "facilities",
+          title: t("console.settings.specs.locations.facilitiesTitle"),
+          rows: () => [
+            {
+              id: "facilities",
+              label: t("console.settings.specs.locations.facilitiesRow"),
+              description: t("console.settings.specs.locations.facilitiesDescription"),
+              to: "/academy/facilities",
+            },
+          ],
         },
       ],
     },
@@ -643,30 +669,6 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           helper: t("console.settings.specs.website.siteHelper"),
           flush: true,
           render: () => <WebsiteEditorBody />,
-        },
-      ],
-    },
-    policies: {
-      id: "policies",
-      title: t("console.settings.specs.policies.title"),
-      description: t("console.settings.specs.policies.description"),
-      cards: [
-        {
-          id: "docs",
-          title: t("console.settings.specs.policies.title"),
-          fields: () => [
-            { name: "terms", label: t("console.settings.specs.policies.terms"), kind: "textarea" },
-            {
-              name: "refund",
-              label: t("console.settings.specs.policies.refund"),
-              kind: "textarea",
-            },
-            {
-              name: "privacy",
-              label: t("console.settings.specs.policies.privacy"),
-              kind: "textarea",
-            },
-          ],
         },
       ],
     },

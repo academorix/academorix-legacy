@@ -1,7 +1,11 @@
 import { Subscription } from "encore.dev/pubsub";
 
 import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";
-import { tenantErasureRequested, type TenantErasureRequestedV1 } from "./events";
+import {
+  tenantErasureHandled,
+  tenantErasureRequested,
+  type TenantErasureRequestedV1,
+} from "./events";
 import { getOrm } from "./orm";
 
 /*
@@ -21,10 +25,16 @@ export const RETAINED_TABLES = ["business_entities"] as const;
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
 ): Promise<TenantErasureResult | null> {
-  return handleTenantErasure("tenancy", await getOrm(), msg, {
-    retained: RETAINED_TABLES,
-    globalTables: { custom_domain_index: "tenant_id" },
-  });
+  return handleTenantErasure(
+    (m) => tenantErasureHandled.publish(m),
+    "tenancy",
+    await getOrm(),
+    msg,
+    {
+      retained: RETAINED_TABLES,
+      globalTables: { custom_domain_index: "tenant_id" },
+    },
+  );
 }
 
 export const _tenantErasure = new Subscription(tenantErasureRequested, "tenancy-tenant-erasure", {

@@ -42,3 +42,34 @@ test("the console Worker rewrites only fixed per-route meta, never per-link data
   const worker = readFileSync(new URL("../worker/index.ts", import.meta.url), "utf8");
   assert.equal(/searchParams|\.search\b|\.hash\b/.test(worker), false);
 });
+
+test("no console route is indexable on any host, and robots.txt disallows everything", async () => {
+  const worker = readFileSync(new URL("../worker/index.ts", import.meta.url), "utf8");
+  // The Worker never writes an indexable robots value, whatever the host or route.
+  assert.equal(/index, follow/.test(worker.replace(/noindex, nofollow/g, "")), false);
+  assert.equal(/\bindex: true\b/.test(worker), false);
+  const { PUBLIC_META } = await import("../worker/index.ts");
+  for (const route of ["/sign-in", "/sign-up"]) {
+    assert.ok(PUBLIC_META[route], route);
+    assert.equal("index" in PUBLIC_META[route], false, route);
+  }
+  for (const app of ["..", "../../operator"]) {
+    const robots = readFileSync(new URL(`${app}/public/robots.txt`, import.meta.url), "utf8");
+    const rules = robots.split("\n").filter((l) => l.trim() && !l.startsWith("#"));
+    assert.deepEqual(rules, ["User-agent: *", "Disallow: /"], app);
+  }
+});
+
+test("every console and operator answer carries X-Robots-Tag: noindex (review C4)", async () => {
+  const { SECURITY_HEADERS } = await import("../worker/hosts.ts");
+  assert.equal(SECURITY_HEADERS["X-Robots-Tag"], "noindex, nofollow");
+  // The Worker stamps SECURITY_HEADERS on every response it returns (pages, redirects, assets).
+  const worker = readFileSync(new URL("../worker/index.ts", import.meta.url), "utf8");
+  assert.match(
+    worker,
+    /for \(const \[k, v\] of Object\.entries\(SECURITY_HEADERS\)\) out\.headers\.set\(k, v\)/,
+  );
+  // The operator app's pages are static assets: the header comes from public/_headers.
+  const headers = readFileSync(new URL("../../operator/public/_headers", import.meta.url), "utf8");
+  assert.match(headers, /^\/\*\n  X-Robots-Tag: noindex, nofollow$/m);
+});

@@ -1,12 +1,21 @@
 /**
- * Academorix pictogram system v2 + spot illustrations, extracted verbatim from the
- * Academorix Brand System page (basalt-brand/apps/academorix/brand/brand-system.html,
- * section "Iconography · pictogram system v2 + illustration"). Do not redraw.
+ * Academorix pictogram system v2 and the app icon, extracted verbatim from the Academorix
+ * Brand System page (basalt-brand/apps/academorix/brand/brand-system.html, section
+ * "Iconography · pictogram system v2 + illustration"). Do not redraw. The spot illustrations
+ * are no longer the page's line drawings: they come from `./illustrations` (2026-11-11).
  *
  * Grammar: 24px canvas, 20px live area, square caps, miter joins, stroke steps with size —
  * 16px→2.25, 20px→2.4, 24px→2, 32px→1.875 (stroke-width in the 24 viewBox). Use
  * `strokeForSize(size)`. Icons are stroke-only in currentColor unless a shape sets its own fill.
  */
+import {
+  ILLUSTRATION_NAMES,
+  illustrationSvg,
+  illustrationVar,
+  type BrandIllustrationName,
+  type IllustrationToken,
+} from "./illustrations";
+
 export type PictogramShape = {
   tag: "path" | "circle" | "ellipse" | "rect" | "line" | "polyline" | "polygon";
 } & Record<string, string>;
@@ -333,6 +342,70 @@ export const PICTOGRAMS = {
       d: "M8 6h13v4H8zM10 10v11M19 10v11M8 21h4M17 21h4M3 13h2M3 17h2",
     },
   ],
+  "sport-volleyball": [
+    {
+      tag: "circle",
+      cx: "12",
+      cy: "12",
+      r: "9",
+    },
+    {
+      tag: "path",
+      d: "M12 12C12 8 10 5 6 3.8M12 12c3.5 1.5 4.5 4.5 4.5 7.8M12 12c-3.5 2-7 2-8.8 1",
+    },
+  ],
+  "sport-handball": [
+    {
+      tag: "circle",
+      cx: "8",
+      cy: "8",
+      r: "5",
+    },
+    {
+      tag: "path",
+      d: "M3 8h10M8 3c2 2.5 2 7.5 0 10",
+    },
+    {
+      tag: "path",
+      d: "M13 21v-9h8v9M13 16.5h8M17 12v9",
+    },
+  ],
+  "sport-padel": [
+    {
+      tag: "circle",
+      cx: "9.5",
+      cy: "9.5",
+      r: "6.5",
+    },
+    {
+      tag: "circle",
+      cx: "8",
+      cy: "8",
+      r: "0.5",
+    },
+    {
+      tag: "circle",
+      cx: "11",
+      cy: "8",
+      r: "0.5",
+    },
+    {
+      tag: "circle",
+      cx: "9.5",
+      cy: "11.5",
+      r: "0.5",
+    },
+    {
+      tag: "path",
+      d: "M14.2 14.2L19 19M17 21l4-4",
+    },
+    {
+      tag: "circle",
+      cx: "19",
+      cy: "5",
+      r: "2",
+    },
+  ],
   "sport-other": [
     {
       tag: "path",
@@ -588,34 +661,28 @@ export function strokeForSize(size: number): number {
   return 1.875;
 }
 
-/** Full SVG markup (brand colours via CSS variables where the page used them). */
-export const ILLUSTRATIONS = {
-  "empty-week":
-    '<svg class="spot icon-dir" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: an empty week of five day columns, today in volt, with the runner mid-stride into it and a whistle"> <path d="M288 76h32M352 76h32M416 76h32M480 76h32" fill="none" stroke="var(--border)" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M272 56v208M336 56v208M400 56v208M464 56v208" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <rect x="209.5" y="57.5" width="61" height="37" fill="var(--mark)"/> <path d="M208 56h320v208H208zM208 96h320" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <g transform="translate(-20 74) scale(10)" fill="none" stroke="currentColor" stroke-width="0.3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="16" cy="5" r="2"/><path d="M15.2 9.5L13.8 16M15 10.5l3.2 2.1L20 10M15 10.5l-3.4 1.6L10 15M13.8 16l3.6 1.6-.8 3.4M13.8 16l-3.2 2.4-3.6-1"/></g> <circle cx="64" cy="84" r="13" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="64" cy="84" r="4" fill="currentColor"/><path d="M64 71h36v13H77" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
-  "team-pennant":
-    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: three figures from the team pictogram, the middle one raising a volt pennant on its pole"> <path d="M110 290V170h60v120M390 290V170h60v120M210 290V140h140v150" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <circle cx="140" cy="130" r="22" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="420" cy="130" r="22" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="280" cy="96" r="26" fill="none" stroke="currentColor" stroke-width="3"/> <path d="M330 22h64l-14 18 14 18h-64z" fill="var(--mark)"/><path d="M330 140V20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M40 290h480" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
-  "welcome-register":
-    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: a coach clipboard with four roster rows ticked present, one row in volt"> <rect x="186" y="123" width="188" height="42" fill="var(--mark)"/> <path d="M180 40h200v246H180zM250 22h60v28h-60z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M198 90l8 8 14-16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/><path d="M240 90h120" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M198 144l8 8 14-16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/><path d="M240 144h120" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M198 198l8 8 14-16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/><path d="M240 198h120" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M198 252l8 8 14-16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/><path d="M240 252h120" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
-  "welcome-family":
-    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: a month calendar with one day in volt beside a payment card"> <rect x="111" y="131" width="48" height="38" fill="var(--mark)"/> <path d="M60 50h200v200H60zM60 90h200" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M110 90v160M160 90v160M210 90v160M60 130h200M60 170h200M60 210h200" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M300 120h200v126H300zM300 156h200M316 196h40v26h-40z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M380 206h96M380 226h60" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
-  "welcome-safety":
-    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: a shield with a volt medical cross and a pickup code beside it"> <rect x="264" y="118" width="32" height="64" fill="var(--mark)"/><rect x="248" y="134" width="64" height="32" fill="var(--mark)"/> <path d="M280 36L380 68V160C380 220 330 258 280 276C230 258 180 220 180 160V68z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M420 180h80v80h-80zM432 192h20v20h-20zM468 192h20v20h-20zM432 228h20v20h-20z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M468 228h20M468 244h20" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
-  "welcome-progress":
-    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: four rising bars, the tallest in volt, with an upward arrow above them"> <rect x="371" y="87" width="68" height="198" fill="var(--mark)"/> <path d="M100 286V226h70v60M190 286V186h70v100M280 286V136h70v150M370 286V86h70v200" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M100 200L190 160L280 110L370 60L440 34M408 34h32v32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
-  "primer-camera":
-    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: a phone with a viewfinder framing a QR code, one module in volt"> <rect x="292" y="114" width="24" height="24" fill="var(--mark)"/> <path d="M200 20h160v262H200zM228 80V50h30M302 50h30v30M332 144v30h-30M258 174h-30v-30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M244 66h24v24h-24zM292 66h24v24h-24zM244 114h24v24h-24z" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <circle cx="280" cy="232" r="16" fill="none" stroke="currentColor" stroke-width="3"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
-  "primer-calendar":
-    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: a calendar page with a volt day holding a plus for an added event"> <rect x="318" y="201" width="71" height="68" fill="var(--mark)"/> <path d="M170 50h220v220H170zM170 100h220M220 36v28M340 36v28M353 220v30M338 235h30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M243 100v170M317 100v170M170 150h220M170 200h220" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
-  "primer-biometric":
-    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: face-scan corners around a face with a volt scan band below"> <rect x="190" y="214" width="180" height="12" fill="var(--mark)"/> <path d="M180 80V40h40M340 40h40v40M380 220v40h-40M220 260h-40v-40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <circle cx="280" cy="120" r="34" fill="none" stroke="currentColor" stroke-width="3"/> <path d="M262 138q18 14 36 0M280 118v12M266 108v2M294 108v2M230 250c0-30 20-44 50-44s50 14 50 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
-  "primer-profile":
-    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: an ID card with a portrait circle, name lines and a volt tag"> <rect x="280" y="200" width="70" height="28" fill="var(--mark)"/> <path d="M120 70h320v190H120zM280 110h110" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <circle cx="200" cy="140" r="30" fill="none" stroke="currentColor" stroke-width="3"/> <path d="M160 240c0-24 18-36 40-36s40 12 40 36" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M280 140h130M280 170h100" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
-  "primer-children":
-    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: a tall guardian figure and two smaller child figures from the team pictogram, hand in volt"> <rect x="210" y="196" width="40" height="14" fill="var(--mark)"/> <path d="M130 290V140h80v150M250 290V210h56v80M340 290V230h50v60" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <circle cx="170" cy="100" r="28" fill="none" stroke="currentColor" stroke-width="3"/> <circle cx="278" cy="182" r="20" fill="none" stroke="currentColor" stroke-width="3"/> <circle cx="365" cy="205" r="17" fill="none" stroke="currentColor" stroke-width="3"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
-  "primer-kiosk":
-    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: a front desk tablet on a stand with a volt check-in tick"> <rect x="250" y="80" width="60" height="60" fill="var(--mark)"/> <path d="M170 40h220v150H170zM280 190v96M262 110l12 12 24-26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M186 56h188v118H186z" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
+const cssColours: Record<IllustrationToken, string> = {
+  panel: illustrationVar("panel"),
+  primary: illustrationVar("primary"),
+  "shade-1": illustrationVar("shade-1"),
+  "shade-2": illustrationVar("shade-2"),
+  backdrop: illustrationVar("backdrop"),
+  cutout: illustrationVar("cutout"),
+};
+
+const spotMarkup = Object.fromEntries(
+  ILLUSTRATION_NAMES.map((name) => [name, illustrationSvg(name, { colours: cssColours })]),
+) as Record<BrandIllustrationName, string>;
+
+/**
+ * Full SVG markup, colours as CSS variables. The spot illustrations are the bold filled set
+ * from `./illustrations` (`--illustration-*` tokens, decorative); prefer that module's shapes
+ * and `illustrationSvg` in new code. `app-icon` is the kit's app icon (`--volt`, `--ink`).
+ */
+export const ILLUSTRATIONS: Record<BrandIllustrationName | "app-icon", string> = {
+  ...spotMarkup,
   "app-icon":
     '<svg width="180" height="180" viewBox="0 0 64 64" role="img" aria-label="Academorix app icon, 180 px"><rect width="64" height="64" rx="14.4" fill="var(--volt)"/><g transform="translate(12 12) scale(0.625)" fill="var(--ink)"><path d="M4 56 L26 8 H38 L16 56 Z"/><path d="M26 8 H38 L50 56 H38 Z"/><path d="M0 42 L3.21 35 H40 V42 Z"/><path d="M44 18 L46.75 12 H62 L59.25 18 Z"/></g></svg>',
-} as const;
+};
 
 export type IllustrationName = keyof typeof ILLUSTRATIONS;

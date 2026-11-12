@@ -104,6 +104,11 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   facility: [["facilities"]],
   facility_block: [["facilities"]],
   facility_booking: [["facilities"]],
+  // Row 2.34: recurring hires, ladders, gradings, curricula.
+  facility_hire_series: [["facilities"]],
+  ladder: [["competition"]],
+  grading: [["development"], ["athlete"]],
+  curriculum: [["studio"]],
   document: [["documents"]],
   document_template: [["documents"]],
   signature_request: [["documents"]],
@@ -138,6 +143,11 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   automation: [["marketing"]],
   marketing_template: [["marketing"]],
   support_ticket: [["support"]],
+  // Member-targeted (`memberChange`): only the recipient's own connection hears these.
+  // The notification inbox, its unread badge and the member's alerts.
+  notification: [["notifications"]],
+  // A payer's own invoice or payment changed (family pay screens, wallet, receipts).
+  payer_invoice: [["commerce"], ["family"]],
 };
 
 /** The distinct key prefixes for `resources` (unknown resources contribute nothing). */

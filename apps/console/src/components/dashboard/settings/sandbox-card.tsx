@@ -14,8 +14,9 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 /*
  * Settings → Academy profile → Sandbox (row 20.28): owners / admins create the academy's
  * sandbox (a separate academy in test mode: notifications reach staff only, no real money),
- * open it, and copy its branding, sports and level labels back to live — never people, money
- * or uploaded files. Everything runs from the live academy; inside the sandbox the banner
+ * open it (payments run on Stripe test mode), and copy its branding, sports, level labels,
+ * settings values, plans and price lists back to live — never people, invoices, payments,
+ * subscriptions, secrets or uploaded files. Everything runs from the live academy; inside the sandbox the banner
  * leads back.
  */
 export function SandboxBody() {
@@ -64,6 +65,15 @@ export function SandboxBody() {
     try {
       const r = await copy.mutateAsync({});
       if (r.skipped.includes("branding")) notify.warning(t("console.sandbox.copiedNoBranding"));
+      else if (r.settingsCopied + r.plansCopied + r.packsCopied > 0)
+        notify.success(
+          t("console.sandbox.copiedSummary", {
+            settings: r.settingsCopied,
+            plans: r.plansCopied,
+            packs: r.packsCopied,
+            versions: r.priceVersionsCopied,
+          }),
+        );
       else notify.success(t("console.sandbox.copied"));
       setConfirm(false);
     } catch (e) {

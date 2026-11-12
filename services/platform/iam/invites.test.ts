@@ -95,6 +95,68 @@ describe("staff invites", () => {
     expect(await code(invite("coach"))).toBe("ok");
   });
 
+  it("invites admin, branch manager and finance academy-wide; medical stays restricted (J5)", async () => {
+    const R = await academy("invroles", "pro");
+    const invite = (role: string) =>
+      iam.createStaffInvite(
+        { idempotencyKey: idem(), email: `${testSlug(role)}@example.test`, role },
+        { authData: R.owner },
+      );
+    for (const role of ["admin", "finance"]) {
+      const inv = await invite(role);
+      expect(inv).toMatchObject({ role, status: "pending", scopeIds: [R.rootScopeId] });
+    }
+    // A branch manager is held on a branch, never academy-wide: a node is required; the root and
+    // another academy's node answer not_found.
+    const branch = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "branch", parentId: R.rootScopeId, name: "North" },
+      { authData: R.owner },
+    );
+    const inviteBm = (scopeId?: string) =>
+      iam.createStaffInvite(
+        {
+          idempotencyKey: idem(),
+          email: `${testSlug("bm")}@example.test`,
+          role: "branch_manager",
+          ...(scopeId ? { scopeId } : {}),
+        },
+        { authData: R.owner },
+      );
+    expect(await code(inviteBm())).toBe("invalid_argument");
+    expect(await code(inviteBm(R.rootScopeId))).toBe("not_found");
+    expect(await code(inviteBm(A.rootScopeId))).toBe("not_found");
+    expect(await inviteBm(branch.id)).toMatchObject({
+      role: "branch_manager",
+      status: "pending",
+      scopeIds: [branch.id],
+    });
+    // Only an owner / admin (`iam.grants.manage`) invites an admin.
+    const bm = authAs({ tenantID: R.tenantId, grants: [grant("branch_manager", R.rootPath)] });
+    expect(
+      await code(
+        iam.createStaffInvite(
+          { idempotencyKey: idem(), email: `${testSlug("adm2")}@example.test`, role: "admin" },
+          { authData: bm },
+        ),
+      ),
+    ).toBe("permission_denied");
+    // Medical staff hold restricted permissions that an owner doesn't hold: no escalation.
+    expect(await code(invite("medical"))).toBe("permission_denied");
+    expect(await code(invite("viewer"))).toBe("invalid_argument");
+    // The same rule shapes the CSV import: the medical row is reported, the others pass.
+    const file = [
+      "email,name,role",
+      ...["admin", "finance", "medical"].map(
+        (r) => `${testSlug(`csv${r}`)}@example.test,Sam Person,${r}`,
+      ),
+    ].join("\n");
+    const dry = await iam.importStaffInvites(
+      { idempotencyKey: idem(), csv: file, dryRun: true },
+      { authData: R.owner },
+    );
+    expect(dry).toMatchObject({ total: 3, valid: 2, invalid: 1 });
+  });
+
   it("invite → accept gives the membership, the team grant and a staff record", async () => {
     const email = `${testSlug("coach")}@example.test`;
     const inv = await iam.createStaffInvite(

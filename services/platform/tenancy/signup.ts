@@ -8,6 +8,8 @@ import {
   validateAcademySignup,
   workspaceSlugProblem,
   type SignupCountry,
+  foundingOffer,
+  offerPriceFor,
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -24,6 +26,7 @@ import { firstNameOf } from "../../lib/academy-mail";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
+import { attachGrantToTenant } from "./founding-grants";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { academySignedUp } from "./events";
@@ -31,9 +34,11 @@ import { AccountMemberRow, TenantPlanRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
-import { newTrial, planView, type AcademyPlanWire } from "./plans";
+import { newTrial, planView, pricingQuoteOf, type AcademyPlanWire } from "./plans";
+import { subscriptionRow } from "./subscription-row";
 import { signupConversion, type SignupAttribution } from "./signup-conversion";
-import { activateNode, publishScope, saveNode } from "./tree";
+import { saveNode } from "./tree";
+import { driveProvision, startProvisionIn } from "./workflows";
 import { slugHeld } from "./workspace-slug";
 
 /*
@@ -43,7 +48,7 @@ import { slugHeld } from "./workspace-slug";
  *   POST /signup/academy             a signed-in, VERIFIED account founds an academy:
  *     1. tenant (country, language, currency, sports) + scope levels academy → branch → team
  *        and the root node (provisionTenant);
- *     2. one branch ("Main branch") and the plan record — a 15-day trial on Pro, no card
+ *     2. one branch (named after the academy) and the plan record — a 15-day trial on Pro, no card
  *        (owner decision 2026-10-03; the plan is chosen later, `POST /tenancy/plan/choose`);
  *     3. the founder's membership (identity) and owner grant on the root (iam.grantFounder —
  *        only possible while the academy has no grants);
@@ -134,6 +139,12 @@ export interface CreatedAcademyWire {
   slug: string;
   name: string;
   plan: AcademyPlanWire;
+  /**
+   * The ad conversion's dedupe id (a hash of the tenant id), only when the request carried the
+   * visitor's Advertising yes: the sign-up page fires its pixel with the same id, so the ad
+   * platform counts the browser and the server event once. Null otherwise.
+   */
+  conversionEventId: string | null;
 }
 
 export const createAcademy = api(
@@ -207,7 +218,7 @@ export async function foundAcademy(
   const name = req.name.trim();
   // Invite-only: the code is consumed once, atomically, before anything is created; it is given
   // back if provisioning fails (nothing exists yet, so a retry with the same code works).
-  const inviteId = envConfig().signupOpen
+  const invite = envConfig().signupOpen
     ? null
     : await redeemAcademyInvite(req.inviteCode, a.userID, account.email);
 
@@ -229,12 +240,15 @@ export async function foundAcademy(
       setupMode: true,
     });
   } catch (e) {
-    if (inviteId) await releaseAcademyInvite(inviteId);
+    if (invite) await releaseAcademyInvite(invite.id);
     // Two founders racing for one slug: the unique index answers for the loser.
     if ((e as { code?: string })?.code === "23505" || /duplicate key/i.test(String(e)))
       throw APIError.alreadyExists("that address is taken");
     throw e;
   }
+  // L13: the grant made at redemption names its academy at once (L13 re-review), before any other
+  // founding write can fail and leave a place held by no academy.
+  if (invite?.offer) await attachGrantToTenant(invite.id, t.tenantId);
 
   // The founder, bound to the new tenant by the server (never by a body).
   const founder = authAs({
@@ -262,28 +276,39 @@ export async function foundAcademy(
       await em.flush();
     });
   const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
-    if (!(await em.findOne(TenantPlanRow, {})))
+    const existing = await em.findOne(TenantPlanRow, {});
+    // L13 confirming read: a plan row already made by provisioning still receives the offer, so a
+    // granted place never belongs to an academy whose plan does not hold it.
+    if (existing && invite?.offer) {
+      existing.offer = invite.offer;
+      existing.offerGrantedAt = now;
+      existing.updatedAt = now;
+    }
+    if (!existing)
       em.create(TenantPlanRow, {
         tenantId: parseId("tenant", t.tenantId),
         ...newTrial(now),
         source: "self_serve",
+        // L13: the founding offer the invite carried, priced by billing's checkout.
+        offer: invite?.offer ?? null,
+        offerGrantedAt: invite?.offer ? now : null,
         startedAt: now,
         updatedAt: now,
       });
     await em.flush();
-    return (
+    const node = (
       await saveNode(em, t.tenantId, {
         type: "branch",
         parentId: t.rootScopeId,
-        name: "Main branch",
+        // M15: the first branch carries the academy's own name (the founder renames it later).
+        name,
       })
     ).node;
+    // BL 14.15: the branch's provisioning run (announce, activate, announce) starts in this commit.
+    await startProvisionIn(em, t.tenantId, a.userID, node.id);
+    return node;
   });
-  await publishScope(t.tenantId, branch, "created");
-  const active =
-    (await withTenant(orm, { tenantID: t.tenantId }, (em) => activateNode(em, branch.id))) ??
-    branch;
-  await publishScope(t.tenantId, active, "activated");
+  await driveProvision(branch.id);
 
   await identity.addMembership({
     userId: a.userID,
@@ -306,6 +331,16 @@ export async function foundAcademy(
     ],
     idempotencyKey: req.idempotencyKey,
   });
+  // L13 confirming read: the founding audit names the monthly amount the offer gives this academy's
+  // market (book and currency), or none when the market has no founding price.
+  const offerPrice = invite?.offer
+    ? await withTenant(orm, { tenantID: t.tenantId }, async (em) =>
+        offerPriceFor(
+          foundingOffer(invite.offer),
+          await pricingQuoteOf(em, await subscriptionRow(em)),
+        ),
+      )
+    : null;
   await recordAudit(founder, t.tenantId, {
     action: "plan.changed",
     scopePath: t.rootPath,
@@ -313,6 +348,27 @@ export async function foundAcademy(
     changes: [
       { field: "plan", after: TRIAL_PLAN, class: "public" },
       { field: "status", after: "trialing", class: "public" },
+      // L13 review (finding 3): the founding offer the invite granted, or why it was not granted.
+      ...(invite?.offer ? [{ field: "offer", after: invite.offer, class: "public" as const }] : []),
+      ...(offerPrice
+        ? [
+            {
+              field: "amountMinor",
+              after: offerPrice.monthlyPriceMinor,
+              class: "internal" as const,
+            },
+            { field: "currency", after: offerPrice.currency, class: "public" as const },
+          ]
+        : []),
+      ...(invite?.offerRefused
+        ? [
+            {
+              field: "offerNotGranted",
+              after: `${invite.offerRefused.key}: ${invite.offerRefused.reason}`,
+              class: "public" as const,
+            },
+          ]
+        : []),
     ],
     reason: `Self-serve sign-up: ${TRIAL_DAYS}-day trial`,
   });
@@ -344,7 +400,13 @@ export async function foundAcademy(
   });
 
   const plan = await withTenant(orm, { tenantID: t.tenantId }, (em) => planView(em));
-  return { tenantId: t.tenantId, slug, name, plan };
+  return {
+    tenantId: t.tenantId,
+    slug,
+    name,
+    plan,
+    conversionEventId: conversion?.eventId ?? null,
+  };
 }
 
 export type WelcomeSend = (req: {

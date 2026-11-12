@@ -23,7 +23,7 @@ export function DragHint({ hint }: { hint: Hint | null }) {
   return createPortal(
     <div
       aria-live="polite"
-      className="pointer-events-none fixed z-[100] flex max-w-72 items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium shadow-lg"
+      className="pointer-events-none fixed z-[100] flex max-w-72 items-start gap-1.5 rounded-lg px-2.5 py-1.5 type-caption font-medium shadow-overlay"
       role="status"
       style={{
         left: hint.x + 14,

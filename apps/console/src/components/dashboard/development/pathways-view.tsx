@@ -38,7 +38,10 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   ArrowUpRightFromSquare,
   CircleCheck,
+  CircleExclamation,
+  CircleQuestion,
   CircleXmark,
+  Clock,
   Eye,
   Lock,
   Plus,
@@ -49,11 +52,14 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { StatusChip } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
-import { ResourceColumn, ResourceTable, useResource } from "../crud";
+import { ResourceColumn, ResourceTable, runBulk, useResource, type BulkAction } from "../crud";
+import { EnumCombobox } from "../pickers";
+import { ReasonDialog } from "../reason-dialog";
 import type { FormField, FormValues } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
@@ -283,20 +289,14 @@ function CandidateRow({
             >
               {c.evaluation.checks.map((k) => (
                 <li key={k.key}>
-                  <Chip
-                    color={k.met === true ? "success" : k.met === null ? "default" : "warning"}
-                    size="sm"
-                    variant="soft"
-                  >
-                    {k.met === true ? (
-                      <CircleCheck aria-hidden className="size-3" />
-                    ) : (
-                      <CircleXmark aria-hidden className="size-3" />
-                    )}
-                    <Chip.Label>
-                      {k.label}: {k.detail}
-                    </Chip.Label>
-                  </Chip>
+                  {/* No data yet is its own icon, not the same cross as "not met" (S7). */}
+                  <StatusChip
+                    icon={
+                      k.met === true ? CircleCheck : k.met === null ? CircleQuestion : CircleXmark
+                    }
+                    label={`${k.label}: ${k.detail}`}
+                    tone={k.met === true ? "success" : k.met === null ? "default" : "warning"}
+                  />
                 </li>
               ))}
             </ul>
@@ -304,9 +304,11 @@ function CandidateRow({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {c.evaluation.eligible ? (
-              <Chip color="success" size="sm" variant="soft">
-                <Chip.Label>{t("console.development.pathways.meetsCriteria")}</Chip.Label>
-              </Chip>
+              <StatusChip
+                icon={CircleCheck}
+                label={t("console.development.pathways.meetsCriteria")}
+                tone="success"
+              />
             ) : (
               <span className="type-small text-muted tabular-nums">
                 {t("console.development.pathways.metCount", {
@@ -334,9 +336,11 @@ function CandidateRow({
                 : t("console.development.pathways.recommend")}
             </Button>
             {c.pendingTransfer ? (
-              <Chip size="sm" variant="soft">
-                <Chip.Label>{t("console.development.pathways.transferOpen")}</Chip.Label>
-              </Chip>
+              <StatusChip
+                icon={Clock}
+                label={t("console.development.pathways.transferOpen")}
+                tone="default"
+              />
             ) : canPromote ? (
               <Button
                 isDisabled={noTeam}
@@ -607,9 +611,66 @@ function ProspectsTable({
     module: "M11",
     list,
   });
+  const setEntry = useSetWatchListEntry();
+  // Add the selection to one watch list (with an optional shared note). Prospects already on
+  // that list are skipped; the server checks the caller may write to it.
+  const [watching, setWatching] = useState<readonly ProspectView[] | null>(null);
+  const [listId, setListId] = useState<string | null>(null);
+  const bulkActions: readonly BulkAction<ProspectView>[] =
+    o.can.write && o.watchLists.length > 0
+      ? [
+          {
+            id: "watch",
+            label: t("console.development.pathways.addToWatchList"),
+            onAction: (picked) => {
+              setListId(o.watchLists[0]!.id);
+              setWatching(picked);
+            },
+          },
+        ]
+      : [];
+  const target = o.watchLists.find((w) => w.id === listId) ?? null;
 
   return (
     <section aria-label={t("console.development.pathways.prospects")} className="space-y-2">
+      <ReasonDialog
+        confirmLabel={t("console.development.pathways.addToWatchList")}
+        extra={
+          <EnumCombobox
+            label={t("console.development.pathways.watchList")}
+            options={o.watchLists.map((w) => ({ id: w.id, label: w.name }))}
+            value={listId}
+            onChange={setListId}
+          />
+        }
+        isOpen={watching !== null}
+        reasonLabel={t("console.development.pathways.watchNote")}
+        reasonRequired={false}
+        title={t("console.development.pathways.addToWatchListTitle", {
+          count: watching?.length ?? 0,
+        })}
+        tone="default"
+        onConfirm={async (note) => {
+          if (!watching?.length || !target) return;
+          await runBulk(
+            t,
+            watching,
+            (p) =>
+              setEntry.mutateAsync({
+                watchListId: target.id,
+                subject: { kind: "prospect", prospectId: p.id },
+                on: true,
+                note: note || null,
+              }),
+            {
+              applies: (p) => !p.watchLists.includes(target.name),
+              done: (count) =>
+                t("console.development.pathways.addedToWatchList", { count, list: target.name }),
+            },
+          );
+        }}
+        onOpenChange={(open) => !open && setWatching(null)}
+      />
       <h2 className="type-heading-sm">{t("console.development.pathways.prospects")}</h2>
       <ResourceKpis
         label={t("console.kpi.prospects.label")}
@@ -652,9 +713,9 @@ function ProspectsTable({
             </Button>
           ) : undefined,
         }}
+        bulkActions={bulkActions}
         getRowId={(r) => r.id}
         resource={resource}
-        selectable={false}
         rowActions={[
           ...(o.can.write
             ? [
@@ -783,7 +844,7 @@ function WatchListCard({
         {w.entries.map((e) => (
           <li
             key={JSON.stringify(e.subject.subject)}
-            className="flex items-center gap-2 py-1.5 text-sm"
+            className="flex items-center gap-2 py-1.5 type-small"
           >
             <Link
               className="min-w-0 flex-1 truncate hover:underline"
@@ -885,7 +946,7 @@ export function ScoutingSubjectRoute() {
                   </Chip>
                   {n.context ? <span className="type-small text-muted">{n.context}</span> : null}
                 </p>
-                <p className={clsx("max-w-prose text-sm whitespace-pre-line")}>{n.body}</p>
+                <p className={clsx("max-w-prose type-small whitespace-pre-line")}>{n.body}</p>
                 {n.tags.length ? (
                   <p className="type-small text-muted">{n.tags.join(", ")}</p>
                 ) : null}
@@ -1210,7 +1271,11 @@ export function TrialInviteRoute() {
   );
 }
 
-const CONFIDENCE_TONE = { high: "success", medium: "warning", low: "default" } as const;
+const CONFIDENCE_STYLE = {
+  high: { tone: "success", icon: CircleCheck },
+  medium: { tone: "warning", icon: CircleExclamation },
+  low: { tone: "default", icon: CircleQuestion },
+} as const;
 
 /** Plan §32: a recommendation says how sure it is and why (which criteria still lack data). */
 function ConfidenceNote({ evaluation }: { evaluation: Parameters<typeof promotionConfidence>[0] }) {
@@ -1219,9 +1284,10 @@ function ConfidenceNote({ evaluation }: { evaluation: Parameters<typeof promotio
   if (c.total === 0) return null;
   return (
     <p className="type-small mt-2 flex flex-wrap items-center gap-2 text-muted">
-      <Chip color={CONFIDENCE_TONE[c.level]} size="sm" variant="soft">
-        <Chip.Label>{t(`console.development.pathways.confidence.${c.level}`)}</Chip.Label>
-      </Chip>
+      <StatusChip
+        {...CONFIDENCE_STYLE[c.level]}
+        label={t(`console.development.pathways.confidence.${c.level}`)}
+      />
       <span>
         {c.missing.length === 0
           ? t("console.development.pathways.confidence.allData")

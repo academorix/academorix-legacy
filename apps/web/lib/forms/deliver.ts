@@ -23,7 +23,7 @@ export type DeliveryResult = "sent" | "skipped" | "unconfigured" | "failed";
 const SUBJECT: Record<FormKind, string> = {
   demo: "Demo request",
   dpa: "DPA request",
-  beta: "Mobile beta sign-up",
+  beta: "App beta / desktop notify sign-up",
 };
 
 /** The visitor's fields as label/value rows (honeypot and consent flag dropped). */

@@ -3,15 +3,19 @@ import { Outlet } from "react-router";
 import { useT } from "@/lib/i18n";
 
 import { SportsSettingsView } from "../sports-settings-view";
+import { SettingsPage } from "./kit";
 
-/** /settings/sports — the tenant sport overlay inside the settings column. */
+/** /settings/sports — the tenant sport overlay inside the settings column, under the settings header. */
 export function SportsInSettings() {
   const t = useT();
   return (
-    <div className="mx-auto w-full max-w-[1024px] px-4 py-6 sm:px-6">
-      <title>{t("console.settings.sports.documentTitle")}</title>
+    <SettingsPage
+      description={t("console.sportsSettings.subtitle")}
+      itemId="sports"
+      title={t("settings.item.sports")}
+    >
       <SportsSettingsView />
       <Outlet />
-    </div>
+    </SettingsPage>
   );
 }

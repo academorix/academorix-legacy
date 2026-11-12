@@ -353,6 +353,52 @@ export const STRINGS: Record<string, string> = {
     "Условия обработки данных между Figentra Technologies FZ-LLC (обработчик), которая управляет Academorix, и вашей академией (контролёр).",
   "Which cookies and similar storage the Academorix website and console use, why, and how to change your choices.":
     "Какие файлы cookie и аналогичные хранилища используют сайт и панель управления Academorix, зачем и как изменить свой выбор.",
+  Download: "Скачать",
+  "Download Academorix for Mac, Windows, iPhone and Android":
+    "Скачать Academorix для Mac, Windows, iPhone и Android",
+  "Get the Academorix apps: the console for academy staff on Mac and Windows, and the app for coaches, families and athletes on iPhone, iPad and Android.":
+    "Приложения Academorix: панель управления для сотрудников академии на Mac и Windows и приложение для тренеров, семей и спортсменов на iPhone, iPad и Android.",
+  "Academorix on every device": "Academorix на любом устройстве",
+  "The console for academy staff on Mac and Windows. The app for coaches, families and athletes on iPhone, iPad and Android. Free to download; you sign in with the account your academy invited.":
+    "Панель управления для сотрудников академии — на Mac и Windows. Приложение для тренеров, семей и спортсменов — на iPhone, iPad и Android. Скачивание бесплатное; входите с аккаунтом, на который вас пригласила академия.",
+  "All downloads": "Все загрузки",
+  "Choose your device": "Выберите устройство",
+  "Get Academorix for {platform}": "Academorix для {platform}",
+  "Get the Academorix apps": "Скачайте приложения Academorix",
+  "Choose your device below. Each app signs in with the same account.":
+    "Выберите устройство ниже. Во все приложения вы входите с одним аккаунтом.",
+  Mac: "Mac",
+  Windows: "Windows",
+  Android: "Android",
+  "iPhone and iPad": "iPhone и iPad",
+  "The console for academy staff": "Панель управления для сотрудников академии",
+  "For coaches, families and athletes": "Для тренеров, семей и спортсменов",
+  "macOS 10.13 or later, on Apple silicon or Intel.":
+    "macOS 10.13 или новее, Apple silicon или Intel.",
+  "Windows 10 or 11, 64-bit (x64 or Arm).": "Windows 10 или 11, 64-разрядная (x64 или Arm).",
+  "iOS or iPadOS 16.4 or later.": "iOS или iPadOS 16.4 или новее.",
+  "Android 7.0 or later.": "Android 7.0 или новее.",
+  "Download for {platform}": "Скачать для {platform}",
+  "Email me when it's ready": "Сообщите мне по почте о выходе",
+  Requires: "Требования",
+  "What you get in the app": "Что даёт приложение",
+  "Notifications the moment a session moves, a payment lands or a message arrives.":
+    "Уведомления в ту же минуту, когда переносится занятие, приходит оплата или сообщение.",
+  "One tap from your dock, taskbar or home screen, and you stay signed in.":
+    "Одно нажатие в Dock, на панели задач или на домашнем экране — и вы остаётесь в аккаунте.",
+  "Updates install themselves, so every device runs the latest version.":
+    "Обновления устанавливаются сами, поэтому на каждом устройстве последняя версия.",
+  "Your first launch": "Первый запуск",
+  "On a Mac, open the download and drag Academorix to Applications. The Mac app is signed with our Apple Developer ID and notarised by Apple, so it opens like any other app. On Windows, run the installer; it is not code signed yet, so Windows may warn about an unknown publisher: choose More info, then Run anyway.":
+    "На Mac откройте загруженный файл и перетащите Academorix в папку «Программы». Приложение для Mac подписано нашим Apple Developer ID и нотаризовано Apple, поэтому открывается как любое другое приложение. На Windows запустите установщик; он пока не подписан, поэтому Windows может предупредить о неизвестном издателе: выберите «Подробнее», затем «Выполнить в любом случае».",
+  "Then sign in with the email or phone your academy invited. On a computer, the app opens your browser to confirm it is you, once.":
+    "Затем войдите по почте или телефону, на которые вас пригласила академия. На компьютере приложение один раз откроет браузер, чтобы убедиться, что это вы.",
+  "We're testing the apps with our first academies. Join the beta and we'll email you an invitation: TestFlight on iPhone and iPad, Google Play testing on Android. Choose Mac or Windows and we'll email you the day the desktop app is ready.":
+    "Мы тестируем приложения с первыми академиями. Присоединяйтесь к бета-тесту, и мы пришлём приглашение по почте: TestFlight на iPhone и iPad, тестирование Google Play на Android. Выберите Mac или Windows, и мы напишем вам в день выхода приложения для компьютера.",
+  "For academy staff: the same console as the web, in its own window, with automatic updates. One Mac download runs on Apple silicon and Intel, signed with our Apple Developer ID and notarised by Apple. Check a download against its SHA-256 checksum before you install it.":
+    "Для сотрудников академии: та же панель управления, что и в браузере, в отдельном окне, с автоматическими обновлениями. Один установщик для Mac работает на Apple silicon и Intel, подписан нашим Apple Developer ID и нотаризован Apple. Перед установкой сверьте загруженный файл с его контрольной суммой SHA-256.",
+  "The desktop app for Mac and Windows is coming soon as a direct download from this page. Until then, the console works in any modern browser.":
+    "Приложение для Mac и Windows скоро появится — его можно будет скачать прямо с этой страницы. А пока панель управления работает в любом современном браузере.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */
@@ -369,4 +415,6 @@ export const MARKS: Record<string, string> = {
   "Build for the touchline": "кромки поля",
   "Talk to us": "с нами",
   "Built for everyone on the team": "для каждого",
+  "Academorix on every device": "любом устройстве",
+  "Choose your device": "устройство",
 };

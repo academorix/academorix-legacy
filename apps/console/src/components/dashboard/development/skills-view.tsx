@@ -88,7 +88,6 @@ function AthletesPage({ mode }: { mode: Mode }) {
           getRowId={(r) => r.athlete.id}
           onView={(r) => void navigate(r.athlete.id)}
           resource={list}
-          selectable={false}
         />
       )}
     </PageShell>

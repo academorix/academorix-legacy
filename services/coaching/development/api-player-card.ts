@@ -21,12 +21,12 @@ import { idempotencyStore } from "./cache";
 import {
   CardAvatarRow,
   CardPhotoRow,
-  CardSettingsRow,
   SpecialCardRow,
   type DevAthlete,
   type SpecialCardRec,
 } from "./entities";
 import { devSettings } from "./goals";
+import { saveHideNumbersUnderAge } from "./settings-read";
 import {
   activeEnrollments,
   athleteOr404,
@@ -202,21 +202,8 @@ export const savePlayerCardSettings = api(
         { tenant: a.tenantID, op: "savePlayerCardSettings", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const before = await withTenant(orm, a, async (em) => {
-            const row = await em.findOne(CardSettingsRow, {});
-            const prev = row?.hideNumbersUnderAge ?? null;
-            if (row) {
-              row.hideNumbersUnderAge = next;
-              row.updatedAt = new Date();
-            } else
-              em.create(CardSettingsRow, {
-                tenantId: a.tenantID as never,
-                hideNumbersUnderAge: next,
-                updatedAt: new Date(),
-              });
-            await em.flush();
-            return prev;
-          });
+          const before = (await withTenant(orm, a, (em) => devSettings(em))).hideNumbersUnderAge;
+          await saveHideNumbersUnderAge(a.tenantID, a.userID, next);
           await recordAudit(a, a.tenantID, {
             action: "card_settings.updated",
             scopePath: rootOf(a),

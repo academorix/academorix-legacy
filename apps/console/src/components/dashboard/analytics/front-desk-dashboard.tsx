@@ -6,6 +6,7 @@ import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 
+import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "../assistant";
 import { formatTime, formatWeekday } from "../format";
 import { FamiliesToChase } from "../families/families-to-chase";
@@ -67,6 +68,7 @@ export function FrontDeskDashboard() {
       widgets={widgets}
     >
       <FamiliesToChase />
+      <GetAppsCard />
     </DashboardStudio>
   );
 }

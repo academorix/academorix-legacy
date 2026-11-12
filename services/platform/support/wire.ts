@@ -76,6 +76,11 @@ export interface SupportSessionWire {
    */
   operatorFactor: boolean;
   capabilities: string[];
+  /**
+   * The operator's own name and sign-in email (they see only themselves); null outside the
+   * Operator Console's session (not an operator, or acting for a member).
+   */
+  self: { name: string; email: string | null } | null;
   /** Present inside an Impersonation Session: drives the Impersonation Banner. */
   actingFor: ActingForWire | null;
 }
@@ -90,6 +95,13 @@ export interface OperatorTenantWire {
   trialEndsAt: string | null;
   country: string | null;
   createdAt: string;
+  /**
+   * Whether the academy is live (out of setup mode); null when tenancy could not say. A
+   * sandbox and an academy Academorix provisioned are live from the start.
+   */
+  live: boolean | null;
+  /** When the academy went live; null in setup, for a sandbox, or when tenancy could not say. */
+  liveAt: string | null;
   /** Usage counts only — never a name (criterion 5.5). Null = not reported yet. */
   usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
   /** The plan's limits (null = unlimited, or no plan record). */
@@ -126,6 +138,8 @@ export interface OperatorSubscriptionWire {
   reviewNote?: string | null;
   /** The billing currency once quoted; null before the first checkout. */
   currency?: string | null;
+  /** When the billing record was opened (checkout started); null before checkout. */
+  billingStartedAt?: string | null;
 }
 
 /** Customer academies only (demo academies excluded). Money in minor units of `currency`. */
@@ -143,6 +157,26 @@ export interface OperatorRevenueSummaryWire {
   cancelling: number;
   /** Subscriptions that ended (Stripe `canceled` / `incomplete_expired`). */
   churned: number;
+}
+
+/** One month of the growth series (UTC month, `YYYY-MM`). Counts only: no academy, no person. */
+export interface OperatorGrowthMonthWire {
+  month: string;
+  /** Customer academies created in the month. */
+  signups: number;
+  /** Customer academies created up to the end of the month (running total). */
+  academies: number;
+  /** Academies now billed whose billing record was opened in the month. */
+  billingStarted: number;
+  /** Running total of `billingStarted` (academies now billed, by when billing began). */
+  billedTotal: number;
+}
+
+export interface OperatorGrowthWire {
+  /** Oldest first, ending with the current month. */
+  months: OperatorGrowthMonthWire[];
+  /** Customer academies created before the first month shown. */
+  earlierSignups: number;
 }
 
 /** One academy's Academorix Pay state for the ops console's Payments module (ADR-0015). No person. */
@@ -185,6 +219,47 @@ export interface OperatorPaymentsSummaryWire {
   /** Academies with an open dispute whose evidence is due within 3 days. */
   evidenceDueSoon: number;
   fees30d: OperatorFeeTotalWire[];
+}
+
+/** One currency of an academy's Stripe balance, as Stripe reports it now. */
+export interface OperatorBalanceLineWire {
+  currency: string;
+  /** Ready to pay out. */
+  availableMinor: number;
+  /** Charged, not yet settled. */
+  pendingMinor: number;
+}
+
+/** One payout of an academy's connected account to its bank: amount, status and dates only. */
+export interface OperatorPayoutWire {
+  /** `po_…` masked to its last 4. */
+  ref: string;
+  amountMinor: number;
+  currency: string;
+  /** Stripe's payout status: paid · pending · in_transit · canceled · failed. */
+  status: string;
+  /** The day the bank should have it (YYYY-MM-DD). */
+  arrivalDate: string;
+  createdAt: string;
+}
+
+/**
+ * One academy's live Stripe balance and recent payouts for the ops console (row 20.19). Amounts
+ * and statuses only: no bank account, no destination, no person.
+ */
+export interface OperatorTenantPaymentsWire {
+  tenantId: string;
+  connectState: "not_started" | "onboarding" | "restricted" | "active";
+  /** `acct_…` masked to its last 4. */
+  accountRef: string | null;
+  payoutsEnabled: boolean;
+  /** False when the academy has no connected account or Stripe could not be read just now. */
+  live: boolean;
+  balances: OperatorBalanceLineWire[];
+  /** Newest first, at most 25. */
+  payouts: OperatorPayoutWire[];
+  /** When Stripe was read. */
+  fetchedAt: string;
 }
 
 export interface EnteredSessionWire {
@@ -299,6 +374,11 @@ export interface OperatorOwnerWire {
   emailVerified: boolean;
 }
 
+/** An academy's admin or finance member on the ops console's detail page: masked address only. */
+export interface OperatorStaffWire extends OperatorOwnerWire {
+  role: "admin" | "finance";
+}
+
 /** One entry of an academy's operator trail: a note, or an operator action with its reason. */
 export interface OperatorLogEntryWire {
   id: string;
@@ -315,11 +395,37 @@ export interface OperatorTenantDetailWire {
   subscription: OperatorSubscriptionWire | null;
   payments: OperatorPaymentsWire | null;
   owners: OperatorOwnerWire[];
+  /** Admin and finance members (a person holding both appears twice). */
+  staff: OperatorStaffWire[];
   /** Feature flags overridden for this academy. */
   flags: { key: string; value: boolean | number | string | null; updatedAt: string }[];
   /** Support access the academy has granted and that is still open. */
   grants: OperatorGrantWire[];
   log: OperatorLogEntryWire[];
+  /**
+   * The operator who marked the academy live from the ops console (the newest `academy.went_live`
+   * trail entry); null when the academy is not live, went live from its own Go live, or was
+   * provisioned live.
+   */
+  liveMarkedBy: { operatorName: string; at: string } | null;
+  /** The founding offer the academy holds (L13), or null without one. */
+  offer: OperatorFoundingOfferWire | null;
+}
+
+/**
+ * An academy's founding offer as the operator sees it (L13 review, finding 5). Amounts are integer
+ * minor units for the academy's own market. `notApplicable` `no_price_for_market` is worded on the
+ * screen as "no founding price set for this currency yet" (the academy is charged list price).
+ */
+export interface OperatorFoundingOfferWire {
+  key: string;
+  applies: boolean;
+  notApplicable: "no_price_for_market" | "lock_ended" | null;
+  /** ISO time the promised price ends; null without a grant time. */
+  lockedUntil: string | null;
+  monthly: { amountMinor: number; currency: string } | null;
+  /** Checkout finished once: the offer can no longer be set or cleared from the ops console. */
+  firstCheckoutDone: boolean;
 }
 
 /** An academy that signed up and has not become a paying customer (the ops console's Leads). */

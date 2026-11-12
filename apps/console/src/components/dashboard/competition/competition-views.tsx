@@ -32,7 +32,17 @@ import {
   type Id,
   type SportKey,
 } from "@academorix/domain";
-import { ArrowUpRightFromSquare, Plus } from "@gravity-ui/icons";
+import {
+  ArrowUpRightFromSquare,
+  Ban,
+  CircleCheck,
+  CircleMinus,
+  CircleXmark,
+  Clock,
+  Plus,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
+import { StatusChip } from "@/components/platform/status";
 import { Button, Card, Chip, Description, Input, Label, TextField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
@@ -55,8 +65,16 @@ import { formatDate, formatTime } from "../format";
 import { PageShell, PageTabs, ViewSegment } from "../layout";
 import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "../development/kit";
-import { ResourceTable, useResource, type ResourceColumn } from "../crud";
+import {
+  bulkConfirm,
+  ResourceTable,
+  runBulk,
+  useResource,
+  type BulkAction,
+  type ResourceColumn,
+} from "../crud";
 import { useT } from "@/lib/i18n";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * Competition
@@ -73,32 +91,38 @@ import { useT } from "@/lib/i18n";
 
 const whenLabel = (iso: string) => `${formatDate(iso.slice(0, 10))} · ${formatTime(iso)}`;
 
+/** A fixture's state or result: tone + icon + word, never colour alone (S7). */
 function OutcomeChip({ f }: { f: Pick<FixtureView, "outcome" | "status"> }) {
   const t = useT();
   if (f.status === "cancelled")
-    return (
-      <Chip size="sm" variant="soft">
-        <Chip.Label>{t("console.rest.competition.cancelled")}</Chip.Label>
-      </Chip>
-    );
+    return <StatusChip icon={Ban} label={t("console.rest.competition.cancelled")} tone="default" />;
   if (f.status === "postponed")
     return (
-      <Chip color="warning" size="sm" variant="soft">
-        <Chip.Label>{t("console.rest.competition.postponed")}</Chip.Label>
-      </Chip>
+      <StatusChip icon={Clock} label={t("console.rest.competition.postponed")} tone="warning" />
     );
   if (!f.outcome) return null;
-  const tone = f.outcome === "win" ? "success" : f.outcome === "loss" ? "danger" : "default";
+  if (f.outcome === "win")
+    return (
+      <StatusChip
+        icon={CircleCheck}
+        label={t("console.rest.competition.outcome.win")}
+        tone="success"
+      />
+    );
+  if (f.outcome === "loss")
+    return (
+      <StatusChip
+        icon={CircleXmark}
+        label={t("console.rest.competition.outcome.loss")}
+        tone="danger"
+      />
+    );
   return (
-    <Chip color={tone} size="sm" variant="soft">
-      <Chip.Label>
-        {f.outcome === "win"
-          ? t("console.rest.competition.outcome.win")
-          : f.outcome === "loss"
-            ? t("console.rest.competition.outcome.loss")
-            : t("console.rest.competition.outcome.draw")}
-      </Chip.Label>
-    </Chip>
+    <StatusChip
+      icon={CircleMinus}
+      label={t("console.rest.competition.outcome.draw")}
+      tone="default"
+    />
   );
 }
 
@@ -128,6 +152,23 @@ export function CompetitionsView() {
     module: "M11",
     list: q,
   });
+  const archive = useArchiveCompetition();
+  // Archive finished competitions in one go; each row's `canManage` (the server's) decides.
+  const archivable = (c: (typeof rows)[number]) => c.canManage && c.status !== "archived";
+  const bulkActions: readonly BulkAction<(typeof rows)[number]>[] = rows.some((c) => c.canManage)
+    ? [
+        {
+          id: "archive",
+          label: t("console.rest.competition.archive"),
+          confirm: (picked) =>
+            bulkConfirm(t, t("console.rest.competition.archive"), picked.filter(archivable).length),
+          onAction: (picked) =>
+            runBulk(t, picked, (c) => archive.mutateAsync({ id: c.id }), {
+              applies: archivable,
+            }),
+        },
+      ]
+    : [];
 
   const columns: readonly ResourceColumn<(typeof rows)[number]>[] = [
     {
@@ -242,7 +283,7 @@ export function CompetitionsView() {
             getRowId={(c) => c.id}
             onView={(c) => void navigate(c.id)}
             resource={list}
-            selectable={false}
+            bulkActions={bulkActions}
           />
         )}
       </div>
@@ -386,7 +427,7 @@ function Entries({ d }: { d: CompetitionDetail }) {
     <div className="space-y-4">
       <ul className="divide-y divide-separator">
         {d.entries.map((e) => (
-          <li key={e.id} className="flex items-center gap-2 py-2 text-sm">
+          <li key={e.id} className="flex items-center gap-2 py-2 type-small">
             <span className="w-6 text-muted tabular-nums">{e.seed}</span>
             <span className="min-w-0 flex-1">
               <Side name={e.name} ours={e.ours} withdrawn={e.withdrawn} />
@@ -458,7 +499,7 @@ function FixtureLine({ f }: { f: FixtureView }) {
   const t = useT();
   return (
     <Link
-      className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-surface-secondary"
+      className="flex flex-wrap items-center gap-2 rounded-md px-2 py-1.5 type-small hover:bg-surface-secondary"
       to={`/competition/fixtures/${f.id}`}
     >
       <span className="type-small w-36 shrink-0 text-muted">{whenLabel(f.startsAt)}</span>
@@ -518,7 +559,7 @@ function Bracket({ d }: { d: CompetitionDetail }) {
             <h3 className="type-label text-muted">{r.label}</h3>
             {r.fixtures.map((f) => (
               <Link key={f.id} className="block" to={`/competition/fixtures/${f.id}`}>
-                <Card className="space-y-1 p-3 text-sm hover:bg-surface-secondary">
+                <Card className="space-y-1 p-3 type-small hover:bg-surface-secondary">
                   {[f.home, f.away].map((s, i) =>
                     s ? (
                       <p key={i} className="flex items-center justify-between gap-2">
@@ -781,6 +822,7 @@ export function StandingsView() {
 
 export function FixturesView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const [competition, setCompetition] = useState(ALL);
   const [team, setTeam] = useState(ALL);
   const [when, setWhen] = useState<"upcoming" | "results">("upcoming");
@@ -859,9 +901,11 @@ export function FixturesView() {
           </span>
           <OutcomeChip f={f} />
           {f.status === "scheduled" && f.canEnterResult && Date.parse(f.startsAt) < Date.now() ? (
-            <Chip color="warning" size="sm" variant="soft">
-              <Chip.Label>{t("console.rest.competition.resultDue")}</Chip.Label>
-            </Chip>
+            <StatusChip
+              icon={TriangleExclamation}
+              label={t("console.rest.competition.resultDue")}
+              tone="warning"
+            />
           ) : null}
         </span>
       ),
@@ -878,7 +922,7 @@ export function FixturesView() {
         onChange={setCompetition}
       />
       <FilterSelect
-        allLabel={t("console.rest.competition.allTeams")}
+        allLabel={allOf("team", t("console.rest.competition.allTeams"))}
         label={t("console.rest.competition.col.team")}
         options={(teams.data ?? []).map((r) => ({ id: r.team.id, label: r.team.name }))}
         value={team}
@@ -935,7 +979,6 @@ export function FixturesView() {
             onView={(f) => void navigate(f.id)}
             resource={resource}
             searchPlaceholder={t("console.rest.competition.search")}
-            selectable={false}
           />
         )}
       </div>
@@ -1362,7 +1405,7 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
                     {f.roster.map((r) => (
                       <label
                         key={r.athleteId}
-                        className="flex items-center justify-between gap-2 text-sm"
+                        className="flex items-center justify-between gap-2 type-small"
                       >
                         <span className="truncate">
                           {r.jersey !== null ? (
@@ -1481,7 +1524,7 @@ function GalaEntry({
               {f.roster.map((r) => (
                 <label
                   key={r.athleteId}
-                  className="flex items-center justify-between gap-2 text-sm"
+                  className="flex items-center justify-between gap-2 type-small"
                 >
                   <span className="truncate">{r.name}</span>
                   <TextField

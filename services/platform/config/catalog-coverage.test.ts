@@ -27,8 +27,11 @@ const PACKAGES = join(ROOT, "packages");
 
 const USE_FLAG_LITERAL = /useFlag\("([a-zA-Z0-9_.]+)"/g;
 const VALUES_LITERAL = /\.values\["([a-zA-Z0-9_.]+)"\]/g;
-/** An owning service's server-side check: `config.capabilityFlag({ key: "<key>" })`. */
-const CAPABILITY_CALL = /capabilityFlag\(\{ key: "([a-zA-Z0-9_.]+)"/g;
+/**
+ * An owning service's server-side read: `config.capabilityFlag({ key: "<key>" })`, or
+ * `config.capabilityText({ key })` for a text capability (e.g. an AI model id).
+ */
+const CAPABILITY_CALL = /capability(?:Flag|Text)\(\{ key: "([a-zA-Z0-9_.]+)"/g;
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -63,6 +66,9 @@ function undeclared(src: string, known: Set<string>): string[] {
  * Reserve a flag when intentionally unread (e.g., a future capability).
  */
 const RESERVED: Record<string, string> = {
+  // services/platform/ai/api.ts modelIdFor picks the key per provider (a computed key the scan can't see).
+  "ai.anthropic.model": "Read per call by services/platform/ai/api.ts modelIdFor (computed key).",
+  "ai.bedrock.model": "Read per call by services/platform/ai/api.ts modelIdFor (computed key).",
   earlyAccess:
     "Platform switch (spec 042): support turns it on without a code change for pilot academies; no screen reads it directly at 2026-10-13.",
 };

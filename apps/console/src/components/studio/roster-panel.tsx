@@ -5,10 +5,11 @@ import { Grip } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 
 import { formatShortDate } from "@/components/dashboard/format";
-import { RoleAvatar } from "@/components/dashboard/role-avatar";
 import { useT } from "@/lib/i18n";
 
+import { PlayerAvatar } from "./studio-avatars";
 import { PlayerStatus, SelectInput, useTeamSessions } from "./studio-kit";
+import { RowsSkeleton } from "@/components/dashboard/ui";
 
 /** Drag payload for a squad member dragged onto the board or into a lineup. */
 export interface PlayerDragData {
@@ -50,9 +51,9 @@ export function DraggablePlayer({
       })}
     >
       {!disabled ? <Grip aria-hidden className="size-3.5 shrink-0 text-muted" /> : null}
-      <RoleAvatar className="size-7" name={player.name} role="athlete" seed={player.athleteId} />
+      <PlayerAvatar className="size-7" player={player} />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 text-sm font-semibold">
+        <span className="flex items-center gap-1.5 type-small font-semibold">
           {player.number !== null ? (
             <span className="type-data text-muted tabular-nums">#{player.number}</span>
           ) : null}
@@ -111,7 +112,7 @@ export function RosterPanel({
         onChange={(v) => onEventChange(v ? (v as Id<"event">) : null)}
       />
       {loading ? (
-        <p className="type-small text-muted">{t("console.studio.roster.loadingSquad")}</p>
+        <RowsSkeleton label={t("console.studio.roster.loadingSquad")} rows={4} />
       ) : (
         <ul
           aria-label={t("console.studio.roster.squad")}

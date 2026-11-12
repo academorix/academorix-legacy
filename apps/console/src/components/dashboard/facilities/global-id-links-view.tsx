@@ -15,10 +15,13 @@ import { CircleCheck, CircleXmark, ShieldCheck } from "@gravity-ui/icons";
 import { useState } from "react";
 
 import {
+  bulkConfirm,
   errorMessage,
   Field,
   ResourceTable,
+  runBulk,
   useResource,
+  type BulkAction,
   type FieldValue,
   type FormField,
   type ResourceColumn,
@@ -36,6 +39,7 @@ import { formatDate, formatDateTime } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
 import { notify } from "@/components/platform/notify";
 import { LinkStatusPill, LINK_PILL, useIamCan } from "./kit";
+import { DetailSkeleton, ErrorNote } from "../ui";
 
 /*
  * /people/global-id — Global ID links (Academorix ID, cross-academy). Requests this academy sent
@@ -211,6 +215,29 @@ export function GlobalIdLinksView() {
         ]
       : [];
 
+  // Sent requests: withdraw (or end) many at once; each link's `canWithdraw` decides.
+  const bulkActions: readonly BulkAction<PersonLinkView>[] =
+    tab === "sent"
+      ? [
+          {
+            id: "withdraw",
+            label: t("console.facilities.globalIdLinks.withdrawEndLink"),
+            tone: "danger",
+            confirm: (picked) =>
+              bulkConfirm(
+                t,
+                t("console.facilities.globalIdLinks.withdrawEndLink"),
+                picked.filter((l) => l.canWithdraw).length,
+                "danger",
+              ),
+            onAction: (picked) =>
+              runBulk(t, picked, (l) => withdraw.mutateAsync({ linkId: l.id }), {
+                applies: (l) => l.canWithdraw,
+              }),
+          },
+        ]
+      : [];
+
   return (
     <PageShell
       actions={
@@ -299,6 +326,7 @@ export function GlobalIdLinksView() {
           ]}
           getRowId={(l) => l.id}
           initialSort={{ column: "created", direction: "descending" }}
+          bulkActions={bulkActions}
           resource={resource}
           rowActions={rowActions}
           searchPlaceholder={t("console.facilities.globalIdLinks.nameIdOrAcademy")}
@@ -342,7 +370,7 @@ function LookupLog({ data }: { data: ReturnType<typeof usePersonLinks>["data"] }
           className="divide-y divide-separator"
         >
           {data.lookups.map((e, i) => (
-            <li key={i} className="flex items-center gap-3 px-4 py-2 text-sm">
+            <li key={i} className="flex items-center gap-3 px-4 py-2 type-small">
               {e.limited ? (
                 <CircleXmark aria-hidden className="size-4 text-danger" />
               ) : e.found ? (
@@ -514,9 +542,9 @@ function SharedDrawer({ link }: { link: PersonLinkView }) {
       }
     >
       {rec.isPending ? (
-        <p className="type-small text-muted">{t("console.common.loading.ellipsis")}</p>
+        <DetailSkeleton label={t("console.common.loading.ellipsis")} />
       ) : rec.isError ? (
-        <p className="type-small text-danger">{errorMessage(rec.error)}</p>
+        <ErrorNote error={rec.error} onRetry={() => void rec.refetch()} />
       ) : r ? (
         <div className="grid gap-5">
           <p className="type-small text-muted">
@@ -544,7 +572,7 @@ function SharedDrawer({ link }: { link: PersonLinkView }) {
           />
           {r.sportHistory ? (
             <DrawerSection title={t("mobile.idLink.field.sportHistory")}>
-              <ul className="grid gap-1.5 text-sm">
+              <ul className="grid gap-1.5 type-small">
                 {r.sportHistory.map((h, i) => (
                   <li key={i}>
                     <span className="font-semibold capitalize">{h.sportKey}</span> · {h.academyName}
@@ -561,7 +589,7 @@ function SharedDrawer({ link }: { link: PersonLinkView }) {
           {r.certificates ? (
             <DrawerSection title={t("mobile.idLink.field.certificates")}>
               {r.certificates.length ? (
-                <ul className="grid gap-1.5 text-sm">
+                <ul className="grid gap-1.5 type-small">
                   {r.certificates.map((c, i) => (
                     <li key={i}>
                       {c.title}{" "}

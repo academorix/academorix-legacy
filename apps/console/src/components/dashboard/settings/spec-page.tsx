@@ -1,7 +1,9 @@
 import { useCan, useUpdate, type HttpError } from "@refinedev/core";
+import { buttonVariants } from "@heroui/react";
 import { useMemo } from "react";
-import { Outlet, useParams } from "react-router";
+import { Link, Outlet, useParams } from "react-router";
 
+import { useCanOpen } from "@/lib/access";
 import { APP_ENV, moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
@@ -27,6 +29,7 @@ import {
 import { CommunityExternalCard } from "../community/external";
 import { CommunityReadinessCard } from "../community/readiness";
 import { FrameworkCards } from "./framework/framework-page";
+import { BrandingAreaNav } from "./branding-area-nav";
 import { settingsItem } from "./registry";
 import { useScopeKey } from "./settings-shell";
 import { useSettingsScope } from "./scope";
@@ -50,6 +53,7 @@ export function SpecSettingsPage() {
   const communityOn = moduleOn("community");
   const key = useScopeKey(page, level);
   const can = useCan({ resource: "scope-settings", action: "edit" });
+  const canOpen = useCanOpen();
   const tenantRead = useCan({
     resource: "tenant-settings",
     action: "list",
@@ -86,20 +90,8 @@ export function SpecSettingsPage() {
   const editable = can.data?.can ?? false;
   const ctx: SpecContext = { structure, slug: activeSlug, scope, values: draft.values };
   return (
-    <SettingsPage
-      description={
-        <>
-          {spec.description}
-          {level === "scope" && scope ? (
-            <span className="block">
-              {t("console.settings.spec.appliesTo", { name: scope.name })}
-            </span>
-          ) : null}
-        </>
-      }
-      itemId={page}
-      title={spec.title}
-    >
+    <SettingsPage description={spec.description} itemId={page} title={spec.title}>
+      {page === "website" ? <BrandingAreaNav /> : null}
       {!editable ? <ReadOnlyNote /> : null}
       {spec.cards.map((c) => {
         if (c.capability && !hasCapability(member, c.capability, APP_ENV))
@@ -115,6 +107,16 @@ export function SpecSettingsPage() {
           <SettingsCard
             key={c.id}
             flush={c.flush ?? (!fields.length && rows.length > 0)}
+            action={
+              c.action && pathEnabled(c.action.to) && canOpen(c.action.to) ? (
+                <Link
+                  className={buttonVariants({ size: "sm", variant: "secondary" })}
+                  to={c.action.to}
+                >
+                  {c.action.label}
+                </Link>
+              ) : undefined
+            }
             helper={c.helper}
             title={c.title}
           >

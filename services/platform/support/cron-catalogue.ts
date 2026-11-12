@@ -9,10 +9,28 @@ import type { OperatorCronWire } from "./wire";
  */
 export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
+    name: "ai-usage-retention",
+    title: "Fold AI usage detail past the retention period into monthly totals",
+    schedule: "55 3 * * *",
+    service: "platform/ai",
+  },
+  {
     name: "assistant-draft-retention",
     title: "Purge AI drafts older than 90 days",
     schedule: "45 3 * * *",
     service: "insights/assistant",
+  },
+  {
+    name: "assistant-prompt-retention",
+    title: "Purge saved AI chat prompts older than 90 days",
+    schedule: "50 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "audit-retention-sweep",
+    title: "Purge an erased academy's audit log once retention.audit.years ends",
+    schedule: "every 24h",
+    service: "platform/audit",
   },
   {
     name: "calendar-sync-renew-channels",
@@ -57,10 +75,29 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/commerce",
   },
   {
+    name: "commerce-retention-sweep",
+    title:
+      "Purge an erased academy's ledger and financial records once retention.financial.years have passed since the end of each record's VAT period",
+    schedule: "every 24h",
+    service: "money/commerce",
+  },
+  {
+    name: "commerce-settings-move",
+    title: "Copy any not-yet-moved commerce settings row into the Settings Service",
+    schedule: "17 * * * *",
+    service: "money/commerce",
+  },
+  {
     name: "commerce-unit-expiry",
     title: "Expire session units past their last day; 7- and 1-day expiry notices",
     schedule: "20 0 * * *",
     service: "money/commerce",
+  },
+  {
+    name: "commerce-unresolved-reservations",
+    title: "Queue reservations still waiting 24 h after their session ended",
+    schedule: "every 1h",
+    service: "money/commerce/entitlements",
   },
   {
     name: "commerce-zatca-submit",
@@ -75,10 +112,22 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "coaching/development",
   },
   {
+    name: "development-outbox-relay",
+    title: "Relay development's goal and audit events left in the outbox",
+    schedule: "every 1m",
+    service: "coaching/development",
+  },
+  {
     name: "documents-expiry-reminders",
     title: "Document expiry reminders to guardians (30 / 14 / 7 / 0 days, once each)",
     schedule: "0 6 * * *",
     service: "care/documents",
+  },
+  {
+    name: "files-export-purge",
+    title: "Remove export files a day after they were made",
+    schedule: "every 1h",
+    service: "platform/files",
   },
   {
     name: "files-scan-sweep",
@@ -90,6 +139,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "finance-deliver",
     title: "Deliver finance's pending audit events and ledger postings",
     schedule: "every 5m",
+    service: "money/finance",
+  },
+  {
+    name: "finance-retention-sweep",
+    title:
+      "Purge an erased academy's payroll and expense records once retention.financial.years have passed since the end of each record's VAT period",
+    schedule: "every 24h",
     service: "money/finance",
   },
   {
@@ -167,6 +223,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/notifications",
   },
   {
+    name: "notifications-workflows",
+    title: "Run due workflow steps: WhatsApp receipt timeouts, SMS / email fallback, retries",
+    schedule: "every 1m",
+    service: "platform/notifications",
+  },
+  {
     name: "ocr-sweep",
     title: "Document scans: expire stale reviews and purge extracted values past retention",
     schedule: "45 3 * * *",
@@ -209,6 +271,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "care/safety",
   },
   {
+    name: "safety-retention-sweep",
+    title: "Purge sealed safeguarding cases once the child is 25 and retention.safeguarding ends",
+    schedule: "every 24h",
+    service: "care/safety",
+  },
+  {
     name: "scheduling-coach-reminders",
     title: "Coach session reminders and RSVP summaries, at each coach's own lead",
     schedule: "every 15m",
@@ -225,6 +293,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Lapse expired waitlist offers and offer freed places",
     schedule: "every 5m",
     service: "academy/scheduling",
+  },
+  {
+    name: "studio-event-map-retention",
+    title: "Shot & event maps: delete events past each academy's retention window",
+    schedule: "20 3 * * *",
+    service: "coaching/studio",
   },
   {
     name: "support-grant-expiry",
@@ -252,20 +326,14 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   },
   {
     name: "tenancy-org-owner-backfill",
-    title: "Organizations with no member: the user owning every academy becomes owner",
+    title: "Organisations with no member: the user owning every academy becomes owner",
     schedule: "every 6h",
     service: "platform/tenancy",
   },
   {
     name: "tenancy-org-rollups",
-    title: "Organization home: refresh dirty and hour-old academy roll-ups",
+    title: "Organisation home: refresh dirty and hour-old academy roll-ups",
     schedule: "every 10m",
-    service: "platform/tenancy",
-  },
-  {
-    name: "tenancy-reconcile-provisioning",
-    title: "Activate scope nodes stuck in provisioning",
-    schedule: "every 5m",
     service: "platform/tenancy",
   },
   {
@@ -278,6 +346,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "tenancy-trial-sweep",
     title: "Trial reminders on day 10 and 14; read-only after day 15",
     schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-workflows",
+    title: "Run due workflow steps: scope-node provisioning, retries, crashed-worker leases",
+    schedule: "every 1m",
     service: "platform/tenancy",
   },
   {

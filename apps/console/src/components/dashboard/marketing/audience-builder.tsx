@@ -16,12 +16,11 @@ import {
   type MarketingLocale,
   type MarketingPersona,
 } from "@academorix/domain";
-import { TriangleExclamation } from "@gravity-ui/icons";
 import { FieldError, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useParams } from "react-router";
 
-import { SummaryTable } from "@/components/platform";
+import { SummaryTable, Notice } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
@@ -30,6 +29,7 @@ import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "
 import { useDebounced } from "../filters";
 import { EnumCombobox, TeamCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { MetricKpi } from "../analytics/metric-kpi";
 import { CheckList, useChannelLabel, useErrorText, useFormatNumber } from "./shared";
 
 /*
@@ -147,18 +147,22 @@ export function AudienceCounts({
   const shown = (channels.length ? channels : MARKETING_CHANNELS) as readonly MarketingChannel[];
   return (
     <div aria-live="polite" className="space-y-3" data-testid="audience-counts">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className="type-data text-2xl font-semibold tabular-nums">{n(p.recipients)}</p>
-        <p className="type-small">{t("marketing.audience.recipients", { count: p.recipients })}</p>
-        {q.isFetching ? <Spinner aria-label={t("marketing.audience.counting")} size="sm" /> : null}
+      {/* The recipient count on the KPI primitive (E23); the persona split is its detail line. */}
+      <div className="flex items-start gap-2">
+        <MetricKpi
+          className="min-w-0 flex-1"
+          detail={`${t("marketing.audience.byPersona", {
+            guardians: n(p.byPersona.guardian),
+            adults: n(p.byPersona.adult_athlete),
+          })}${p.description ? ` · ${p.description}` : ""}`}
+          display={n(p.recipients)}
+          label={t("marketing.audience.recipients", { count: p.recipients })}
+          value={p.recipients}
+        />
+        {q.isFetching ? (
+          <Spinner aria-label={t("marketing.audience.counting")} className="mt-4" size="sm" />
+        ) : null}
       </div>
-      <p className="type-small text-muted">
-        {t("marketing.audience.byPersona", {
-          guardians: n(p.byPersona.guardian),
-          adults: n(p.byPersona.adult_athlete),
-        })}
-        {p.description ? ` · ${p.description}` : ""}
-      </p>
       {compact ? null : (
         <SummaryTable
           caption={t("marketing.audience.perChannelCaption")}
@@ -186,10 +190,7 @@ export function AudienceCounts({
         {t("marketing.audience.blocked", { count: p.excludedBlocked })}
       </p>
       {p.approvalRequired ? (
-        <p className="type-small flex items-start gap-1.5 rounded-sm bg-warning-soft px-2 py-1.5 text-warning-soft-foreground">
-          <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-          {t("marketing.audience.approvalRequired")}
-        </p>
+        <Notice kind="warning">{t("marketing.audience.approvalRequired")}</Notice>
       ) : null}
     </div>
   );

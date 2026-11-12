@@ -8,6 +8,8 @@
 @import "@academorix/theming/theme.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
+/* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
+@import "@academorix/brand/illustrations.css";
 /* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
 @import "./fonts.css";
 
@@ -231,5 +233,65 @@ body {
 @layer base {
   :root[dir="rtl"] [role="img"] :is(p, span, li, dt, dd, h3, h4, h5, strong, small) {
     unicode-bidi: plaintext;
+  }
+}
+
+/* Cursors (docs/standards/ui.md §4), as in the console's styles.css. HeroUI v3 and Pro set their
+   own on every component (and a disabled HeroUI control takes no pointer events, so it never
+   shows the hand). Tailwind v4's preflight leaves a plain <button>, <summary> or role-only control
+   on the arrow: this fills that gap at zero specificity, so a component's own rule and any utility
+   class still win. */
+@layer base {
+  :where(
+    button,
+    summary,
+    select,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="row"][data-hovered],
+    [role="row"][data-href],
+    label:has(input:is([type="checkbox"], [type="radio"])),
+    input:is(
+      [type="checkbox"],
+      [type="radio"],
+      [type="file"],
+      [type="color"],
+      [type="range"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"]
+    )
+  ) {
+    cursor: pointer;
+  }
+  :where(
+    button,
+    summary,
+    select,
+    input,
+    textarea,
+    a[href],
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="row"]
+  ):where(:disabled, [aria-disabled="true"], [data-disabled="true"]),
+  :where(label:has(input:disabled)) {
+    cursor: not-allowed;
   }
 }

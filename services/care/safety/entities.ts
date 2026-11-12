@@ -1,11 +1,5 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
-import type {
-  AutonomyPolicy,
-  PickupPolicy,
-  RatioRule,
-  RtpPlan,
-  SafeguardingNote,
-} from "@academorix/domain";
+import type { RtpPlan, SafeguardingNote } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -267,6 +261,8 @@ export const CaseRow = defineEntity({
     readerNames: p.json<Record<string, string>>().defaultRaw("'{}'"),
     notes: p.json<SafeguardingNote[]>().defaultRaw("'[]'"),
     closedAt: ts().nullable(),
+    /** The child's date of birth (YYYY-MM-DD), copied here when the academy is erased (retention). */
+    athleteDateOfBirth: p.text().nullable(),
     version: p.integer(),
   },
 });
@@ -303,20 +299,7 @@ export const CredentialRow = defineEntity({
   },
 });
 
-export const SettingsRow = defineEntity({
-  name: "SettingsRow",
-  tableName: "safety_settings",
-  filters: tenantFilters(),
-  properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
-    ratioRules: p.json<RatioRule[]>(),
-    pickupPolicy: p.json<PickupPolicy>(),
-    autonomy: p.json<AutonomyPolicy[]>(),
-    region: p.text(),
-    version: p.integer(),
-    updatedAt: ts(),
-  },
-});
+// The former `safety_settings` row moved to the Settings Service (./settings-read.ts, row 2.8).
 
 // --- incidents ----------------------------------------------------------------------------------
 
@@ -422,7 +405,6 @@ export const ENTITIES = [
   CaseRow,
   CounterRow,
   CredentialRow,
-  SettingsRow,
   IncidentRow,
   BroadcastRow,
   RecipientRow,

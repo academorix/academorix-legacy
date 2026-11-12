@@ -6,7 +6,6 @@ import {
   Label,
   ListBox,
   SearchField,
-  Select,
   Spinner,
   Tag,
   TagGroup,
@@ -17,20 +16,15 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import {
-  groupOptions,
-  matchesQuery,
-  SEARCH_THRESHOLD,
-  type PickerFieldProps,
-  type PickerOption,
-} from "./types";
+import { groupOptions, matchesQuery, type PickerFieldProps, type PickerOption } from "./types";
 
 /*
  * The field every console picker renders: a select-style trigger (a button — nothing to type
- * over) that opens a list. Short lists (≤ SEARCH_THRESHOLD options) are a plain HeroUI
- * `Select` (type-ahead still jumps to an option); longer lists and async searches are a HeroUI
- * `Autocomplete` — the same trigger, with a search field at the top of the popover that
- * filters the options. Both keep section headers (`option.group`), the muted second line
+ * over) that opens a list with a search field at the top of the popover (a HeroUI
+ * `Autocomplete`): every picker is searchable, however short the list (owner decision
+ * 2026-11-11). The search input is 16px on narrow screens so iOS doesn't zoom the page, and
+ * React Aria keeps the popover inside the visual viewport above the on-screen keyboard.
+ * It keeps section headers (`option.group`), the muted second line
  * (`option.description`), tree indent (`option.depth`), disabled options, the label (or a
  * visually hidden one), help text, validation, form `name`, RTL and React Aria's keyboard
  * model (Enter / Space / ↓ opens, ↑/↓ moves, type to filter or jump, Esc closes).
@@ -44,8 +38,6 @@ import {
 
 interface Common extends PickerFieldProps {
   options: readonly PickerOption[];
-  /** Search in the popover. Default: on above SEARCH_THRESHOLD options or with `onQueryChange`. */
-  searchable?: boolean;
   /** Controlled query (async search). Without it the field filters `options` itself. */
   onQueryChange?: (q: string) => void;
   isLoading?: boolean;
@@ -80,6 +72,9 @@ export interface MultiSelectFieldProps extends Common {
 
 export type SelectFieldProps = SingleSelectFieldProps | MultiSelectFieldProps;
 
+/** See `root.className` below: the hidden <select> container without its -1px margin. */
+const HIDDEN_SELECT_INSIDE_VIEWPORT = "[&_[data-testid=hidden-select-container]]:m-0!";
+
 /** React Aria keys can't be "" — options with an empty id ("None", "All") use this key. */
 const EMPTY_KEY = "__empty__";
 const toKey = (id: string) => (id === "" ? EMPTY_KEY : id);
@@ -109,8 +104,6 @@ export function SelectField(props: SelectFieldProps) {
     renderStart,
     startAdornment,
   } = props;
-  const searchable =
-    props.searchable ?? (Boolean(onQueryChange) || options.length > SEARCH_THRESHOLD);
 
   // Remember every option seen, so a picked value keeps its label when a later (async)
   // search no longer returns it.
@@ -133,9 +126,8 @@ export function SelectField(props: SelectFieldProps) {
   };
 
   const visible = useMemo(
-    () =>
-      searchable && filterLocally ? options.filter((o) => matchesQuery(o, query)) : [...options],
-    [options, query, searchable, filterLocally],
+    () => (filterLocally ? options.filter((o) => matchesQuery(o, query)) : [...options]),
+    [options, query, filterLocally],
   );
   const groups = useMemo(() => groupOptions(visible), [visible]);
 
@@ -217,7 +209,14 @@ export function SelectField(props: SelectFieldProps) {
     placeholder ?? (props.multiple ? t("console.picker.add") : t("console.picker.choose"));
 
   const root = {
-    className: props.multiple ? undefined : (className ?? "w-full"),
+    // React Aria's hidden native <select> (form value, autofill) sits in a 1px visually hidden
+    // container fixed at the viewport's top-left with a -1px margin: in RTL that pixel is
+    // scrollable, so every page with a picker scrolled sideways by 1px. No margin keeps it
+    // inside the viewport, still clipped and invisible.
+    className: clsx(
+      props.multiple ? undefined : (className ?? "w-full"),
+      HIDDEN_SELECT_INSIDE_VIEWPORT,
+    ),
     "data-testid": props["data-testid"],
     fullWidth: true,
     isDisabled,
@@ -251,7 +250,7 @@ export function SelectField(props: SelectFieldProps) {
   const help = description ? <Description>{description}</Description> : null;
   const err = <FieldError>{errorMessage}</FieldError>;
 
-  const field = searchable ? (
+  const field = (
     <Autocomplete<object, "single" | "multiple">
       {...root}
       {...selection}
@@ -282,7 +281,10 @@ export function SelectField(props: SelectFieldProps) {
           >
             <SearchField.Group>
               <SearchField.SearchIcon />
-              <SearchField.Input placeholder={t("console.picker.search")} />
+              <SearchField.Input
+                className="type-body sm:type-small"
+                placeholder={t("console.picker.search")}
+              />
               <SearchField.ClearButton />
             </SearchField.Group>
           </SearchField>
@@ -290,19 +292,6 @@ export function SelectField(props: SelectFieldProps) {
         </Autocomplete.Filter>
       </Autocomplete.Popover>
     </Autocomplete>
-  ) : (
-    <Select<object, "single" | "multiple"> {...root} {...selection}>
-      {labelEl}
-      <Select.Trigger>
-        {startAdornment}
-        <Select.Value>{({ defaultChildren }) => shownValue(defaultChildren)}</Select.Value>
-        {showClear ? <Select.ClearButton /> : null}
-        <Select.Indicator />
-      </Select.Trigger>
-      {help}
-      {err}
-      <Select.Popover>{listbox}</Select.Popover>
-    </Select>
   );
 
   if (!props.multiple) return field;

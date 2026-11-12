@@ -9,6 +9,9 @@
 @import "@academorix/theming/theme.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
+/* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
+@import "@academorix/brand/illustrations.css";
+@import "@academorix/brand/avatars.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */
@@ -18,6 +21,21 @@
 @source "../../../packages/figentra/analytics/src/web";
 
 @custom-variant dark (&:is(.dark *));
+
+/*
+ * Light-mode field borders (WCAG 1.4.11, 2026-11 colour audit). The shared theme's light fields are
+ * borderless fills 1.2:1 from the page, so on Paper an input reads as a faint grey patch (owner
+ * review of the light console). Same fix as dark: a 1px edge in the muted tone (about 4:1 against the
+ * field fill and 6:1 against the page), the foreground on hover, and the focus green (not Volt,
+ * which is 1.2:1 on white) on focus. Declared before the dark rule; the :not() keeps it from
+ * winning there. scripts/dark-field-borders.test.mjs gates both modes against the real palettes.
+ */
+:root:not(.dark):not([data-theme="dark"]) {
+  --field-border-width: 1px;
+  --field-border: var(--muted);
+  --field-border-hover: var(--foreground);
+  --field-border-focus: var(--focus);
+}
 
 /*
  * Dark-mode field borders (WCAG 1.4.11, row 3.7). The shared theme keeps fields borderless and
@@ -390,32 +408,64 @@ body {
 }
 
 /*
- * Density (spec 051 D14): one preference, `<html data-density>` (PreferencesProvider), read by
- * tables, forms, drawers and the nav through these tokens. Comfortable is the default and
- * matches the console's spacing before 051.
+ * Density (spec 051 D14, UX backlog C1): one preference, `<html data-density>`
+ * (PreferencesProvider), read through ONE token set: spacing (stack), control height, row height,
+ * card padding and type step. The values mirror `DENSITY_TOKENS` in
+ * components/platform/density-tokens.ts (scripts/density-tokens.test.mjs keeps them in step).
+ * Tables, cards, forms, lists, drawers, the nav and settings pages read the tokens. Comfortable
+ * is the default and matches the console's spacing before density existed.
  */
 :root {
+  --density-stack: 1rem;
+  --density-control-h: 2.5rem;
+  --density-row-h: 3rem;
+  --density-card-p: 1rem;
+  --density-text: 0.875rem;
   --density-row-py: 0.75rem;
   --density-cell-px: 1rem;
-  --density-stack: 1rem;
   --density-nav-py: 0.375rem;
 }
 :root[data-density="compact"] {
+  --density-stack: 0.75rem;
+  --density-control-h: 2.25rem;
+  --density-row-h: 2.5rem;
+  --density-card-p: 0.75rem;
+  --density-text: 0.8125rem;
   --density-row-py: 0.5rem;
   --density-cell-px: 0.75rem;
-  --density-stack: 0.75rem;
   --density-nav-py: 0.25rem;
 }
 :root[data-density="dense"] {
+  --density-stack: 0.5rem;
+  --density-control-h: 2rem;
+  --density-row-h: 2rem;
+  --density-card-p: 0.5rem;
+  --density-text: 0.75rem;
   --density-row-py: 0.25rem;
   --density-cell-px: 0.5rem;
-  --density-stack: 0.5rem;
   --density-nav-py: 0.125rem;
 }
 @layer components {
   :root:not([data-density="comfortable"]) :is(.table__cell, .table__column) {
     padding-block: var(--density-row-py);
     padding-inline: var(--density-cell-px);
+    font-size: var(--density-text);
+  }
+  /* Controls: text fields, selects and buttons share one height (icon-only keep their square). */
+  :root:not([data-density="comfortable"])
+    :is(.input, .select__trigger, .button:not(.button--icon-only)) {
+    min-height: var(--density-control-h);
+    font-size: var(--density-text);
+  }
+  /* Cards (Card, the settings Panel): padding and type step. */
+  :root:not([data-density="comfortable"]) .card {
+    padding: var(--density-card-p);
+    font-size: var(--density-text);
+  }
+  /* Lists and menus: row height and type step. */
+  :root:not([data-density="comfortable"]) :is(.list-box-item, .listbox-item, .menu__item) {
+    min-height: var(--density-row-h);
+    font-size: var(--density-text);
   }
   :root:not([data-density="comfortable"]) [data-slot="sidebar-menu-item-content"] {
     padding-block: var(--density-nav-py);
@@ -426,21 +476,101 @@ body {
   }
 }
 
-/* Console sidebar rhythm: taller rows and more space between them, so the nav breathes.
-   HeroUI Pro's defaults (2px row gap, 36px rows, 48px rail) read cramped next to the
-   console's 14px body text. */
+/* Console sidebar rhythm: a wider sidebar, one type step up (14px -> 16px labels, 16px -> 20px
+   icons) and a real gap between rows. HeroUI Pro's defaults (2px row gap, 36px rows, 240px wide,
+   48px rail, 14px labels) read cramped next to the console's content.
+   The gap lives on the menu element itself: Pro sets `--sidebar-menu-row-gap` (2px) on
+   `.sidebar__menu`, which shadowed the value set on `.sidebar`, so the gap stayed 2px and the
+   hover and selected backgrounds of neighbouring rows touched. */
 .sidebar__provider,
 .sidebar {
-  --sidebar-width: 264px;
-  --sidebar-width-collapsed: 60px;
-  --sidebar-menu-row-gap: calc(var(--spacing) * 1.5);
+  --sidebar-width: 296px;
+  --sidebar-width-collapsed: 64px;
 }
 /* Doubled class: HeroUI Pro's own `.sidebar__menu { gap: 2px }` loads later and won otherwise. */
 .sidebar .sidebar__menu.sidebar__menu {
+  --sidebar-menu-row-gap: calc(var(--spacing) * 1.5);
   gap: var(--sidebar-menu-row-gap);
 }
 .sidebar__menu-item-content {
-  min-height: calc(var(--spacing) * 10);
+  min-height: calc(var(--spacing) * 11);
+}
+.sidebar .sidebar__menu-label {
+  font-size: var(--text-base);
+}
+.sidebar .sidebar__menu-icon svg {
+  width: calc(var(--spacing) * 5);
+  height: calc(var(--spacing) * 5);
+}
+:root[data-density="dense"] .sidebar .sidebar__menu-label {
+  font-size: var(--text-sm);
+}
+:root[data-density="dense"] .sidebar__menu-item-content {
+  min-height: calc(var(--spacing) * 9);
+}
+/* The current page is marked by more than a grey fill (a fill is 1.1:1 on Paper): a 3px bar in
+   the readable accent on the start edge, flipped in RTL. */
+.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
+  box-shadow: inset 3px 0 0 var(--mark);
+}
+.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content:dir(rtl) {
+  box-shadow: inset -3px 0 0 var(--mark);
+}
+/* No stray scrollbars or clipped rows: the nav scrolls vertically only. */
+.sidebar .sidebar__content {
+  overflow-x: hidden;
+}
+
+/* Command center: a roomier dialog (HeroUI Pro's lg is 36rem x 440px), a larger search field and
+   16px rows. Doubled class: Pro's own size rules load later. */
+.command__dialog.command__dialog--lg {
+  max-width: min(46rem, calc(100vw - 2rem));
+  max-height: min(80vh, 40rem);
+}
+.command__input-group [data-slot="command-input-group-input"] {
+  font-size: var(--text-lg);
+  padding-block: calc(var(--spacing) * 4);
+}
+.command__item {
+  font-size: var(--text-base);
+  padding-block: calc(var(--spacing) * 2.5);
+}
+.command__group-heading {
+  font-size: var(--text-sm);
+  padding-block: calc(var(--spacing) * 2);
+}
+
+/*
+ * Colour audit guard (2026-11). On light surfaces Volt (--accent) is 1.2:1 and --warning is 3.4:1,
+ * so neither can be text, an icon or an edge. `--mark` is the brand's readable accent (the
+ * academy accent, AA-gated) and `--warning-text` the readable amber. Shared components use
+ * `text-mark` / `border-mark` / `text-warning-text`; this net maps the same intent for screens
+ * that still spell `text-accent`, `border-accent`, `ring-accent` or `text-warning`, in light mode
+ * only (dark already passes). Fills (`bg-accent`) are untouched: they carry `accent-foreground`.
+ */
+:root {
+  --warning-text: var(--warning-soft-foreground);
+}
+.dark,
+[data-theme="dark"] {
+  --warning-text: var(--warning);
+}
+@theme inline {
+  --color-warning-text: var(--warning-text);
+}
+:root:not(.dark):not([data-theme="dark"]) {
+  .text-accent {
+    color: var(--mark);
+  }
+  .text-warning {
+    color: var(--warning-text);
+  }
+  .border-accent {
+    border-color: var(--mark);
+  }
+  .ring-accent {
+    --tw-ring-color: var(--mark);
+  }
 }
 
 /* Agenda "today" date and the "now" time label: HeroUI Pro sets small white text on --danger,
@@ -664,20 +794,263 @@ body {
   }
 }
 
-/* #57: the boot splash's thin progress bar (index.html and the in-app loader share it). */
-@keyframes boot-bar {
+/*
+ * Polish passes (row 3.17), console-wide.
+ *
+ * Radii: `rounded-inherit` is for an overlay that must follow its parent's corner (a stretched
+ * link or press target inside a card); everything else uses the token scale. Concentric corners:
+ * a child inset by `p` inside a parent of radius `R` takes `R - p`; `rounded-concentric` does the
+ * sum from `--outer-radius` and `--inset` (set both on the child, or on the card).
+ */
+@utility rounded-inherit {
+  border-radius: inherit;
+}
+@utility rounded-concentric {
+  border-radius: max(0px, calc(var(--outer-radius, var(--radius-xl)) - var(--inset, 0.75rem)));
+}
+
+/* Optical alignment: an icon beside a label never shrinks when the label wraps and sits a hair
+   closer to the text than to the edge. */
+@layer base {
+  :is(.button, .chip, [role="menuitem"], [role="option"], [role="tab"]) > svg {
+    flex-shrink: 0;
+  }
+  :is(.chip, .button) > svg:first-child:not(:last-child) {
+    margin-inline-end: 0.125rem;
+  }
+}
+
+/* Surface depth, same order in light and dark: page < card (`bg-surface`) < raised row or field
+   (`bg-surface-secondary`) < overlay (`bg-overlay` + `shadow-overlay`: popover, drawer, modal,
+   menu, coach mark, install nudge). The console's own floating panels use that pair, never
+   `shadow-lg`. */
+
+/* Micro-interactions: one hover / press / focus language for every pressable. Colour and shadow
+   ease with the brand press curve, a press settles to 98%, and the console's own floating panels
+   (`motion-overlay`) ease in with the brand burst curve. The reduced-motion rule above flattens
+   all of it. */
+@layer base {
+  :where(button, [role="button"], a[href], [role="menuitem"], [role="option"], [role="tab"]) {
+    transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-press, ease-out);
+  }
+  :where(button, [role="button"]):where(:active:not(:disabled, [aria-disabled="true"])) {
+    transform: scale(0.98);
+  }
+}
+
+/* Cursors (docs/standards/ui.md §4). HeroUI v3 and Pro set their own on every component
+   (`--cursor-interactive` / `--cursor-disabled`, grab on slider thumbs and drag handles, resize
+   on table columns, panels and the sidebar rail); a disabled HeroUI control also takes no pointer
+   events, so it shows the surface's arrow, never a hand. Tailwind v4's preflight leaves a plain
+   <button>, <summary> or role-only control on the arrow: this fills that gap at zero specificity,
+   so a component's own rule and any utility class still win. Table and grid rows show the hand
+   only when React Aria marks them hoverable (`data-hovered`: the row opens or selects). Cursor
+   is inherited, so a card or label's children follow it. */
+@layer base {
+  :where(
+    button,
+    summary,
+    select,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="row"][data-hovered],
+    [role="row"][data-href],
+    label:has(input:is([type="checkbox"], [type="radio"])),
+    input:is(
+      [type="checkbox"],
+      [type="radio"],
+      [type="file"],
+      [type="color"],
+      [type="range"],
+      [type="button"],
+      [type="submit"],
+      [type="reset"]
+    )
+  ) {
+    cursor: pointer;
+  }
+  :where(
+    button,
+    summary,
+    select,
+    input,
+    textarea,
+    a[href],
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="row"]
+  ):where(:disabled, [aria-disabled="true"], [data-disabled="true"]),
+  :where(label:has(input:disabled)) {
+    cursor: not-allowed;
+  }
+}
+/* A hand-written drag handle (`cursor-grab`) closes its hand while held. In the utilities layer
+   so it outranks the `cursor-grab` utility itself. */
+@layer utilities {
+  .cursor-grab:active {
+    cursor: grabbing;
+  }
+}
+/* The assistant's answer arrives whole (it is checked first, AI phase 0): reveal it softly
+   after the "Thinking…" state instead of popping in. Reduced motion lands it at once. */
+@keyframes answer-reveal {
   from {
-    transform: translateX(-100%);
+    opacity: 0;
+    transform: translateY(0.25rem);
   }
   to {
-    transform: translateX(300%);
+    opacity: 1;
+    transform: none;
   }
 }
-.boot-bar {
-  animation: boot-bar 1.2s ease-in-out infinite;
+.motion-answer {
+  animation: answer-reveal 220ms ease-out both;
 }
-@media (prefers-reduced-motion: reduce) {
-  .boot-bar {
-    animation: none;
+@keyframes overlay-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.98);
   }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.motion-overlay {
+  animation: overlay-enter 200ms var(--ease-burst, ease-out) both;
+}
+
+/* Focus order is reading order (no positive tabindex anywhere in the console), and every field
+   in a form or drawer shows the ring, including ones HeroUI renders without its own. */
+@layer base {
+  :where([data-slot="drawer-body"], form)
+    :where(input, select, textarea, [role="combobox"]):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Desktop first-run welcome: the active progress dash fills while a page waits to advance. */
+@keyframes welcome-dash {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/*
+ * Desktop shell feel (docs/standards/ui.md): inside the desktop app only. `lib/desktop-feel.ts`
+ * sets `data-desktop` on <html>; a browser never has it, so the web console is untouched.
+ */
+html[data-desktop],
+html[data-desktop] body {
+  /* No rubber-band overscroll of the page itself; scrollable areas inside keep theirs. */
+  overscroll-behavior: none;
+}
+/* Chrome is not text: it cannot be selected or dragged. Content and fields stay selectable. */
+html[data-desktop]
+  :is(
+    nav,
+    button,
+    summary,
+    label,
+    th,
+    [role="button"],
+    [role="tab"],
+    [role="tablist"],
+    [role="menu"],
+    [role="menuitem"],
+    [role="option"],
+    [role="columnheader"],
+    [role="toolbar"],
+    [data-slot="sidebar"]
+  ) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+html[data-desktop] :is(input, textarea, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+html[data-desktop] :is(img, svg) {
+  -webkit-user-drag: none;
+}
+
+/*
+ * macOS overlay title bar (desktop app only; one switch, `OVERLAY_TITLE_BAR` in
+ * src-tauri/src/shell.rs). The window buttons sit over the page's top-left corner in every
+ * language (macOS never mirrors them), so whatever is in that corner leaves them room; in native
+ * full screen they are hidden and nothing is inset. Screens opt in with these classes:
+ *   titlebar-pad-top     the block in the corner starts below the buttons
+ *   titlebar-pad-lights  a top row starts beside the buttons
+ *   titlebar-nav         the console's top bar: beside the buttons when it reaches the corner
+ */
+html[data-titlebar="overlay"]:not([data-fullscreen]) {
+  --titlebar-top: 28px;
+  --titlebar-lights: 78px;
+}
+html[data-titlebar="overlay"]:not([data-fullscreen]):not([dir="rtl"]) .titlebar-pad-top {
+  padding-top: var(--titlebar-top);
+}
+html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-pad-lights {
+  /* rtl-physical: macOS keeps the window buttons on the left in every language */
+  padding-left: var(--titlebar-lights);
+}
+/* The top bar reaches the corner when the sidebar is folded away (narrow) or sits on the other
+   side (right-to-left). */
+html[data-titlebar="overlay"]:not([data-fullscreen])[dir="rtl"] .titlebar-nav {
+  /* rtl-physical: macOS keeps the window buttons on the left in every language */
+  padding-left: var(--titlebar-lights);
+}
+@media (max-width: 899px) {
+  html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-nav {
+    /* rtl-physical: macOS keeps the window buttons on the left in every language */
+    padding-left: var(--titlebar-lights);
+  }
+}
+/* A drag strip over the empty top edge of a full-screen route (sign-in, onboarding). */
+.titlebar-strip {
+  display: none;
+}
+html[data-titlebar="overlay"]:not([data-fullscreen]) .titlebar-strip {
+  display: block;
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 24px;
+  z-index: 40;
+}
+
+/*
+ * The desktop first-run welcome covers the app while it boots underneath. It sits above
+ * everything in the page, and anything the app portals to <body> meanwhile (a dialog, a toast)
+ * stays hidden until the welcome is over.
+ */
+.desktop-welcome {
+  z-index: 2147483000;
+}
+html[data-welcome] body > :not(#root, script, style) {
+  visibility: hidden;
 }

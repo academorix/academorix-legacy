@@ -2,6 +2,7 @@ import {
   BUSINESS_PARTY_ROLES,
   isApiError,
   type BusinessPartyRole,
+  type BusinessVerificationParty,
   type VerificationCaseSummary,
   type VerificationStatus,
 } from "@academorix/api";
@@ -9,6 +10,7 @@ import {
   useAddBusinessVerificationParty,
   useAdminStaff,
   useAppealVerificationCase,
+  useLinkBusinessVerificationParty,
   useBusinessVerification,
   useMe,
   useMyVerificationChecks,
@@ -27,6 +29,8 @@ import { useI18n } from "@/lib/i18n";
 import { EntityCombobox, EnumCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "../settings/kit";
+import { isProviderUnavailable } from "../settings/pay-model";
+import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
  * Identity checks, the person's side (row 17.6):
@@ -57,29 +61,35 @@ function statusChip(t: ReturnType<typeof useI18n>["t"], s: VerificationStatus) {
   if (s === "verified") return <StatusChip icon={CircleCheck} label={label} tone="success" />;
   if (s === "rejected" || s === "expired" || s === "cancelled" || s === "provider_error")
     return <StatusChip icon={CircleExclamation} label={label} tone="danger" />;
-  if (s === "not_started") return <StatusChip icon={CircleInfo} label={label} tone="default" />;
+  // Not started is a step still to take: a warning with an icon, never a grey chip (S7).
+  if (s === "not_started")
+    return <StatusChip icon={CircleExclamation} label={label} tone="warning" />;
   return <StatusChip icon={CircleInfo} label={label} tone="warning" />;
 }
 
 /** Consent + provider session, then leave for the provider's page (it sends the person back). */
 function useLaunch(kind: keyof typeof NOTICE) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const start = useStartVerificationCheck();
   return {
     isPending: start.isPending,
     run: async (caseId: string, back: string) => {
       try {
         // The server takes https return URLs only; plain-http dev origins use the provider's page.
-        const origin = window.location.origin;
+        const returnUrl = flowReturnUrl(back);
         const r = await start.mutateAsync({
           caseId,
           noticeVersion: NOTICE[kind],
           locale,
-          returnUrl: origin.startsWith("https://") ? `${origin}${back}` : undefined,
+          returnUrl: returnUrl.startsWith("https://") ? returnUrl : undefined,
         });
         window.location.assign(r.launchUrl);
       } catch (e) {
-        notify.apiError(e);
+        // The server said `unavailable`: the verification service did not answer. The browser did
+        // reach the server, so it is not the person's connection (S8). Any `failed_precondition`
+        // sentence from the server is shown as it is, by `notify.apiError`.
+        if (isProviderUnavailable(e)) notify.danger(t("console.verification.unavailable"));
+        else notify.apiError(e);
       }
     },
   };
@@ -143,9 +153,14 @@ function AddPartyRow({ staffNames }: { staffNames: Map<string, string> }) {
         <p className="font-medium">{t("console.verification.business.addTitle")}</p>
         <p className="type-small text-muted">
           {t("console.verification.business.addBody")}{" "}
-          <Link className="text-accent underline" to="/settings/users/invite">
+          <Link
+            className="text-accent underline"
+            state={{ returnTo: "/settings/payments" }}
+            to="/settings/users/invite"
+          >
             {t("console.verification.business.invite")}
-          </Link>
+          </Link>{" "}
+          <span className="text-muted">{t("console.verification.business.inviteWhy")}</span>
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
@@ -171,6 +186,69 @@ function AddPartyRow({ staffNames }: { staffNames: Map<string, string> }) {
           onPress={submit}
         >
           {t("console.verification.business.add")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A person the provider's registry / document result named that no academy member matched: the
+ * owner / admin links them to a member (invite them first when they are outside the academy).
+ * Shows the role and where it came from only; the provider's result names no one here.
+ */
+function UnmatchedPartyRow({
+  party,
+  staffNames,
+}: {
+  party: BusinessVerificationParty;
+  staffNames: Map<string, string>;
+}) {
+  const { t } = useI18n();
+  const link = useLinkBusinessVerificationParty();
+  const [userId, setUserId] = useState<string | null>(null);
+  const people = useMemo(() => [...staffNames].map(([id, label]) => ({ id, label })), [staffNames]);
+  const role = t.dynamic(`console.verification.role.${party.role}`, party.role);
+  return (
+    <div className="space-y-3 px-4 py-4 sm:px-5">
+      <div>
+        <p className="font-medium">{t("console.verification.business.unmatchedTitle", { role })}</p>
+        <p className="type-small text-muted">
+          {t("console.verification.business.unmatchedBody", {
+            source: t.dynamic(`console.verification.source.${party.source}`, party.source),
+          })}{" "}
+          <Link className="text-accent underline" to="/settings/users/invite">
+            {t("console.verification.business.invite")}
+          </Link>
+        </p>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <EntityCombobox
+          className="min-w-56 flex-1"
+          label={t("console.verification.business.person")}
+          options={people}
+          value={userId}
+          onChange={setUserId}
+        />
+        <Button
+          isDisabled={!userId}
+          isPending={link.isPending}
+          size="sm"
+          variant="secondary"
+          onPress={() => {
+            if (!userId) return;
+            void link
+              .mutateAsync({ partyId: party.id, subjectUserId: userId })
+              .then(() => {
+                notify.success(
+                  t("console.verification.business.added", { name: staffNames.get(userId) ?? "" }),
+                );
+                setUserId(null);
+              })
+              .catch((e: unknown) => notify.apiError(e));
+          }}
+        >
+          {t("console.verification.business.link")}
         </Button>
       </div>
     </div>
@@ -256,10 +334,10 @@ export function BusinessVerificationRows() {
         }
       />
       {q.data.parties
-        .filter((p) => p.required)
+        .filter((p) => p.required && p.userId !== null)
         .map((p) => {
           const mine = p.userId === me;
-          const name = staffNames.get(p.userId);
+          const name = staffNames.get(p.userId!);
           const role = t.dynamic(`console.verification.role.${p.role}`, p.role);
           const canStart =
             mine && p.caseId !== null && STARTABLE.includes(p.status ?? "not_started");
@@ -290,6 +368,24 @@ export function BusinessVerificationRows() {
             />
           );
         })}
+      {c && !closed && c.status !== "verified"
+        ? q.data.parties
+            .filter((p) => p.userId === null)
+            .map((p) => <UnmatchedPartyRow key={p.id} party={p} staffNames={staffNames} />)
+        : null}
+      {c && !closed && c.status !== "verified"
+        ? q.data.missingRoles
+            .filter((r) => !q.data.parties.some((p) => p.userId === null && p.role === r))
+            .map((r) => (
+              <SettingsRow
+                key={r}
+                description={t("console.verification.business.missingBody")}
+                label={t("console.verification.business.missingTitle", {
+                  role: t.dynamic(`console.verification.role.${r}`, r),
+                })}
+              />
+            ))
+        : null}
       {c && !closed && c.status !== "verified" ? <AddPartyRow staffNames={staffNames} /> : null}
       <SettingsRow
         description={t("console.verification.business.noRoleBody")}

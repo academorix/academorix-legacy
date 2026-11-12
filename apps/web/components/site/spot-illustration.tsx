@@ -1,32 +1,29 @@
-import attendanceDark from "@academorix/brand/assets/illustrations/attendance-dark.svg";
-import attendanceLight from "@academorix/brand/assets/illustrations/attendance-light.svg";
-import emptyScheduleDark from "@academorix/brand/assets/illustrations/empty-schedule-dark.svg";
-import emptyScheduleLight from "@academorix/brand/assets/illustrations/empty-schedule-light.svg";
-import errorDark from "@academorix/brand/assets/illustrations/error-dark.svg";
-import errorLight from "@academorix/brand/assets/illustrations/error-light.svg";
-import onboardingDark from "@academorix/brand/assets/illustrations/onboarding-dark.svg";
-import onboardingLight from "@academorix/brand/assets/illustrations/onboarding-light.svg";
-import paymentDark from "@academorix/brand/assets/illustrations/payment-dark.svg";
-import paymentLight from "@academorix/brand/assets/illustrations/payment-light.svg";
-import pennantWinDark from "@academorix/brand/assets/illustrations/pennant-win-dark.svg";
-import pennantWinLight from "@academorix/brand/assets/illustrations/pennant-win-light.svg";
+import {
+  ILLUSTRATION_CANVAS,
+  ILLUSTRATION_LEAN,
+  illustrationShapes,
+  illustrationVar,
+  type BrandIllustrationName,
+} from "@academorix/brand/illustrations";
 import { cn } from "@heroui/styles";
-import Image from "next/image";
+import { createElement } from "react";
 
 /**
- * The brand kit's spot illustrations (`@academorix/brand/assets/illustrations`): flat line
- * drawings with one volt block. Both theme variants render and CSS shows the one matching
- * the local scope (`dark:` follows a nested `.dark` stage too). Decorative: the heading
- * next to it carries the meaning, so the images are `alt=""`.
+ * A brand illustration (`@academorix/brand/illustrations`; rule in docs/standards/ui.md,
+ * "Illustrations"): solid filled shapes leaning forward, the slanted-bar motif, one object.
+ * Drawn inline so it takes the `--illustration-*` tokens of the local scope (a nested `.dark`
+ * stage too) and mirrors in right-to-left layouts. Decorative: the heading next to it carries
+ * the meaning. The keys are the content schema's names (Sanity `SpotName`).
  */
 const SPOTS = {
-  error: { light: errorLight, dark: errorDark },
-  onboarding: { light: onboardingLight, dark: onboardingDark },
-  attendance: { light: attendanceLight, dark: attendanceDark },
-  payment: { light: paymentLight, dark: paymentDark },
-  pennantWin: { light: pennantWinLight, dark: pennantWinDark },
-  emptySchedule: { light: emptyScheduleLight, dark: emptyScheduleDark },
-} as const;
+  error: "error",
+  onboarding: "onboarding",
+  attendance: "attendance",
+  payment: "payment",
+  pennantWin: "pennant-win",
+  emptySchedule: "empty-schedule",
+  security: "security",
+} as const satisfies Record<string, BrandIllustrationName>;
 
 export function SpotIllustration({
   name,
@@ -35,11 +32,42 @@ export function SpotIllustration({
   name: keyof typeof SPOTS;
   className?: string;
 }) {
-  const spot = SPOTS[name];
+  return <BrandIllustration className={className} name={SPOTS[name]} />;
+}
+
+/** Any drawing of the set by its brand name (a sport's comes from `sport(key).illustration`). */
+export function BrandIllustration({
+  name,
+  className,
+}: {
+  name: BrandIllustrationName;
+  className?: string;
+}) {
   return (
-    <span aria-hidden className={cn("block", className)}>
-      <Image alt="" className="h-auto w-full dark:hidden" src={spot.light} />
-      <Image alt="" className="hidden h-auto w-full dark:block" src={spot.dark} />
-    </span>
+    <svg
+      aria-hidden
+      className={cn("block h-auto w-full rtl:-scale-x-100", className)}
+      height={ILLUSTRATION_CANVAS.height}
+      viewBox={`0 0 ${ILLUSTRATION_CANVAS.width} ${ILLUSTRATION_CANVAS.height}`}
+      width={ILLUSTRATION_CANVAS.width}
+    >
+      <g transform={ILLUSTRATION_LEAN}>
+        {illustrationShapes(name).map((shape, i) =>
+          createElement(shape.tag, {
+            key: i,
+            ...shape.attrs,
+            style: shape.cut
+              ? {
+                  fill: "none",
+                  stroke: illustrationVar(shape.tone),
+                  strokeWidth: shape.cut,
+                  strokeLinejoin: "miter",
+                  strokeLinecap: "butt",
+                }
+              : { fill: illustrationVar(shape.tone) },
+          }),
+        )}
+      </g>
+    </svg>
   );
 }

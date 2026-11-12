@@ -1,5 +1,7 @@
 import type { Id } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Settings controls that act on the academy as a whole (BL 3.1):
  *   - API keys (Settings → Integrations & API) — identity; the secret is in the create answer only
@@ -8,10 +10,6 @@ import type { Id } from "@academorix/domain";
  *     people; audited as `record.exported`
  * The tenant is the session's, never a parameter.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export type ApiKeyAccess = "read" | "write";
 /** A key's level on one permission group (row 20.30); a group left out is none. */
@@ -57,6 +55,11 @@ export interface CreatedApiKey {
   secret: string;
 }
 
+export interface RotatedApiKey extends CreatedApiKey {
+  /** The key that was replaced, now revoked. */
+  revoked: ApiKeyView;
+}
+
 export type CustomDomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
 
 /** What a custom domain serves: the console, or the academy website (ADR-0021 §4). */
@@ -94,12 +97,43 @@ export interface CustomDomainRecord {
   status: "pending" | "verified";
 }
 
+/** One-click DNS setup at the domain's provider (Domain Connect); `offered` false = manual only. */
+export interface DomainConnectOffer {
+  offered: boolean;
+  providerName: string | null;
+  applyUrl: string | null;
+}
+
 export interface CustomDomainList {
   domains: readonly CustomDomainView[];
   /** The CNAME target a console domain points at (each record carries its own value). */
   target: string;
   /** False when certificates for custom domains aren't set up in this environment. */
   certificatesConfigured: boolean;
+  canManage: boolean;
+}
+
+export type ReplyToStatus = "none" | "pending" | "verified";
+
+/**
+ * Where the academy's email Reply-To stands (spec 057 V.7): the address is the settings key
+ * `branding.email.replyTo`; it is used on academy mail only once `verified` by a mailed code.
+ */
+export interface ReplyToVerificationView {
+  /** The saved address; null when none is saved or the caller can't manage branding. */
+  address: string | null;
+  status: ReplyToStatus;
+  /** When the code that can still be entered was mailed; null = no such code. */
+  codeSentAt: string | null;
+  /** When that code stops working; null = no usable code, send a new one. */
+  codeExpiresAt: string | null;
+  /** Wrong tries left on that code (0 without one). */
+  attemptsLeft: number;
+  /** When a new code can be sent; null = now. */
+  resendAvailableAt: string | null;
+  verifiedAt: string | null;
+  /** Minutes a code works. */
+  codeTtlMinutes: number;
   canManage: boolean;
 }
 
@@ -128,12 +162,19 @@ export interface SandboxStatus {
   canManage: boolean;
 }
 
-export type SandboxCopiedPart = "branding" | "sports" | "levelLabels";
+export type SandboxCopiedPart = "branding" | "sports" | "levelLabels" | "settings" | "plans";
 
 export interface SandboxCopyResult {
   copied: readonly SandboxCopiedPart[];
-  /** Branding is left out when the live academy's plan doesn't include it. */
+  /** Branding is left out when the live plan doesn't include it; settings / plans when nothing differed. */
   skipped: readonly SandboxCopiedPart[];
+  /** Settings keys written to live. */
+  settingsCopied: number;
+  /** Settings keys the caller can't set on live (plan gate, lock, permission). */
+  settingsSkipped: number;
+  plansCopied: number;
+  packsCopied: number;
+  priceVersionsCopied: number;
 }
 
 /** Everything people holds about one athlete (a JSON document for the person who asked). */
@@ -151,6 +192,8 @@ export interface AcademyAdminApi {
   apiKeys(): Promise<ApiKeyList>;
   createApiKey(input: Idempotent & CreateApiKeyInput): Promise<CreatedApiKey>;
   revokeApiKey(input: Idempotent & { keyId: Id<"apiKey"> }): Promise<ApiKeyView>;
+  /** New secret (shown once) for the same name, scope and permissions; the old key is revoked. */
+  rotateApiKey(input: Idempotent & { keyId: Id<"apiKey"> }): Promise<RotatedApiKey>;
   customDomains(): Promise<CustomDomainList>;
   addCustomDomain(
     input: Idempotent & { hostname: string; purpose?: CustomDomainPurpose },
@@ -161,6 +204,14 @@ export interface AcademyAdminApi {
   removeCustomDomain(
     input: Idempotent & { domainId: Id<"customDomain"> },
   ): Promise<{ removed: boolean }>;
+  /** Can this domain's DNS records be set up at its provider in one click? */
+  domainConnectOffer(input: { domainId: Id<"customDomain"> }): Promise<DomainConnectOffer>;
+  /** The Reply-To's verification status; the address only for `settings.tenant.edit`. */
+  replyToVerification(): Promise<ReplyToVerificationView>;
+  /** Mail a new one-time code to the saved Reply-To address. */
+  sendReplyToCode(input: Idempotent): Promise<ReplyToVerificationView>;
+  /** Enter the mailed code; from then academy mail carries the Reply-To. */
+  confirmReplyTo(input: Idempotent & { code: string }): Promise<ReplyToVerificationView>;
   /** Move the academy to `<slug>.`; owners / admins (`settings.tenant.edit`). */
   changeWorkspaceSlug(input: Idempotent & { slug: string }): Promise<WorkspaceSlugChange>;
   athleteDataExport(input: Idempotent & { athleteId: Id<"athlete"> }): Promise<AthleteDataExport>;

@@ -8,6 +8,7 @@ import {
 } from "@academorix/api/react";
 import {
   COLOUR_PRESETS,
+  CATEGORY_INFO,
   isColourPresetId,
   isLockedCell,
   ONBOARDING_NOTIFICATION_CATEGORIES,
@@ -18,29 +19,32 @@ import {
   type NotificationCategory,
   type NotificationChannel,
 } from "@academorix/domain";
-import {
-  Bell,
-  Check,
-  CircleCheckFill,
-  Fingerprint,
-  Key,
-  Lock,
-  ShieldCheck,
-} from "@gravity-ui/icons";
-import { Button, Chip, Input, Label, Radio, RadioGroup, Switch, TextField } from "@heroui/react";
+import { Bell, Lock, ShieldCheck } from "@gravity-ui/icons";
+import { Alert, Chip, Label, Radio, RadioGroup, Switch } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import { useActiveScope } from "@academorix/tenancy";
 
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
+import { ClockField } from "@/components/platform/clock-field";
+import { LockedReason } from "@/components/platform/inline-help";
 import { useConsoleSession } from "@/lib/console-session";
-import { useDigitsPreference, useI18n } from "@/lib/i18n";
+import { useDigitsPreference, useI18n, useT } from "@/lib/i18n";
 import { useTheme, type Theme } from "@/lib/theme";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { Celebration } from "./celebration";
-import { SECURITY_ROUTES, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
-import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
+import { AcademyLead, FinishAppsSlot, FinishReady } from "./finish-extras";
+import { useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
+import {
+  JourneyRunner,
+  type FinishContext,
+  type StepContext,
+  type StepDefinition,
+} from "./journey-runner";
+import { SecurityCards } from "./security-cards";
+import { tourSteps } from "./welcome-tour-model";
 import { StepShell } from "./wizard-frame";
 
 /*
@@ -79,10 +83,15 @@ export function PersonalJourneyPage() {
       name: t("console.onb.step.security"),
       render: (c) => <SecurityStep ctx={c} />,
     },
+    {
+      id: "tour",
+      name: t("console.onb.step.tour"),
+      render: (c) => <TourStep ctx={c} />,
+    },
   ];
   return (
     <JourneyRunner
-      celebrate={(j) => <PersonalCelebration j={j} />}
+      celebrate={(j, finish) => <PersonalCelebration finish={finish} j={j} />}
       docTitle={t("console.onb.personal.docTitle")}
       journey="personal"
       steps={steps}
@@ -94,6 +103,38 @@ const str = (a: Answers | null, k: string): string | null =>
   a && typeof a[k] === "string" ? (a[k] as string) : null;
 const bool = (a: Answers | null, k: string): boolean | null =>
   a && typeof a[k] === "boolean" ? (a[k] as boolean) : null;
+
+// --- tour -------------------------------------------------------------------------------------
+
+/**
+ * The welcome tour as the journey's last step: the three header controls, read here and pointed
+ * at by the floating tour (`WelcomeTour`) for a member whose run has no finished tour step.
+ * Continue records `shown: true`; Skip is the runner's own skip.
+ */
+function TourStep({ ctx }: { ctx: StepContext }) {
+  const t = useT();
+  const { options } = useActiveScope();
+  const steps = tourSteps({ hasScopeSwitcher: options.length >= 2 });
+  return (
+    <StepShell
+      illustration="onboarding"
+      subtitle={t("console.onb.tour.subtitle")}
+      title={t("console.onb.tour.title")}
+      onContinue={() => ctx.complete({ shown: true, steps: steps.length })}
+    >
+      <ul aria-label={t("console.onb.tour.items")} className="flex flex-col gap-3">
+        {steps.map((step) => (
+          <li key={step} className="rounded-2xl bg-surface-secondary p-4">
+            <p className="type-title font-medium">
+              {t.dynamic(`console.welcome.${step}.title`, "")}
+            </p>
+            <p className="text-muted">{t.dynamic(`console.welcome.${step}.body`, "")}</p>
+          </li>
+        ))}
+      </ul>
+    </StepShell>
+  );
+}
 
 // --- language ---------------------------------------------------------------------------------
 
@@ -116,7 +157,7 @@ function LanguageStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      illustration="onboarding"
+      illustration="language"
       subtitle={t("console.onb.language.subtitle")}
       title={t("console.onb.language.title")}
       onContinue={async () => {
@@ -207,7 +248,7 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      illustration="onboarding"
+      illustration="appearance"
       subtitle={t("console.onb.appearance.subtitle")}
       title={t("console.onb.appearance.title")}
       onContinue={async () => {
@@ -216,7 +257,7 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("console.onb.appearance.mode")}</legend>
+        <legend className="type-small font-medium">{t("console.onb.appearance.mode")}</legend>
         <ChoiceCards<"light" | "dark">
           ariaLabel={t("console.onb.appearance.mode")}
           className="grid-cols-2"
@@ -243,7 +284,7 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("console.onb.appearance.preset")}</legend>
+        <legend className="type-small font-medium">{t("console.onb.appearance.preset")}</legend>
         <p className="type-small text-muted">{t("console.onb.appearance.presetHint")}</p>
         <RadioGroup
           aria-label={t("console.onb.appearance.preset")}
@@ -332,14 +373,16 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
   }
 
   const timeOk = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+  const quietOk = !quiet.enabled || (timeOk(quiet.start) && timeOk(quiet.end));
 
   return (
     <StepShell
-      canContinue={!quiet.enabled || (timeOk(quiet.start) && timeOk(quiet.end))}
-      illustration="empty-schedule"
+      illustration="notifications"
       subtitle={t("console.onb.notifications.subtitle")}
       title={t("console.onb.notifications.title")}
       onContinue={async () => {
+        // Continue is never silently disabled: the fields show their own error, and so does the step.
+        if (!quietOk) throw new Error(t("console.onb.notifications.quiet.invalid"));
         const patchMatrix: Matrix = {};
         for (const c of ONBOARDING_NOTIFICATION_CATEGORIES)
           for (const ch of ONBOARDING_NOTIFICATION_CHANNELS)
@@ -363,7 +406,7 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <div className="overflow-x-auto rounded-lg border border-separator">
-        <table className="w-full min-w-[420px] text-sm">
+        <table className="w-full min-w-[420px] type-small">
           <caption className="sr-only">{t("console.onb.notifications.title")}</caption>
           <thead>
             <tr className="border-b border-separator text-muted">
@@ -381,7 +424,21 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
             {ONBOARDING_NOTIFICATION_CATEGORIES.map((c) => (
               <tr key={c} className="border-b border-separator last:border-0">
                 <th className="px-3 py-2 text-start font-normal" scope="row">
-                  <span className="font-medium">{t.dynamic(`common.onb.category.${c}`, c)}</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="font-medium">{t.dynamic(`common.onb.category.${c}`, c)}</span>
+                    {/* Locked rows say why (S13, LockedReason); the cell lock stays a state mark. */}
+                    {ONBOARDING_NOTIFICATION_CHANNELS.some((ch) => isLockedCell(c, ch)) ? (
+                      <LockedReason
+                        label={t.dynamic(`common.onb.category.${c}`, c)}
+                        reason={t.dynamic(
+                          `console.onb.notifications.reason.${c}`,
+                          CATEGORY_INFO[c].mandatoryReason ?? "",
+                        )}
+                        testId={`locked-reason-${c}`}
+                        title={t("console.ops.notifications.settings.alwaysOn")}
+                      />
+                    ) : null}
+                  </span>
                 </th>
                 {ONBOARDING_NOTIFICATION_CHANNELS.map((ch) => {
                   const locked = isLockedCell(c, ch);
@@ -439,21 +496,22 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
           </Switch.Content>
         </Switch>
         {quiet.enabled ? (
-          <div className="grid grid-cols-2 gap-3 sm:max-w-xs">
+          <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
             {(["start", "end"] as const).map((k) => (
-              <TextField
+              <ClockField
                 key={k}
+                isRequired
+                // The 12 or 24 hour cycle follows the language (the console's I18nProvider).
+                errorMessage={t("console.onb.notifications.quiet.invalid")}
                 isInvalid={!timeOk(quiet[k])}
+                label={t(`console.onb.notifications.quiet.${k}`)}
                 value={quiet[k]}
                 onChange={(v) => {
                   const q = { ...quiet, [k]: v };
                   setQuiet(q);
                   ctx.setAnswers(answers({ quiet: q }));
                 }}
-              >
-                <Label>{t(`console.onb.notifications.quiet.${k}`)}</Label>
-                <Input dir="ltr" type="time" />
-              </TextField>
+              />
             ))}
           </div>
         ) : null}
@@ -525,7 +583,7 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
 
   return (
     <StepShell
-      illustration="attendance"
+      illustration="preferences"
       subtitle={t("console.onb.preferences.subtitle")}
       title={t("console.onb.preferences.title")}
       onContinue={async () => {
@@ -539,7 +597,7 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">{t("console.onb.preferences.digits")}</legend>
+        <legend className="type-small font-medium">{t("console.onb.preferences.digits")}</legend>
         <RadioGroup
           aria-label={t("console.onb.preferences.digits")}
           className="grid gap-2 sm:grid-cols-2"
@@ -579,44 +637,42 @@ function PreferencesStep({ ctx }: { ctx: StepContext }) {
 
 function SecurityStep({ ctx }: { ctx: StepContext }) {
   const { t, locale } = useI18n();
-  const navigate = useNavigate();
   const status = useMySecurity().data;
   const required = status?.requirement === "required";
   const passkeys = status?.passkeys ?? 0;
-  const enrolled = passkeys > 0 || status?.totp === true;
+  const totp = status?.totp === true;
+  const enrolled = passkeys > 0 || totp;
   const graceEnds = status?.graceEndsAt
     ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(status.graceEndsAt))
     : null;
 
-  const cards = [
-    {
-      id: "passkey" as const,
-      icon: Fingerprint,
-      done: passkeys > 0,
-      to: SECURITY_ROUTES.passkey,
-    },
-    {
-      id: "twoFactor" as const,
-      icon: Key,
-      done: status?.totp === true,
-      to: SECURITY_ROUTES.twoFactor,
-    },
-  ];
-
   return (
     <StepShell
+      // Enrolment happens in place (the cards hold their own forms), so the step has none.
+      formless
       continueLabel={enrolled ? t("console.onb.continue") : t("console.onb.security.later")}
-      illustration="onboarding"
+      illustration="security"
       skippable={false}
       subtitle={
-        required
-          ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
-          : t("console.onb.security.subtitle")
+        enrolled
+          ? t("console.onb.security.enrolledSubtitle")
+          : required
+            ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
+            : t("console.onb.security.subtitle")
       }
       title={t("console.onb.security.title")}
-      onContinue={() => ctx.complete({ later: !enrolled, required })}
+      // "I'll do it later" is a skip, never a completion: the step stays "to finish" until
+      // something is enrolled.
+      onContinue={() => (enrolled ? ctx.complete({ later: false, required }) : ctx.skip())}
     >
-      {status && status.requirement !== "none" ? (
+      {enrolled ? (
+        <Alert status="success">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>{t("console.onb.security.enrolled")}</Alert.Title>
+          </Alert.Content>
+        </Alert>
+      ) : status && status.requirement !== "none" ? (
         <div className="flex">
           <Chip color={required ? "warning" : "default"} size="sm" variant="soft">
             <ShieldCheck aria-hidden className="size-3.5" />
@@ -624,57 +680,34 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
           </Chip>
         </div>
       ) : null}
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {cards.map((c) => (
-          <li key={c.id} className="flex flex-col gap-3 rounded-lg border border-separator p-4">
-            <div className="flex items-center gap-2">
-              <c.icon aria-hidden className="size-5 text-accent" />
-              <p className="font-semibold">{t(`console.onb.security.${c.id}`)}</p>
-              {c.done ? (
-                <CircleCheckFill
-                  aria-label={t("console.onb.security.done")}
-                  className="ms-auto size-4 text-success"
-                />
-              ) : null}
-            </div>
-            <p className="type-small flex-1 text-muted">
-              {t(`console.onb.security.${c.id}Benefit`)}
-            </p>
-            <Button
-              size="sm"
-              variant={c.done ? "ghost" : "secondary"}
-              onPress={() =>
-                void navigate(`${c.to}?return=${encodeURIComponent("/onboarding/personal")}`)
-              }
-            >
-              {c.done ? t("console.onb.security.manage") : t("console.onb.security.setUp")}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+      <SecurityCards passkeys={passkeys} totp={totp} />
+      <p className="type-caption text-muted">
+        {enrolled ? t("console.onb.security.moreLater") : t("console.onb.security.reminder")}
+      </p>
     </StepShell>
   );
 }
 
 // --- celebration ------------------------------------------------------------------------------
 
-function PersonalCelebration({ j }: { j: UseJourney }) {
+const PERSONAL_READY = [
+  "language",
+  "appearance",
+  "notifications",
+  "preferences",
+  "security",
+] as const;
+
+function PersonalCelebration({ j, finish }: { j: UseJourney; finish: FinishContext }) {
   const { t } = useI18n();
   const { me } = useConsoleSession();
   const navigate = useNavigate();
   const run = j.run;
-  const done = (id: "language" | "appearance" | "notifications" | "preferences" | "security") =>
-    run?.completed.includes(id) ?? false;
-  const later = run?.answers.security?.later === true || run?.skipped.includes("security");
-  const items = [
-    { key: "language", ok: done("language") },
-    { key: "appearance", ok: done("appearance") },
-    { key: "notifications", ok: done("notifications") },
-    { key: "preferences", ok: done("preferences") },
-  ] as const;
+  const security = useMySecurity().data;
   return (
     <Celebration
+      burst={{ fresh: finish.fresh, runId: run?.runId ?? null }}
+      lead={<AcademyLead />}
       primary={{
         label: t("console.onb.celebrate.toDashboard"),
         onPress: () => void navigate("/", { replace: true }),
@@ -682,37 +715,17 @@ function PersonalCelebration({ j }: { j: UseJourney }) {
       subtitle={t("console.onb.personal.celebrateSubtitle")}
       title={t("console.onb.personal.celebrateTitle", { name: me?.user.firstName ?? "" })}
     >
-      <ul className="space-y-2">
-        {items.map((i) => (
-          <li key={i.key} className="flex items-center gap-2">
-            {i.ok ? (
-              <Check aria-hidden className="size-4 text-success" />
-            ) : (
-              <span
-                aria-hidden
-                className="inline-block size-4 rounded-full border border-separator"
-              />
-            )}
-            <span className={clsx(!i.ok && "text-muted")}>
-              {t(`console.onb.step.${i.key}`)}
-              <span className="sr-only">
-                {" "}
-                — {i.ok ? t("console.onb.stepDone") : t("console.onb.stepSkipped")}
-              </span>
-            </span>
-          </li>
-        ))}
-        <li className="flex items-center gap-2">
-          {later ? (
-            <ShieldCheck aria-hidden className="size-4 text-warning" />
-          ) : (
-            <Check aria-hidden className="size-4 text-success" />
-          )}
-          <span>
-            {later ? t("console.onb.celebrate.securityLater") : t("console.onb.step.security")}
-          </span>
-        </li>
-      </ul>
+      <div className="space-y-6">
+        {run ? (
+          <FinishReady
+            facts={{ securityEnrolled: (security?.passkeys ?? 0) > 0 || security?.totp === true }}
+            run={run}
+            steps={PERSONAL_READY}
+            onFinish={finish.openStep}
+          />
+        ) : null}
+        <FinishAppsSlot />
+      </div>
     </Celebration>
   );
 }

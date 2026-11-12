@@ -15,6 +15,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
 import { envConfig } from "../../lib/env-config";
+import { assertFakesAllowed } from "../../lib/provider-mode";
 import { getOrm } from "./orm";
 
 /*
@@ -60,6 +61,17 @@ export async function userOverrides(userID: string): Promise<Overrides> {
   );
 }
 
+let unreachableForTest = false;
+
+/**
+ * Test seam (`encore test` and previews only): every flag-store read fails, as an unreachable
+ * config database would, so a test can prove a caller fails closed on `source: "defaults"`.
+ */
+export function flagStoreUnreachableForTest(on: boolean): void {
+  if (on) assertFakesAllowed("flagStoreUnreachableForTest");
+  unreachableForTest = on;
+}
+
 /**
  * Effective flags for a caller (or for nobody: the bootstrap's global flags). When the store
  * cannot be read the answer is the catalogue default with `source: "defaults"` (Requirement 9.2).
@@ -69,6 +81,7 @@ export async function effectiveFlags(
 ): Promise<EffectiveFlags> {
   const env = flagEnv();
   try {
+    if (unreachableForTest) throw new Error("flag store unreachable (test seam)");
     const [global, tenant, user] = await Promise.all([
       globalOverrides(),
       who?.tenantID ? tenantOverrides(who.tenantID) : Promise.resolve({}),

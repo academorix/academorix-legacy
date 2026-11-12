@@ -124,6 +124,8 @@ describe("notifications ← competition.fixture-changed", () => {
     );
     const mine = (await inbox(guardian)).filter((n) => n.data.fixtureId === fixtureId);
     expect(mine.map((n) => n.kind)).toEqual(["fixture_moved"]);
-    expect(mine[0]!.title).toBe("Fixture moved to 2026-11-02 15:00");
+    // U3: the academy's local time, formatted for the language — never the UTC slice.
+    expect(mine[0]!.title).toMatch(/^Fixture moved to Mon 2 Nov, \d{2}:00$/);
+    expect(mine[0]!.title).not.toContain("2026-11-02");
   });
 });

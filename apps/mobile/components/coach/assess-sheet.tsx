@@ -12,7 +12,6 @@ import { TriangleAlert, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import {
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -28,6 +27,7 @@ import { FilterChip } from "@/components/coach/filter-chip";
 import { nextRating } from "@/components/coach/rating-step";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Card } from "@/components/ui/section";
 import { Eyebrow } from "@/components/ui/typography";
 import { localizedSport } from "@/lib/domain-labels";
@@ -39,45 +39,14 @@ type Draft = Record<string, Value | undefined>;
 
 /**
  * Coach assessment editor (C6). Inputs come from the sport's attribute set in the
- * registry — rating → stepper, number/duration → numeric field, select → chips,
+ * registry — rating → stepper, number/duration → numeric field, select → searchable picker,
  * boolean → yes/no. The server validates again and is the authority.
  *
- * Presented as a native page sheet; errors render inline because a toast would
- * sit underneath the modal.
+ * The body of the native formSheet route `/assess` (row 4.34 C: it was an RN `Modal`; a sheet
+ * over the pushed athlete screen is a route, as for `pay/[invoiceId]` and `goals/action`).
+ * Errors render inline because a toast would sit underneath the sheet.
  */
-export function AssessSheet({
-  open,
-  onClose,
-  enrollment,
-  athleteName,
-  teamName,
-}: {
-  open: boolean;
-  onClose: () => void;
-  enrollment: Pick<Enrollment, "id" | "athleteId" | "sportKey" | "attributes">;
-  athleteName: string;
-  teamName: string;
-}) {
-  return (
-    <Modal
-      visible={open}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      {open ? (
-        <Editor
-          onClose={onClose}
-          enrollment={enrollment}
-          athleteName={athleteName}
-          teamName={teamName}
-        />
-      ) : null}
-    </Modal>
-  );
-}
-
-function Editor({
+export function AssessEditor({
   onClose,
   enrollment,
   athleteName,
@@ -170,6 +139,7 @@ function Editor({
           </Text>
         </View>
         <Pressable
+          testID="coach.assess.close"
           accessibilityRole="button"
           accessibilityLabel={t("mobile.coach.assess.closeLabel")}
           hitSlop={10}
@@ -227,7 +197,7 @@ function Editor({
           </View>
         ) : null}
 
-        <Button onPress={save} isDisabled={update.isPending}>
+        <Button testID="coach.assess.save" onPress={save} isDisabled={update.isPending}>
           {update.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {changeCount
@@ -308,14 +278,17 @@ function Field({
       );
     case "select":
       return (
-        <View className="gap-2">
-          {label}
-          <View className="flex-row flex-wrap gap-2">
-            {(def.options ?? []).map((o) => (
-              <FilterChip key={o} label={o} selected={value === o} onPress={() => onChange(o)} />
-            ))}
-          </View>
-        </View>
+        // Academy-defined options: a searchable picker, not a wrap of chips (M4). Like the chips,
+        // it picks a value but never clears one.
+        <SearchableSelect
+          clearable={false}
+          label={def.unit ? `${def.label} (${def.unit})` : def.label}
+          options={(def.options ?? []).map((o) => ({ value: o, label: o }))}
+          value={typeof value === "string" ? value : null}
+          onChange={(o) => {
+            if (o) onChange(o);
+          }}
+        />
       );
     case "boolean":
       return (

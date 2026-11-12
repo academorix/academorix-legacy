@@ -59,7 +59,9 @@ test.describe("communication & settings (owner)", () => {
 
     await phone.fill("+971 4 000 0000");
     await expect(bar).toBeVisible();
+    // Discarding edits is a press-again button, not a dialog (ui.md, "Confirming").
     await bar.getByRole("button", { name: "Discard" }).click();
+    await bar.getByRole("button", { name: "Press again to discard" }).click();
     await expect(bar).toBeHidden();
     await expect(phone).toHaveValue("");
 

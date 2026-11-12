@@ -10,19 +10,111 @@ sections — this app never renders HTML from content.
 | ---------------------- | --------------------------------------------------------------- |
 | `/`, `/programs`       | the page in the site's default language                         |
 | `/ar/…`, `/en/…`, `/ru/…` | the page in that language (falls back per text to the default) |
-| `/robots.txt`          | per host; closed for unknown or `noIndex` sites                 |
-| `/sitemap.xml`         | per host; indexable pages with language alternates              |
+| `/robots.txt`          | per host; closed for unknown or `noIndex` sites and outside production |
+| `/sitemap.xml`         | per host; indexable pages, one entry per language, with `lastmod` and alternates |
+
+## Search and sharing (`lib/seo.ts`)
+
+- **Only production is indexable.** With `ACADEMORIX_APP_ENV` other than `production`, every page
+  is `noindex, nofollow`, `robots.txt` disallows everything and the sitemap is empty.
+- **One canonical host.** `sites/resolve` answers `primaryHost` (the academy's verified website
+  custom domain when it has one, else the slug host). Canonical, `og:url`, hreflang (with
+  `x-default`), the sitemap and JSON-LD ids are built from it, whichever host was asked. A second
+  host still serves the pages; its `robots.txt` points at the primary host's sitemap.
+- **AI crawlers** (GPTBot, ClaudeBot, PerplexityBot … `AI_CRAWLERS`) are named in `robots.txt` and
+  follow the academy's "don't index" switch: blocked when it is on, allowed otherwise.
+- **Share card:** the academy's image, else its logo (small card), else `public/share-default.png`.
+  **Icon:** the academy's favicon, else its logo, else `public/icon-default.svg`. `theme-color`
+  is the brand colour; `og:locale` is `en_AE` style from the academy's country.
+- Nothing here reads anything but the published document and the academy's public branding: no
+  person's name, photo or data reaches a page, a tag, JSON-LD, the sitemap or a share image.
 
 | Variable              | Where   | Value                                                 |
 | --------------------- | ------- | ----------------------------------------------------- |
 | `ACADEMORIX_APP_ENV`  | runtime | `staging` / `production` (wrangler `vars`)            |
 | `ACADEMORIX_API_URL`  | runtime | the Encore origin (wrangler `vars`; local: Encore)    |
+| `SITES_REVALIDATE_TOKEN` | runtime | Worker **secret**, set by the owner; the publish purge token (below) |
 
 ```bash
 pnpm --filter @academorix/sites dev       # http://<slug>.sites.academorix.test:3010 (map it in /etc/hosts) with a local API
 pnpm --filter @academorix/sites build:cf  # Worker bundle
+pnpm --filter @academorix/sites smoke:cf  # run that bundle under local workerd with a stand-in API
 ```
 
-Owner steps before it goes live (row 3.14): pick and buy the sites apex, wildcard DNS +
-Cloudflare for SaaS fallback origin pointing at this Worker, `routes` in `wrangler.jsonc`,
-`envConfig().sites` per environment, and a deploy step in `tools/scripts/deploy-frontends.sh`.
+`smoke:cf` (after `build:cf`) starts the built Worker with `wrangler dev` and a stand-in API on
+localhost that serves one made-up academy, then checks: the home page in English and Arabic, a
+missing page (404 with the server-rendered not-found view), `robots.txt`, the sitemap, the CSP
+on every answer, no `Set-Cookie`, and that nothing of a visitor's Cookie / Authorization reaches
+the API. No network, nothing deployed; `tools/scripts/deploy-frontends.sh` runs it between the
+build and the deploy (`SKIP_WORKER_SMOKE=1` skips it).
+
+## Hosts and cookies (ADR-0021 §4)
+
+Slug hosts are on the interim apex under `academorix.com` (owner decision 2026-11-11):
+`<slug>.sites.academorix.com` (production) and `<slug>.sites-staging.academorix.com` (staging),
+by the zone routes in `wrangler.jsonc`. Production's console session cookie is
+`Domain=academorix.com`, so browsers send it to these hosts. The Worker entry
+(`custom-worker.mjs`, `lib/edge-request.ts`) drops `Cookie` and `Authorization` before the app
+runs and any `Set-Cookie` on the way out; only `POST /api/revalidate` keeps `Authorization`.
+Nothing in the app reads a cookie (`scripts/site-edge.test.mjs`). The production cookie also
+reaches the staging hosts (same parent domain), so the wrapper is the entry in every environment
+and `build:cf` refuses to build without it (`scripts/check-worker-entry.mjs` checks the
+wiring and runs the edge helpers on real requests).
+
+Every answer carries a CSP (`connect-src 'self'`: a page cannot call the API), HSTS and `nosniff`,
+plus `X-Robots-Tag: noindex, nofollow` outside production (`security-headers.mjs`; static assets
+from `public/_headers`). Logos, favicons and share images may not point at our own hosts
+(`httpsUrl`). On the API side a site host is never a trusted origin or callback
+(`services/platform/identity/site-origin-guard.ts`).
+
+A host under an apex the sites have left (`envConfig().sites.formerApexes`) answers a permanent
+redirect to the same path on the site's primary host.
+
+## Page cache and publish purge
+
+> **Off by default.** The KV / D1 page cache is built and bound only when the deploy runs with
+> `SITES_PAGE_CACHE=kv` and the two bindings are uncommented in `wrangler.jsonc` (both
+> environments). Until then every visit renders and reads `sites/resolve` through Next's own 60 s
+> fetch revalidate, and `scripts/cache-bindings.mjs` creates nothing in Cloudflare.
+
+A visit does not call the API: each host's `sites/resolve` answer is kept for 60 s in the
+OpenNext cache (`open-next.config.ts`: KV `NEXT_INC_CACHE_KV`, tags in D1 `NEXT_TAG_CACHE_D1`),
+tagged `site:<host>`.
+
+When an academy publishes its website, marketing (`services/comms/marketing/site-purge.ts`)
+posts all of that academy's hosts to this Worker, and the next visit shows the new site:
+
+```
+POST <sites.purgeOrigin>/api/revalidate
+Authorization: Bearer <token>
+{ "hosts": ["<slug>.<apex>", "www.academy.example"] }
+```
+
+| Answer | When |
+| ------ | ---- |
+| 200 `{ revalidated: ["site:<host>", …] }` | the hosts' cache entries are expired |
+| 400 | body is not `{ hosts }` with 1 to 50 valid host names |
+| 401 | missing or wrong token |
+| 503 | `SITES_REVALIDATE_TOKEN` is not set on this Worker |
+
+The token is one random value in two places, both set by the owner, never in a file: the Worker
+secret `SITES_REVALIDATE_TOKEN` (per Worker: `academorix-sites`, `academorix-sites-staging`) and
+the API's Encore secret `SitesRevalidateToken`. `envConfig().sites.purgeOrigin`
+(`services/lib/env-config.ts`) is this Worker's address on a host we own. Without either, no
+purge is sent and a publish shows when the 60 s window ends.
+
+## Deploy
+
+`bash tools/scripts/deploy-frontends.sh <staging|prod> sites`; `frontends.yml` runs it for
+staging on every push to `main`. Before the deploy, `scripts/cache-bindings.mjs` finds or
+creates the environment's KV namespace (`<worker name>-cache`) and D1 database
+(`<worker name>-tags`) in the Cloudflare account and writes their ids into `wrangler.jsonc` of
+the deploy checkout (not committed). The deploy token needs Workers KV Storage and D1 edit.
+
+Owner steps before it goes live (row 3.14): proxied wildcard DNS records `*.sites` and
+`*.sites-staging` on the `academorix.com` zone, a certificate covering
+`*.sites.academorix.com` and `*.sites-staging.academorix.com` (Universal SSL covers one level
+only: an Advanced certificate), then the deploy. Academies' own website domains stay off
+(`envConfig().sites.domainTarget` is empty) until the zone routes them to this Worker. Optional: `envConfig().sites.purgeOrigin` and the
+purge token in both places (without them a publish shows within 60 s). Later: buy the separate
+sites domain and move (ADR-0021 §4).

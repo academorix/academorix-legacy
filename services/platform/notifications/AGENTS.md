@@ -23,6 +23,7 @@
 | Announcement recipients            | `announcements.recipient_ids`  | internal             | user uuids resolved at send time                                     |
 | Recipient email addresses          | —                              | pii                  | read from identity per send, never stored                            |
 | Background jobs (20.14)            | `background_jobs`              | internal             | starter user id, label, counts, failure reason; read by starter only |
+| Announcement read receipts (row 2.20) | `announcement_reads` | internal | (announcement, recipient, first-read time); only a recipient leaves one; reports get counts per announcement via `/internal/notifications/reports/engagement`, never a name |
 | Announcement audience label        | `announcements.audience_label` | public               | scope / team names only ("Guardians in U12")                         |
 | Recipient / author display names   | —                              | pii                  | identity per read (delivery log, feed, preview sample), never stored |
 | SMS numbers                        | `deliveries.to_hash`           | internal             | SHA-256 only; numbers read from people per send, never stored        |
@@ -31,7 +32,14 @@
 | WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |
 | Short links (row 20.21)            | `short_links`, `short_link_scans` | internal          | target URL on an Academorix host only; scans are (code, UTC day) counts — no IP, UA, device or user |
+| Workflow runs (BL 14.15, `message-fallback`) | `workflow_runs`, `workflow_steps`, `workflow_outbox` (RLS), `workflow_queue` (global: ids and times) | internal | delivery id in, hop channel + status out, provider error codes; never a number, address or body; runs view shows names, states and codes only |
 | Academy notification wording (2.47) | `notification_template_overrides` | internal          | academy-written copy + editor user id; `{{variables}}` limited to the per-key allow-list in `copy.ts` (no contact details); audit records ids / status / version, never the copy |
+| Preview recorded inbox (row 14.25) | `test_outbox` (RLS ENABLE + FORCE; `tenant_id NULL` system rows for messages of no academy) | pii (fake demo data) | every send of a preview's fake providers: number / address / push user id, text, subject, Verify codes; written only where `services/lib/provider-mode.ts` allows fakes (`encore test`, previews), never staging / production; read and cleared only through support's operator-only `/ops/test/outbox` |
+
+Preview fakes (row 14.25): where `fakeProviders()` holds (a preview), `providers/preview.ts` replaces the network send of
+SMS and WhatsApp, `channels.ts` that of email and push, and the managed SMS / WhatsApp accounts and the Resend Svix
+secret become the fixed `PREVIEW_SIGNING` values, so recorded callbacks replay through the real webhook code. The inbox
+id is the provider message id a delivery keeps.
 
 Inbound WhatsApp replies (backlog 13.6): a plain reply publishes `whatsapp-inbound` v1 (sender user id + the sender's
 own text, never a number or hash) for the academy that last messaged the number; `comms/messaging` appends it to the

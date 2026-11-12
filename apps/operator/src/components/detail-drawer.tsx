@@ -1,0 +1,48 @@
+import { Drawer } from "@heroui/react";
+import { useId, type ReactNode } from "react";
+
+import { useI18n } from "@/lib/i18n";
+
+/*
+ * A side drawer for a row's details, so a list stays in view while one row is read. The
+ * placement is the physical right edge in LTR and the left in RTL (the drawer's own placement is
+ * physical, so the justify classes flip it with the page direction). Closes on Escape, the close
+ * button and a press outside; focus returns to the row's button.
+ */
+export function DetailDrawer({
+  isOpen,
+  onClose,
+  title,
+  eyebrow,
+  children,
+  footer,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  eyebrow?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const { t } = useI18n();
+  const headingId = useId();
+  return (
+    <Drawer.Backdrop isOpen={isOpen} onOpenChange={(open) => (open ? null : onClose())}>
+      {/* rtl-physical: the placement prop has no logical value; the classes flip the side */}
+      <Drawer.Content className="ltr:justify-end rtl:justify-start" placement="right">
+        <Drawer.Dialog
+          aria-labelledby={headingId}
+          className="flex h-full w-[440px] max-w-[calc(100vw-2rem)] flex-col"
+        >
+          <Drawer.CloseTrigger aria-label={t("ops.drawer.close")} />
+          <Drawer.Header>
+            {eyebrow ? <p className="text-xs text-muted">{eyebrow}</p> : null}
+            <Drawer.Heading id={headingId}>{title}</Drawer.Heading>
+          </Drawer.Header>
+          <Drawer.Body className="min-h-0 flex-1 space-y-4 overflow-y-auto">{children}</Drawer.Body>
+          {footer ? <Drawer.Footer className="flex flex-wrap gap-2">{footer}</Drawer.Footer> : null}
+        </Drawer.Dialog>
+      </Drawer.Content>
+    </Drawer.Backdrop>
+  );
+}

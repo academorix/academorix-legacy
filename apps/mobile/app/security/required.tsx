@@ -1,10 +1,11 @@
 import { useMySecurity } from "@academorix/api/react";
 import { Redirect, router, useFocusEffect } from "expo-router";
 import { Button } from "heroui-native";
-import { KeyRound, ShieldCheck, Smartphone } from "lucide-react-native";
+import { KeyRound, Smartphone } from "lucide-react-native";
 import { useCallback } from "react";
 import { Text, View } from "react-native";
 
+import { Illustration } from "@/components/brand/illustration";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { RequirementNotice } from "@/components/security/requirement-notice";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -52,9 +53,7 @@ export default function SecurityRequired() {
   return (
     <AuthFrame gap="gap-6">
       <View className="gap-4 pt-6" testID="security.required">
-        <View className="size-14 items-center justify-center rounded-full bg-warning-soft">
-          <Icon as={ShieldCheck} size={26} color="warning-soft-foreground" />
-        </View>
+        <Illustration name="primer-biometric" width={120} />
         <Text
           accessibilityRole="header"
           className="font-display text-3xl uppercase text-foreground"

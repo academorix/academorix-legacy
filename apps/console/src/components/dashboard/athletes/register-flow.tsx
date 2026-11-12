@@ -25,7 +25,7 @@ import {
   type Relationship,
   type SquadRole,
 } from "@academorix/domain";
-import { CircleCheck, Pencil, Plus, TrashBin, TriangleExclamation } from "@gravity-ui/icons";
+import { CircleCheck, Pencil, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button, Chip, Switch, Label, Description } from "@heroui/react";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
@@ -47,6 +47,8 @@ import { isBranch } from "../tenancy/scope-picker";
 import { formatDate } from "../format";
 import { CheckLine, DocumentStatusChip } from "./chips";
 import { FromTo } from "../from-to";
+import { CheckingLine } from "../ui";
+import { Notice } from "@/components/platform";
 
 /*
  * M2 "Register athlete" — focus tier (RouteFocusSheet at /athletes/new):
@@ -282,23 +284,8 @@ export function StepNote({
   tone?: "muted" | "danger" | "warning";
   children: ReactNode;
 }) {
-  if (tone === "muted")
-    return (
-      <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">{children}</p>
-    );
-  return (
-    <p
-      className={
-        tone === "danger"
-          ? "type-small flex items-start gap-1.5 rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-          : "type-small flex items-start gap-1.5 rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-      }
-      role={tone === "danger" ? "alert" : undefined}
-    >
-      <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-      <span>{children}</span>
-    </p>
-  );
+  if (tone === "muted") return <Notice kind="info">{children}</Notice>;
+  return <Notice kind={tone === "danger" ? "danger" : "warning"}>{children}</Notice>;
 }
 
 // --- guardian (stacked drawer) --------------------------------------------------------
@@ -964,12 +951,7 @@ function EligibilityPanel({
           : t("console.athletes.register.eligibilityFailed")}
       </StepNote>
     );
-  if (!p)
-    return (
-      <p aria-busy="true" className="type-small text-muted" role="status">
-        {t("console.athletes.register.checkingEligibility")}
-      </p>
-    );
+  if (!p) return <CheckingLine>{t("console.athletes.register.checkingEligibility")}</CheckingLine>;
 
   const full = p.team.enrolled >= p.team.capacity;
   return (
@@ -1005,7 +987,7 @@ function EligibilityPanel({
           aria-label={t("console.athletes.register.requiredDocuments")}
         >
           {p.result.requirements.map((r) => (
-            <li key={r.id} className="flex items-center gap-1.5 text-sm">
+            <li key={r.id} className="flex items-center gap-1.5 type-small">
               {r.label}
               <DocumentStatusChip status={r.state === "ok" ? "valid" : r.state} />
             </li>
@@ -1047,7 +1029,7 @@ function MembershipNote({ values, data }: StepRenderProps<RegisterValues, Regist
       className="rounded-lg border border-separator p-4"
     >
       <h3 className="font-semibold">{t("console.athletes.register.firstInvoice")}</h3>
-      <dl className="mt-2 grid grid-cols-2 gap-3 text-sm">
+      <dl className="mt-2 grid grid-cols-2 gap-3 type-small">
         <div>
           <dt className="type-label text-muted">{t("console.athletes.register.plan")}</dt>
           <dd>{plan.name}</dd>

@@ -1,6 +1,7 @@
 import { Layout } from "../components/layout";
 import { Cta, Facts, InlineLink, Note, Paragraph, Title } from "../components/parts";
 import { bilingual, type EmailLocale } from "../i18n";
+import { personName } from "../names";
 
 /**
  * Security alert: the account's password was changed (a reset link was used, or the member
@@ -76,7 +77,7 @@ export default function PasswordChangedEmail(p: PasswordChangedEmailProps) {
       eyebrow={{ label: t.eyebrow, tone: "warning" }}
     >
       <Title>{t.title}</Title>
-      <Paragraph>{t.greeting(p.firstName)}</Paragraph>
+      <Paragraph>{t.greeting(personName(p.firstName))}</Paragraph>
       <Paragraph>{t.body}</Paragraph>
       <Facts locale={p.locale} rows={[[t.when, p.at]]} />
       <Cta href={p.reviewUrl}>{t.cta}</Cta>

@@ -1,24 +1,34 @@
-import type { EventDetail, SessionBookingQuote } from "@academorix/api";
+import type {
+  BookingFundingOption,
+  EntitlementReservation,
+  EventDetail,
+  SessionBookingQuote,
+} from "@academorix/api";
 import {
   useBookSession,
   useCancelSessionBooking,
   useJoinSessionWaitlist,
   useLeaveSessionWaitlist,
+  useMyEntitlements,
   useSessionBookingQuote,
   useSessionBookings,
   useSessionWaitlist,
 } from "@academorix/api/react";
 import { formatMoney, money } from "@academorix/domain";
+import { router } from "expo-router";
 import { Button, Switch } from "heroui-native";
 import { useState } from "react";
 import { Alert, Text, TextInput, View } from "react-native";
 
+import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
+import { SOURCE_KEY } from "@/components/commerce/session-units";
+import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
-import { longDate, time } from "@/lib/format";
+import { longDate, shortDate, time } from "@/lib/format";
 
 /*
  * Spec 058 (E.24 / E.35 / E.39) — booking a bookable session from the event screen, per child:
@@ -44,6 +54,46 @@ function quoteLine(t: T, q: SessionBookingQuote): string {
   return c.reason === "payg_not_allowed"
     ? t("mobile.event.booking.needsPayg")
     : t("mobile.event.booking.noSessions");
+}
+
+/** E.24: one source in the picker, in plain words (colour is never the signal). */
+function optionLabel(t: T, o: BookingFundingOption): string {
+  if (o.source === "payg" && o.amountMinor !== null && o.currency)
+    return t("mobile.event.booking.option.payg", {
+      amount: formatMoney(money(o.amountMinor, o.currency)),
+    });
+  const what = t(SOURCE_KEY[o.grantSource ?? "pack"]);
+  return o.expiresOn
+    ? t("mobile.event.booking.option.lotUntil", {
+        source: what,
+        left: o.available,
+        date: shortDate(o.expiresOn),
+      })
+    : t("mobile.event.booking.option.lot", { source: what, left: o.available });
+}
+
+/** What the quote picked, as the picker's `prefer` value. */
+const chosen = (q: NonNullable<SessionBookingQuote["quote"]>): string | null =>
+  q.source === "payg" ? "payg" : (q.draws[0]?.grantId ?? null);
+
+/**
+ * E.24: the cancel sheet's copy — whether the units (or PAYG money) come back, decided by the
+ * deadline and the late-cancel rule locked on this booking. Unknown funding = the general rule.
+ */
+function cancelCopy(t: T, r: EntitlementReservation | undefined): string {
+  if (!r) return t("mobile.event.booking.cancelBody");
+  const late = Date.now() > Date.parse(r.cancelDeadline);
+  if (r.source === "payg")
+    return !late || r.lateCancel === "release"
+      ? t("mobile.event.booking.cancelPaygRefund")
+      : t("mobile.event.booking.cancelPaygKept");
+  return !late || r.lateCancel === "release"
+    ? t("mobile.event.booking.cancelReleased", { units: r.units })
+    : t("mobile.event.booking.cancelForfeited", {
+        units: r.units,
+        date: longDate(r.cancelDeadline),
+        time: time(r.cancelDeadline),
+      });
 }
 
 export function SessionBookingPanel({ detail }: { detail: EventDetail }) {
@@ -104,6 +154,8 @@ function ChildBooking({
   const { toast } = useToast();
   const [payg, setPayg] = useState(false);
   const [code, setCode] = useState("");
+  // E.24: the family's pick, sent only when the academy allows the override.
+  const [prefer, setPrefer] = useState<string | null>(null);
   const offered = place?.status === "offered";
   const canBook = !booking && (!full || offered);
   const quote = useSessionBookingQuote(
@@ -112,10 +164,16 @@ function ChildBooking({
           eventId,
           athleteId,
           paygAuthorized: payg,
+          ...(prefer ? { prefer } : {}),
           ...(payg && code.trim() ? { promoCode: code.trim() } : {}),
         }
       : null,
   );
+  // The booking's own funding (deadline + locked late-cancel rule) for the cancel copy.
+  const units = useMyEntitlements();
+  const reservation = booking
+    ? units.data?.flatMap((c) => c.reservations).find((r) => r.bookingId === booking.id)
+    : undefined;
   const book = useBookSession();
   const cancel = useCancelSessionBooking();
   const join = useJoinSessionWaitlist();
@@ -143,35 +201,25 @@ function ChildBooking({
           <Text className="font-body-semibold text-base text-foreground">{name}</Text>
           <Pill label={t("mobile.event.booking.booked")} tone="success" />
         </View>
-        <Button
-          size="sm"
-          variant="danger-soft"
+        <MorphConfirmButton
+          testID={`event.booking.cancel.${booking.id}`}
+          direction="top-end"
           isDisabled={cancel.isPending}
+          label={t("mobile.event.booking.cancel")}
           accessibilityLabel={t("mobile.event.booking.cancelA11y", { name })}
-          onPress={() =>
-            Alert.alert(
-              t("mobile.event.booking.cancelTitle", { name }),
-              t("mobile.event.booking.cancelBody"),
-              [
-                { text: t("mobile.event.booking.keep"), style: "cancel" },
-                {
-                  text: t("mobile.event.booking.cancel"),
-                  style: "destructive",
-                  onPress: () =>
-                    cancel.mutate(
-                      { bookingId: booking.id },
-                      {
-                        onSuccess: () => done(t("mobile.event.booking.cancelled")),
-                        onError: failed,
-                      },
-                    ),
-                },
-              ],
+          prompt={`${t("mobile.event.booking.cancelTitle", { name })} ${cancelCopy(t, reservation)}`}
+          confirmLabel={t("mobile.event.booking.cancel")}
+          keepLabel={t("mobile.event.booking.keep")}
+          onConfirm={() =>
+            cancel.mutate(
+              { bookingId: booking.id },
+              {
+                onSuccess: () => done(t("mobile.event.booking.cancelled")),
+                onError: failed,
+              },
             )
           }
-        >
-          <Button.Label>{t("mobile.event.booking.cancel")}</Button.Label>
-        </Button>
+        />
       </View>
     );
 
@@ -199,6 +247,18 @@ function ChildBooking({
       {canBook && quote.data ? (
         <>
           <Text className="font-body text-sm text-foreground">{quoteLine(t, quote.data)}</Text>
+          {q?.parentOverride && q.options.length > 1 ? (
+            <ChoiceGroup label={t("mobile.event.booking.payFrom")}>
+              {q.options.map((o) => (
+                <ChoiceChip
+                  key={o.prefer}
+                  label={optionLabel(t, o)}
+                  selected={(prefer ?? chosen(q)) === o.prefer}
+                  onPress={() => setPrefer(o.prefer)}
+                />
+              ))}
+            </ChoiceGroup>
+          ) : null}
           {q && q.source !== "none" && q.cancelDeadline ? (
             <Text className="font-body text-xs text-muted">
               {t("mobile.event.booking.deadline", {
@@ -206,6 +266,16 @@ function ChildBooking({
                 time: time(q.cancelDeadline),
               })}
             </Text>
+          ) : null}
+          {q?.source === "none" && !needsPayg ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              accessibilityLabel={t("mobile.event.booking.seePacks")}
+              onPress={() => router.push("/packs")}
+            >
+              <Button.Label>{t("mobile.event.booking.seePacks")}</Button.Label>
+            </Button>
           ) : null}
           {needsPayg || payg ? (
             <View className="flex-row items-center justify-between gap-3">
@@ -251,6 +321,7 @@ function ChildBooking({
                           eventId,
                           athleteId,
                           paygAuthorized: payg,
+                          prefer: q?.parentOverride ? prefer : null,
                           promoCode: payg && code.trim() ? code.trim() : null,
                         },
                         {

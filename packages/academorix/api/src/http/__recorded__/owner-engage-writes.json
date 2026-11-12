@@ -1,19 +1,37 @@
 {
   "scenario": "owner-engage-writes",
   "persona": "owner",
-  "now": 1791034153943,
+  "now": 1794454595585,
   "exchanges": [
     {
       "method": "GET",
       "path": "/identity/me",
       "status": 200,
       "body": {
+        "user": {
+          "avatar": null,
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "emailVerified": true,
+          "firstName": "Reem",
+          "id": "usr_01m76x6q8bev5rvxy5s7v7rehp",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null,
+          "preferredName": null,
+          "verifiedIdentity": null
+        },
+        "athleteId": null,
+        "consoleRole": null,
+        "activeTenantId": null,
+        "factorEnrolmentDue": false,
+        "academySuspended": false,
         "memberships": [
           {
             "personas": [],
             "tenant": {
               "brandColor": "#0E7C66",
-              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "id": "ten_01m76x6rjyerh9pe90zss5bm6z",
               "logoUrl": null,
               "name": "Elite Sports Academy",
               "slug": "elite"
@@ -23,7 +41,7 @@
             "personas": [],
             "tenant": {
               "brandColor": "#7A3FD1",
-              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "id": "ten_01m76x7vfme19am2mcgx3cba0z",
               "logoUrl": null,
               "name": "Ace Tennis Club",
               "slug": "ace"
@@ -31,20 +49,8 @@
           }
         ],
         "personas": [],
-        "activeTenantId": null,
         "staffId": null,
-        "athleteId": null,
-        "grants": [],
-        "consoleRole": null,
-        "user": {
-          "avatarUrl": null,
-          "email": "reem@elite.academy",
-          "firstName": "Reem",
-          "id": "usr_01m40z5h74e6gsk9ngpg84e4wq",
-          "lastName": "Aziz",
-          "locale": "en",
-          "phone": null
-        }
+        "grants": []
       }
     },
     {
@@ -52,15 +58,11 @@
       "path": "/identity/switch-tenant",
       "status": 200,
       "body": {
-        "account": {
-          "id": "acc_01m40z5hsbe5brzqxf2nht27zs",
-          "name": "Elite Group"
-        },
         "tenant": {
-          "accountId": "acc_01m40z5hsbe5brzqxf2nht27zs",
+          "accountId": "acc_01m76x6rjsepqtz2z6xbtxy9ae",
           "brandColor": "#0E7C66",
           "businessType": "multi_sport",
-          "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+          "id": "ten_01m76x6rjyerh9pe90zss5bm6z",
           "logoUrl": null,
           "name": "Elite Sports Academy",
           "reportingCurrency": "AED",
@@ -80,66 +82,27 @@
             }
           ]
         },
-        "consoleRole": "owner",
-        "scopes": [
-          {
-            "id": "scp_01m40z5hspexkvdne10kg2grqn",
-            "name": "Elite Sports Academy",
-            "parentId": null,
-            "path": "elite",
-            "status": "active",
-            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
-            "type": "academy"
-          },
-          {
-            "id": "scp_01m40z5ht5ewysk2bb3y6bs97w",
-            "name": "Elite Aquatics",
-            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
-            "path": "elite.aquatics",
-            "status": "active",
-            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
-            "type": "organization"
-          },
-          {
-            "id": "scp_01m40z5ht8ew3avs57rs762ek7",
-            "name": "Riyadh Aquatics Club",
-            "parentId": "scp_01m40z5ht5ewysk2bb3y6bs97w",
-            "path": "elite.aquatics.riyadh",
-            "status": "active",
-            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
-            "type": "branch"
-          },
-          {
-            "id": "scp_01m40z5hteecq8d5cpqpnejjn3",
-            "name": "Riyadh Performance Squad",
-            "parentId": "scp_01m40z5ht8ew3avs57rs762ek7",
-            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
-            "status": "active",
-            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
-            "type": "team"
-          },
-          {
-            "id": "scp_01m40z5ht4emtvkv77a0wjbn6x",
-            "name": "Elite Sport",
-            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
-            "path": "elite.sport",
-            "status": "active",
-            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
-            "type": "organization"
-          }
-        ],
         "grantedPaths": ["elite"],
-        "flags": {
-          "aiPreview": true,
-          "multiBranch": true,
-          "onlinePayments": true
+        "consoleRole": "owner",
+        "scopeConfig": {
+          "enabled": ["academy", "organization", "branch", "team"],
+          "labels": {
+            "branch": {
+              "label": "Branch",
+              "pluralLabel": "Branches"
+            },
+            "team": {
+              "label": "Team",
+              "pluralLabel": "Teams"
+            }
+          }
         },
         "memberships": [
           {
             "personas": [],
             "tenant": {
               "brandColor": "#0E7C66",
-              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "id": "ten_01m76x6rjyerh9pe90zss5bm6z",
               "logoUrl": null,
               "name": "Elite Sports Academy",
               "slug": "elite"
@@ -149,16 +112,70 @@
             "personas": [],
             "tenant": {
               "brandColor": "#7A3FD1",
-              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "id": "ten_01m76x7vfme19am2mcgx3cba0z",
               "logoUrl": null,
               "name": "Ace Tennis Club",
               "slug": "ace"
             }
           }
         ],
-        "scopeConfig": {
-          "enabled": ["academy", "organization", "branch", "team"],
-          "labels": {}
+        "account": {
+          "id": "acc_01m76x6rjsepqtz2z6xbtxy9ae",
+          "name": "Elite Group"
+        },
+        "scopes": [
+          {
+            "id": "scp_01m76x6rkve3mtzrq9k4xqxsrv",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m76x6rjyerh9pe90zss5bm6z",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m76x6rnmeakr961qak5kesak",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m76x6rkve3mtzrq9k4xqxsrv",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m76x6rjyerh9pe90zss5bm6z",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m76x6rnwe2rbhpvw0k9k3vde",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m76x6rnmeakr961qak5kesak",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m76x6rjyerh9pe90zss5bm6z",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m76x6rpjec1r1m7jjgd62bae",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m76x6rnwe2rbhpvw0k9k3vde",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m76x6rjyerh9pe90zss5bm6z",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m76x6rnhe4nb0ax25gf028wh",
+            "name": "Elite Sport",
+            "parentId": "scp_01m76x6rkve3mtzrq9k4xqxsrv",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m76x6rjyerh9pe90zss5bm6z",
+            "type": "organization"
+          }
+        ],
+        "flags": {
+          "aiPreview": true,
+          "demoSeeded": true,
+          "demoWorld": true,
+          "multiBranch": true,
+          "onlinePayments": true
         }
       }
     },
@@ -167,12 +184,30 @@
       "path": "/identity/me",
       "status": 200,
       "body": {
+        "user": {
+          "avatar": null,
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "emailVerified": true,
+          "firstName": "Reem",
+          "id": "usr_01m76x6q8bev5rvxy5s7v7rehp",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null,
+          "preferredName": null,
+          "verifiedIdentity": null
+        },
+        "athleteId": null,
+        "consoleRole": "owner",
+        "activeTenantId": "ten_01m76x6rjyerh9pe90zss5bm6z",
+        "factorEnrolmentDue": false,
+        "academySuspended": false,
         "memberships": [
           {
             "personas": [],
             "tenant": {
               "brandColor": "#0E7C66",
-              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "id": "ten_01m76x6rjyerh9pe90zss5bm6z",
               "logoUrl": null,
               "name": "Elite Sports Academy",
               "slug": "elite"
@@ -182,34 +217,22 @@
             "personas": [],
             "tenant": {
               "brandColor": "#7A3FD1",
-              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "id": "ten_01m76x7vfme19am2mcgx3cba0z",
               "logoUrl": null,
               "name": "Ace Tennis Club",
               "slug": "ace"
             }
           }
         ],
-        "personas": [],
-        "activeTenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+        "personas": ["staff"],
         "staffId": null,
-        "athleteId": null,
         "grants": [
           {
             "expiresAt": null,
             "role": "owner",
             "scopePath": "elite"
           }
-        ],
-        "consoleRole": "owner",
-        "user": {
-          "avatarUrl": null,
-          "email": "reem@elite.academy",
-          "firstName": "Reem",
-          "id": "usr_01m40z5h74e6gsk9ngpg84e4wq",
-          "lastName": "Aziz",
-          "locale": "en",
-          "phone": null
-        }
+        ]
       }
     },
     {
@@ -219,44 +242,44 @@
       "body": {
         "contacts": [
           {
-            "athleteIds": ["ath_01m40z6hc3evavkrz35qddkwht"],
+            "athleteIds": [],
+            "detail": "Staff",
+            "kind": "staff",
+            "minor": false,
+            "name": "Daniel Costa",
+            "userId": "usr_01m76x6q55e3m85mnw3wevz1az"
+          },
+          {
+            "athleteIds": ["ath_01m76x7692eg3b355zpazpbt55"],
             "detail": "Aarav's guardian",
             "kind": "guardian",
             "minor": false,
             "name": "Guardian",
-            "userId": "usr_01m40z5hbsep1r7yganktgfmr5"
+            "userId": "usr_01m76x6r4yekp81n3mqad1ndh8"
           },
           {
-            "athleteIds": ["ath_01m40z5k1ken0s5fwcs47amyta", "ath_01m40z5kxhe62at57wtg4xff13"],
+            "athleteIds": ["ath_01m76x7bxpes59kt5akqreqvx1"],
+            "detail": "Aarav's guardian",
+            "kind": "guardian",
+            "minor": false,
+            "name": "Guardian",
+            "userId": "usr_01m76x6rgvevks06ynb8xkgkpt"
+          },
+          {
+            "athleteIds": ["ath_01m76x7b1kektvj6ch53fsp5c0"],
+            "detail": "Aarav's guardian",
+            "kind": "guardian",
+            "minor": false,
+            "name": "Guardian",
+            "userId": "usr_01m76x6rfee95sdbvy6re4kack"
+          },
+          {
+            "athleteIds": ["ath_01m76x6wqve53t5h2my117423q", "ath_01m76x6x10e3ma6n3mcwn4ya2t"],
             "detail": "Adam's guardian",
             "kind": "guardian",
             "minor": false,
             "name": "Guardian",
-            "userId": "usr_01m40z5h4zeb7t8s666j3r09ss"
-          },
-          {
-            "athleteIds": ["ath_01m40z6jmjetwbm66pk166hc7k"],
-            "detail": "Aisha's guardian",
-            "kind": "guardian",
-            "minor": false,
-            "name": "Guardian",
-            "userId": "usr_01m40z5hj0e0kvf64rrt477j55"
-          },
-          {
-            "athleteIds": ["ath_01m40z5rgte529x41kmwsk7jbs"],
-            "detail": "Ali's guardian",
-            "kind": "guardian",
-            "minor": false,
-            "name": "Guardian",
-            "userId": "usr_01m40z5h82enf9cct0cszj242d"
-          },
-          {
-            "athleteIds": ["ath_01m40z6hn5e878myf2zp703q79"],
-            "detail": "Aya's guardian",
-            "kind": "guardian",
-            "minor": false,
-            "name": "Guardian",
-            "userId": "usr_01m40z5hegeszb75bm6k8xth5c"
+            "userId": "usr_01m76x6q3wen1r7z67pyw6hw8h"
           }
         ]
       }
@@ -266,102 +289,127 @@
       "path": "/messages/threads",
       "status": 200,
       "body": {
-        "audience": null,
-        "replyToThreadId": null,
-        "retainUntil": "2033-10-03T13:29:14.156Z",
-        "oversight": false,
-        "kind": "direct",
-        "postBlocked": null,
-        "id": "thr_01m40z8q5ceq3928y2hwjtk3dr",
         "members": [
           {
             "copied": false,
             "detail": "Academy office",
             "kind": "staff",
             "name": "Reem Aziz",
-            "userId": "usr_01m40z5h74e6gsk9ngpg84e4wq"
+            "userId": "usr_01m76x6q8bev5rvxy5s7v7rehp"
           },
           {
             "copied": false,
             "detail": "Aarav's guardian",
             "kind": "guardian",
             "name": "Guardian",
-            "userId": "usr_01m40z5hbsep1r7yganktgfmr5"
+            "userId": "usr_01m76x6r4yekp81n3mqad1ndh8"
           }
         ],
-        "subject": "Contract check",
+        "notice": null,
+        "kind": "direct",
+        "unread": 0,
+        "audience": null,
+        "lastMessage": {
+          "preview": "Hello from the contract scenario",
+          "senderName": "Reem Aziz",
+          "sentAt": "2026-11-12T03:36:38.015Z"
+        },
+        "retainUntil": "2033-11-12T03:36:37.956Z",
+        "replyToThreadId": null,
+        "muted": false,
+        "postBlocked": null,
+        "oversight": false,
+        "archived": false,
+        "involvesMinor": true,
+        "athletes": [
+          {
+            "id": "ath_01m76x7692eg3b355zpazpbt55",
+            "name": "Aarav Aziz"
+          }
+        ],
         "messages": [
           {
             "attachments": [],
             "body": "Hello from the contract scenario",
+            "canEdit": true,
             "canHide": false,
             "canReport": false,
-            "id": "msg_01m40z8q5gejs8swsjpsmz6zax",
+            "delivery": "sent",
+            "edited": false,
+            "editedAt": null,
+            "id": "msg_01m76x8cbze7tr4g38q3s06kf8",
+            "links": [],
+            "mentions": [],
             "mine": true,
-            "receiptSummary": "Delivered",
+            "reactions": [],
+            "receiptSummary": "Sent",
             "receipts": [
               {
+                "deliveredAt": null,
                 "name": "Guardian",
                 "readAt": null,
-                "userId": "usr_01m40z5hbsep1r7yganktgfmr5"
+                "userId": "usr_01m76x6r4yekp81n3mqad1ndh8"
               }
             ],
+            "replyTo": null,
             "reportCount": 0,
             "reportedByMe": false,
+            "revisions": [],
             "sender": {
               "kind": "staff",
               "name": "Reem Aziz",
-              "userId": "usr_01m40z5h74e6gsk9ngpg84e4wq"
+              "userId": "usr_01m76x6q8bev5rvxy5s7v7rehp"
             },
-            "sentAt": "2026-10-03T13:29:14.160Z",
-            "threadId": "thr_01m40z8q5ceq3928y2hwjtk3dr"
+            "sentAt": "2026-11-12T03:36:38.015Z",
+            "threadId": "thr_01m76x8ca4ex6awj08qdps09xm"
           }
         ],
-        "notice": null,
-        "involvesMinor": true,
-        "canReplyPrivately": false,
-        "athletes": [
-          {
-            "id": "ath_01m40z6hc3evavkrz35qddkwht",
-            "name": "Aarav Rahimi"
-          }
-        ],
-        "unread": 0,
-        "lastMessage": {
-          "preview": "Hello from the contract scenario",
-          "senderName": "Reem Aziz",
-          "sentAt": "2026-10-03T13:29:14.160Z"
-        }
+        "subject": "Contract check",
+        "canMute": true,
+        "pinned": false,
+        "id": "thr_01m76x8ca4ex6awj08qdps09xm",
+        "mutedUntil": null,
+        "canReplyPrivately": false
       }
     },
     {
       "method": "POST",
-      "path": "/messages/threads/thr_01m40z8q5ceq3928y2hwjtk3dr/messages",
+      "path": "/messages/threads/thr_01m76x8ca4ex6awj08qdps09xm/messages",
       "status": 200,
       "body": {
-        "reportCount": 0,
-        "canHide": false,
-        "receiptSummary": "Delivered",
-        "mine": true,
-        "threadId": "thr_01m40z8q5ceq3928y2hwjtk3dr",
         "sender": {
           "kind": "staff",
           "name": "Reem Aziz",
-          "userId": "usr_01m40z5h74e6gsk9ngpg84e4wq"
+          "userId": "usr_01m76x6q8bev5rvxy5s7v7rehp"
         },
+        "receiptSummary": "Sent",
+        "replyTo": null,
+        "reportCount": 0,
+        "canEdit": true,
+        "delivery": "sent",
+        "canReport": false,
+        "mentions": [],
+        "revisions": [],
+        "body": "A second message",
+        "canHide": false,
+        "edited": false,
+        "links": [],
+        "attachments": [],
+        "mine": true,
+        "editedAt": null,
+        "reactions": [],
+        "id": "msg_01m76x8cshe0sswf0nr78101ns",
+        "threadId": "thr_01m76x8ca4ex6awj08qdps09xm",
         "receipts": [
           {
+            "deliveredAt": null,
             "name": "Guardian",
             "readAt": null,
-            "userId": "usr_01m40z5hbsep1r7yganktgfmr5"
+            "userId": "usr_01m76x6r4yekp81n3mqad1ndh8"
           }
         ],
-        "canReport": false,
-        "id": "msg_01m40z8q6zercsy3d02zt4amfw",
-        "sentAt": "2026-10-03T13:29:14.207Z",
-        "attachments": [],
         "reportedByMe": false,
-        "body": "A second message"
+        "sentAt": "2026-11-12T03:36:38.449Z"
       }
     },
     {
@@ -369,18 +417,18 @@
       "path": "/reports/saved",
       "status": 200,
       "body": {
-        "name": "Contract check",
+        "shared": false,
+        "key": "attendance",
+        "createdAt": "2026-11-12T03:36:38.813Z",
         "schedules": 0,
+        "groupBy": "team",
+        "mine": true,
+        "ownerUserId": "usr_01m76x6q8bev5rvxy5s7v7rehp",
+        "name": "Contract check",
         "filters": {
           "period": "12w"
         },
-        "createdAt": "2026-10-03T13:29:14.253Z",
-        "key": "attendance",
-        "ownerUserId": "usr_01m40z5h74e6gsk9ngpg84e4wq",
-        "id": "srp_01m40z8q8de1vvtzjyvhe8twn0",
-        "mine": true,
-        "groupBy": "team",
-        "shared": false,
+        "id": "srp_01m76x8d4xeaqb5m0ctysn6wd4",
         "ownerName": "Reem Aziz"
       }
     },
@@ -389,130 +437,165 @@
       "path": "/front-desk/visitors",
       "status": 200,
       "body": {
-        "hostUserId": null,
-        "name": "Contract Visitor",
-        "checkedInByName": "Reem Aziz",
-        "id": "vis_01m40z8q95ecq9fq0nykyd5sgm",
-        "purpose": "meeting",
         "flags": [],
-        "badge": "V-001",
-        "redactedAt": null,
-        "nearMinors": false,
-        "checkedInBy": "usr_01m40z5h74e6gsk9ngpg84e4wq",
-        "inAt": "2026-10-03T13:29:14.277Z",
-        "outAt": null,
-        "area": "Reception",
-        "company": null,
-        "escortName": null,
         "escortUserId": null,
+        "company": null,
+        "nearMinors": false,
+        "redactedAt": null,
+        "escortName": null,
+        "outAt": null,
+        "inAt": "2026-11-12T03:36:38.905Z",
+        "purpose": "meeting",
+        "id": "vis_01m76x8d7reb1t9amw8czfnts6",
+        "badge": "V-001",
+        "area": "Reception",
+        "checkedInBy": "usr_01m76x6q8bev5rvxy5s7v7rehp",
+        "retainUntil": null,
+        "checkedInByName": "Reem Aziz",
         "hostName": "Front desk",
-        "retainUntil": null
+        "hostUserId": null,
+        "name": "Contract Visitor"
       }
     },
     {
       "method": "GET",
-      "path": "/messages/threads/thr_01m40z8q5ceq3928y2hwjtk3dr",
+      "path": "/messages/threads/thr_01m76x8ca4ex6awj08qdps09xm",
       "status": 200,
       "body": {
-        "subject": "Contract check",
-        "notice": null,
-        "lastMessage": {
-          "preview": "A second message",
-          "senderName": "Reem Aziz",
-          "sentAt": "2026-10-03T13:29:14.207Z"
-        },
-        "id": "thr_01m40z8q5ceq3928y2hwjtk3dr",
-        "unread": 0,
-        "involvesMinor": true,
-        "oversight": false,
+        "id": "thr_01m76x8ca4ex6awj08qdps09xm",
+        "kind": "direct",
+        "canMute": true,
         "messages": [
           {
             "attachments": [],
             "body": "Hello from the contract scenario",
+            "canEdit": true,
             "canHide": false,
             "canReport": false,
-            "id": "msg_01m40z8q5gejs8swsjpsmz6zax",
+            "delivery": "sent",
+            "edited": false,
+            "editedAt": null,
+            "id": "msg_01m76x8cbze7tr4g38q3s06kf8",
+            "links": [],
+            "mentions": [],
             "mine": true,
-            "receiptSummary": "Delivered",
+            "reactions": [],
+            "receiptSummary": "Sent",
             "receipts": [
               {
+                "deliveredAt": null,
                 "name": "Guardian",
                 "readAt": null,
-                "userId": "usr_01m40z5hbsep1r7yganktgfmr5"
+                "userId": "usr_01m76x6r4yekp81n3mqad1ndh8"
               }
             ],
+            "replyTo": null,
             "reportCount": 0,
             "reportedByMe": false,
+            "revisions": [],
             "sender": {
               "kind": "staff",
               "name": "Reem Aziz",
-              "userId": "usr_01m40z5h74e6gsk9ngpg84e4wq"
+              "userId": "usr_01m76x6q8bev5rvxy5s7v7rehp"
             },
-            "sentAt": "2026-10-03T13:29:14.160Z",
-            "threadId": "thr_01m40z8q5ceq3928y2hwjtk3dr"
+            "sentAt": "2026-11-12T03:36:38.015Z",
+            "threadId": "thr_01m76x8ca4ex6awj08qdps09xm"
           },
           {
             "attachments": [],
             "body": "A second message",
+            "canEdit": true,
             "canHide": false,
             "canReport": false,
-            "id": "msg_01m40z8q6zercsy3d02zt4amfw",
+            "delivery": "sent",
+            "edited": false,
+            "editedAt": null,
+            "id": "msg_01m76x8cshe0sswf0nr78101ns",
+            "links": [],
+            "mentions": [],
             "mine": true,
-            "receiptSummary": "Delivered",
+            "reactions": [],
+            "receiptSummary": "Sent",
             "receipts": [
               {
+                "deliveredAt": null,
                 "name": "Guardian",
                 "readAt": null,
-                "userId": "usr_01m40z5hbsep1r7yganktgfmr5"
+                "userId": "usr_01m76x6r4yekp81n3mqad1ndh8"
               }
             ],
+            "replyTo": null,
             "reportCount": 0,
             "reportedByMe": false,
+            "revisions": [],
             "sender": {
               "kind": "staff",
               "name": "Reem Aziz",
-              "userId": "usr_01m40z5h74e6gsk9ngpg84e4wq"
+              "userId": "usr_01m76x6q8bev5rvxy5s7v7rehp"
             },
-            "sentAt": "2026-10-03T13:29:14.207Z",
-            "threadId": "thr_01m40z8q5ceq3928y2hwjtk3dr"
+            "sentAt": "2026-11-12T03:36:38.449Z",
+            "threadId": "thr_01m76x8ca4ex6awj08qdps09xm"
           }
         ],
-        "canReplyPrivately": false,
-        "retainUntil": "2033-10-03T13:29:14.156Z",
-        "replyToThreadId": null,
+        "notice": null,
+        "audience": null,
         "members": [
           {
+            "avatar": null,
             "copied": false,
             "detail": "Academy office",
             "kind": "staff",
             "name": "Reem Aziz",
-            "userId": "usr_01m40z5h74e6gsk9ngpg84e4wq"
+            "userId": "usr_01m76x6q8bev5rvxy5s7v7rehp"
           },
           {
+            "avatar": null,
             "copied": false,
             "detail": "Aarav's guardian",
             "kind": "guardian",
             "name": "Guardian",
-            "userId": "usr_01m40z5hbsep1r7yganktgfmr5"
+            "userId": "usr_01m76x6r4yekp81n3mqad1ndh8"
           }
         ],
-        "kind": "direct",
+        "unread": 0,
+        "involvesMinor": true,
+        "postBlocked": null,
+        "pinned": false,
+        "lastMessage": {
+          "preview": "A second message",
+          "senderName": "Reem Aziz",
+          "sentAt": "2026-11-12T03:36:38.449Z"
+        },
+        "subject": "Contract check",
+        "oversight": false,
+        "mutedUntil": null,
+        "archived": false,
+        "retainUntil": "2033-11-12T03:36:37.956Z",
         "athletes": [
           {
-            "id": "ath_01m40z6hc3evavkrz35qddkwht",
-            "name": "Aarav Rahimi"
+            "id": "ath_01m76x7692eg3b355zpazpbt55",
+            "name": "Aarav Aziz"
           }
         ],
-        "postBlocked": null,
-        "audience": null
+        "replyToThreadId": null,
+        "muted": false,
+        "canReplyPrivately": false
       }
     },
     {
       "method": "PUT",
-      "path": "/messages/threads/thr_01m40z8q5ceq3928y2hwjtk3dr/read",
+      "path": "/messages/threads/thr_01m76x8ca4ex6awj08qdps09xm/read",
       "status": 200,
       "body": {
         "unread": 0
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/messages/delivered",
+      "status": 200,
+      "body": {
+        "threads": 0
       }
     },
     {
@@ -520,72 +603,80 @@
       "path": "/messages",
       "status": 200,
       "body": {
-        "canCompose": true,
-        "canBroadcast": true,
-        "canOversee": false,
+        "canGroup": true,
         "unread": 0,
-        "broadcastTargets": [
-          {
-            "label": "U10 Boys",
-            "recipients": 15,
-            "teamId": "tea_01m40z5ht9etb8hpqyb92eyye4"
-          },
-          {
-            "label": "U12 Girls",
-            "recipients": 12,
-            "teamId": "tea_01m40z5ht9etbvnmwtqymsqkyz"
-          },
-          {
-            "label": "Advanced Swim Squad",
-            "recipients": 10,
-            "teamId": "tea_01m40z5htaeykbxsqnjb3ayxr3"
-          },
-          {
-            "label": "Junior Tennis Group",
-            "recipients": 6,
-            "teamId": "tea_01m40z5htbe92bnpe8vjftr6yc"
-          }
-        ],
         "threads": [
           {
+            "archived": false,
             "athletes": [
               {
-                "id": "ath_01m40z6hc3evavkrz35qddkwht",
-                "name": "Aarav Rahimi"
+                "id": "ath_01m76x7692eg3b355zpazpbt55",
+                "name": "Aarav Aziz"
               }
             ],
             "audience": null,
+            "canMute": true,
             "canReplyPrivately": false,
-            "id": "thr_01m40z8q5ceq3928y2hwjtk3dr",
+            "id": "thr_01m76x8ca4ex6awj08qdps09xm",
             "involvesMinor": true,
             "kind": "direct",
             "lastMessage": {
               "preview": "A second message",
               "senderName": "Reem Aziz",
-              "sentAt": "2026-10-03T13:29:14.207Z"
+              "sentAt": "2026-11-12T03:36:38.449Z"
             },
             "members": [
               {
+                "avatar": null,
                 "copied": false,
                 "detail": "Academy office",
                 "kind": "staff",
                 "name": "Reem Aziz",
-                "userId": "usr_01m40z5h74e6gsk9ngpg84e4wq"
+                "userId": "usr_01m76x6q8bev5rvxy5s7v7rehp"
               },
               {
+                "avatar": null,
                 "copied": false,
                 "detail": "Aarav's guardian",
                 "kind": "guardian",
                 "name": "Guardian",
-                "userId": "usr_01m40z5hbsep1r7yganktgfmr5"
+                "userId": "usr_01m76x6r4yekp81n3mqad1ndh8"
               }
             ],
+            "muted": false,
+            "mutedUntil": null,
             "oversight": false,
+            "pinned": false,
             "postBlocked": null,
             "replyToThreadId": null,
-            "retainUntil": "2033-10-03T13:29:14.156Z",
+            "retainUntil": "2033-11-12T03:36:37.956Z",
             "subject": "Contract check",
             "unread": 0
+          }
+        ],
+        "canOversee": true,
+        "canBroadcast": true,
+        "canCompose": true,
+        "broadcastTargets": [
+          {
+            "label": "Advanced Swim Squad",
+            "recipients": 10,
+            "teamId": "tea_01m76x6rp4e2kvhtbttcjtacht"
+          },
+          {
+            "label": "Junior Tennis Group",
+            "recipients": 7,
+            "teamId": "tea_01m76x6rp8e1n8pr5ckzht887n"
+          },
+          {
+            "label": "U10 Boys",
+            "recipients": 15,
+            "teamId": "tea_01m76x6rnye7hr0habpsjws9tb"
+          },
+          {
+            "label": "U12 Girls",
+            "recipients": 12,
+            "teamId": "tea_01m76x6rp1eagv40y0jfzparke"
           }
         ]
       }
@@ -597,17 +688,17 @@
       "body": {
         "reports": [
           {
-            "createdAt": "2026-10-03T13:29:14.253Z",
+            "createdAt": "2026-11-12T03:36:38.813Z",
             "filters": {
               "period": "12w"
             },
             "groupBy": "team",
-            "id": "srp_01m40z8q8de1vvtzjyvhe8twn0",
+            "id": "srp_01m76x8d4xeaqb5m0ctysn6wd4",
             "key": "attendance",
             "mine": true,
             "name": "Contract check",
             "ownerName": "Reem Aziz",
-            "ownerUserId": "usr_01m40z5h74e6gsk9ngpg84e4wq",
+            "ownerUserId": "usr_01m76x6q8bev5rvxy5s7v7rehp",
             "schedules": 0,
             "shared": false
           }
@@ -616,27 +707,27 @@
     },
     {
       "method": "PUT",
-      "path": "/front-desk/visitors/vis_01m40z8q95ecq9fq0nykyd5sgm/check-out",
+      "path": "/front-desk/visitors/vis_01m76x8d7reb1t9amw8czfnts6/check-out",
       "status": 200,
       "body": {
         "hostUserId": null,
-        "area": "Reception",
-        "hostName": "Front desk",
         "badge": "V-001",
-        "escortName": null,
-        "id": "vis_01m40z8q95ecq9fq0nykyd5sgm",
+        "flags": [],
+        "id": "vis_01m76x8d7reb1t9amw8czfnts6",
+        "checkedInBy": "usr_01m76x6q8bev5rvxy5s7v7rehp",
         "name": "Contract Visitor",
+        "hostName": "Front desk",
+        "escortUserId": null,
         "checkedInByName": "Reem Aziz",
-        "redactedAt": null,
+        "area": "Reception",
         "purpose": "meeting",
         "company": null,
-        "checkedInBy": "usr_01m40z5h74e6gsk9ngpg84e4wq",
-        "flags": [],
-        "inAt": "2026-10-03T13:29:14.277Z",
-        "escortUserId": null,
-        "nearMinors": false,
-        "outAt": "2026-10-03T13:29:14.365Z",
-        "retainUntil": "2026-11-02T13:29:14.365Z"
+        "outAt": "2026-11-12T03:36:40.862Z",
+        "escortName": null,
+        "redactedAt": null,
+        "inAt": "2026-11-12T03:36:38.905Z",
+        "retainUntil": "2026-12-12T03:36:40.862Z",
+        "nearMinors": false
       }
     },
     {
@@ -644,17 +735,22 @@
       "path": "/front-desk/visitors",
       "status": 200,
       "body": {
+        "onSite": [],
         "escorts": [
           {
             "name": "Reem Aziz",
-            "userId": "usr_01m40z5h74e6gsk9ngpg84e4wq"
+            "userId": "usr_01m76x6q8bev5rvxy5s7v7rehp"
           }
         ],
+        "nextBadge": "V-001",
+        "retentionDays": 30,
+        "recent": [],
+        "date": "2026-11-12",
         "today": [
           {
             "area": "Reception",
             "badge": "V-001",
-            "checkedInBy": "usr_01m40z5h74e6gsk9ngpg84e4wq",
+            "checkedInBy": "usr_01m76x6q8bev5rvxy5s7v7rehp",
             "checkedInByName": "Reem Aziz",
             "company": null,
             "escortName": null,
@@ -662,26 +758,21 @@
             "flags": [],
             "hostName": "Front desk",
             "hostUserId": null,
-            "id": "vis_01m40z8q95ecq9fq0nykyd5sgm",
-            "inAt": "2026-10-03T13:29:14.277Z",
+            "id": "vis_01m76x8d7reb1t9amw8czfnts6",
+            "inAt": "2026-11-12T03:36:38.905Z",
             "name": "Contract Visitor",
             "nearMinors": false,
-            "outAt": "2026-10-03T13:29:14.365Z",
+            "outAt": "2026-11-12T03:36:40.862Z",
             "purpose": "meeting",
             "redactedAt": null,
-            "retainUntil": "2026-11-02T13:29:14.365Z"
+            "retainUntil": "2026-12-12T03:36:40.862Z"
           }
-        ],
-        "date": "2026-10-03",
-        "retentionDays": 30,
-        "nextBadge": "V-001",
-        "onSite": [],
-        "recent": []
+        ]
       }
     },
     {
       "method": "DELETE",
-      "path": "/reports/saved/srp_01m40z8q8de1vvtzjyvhe8twn0",
+      "path": "/reports/saved/srp_01m76x8d4xeaqb5m0ctysn6wd4",
       "status": 200,
       "body": {
         "removed": true

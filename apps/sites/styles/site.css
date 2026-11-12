@@ -8,8 +8,16 @@
   --foreground: #14161a;
   --muted: #5b6270;
   --border: #e3e6eb;
+  /* Derived from the brand colour by lib/color.ts (set on <html> with --brand): a link colour
+     that reads at 4.5:1 on each scheme's grounds, and button text that reads on its fill. The
+     values here are the ones for the default brand colour. */
+  --link-light: #2563eb;
+  --accent-dark: #4a7eee;
+  --on-brand: #ffffff;
+  --on-accent-dark: #14161a;
   --accent: var(--brand);
-  --accent-foreground: #ffffff;
+  --accent-foreground: var(--on-brand);
+  --link: var(--link-light);
   --radius: 12px;
   color-scheme: light dark;
 }
@@ -21,6 +29,10 @@
     --foreground: #eef0f3;
     --muted: #a3aab6;
     --border: #2a2f38;
+    /* The brand colour lightened until it reads on the dark grounds; buttons use it too. */
+    --accent: var(--accent-dark);
+    --accent-foreground: var(--on-accent-dark);
+    --link: var(--accent-dark);
   }
 }
 
@@ -42,13 +54,33 @@ body {
   line-height: 1.6;
 }
 
+/* Arabic pages: the brand's Arabic text face (Tajawal, self-hosted, styles/fonts.css), a touch
+   larger and looser than Latin text; Latin words and numerals keep the system face. Scoped to
+   the page language, so a site without Arabic never downloads the font. */
+html:lang(ar) body {
+  font-family:
+    "Tajawal",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Tahoma,
+    sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+
+html:lang(ar) .hero h1,
+html:lang(ar) .hero h2 {
+  line-height: 1.35;
+}
+
 a {
-  color: var(--accent);
+  color: var(--link);
 }
 
 a:focus-visible,
 .button:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--link);
   outline-offset: 2px;
 }
 
@@ -196,6 +228,58 @@ nav a[aria-current="true"] {
   margin: 0;
 }
 
+.plain {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.events[hidden] {
+  display: none;
+}
+
+/* A column, so the booking button sits at the card's bottom edge and a row of cards lines up
+   whether or not each one has a button. */
+.event {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.event > * {
+  margin-block: 0;
+}
+
+.event h3 {
+  margin: 0;
+}
+
+.event .event-kind {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.event .event-kind strong {
+  color: var(--foreground);
+}
+
+.event .button {
+  align-self: flex-start;
+  margin-block-start: auto;
+}
+
+.not-found {
+  padding-block: 64px;
+}
+
+.not-found h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  line-height: 1.2;
+  margin-block: 0 12px;
+}
+
 .footer {
   display: grid;
   gap: 8px;
@@ -206,4 +290,19 @@ nav a[aria-current="true"] {
 .muted {
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+/* Cursors (docs/standards/ui.md §4). Links already show the hand; any other control does too, and
+   a disabled one never does. */
+:where(
+  button,
+  summary,
+  select,
+  [role="button"],
+  label:has(input:is([type="checkbox"], [type="radio"]))
+) {
+  cursor: pointer;
+}
+:where(button, select, input, textarea, [role="button"]):where(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
 }

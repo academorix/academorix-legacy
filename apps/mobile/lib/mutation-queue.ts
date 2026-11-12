@@ -1,5 +1,6 @@
 /**
- * Persistent mutation queue for offline attendance marks, RSVP responses and desk check-ins.
+ * Persistent mutation queue for offline attendance marks, RSVP responses, desk check-ins and
+ * text messages (row 2.70).
  *
  * Queue entries carry their original Idempotency-Key, are persisted to AsyncStorage,
  * replay in order, and move server refusals to a conflict list.
@@ -8,10 +9,12 @@
  * - Storage: SQLite `kv` table (lib/queue-storage.ts; AsyncStorage on old binaries), key
  *   `academorix.mutation-queue.v1`, one JSON array
  * - Entry scope: entries are scoped by (tenantId, userId); only the current scope is visible
- * - Payload kinds: closed union (attendance.mark, rsvp.respond, desk.checkIn), ids + enums only;
- *   each kind is a lane (`pending(kind)`, `conflicts(kind)`) — spec 054 D8
- * - Coalescing: same (eventId, athleteId) replaces older pending entry; desk check-ins never
- *   coalesce (the server dedupes on (event, stage, athlete))
+ * - Payload kinds: closed union (attendance.mark, rsvp.respond, desk.checkIn, test.record,
+ *   message.send); ids + enums only, except a message, which carries the text its sender typed
+ *   (their own words, kept on this device until sent and wiped at sign-out); each kind is a lane
+ *   (`pending(kind)`, `conflicts(kind)`) — spec 054 D8
+ * - Coalescing: same (eventId, athleteId) replaces older pending entry; desk check-ins, test
+ *   results and messages never coalesce (the server dedupes on the Idempotency-Key)
  * - Replay: network errors retry; permanent errors become conflicts
  * - One flush at a time: concurrent calls share the same promise
  */
@@ -19,6 +22,7 @@
 import { isApiError, newIdempotencyKey, type ApiErrorCode } from "@academorix/api";
 import {
   isDeskStage,
+  MAX_MESSAGE_LENGTH,
   type AttendanceStatus,
   type AttendanceMethod,
   type DeskStage,
@@ -44,6 +48,11 @@ export type QueuePayload =
       athleteId: Id<"athlete">;
       status: RsvpStatus;
       note: string | null;
+      /**
+       * The invitation's version the screen showed when the answer was given. A replay after
+       * someone else answered is refused (`aborted`) and lands in the conflict list.
+       */
+      expectedVersion?: number;
     }
   | {
       kind: "desk.checkIn";
@@ -52,6 +61,23 @@ export type QueuePayload =
       stage: DeskStage;
       /** When the desk saw it (ISO); the server bounds it to 12 h past / 5 min future. */
       observedAt: string;
+    }
+  | {
+      kind: "test.record";
+      /** Append to an existing session; null starts one on the server. */
+      sessionId: Id<"testSession"> | null;
+      teamId: Id<"team">;
+      /** Calendar date (YYYY-MM-DD) the tests were run. */
+      testedOn: string;
+      results: { athleteId: Id<"athlete">; testKey: string; value: number }[];
+    }
+  | {
+      /** A text message typed while the connection was down (attachments need a connection). */
+      kind: "message.send";
+      threadId: Id<"thread">;
+      body: string;
+      /** Public user ids mentioned in the body (thread members only, max 20). */
+      mentions: Id<"user">[];
     };
 
 /** A lane is a payload kind. */
@@ -85,6 +111,12 @@ const ID_PATTERN = /^[a-z]{2,6}_[A-Za-z0-9]{6,40}$/;
 const MAX_NOTE_LENGTH = 280;
 /** One desk check-in covers at most a session's roster. */
 const MAX_DESK_ATHLETES = 100;
+/** The server takes at most 500 results per call. */
+const MAX_TEST_RESULTS = 500;
+const TEST_KEY_PATTERN = /^[a-z0-9_]{1,40}$/;
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+/** The server's own bound on mentions per message. */
+const MAX_MENTIONS = 20;
 
 /**
  * Empties the queue for every scope on this device (sign-out, spec 054 11.6 / property 12). The
@@ -116,6 +148,15 @@ export function wipeableQueueStorage(storage: QueueStorage) {
       await clearQueueStorage(storage);
     },
   };
+}
+
+/**
+ * When the person made the change (ISO), sent with a replayed attendance mark: the entry's
+ * enqueue time, never the send time. A newer mark for the same athlete replaces the entry (and
+ * its time); `retry` keeps it, so retrying can't push an old mark over a newer correction.
+ */
+export function observedAtOf(entry: Pick<QueueEntry, "createdAt">): string {
+  return new Date(entry.createdAt).toISOString();
 }
 
 /** Exponential backoff with a cap: min(2000 * 2^attempts, 60000). */
@@ -190,8 +231,11 @@ function validatePayload(payload: unknown): QueuePayload | null {
     const note = p.note;
     if (note !== null && typeof note !== "string") return null;
     if (typeof note === "string" && note.length > MAX_NOTE_LENGTH) return null;
+    const version = p.expectedVersion;
+    if (version !== undefined && (!Number.isInteger(version) || (version as number) < 0))
+      return null;
     // Reject extra fields
-    const allowed = ["kind", "eventId", "athleteId", "status", "note"];
+    const allowed = ["kind", "eventId", "athleteId", "status", "note", "expectedVersion"];
     const keys = Object.keys(p);
     if (keys.some((k) => !allowed.includes(k))) return null;
     return {
@@ -200,6 +244,7 @@ function validatePayload(payload: unknown): QueuePayload | null {
       athleteId: p.athleteId,
       status: p.status,
       note: note as string | null,
+      ...(version !== undefined ? { expectedVersion: version as number } : {}),
     };
   }
 
@@ -221,12 +266,69 @@ function validatePayload(payload: unknown): QueuePayload | null {
     };
   }
 
+  if (kind === "test.record") {
+    if (p.sessionId !== null && !isValidId(p.sessionId)) return null;
+    if (!isValidId(p.teamId)) return null;
+    if (
+      typeof p.testedOn !== "string" ||
+      !ISO_DATE_PATTERN.test(p.testedOn) ||
+      Number.isNaN(Date.parse(p.testedOn))
+    )
+      return null;
+    const rows = p.results;
+    if (!Array.isArray(rows) || rows.length === 0 || rows.length > MAX_TEST_RESULTS) return null;
+    const results: { athleteId: Id<"athlete">; testKey: string; value: number }[] = [];
+    for (const r of rows) {
+      if (typeof r !== "object" || r === null) return null;
+      const row = r as Record<string, unknown>;
+      if (!isValidId(row.athleteId)) return null;
+      if (typeof row.testKey !== "string" || !TEST_KEY_PATTERN.test(row.testKey)) return null;
+      if (typeof row.value !== "number" || !Number.isFinite(row.value)) return null;
+      if (Object.keys(row).some((k) => k !== "athleteId" && k !== "testKey" && k !== "value"))
+        return null;
+      results.push({
+        athleteId: row.athleteId as Id<"athlete">,
+        testKey: row.testKey,
+        value: row.value,
+      });
+    }
+    const allowed = ["kind", "sessionId", "teamId", "testedOn", "results"];
+    if (Object.keys(p).some((k) => !allowed.includes(k))) return null;
+    return {
+      kind: "test.record",
+      sessionId: p.sessionId as Id<"testSession"> | null,
+      teamId: p.teamId as Id<"team">,
+      testedOn: p.testedOn,
+      results,
+    };
+  }
+
+  if (kind === "message.send") {
+    if (!isValidId(p.threadId)) return null;
+    if (typeof p.body !== "string") return null;
+    const body = p.body.trim();
+    if (!body || body.length > MAX_MESSAGE_LENGTH) return null;
+    const mentions = p.mentions;
+    if (!Array.isArray(mentions) || mentions.length > MAX_MENTIONS) return null;
+    if (!mentions.every(isValidId)) return null;
+    const allowed = ["kind", "threadId", "body", "mentions"];
+    if (Object.keys(p).some((k) => !allowed.includes(k))) return null;
+    return {
+      kind: "message.send",
+      threadId: p.threadId as Id<"thread">,
+      body,
+      mentions: [...mentions] as Id<"user">[],
+    };
+  }
+
   return null;
 }
 
 /** The coalescing key of a payload; null when it never coalesces. */
 function coalesceKeyOf(payload: QueuePayload): string | null {
-  return payload.kind === "desk.checkIn"
+  return payload.kind === "desk.checkIn" ||
+    payload.kind === "test.record" ||
+    payload.kind === "message.send"
     ? null
     : `${payload.kind}:${payload.eventId}:${payload.athleteId}`;
 }
@@ -344,7 +446,7 @@ export function createMutationQueue(options: {
     const valid = validatePayload(payload);
     if (!valid) {
       throw new Error(
-        "Invalid payload: must be attendance.mark, rsvp.respond or desk.checkIn with valid ids, enums, and note ≤ 280 chars",
+        "Invalid payload: must be attendance.mark, rsvp.respond, desk.checkIn, test.record or message.send with valid ids, enums, note ≤ 280 chars and a message within the length limit",
       );
     }
 

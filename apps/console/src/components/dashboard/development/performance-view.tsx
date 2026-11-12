@@ -40,6 +40,7 @@ import { SummaryTable } from "@/components/platform/summary-table";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { TeamCombobox, type TeamPickerTeam } from "../pickers";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
+import { GradingHistory } from "./gradings-view";
 import { FromTo } from "../from-to";
 import { ConfirmDialog, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import {
@@ -338,7 +339,6 @@ function Sessions({ teamId }: { teamId: Id<"team"> | null }) {
         description: t("console.development.performance.noSessionsBody"),
       }}
       resource={sessions}
-      selectable={false}
       search={false}
       onView={(s) => void navigate(`sessions/${s.id}`)}
     />
@@ -480,26 +480,24 @@ export function AthletePerformanceRoute() {
                     lowerIsBetter={t.test.lowerIsBetter}
                     points={t.history.map((h) => ({ value: h.value, pb: h.pb }))}
                   />
-                  <dl className="grid flex-1 grid-cols-3 gap-3 text-sm">
-                    <div>
-                      <dt className="type-label text-muted">
-                        {tr("console.development.performance.latest")}
-                      </dt>
-                      <dd className="font-semibold tabular-nums">{t.latest?.formatted ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="type-label text-muted">
-                        {tr("console.development.performance.best")}
-                      </dt>
-                      <dd className="font-semibold tabular-nums">{t.bestFormatted}</dd>
-                    </div>
-                    <div>
-                      <dt className="type-label text-muted">
-                        {tr("console.development.performance.ageMedian")}
-                      </dt>
-                      <dd className="tabular-nums">{t.median ?? "—"}</dd>
-                    </div>
-                  </dl>
+                  {/* Latest / best / age median on the KPI primitive (E23); the server formats each. */}
+                  <KpiStrip className="min-w-0 flex-1" label={t.test.label}>
+                    <MetricKpi
+                      display={t.latest?.formatted ?? "—"}
+                      label={tr("console.development.performance.latest")}
+                      value={t.latest?.value ?? null}
+                    />
+                    <MetricKpi
+                      display={t.bestFormatted}
+                      label={tr("console.development.performance.best")}
+                      value={t.best}
+                    />
+                    <MetricKpi
+                      display={t.median ?? "—"}
+                      label={tr("console.development.performance.ageMedian")}
+                      value={null}
+                    />
+                  </KpiStrip>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <BandChip band={t.latest?.band ?? null} percentile={t.latest?.percentile} />
@@ -521,6 +519,7 @@ export function AthletePerformanceRoute() {
                 why={tr("console.development.performance.noTestsWhy")}
               />
             ) : null}
+            <GradingHistory athleteId={athleteId as Id<"athlete">} />
           </div>
         </ResourceDrawer>
       )}
@@ -1021,7 +1020,7 @@ function ResultsGrid({
         {tr("console.development.performance.swimTimesRest")}
       </p>
       <div className="overflow-x-auto rounded-md border border-separator">
-        <table className="w-full min-w-[560px] text-sm">
+        <table className="w-full min-w-[560px] type-small">
           <thead>
             <tr className="bg-surface-secondary">
               <th className="px-3 py-2 text-start font-medium" scope="col">

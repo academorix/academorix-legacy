@@ -127,6 +127,18 @@ export const ZoneSchema = z.object({
   label: z.string().max(40).nullable(),
 });
 
+/**
+ * A Studio prop (row 12.25) placed as a piece of equipment: the prop's id and name plus the
+ * file id of its reference image (a platform/files slot, signed per viewer — never a URL).
+ * Optional, so boards saved before props still parse; a reader that can't sign the image
+ * (the mobile board, an export, a shared athlete view) draws the equipment `kind` instead.
+ */
+export const BoardPropRefSchema = z.object({
+  id: z.string().regex(/^prp_[A-Za-z0-9]{1,40}$/),
+  name: z.string().min(1).max(60),
+  imageFileId: z.string().regex(/^fil_[A-Za-z0-9]{1,40}$/),
+});
+
 export const EquipmentSchema = z.object({
   id: elementId,
   layerId: elementId,
@@ -134,6 +146,7 @@ export const EquipmentSchema = z.object({
   x: coord,
   y: coord,
   rotation: z.number().min(-360).max(360),
+  prop: BoardPropRefSchema.optional(),
 });
 
 export const NoteSchema = z.object({
@@ -296,6 +309,7 @@ export type BoardToken = z.infer<typeof TokenSchema>;
 export type BoardArrow = z.infer<typeof ArrowSchema>;
 export type BoardZone = z.infer<typeof ZoneSchema>;
 export type BoardEquipment = z.infer<typeof EquipmentSchema>;
+export type BoardPropRef = z.infer<typeof BoardPropRefSchema>;
 export type BoardNote = z.infer<typeof NoteSchema>;
 export type BoardFrame = z.infer<typeof FrameSchema>;
 export type BoardFormation = z.infer<typeof BoardFormationSchema>;

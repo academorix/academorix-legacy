@@ -32,7 +32,7 @@ const OWN_DOMAIN = /@(?:[a-z0-9-]+\.)*(?:academorix|figentra)\.[a-z]+$/i;
 /**
  * V.7 / row 2.36: the academy's Reply-To address, lower-cased; null when it is empty, not a single
  * plain address, longer than 254 characters, or on an Academorix / Figentra domain.
- * shortcut: format check only, no ownership proof; add a verify-by-link flow if replies are abused.
+ * Format only: ownership is proved by the one-time code in reply-to.ts before it reaches mail.
  */
 export function sanitiseReplyTo(raw: string | null | undefined): string | null {
   const v = (raw ?? "").trim().toLowerCase();

@@ -16,10 +16,9 @@ import { ScrollView, Text, View } from "react-native";
 import { useToast } from "@/lib/toast";
 import { CHANNELS } from "@/components/athlete-profile/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { QueryPending } from "@/components/ui/screen";
+import { QueryPending, usePullRefresh } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { useSignedIn } from "@/lib/session";
-import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
 
@@ -38,6 +37,7 @@ export default function ContactPreferences() {
   const mine = q.data?.guardians.find((g) => g.userId === me.user.id);
   const [prefs, setPrefs] = useState<CommunicationPrefs | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const refresh = usePullRefresh(() => q.refetch());
 
   useEffect(() => {
     if (mine && !prefs) setPrefs(mine.communication);
@@ -71,7 +71,7 @@ export default function ContactPreferences() {
   };
 
   return (
-    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+    <ScrollView {...refresh} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <View className="gap-1">
         <Title>{t("mobile.contact.title")}</Title>
         <Text className="font-body text-sm text-muted">

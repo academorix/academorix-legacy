@@ -47,9 +47,20 @@ describe("display ids", () => {
     ).toEqual([]);
   });
 
+  it("numbers a guardian (their user id) GRD-…, and resolves it back (12.28)", async () => {
+    const guardian = newPublicId("user");
+    const refs = await activity.recordRefs({ publicIds: [guardian] }, as(W.owner));
+    expect(refs.refs).toEqual([{ type: "guardian", publicId: guardian, displayId: "GRD-000001" }]);
+    expect(await activity.resolveRecordRef({ displayId: "grd-1" }, as(W.admin))).toEqual({
+      type: "guardian",
+      publicId: guardian,
+      displayId: "GRD-000001",
+    });
+  });
+
   it("refuses ids that are not records", async () => {
     await expect(
-      activity.recordRefs({ publicIds: [newPublicId("user")] }, as(W.owner)),
+      activity.recordRefs({ publicIds: [newPublicId("person")] }, as(W.owner)),
     ).rejects.toMatchObject({ code: "invalid_argument" });
     await expect(
       activity.recordRefs({ publicIds: ["ath_not-a-real-id"] }, as(W.owner)),

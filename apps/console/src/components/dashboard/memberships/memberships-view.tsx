@@ -6,18 +6,22 @@ import {
   useMembershipPauseSuggestion,
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Money } from "@academorix/domain";
-import { Description, Input, Label, Switch, TextField } from "@heroui/react";
+import { Label, Switch } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { DayField } from "@/components/platform/day-field";
 import { notify } from "@/components/platform/notify";
 
 import {
+  bulkConfirm,
   errorMessage,
   ResourcePageHeader,
   ResourceTable,
+  runBulk,
   useResource,
+  type BulkAction,
   type ResourceColumn,
   type RowAction,
 } from "../crud";
@@ -40,6 +44,7 @@ import { ALL } from "../filters";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { ViewSegment } from "../layout";
 import { PlanSuggestionSection } from "./plan-suggestion";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /finance/memberships — every membership: plan, status, renewal date, payer and balance;
@@ -51,8 +56,7 @@ import { PlanSuggestionSection } from "./plan-suggestion";
 
 /** Placeholders the description's links are spliced into. */
 const FINANCE_SLOT = "⟪finance⟫";
-const SETTINGS_SLOT = "⟪settings⟫";
-const SLOT_SPLIT = /(⟪finance⟫|⟪settings⟫)/;
+const SLOT_SPLIT = /(⟪finance⟫)/;
 
 type Pending =
   | { kind: "pause"; row: MembershipRow }
@@ -279,15 +283,19 @@ function FreezeDialog({
             onChange={setKind}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField value={from} onChange={setFrom}>
-              <Label>{t("console.finance.memberships.freeze.from")}</Label>
-              <Input type="date" />
-            </TextField>
-            <TextField isInvalid={invalid} value={until} onChange={setUntil}>
-              <Label>{t("console.finance.memberships.freeze.until")}</Label>
-              <Input type="date" />
-              <Description>{t("console.finance.memberships.freeze.untilHint")}</Description>
-            </TextField>
+            <DayField
+              label={t("console.finance.memberships.freeze.from")}
+              value={from}
+              onChange={setFrom}
+            />
+            <DayField
+              description={t("console.finance.memberships.freeze.untilHint")}
+              isInvalid={invalid}
+              label={t("console.finance.memberships.freeze.until")}
+              minValue={from || undefined}
+              value={until}
+              onChange={setUntil}
+            />
           </div>
         </div>
       }
@@ -400,6 +408,7 @@ export function MembershipsView() {
   const navigate = useNavigate();
   const board = useAdminMemberships();
   const t = useT();
+  const allOf = useAllOfLevel();
   const [status, setStatus] = useState<string>(ALL);
   const [balance, setBalance] = useState<string>(ALL);
   const toggle = filterToggle(status, setStatus);
@@ -418,6 +427,50 @@ export function MembershipsView() {
       refetch: () => void board.refetch(),
     },
   });
+
+  // Bulk state changes (nothing is charged or refunded): resume, pause with one reason, cancel at
+  // the end of the period with one reason. Each row's `can.*` (the server's) decides.
+  const update = useAdminUpdateMembership();
+  const [bulk, setBulk] = useState<{
+    kind: "pause" | "cancel";
+    rows: readonly MembershipRow[];
+  } | null>(null);
+  const change = (r: MembershipRow, c: MembershipChange) =>
+    update.mutateAsync({ membershipId: r.membership.id, change: c });
+  const ask = (kind: "pause" | "cancel", picked: readonly MembershipRow[]) => {
+    const eligible = picked.filter((r) => (kind === "pause" ? r.can.pause : r.can.cancel));
+    if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
+    else setBulk({ kind, rows: eligible });
+  };
+  const bulkActions: readonly BulkAction<MembershipRow>[] = board.data?.can.manage
+    ? [
+        {
+          id: "resume",
+          label: t("console.finance.memberships.action.resume"),
+          confirm: (picked) =>
+            bulkConfirm(
+              t,
+              t("console.finance.memberships.action.resume"),
+              picked.filter((r) => r.can.resume).length,
+            ),
+          onAction: (picked) =>
+            runBulk(t, picked, (r) => change(r, { kind: "resume" }), {
+              applies: (r) => r.can.resume,
+            }),
+        },
+        {
+          id: "pause",
+          label: t("console.finance.memberships.action.pause"),
+          onAction: (picked) => ask("pause", picked),
+        },
+        {
+          id: "cancel",
+          label: t("console.finance.memberships.action.cancel"),
+          tone: "danger",
+          onAction: (picked) => ask("cancel", picked),
+        },
+      ]
+    : [];
 
   const columns = useMemo<ResourceColumn<MembershipRow>[]>(
     () => [
@@ -527,17 +580,12 @@ export function MembershipsView() {
           <>
             {t("console.finance.memberships.description", {
               finance: FINANCE_SLOT,
-              settings: SETTINGS_SLOT,
             })
               .split(SLOT_SPLIT)
               .map((part, i) =>
                 part === FINANCE_SLOT ? (
                   <Link key={i} className="text-link" to="/finance/invoices">
                     {t("console.finance.memberships.descriptionFinance")}
-                  </Link>
-                ) : part === SETTINGS_SLOT ? (
-                  <Link key={i} className="text-link" to="/finance/memberships/plans">
-                    {t("console.finance.memberships.descriptionSettings")}
                   </Link>
                 ) : (
                   part
@@ -637,7 +685,7 @@ export function MembershipsView() {
                 {
                   id: "branch",
                   label: t("console.finance.memberships.filter.branch"),
-                  allLabel: t("console.finance.memberships.filter.allBranches"),
+                  allLabel: allOf("branch", t("console.finance.memberships.filter.allBranches")),
                   options: branches.map((b) => ({ id: b, label: b })),
                   match: (r: MembershipRow, v: string) => r.branchName === v,
                 },
@@ -649,10 +697,41 @@ export function MembershipsView() {
         rowActions={board.data?.can.manage ? actions : []}
         search={(r) => `${r.athlete.name} ${r.payer.name} ${r.payer.email} ${r.plan.name}`}
         searchPlaceholder={t("console.finance.memberships.search")}
-        selectable={false}
+        bulkActions={bulkActions}
         onView={(r) => void navigate(r.membership.id)}
       />
       <MembershipDialogs board={board.data} pending={pending} run={run} setPending={setPending} />
+      <ReasonDialog
+        body={
+          bulk?.kind === "cancel"
+            ? t("console.finance.memberships.bulk.cancelBody")
+            : t("console.finance.memberships.pause.body")
+        }
+        confirmLabel={
+          bulk?.kind === "cancel"
+            ? t("console.finance.memberships.action.cancel")
+            : t("console.finance.memberships.action.pause")
+        }
+        isOpen={bulk !== null}
+        title={
+          bulk?.kind === "cancel"
+            ? t("console.finance.memberships.bulk.cancelTitle", { count: bulk.rows.length })
+            : t("console.finance.memberships.bulk.pauseTitle", { count: bulk?.rows.length ?? 0 })
+        }
+        tone={bulk?.kind === "cancel" ? "danger" : "default"}
+        onConfirm={async (reason) => {
+          if (!bulk) return;
+          await runBulk(t, bulk.rows, (r) =>
+            change(
+              r,
+              bulk.kind === "cancel"
+                ? { kind: "cancel", atPeriodEnd: true, reason }
+                : { kind: "pause", reason },
+            ),
+          );
+        }}
+        onOpenChange={(o) => !o && setBulk(null)}
+      />
     </div>
   );
 }
@@ -804,7 +883,7 @@ export function MembershipRoute() {
             </DrawerSection>
             <DrawerSection
               action={
-                <Link className="text-sm font-medium text-link" to="/finance/invoices">
+                <Link className="type-small font-medium text-link" to="/finance/invoices">
                   {t("console.finance.memberships.drawer.allInvoices")}
                 </Link>
               }
@@ -816,7 +895,7 @@ export function MembershipRoute() {
             </DrawerSection>
             <DrawerSection title={t("console.finance.memberships.drawer.athlete")}>
               <Link
-                className="text-sm font-medium text-link"
+                className="type-small font-medium text-link"
                 to={`/people/athletes/${row.athlete.id}`}
               >
                 {t("console.finance.memberships.drawer.openProfile", { name: row.athlete.name })}

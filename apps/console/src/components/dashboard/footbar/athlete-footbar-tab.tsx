@@ -194,11 +194,11 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
                       type="button"
                       onClick={() => setOpen(r.id)}
                     >
-                      <span className="w-14 shrink-0 text-sm text-muted tabular-nums">
+                      <span className="w-14 shrink-0 type-data text-muted tabular-nums">
                         {formatShortDate(r.startsAt)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{r.title}</span>
+                        <span className="block truncate type-small font-medium">{r.title}</span>
                         <span className="type-small block truncate text-muted">
                           {t(ACTIVITY_LABEL[r.activity])} ·{" "}
                           {r.match.kind === "own_training"
@@ -209,7 +209,7 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
                         </span>
                       </span>
                       <EptsChip status={r.eptsStatus} />
-                      <span className="hidden text-end text-sm tabular-nums sm:block">
+                      <span className="hidden text-end type-data tabular-nums sm:block">
                         {formatDistance(r.distanceM)}
                         <span className="type-small block text-muted">
                           {t("console.development.footbar.tab.sprintsLine", {

@@ -1,6 +1,6 @@
-import { Card, Skeleton } from "@heroui/react";
+import { Card, Skeleton, Spinner } from "@heroui/react";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 
 import { ErrorState } from "@/components/platform/error-state";
 import { useT } from "@/lib/i18n";
@@ -52,14 +52,17 @@ export function Panel({
 }) {
   return (
     <Card className={clsx("min-w-0 gap-0 p-0", className)}>
-      <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-3">
+      {/* Card padding is the density token (1rem = the old px-4 / pt-4 / pb-4 when comfortable). */}
+      <div className="flex items-start justify-between gap-3 px-(--density-card-p) pt-(--density-card-p) pb-3">
         <div className="min-w-0">
           <h2 className="type-h3">{title}</h2>
           {description ? <p className="type-small text-muted">{description}</p> : null}
         </div>
         {action}
       </div>
-      <div className={clsx("min-w-0 px-4 pb-4", bodyClassName)}>{children}</div>
+      <div className={clsx("min-w-0 px-(--density-card-p) pb-(--density-card-p)", bodyClassName)}>
+        {children}
+      </div>
     </Card>
   );
 }
@@ -81,6 +84,27 @@ export function RowsSkeleton({ rows = 6, label }: { rows?: number; label?: strin
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * One placeholder block shaped by the caller (a title bar, a preview tile). The only place a
+ * screen gets a bare skeleton from, so the implementation can change in this file.
+ */
+export function SkeletonBlock({ className }: { className?: string }) {
+  return <Skeleton className={className} />;
+}
+
+/**
+ * A short wait inside a step or panel ("Checking eligibility…"): the library spinner beside the
+ * sentence that says what is being checked, in one status region (backlog T2).
+ */
+export function CheckingLine({ children }: { children: ReactNode }) {
+  return (
+    <p aria-busy="true" className="flex items-center gap-2 type-small text-muted" role="status">
+      <Spinner aria-hidden className="shrink-0" size="sm" />
+      <span>{children}</span>
+    </p>
   );
 }
 
@@ -109,18 +133,34 @@ function SkeletonFrame({
   );
 }
 
+// The KPI primitive pulls HeroUI Pro's chart kit (recharts, ~125 KiB gzip) and the page skeleton
+// renders on the first load: load its tiles on demand, with plain tiles until then (row 30).
+const KpiStripSkeleton = lazy(() =>
+  import("./analytics/kpi-strip").then((m) => ({ default: m.KpiStripSkeleton })),
+);
+
+function PlainKpiTiles() {
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="space-y-3 rounded-2xl bg-surface p-4">
+          <Skeleton className="h-3 w-24 rounded-sm" />
+          <Skeleton className="h-7 w-20 rounded-sm" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** A dashboard / overview: a row of KPI tiles, then `rows` list rows. */
 export function KpiSkeleton({ rows = 5, label }: SkeletonProps) {
+  const t = useT();
   return (
     <SkeletonFrame className="space-y-6 py-2" label={label}>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="space-y-3 rounded-2xl bg-surface p-4">
-            <Skeleton className="h-3 w-24 rounded-sm" />
-            <Skeleton className="h-7 w-20 rounded-sm" />
-          </div>
-        ))}
-      </div>
+      {/* The tiles are the KPI primitive's own loading state (E23), not hand-drawn frames. */}
+      <Suspense fallback={<PlainKpiTiles />}>
+        <KpiStripSkeleton label={label ?? t("console.state.loading")} />
+      </Suspense>
       <div className="space-y-3">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex items-center gap-3">
@@ -182,7 +222,7 @@ export function InitialsAvatar({ text, className }: { text: string; className?: 
     <span
       aria-hidden
       className={clsx(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary text-xs font-semibold text-surface-secondary-foreground",
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-secondary type-caption font-semibold text-surface-secondary-foreground",
         className,
       )}
     >

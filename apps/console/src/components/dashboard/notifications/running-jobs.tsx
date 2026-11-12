@@ -1,12 +1,24 @@
+import { useJobFileDownload } from "@academorix/api/react";
 import { jobPercent, type BackgroundJob } from "@academorix/domain";
-import { Label, ProgressBar } from "@heroui/react";
+import { ArrowDownToLine } from "@gravity-ui/icons";
+import { Button, Label, ProgressBar } from "@heroui/react";
 
+import { errorSentence, notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
+
+import { useNotificationLabels } from "./labels";
+
+/**
+ * What an export button says once the server took the work (row 20.14): the job is under
+ * "Running" in the bell, and the finished job offers the file there.
+ */
+export const exportQueuedMessage = (t: ReturnType<typeof useT>): string =>
+  t("console.ops.notifications.exportQueued");
 
 /**
  * One background job's progress (rows 20.3 / 20.14): its label and a bar — determinate when
- * the job knows its total, indeterminate otherwise. Used by the bell's "Running" group and the
- * sample-data banner.
+ * the job knows its total, indeterminate otherwise. Used by the bell's "Running" group, the
+ * sample-data banner and a queued import's last step.
  */
 export function JobProgress({ job }: { job: BackgroundJob }) {
   const t = useT();
@@ -27,7 +39,7 @@ export function JobProgress({ job }: { job: BackgroundJob }) {
     >
       <div className="flex items-center justify-between gap-3 type-small">
         <Label className="min-w-0 truncate font-medium">{job.label}</Label>
-        <ProgressBar.Output className="shrink-0 text-xs text-muted tabular-nums" />
+        <ProgressBar.Output className="shrink-0 type-data text-muted tabular-nums" />
       </div>
       <ProgressBar.Track>
         <ProgressBar.Fill />
@@ -36,26 +48,98 @@ export function JobProgress({ job }: { job: BackgroundJob }) {
   );
 }
 
-/** The bell's "Running" group: the member's jobs still in progress; nothing when none run. */
+/**
+ * The bell's top groups: "Running" — the member's jobs still in progress — and "Ready to
+ * download" — exports that finished with a file (row 20.14; the member's alone, kept one day).
+ * Nothing when neither has a job.
+ */
 export function RunningJobs({ jobs }: { jobs: readonly BackgroundJob[] }) {
   const t = useT();
   const running = jobs.filter((j) => j.status === "running");
-  if (running.length === 0) return null;
+  const ready = jobs.filter((j) => j.status === "done" && j.fileId);
+  if (running.length === 0 && ready.length === 0) return null;
   return (
-    <section
-      aria-label={t("console.ops.notifications.running")}
-      className="border-b border-separator/60 px-5 py-3"
-    >
-      <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
-        {t("console.ops.notifications.running")}
-      </h3>
-      <ul className="space-y-3">
-        {running.map((j) => (
-          <li key={j.id}>
-            <JobProgress job={j} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      {running.length ? (
+        <section
+          aria-label={t("console.ops.notifications.running")}
+          className="border-b border-separator/60 px-5 py-3"
+        >
+          <h3 className="mb-2 type-caption font-semibold tracking-wide text-muted uppercase">
+            {t("console.ops.notifications.running")}
+          </h3>
+          <ul className="space-y-3">
+            {running.map((j) => (
+              <li key={j.id}>
+                <JobProgress job={j} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {ready.length ? (
+        <section
+          aria-label={t("console.ops.notifications.readyFiles")}
+          className="border-b border-separator/60 px-5 py-3"
+        >
+          <h3 className="mb-2 type-caption font-semibold tracking-wide text-muted uppercase">
+            {t("console.ops.notifications.readyFiles")}
+          </h3>
+          <ul className="space-y-2">
+            {ready.map((j) => (
+              <li key={j.id}>
+                <ReadyFile job={j} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * One finished export: its label, when it finished and a Download button that asks files for a
+ * freshly signed link (5 minutes) on press — a stale link is never kept in the page.
+ */
+function ReadyFile({ job }: { job: BackgroundJob }) {
+  const t = useT();
+  const labels = useNotificationLabels();
+  const download = useJobFileDownload();
+  const fileId = job.fileId!;
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <p className="type-small truncate font-medium">{job.label}</p>
+        {job.finishedAt ? (
+          <p className="type-caption text-muted">{labels.relative(job.finishedAt)}</p>
+        ) : null}
+      </div>
+      <Button
+        aria-label={t("console.ops.notifications.downloadFile", { label: job.label })}
+        className="shrink-0"
+        isPending={download.isPending}
+        size="sm"
+        variant="secondary"
+        onPress={() =>
+          download.mutate(fileId, {
+            onSuccess: (r) => {
+              // The signed URL answers with the file; the browser saves it.
+              const a = document.createElement("a");
+              a.href = r.url;
+              a.rel = "noopener";
+              a.download = r.file.name;
+              document.body.append(a);
+              a.click();
+              a.remove();
+            },
+            onError: (e) => notify.danger(errorSentence(e)),
+          })
+        }
+      >
+        <ArrowDownToLine aria-hidden className="size-4" />
+        {t("console.ops.notifications.download")}
+      </Button>
+    </div>
   );
 }

@@ -2,12 +2,13 @@ import { useEvent } from "@academorix/api/react";
 import { type Id } from "@academorix/domain";
 import { Button, TextArea } from "heroui-native";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 
 import { useI18n } from "@/lib/i18n";
 import { useRsvpAction } from "@/components/family/use-rsvp-action";
 import { QueryPending } from "@/components/ui/screen";
+import { SheetHeader } from "@/components/ui/sheet-header";
 
 /**
  * Native formSheet route for the RSVP cancellation reason on Android.
@@ -68,11 +69,14 @@ function RsvpReasonForm({
 
   return (
     <View className="gap-4 p-6 pb-8">
-      <View className="flex-row items-center justify-between">
-        <Text className="font-heading-semibold text-xl text-foreground">{cantTitle}</Text>
-      </View>
-      <Text className="font-body text-sm text-muted">{t("mobile.family.rsvp.letCoachesKnow")}</Text>
-      <ReasonField eventId={eventId} athleteId={athleteId} firstName={firstName} self={self} />
+      <SheetHeader title={cantTitle} subtitle={t("mobile.family.rsvp.letCoachesKnow")} />
+      <ReasonField
+        eventId={eventId}
+        athleteId={athleteId}
+        firstName={firstName}
+        self={self}
+        version={rsvp?.version}
+      />
     </View>
   );
 }
@@ -82,11 +86,14 @@ function ReasonField({
   athleteId,
   firstName,
   self,
+  version,
 }: {
   eventId: Id<"event">;
   athleteId: Id<"athlete">;
   firstName: string;
   self: boolean;
+  /** The invitation's version when this sheet opened. */
+  version: number | undefined;
 }) {
   const { t } = useI18n();
   const { respond } = useRsvpAction();
@@ -102,6 +109,7 @@ function ReasonField({
       status: "cancelled",
       note: reason.trim(),
       self,
+      ...(version !== undefined ? { expectedVersion: version } : {}),
     });
     router.back();
   };

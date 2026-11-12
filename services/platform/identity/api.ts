@@ -9,6 +9,12 @@ import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit, hitIp, type RateLimitRule } from "../../lib/rate-limit";
+import { envConfig } from "../../lib/env-config";
+import {
+  expireLegacySessionCookies,
+  isSessionRoute,
+  legacyCookieExpiries,
+} from "./legacy-session-cookie";
 import { mirrorRetryAfter, stampClientIp } from "./auth-rate-limit";
 import { authDataFor } from "./auth";
 import { enabledSocialProviders, getAuth } from "./better-auth";
@@ -21,6 +27,12 @@ import { demoAccountAllowed } from "./demo-accounts";
 import { consolePage } from "./mailer";
 import { getOrm } from "./orm";
 import { withSignupAllowed } from "./signup-gate";
+import {
+  queryFields,
+  SITE_CALLBACK_REFUSAL,
+  SITE_ORIGIN_REFUSAL,
+  siteRefusal,
+} from "./site-origin-guard";
 
 /** Better Auth, mounted at /auth (sign-in, sign-up, sessions, passkeys, 2FA, magic link, JWKS). */
 export const betterAuth = api.raw(
@@ -32,8 +44,28 @@ export const betterAuth = api.raw(
       resp.end(JSON.stringify({ code: "failed_precondition", message: CREDENTIAL_REFUSAL }));
       return;
     }
+    // ADR-0021 §4: an academy website is never an Origin of sign-in, nor where one may land
+    // (a verification / magic link's `callbackURL`). Bodies are checked by the auth plugin.
+    const refused = siteRefusal({
+      origin: [req.headers.origin].flat()[0],
+      cookie: req.headers.cookie,
+      query: queryFields(req.url),
+    });
+    if (refused) {
+      resp.writeHead(403, { "content-type": "application/json" });
+      resp.end(
+        JSON.stringify({
+          code: "permission_denied",
+          message: refused === "origin" ? SITE_ORIGIN_REFUSAL : SITE_CALLBACK_REFUSAL,
+        }),
+      );
+      return;
+    }
     stampClientIp(req.headers);
     mirrorRetryAfter(resp);
+    // A host-only cookie from before the domain-wide one would be read first (see the file).
+    if (isSessionRoute(req.url ?? ""))
+      expireLegacySessionCookies(resp, legacyCookieExpiries(envConfig().sessionCookieDomain));
     const { toNodeHandler } = await import("better-auth/node");
     await toNodeHandler(getAuth())(req, resp);
   },

@@ -1,8 +1,10 @@
 import {
   BOOKING_POLICY_SETTINGS,
+  DEFAULT_LOW_UNITS_AT,
   bookingPolicyFromSettings,
   type BookingPolicy,
 } from "@academorix/domain";
+import { APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { settings } from "~encore/clients";
 
@@ -29,8 +31,56 @@ const getClient = () =>
   ));
 
 export const _commerceSettingsCache = new Subscription(settingsChanged, "commerce-settings-cache", {
-  handler: async (e) => (await getClient()).invalidate(e.tenantId),
+  handler: async (e) => {
+    (await getClient()).invalidate(e.tenantId);
+    dropTenantValues(e.tenantId);
+  },
 });
+
+/*
+ * The academy's tenant-scope values of every key the former `commerce_settings` row held, read
+ * by tenant id (no caller: crons, subscribers, and `loadSettings(em)` inside a write). Fresh for
+ * 30 s, dropped on `settings-changed` and after our own write; while the Settings Service is
+ * unreachable the last set is served for up to 10 minutes, then the call fails (money is never
+ * computed from guessed values).
+ */
+export const TENANT_PREFIXES = [
+  "currency.",
+  "invoicing.",
+  "refunds.",
+  "pricing.",
+  "memberships.",
+  "payments.",
+  "credits.",
+  "billing.",
+  "recommendations.",
+  "reporting.",
+] as const;
+const VALUES_FRESH_MS = 30_000;
+const VALUES_STALE_MS = 10 * 60_000;
+const valueCache = new Map<string, { at: number; values: Map<string, unknown> }>();
+
+export function dropTenantValues(tenantId: string | null): void {
+  if (tenantId === null) valueCache.clear();
+  else valueCache.delete(tenantId);
+}
+
+/** Key to Effective tenant value, for every key under `TENANT_PREFIXES`. */
+export async function tenantValues(tenantId: string): Promise<Map<string, unknown>> {
+  const hit = valueCache.get(tenantId);
+  if (hit && Date.now() - hit.at < VALUES_FRESH_MS) return hit.values;
+  try {
+    const sets = await Promise.all(
+      TENANT_PREFIXES.map((prefix) => settings.tenantValuesInternal({ tenantId, prefix })),
+    );
+    const values = new Map(sets.flatMap((s) => s.entries.map((e) => [e.key, e.value] as const)));
+    valueCache.set(tenantId, { at: Date.now(), values });
+    return values;
+  } catch {
+    if (hit && Date.now() - hit.at < VALUES_STALE_MS) return hit.values;
+    throw APIError.unavailable("Invoicing and payment settings are unavailable; try again");
+  }
+}
 
 /** The academy's booking-policy settings (spec 058 E.8) — the base a new policy version starts from. */
 export async function bookingPolicySettings(tenantId: string): Promise<BookingPolicy> {
@@ -40,6 +90,20 @@ export async function bookingPolicySettings(tenantId: string): Promise<BookingPo
     await Promise.all(keys.map(async (k) => [k, await c.value(tenantId, k)] as const)),
   );
   return bookingPolicyFromSettings((k) => values.get(k as (typeof keys)[number]));
+}
+
+/**
+ * `credits.lowBalanceAt` (spec 058 E.29) without a caller (consumers and crons run as the system):
+ * notify the payer at this many usable units or fewer; 0 = never. Unreadable = the default.
+ */
+export async function lowUnitsAt(tenantId: string): Promise<number> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "credits." });
+    const v = entries.find((e) => e.key === "credits.lowBalanceAt")?.value;
+    return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : DEFAULT_LOW_UNITS_AT;
+  } catch {
+    return DEFAULT_LOW_UNITS_AT;
+  }
 }
 
 /** `pricing.sibling.payg` (spec 058 E.35): the sibling discount also prices pay-as-you-go sessions. */

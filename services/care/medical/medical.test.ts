@@ -57,7 +57,7 @@ beforeAll(async () => {
 describe("the medical card", () => {
   it("a guardian keeps it current; another family can't see it", async () => {
     const v = await medical.updateMedicalCard(
-      { idempotencyKey: idem(), athleteId: adam, ...card },
+      { idempotencyKey: idem(), athleteId: adam, ...card, expectedVersion: 0 },
       { authData: w.guardian },
     );
     expect(v.access.basis).toBe("guardian");
@@ -69,7 +69,13 @@ describe("the medical card", () => {
     expect(
       await code(
         medical.updateMedicalCard(
-          { idempotencyKey: idem(), athleteId: adam, ...card, emergencyContacts: [] },
+          {
+            idempotencyKey: idem(),
+            athleteId: adam,
+            ...card,
+            emergencyContacts: [],
+            expectedVersion: 1,
+          },
           { authData: w.guardian },
         ),
       ),
@@ -104,6 +110,7 @@ describe("profile, clinical notes and clearances", () => {
           hospital: null,
         },
         clinicalNotes: "Mild exercise-induced bronchospasm; review in spring.",
+        expectedVersion: 0,
       },
       { authData: w.medic },
     );
@@ -129,6 +136,7 @@ describe("profile, clinical notes and clearances", () => {
               immunisations: [],
               emergencyPlan: null,
               clinicalNotes: "x",
+              expectedVersion: 1,
             },
             { authData: who },
           ),

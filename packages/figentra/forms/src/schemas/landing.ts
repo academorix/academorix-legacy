@@ -100,8 +100,12 @@ export const waitlistForm = defineForm<
 
 // --- mobile beta (/download) -------------------------------------------------------------
 
-/** Store testing programmes the beta form offers: TestFlight (iOS), Play internal testing. */
-export const BETA_PLATFORMS = ["ios", "android"] as const;
+/**
+ * What the beta form offers: the store testing programmes (TestFlight for iOS, Google Play
+ * testing) and, until the desktop installers are public, "email me when it's ready" for the
+ * Mac and Windows apps.
+ */
+export const BETA_PLATFORMS = ["ios", "android", "mac", "windows"] as const;
 
 export const betaSchema = z.object({
   name: z.string().trim().min(2, "Enter your name."),
@@ -109,8 +113,8 @@ export const betaSchema = z.object({
   /** Role ids come from the CMS section, so any non-empty id is accepted. */
   role: z.string({ error: "Choose your role." }).min(1, "Choose your role."),
   platforms: z
-    .array(z.enum(BETA_PLATFORMS, { error: "Choose iPhone, Android or both." }))
-    .min(1, "Choose iPhone, Android or both."),
+    .array(z.enum(BETA_PLATFORMS, { error: "Choose at least one device." }))
+    .min(1, "Choose at least one device."),
   consent: z.literal(true, { error: "We need your permission to email you the beta invitation." }),
 });
 export type BetaRequest = z.output<typeof betaSchema>;

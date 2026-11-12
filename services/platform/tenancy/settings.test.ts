@@ -121,6 +121,10 @@ describe("account + business entities", () => {
     // api-e2e (ACA-482): an edit keeps the create rules.
     expect(await code(patch({ country: "xx" }))).toBe("invalid_argument");
     expect(await code(patch({ legalName: "  " }))).toBe("invalid_argument");
+    // R8: a VAT number must fit the entity's country (SA: 15 digits, starts and ends with 3).
+    expect(await code(patch({ vatNumber: "12345" }))).toBe("invalid_argument");
+    expect(await code(patch({ vatNumber: "300000000000004" }))).toBe("invalid_argument");
+    expect((await patch({ vatNumber: "300 0000 0000 0003" })).vatNumber).toBe("300000000000003");
     const withBank = await patch({ iban: "AE07 0331 2345 6789 0123 456", bankName: "Bank" });
     expect(withBank.ibanMasked).toBe("AE07 •••• 3456");
     expect(JSON.stringify(withBank)).not.toContain("0331");
@@ -276,5 +280,60 @@ describe("account + business entities", () => {
       timezone: "Asia/Dubai",
     });
     expect((await tenancy.scopeSettings({ key }, { authData: A2.owner })).values).toEqual({});
+  });
+
+  it("write then read: saves merge, a read returns every value, a replay does not write", async () => {
+    const as = { authData: A.owner };
+    const key = "tenant:wallets";
+    expect((await tenancy.scopeSettings({ key }, as)).values).toEqual({});
+    const one = await tenancy.saveScopeSettings(
+      { idempotencyKey: idem(), key, values: { name: "Elite", open: true } },
+      as,
+    );
+    expect(one.values).toEqual({ name: "Elite", open: true });
+    expect((await tenancy.scopeSettings({ key }, as)).values).toEqual({
+      name: "Elite",
+      open: true,
+    });
+    const k = idem();
+    const two = await tenancy.saveScopeSettings(
+      { idempotencyKey: k, key, values: { tags: ["a", "b"], limit: 5 } },
+      as,
+    );
+    const merged = { name: "Elite", open: true, tags: ["a", "b"], limit: 5 };
+    expect(two).toEqual({ key, values: merged });
+    expect(await tenancy.scopeSettings({ key }, as)).toEqual({ key, values: merged });
+    expect(
+      await tenancy.saveScopeSettings({ idempotencyKey: k, key, values: { limit: 99 } }, as),
+    ).toEqual(two);
+    expect((await tenancy.scopeSettings({ key }, as)).values.limit).toBe(5);
+    // Another academy reads its own (empty) page, never A's.
+    expect((await tenancy.scopeSettings({ key }, { authData: A2.owner })).values).toEqual({});
+  });
+
+  it("write then read at a node: the page lives at that node only", async () => {
+    const as = { authData: A.owner };
+    const key = `${A.rootScopeId}:website`;
+    await tenancy.saveScopeSettings(
+      { idempotencyKey: idem(), key, values: { headline: "Join us" } },
+      as,
+    );
+    expect((await tenancy.scopeSettings({ key }, as)).values).toEqual({ headline: "Join us" });
+    expect((await tenancy.scopeSettings({ key: "tenant:website" }, as)).values).toEqual({});
+  });
+
+  it("a page that is not a coded settings page is invalid_argument, never an empty read", async () => {
+    const as = { authData: A.owner };
+    expect(await code(tenancy.scopeSettings({ key: "tenant:e2e-nopage" }, as))).toBe(
+      "invalid_argument",
+    );
+    expect(
+      await code(
+        tenancy.saveScopeSettings(
+          { idempotencyKey: idem(), key: "tenant:e2e-nopage", values: { a: 1 } },
+          as,
+        ),
+      ),
+    ).toBe("invalid_argument");
   });
 });

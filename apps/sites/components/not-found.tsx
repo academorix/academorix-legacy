@@ -1,0 +1,33 @@
+import type { SiteLocale } from "@academorix/domain";
+
+import { LABELS } from "@/lib/labels";
+import type { PublicSite } from "@/lib/site";
+import { httpsUrl, localizeHref } from "@/lib/site-url";
+
+/**
+ * "Page not found" on a known academy site: the academy's name, one line and a link home, in
+ * the visited language. Plain server-rendered markup: no script, so it works under the CSP.
+ */
+export function NotFoundView({ found, locale }: { found: PublicSite; locale: SiteLocale }) {
+  const fallback = found.site.defaultLocale;
+  const labels = LABELS[locale];
+  const logo = httpsUrl(found.academy.logoUrl);
+  const home = localizeHref("/", locale, fallback);
+  return (
+    <>
+      <header className="frame header">
+        <a className="brand" href={home}>
+          {logo ? <img alt="" height={32} src={logo} width={32} /> : null}
+          <span>{found.academy.name}</span>
+        </a>
+      </header>
+      <main className="frame not-found" id="content">
+        <h1>{labels.notFoundTitle}</h1>
+        <p className="lead">{labels.notFoundBody}</p>
+        <a className="button" href={home}>
+          {labels.notFoundHome}
+        </a>
+      </main>
+    </>
+  );
+}

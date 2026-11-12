@@ -3,7 +3,6 @@ import { test } from "node:test";
 
 import {
   academyAttention,
-  billingByTenant,
   daysUntil,
   healthSignals,
   inviteCounts,
@@ -11,8 +10,8 @@ import {
   overriddenFlags,
   planCounts,
   recentTrail,
-  segmentCounts,
   trialsEnding,
+  usageRanking,
   type TenantLike,
 } from "./dashboard.ts";
 
@@ -23,33 +22,12 @@ const tenant = (id: string, patch: Partial<TenantLike> = {}): TenantLike => ({
   id,
   name: id.toUpperCase(),
   status: "active",
+  live: true,
   plan: "club",
   planStatus: "active",
   trialEndsAt: null,
   createdAt: day(-90),
   ...patch,
-});
-
-test("academies are counted by the segment the Academies screen filters on", () => {
-  const tenants = [
-    tenant("a"),
-    tenant("b", { planStatus: "trialing", trialEndsAt: day(20) }),
-    tenant("c", { status: "suspended" }),
-    tenant("d", { status: "setup" }),
-    tenant("e"),
-    tenant("f", { planStatus: "read_only" }),
-  ];
-  const billing = billingByTenant([
-    { tenantId: "e", billingStatus: "past_due", cancelAtPeriodEnd: false },
-  ]);
-  assert.deepEqual(segmentCounts(tenants, billing), {
-    trial: 1,
-    active: 1,
-    pastDue: 1,
-    readOnly: 1,
-    suspended: 1,
-    setup: 1,
-  });
 });
 
 test("plans are counted, most first", () => {
@@ -78,6 +56,7 @@ test("trials ending within a week come soonest first, ended ones included", () =
       tenant("ended", { planStatus: "trialing", trialEndsAt: day(-1) }),
       tenant("paying", { trialEndsAt: day(2) }),
       tenant("held", { planStatus: "trialing", trialEndsAt: day(1), status: "suspended" }),
+      tenant("bye", { planStatus: "trialing", trialEndsAt: day(1), status: "closing" }),
     ],
     NOW,
   );
@@ -95,10 +74,16 @@ test("attention lists one reason per academy, serious first", () => {
     [
       tenant("ok"),
       tenant("sus", { status: "suspended" }),
+      tenant("bye", { status: "closing" }),
       tenant("soon", { planStatus: "trialing", trialEndsAt: day(2) }),
       tenant("over", { planStatus: "trialing", trialEndsAt: day(-3) }),
-      tenant("stuck", { status: "setup", createdAt: day(-10) }),
-      tenant("fresh", { status: "setup", createdAt: day(-1) }),
+      tenant("stuck", {
+        live: false,
+        planStatus: "trialing",
+        trialEndsAt: day(20),
+        createdAt: day(-10),
+      }),
+      tenant("fresh", { live: false, createdAt: day(-1) }),
       tenant("due"),
       tenant("ro", { planStatus: "read_only" }),
       tenant("leaving"),
@@ -118,11 +103,36 @@ test("attention lists one reason per academy, serious first", () => {
       ["soon", "trial_ending"],
       ["ro", "read_only"],
       ["leaving", "cancelling"],
+      ["bye", "closing"],
       ["stuck", "stuck_setup"],
     ],
   );
   assert.equal(items.find((i) => i.tenantId === "stuck")?.days, 10);
   assert.ok(!items.some((i) => i.tenantId === "fresh" || i.tenantId === "ok"));
+});
+
+test("a trial ending in an academy still setting up is not hidden by its setup", () => {
+  const items = academyAttention(
+    [
+      tenant("new", {
+        live: false,
+        planStatus: "trialing",
+        trialEndsAt: day(2),
+        createdAt: day(-13),
+      }),
+    ],
+    [],
+    NOW,
+  );
+  assert.deepEqual(
+    items.map((i) => [i.kind, i.days]),
+    [["trial_ending", 2]],
+  );
+});
+
+test("a live academy is never 'stuck in setup', however old", () => {
+  const items = academyAttention([tenant("live", { createdAt: day(-40) })], [], NOW);
+  assert.deepEqual(items, []);
 });
 
 test("open invites are counted, with those about to expire", () => {
@@ -201,5 +211,32 @@ test("overridden flags are those with a platform override", () => {
   assert.equal(
     overriddenFlags([{ override: null }, { override: true }, { override: false }, { override: 0 }]),
     3,
+  );
+});
+
+test("usageRanking lists academies by athletes, skips unreported ones, and gives the share of the cap", () => {
+  const row = (id: string, athletes: number | null, cap: number | null) => ({
+    id,
+    name: id.toUpperCase(),
+    usage: { athletes },
+    limits: { athletes: cap },
+  });
+  const ranked = usageRanking(
+    [
+      row("a", 50, 100),
+      row("b", null, 100),
+      row("c", 200, null),
+      row("d", 0, 10),
+      row("e", 50, 50),
+    ],
+    3,
+  );
+  assert.deepEqual(
+    ranked.map((r) => [r.id, r.share]),
+    [
+      ["c", null],
+      ["a", 0.5],
+      ["e", 1],
+    ],
   );
 });

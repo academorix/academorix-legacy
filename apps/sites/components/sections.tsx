@@ -1,7 +1,16 @@
-import { siteText, type SiteLink, type SiteLocale, type SiteSection } from "@academorix/domain";
+import {
+  formatMoney,
+  siteText,
+  upcomingSiteEvents,
+  type SiteEventItem,
+  type SiteEventKind,
+  type SiteLink,
+  type SiteLocale,
+  type SiteSection,
+} from "@academorix/domain";
 
 import type { FrameLabels } from "@/lib/labels";
-import { localizeHref, paragraphs } from "@/lib/site-url";
+import { httpsUrl, joinParts, localizeHref, paragraphs } from "@/lib/site-url";
 
 /*
  * One renderer per allow-listed section kind (ADR-0021 §2). Content is plain text rendered as
@@ -12,9 +21,38 @@ interface Ctx {
   locale: SiteLocale;
   fallback: SiteLocale;
   labels: FrameLabels;
+  /** The time of this request: an events section lists only what is still to come. */
+  now: Date;
 }
 
 const external = (href: string) => /^https:\/\//i.test(href);
+
+/** A country's name in the visited language (`AE` → "United Arab Emirates"); the code if unknown. */
+function countryName(code: string, locale: SiteLocale): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** "17 Nov 2026, 17:00 – 18:30" from two venue-local wall-clock times. */
+function eventWhen(e: SiteEventItem, locale: SiteLocale): string {
+  // Wall-clock times, so they are formatted as UTC: no zone ever shifts what the academy wrote.
+  const f = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  return f.formatRange(new Date(`${e.startsAt}:00Z`), new Date(`${e.endsAt}:00Z`));
+}
+
+const eventKindLabel = (kind: SiteEventKind, labels: FrameLabels): string =>
+  kind === "camp" ? labels.eventCamp : kind === "trial" ? labels.eventTrial : labels.eventSession;
+
+/** A profile link's visible text: its host and path, without the scheme. */
+const profileText = (url: string): string =>
+  url.replace(/^https:\/\/(www\.)?/i, "").replace(/\/$/, "");
 
 export function SiteAnchor({
   link,
@@ -92,7 +130,15 @@ export function Section({
           <SiteAnchor className="button" ctx={ctx} link={section.link} />
         </section>
       );
-    case "contact":
+    case "contact": {
+      const address = [
+        t(section.address),
+        t(section.city),
+        t(section.region),
+        section.postalCode ?? "",
+        section.country ? countryName(section.country, ctx.locale) : "",
+      ].filter(Boolean);
+      const social = (section.social ?? []).flatMap((u) => httpsUrl(u) ?? []);
       return (
         <section className="section">
           <Heading level={first ? 1 : 2} text={t(section.title)} />
@@ -115,15 +161,86 @@ export function Section({
                 </dd>
               </>
             ) : null}
-            {t(section.address) ? (
+            {address.length ? (
               <>
                 <dt>{ctx.labels.address}</dt>
-                <dd>{t(section.address)}</dd>
+                <dd>{joinParts(address, ctx.locale)}</dd>
+              </>
+            ) : null}
+            {social.length ? (
+              <>
+                <dt>{ctx.labels.social}</dt>
+                <dd>
+                  <ul className="plain">
+                    {social.map((u) => (
+                      <li key={u}>
+                        <a dir="ltr" href={u} rel="noopener noreferrer me" target="_blank">
+                          {profileText(u)}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
               </>
             ) : null}
           </dl>
         </section>
       );
+    }
+    case "events": {
+      const events = upcomingSiteEvents(section.items, ctx.now);
+      return (
+        <section className="section">
+          <Heading level={first ? 1 : 2} text={t(section.title)} />
+          {events.length === 0 ? <p className="muted">{ctx.labels.eventsNone}</p> : null}
+          <ul className="features events" hidden={events.length === 0}>
+            {events.map((e, i) => {
+              const where = [
+                t(e.venue),
+                t(e.address),
+                t(e.city),
+                e.country ? countryName(e.country, ctx.locale) : "",
+              ].filter(Boolean);
+              return (
+                <li className="card event" key={i}>
+                  <p className="event-kind">
+                    {eventKindLabel(e.type, ctx.labels)}
+                    {e.cancelled ? <strong> · {ctx.labels.eventCancelled}</strong> : null}
+                  </p>
+                  <h3>{t(e.title)}</h3>
+                  {t(e.description) ? <p>{t(e.description)}</p> : null}
+                  <dl className="contact">
+                    <dt>{ctx.labels.eventWhen}</dt>
+                    <dd>
+                      <time dateTime={e.startsAt}>{eventWhen(e, ctx.locale)}</time>
+                    </dd>
+                    <dt>{ctx.labels.eventWhere}</dt>
+                    <dd>{joinParts(where, ctx.locale)}</dd>
+                    {e.price ? (
+                      <>
+                        <dt>{ctx.labels.eventPrice}</dt>
+                        <dd>
+                          {e.price.amountMinor === 0
+                            ? ctx.labels.eventFree
+                            : formatMoney(e.price, ctx.locale)}
+                        </dd>
+                      </>
+                    ) : null}
+                  </dl>
+                  {e.bookingUrl && !e.cancelled ? (
+                    <SiteAnchor
+                      className="button"
+                      ctx={ctx}
+                      link={{ label: { [ctx.locale]: ctx.labels.eventBook }, href: e.bookingUrl }}
+                    />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      );
+    }
     default:
       // A kind added to the union before this renderer knows it: skip, never guess.
       return null;

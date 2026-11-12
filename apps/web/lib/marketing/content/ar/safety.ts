@@ -244,8 +244,9 @@ export const STRINGS: Record<string, string> = {
     "الفئات العمرية إعدادات افتراضية. ويمكن لكل أكاديمية تعديلها حسب المنطقة بما يتوافق مع القانون المحلي.",
   "Data protection": "حماية البيانات",
   "Less data, kept closer, never sold": "بيانات أقل، أقرب إليك، ولا تُباع أبداً",
-  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the EU, it never feeds analytics, and families can take it or erase it.":
-    "يحتوي سجل الطفل على ما تحتاجه الأكاديمية لإدارة حصة آمنة، ولا شيء غير ذلك. يُستضاف في الاتحاد الأوروبي، ولا يغذّي التحليلات أبداً، ويمكن للعائلات أخذه أو محوه.",
+  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
+  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the EU, it never feeds analytics, and families can take it or erase it. If an academy turns AI on, AI requests are processed by Anthropic in the United States.":
+    "يحتوي سجل الطفل على ما تحتاجه الأكاديمية لإدارة حصة آمنة، ولا شيء غير ذلك. يُستضاف في الاتحاد الأوروبي، ولا يغذّي التحليلات أبداً، ويمكن للعائلات أخذه أو محوه. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته لدى Anthropic في الولايات المتحدة.",
   "First name": "الاسم الأول",
   "Age group": "الفئة العمرية",
   "Guardians and pickup list": "أولياء الأمور وقائمة المستلمين",
@@ -257,8 +258,9 @@ export const STRINGS: Record<string, string> = {
   "First name, age group, guardians, consents and medical notes. No school, no home address unless billing needs it.":
     "الاسم الأول، والفئة العمرية، وأولياء الأمور، والموافقات، والملاحظات الطبية. لا مدرسة، ولا عنوان منزل ما لم تحتجه الفوترة.",
   "Hosted in the EU": "مستضافة في الاتحاد الأوروبي",
-  "Academy data is hosted in the European Union, and we tell academies before it moves.":
-    "تُستضاف بيانات الأكاديمية في الاتحاد الأوروبي، ونُبلغ الأكاديميات قبل نقلها.",
+  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
+  "Academy data is hosted in the European Union, and we tell academies before it moves. If an academy turns AI on, AI requests are processed by Anthropic in the United States.":
+    "تُستضاف بيانات الأكاديمية في الاتحاد الأوروبي، ونُبلغ الأكاديميات قبل نقلها. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته لدى Anthropic في الولايات المتحدة.",
   "No child PII in analytics": "لا بيانات شخصية للأطفال في التحليلات",
   "Product analytics never receive a child's name, face or medical data. Events use opaque ids.":
     "لا تتلقى تحليلات المنتج أبداً اسم طفل أو وجهه أو بياناته الطبية. والأحداث تستخدم معرّفات مجهولة.",
@@ -288,8 +290,9 @@ export const STRINGS: Record<string, string> = {
   "No. Team media is checked against consent when it's shared, and children without photo consent are blurred or left out automatically.":
     "لا. تُطابَق وسائط الفريق مع الموافقات عند مشاركتها، والأطفال الذين لا يملكون موافقة على الصور يُموَّهون أو يُستبعدون تلقائياً.",
   "Where is my child's data stored?": "أين تُخزَّن بيانات طفلي؟",
-  "In the European Union, in Encore Cloud's Ireland region. Child data is never sent to analytics tools.":
-    "في الاتحاد الأوروبي، في منطقة أيرلندا لدى Encore Cloud. ولا تُرسل بيانات الأطفال أبداً إلى أدوات التحليل.",
+  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
+  "In the European Union, in Encore Cloud's Ireland region. If your academy turns AI on, AI requests are processed by Anthropic in the United States. Child data is never sent to analytics tools.":
+    "في الاتحاد الأوروبي، في منطقة أيرلندا لدى Encore Cloud. وإذا فعّلت أكاديميتك الذكاء الاصطناعي، تُعالَج طلباته لدى Anthropic في الولايات المتحدة. ولا تُرسل بيانات الأطفال أبداً إلى أدوات التحليل.",
   "Can I get a copy of my data, or have it deleted?":
     "هل يمكنني الحصول على نسخة من بياناتي أو حذفها؟",
   "Yes. You can export your family's data from the app, and ask for it to be erased, subject to the retention rules the academy must follow by law.":
@@ -329,8 +332,9 @@ export const STRINGS: Record<string, string> = {
     "تدعم الحسابات التحقق بخطوتين ومفاتيح المرور، ويمكن للأكاديميات فرض التحقق بخطوتين على كل مسؤول.",
   "Data residency": "إقامة البيانات",
   "Your data is hosted in the EU": "بياناتك مستضافة في الاتحاد الأوروبي",
-  "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.":
-    "تُستضاف سجلات الأكاديمية وملفاتها ونسخها الاحتياطية في الاتحاد الأوروبي، في منطقة أيرلندا لدى Encore Cloud. ونُبلغ كل أكاديمية قبل نقل بياناتها إلى منطقة أخرى. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
+  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
+  "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. If an academy turns AI on, AI requests are processed by Anthropic in the United States. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.":
+    "تُستضاف سجلات الأكاديمية وملفاتها ونسخها الاحتياطية في الاتحاد الأوروبي، في منطقة أيرلندا لدى Encore Cloud. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته لدى Anthropic في الولايات المتحدة. ونُبلغ كل أكاديمية قبل نقل بياناتها إلى منطقة أخرى. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
   "Athlete and family records": "سجلات الرياضيين والعائلات",
   "Files and media": "الملفات والوسائط",
   Backups: "النسخ الاحتياطية",
@@ -443,6 +447,9 @@ export const STRINGS: Record<string, string> = {
   "Academorix AI (when an academy turns it on)": "Academorix AI (عندما تفعّله الأكاديمية)",
   "The facts a request needs, with contact details removed":
     "الحقائق التي يحتاجها الطلب، مع إزالة تفاصيل الاتصال",
+  // DPIA (2026-11-11): the Claude API replaces Bedrock (owner's native read approved).
+  "United States (Anthropic)": "الولايات المتحدة (Anthropic)",
+  "Anthropic (Claude API)": "Anthropic (Claude API)",
   "Amazon Web Services (Amazon Bedrock), Anthropic":
     "Amazon Web Services (Amazon Bedrock)، Anthropic",
 };

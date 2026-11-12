@@ -4,12 +4,17 @@
   "private": true,
   "type": "module",
   "description": "Audit trail core for Academorix: the typed action catalog, the AuditEvent schema, field classification + redaction, before/after diffs, a SHA-256 hash chain with verifyChain(), the query model, retention classes and the \"who viewed\" access-log projection. Pure TypeScript \u2014 runs in the backend, the console and the app.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
@@ -21,6 +26,7 @@
     "@academorix/domain": "workspace:^"
   },
   "devDependencies": {
+    "tsdown": "0.15.12",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"
   }

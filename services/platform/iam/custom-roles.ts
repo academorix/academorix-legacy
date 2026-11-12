@@ -1,0 +1,284 @@
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import type { AcademorixPermission } from "@academorix/iam";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header } from "encore.dev/api";
+import { tenancy } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  customRoleKey,
+  expandGroups,
+  validateCustomRole,
+  type CustomRoleInput,
+} from "./custom-roles-core";
+import { CustomRoleRow, type CustomRole } from "./entities";
+import { bumpVersion } from "./grants";
+import { getOrm } from "./orm";
+
+export interface CustomRoleWire {
+  id: string;
+  name: string;
+  description: string | null;
+  groups: Record<string, string>;
+  permissions: string[];
+  /** People holding it now (active grants). */
+  memberCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const wire = (r: CustomRole, memberCount: number): CustomRoleWire => ({
+  id: r.id,
+  name: r.name,
+  description: r.description ?? null,
+  groups: { ...r.groups },
+  permissions: [...r.permissions],
+  memberCount,
+  createdAt: r.createdAt.toISOString(),
+  updatedAt: r.updatedAt.toISOString(),
+});
+
+/** Holders per role key, from active grants. */
+async function holderCounts(em: EntityManager, tenantId: string): Promise<Map<string, number>> {
+  const rows = await em.execute<{ role: string; n: number }[]>(
+    `SELECT role, count(DISTINCT subject_user_id)::int AS n FROM grants
+      WHERE tenant_id = ?::uuid AND revoked_at IS NULL AND role LIKE 'custom:%' GROUP BY role`,
+    [fromPublicId("tenant", tenantId)],
+  );
+  return new Map(rows.map((r) => [r.role, r.n]));
+}
+
+/** The author can't give what they don't hold: every permission must be held at `path`. */
+export function refuseAbove(a: AuthData, permissions: readonly string[], path: string): void {
+  const over = permissions.filter((p) => !can(a, p as AcademorixPermission, path));
+  if (over.length)
+    throw APIError.permissionDenied(
+      `You can only give access you hold yourself here; you don't hold ${over[0]}`,
+    );
+}
+
+/** `GET /iam/custom-roles` — the academy's custom roles. `iam.grants.view`. */
+export const listCustomRoles = api(
+  { expose: true, auth: true, method: "GET", path: "/iam/custom-roles" },
+  async (): Promise<{ items: CustomRoleWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "iam.grants.view", null);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const rows = await em.find(CustomRoleRow, {}, { orderBy: { name: "asc" } });
+        const counts = await holderCounts(em, a.tenantID);
+        return { items: rows.map((r) => wire(r, counts.get(customRoleKey(r.id)) ?? 0)) };
+      });
+    }),
+);
+
+interface CreateRequest extends CustomRoleInput {
+  idempotencyKey: Header<"Idempotency-Key">;
+}
+
+/** `POST /iam/custom-roles` — define a role. `iam.grants.manage` at the academy root. */
+export const createCustomRole = api(
+  { expose: true, auth: true, method: "POST", path: "/iam/custom-roles" },
+  async (req: CreateRequest): Promise<CustomRoleWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createCustomRole", key: req.idempotencyKey },
+        async () => {
+          const root = await tenancy.rootScope();
+          requirePermission(a, "iam.grants.manage", root.path);
+          const problems = validateCustomRole(req);
+          if (problems.length) throw APIError.invalidArgument(problems[0]!);
+          const permissions = expandGroups(req.groups);
+          refuseAbove(a, permissions, root.path);
+          const orm = await getOrm();
+          const now = new Date();
+          const name = req.name.trim();
+          const row = await withTenant(orm, a, async (em) => {
+            const dup = await em.execute<{ n: number }[]>(
+              `SELECT count(*)::int AS n FROM custom_roles WHERE tenant_id = ?::uuid AND lower(name) = lower(?)`,
+              [fromPublicId("tenant", a.tenantID), name],
+            );
+            if ((dup[0]?.n ?? 0) > 0)
+              throw APIError.alreadyExists("A role with that name already exists");
+            const r = em.create(CustomRoleRow, {
+              id: newPublicId("customRole"),
+              tenantId: a.tenantID as never,
+              name,
+              description: req.description?.trim() || null,
+              groups: { ...req.groups },
+              permissions,
+              createdBy: a.userID as never,
+              updatedBy: a.userID as never,
+              createdAt: now,
+              updatedAt: now,
+            });
+            await em.flush();
+            return r;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "custom_role.created",
+            scopePath: root.path,
+            target: { type: "custom_role", id: row.id, label: row.name },
+            changes: [
+              { field: "groups", after: row.groups, class: "public" },
+              { field: "permissions", after: permissions.length, class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return wire(row, 0);
+        },
+      );
+    }),
+);
+
+interface UpdateRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+  name?: string;
+  description?: string | null;
+  groups?: Record<string, string>;
+}
+
+/** `PATCH /iam/custom-roles/:id` — rename or change a role; holders get the change at once. */
+export const updateCustomRole = api(
+  { expose: true, auth: true, method: "PATCH", path: "/iam/custom-roles/:id" },
+  async (req: UpdateRequest): Promise<CustomRoleWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("customRole", req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateCustomRole", key: req.idempotencyKey },
+        async () => {
+          const root = await tenancy.rootScope();
+          requirePermission(a, "iam.grants.manage", root.path);
+          const orm = await getOrm();
+          const { r, before, count } = await withTenant(orm, a, async (em) => {
+            const r = await em.findOne(CustomRoleRow, { id: req.id as never });
+            if (!r) throw APIError.notFound("role not found");
+            const before = { name: r.name, groups: { ...r.groups }, n: r.permissions.length };
+            const next: CustomRoleInput = {
+              name: req.name ?? r.name,
+              description: req.description !== undefined ? req.description : r.description,
+              groups: req.groups ?? r.groups,
+            };
+            const problems = validateCustomRole(next);
+            if (problems.length) throw APIError.invalidArgument(problems[0]!);
+            const permissions = expandGroups(next.groups);
+            // Only what is newly added must be held by the editor.
+            refuseAbove(
+              a,
+              permissions.filter((p) => !r.permissions.includes(p)),
+              root.path,
+            );
+            const name = next.name.trim();
+            if (name.toLowerCase() !== r.name.toLowerCase()) {
+              const dup = await em.execute<{ n: number }[]>(
+                `SELECT count(*)::int AS n FROM custom_roles WHERE tenant_id = ?::uuid AND lower(name) = lower(?) AND id <> ?::uuid`,
+                [fromPublicId("tenant", a.tenantID), name, fromPublicId("customRole", r.id)],
+              );
+              if ((dup[0]?.n ?? 0) > 0)
+                throw APIError.alreadyExists("A role with that name already exists");
+            }
+            r.name = name;
+            r.description = next.description?.trim() || null;
+            r.groups = { ...next.groups };
+            r.permissions = permissions;
+            r.updatedBy = a.userID as never;
+            r.updatedAt = new Date();
+            await em.flush();
+            // Holders' cached grants must be re-expanded.
+            const holders = await em.execute<{ u: string }[]>(
+              `SELECT DISTINCT subject_user_id::text AS u FROM grants
+                WHERE tenant_id = ?::uuid AND role = ? AND revoked_at IS NULL`,
+              [fromPublicId("tenant", a.tenantID), customRoleKey(r.id)],
+            );
+            for (const h of holders) await bumpVersion(em, fromPublicId("tenant", a.tenantID), h.u);
+            return { r, before, count: holders.length };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "custom_role.changed",
+            scopePath: root.path,
+            target: { type: "custom_role", id: r.id, label: r.name },
+            changes: [
+              { field: "name", before: before.name, after: r.name, class: "public" },
+              { field: "groups", before: before.groups, after: r.groups, class: "public" },
+              {
+                field: "permissions",
+                before: before.n,
+                after: r.permissions.length,
+                class: "public",
+              },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return wire(r, count);
+        },
+      );
+    }),
+);
+
+/** `DELETE /iam/custom-roles/:id` — refused while anyone holds it or an invite carries it. */
+export const deleteCustomRole = api(
+  { expose: true, auth: true, method: "DELETE", path: "/iam/custom-roles/:id" },
+  async ({ id }: { id: string }): Promise<{ deleted: true }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("customRole", id);
+      const root = await tenancy.rootScope();
+      requirePermission(a, "iam.grants.manage", root.path);
+      const orm = await getOrm();
+      const gone = await withTenant(orm, a, async (em) => {
+        const r = await em.findOne(CustomRoleRow, { id: id as never });
+        if (!r) throw APIError.notFound("role not found");
+        const tenantUuid = fromPublicId("tenant", a.tenantID);
+        const key = customRoleKey(r.id);
+        const held = await em.execute<{ n: number }[]>(
+          `SELECT count(DISTINCT subject_user_id)::int AS n FROM grants
+            WHERE tenant_id = ?::uuid AND role = ? AND revoked_at IS NULL`,
+          [tenantUuid, key],
+        );
+        const invited = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM staff_invites
+            WHERE tenant_id = ?::uuid AND role = ? AND status = 'pending' AND expires_at > now()`,
+          [tenantUuid, key],
+        );
+        const n = (held[0]?.n ?? 0) + (invited[0]?.n ?? 0);
+        if (n > 0)
+          throw APIError.failedPrecondition(
+            `${n} ${n === 1 ? "person has" : "people have"} this role or an open invite for it. Move them to another role first.`,
+          );
+        const snapshot = { id: r.id, name: r.name, n: r.permissions.length };
+        await em.removeAndFlush(r);
+        return snapshot;
+      });
+      await recordAudit(a, a.tenantID, {
+        action: "custom_role.deleted",
+        scopePath: root.path,
+        target: { type: "custom_role", id: gone.id, label: gone.name },
+        changes: [{ field: "permissions", before: gone.n, class: "public" }],
+        dedupeKey: `custom_role.deleted:${gone.id}`,
+      });
+      return { deleted: true };
+    }),
+);
+
+/** For grants / invites: the role, or `not_found` (also for another academy's role). */
+export async function loadCustomRole(
+  a: AuthData & { tenantID: string },
+  publicId: string,
+): Promise<{ id: string; name: string; permissions: string[] }> {
+  fromPublicId("customRole", publicId);
+  const orm = await getOrm();
+  const r = await withTenant(orm, a, (em) => em.findOne(CustomRoleRow, { id: publicId as never }));
+  if (!r) throw APIError.notFound("That role doesn't exist");
+  return { id: r.id, name: r.name, permissions: [...r.permissions] };
+}

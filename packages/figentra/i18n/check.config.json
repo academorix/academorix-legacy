@@ -29,6 +29,8 @@
     "mobile.marketing.changed",
     "mobile.goals.cheer.counter",
     "marketing.channel.sms",
+    "console.analytics.engagement.channel.sms",
+    "console.analytics.engagement.channel.whatsapp",
     "marketing.shortLinks.placement.sms",
     "marketing.shortLinks.placement.whatsapp",
     "mobile.header.academorixId",
@@ -76,7 +78,13 @@
     "console.ops.notifications.channel.whatsapp",
     "console.settings.domains.hostnamePlaceholder",
     "console.settings.billing.pdf",
-    "console.area.global-id"
+    "console.area.global-id",
+    "console.analytics.engagement.channel.push",
+    "console.analytics.engagement.channel.sms",
+    "console.analytics.engagement.channel.whatsapp",
+    "setting.option.aiProvider.bedrock",
+    "setting.option.aiProvider.anthropic",
+    "console.apps.store.android"
   ],
   "allow": [
     "Academorix",

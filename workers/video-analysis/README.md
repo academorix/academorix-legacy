@@ -67,4 +67,20 @@ node ../../packages/academorix/domain/src/video/fixtures/mirror.mjs
 (cd ../.. && pnpm exec oxfmt packages/academorix/domain/src/video/fixtures/result-v1.ts)
 ```
 
-The `Dockerfile` (CUDA base) is for AWS Batch later; CI does not build it.
+## AWS Batch (ADR 0043)
+
+`worker/batch.py` (`academorix-video-batch`) is the container's entrypoint on AWS Batch: it checks
+the model weights' sha256, asks the Encore service (signed calls) for presigned URLs to the video in
+the UAE bucket, runs `worker.main`, uploads the result through a presigned PUT, reports the outcome
+and deletes its temporary directory. It never holds bucket credentials. `tests/test_batch.py` covers
+it with the network faked.
+
+The `Dockerfile` is multi-stage: `runtime` (CUDA 13.2, the pinned `requirements-gpu.txt`, ffmpeg,
+non-root, health check) is built and pushed by `.github/workflows/video-worker.yml`, never on a
+laptop; `test` is a small CPU image for the unit tests. No weights in any image. Infrastructure:
+`infra/video-analysis`; owner steps: `docs/runbooks/video-worker.md`.
+
+GPU image dependencies (`requirements-gpu.txt`, pinned): torch / torchvision (BSD-3-Clause), rfdetr
+(Apache-2.0), supervision (MIT), transformers (Apache-2.0), opencv-python-headless (Apache-2.0),
+paddleocr / paddlepaddle (Apache-2.0), numpy (BSD-3-Clause), pydantic (MIT), boto3 (Apache-2.0,
+weights download only).

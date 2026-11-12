@@ -1,28 +1,81 @@
-# Academorix video analysis worker (phase 5a, ADR 0041). Built for AWS Batch on g6 GPUs in
-# me-central-1 once the video DPIA and the detector licence (ADR 0042) are signed off. Not built in
-# CI. The image carries no weights: they are fetched by hash from private storage at job start
-# (ADR 0042 rule 3), and no secret is ever baked in.
-FROM nvidia/cuda:12.6.3-cudnn-runtime-ubuntu24.04
+# Academorix video analysis worker: the AWS Batch GPU image (ADR 0041, ADR 0043).
+#
+#   docker build --target runtime -t academorix-video-worker .   # the GPU image (CI only)
+#   docker build --target test .                                  # cheap CPU check, no GPU stack
+#
+# CI builds and pushes `runtime` to ECR in the GPU region (.github/workflows/video-worker.yml); it is
+# never built on a developer laptop (the CUDA layers are several GB). Rules:
+# - No weights in the image. They are fetched from the private weights bucket at job start and
+#   checked against WEIGHTS_SHA256 (ADR 0042 rule 3).
+# - No secret and no credential in the image or its environment. The job role reads the weights
+#   bucket only; video and results move through presigned URLs the Encore service hands out.
+# - Base images are pinned by digest. Runs as an unprivileged user.
+
+# ---- build: a virtualenv with the pinned GPU dependencies --------------------------------------
+# CUDA 13.2 runtime on Ubuntu 24.04 (torch 2.15.0's PyPI wheels carry CUDA 13.2).
+FROM nvidia/cuda:13.2.1-runtime-ubuntu24.04@sha256:4c17c2e7474ca1d470428b25e87e95756f51e7da3b663859894a03bc5a7ebdae AS build
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# Python 3.12 and an LGPL ffmpeg build (no GPL-only codecs; check the build flags before release).
 RUN apt-get update \
- && apt-get install -y --no-install-recommends python3.12 python3.12-venv ffmpeg \
+ && apt-get install -y --no-install-recommends python3.12 python3.12-venv \
  && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /opt/worker
 RUN python3.12 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
+WORKDIR /src
+# Dependencies first (their layer is reused while only the worker's code changes).
+COPY requirements-gpu.txt ./
+RUN pip install --no-compile -r requirements-gpu.txt
 COPY pyproject.toml ./
 COPY worker ./worker
-RUN pip install .
+RUN pip install --no-compile --no-deps .
 
-# Runs as an unprivileged user; frames go to a temporary directory deleted when the job ends.
-RUN useradd --system --uid 10001 worker
-USER worker
+# ---- runtime: the image AWS Batch runs ----------------------------------------------------------
+FROM nvidia/cuda:13.2.1-runtime-ubuntu24.04@sha256:4c17c2e7474ca1d470428b25e87e95756f51e7da3b663859894a03bc5a7ebdae AS runtime
 
-ENTRYPOINT ["academorix-video-worker"]
+LABEL org.opencontainers.image.title="academorix-video-worker" \
+      org.opencontainers.image.description="Academorix video analysis worker (AWS Batch, ADR 0043)" \
+      org.opencontainers.image.licenses="Proprietary"
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    WORK_ROOT=/work \
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility,video
+
+# ffmpeg decodes the video into temporary frames (Ubuntu's build; the binary runs as a separate
+# process on our own servers and is never distributed). Check its licence flags before a release.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3.12 ffmpeg ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --uid 10001 --home-dir /nonexistent --shell /usr/sbin/nologin worker \
+ && mkdir -p /work \
+ && chown worker /work \
+ && chmod 700 /work
+
+COPY --from=build /opt/venv /opt/venv
+
+USER 10001
+WORKDIR /work
+
+# Light on purpose (ffmpeg present, temp dir writable): the GPU check is `--self-check --gpu`.
+HEALTHCHECK --interval=5m --timeout=20s --start-period=1m --retries=2 \
+  CMD ["academorix-video-batch", "--self-check"]
+
+ENTRYPOINT ["academorix-video-batch"]
+
+# ---- test: the worker's unit tests on a small CPU image (no torch, no CUDA) ---------------------
+FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS test
+
+ENV PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /src
+RUN pip install numpy==2.3.5 pydantic==2.14.3 pytest==8.4.2
+COPY pyproject.toml ./
+COPY worker ./worker
+COPY tests ./tests
+# The schema test reads the shared fixture from the domain package; CI runs pytest from the repo.
+RUN python -I -m pytest -p no:cacheprovider tests/test_batch.py

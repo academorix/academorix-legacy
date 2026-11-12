@@ -1,0 +1,358 @@
+"""AWS Batch entrypoint for one video analysis job (ADR 0043).
+
+    academorix-video-batch            # run the job named by the environment
+    academorix-video-batch --self-check [--gpu]
+
+The container gets no bucket credentials and no academy data in its environment. It knows only its
+job id, its academy's public id, the Encore callback URL and a per-job key (derived by the Encore
+service from ``VideoWorkerCallbackSecret``; it signs this job's calls and nothing else). The flow:
+
+1. Fetch the model weights from the private weights bucket in the GPU region (job role, read only)
+   and check their sha256 against ``WEIGHTS_SHA256``. A mismatch stops the job before any video is
+   read (ADR 0042 rule 3).
+2. ``start``: the Encore service answers the job spec and short-lived presigned GET URLs for the
+   video's parts (in the UAE bucket). The parts are streamed into one temporary file.
+3. The analysis runs as ``python -I -m worker.main --job … --out …`` (the worker's own CLI).
+4. ``outputs``: presigned PUT URLs for the result; the result is uploaded.
+5. ``complete``: success with the measured GPU seconds, or failure with a stable error code.
+6. The temporary directory (video, frames, spec, result) is deleted whatever happened. Nothing is
+   kept on the instance, and nothing about the video is logged: log lines name a step and a code,
+   never a URL, a spec field or a number from the result.
+
+Every call is signed: ``X-Video-Signature`` = hex HMAC-SHA256(job key, ``<ts>\\n<nonce>\\n<sha256
+of the body>``). The service refuses a stale timestamp (5 minutes) and a nonce it has seen, so a
+call can't be replayed; a retry re-signs with a fresh nonce.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import hmac
+import json
+import math
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from typing import Any, Callable, Optional
+
+CHUNK = 1024 * 1024
+MAX_GPU_SECONDS = 86_400
+#: Error codes the service accepts (anything else is reported as worker_failed).
+ERROR_CODES = (
+    "weights_unavailable",
+    "weights_mismatch",
+    "input_unavailable",
+    "input_size_mismatch",
+    "worker_failed",
+    "result_invalid",
+    "upload_failed",
+)
+
+
+class JobError(Exception):
+    """A failure with a stable code (reported to the service; never a stack or a URL)."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code if code in ERROR_CODES else "worker_failed"
+
+
+@dataclass(frozen=True)
+class Settings:
+    job_id: str
+    tenant_id: str
+    callback_url: str
+    job_key_hex: str
+    weights_bucket: str
+    weights_key: str
+    weights_sha256: str
+    detector: str = "rf-detr"
+    work_root: Optional[str] = None
+
+    @staticmethod
+    def from_env(env: dict[str, str]) -> "Settings":
+        need = [
+            "VIDEO_JOB_ID",
+            "VIDEO_TENANT_ID",
+            "VIDEO_CALLBACK_URL",
+            "VIDEO_JOB_KEY",
+            "WEIGHTS_BUCKET",
+            "WEIGHTS_KEY",
+            "WEIGHTS_SHA256",
+        ]
+        missing = [k for k in need if not env.get(k)]
+        if missing:
+            raise SystemExit(f"missing environment: {', '.join(missing)}")
+        if not env["VIDEO_CALLBACK_URL"].startswith("https://") and env.get("VIDEO_ALLOW_HTTP") != "1":
+            raise SystemExit("VIDEO_CALLBACK_URL must be https")
+        return Settings(
+            job_id=env["VIDEO_JOB_ID"],
+            tenant_id=env["VIDEO_TENANT_ID"],
+            callback_url=env["VIDEO_CALLBACK_URL"],
+            job_key_hex=env["VIDEO_JOB_KEY"],
+            weights_bucket=env["WEIGHTS_BUCKET"],
+            weights_key=env["WEIGHTS_KEY"],
+            weights_sha256=env["WEIGHTS_SHA256"].lower(),
+            detector=env.get("WORKER_DETECTOR", "rf-detr"),
+            work_root=env.get("WORK_ROOT") or None,
+        )
+
+
+def sign(key_hex: str, ts: str, nonce: str, body: bytes) -> str:
+    """The request signature the service checks (``worker-auth.ts`` mirrors this)."""
+    msg = f"{ts}\n{nonce}\n{hashlib.sha256(body).hexdigest()}".encode()
+    return hmac.new(bytes.fromhex(key_hex), msg, hashlib.sha256).hexdigest()
+
+
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(CHUNK), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+# --- IO, replaceable in tests -------------------------------------------------------------------
+
+
+def _http(method: str, url: str, body: Optional[bytes], headers: dict[str, str], timeout: float):
+    req = urllib.request.Request(url, data=body, method=method, headers=headers)
+    return urllib.request.urlopen(req, timeout=timeout)  # noqa: S310 (https enforced by Settings)
+
+
+def default_post(url: str, body: bytes, headers: dict[str, str]) -> tuple[int, bytes]:
+    try:
+        with _http("POST", url, body, headers, 60) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+
+
+def default_download(url: str, dest, expected_size: int) -> int:
+    """Stream one presigned GET into an open file; returns the bytes written."""
+    written = 0
+    with _http("GET", url, None, {}, 300) as r:
+        for chunk in iter(lambda: r.read(CHUNK), b""):
+            dest.write(chunk)
+            written += len(chunk)
+            if written > expected_size:
+                break
+    return written
+
+
+def default_upload(url: str, path: str, content_type: str) -> int:
+    size = os.path.getsize(path)
+    with open(path, "rb") as fh:
+        req = urllib.request.Request(
+            url,
+            data=fh,
+            method="PUT",
+            headers={"Content-Type": content_type, "Content-Length": str(size)},
+        )
+        with urllib.request.urlopen(req, timeout=300) as r:  # noqa: S310
+            return r.status
+
+
+def default_fetch_weights(bucket: str, key: str, dest: str) -> None:
+    import boto3  # only in the GPU image (requirements-gpu.txt)
+
+    boto3.client("s3").download_file(bucket, key, dest)
+
+
+def default_analyse(job_path: str, out_path: str, weights_path: str) -> int:
+    env = {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "HOME": os.environ.get("HOME", "/tmp"),
+        "ACADEMORIX_RFDETR_WEIGHTS": weights_path,
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    for k in ("CUDA_VISIBLE_DEVICES", "NVIDIA_VISIBLE_DEVICES", "TMPDIR"):
+        if os.environ.get(k):
+            env[k] = os.environ[k]
+    # The worker's stdout carries nothing; its stderr may name a stage, never content.
+    return subprocess.call(
+        [sys.executable, "-I", "-m", "worker.main", "--job", job_path, "--out", out_path],
+        env=env,
+        stdout=subprocess.DEVNULL,
+    )
+
+
+@dataclass
+class IO:
+    post: Callable[[str, bytes, dict[str, str]], tuple[int, bytes]] = default_post
+    download: Callable[[str, Any, int], int] = default_download
+    upload: Callable[[str, str, str], int] = default_upload
+    fetch_weights: Callable[[str, str, str], None] = default_fetch_weights
+    analyse: Callable[[str, str, str], int] = default_analyse
+    clock: Callable[[], float] = time.time
+    monotonic: Callable[[], float] = time.monotonic
+    sleep: Callable[[float], None] = time.sleep
+    log: Callable[[str], None] = field(default=lambda m: print(m, file=sys.stderr, flush=True))
+
+
+# --- the job ------------------------------------------------------------------------------------
+
+
+class Callback:
+    """Signed calls to the Encore worker endpoint; retries re-sign with a fresh nonce."""
+
+    def __init__(self, s: Settings, io: IO, attempts: int = 5):
+        self.s, self.io, self.attempts = s, io, attempts
+
+    def call(self, action: str, **fields: Any) -> dict:
+        payload = {"v": 1, "tenantId": self.s.tenant_id, "jobId": self.s.job_id, "action": action}
+        payload.update(fields)
+        body = json.dumps(payload, separators=(",", ":")).encode()
+        last = 0
+        for attempt in range(self.attempts):
+            ts = str(int(self.io.clock()))
+            nonce = secrets.token_hex(16)
+            headers = {
+                "Content-Type": "application/json",
+                "X-Video-Timestamp": ts,
+                "X-Video-Nonce": nonce,
+                "X-Video-Signature": sign(self.s.job_key_hex, ts, nonce, body),
+            }
+            try:
+                status, raw = self.io.post(self.s.callback_url, body, headers)
+            except OSError:
+                status, raw = 0, b""
+            last = status
+            if 200 <= status < 300:
+                return json.loads(raw.decode() or "{}")
+            if 400 <= status < 500 and status not in (408, 429):
+                break  # refused: retrying the same call can't help
+            self.io.sleep(min(30.0, 2.0**attempt))
+        self.io.log(f"video-batch: {action} refused (status {last})")
+        raise JobError("worker_failed")
+
+
+def _fetch_weights(s: Settings, io: IO, work: str) -> str:
+    path = os.path.join(work, "weights.bin")
+    try:
+        io.fetch_weights(s.weights_bucket, s.weights_key, path)
+    except Exception:  # noqa: BLE001 (any S3 failure is one code)
+        raise JobError("weights_unavailable") from None
+    if not hmac.compare_digest(sha256_file(path), s.weights_sha256):
+        raise JobError("weights_mismatch")
+    return path
+
+
+def _stream_input(io: IO, parts: list[dict], dest_path: str) -> int:
+    total = 0
+    with open(dest_path, "wb") as fh:
+        for p in sorted(parts, key=lambda x: int(x["partNumber"])):
+            size = int(p["sizeBytes"])
+            try:
+                got = io.download(str(p["url"]), fh, size)
+            except Exception:  # noqa: BLE001
+                raise JobError("input_unavailable") from None
+            if got != size:
+                raise JobError("input_size_mismatch")
+            total += got
+    return total
+
+
+def run(s: Settings, io: IO) -> int:
+    """One job end to end. Returns the process exit code (0 only when the result was accepted)."""
+    cb = Callback(s, io)
+    work = tempfile.mkdtemp(prefix="vjob-", dir=s.work_root)
+    os.chmod(work, 0o700)
+    try:
+        io.log("video-batch: weights")
+        weights = _fetch_weights(s, io, work)
+        io.log("video-batch: start")
+        started = cb.call("start")
+        video = os.path.join(work, "input.video")
+        _stream_input(io, list(started.get("input") or []), video)
+        spec = dict(started.get("spec") or {})
+        spec["videoPath"] = video
+        spec["detector"] = s.detector
+        job_path, out_path = os.path.join(work, "job.json"), os.path.join(work, "result.json")
+        with open(job_path, "w", encoding="utf-8") as fh:
+            json.dump(spec, fh)
+        io.log("video-batch: analyse")
+        t0 = io.monotonic()
+        code = io.analyse(job_path, out_path, weights)
+        gpu_seconds = min(MAX_GPU_SECONDS, max(1, math.ceil(io.monotonic() - t0)))
+        if code != 0:
+            raise JobError("worker_failed")
+        try:
+            with open(out_path, encoding="utf-8") as fh:
+                result = json.load(fh)
+        except (OSError, ValueError):
+            raise JobError("result_invalid") from None
+        # What the GPU actually did, measured here (the worker's own figure is a planning estimate).
+        result["gpuSeconds"] = gpu_seconds
+        result["runner"] = "batch"
+        with open(out_path, "w", encoding="utf-8") as fh:
+            json.dump(result, fh, separators=(",", ":"))
+        io.log("video-batch: upload")
+        size = os.path.getsize(out_path)
+        urls = cb.call(
+            "outputs",
+            outputs=[{"name": "result.json", "contentType": "application/json", "sizeBytes": size}],
+        )
+        target = next((u for u in urls.get("urls") or [] if u.get("name") == "result.json"), None)
+        if not target:
+            raise JobError("upload_failed")
+        try:
+            status = io.upload(str(target["url"]), out_path, "application/json")
+        except Exception:  # noqa: BLE001
+            raise JobError("upload_failed") from None
+        if not 200 <= status < 300:
+            raise JobError("upload_failed")
+        cb.call("complete", status="succeeded", gpuSeconds=gpu_seconds)
+        io.log("video-batch: done")
+        return 0
+    except JobError as e:
+        io.log(f"video-batch: failed ({e.code})")
+        try:
+            cb.call("complete", status="failed", errorCode=e.code)
+        except JobError:
+            pass  # the service's poll sees the Batch job fail and settles it
+        return 4
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def self_check(gpu: bool) -> int:
+    """The image's health check: ffmpeg present, a writable temp dir, and (``--gpu``) CUDA visible."""
+    if shutil.which("ffmpeg") is None:
+        print("self-check: ffmpeg missing", file=sys.stderr)
+        return 1
+    with tempfile.TemporaryDirectory():
+        pass
+    if gpu:
+        try:
+            import torch  # noqa: PLC0415
+
+            if not torch.cuda.is_available():
+                print("self-check: no CUDA device", file=sys.stderr)
+                return 1
+        except ImportError:
+            print("self-check: torch missing", file=sys.stderr)
+            return 1
+    return 0
+
+
+def cli(argv: Optional[list[str]] = None) -> int:
+    ap = argparse.ArgumentParser(description="Academorix video analysis: one AWS Batch job")
+    ap.add_argument("--self-check", action="store_true", help="health check, then exit")
+    ap.add_argument("--gpu", action="store_true", help="with --self-check: require a CUDA device")
+    args = ap.parse_args(argv)
+    if args.self_check:
+        return self_check(args.gpu)
+    return run(Settings.from_env(dict(os.environ)), IO())
+
+
+if __name__ == "__main__":
+    raise SystemExit(cli())

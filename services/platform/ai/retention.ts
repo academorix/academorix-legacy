@@ -5,7 +5,7 @@ import { error as logError } from "encore.dev/log";
 import { settings } from "~encore/clients";
 import { randomUUID } from "node:crypto";
 
-import { AiUsageMonthlyRow, AiUsageRow } from "./entities";
+import { AiUsageMonthlyRow, AiUsageRow, AiVideoUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { foldUsage, totalKey, usageCutoff } from "./usage-fold";
 
@@ -13,6 +13,8 @@ import { foldUsage, totalKey, usageCutoff } from "./usage-fold";
  * AI usage retention (DPIA C7). Per-call detail (`ai_usage`: who called, which capability, token
  * counts) is kept for the academy's `retention.ai.usageMonths` (default 13, never fewer), then
  * folded into `ai_usage_monthly` totals (no user id) and deleted. The totals stay for billing.
+ * Video Analytics usage rows (`ai_video_usage`, migration 30: who started a job, its videos) follow
+ * the same period and are deleted past it (a month long gone needs no per-job detail).
  */
 
 const SETTING = "retention.ai.usageMonths";
@@ -54,6 +56,13 @@ async function foldTenant(tenantID: string, cutoff: Date): Promise<number> {
   }
 }
 
+/** Delete one academy's Video Analytics job rows older than the cutoff; returns rows deleted. */
+async function purgeVideoUsage(tenantID: string, cutoff: Date): Promise<number> {
+  return withTenant(await getOrm(), { tenantID }, (em) =>
+    em.nativeDelete(AiVideoUsageRow, { createdAt: { $lt: cutoff } }),
+  );
+}
+
 /** Internal: fold usage detail past each academy's retention period into monthly totals. */
 export const foldOldUsage = api(
   { expose: false, method: "POST", path: "/internal/ai/usage/fold" },
@@ -87,6 +96,7 @@ export const foldOldUsage = api(
         const cutoff = usageCutoff(now, Number.isFinite(m) ? m! : DEFAULT_MONTHS);
         try {
           out.folded += await foldTenant(tenantID, cutoff);
+          await purgeVideoUsage(tenantID, cutoff);
           out.tenants++;
         } catch (e) {
           logError("AI usage retention failed for a tenant", {

@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import {
   aiCreditMonth,
   aiCreditPeriodStart,
@@ -225,6 +225,11 @@ export const reserveVideo = api(
       const now = new Date();
       const out = await withTenant(orm, a, async (em) => {
         await lockVideoPeriod(em, a.tenantID, now);
+        // The retention job and the member erasure visit every academy with usage rows.
+        await em.execute(
+          "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
+          [fromPublicId("tenant", a.tenantID)],
+        );
         const again = await em.findOne(AiVideoUsageRow, { refId });
         if (again) return { row: again, changed: false };
         const sums = await videosThisMonth(em, now);

@@ -7,6 +7,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { resetDay } from "./credits";
 import { AiCreditAlertRow, AiVideoUsageRow } from "./entities";
+import { ERASED_USER, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
 import { VIDEO_RELEASED_ALREADY, VIDEO_SETTLED_ALREADY } from "./video-allowance";
 
@@ -367,5 +368,26 @@ describe("tenant isolation", () => {
   it("the meters are for owners and admins only", async () => {
     const A = await academy("avim");
     await expect(meters(A.coach)).rejects.toMatchObject({ code: "permission_denied" });
+  });
+});
+
+describe("retention and member erasure", () => {
+  it("an erased member's jobs still count, without their id; past the retention period they go", async () => {
+    const R = await academy("avrt", { plan: "business" });
+    await reserve(R.coach, job());
+    await reserve(R.owner, job());
+    const by = async (userId: string) =>
+      withTenant(await getOrm(), { tenantID: R.tenantId }, (em) =>
+        em.count(AiVideoUsageRow, { userId }),
+      );
+    await onAccountErased({ version: 1, userId: R.coach.userID });
+    expect(await by(R.coach.userID)).toBe(0);
+    expect(await by(ERASED_USER)).toBe(1);
+    expect((await meters(R.owner)).video?.used).toBe(2);
+    const month = 31 * 86_400_000;
+    await ai.foldOldUsage({ at: new Date(Date.now() + 12 * month).toISOString() });
+    expect(await rows(R)).toHaveLength(2);
+    await ai.foldOldUsage({ at: new Date(Date.now() + 15 * month).toISOString() });
+    expect(await rows(R)).toHaveLength(0);
   });
 });

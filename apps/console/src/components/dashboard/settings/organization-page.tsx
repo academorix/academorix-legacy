@@ -51,6 +51,7 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { WorkspaceLogo } from "../workspace/workspace-picker";
 import { toEditPatch, toVars, type EntityEditValues, type EntityValues } from "./entity-form-model";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "./kit";
+import { VatStatusCard } from "./vat-status";
 import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
 import { SummaryTable } from "@/components/platform/summary-table";
@@ -632,6 +633,8 @@ const entityFields = (t: Translate, countryName: (c: string) => string) =>
       name: "address",
       label: t("console.settings.organization.registeredAddress"),
       kind: "textarea" as const,
+      // Issuing refuses an entity without an address (commerce `invoicing_entity_incomplete`).
+      required: true,
     },
   ] as const;
 
@@ -761,27 +764,32 @@ export function EntityEditRoute() {
           {
             id: "entity",
             title: t("console.settings.organization.entity"),
+            // The VAT number is part of the VAT answer below (registered from a day), not a
+            // free field: typing it here would leave the entity unregistered (review finding 6).
             fields: () => [
-              ...entityFields(t, countryName),
+              ...entityFields(t, countryName).filter((f) => f.name !== "vatNumber"),
               ...bankFields(t, e?.ibanMasked ?? null),
             ],
             render: ({ values, set }) => (
-              <section className="space-y-2">
-                <h3 className="type-label">
-                  {t("console.settings.organization.documentsSection")}
-                </h3>
-                <FileDropzone
-                  multiple
-                  accept={["application/pdf", "image/*"]}
-                  description={t("console.settings.organization.documentsHint")}
-                  label={t("console.settings.organization.documentsLabel")}
-                  maxFiles={10}
-                  entityId={e?.id}
-                  purpose="entity_document"
-                  value={values.documents as readonly FileRef[]}
-                  onChange={(v) => set("documents", v)}
-                />
-              </section>
+              <>
+                {e ? <VatStatusCard entity={e} /> : null}
+                <section className="space-y-2">
+                  <h3 className="type-label">
+                    {t("console.settings.organization.documentsSection")}
+                  </h3>
+                  <FileDropzone
+                    multiple
+                    accept={["application/pdf", "image/*"]}
+                    description={t("console.settings.organization.documentsHint")}
+                    label={t("console.settings.organization.documentsLabel")}
+                    maxFiles={10}
+                    entityId={e?.id}
+                    purpose="entity_document"
+                    value={values.documents as readonly FileRef[]}
+                    onChange={(v) => set("documents", v)}
+                  />
+                </section>
+              </>
             ),
           },
         ],

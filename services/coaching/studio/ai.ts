@@ -104,7 +104,7 @@ export function readProposal(input: string | undefined): { summary: string; ops:
 }
 
 export const proposeStudioBoardChanges = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/ai/proposals" },
+  { expose: true, auth: true, method: "POST", path: "/studio/ai/proposals", sensitive: true },
   async (req: ProposeRequest): Promise<StudioAiProposalWire> =>
     guard(async () => {
       const a = tenantCaller();

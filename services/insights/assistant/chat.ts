@@ -101,7 +101,7 @@ export function transcript(f: ChatInFrame): string {
 }
 
 export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
-  { expose: true, auth: true, path: "/assistant/chat" },
+  { expose: true, auth: true, path: "/assistant/chat", sensitive: true },
   async (stream) => {
     const send = async (f: ChatOutFrame) => {
       try {

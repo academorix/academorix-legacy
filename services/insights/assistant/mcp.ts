@@ -417,7 +417,7 @@ async function readBody(req: IncomingMessage): Promise<string> {
 
 /** `POST /assistant/mcp` — the MCP endpoint (signed-in families; tenant from the session). */
 export const mcp = api.raw(
-  { expose: true, auth: true, method: "POST", path: "/assistant/mcp" },
+  { expose: true, auth: true, method: "POST", path: "/assistant/mcp", sensitive: true },
   async (req, res) => {
     const send = (status: number, body: unknown) => {
       res.writeHead(status, {

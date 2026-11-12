@@ -413,7 +413,7 @@ const logFailure = (
 };
 
 export const generate = api(
-  { expose: false, auth: true },
+  { expose: false, auth: true, sensitive: true },
   async (req: GenerateRequest): Promise<GenerateResult> =>
     guard(async () => {
       const x = await prepare(req);
@@ -483,7 +483,7 @@ export interface StreamFrame {
 }
 
 export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
-  { expose: false, auth: true, path: "/ai/stream" },
+  { expose: false, auth: true, path: "/ai/stream", sensitive: true },
   async (s) => {
     for await (const req of s) {
       if (req.t !== "generate") continue;

@@ -41,7 +41,7 @@ export interface AssistantInterestWire {
 }
 
 export const assistantInterest = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/interest" },
+  { expose: true, auth: true, method: "POST", path: "/assistant/interest", sensitive: true },
   async (req: InterestRequest): Promise<AssistantInterestWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -119,7 +119,7 @@ export interface AssistantSavedRequestWire {
 }
 
 export const assistantRequests = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/requests" },
+  { expose: true, auth: true, method: "GET", path: "/assistant/requests", sensitive: true },
   async (q: {
     limit?: Query<number, "limit">;
   }): Promise<{

@@ -340,6 +340,13 @@ unreachable (fix the machine's DNS — 1.1.1.1 / 8.8.8.8 — rather than buildin
 `VITE_POSTHOG_*`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_GA_ID`) in Infisical with the placeholder `__unset__` (the CLI rejects empty values; the script treats it as not set)
 for a human to fill. The manual equivalent for the console:
 
+**Worker smoke run (landing and academy websites).** Between the build and the deploy the script
+runs `pnpm --filter @academorix/web smoke:cf` / `@academorix/sites smoke:cf`: the built Worker is
+started under local workerd (`wrangler dev`, no network, nothing deployed), a few pages are
+fetched, and the deploy stops if one does not answer (`tools/scripts/worker-smoke.mjs`). To check
+by hand before a release: `build:cf`, then `smoke:cf`, for each app. `SKIP_WORKER_SMOKE=1` skips
+it when the runner cannot start workerd; then do the hand check on a machine that can.
+
 **Console (from a clean checkout of the deployed commit — a worktree at `origin/main`, never a
 checkout with local edits).**
 

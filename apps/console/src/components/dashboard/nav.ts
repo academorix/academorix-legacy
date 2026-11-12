@@ -744,7 +744,43 @@ export const NAV: readonly NavEntry[] = [
         pictogram: "invoice",
         module: "M7",
         status: "live",
-        keywords: ["pricing", "sibling discount"],
+        keywords: ["sibling discount", "freeze", "dunning"],
+      },
+      {
+        id: "pricing",
+        label: "Pricing", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/finance/pricing`,
+        pictogram: "invoice",
+        module: "M7",
+        status: "live",
+        keywords: ["price", "pack", "pay as you go", "credit rule", "schedule a price", "version"],
+      },
+      {
+        id: "booking-policies",
+        label: "Booking policies", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/finance/booking-policies`,
+        pictogram: "invoice",
+        module: "M7",
+        status: "live",
+        keywords: ["cancellation", "no-show", "late cancel", "extras", "override"],
+      },
+      {
+        id: "entitlements",
+        label: "Entitlements", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/finance/entitlements`,
+        pictogram: "athlete",
+        module: "M7",
+        status: "live",
+        keywords: ["sessions", "credits", "units", "adjust", "allowance", "pack"],
+      },
+      {
+        id: "exceptions",
+        label: "Exceptions", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/finance/exceptions`,
+        pictogram: "invoice",
+        module: "M7",
+        status: "live",
+        keywords: ["extra session", "waive", "approve", "offline conflict", "unresolved"],
       },
       {
         id: "expenses",

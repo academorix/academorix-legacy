@@ -6,11 +6,12 @@ import {
   useMembershipPauseSuggestion,
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Money } from "@academorix/domain";
-import { Description, Input, Label, Switch, TextField } from "@heroui/react";
+import { Label, Switch } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { DayField } from "@/components/platform/day-field";
 import { notify } from "@/components/platform/notify";
 
 import {
@@ -282,15 +283,19 @@ function FreezeDialog({
             onChange={setKind}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField value={from} onChange={setFrom}>
-              <Label>{t("console.finance.memberships.freeze.from")}</Label>
-              <Input type="date" />
-            </TextField>
-            <TextField isInvalid={invalid} value={until} onChange={setUntil}>
-              <Label>{t("console.finance.memberships.freeze.until")}</Label>
-              <Input type="date" />
-              <Description>{t("console.finance.memberships.freeze.untilHint")}</Description>
-            </TextField>
+            <DayField
+              label={t("console.finance.memberships.freeze.from")}
+              value={from}
+              onChange={setFrom}
+            />
+            <DayField
+              description={t("console.finance.memberships.freeze.untilHint")}
+              isInvalid={invalid}
+              label={t("console.finance.memberships.freeze.until")}
+              minValue={from || undefined}
+              value={until}
+              onChange={setUntil}
+            />
           </div>
         </div>
       }

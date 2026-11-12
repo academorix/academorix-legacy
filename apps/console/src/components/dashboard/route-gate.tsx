@@ -9,7 +9,7 @@ import { Link, useLocation } from "react-router";
 import { areaKey, areaWhat, useRoleCanOpen } from "@/lib/access";
 import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
-import { isKioskPath } from "@/lib/desktop";
+import { isKioskPath } from "@/lib/desktop-env";
 import { canonicalPath } from "@/lib/legacy-routes";
 import { moduleForPath, pathEnabled } from "@/lib/modules";
 

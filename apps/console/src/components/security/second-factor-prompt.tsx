@@ -2,14 +2,13 @@ import { useMySecurity } from "@academorix/api/react";
 import { ShieldCheck } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
+import { lazy, Suspense, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router";
 
 import { SECURITY_ROUTES } from "@/components/onboarding/integrations";
 import { Notice } from "@/components/platform/notice";
 import { closeSecurityPrompt, securityPromptStore } from "@/components/platform/security-prompt";
 import { useT } from "@/lib/i18n";
-import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
 
 /*
  * The security enrolment prompt (row 20.7). A founder may skip the journey's security step, but
@@ -19,6 +18,15 @@ import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
  * Nothing is decided here: the server answers again when the person retries, and closing the
  * dialog refetches whatever read was refused (the payouts list).
  */
+// The enrolment cards (and the QR code they draw) load only when the prompt opens, so they stay
+// out of the console's first load (row 30, bundle budget).
+const PasskeysCard = lazy(() =>
+  import("@/routes/me-security").then((m) => ({ default: m.PasskeysCard })),
+);
+const TwoFactorCard = lazy(() =>
+  import("@/routes/me-security").then((m) => ({ default: m.TwoFactorCard })),
+);
+
 export function SecondFactorPromptHost() {
   const isOpen = useSyncExternalStore(securityPromptStore.subscribe, securityPromptStore.isOpen);
   return isOpen ? <SecondFactorPrompt /> : null;
@@ -55,8 +63,10 @@ function SecondFactorPrompt() {
                 {t("console.error.secondFactor.ready")}
               </Notice>
             ) : null}
-            <PasskeysCard />
-            <TwoFactorCard />
+            <Suspense fallback={<div aria-busy className="min-h-24" />}>
+              <PasskeysCard />
+              <TwoFactorCard />
+            </Suspense>
           </Modal.Body>
           <Modal.Footer className="flex-wrap justify-between gap-2">
             {inJourney ? (

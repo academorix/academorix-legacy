@@ -122,6 +122,13 @@ export const saveMyAvatar = api(
     guard(async () => {
       const a = caller();
       // Checked before any write, so a refusal changes nothing.
+      // The API keeps only the parts it knows, so a request made only of unknown fields (a
+      // `photo`, a `name`) arrives as {}. That is refused, never read as a reset (null resets).
+      if (req.avatar && typeof req.avatar === "object" && Object.keys(req.avatar).length === 0)
+        throw coded.invalidArgument(
+          "identity_choose_at_least_one_part_or_reset",
+          "Choose at least one part, or reset the avatar",
+        );
       const avatar = cleanAvatar(req.avatar);
       return idempotent(
         idempotencyStore,

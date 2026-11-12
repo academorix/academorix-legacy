@@ -29,6 +29,7 @@ import {
   type RecordPagerSpec,
 } from "../drawer";
 import { formatDate } from "../format";
+import { FormSkeleton } from "../ui";
 import { FieldHelp } from "../help/field-help";
 import { isPlanLimitFailure, isReadOnlyFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { fieldErrorsOf, mapFieldErrors } from "@/components/platform/errors";
@@ -544,15 +545,7 @@ function FlowLoading({ title }: { title: string }) {
   const t = useT();
   return (
     <ResourceDrawer hideCancel title={title}>
-      <div aria-busy="true" className="space-y-4" role="status">
-        <span className="sr-only">{t("console.state.loading")}</span>
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="space-y-2">
-            <div className="h-3 w-24 animate-pulse rounded-sm bg-surface-secondary" />
-            <div className="h-9 animate-pulse rounded-md bg-surface-secondary" />
-          </div>
-        ))}
-      </div>
+      <FormSkeleton label={t("console.state.loading")} rows={4} />
     </ResourceDrawer>
   );
 }

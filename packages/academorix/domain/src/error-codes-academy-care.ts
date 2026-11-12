@@ -575,4 +575,9 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_visit_cannot_end_in_past",
   "scheduling_guests_can_book_once_academy_takes_payment",
   "scheduling_this_guest_visit_ends_before_session",
+  // added with the integrate/launch merge (third launch merge)
+  "attendance_recordedat_must_be_iso_timestamp",
+  "people_choose_at_least_one_part_or_reset",
+  "safety_500_athletes_per_call_at_most",
+  "safety_adult_decides_ai",
 ] as const;

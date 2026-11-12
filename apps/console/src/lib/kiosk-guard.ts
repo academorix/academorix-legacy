@@ -4,7 +4,7 @@
  * console, which a family walking up to the screen must never reach. The station leaves on its
  * own terms (a PIN-checked exit, a sign-out) by saying so first.
  */
-import { isKioskPath, KIOSK_PATH } from "./desktop";
+import { isKioskPath, KIOSK_PATH } from "./desktop-env";
 import {
   clearStationSignOutNote,
   hasStationSignOutNote,

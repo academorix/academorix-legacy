@@ -1,6 +1,8 @@
 import {
   EXTRA_DECISIONS,
+  EXTRA_OPEN_STATUSES,
   EXTRA_STATUSES,
+  authorizationGap,
   checkAuthorizationInput,
   entitlementKeys,
   extraDecisionBlocker,
@@ -27,6 +29,7 @@ import { bookingPolicySettings } from "../settings-read";
 import { holds, me, read, staff } from "../shared";
 import { voidExternalOrder } from "../external-orders";
 import { sessionPaygRate } from "./funding";
+import { stageNotice } from "./notices";
 import { policyInEffect } from "./units";
 
 /*
@@ -87,6 +90,58 @@ const SELECT_EXTRA = `SELECT id::text AS id, extra_key, athlete_id::text AS athl
        order_id::text AS order_id, invoice_id::text AS invoice_id, decided_by::text AS decided_by,
        decided_at, decision_reason, created_at
   FROM extra_sessions WHERE tenant_id = ${T}`;
+
+/**
+ * After an extra's status was written: front desk's inbox follows `extra-session-changed` (E.28),
+ * and the payer hears about an authorization to give or an invoice raised (E.29). Both keyed on
+ * the extra and its status, so a replay or a second path announces once.
+ */
+async function announceExtra(tx: Tx, uuid: string): Promise<void> {
+  const [r] = await tx.em.execute<ExtraRow[]>(`${SELECT_EXTRA} AND id = ?`, [uuid]);
+  if (!r) return;
+  const extraId = toPublicId("extraSession", r.id);
+  const amount =
+    r.amount_minor !== null && r.currency
+      ? { amountMinor: Number(r.amount_minor), currency: r.currency }
+      : null;
+  await tx.emit({
+    topic: "extra-session-changed",
+    message: {
+      version: 1,
+      dedupeKey: `extra-session:${r.id}:${r.status}:${r.flag ?? "-"}`,
+      tenantId: tx.tenantID,
+      extraId,
+      athleteId: toPublicId("athlete", r.athlete_id),
+      sessionId: toPublicId("event", r.session_id),
+      attendedOn: r.attended_on,
+      status: r.status,
+      flag: r.flag,
+      amount,
+      occurredAt: tx.now.toISOString(),
+    },
+  });
+  if (!r.payer_user_id) return;
+  const sessionId = toPublicId("event", r.session_id);
+  if (r.status === "pending_authorization")
+    await stageNotice(tx, r.payer_user_id, r.athlete_id, {
+      kind: "extra_approval",
+      dedupeKey: `extra_approval:${r.id}`,
+      extraId,
+      sessionId,
+      amountMinor: amount?.amountMinor ?? null,
+      currency: amount?.currency ?? null,
+    });
+  else if (r.status === "invoiced" && amount)
+    await stageNotice(tx, r.payer_user_id, r.athlete_id, {
+      kind: "extra_receipt",
+      dedupeKey: `extra_receipt:${r.id}`,
+      extraId,
+      sessionId,
+      invoiceId: r.invoice_id ? toPublicId("invoice", r.invoice_id) : null,
+      amountMinor: amount.amountMinor,
+      currency: amount.currency,
+    });
+}
 
 /** The payer of the athlete's membership (live first), else of their latest lot; null = unknown. */
 export async function payerOfAthlete(
@@ -336,6 +391,7 @@ export async function applyExtraMark(tx: Tx, m: ExtraMark): Promise<ExtraStatus 
     );
     status = "invoiced";
   }
+  await announceExtra(tx, id);
   await tx.audit({
     action: "extra_session.created",
     scopePath: m.scopePath,
@@ -365,6 +421,7 @@ async function retractExtra(tx: Tx, row: ExtraRow): Promise<ExtraStatus> {
         `UPDATE extra_sessions SET flag = 'corrected', updated_at = ? WHERE tenant_id = ${T} AND id = ?`,
         [now, row.id],
       );
+      await announceExtra(tx, row.id);
       return row.status;
     }
   }
@@ -372,6 +429,7 @@ async function retractExtra(tx: Tx, row: ExtraRow): Promise<ExtraStatus> {
     `UPDATE extra_sessions SET status = 'voided', updated_at = ? WHERE tenant_id = ${T} AND id = ?`,
     [now, row.id],
   );
+  await announceExtra(tx, row.id);
   await tx.audit({
     action: "extra_session.voided",
     scopePath: await tenantRoot(tx),
@@ -597,6 +655,7 @@ export async function decideExtra(
       [status, fromPublicId("user", by), now, reason!.trim(), now, uuid],
     );
   }
+  await announceExtra(tx, uuid);
   await tx.audit({
     action: `extra_session.${decision === "approve" ? "approved" : status}`,
     scopePath: await tenantRoot(tx),
@@ -678,6 +737,151 @@ export const decideExtraSessions = api(
     }),
 );
 
+// --- the family's own extras (E.25) -------------------------------------------------------------
+
+export interface FamilyExtraWire {
+  id: string;
+  athleteId: string;
+  athleteName: string;
+  sessionId: string;
+  attendedOn: string;
+  status: ExtraStatus;
+  /** The academy's pay-as-you-go price for the session (before VAT); null = staff will price it. */
+  amount: { amountMinor: number; currency: string } | null;
+  invoiceId: string | null;
+  /** Waiting for this family's answer (pending_authorization). */
+  needsAuthorization: boolean;
+  createdAt: string;
+}
+
+/**
+ * `GET /commerce/extras/mine` — the extra sessions the caller pays for: every open one plus the
+ * last 90 days. The staff reason and flags stay with staff.
+ */
+export const myExtras = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/extras/mine" },
+  async (): Promise<{ extras: FamilyExtraWire[] }> =>
+    guard(async () => {
+      const a = me();
+      const payer = fromPublicId("user", a.userID);
+      const rows = await read(a, (em) =>
+        em.execute<ExtraRow[]>(
+          `${SELECT_EXTRA} AND payer_user_id = ?
+             AND (status = ANY(?::text[]) OR created_at > now() - interval '90 days')
+           ORDER BY created_at DESC, id LIMIT 100`,
+          [payer, `{${EXTRA_OPEN_STATUSES.join(",")}}`],
+        ),
+      );
+      const names = await loadNames(
+        rows.map((r) => toPublicId("athlete", r.athlete_id)),
+        [],
+      );
+      return {
+        extras: rows.map((r) => {
+          const athleteId = toPublicId("athlete", r.athlete_id);
+          return {
+            id: toPublicId("extraSession", r.id),
+            athleteId,
+            athleteName: names.athleteName(athleteId),
+            sessionId: toPublicId("event", r.session_id),
+            attendedOn: r.attended_on,
+            status: r.status,
+            amount:
+              r.amount_minor !== null && r.currency
+                ? { amountMinor: Number(r.amount_minor), currency: r.currency }
+                : null,
+            invoiceId: pub("invoice", r.invoice_id),
+            needsAuthorization: r.status === "pending_authorization",
+            createdAt: iso(r.created_at)!,
+          };
+        }),
+      };
+    }),
+);
+
+/**
+ * The payer answered a pending extra with a new authorization (inside the giving write): when it
+ * covers the extra, the extra is invoiced now (or waits for staff to price it). Anything else is
+ * refused, so a family never records consent that silently doesn't apply.
+ */
+async function settleWithAuthorization(
+  tx: Tx,
+  extraId: string,
+  authUuid: string,
+  payerUuid: string,
+  athleteUuid: string,
+): Promise<void> {
+  const uuid = fromPublicId("extraSession", extraId);
+  const [row] = await tx.em.execute<ExtraRow[]>(`${SELECT_EXTRA} AND id = ? FOR UPDATE`, [uuid]);
+  if (!row || row.payer_user_id !== payerUuid || row.athlete_id !== athleteUuid)
+    throw coded.notFound("commerce_extra_session_not_found", "extra session not found");
+  if (row.status !== "pending_authorization")
+    throw coded.failedPrecondition(
+      "commerce_this_extra_session_does_not_wait_for",
+      "This extra session doesn't wait for an authorization",
+    );
+  const amountMinor = row.amount_minor === null ? null : Number(row.amount_minor);
+  const mine = (
+    await authorizationsOf(tx, athleteUuid, payerUuid, row.attended_on.slice(0, 7))
+  ).find((x) => x.id === authUuid);
+  const gap = mine ? authorizationGap(mine, { eventId: row.session_id, amountMinor }) : "missing";
+  if (gap && gap !== "no_price")
+    throw coded.failedPrecondition(
+      "commerce_this_authorization_does_not_cover_that_session",
+      "This authorization doesn't cover that session — check the session or the monthly limit",
+    );
+  const now = tx.now.toISOString();
+  if (amountMinor === null || !row.currency) {
+    await tx.em.execute(
+      `UPDATE extra_sessions SET status = 'pending_review', flag = 'no_price', authorization_id = ?,
+              updated_at = ? WHERE tenant_id = ${T} AND id = ?`,
+      [authUuid, now, uuid],
+    );
+  } else {
+    const o = await invoiceExtra(
+      tx,
+      {
+        key: row.extra_key,
+        athleteUuid,
+        payerUuid,
+        amountMinor,
+        currency: row.currency,
+      },
+      null,
+    );
+    await tx.em.execute(
+      `UPDATE extra_sessions SET status = 'invoiced', authorization_id = ?, order_id = ?,
+              invoice_id = ?, updated_at = ? WHERE tenant_id = ${T} AND id = ?`,
+      [
+        authUuid,
+        fromPublicId("order", o.orderId),
+        o.invoiceId ? fromPublicId("invoice", o.invoiceId) : null,
+        now,
+        uuid,
+      ],
+    );
+  }
+  await announceExtra(tx, uuid);
+  await tx.audit({
+    action: "extra_session.authorized",
+    scopePath: await tenantRoot(tx),
+    target: {
+      type: "extra_session",
+      id: extraId,
+      athleteId: toPublicId("athlete", athleteUuid),
+      eventId: toPublicId("event", row.session_id),
+    },
+    changes: [
+      {
+        field: "status",
+        before: row.status,
+        after: amountMinor === null ? "pending_review" : "invoiced",
+        class: "public",
+      },
+    ],
+  });
+}
+
 // --- authorizations ------------------------------------------------------------------------------
 
 export interface ExtraAuthorizationWire {
@@ -728,7 +932,7 @@ const authWire = (r: AuthRow): ExtraAuthorizationWire => ({
 });
 
 /** The children the caller is a guardian of (people owns the links); [] when people can't say. */
-async function ownChildIds(): Promise<string[]> {
+export async function ownChildIds(): Promise<string[]> {
   try {
     return (await people.relationships()).childIds;
   } catch (e) {
@@ -778,6 +982,11 @@ export interface GiveAuthorizationRequest extends Idem {
   consentVersion: string;
   /** Staff recording an agreement at the desk name the payer (usr_…); a guardian never does. */
   payerUserId?: string | null;
+  /**
+   * Spec 058 E.25: the extra (exs_…) this answers — the parent agreeing from the approval
+   * notice. The new authorization must cover it; the extra is then invoiced in the same write.
+   */
+  extraId?: string | null;
 }
 
 /**
@@ -831,6 +1040,14 @@ export const giveExtraAuthorization = api(
               tx.now.toISOString(),
             ],
           );
+          if (req.extraId)
+            await settleWithAuthorization(
+              tx,
+              req.extraId,
+              uuid,
+              fromPublicId("user", payer),
+              athlete,
+            );
           await tx.audit({
             action: "extra_authorization.given",
             scopePath: await tenantRoot(tx),

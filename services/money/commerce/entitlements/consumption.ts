@@ -17,7 +17,9 @@ import {
 } from "@academorix/domain";
 import { toPublicId, tryFromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
+import { settings } from "~encore/clients";
 
 import {
   attendanceCorrected,
@@ -34,7 +36,8 @@ import {
 import { systemActor, writeOp, type Tx } from "../op";
 import { recogniseDraws, reverseRecognitions } from "./deferred";
 import { applyExtraMark } from "./extras";
-import { sessionCreditCost } from "./funding";
+import { noticeBooking, sessionCreditCost } from "./funding";
+import { stageNotice } from "./notices";
 import { athleteGrants } from "./units";
 import { raisePaygInvoice, settlePaygOnCancel } from "./payg";
 
@@ -307,6 +310,12 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
     [session, athlete],
   );
   if (!ids[0]) {
+    // Launch batch G: an academy whose `booking.funding` is not "entitlements" (the default is
+    // "off") never funds a seat, so a chargeable mark with no booking draws no units and makes no
+    // extra. A mark that is not chargeable still runs below: it only takes back what an earlier
+    // mark drew or made (while the academy had funding on), and never creates anything.
+    if (CHARGEABLE_MARKS.has(msg.status) && !(await fundsBookings(msg.tenantId)))
+      return "no_booking";
     // E.16: nothing reserved the seat. Units the athlete still has cover a chargeable mark first
     // (`consume_direct`); only what they can't cover is an extra. A corrected mark takes both back.
     if ((await applyDirectDraw(tx, msg, athlete, session)) === "covered") return "consumed";
@@ -399,6 +408,20 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
 }
 
 const CHARGEABLE_MARKS = new Set(["present", "late"]);
+
+/**
+ * `booking.funding` (commerce's setting, read the way scheduling's `fundsBookings` reads it):
+ * true only for "entitlements". Unreadable settings fail the message so it retries; units and
+ * extras are never moved on a guess.
+ */
+async function fundsBookings(tenantId: string): Promise<boolean> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "booking." });
+    return entries.find((x) => x.key === "booking.funding")?.value === "entitlements";
+  } catch {
+    throw APIError.unavailable("Booking funding settings are unavailable; try again");
+  }
+}
 
 /**
  * An unreserved present / late mark first draws on the athlete's own units (allowance of the cycle,
@@ -508,7 +531,7 @@ export const _attendanceCorrected = new Subscription(
 /** Release before the locked deadline, else the policy's late-cancel rule. A replay is a no-op. */
 export async function applyBookingCancelled(
   tx: Tx,
-  msg: Pick<SessionBookingChangedV1, "bookingId" | "at">,
+  msg: Pick<SessionBookingChangedV1, "bookingId" | "at" | "fundedNotice">,
 ): Promise<"released" | "forfeited" | "noop"> {
   const booking = tryFromPublicId("sessionBooking", msg.bookingId);
   if (!booking) return "noop";
@@ -536,6 +559,9 @@ export async function applyBookingCancelled(
     );
   const status = units === "release" ? "released" : "forfeited";
   await setFunding(tx.em, f.id, { status }, tx.now);
+  // E.29: the payer hears whether the units came back (same key as the direct cancel's notice) —
+  // unless scheduling says its seat notice tells the family (one notice per booking).
+  if (msg.fundedNotice !== false) await noticeBooking(tx, f, status);
   if (units === "forfeit" && f.draws.length)
     await recogniseDraws(tx, f.draws, `recognise:forfeit:${booking}`);
   if (f.source === "payg") {
@@ -548,12 +574,54 @@ export async function applyBookingCancelled(
 }
 
 /**
+ * Spec 058 E.28: staff settle a reservation nobody took a register for (the exceptions queue) —
+ * release (the family keeps the units) or forfeit (a no-show). The same keys as a cancel, so it
+ * posts once and never on top of an attendance outcome that arrived meanwhile.
+ */
+export async function settleUnresolvedReservation(
+  tx: Tx,
+  bookingUuid: string,
+  outcome: "release" | "forfeit",
+): Promise<"released" | "forfeited" | "noop"> {
+  const found = await tx.em.execute<{ id: string; athlete_id: string }[]>(
+    `SELECT id::text AS id, athlete_id::text AS athlete_id FROM booking_fundings
+      WHERE tenant_id = ${TENANT} AND booking_id = ?`,
+    [bookingUuid],
+  );
+  if (!found[0]) return "noop";
+  await lockAthleteUnits(tx, found[0].athlete_id);
+  const f = await fundingForUpdate(tx, found[0].id);
+  if (!LIVE.has(f.status) || f.attendance_revision !== null) return "noop";
+  if (f.draws.length)
+    await postUnits(
+      tx,
+      {
+        kind: outcome,
+        key: entitlementKeys[outcome](bookingUuid),
+        athleteId: f.athlete_id,
+        bookingId: bookingUuid,
+      },
+      drawMoves(f, outcome),
+    );
+  const status = outcome === "release" ? "released" : "forfeited";
+  await setFunding(tx.em, f.id, { status }, tx.now);
+  if (outcome === "forfeit" && f.draws.length)
+    await recogniseDraws(tx, f.draws, `recognise:forfeit:${bookingUuid}`);
+  if (f.source === "payg") {
+    if (outcome === "forfeit" && paygInvoiceMoment(policyOf(f)) === "attendance")
+      await raisePaygInvoice(tx, paygOf(f));
+    await settlePaygOnCancel(tx, f.booking_id, "family", outcome);
+  }
+  return status;
+}
+
+/**
  * Scheduling committed the seat (spec 058 §5.3): a hold its direct `confirmFunding` call missed
  * becomes a reservation here. Anything else (already reserved, expired, settled) is left alone.
  */
 export async function applyBookingBooked(
   tx: Tx,
-  msg: Pick<SessionBookingChangedV1, "bookingId">,
+  msg: Pick<SessionBookingChangedV1, "bookingId" | "fundedNotice">,
 ): Promise<"confirmed" | "noop"> {
   const booking = tryFromPublicId("sessionBooking", msg.bookingId);
   if (!booking) return "noop";
@@ -563,7 +631,12 @@ export async function applyBookingBooked(
       RETURNING id::text AS id`,
     [tx.now.toISOString(), booking],
   );
-  return rows.length ? "confirmed" : "noop";
+  if (!rows[0]) return "noop";
+  // E.29: the confirmation the direct `confirmFunding` call would have sent (same key), unless
+  // scheduling says its seat notice tells the family (one notice per booking).
+  if (msg.fundedNotice !== false)
+    await noticeBooking(tx, await fundingForUpdate(tx, rows[0].id), "confirmed");
+  return "confirmed";
 }
 
 export async function onSessionBookingChanged(msg: SessionBookingChangedV1): Promise<void> {
@@ -629,8 +702,21 @@ export async function applySessionCancelled(
     released++;
     if (f.source === "payg") await settlePaygOnCancel(tx, f.booking_id, "academy", "release");
     const policy = policyOf(f);
+    let madeUpThis = false;
     if (academyCancelOutcome(policy).makeUp && f.units > 0 && f.draws.length)
-      if (await grantMakeUp(tx, f, `make_up:${f.booking_id}`, policy)) madeUp++;
+      if (await grantMakeUp(tx, f, `make_up:${f.booking_id}`, policy)) {
+        madeUp++;
+        madeUpThis = true;
+      }
+    // E.29: the family hears the academy called it off, and that the units are back.
+    await stageNotice(tx, f.payer_user_id, f.athlete_id, {
+      kind: "booking_changed",
+      dedupeKey: `booking_changed:${f.booking_id}`,
+      bookingId: toPublicId("sessionBooking", f.booking_id),
+      sessionId: eventId,
+      units: f.units,
+      makeUp: madeUpThis,
+    });
   }
   return { released, madeUp };
 }

@@ -146,7 +146,11 @@ describe("membership suspended (item 9)", () => {
     await notifications.updateNotificationPreferences(
       {
         idempotencyKey: idem(),
-        patch: { matrix: { payments: { in_app: false, push: false, email: false } } },
+        // Quiet hours off, so the run's clock can't defer push / email (as notifications.test.ts).
+        patch: {
+          matrix: { payments: { in_app: false, push: false, email: false } },
+          quietHours: { enabled: false, start: "22:00", end: "07:00" },
+        },
       },
       { authData: u },
     );

@@ -29,6 +29,9 @@ const FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
   rate: "mobile.ai.error.rate",
   denied: "mobile.ai.error.denied",
   notFound: "mobile.ai.error.notFound",
+  unavailable: "mobile.ai.error.unavailable",
+  noConsent: "mobile.ai.error.noConsent",
+  refused: "mobile.ai.error.refused",
   generic: "mobile.ai.error.generic",
 };
 

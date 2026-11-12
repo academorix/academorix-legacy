@@ -14,7 +14,7 @@ import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 import { countryTimezone } from "./console";
 import { tenantByCustomHost } from "./domains";
-import { siteHostQuery, siteHostsOf } from "./site-host";
+import { primarySiteHost, siteHostNames, siteHostQuery, siteHostsDetail } from "./site-host";
 import { themeWire } from "./theme";
 import { readStoredTheme, readStoredThemes } from "./theme-store";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
@@ -142,6 +142,8 @@ export interface AcademyProfile {
   logoUrl: string | null;
   brandColor: string;
   defaultLocale: string | null;
+  /** ISO 3166-1 alpha-2 country the academy registered in, or null. */
+  country: string | null;
   reportingCurrency: string;
   /** `BusinessType` key; drives the member payload's default modules (row 2.49). */
   businessType: string;
@@ -198,6 +200,7 @@ export const academyProfile = api(
           logoUrl: t.logoUrl ?? null,
           brandColor: brandColorOf(t),
           defaultLocale: t.defaultLocale ?? null,
+          country: t.country ?? null,
           reportingCurrency: t.reportingCurrency,
           businessType: t.businessType,
           theme: themeWire(await readStoredTheme(t.id, t.theme)),
@@ -354,10 +357,15 @@ export const provisionTenant = api(
 
 /**
  * The hosts serving an academy's public website (ADR-0021): marketing purges their cached pages
- * when the site is published. `tenantId` is the caller's session tenant, never client input.
+ * when the site is published. `primary` is the one host search engines are told about (a
+ * website custom domain once it is live, else the slug host). `tenantId` is the caller's session
+ * tenant or the tenant a public host resolved to, never client input.
  */
 export const academySiteHosts = api(
   { expose: false, method: "POST", path: "/internal/tenancy/site-hosts" },
-  async (req: { tenantId: string }): Promise<{ hosts: string[] }> =>
-    guard(async () => ({ hosts: await siteHostsOf(req.tenantId) })),
+  async (req: { tenantId: string }): Promise<{ hosts: string[]; primary: string | null }> =>
+    guard(async () => {
+      const hosts = await siteHostsDetail(req.tenantId);
+      return { hosts: siteHostNames(hosts), primary: primarySiteHost(hosts) };
+    }),
 );

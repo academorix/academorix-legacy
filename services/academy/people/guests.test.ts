@@ -18,7 +18,9 @@ describe("guest athletes", () => {
     idempotencyKey: idem(),
     athlete: {
       firstName: "Noor",
-      lastName: "Visitor",
+      // A distinct guest per call: the people service refuses a second athlete with the same name
+      // and date of birth, and these tests each register their own.
+      lastName: `Visitor ${Array.from({ length: 6 }, () => "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)]).join("")}`,
       dateOfBirth: "2016-04-02",
       gender: "female",
     },
@@ -70,16 +72,7 @@ describe("guest athletes", () => {
   });
 
   it("a replay with the same Idempotency-Key returns the same guest", async () => {
-    // Another child: the first test already registered Noor, and a second Noor Visitor with the
-    // same date of birth is refused as a duplicate before any idempotency replay matters.
-    const body = request({
-      athlete: {
-        firstName: "Rami",
-        lastName: "Visitor",
-        dateOfBirth: "2015-09-12",
-        gender: "male",
-      },
-    });
+    const body = request();
     const first = await people.registerGuestAthlete(body, { authData: A.frontDesk });
     const again = await people.registerGuestAthlete(body, { authData: A.frontDesk });
     expect(again.athlete.id).toBe(first.athlete.id);

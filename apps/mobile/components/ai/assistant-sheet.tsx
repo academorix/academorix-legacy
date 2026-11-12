@@ -1,4 +1,4 @@
-import { assistantLocale, type AssistantAction } from "@academorix/api";
+import type { AssistantAction } from "@academorix/api";
 import { formatMoney } from "@academorix/domain";
 import { router } from "expo-router";
 import * as Haptics from "@/lib/haptics";
@@ -43,7 +43,7 @@ export function AssistantSheet({
   /** Changes on every opening (the provider's request stamp). */
   openedAt: number;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const prompts = suggestedPrompts(t, context);
   const can = capabilities(t, context.persona);
   // Billing answers carry next steps from the records (spec 058 E.42); each opens the app's own
@@ -64,7 +64,6 @@ export function AssistantSheet({
     ai.start({
       capability: cap.capability,
       subjectId: context.record?.id ?? null,
-      ...(cap.capability === "family.translate" ? { targetLocale: assistantLocale(locale) } : {}),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, openedAt]);
@@ -194,6 +193,8 @@ export function AssistantSheet({
                     <Icon as={Send} mirror size={18} />
                   </Button>
                 </View>
+                {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
+                <Text className="font-body text-xs text-muted">{t("mobile.ai.freeTextGuard")}</Text>
               </>
             )}
 

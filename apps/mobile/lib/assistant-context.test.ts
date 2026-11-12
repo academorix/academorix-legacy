@@ -229,13 +229,14 @@ describe("suggestedPrompts", () => {
     expect(suggestedPrompts(t, ctx)[0]).toBe("Summarise Omar's last month");
   });
 
-  it("offers translation in a family thread", () => {
+  it("offers no message summary or translation in a family thread (message text never reaches AI)", () => {
     const ctx = buildAssistantContext(t, {
       persona: "family",
       pathname: "/messages/thr_1",
       params: { id: "thr_1" },
     });
-    expect(suggestedPrompts(t, ctx)).toContain("Translate to Arabic");
+    const prompts = suggestedPrompts(t, ctx).join(" | ");
+    expect(prompts).not.toMatch(/translate|summarise (this )?(thread|conversation|messages)/i);
   });
 });
 

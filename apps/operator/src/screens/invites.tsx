@@ -26,6 +26,7 @@ import {
 import { useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
+import { Picker } from "@/components/picker";
 import { matchesText } from "@/lib/filter";
 import { reasonOk } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
@@ -160,20 +161,28 @@ function IssueForm({
           <Description>{t("ops.invites.noteHint")}</Description>
           <FieldError>{t("ops.invites.noteLong")}</FieldError>
         </TextField>
-        <Choice
+        <Picker
+          isRequired
+          className="max-w-md"
           label={t("ops.invites.expiry")}
           options={EXPIRY_DAYS.map((d) => ({
             id: String(d),
             label: t("ops.invites.expiryDays", { count: d }),
           }))}
           value={String(ttlDays)}
-          onChange={(v) => setTtlDays(Number(v) as ExpiryDays)}
+          onChange={(v) => {
+            if (v !== null) setTtlDays(Number(v) as ExpiryDays);
+          }}
         />
-        <Choice
+        <Picker
+          isRequired
+          className="max-w-md"
           label={t("ops.invites.language")}
           options={EMAIL_LANGUAGES.map((l) => ({ id: l, label: t(`ops.invites.language.${l}`) }))}
           value={language}
-          onChange={(v) => setLanguage(v as EmailLanguage)}
+          onChange={(v) => {
+            if (v !== null) setLanguage(v as EmailLanguage);
+          }}
         />
         <p className="text-xs text-muted">{t("ops.invites.languageHint")}</p>
         <Choice

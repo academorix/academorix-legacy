@@ -21,6 +21,7 @@ import { Button, Card } from "@heroui/react";
 import { useCan } from "@refinedev/core";
 import { useEffect, useMemo, useState } from "react";
 
+import { ConfirmPressButton } from "@/components/platform/confirm-press-button";
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 import type { Translate } from "@academorix/i18n";
@@ -72,9 +73,15 @@ function CardActions({
           {t("console.care.safety.settings.unsavedChanges")}
         </span>
       ) : null}
-      <Button isDisabled={!dirty || saving} size="sm" variant="tertiary" onPress={onReset}>
-        {t("console.care.safety.settings.discard")}
-      </Button>
+      {/* Throws away edits you can retype: press twice, no dialog (ui.md, "Confirming"). */}
+      <ConfirmPressButton
+        armedLabel={t("console.confirmPress.discard")}
+        isDisabled={!dirty || saving}
+        label={t("console.care.safety.settings.discard")}
+        size="sm"
+        variant="tertiary"
+        onConfirm={onReset}
+      />
       <Button isDisabled={!dirty || disabled} isPending={saving} size="sm" onPress={onSave}>
         {t("console.care.safety.settings.save")}
       </Button>

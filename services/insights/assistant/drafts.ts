@@ -78,7 +78,7 @@ export interface AiDraftWire {
 
 /** GET /assistant/drafts/:id — the asker reopens their draft and sees its check results. */
 export const assistantDraft = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/drafts/:id" },
+  { expose: true, auth: true, method: "GET", path: "/assistant/drafts/:id", sensitive: true },
   async ({ id }: { id: string }): Promise<AiDraftWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -115,7 +115,13 @@ interface FeedbackRequest {
 
 /** POST /assistant/drafts/:id/feedback — the asker's verdict; a second one replaces the first. */
 export const assistantDraftFeedback = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/drafts/:id/feedback" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/drafts/:id/feedback",
+    sensitive: true,
+  },
   async (req: FeedbackRequest): Promise<{ id: string; verdict: string }> =>
     guard(async () => {
       const a = tenantCaller();

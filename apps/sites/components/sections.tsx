@@ -10,7 +10,7 @@ import {
 } from "@academorix/domain";
 
 import type { FrameLabels } from "@/lib/labels";
-import { httpsUrl, localizeHref, paragraphs } from "@/lib/site-url";
+import { httpsUrl, joinParts, localizeHref, paragraphs } from "@/lib/site-url";
 
 /*
  * One renderer per allow-listed section kind (ADR-0021 §2). Content is plain text rendered as
@@ -164,7 +164,7 @@ export function Section({
             {address.length ? (
               <>
                 <dt>{ctx.labels.address}</dt>
-                <dd>{address.join(", ")}</dd>
+                <dd>{joinParts(address, ctx.locale)}</dd>
               </>
             ) : null}
             {social.length ? (
@@ -215,7 +215,7 @@ export function Section({
                       <time dateTime={e.startsAt}>{eventWhen(e, ctx.locale)}</time>
                     </dd>
                     <dt>{ctx.labels.eventWhere}</dt>
-                    <dd>{where.join(", ")}</dd>
+                    <dd>{joinParts(where, ctx.locale)}</dd>
                     {e.price ? (
                       <>
                         <dt>{ctx.labels.eventPrice}</dt>

@@ -22,6 +22,7 @@ const SPOTS = {
   payment: "payment",
   pennantWin: "pennant-win",
   emptySchedule: "empty-schedule",
+  security: "security",
 } as const satisfies Record<string, BrandIllustrationName>;
 
 export function SpotIllustration({
@@ -29,6 +30,17 @@ export function SpotIllustration({
   className,
 }: {
   name: keyof typeof SPOTS;
+  className?: string;
+}) {
+  return <BrandIllustration className={className} name={SPOTS[name]} />;
+}
+
+/** Any drawing of the set by its brand name (a sport's comes from `sport(key).illustration`). */
+export function BrandIllustration({
+  name,
+  className,
+}: {
+  name: BrandIllustrationName;
   className?: string;
 }) {
   return (
@@ -40,7 +52,7 @@ export function SpotIllustration({
       width={ILLUSTRATION_CANVAS.width}
     >
       <g transform={ILLUSTRATION_LEAN}>
-        {illustrationShapes(SPOTS[name]).map((shape, i) =>
+        {illustrationShapes(name).map((shape, i) =>
           createElement(shape.tag, {
             key: i,
             ...shape.attrs,

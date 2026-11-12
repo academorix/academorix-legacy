@@ -27,6 +27,12 @@ import { demoAccountAllowed } from "./demo-accounts";
 import { consolePage } from "./mailer";
 import { getOrm } from "./orm";
 import { withSignupAllowed } from "./signup-gate";
+import {
+  queryFields,
+  SITE_CALLBACK_REFUSAL,
+  SITE_ORIGIN_REFUSAL,
+  siteRefusal,
+} from "./site-origin-guard";
 
 /** Better Auth, mounted at /auth (sign-in, sign-up, sessions, passkeys, 2FA, magic link, JWKS). */
 export const betterAuth = api.raw(
@@ -36,6 +42,23 @@ export const betterAuth = api.raw(
     if (isCredentialRoute(req.url ?? "") && (await isImpersonatedRequest(req.headers))) {
       resp.writeHead(412, { "content-type": "application/json" });
       resp.end(JSON.stringify({ code: "failed_precondition", message: CREDENTIAL_REFUSAL }));
+      return;
+    }
+    // ADR-0021 §4: an academy website is never an Origin of sign-in, nor where one may land
+    // (a verification / magic link's `callbackURL`). Bodies are checked by the auth plugin.
+    const refused = siteRefusal({
+      origin: [req.headers.origin].flat()[0],
+      cookie: req.headers.cookie,
+      query: queryFields(req.url),
+    });
+    if (refused) {
+      resp.writeHead(403, { "content-type": "application/json" });
+      resp.end(
+        JSON.stringify({
+          code: "permission_denied",
+          message: refused === "origin" ? SITE_ORIGIN_REFUSAL : SITE_CALLBACK_REFUSAL,
+        }),
+      );
       return;
     }
     stampClientIp(req.headers);

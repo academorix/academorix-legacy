@@ -305,6 +305,26 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     href: "/finance/memberships/plans",
   },
   {
+    id: "pricing",
+    group: "money",
+    label: "Pricing", // i18n-ignore: English fallback, catalog key by id
+    level: "scope",
+    icon: Ticket,
+    description: "Plan, pack and pay-as-you-go prices with their versions.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["price", "pack", "pay as you go", "credit rule", "schedule"],
+    href: "/finance/pricing",
+  },
+  {
+    id: "booking-policies",
+    group: "money",
+    label: "Booking policies", // i18n-ignore: English fallback, catalog key by id
+    level: "scope",
+    icon: Ticket,
+    description: "Cancellation, no-show, extras and funding rules, versioned.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["cancellation", "no-show", "extras", "override", "policy"],
+    href: "/finance/booking-policies",
+  },
+  {
     id: "notifications",
     group: "operations",
     label: "Notifications", // i18n-ignore: English fallback, catalog key by id

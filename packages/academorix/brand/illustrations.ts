@@ -26,6 +26,11 @@ export interface IllustrationShape {
   cut?: number;
   /** Geometry only (`d`, `x`, `points`, `transform` …): the same names in SVG, React and RN. */
   attrs: Readonly<Record<string, string | number>>;
+  /**
+   * A named half of the object a screen may paint in another tone (`perf-boots`: `left`,
+   * `right`); see `illustrationShapes`. Absent on every other shape.
+   */
+  part?: string;
 }
 
 export interface IllustrationArt {
@@ -63,6 +68,11 @@ const disc = (cx: number, cy: number, r: number, tone: Tone = "primary"): Shape 
   attrs: { cx, cy, r },
 });
 const path = (d: string, tone: Tone = "primary"): Shape => ({ tag: "path", tone, attrs: { d } });
+const oval = (cx: number, cy: number, rx: number, ry: number, tone: Tone = "primary"): Shape => ({
+  tag: "ellipse",
+  tone,
+  attrs: { cx, cy, rx, ry },
+});
 const turned = (shape: Shape, transform: string): Shape => ({
   ...shape,
   attrs: { ...shape.attrs, transform },
@@ -72,6 +82,17 @@ const cut = (width: number, line: string): Shape =>
   line.startsWith("M")
     ? { tag: "path", tone: "cutout", cut: width, attrs: { d: line } }
     : { tag: "polyline", tone: "cutout", cut: width, attrs: { points: line } };
+
+/** A cut-out ring: a circle drawn as a cut of this width. */
+const ring = (width: number, cx: number, cy: number, r: number): Shape => ({
+  tag: "circle",
+  tone: "cutout",
+  cut: width,
+  attrs: { cx, cy, r },
+});
+/** Names the half of the object these shapes belong to (`IllustrationShape.part`). */
+const partOf = (part: string, shapes: readonly Shape[]): Shape[] =>
+  shapes.map((s) => ({ ...s, part }));
 
 /** The bars every illustration shares: backdrop first, then the three speed bars. */
 export const ILLUSTRATION_MOTIF: readonly IllustrationShape[] = [
@@ -98,6 +119,40 @@ const CLIPBOARD: readonly Shape[] = [
 /** A swatch card: square top, round foot, so the fan turns about the foot without a corner showing. */
 const SWATCH = "M96 58H136A6 6 0 0 1 142 64V172A26 26 0 0 1 90 172V64A6 6 0 0 1 96 58Z";
 const POLE = rect(88, 46, 12, 158, "shade-1");
+/** The ball of `sports` at another size: a disc with its two seams. */
+const ball = (cx: number, cy: number, r: number): Shape[] => {
+  const dx = +(r * 0.64).toFixed(2);
+  const dy = +(r * 0.768).toFixed(2);
+  const seam = +(r * 1.2).toFixed(2);
+  return [
+    disc(cx, cy, r),
+    cut(10, `M${cx - dx} ${cy - dy}A${seam} ${seam} 0 0 1 ${cx - dx} ${cy + dy}`),
+    cut(10, `M${cx + dx} ${cy - dy}A${seam} ${seam} 0 0 0 ${cx + dx} ${cy + dy}`),
+  ];
+};
+/** A racket or bat is drawn upright, then turned so its head leads. */
+const SWING = "rotate(28 142 125)";
+/** One lane of a track bend: a band between two radii about (124, 125), open to the left. */
+const lane = (outer: number, inner: number, tone: Tone): Shape =>
+  path(
+    `M78 ${125 - outer}H124A${outer} ${outer} 0 0 1 124 ${125 + outer}H78V${125 + inner}H124A${inner} ${inner} 0 0 0 124 ${125 - inner}H78Z`,
+    tone,
+  );
+/** The left boot seen from above, toe up; the right boot is its mirror about x = 142. */
+// rtl-physical: a drawn left / right boot pair, not a layout direction.
+const boot = (side: "left" | "right"): Shape[] => {
+  const x = (v: number) => (side === "left" ? v : 284 - v);
+  const lace = (y: number) => cut(10, `M${x(109) - 13} ${y}H${x(109) + 13}`);
+  return partOf(side, [
+    path(
+      `M${x(108)} 48C${x(126)} 48 ${x(136)} 64 ${x(136)} 88C${x(136)} 108 ${x(130)} 120 ${x(130)} 138C${x(130)} 152 ${x(134)} 162 ${x(134)} 178C${x(134)} 194 ${x(124)} 202 ${x(110)} 202C${x(96)} 202 ${x(86)} 194 ${x(86)} 178C${x(86)} 162 ${x(90)} 152 ${x(88)} 138C${x(86)} 120 ${x(80)} 108 ${x(80)} 86C${x(80)} 62 ${x(92)} 48 ${x(108)} 48Z`,
+    ),
+    oval(x(110), 166, 15, 24, "cutout"),
+    lace(84),
+    lace(104),
+    lace(124),
+  ]);
+};
 
 export const ILLUSTRATION_ART = {
   // ── Console and site ────────────────────────────────────────────────────────────────────
@@ -339,15 +394,363 @@ export const ILLUSTRATION_ART = {
       cut(14, "116,100 134,118 168,80"),
     ],
   },
+  // ── Sports (one per sport key, read through `sport(key).illustration` in @academorix/domain) ──
+  "sport-football": {
+    label: "A football",
+    shapes: [
+      disc(142, 125, 64),
+      path("M142 101L164.8 117.6L156.1 144.4H127.9L119.2 117.6Z", "cutout"),
+      cut(10, "M142 105V61"),
+      cut(10, "M161 118.8L202.9 105.2"),
+      cut(10, "M153.8 141.2L179.6 176.8"),
+      cut(10, "M130.2 141.2L104.4 176.8"),
+      cut(10, "M123 118.8L81.1 105.2"),
+    ],
+  },
+  "sport-futsal": {
+    label: "A futsal ball in front of a small goal",
+    shapes: [
+      rect(94, 78, 96, 96, "shade-2"),
+      cut(10, "M126 78V174"),
+      cut(10, "M158 78V174"),
+      cut(10, "M94 110H190"),
+      cut(10, "M94 142H190"),
+      path("M78 62H206V174H190V78H94V174H78Z", "shade-1"),
+      disc(160, 162, 40),
+      path("M160 145L176.2 156.7L170 175.8H150L143.8 156.7Z", "cutout"),
+    ],
+  },
+  "sport-basketball": {
+    label: "A basketball dropping through a hoop",
+    shapes: [
+      path("M100 140H184L170 204H114Z", "shade-2"),
+      cut(10, "M128 140V204"),
+      cut(10, "M156 140V204"),
+      disc(142, 96, 50),
+      cut(10, "M142 46V146"),
+      cut(10, "M92 96H192"),
+      cut(10, "M106.6 60.6A56 56 0 0 1 106.6 131.4"),
+      cut(10, "M177.4 60.6A56 56 0 0 0 177.4 131.4"),
+      rect(84, 128, 116, 18, "shade-1", 9),
+    ],
+  },
+  "sport-tennis": {
+    label: "A tennis racket and a ball",
+    shapes: [
+      turned(path("M122 136H162L151 168H133Z", "shade-1"), SWING),
+      turned(rect(132, 164, 20, 42, "primary", 4), SWING),
+      turned(oval(142, 96, 42, 50), SWING),
+      turned(cut(10, "M128 49V143"), SWING),
+      turned(cut(10, "M156 49V143"), SWING),
+      turned(cut(10, "M102.5 80H181.5"), SWING),
+      turned(cut(10, "M102.5 112H181.5"), SWING),
+      disc(184, 176, 20, "shade-1"),
+    ],
+  },
+  "sport-padel": {
+    label: "A padel bat and a ball",
+    shapes: [
+      turned(rect(131, 160, 22, 46, "shade-1", 4), SWING),
+      turned(path("M142 48A52 52 0 0 1 180 135L158 166H126L104 135A52 52 0 0 1 142 48Z"), SWING),
+      ...[
+        [142, 100],
+        [120, 82],
+        [164, 82],
+        [120, 118],
+        [164, 118],
+      ].map(([x, y]) => turned(disc(x!, y!, 8, "cutout"), SWING)),
+      disc(184, 176, 20, "shade-1"),
+    ],
+  },
+  "sport-volleyball": {
+    label: "A volleyball",
+    shapes: [
+      disc(142, 125, 64),
+      cut(12, "M142 125A60 60 0 0 1 153.1 62"),
+      cut(12, "M142 125A60 60 0 0 1 191 166.1"),
+      cut(12, "M142 125A60 60 0 0 1 81.9 146.9"),
+    ],
+  },
+  "sport-handball": {
+    label: "A handball",
+    shapes: [
+      disc(142, 125, 64),
+      cut(10, "M168 125L155 147.5H129L116 125L129 102.5H155Z"),
+      cut(10, "M168 125H206"),
+      cut(10, "M155 147.5L174 180.4"),
+      cut(10, "M129 147.5L110 180.4"),
+      cut(10, "M116 125H78"),
+      cut(10, "M129 102.5L110 69.6"),
+      cut(10, "M155 102.5L174 69.6"),
+    ],
+  },
+  "sport-swimming": {
+    label: "A pair of swimming goggles",
+    shapes: [
+      path("M78 136C78 44 206 44 206 136H188C188 68 96 68 96 136Z", "shade-1"),
+      rect(78, 112, 58, 64, "primary", 24),
+      rect(148, 112, 58, 64, "primary", 24),
+      rect(130, 134, 24, 16),
+      rect(91, 125, 32, 38, "cutout", 14),
+      rect(161, 125, 32, 38, "cutout", 14),
+    ],
+  },
+  "sport-athletics": {
+    label: "A running spike",
+    shapes: [
+      path("M114 178H130L122 200ZM142 178H158L150 200ZM170 178H186L178 200Z", "shade-1"),
+      rect(78, 164, 128, 14, "shade-1", 4),
+      path(
+        "M84 164V118C84 108 90 102 98 104C104 106 108 112 114 112C120 112 122 100 132 100L172 136C190 138 204 144 204 158V164Z",
+      ),
+      cut(10, "M142 109L128.6 123.9"),
+      cut(10, "M155 120.7L141.6 135.6"),
+    ],
+  },
+  "sport-karate": {
+    label: "A tied belt",
+    shapes: [
+      rect(78, 80, 128, 28, "primary", 4),
+      path("M128 106L100 190H126L148 114Z"),
+      path("M156 106L184 190H158L136 114Z"),
+      cut(10, "M108 166H133"),
+      cut(10, "M151 166H176"),
+      rect(122, 74, 40, 40, "shade-2", 6),
+    ],
+  },
+  "sport-gymnastics": {
+    label: "A pair of gymnastics rings",
+    shapes: [
+      rect(86, 44, 112, 12, "shade-1"),
+      rect(103, 44, 14, 90, "shade-1"),
+      rect(167, 44, 14, 90, "shade-1"),
+      disc(110, 160, 30),
+      disc(110, 160, 15, "cutout"),
+      disc(174, 160, 30),
+      disc(174, 160, 15, "cutout"),
+    ],
+  },
+  // ── Surfaces (where a sport is played; `sport(key).illustration.surface`) ───────────────
+  "surface-pitch": {
+    label: "A pitch seen from above",
+    shapes: [
+      rect(78, 44, 128, 162, "shade-2", 8),
+      rect(92, 58, 100, 134),
+      cut(10, "M92 125H192"),
+      ring(10, 142, 125, 22),
+      cut(10, "120,58 120,80 164,80 164,58"),
+      cut(10, "120,192 120,170 164,170 164,192"),
+    ],
+  },
+  "surface-court": {
+    label: "A court seen from above",
+    shapes: [
+      rect(78, 44, 128, 162, "shade-2", 8),
+      rect(94, 60, 96, 130),
+      cut(12, "M94 125H190"),
+      cut(10, "M94 90H190"),
+      cut(10, "M94 160H190"),
+      cut(10, "M142 90V160"),
+    ],
+  },
+  "surface-pool": {
+    label: "A pool with its lane ropes and starting blocks",
+    shapes: [
+      rect(78, 44, 128, 162, "shade-2", 8),
+      rect(92, 72, 100, 120),
+      cut(10, "M125.3 72V192"),
+      cut(10, "M158.7 72V192"),
+      rect(98, 52, 22, 14),
+      rect(131, 52, 22, 14),
+      rect(164, 52, 22, 14),
+    ],
+  },
+  "surface-track": {
+    label: "The bend of a running track",
+    shapes: [lane(80, 62, "primary"), lane(57, 39, "shade-1"), lane(34, 16, "shade-2")],
+  },
+  "surface-apparatus": {
+    label: "A balance beam",
+    shapes: [
+      rect(103, 104, 12, 56, "shade-1"),
+      rect(169, 104, 12, 56, "shade-1"),
+      rect(86, 158, 46, 12, "shade-1", 4),
+      rect(152, 158, 46, 12, "shade-1", 4),
+      rect(78, 84, 128, 22, "primary", 4),
+    ],
+  },
+  // ── Subjects the walkthrough stories were missing ───────────────────────────────────────
+  venue: {
+    label: "A map pin",
+    shapes: [
+      oval(142, 194, 44, 10, "shade-1"),
+      path(
+        "M142 44C108 44 86 68 86 100C86 142 142 192 142 192C142 192 198 142 198 100C198 68 176 44 142 44Z",
+      ),
+      disc(142, 100, 22, "cutout"),
+    ],
+  },
+  goal: {
+    label: "A target",
+    shapes: [disc(142, 125, 64), ring(12, 142, 125, 42), ring(12, 142, 125, 18)],
+  },
+  "signed-document": {
+    label: "A signed page",
+    shapes: [
+      path("M86 44H164L198 78V206H86Z"),
+      path("M164 44V78H198Z", "shade-2"),
+      cut(12, "M106 80H146"),
+      cut(12, "M106 108H178"),
+      cut(12, "M106 136H178"),
+      cut(
+        10,
+        "M106 182C112 162 120 162 126 178C132 192 140 190 146 176C150 166 156 168 160 178H180",
+      ),
+    ],
+  },
+  "access-log": {
+    label: "An eye",
+    shapes: [
+      path("M78 125C104 60 180 60 206 125C180 190 104 190 78 125Z"),
+      disc(142, 125, 30, "cutout"),
+      disc(142, 125, 15),
+    ],
+  },
+  "news-feed": {
+    label: "A newspaper",
+    shapes: [
+      rect(170, 76, 36, 126, "shade-1", 6),
+      rect(78, 56, 108, 146, "primary", 6),
+      cut(16, "M94 84H170"),
+      rect(94, 108, 34, 34, "cutout", 3),
+      cut(10, "M138 113H170"),
+      cut(10, "M138 137H170"),
+      cut(10, "M94 162H170"),
+      cut(10, "M94 184H150"),
+    ],
+  },
+  // ── Performance reports (athlete, parent, coach) ────────────────────────────────────────
+  "perf-boots": {
+    label: "A pair of boots seen from above",
+    shapes: [...boot("left"), ...boot("right")],
+  },
+  "perf-ball-speed": {
+    label: "A ball with speed bars behind it",
+    shapes: [
+      rect(84, 84, 50, 14, "shade-1"),
+      rect(78, 118, 40, 14, "shade-2"),
+      rect(92, 152, 42, 14, "shade-1"),
+      ...ball(160, 125, 46),
+    ],
+  },
+  "perf-heart": {
+    label: "A heart with a pulse line",
+    shapes: [
+      path(
+        "M142 196L92 140C72 118 76 84 98 70C116 58 134 64 142 82C150 64 168 58 186 70C208 84 212 118 192 140Z",
+      ),
+      cut(12, "90,126 120,126 132,102 150,150 162,126 194,126"),
+    ],
+  },
+  "perf-speed": {
+    label: "A speed gauge",
+    shapes: [
+      path("M96.75 170.25A64 64 0 1 1 187.25 170.25L173.1 156.1A44 44 0 1 0 110.9 156.1Z"),
+      path("M133 116L180 88L151 134Z", "shade-1"),
+      disc(142, 125, 14, "shade-1"),
+    ],
+  },
+  "perf-distance": {
+    label: "A route from its start to its end",
+    shapes: [
+      path(
+        "M100 62H166A35.5 35.5 0 0 1 166 133H116A19.5 19.5 0 0 0 116 172H184V188H116A35.5 35.5 0 0 1 116 117H166A19.5 19.5 0 0 0 166 78H100Z",
+      ),
+      disc(94, 70, 14, "shade-1"),
+      disc(190, 180, 14, "shade-1"),
+    ],
+  },
+  "perf-video": {
+    label: "A video camera",
+    shapes: [
+      disc(104, 72, 24, "shade-1"),
+      disc(104, 72, 8, "cutout"),
+      disc(150, 72, 24, "shade-1"),
+      disc(150, 72, 8, "cutout"),
+      path("M168 122L206 100V176L168 154Z", "shade-1"),
+      rect(78, 92, 96, 92, "primary", 10),
+      path("M112 116L146 138L112 160Z", "cutout"),
+    ],
+  },
+  "perf-match": {
+    label: "A scoreboard",
+    shapes: [
+      rect(98, 160, 14, 44, "shade-1"),
+      rect(172, 160, 14, 44, "shade-1"),
+      rect(78, 62, 128, 100, "primary", 8),
+      rect(92, 82, 36, 60, "cutout", 3),
+      rect(156, 82, 36, 60, "cutout", 3),
+      rect(136, 94, 12, 12, "cutout"),
+      rect(136, 118, 12, 12, "cutout"),
+    ],
+  },
+  // ── Academorix AI (the mark: speed bars trailing a ball; brand lime, never another hue) ─
+  "ai-sidekick": {
+    label: "The Academorix AI mark: a ball with three speed bars behind it",
+    shapes: [
+      rect(90, 82, 60, 18),
+      rect(78, 116, 60, 18),
+      rect(104, 150, 46, 18),
+      disc(166, 125, 40),
+    ],
+  },
+  "ai-credits": {
+    label: "A meter with three of its four bars full",
+    shapes: [
+      rect(102, 44, 80, 162, "shade-2", 12),
+      rect(114, 56, 56, 30, "cutout", 4),
+      rect(114, 94, 56, 30, "primary", 4),
+      rect(114, 132, 56, 30, "primary", 4),
+      rect(114, 170, 56, 24, "primary", 4),
+    ],
+  },
+  "ai-paused": {
+    label: "The Academorix AI mark at rest: a ball with a pause sign",
+    shapes: [
+      rect(96, 188, 92, 12, "shade-1", 6),
+      disc(142, 118, 62),
+      rect(118, 92, 18, 52, "cutout"),
+      rect(148, 92, 18, 52, "cutout"),
+    ],
+  },
 } as const satisfies Record<string, IllustrationArt>;
 
 export type BrandIllustrationName = keyof typeof ILLUSTRATION_ART;
 
 export const ILLUSTRATION_NAMES = Object.keys(ILLUSTRATION_ART) as BrandIllustrationName[];
 
-/** The motif followed by the object: every shape of one illustration, in paint order. */
-export function illustrationShapes(name: BrandIllustrationName): readonly IllustrationShape[] {
-  return [...ILLUSTRATION_MOTIF, ...ILLUSTRATION_ART[name].shapes];
+/** A tone per named part (`IllustrationShape.part`), e.g. `{ right: "shade-2" }` on `perf-boots`. */
+export type IllustrationPartTones = Readonly<Record<string, IllustrationTone>>;
+
+/**
+ * The motif followed by the object: every shape of one illustration, in paint order. `parts`
+ * repaints the filled shapes of a named part in another tone of the set (never a colour of the
+ * screen's own); cut-outs keep theirs. The right-to-left mirror swaps the sides of the drawing,
+ * not the names: the `left` part is then drawn on the right.
+ */
+export function illustrationShapes(
+  name: BrandIllustrationName,
+  parts?: IllustrationPartTones,
+): readonly IllustrationShape[] {
+  const object: readonly IllustrationShape[] = ILLUSTRATION_ART[name].shapes;
+  if (!parts) return [...ILLUSTRATION_MOTIF, ...object];
+  return [
+    ...ILLUSTRATION_MOTIF,
+    ...object.map((s) => {
+      const tone = s.part && s.tone !== "cutout" ? parts[s.part] : undefined;
+      return tone ? { ...s, tone } : s;
+    }),
+  ];
 }
 
 export type IllustrationToken = IllustrationTone | "panel";
@@ -413,7 +816,8 @@ function shapeMarkup(shape: IllustrationShape, colour: (tone: IllustrationTone) 
 /**
  * One illustration as standalone SVG markup. `colours` is a theme's resolved colours
  * (`illustrationColours`); `panel` paints the panel behind it (static files, contact sheet);
- * `mirrored` is the right-to-left drawing; `label` names it, otherwise it is `aria-hidden`.
+ * `mirrored` is the right-to-left drawing; `label` names it, otherwise it is `aria-hidden`;
+ * `parts` repaints a named part (see `illustrationShapes`).
  */
 export function illustrationSvg(
   name: BrandIllustrationName,
@@ -423,12 +827,13 @@ export function illustrationSvg(
     mirrored?: boolean;
     label?: string;
     width?: number;
+    parts?: IllustrationPartTones;
   },
 ): string {
   const { width: w, height: h } = ILLUSTRATION_CANVAS;
   const size = o.width ? ` width="${o.width}" height="${(o.width * h) / w}"` : "";
   const a11y = o.label ? ` role="img" aria-label="${o.label}"` : ` aria-hidden="true"`;
-  const body = illustrationShapes(name)
+  const body = illustrationShapes(name, o.parts)
     .map((s) => shapeMarkup(s, (tone) => o.colours[tone]))
     .join("");
   const lean = `<g transform="${ILLUSTRATION_LEAN}">${body}</g>`;

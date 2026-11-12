@@ -29,6 +29,7 @@ import { MetricKpi } from "../analytics/metric-kpi";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "./kit";
 import { pricingQuote, useCheckoutReturn } from "./plan-shared";
+import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
  * Settings → Billing (S.10, L.39): how the academy pays Academorix. The plan record
@@ -117,7 +118,7 @@ export function SubscriptionRows() {
   const openPortal = async () => {
     try {
       const r = await portal.mutateAsync({
-        returnUrl: `${window.location.origin}/settings/plan`,
+        returnUrl: flowReturnUrl("/settings/plan"),
       });
       window.location.assign(r.url);
     } catch (e) {
@@ -425,11 +426,10 @@ function AiTopUpRows({ topUps, canBuy }: { topUps: AiTopUpsView; canBuy: boolean
     new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
   const purchase = async (pack: AiTopUpsView["packs"][number]["id"]) => {
     try {
-      const back = `${window.location.origin}/settings/billing`;
       const r = await buy.mutateAsync({
         pack,
-        successUrl: `${back}?checkout=done`,
-        cancelUrl: `${back}?checkout=cancelled`,
+        successUrl: flowReturnUrl("/settings/billing?checkout=done"),
+        cancelUrl: flowReturnUrl("/settings/billing?checkout=cancelled"),
       });
       window.location.assign(r.checkoutUrl);
     } catch (e) {

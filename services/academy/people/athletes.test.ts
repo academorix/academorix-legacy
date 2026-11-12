@@ -148,7 +148,7 @@ describe("athlete reads (mobile)", () => {
     const mine = await create();
     const p = await people.athleteProfile({ id: mine.athlete.id }, { authData: W.coach });
     expect(p.viewer).toBe("coach");
-    // A coach never changes the avatar: it is the family's choice (athlete-avatar.ts).
+    // The avatar is the athlete's and their guardians' to choose (AGENTS.md PII table), never a coach's.
     expect(p.can).toEqual({
       editConsents: false,
       editPreferences: false,

@@ -730,4 +730,18 @@ export const SERVICE_ERROR_CODES = [
   "commerce_price_is_whole_minor_units_zero_or",
   "commerce_status_one_of",
   "commerce_this_invoice_is_void_there_is_nothing",
+  // added with the integrate/launch merge (third launch merge)
+  "assistant_ai_consent_missing",
+  "assistant_messages_off",
+  "assistant_minor_ai_off",
+  "commerce_choose_between_1_and_exceptions",
+  "commerce_exception_not_found",
+  "commerce_exception_resolution_refused",
+  "commerce_kind_one_of",
+  "commerce_resolving_needs_signed_in_user",
+  "commerce_status_open_resolved_or_all",
+  "commerce_this_authorization_does_not_cover_that_session",
+  "commerce_this_extra_session_does_not_wait_for",
+  "commerce_this_pack_has_no_sessions_to_sell",
+  "commerce_this_pack_is_not_on_sale",
 ] as const;

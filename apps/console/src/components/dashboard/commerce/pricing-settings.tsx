@@ -1,0 +1,1061 @@
+import type {
+  CreditRuleVersion,
+  BookingPolicyVersion,
+  PriceVersion,
+  PricingOffer,
+} from "@academorix/api";
+import {
+  useArchiveCreditRule,
+  useArchivePaygRate,
+  useArchivePolicyVersion,
+  useArchivePriceVersion,
+  useCommerceSettings,
+  useCreatePaygRate,
+  useCreditRules,
+  useBookingPolicyVersions,
+  usePriceVersions,
+  usePricingOffers,
+  usePublishCreditRule,
+  usePublishPolicyVersion,
+  usePublishPriceVersion,
+} from "@academorix/api/react";
+import { formatMoney, money, type BookingPolicy } from "@academorix/domain";
+import { Button } from "@heroui/react";
+import { ArrowRight } from "@gravity-ui/icons";
+import { useMemo, useState } from "react";
+import { Link } from "react-router";
+
+import { EmptyState } from "@/components/platform/empty-state";
+import { notify } from "@/components/platform";
+import { SummaryTable } from "@/components/platform/summary-table";
+import { useT } from "@/lib/i18n";
+
+import type { FieldValue, FormField, FormValues } from "../crud/types";
+import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
+import { ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "../settings/kit";
+import { ErrorNote, FormSkeleton, RowsSkeleton } from "../ui";
+import { NoAccess, useCommerceToasts } from "./kit";
+
+/*
+ * Spec 058 E.26 — Settings › Pricing and Settings › Booking policies (pricing.manage).
+ *
+ *   Pricing: plans, packs and pay-as-you-go rates, each with its version timeline (current,
+ *   scheduled, past, archived) and "Schedule a new price" (a new append-only version from an
+ *   effective date — never an edit); PAYG rates are added / archived here; credit-cost rules
+ *   (units a session costs from a pack) are versioned the same way.
+ *   Booking policies: the versions a booking locks (cancel window, late cancel / no-show /
+ *   excused / academy cancel, hold, credit expiry, parent override, extras mode, unpaid PAYG and
+ *   the PAYG mode), published from an effective date over today's booking.* defaults.
+ *
+ * Prices left Settings › Memberships for this page. The server decides who may do what; a
+ * `permission_denied` read shows the no-access note instead of the page.
+ */
+
+type T = ReturnType<typeof useT>;
+const today = () => new Date().toISOString().slice(0, 10);
+const denied = (e: unknown) => (e as { code?: string } | null)?.code === "permission_denied";
+
+type VersionState = "current" | "scheduled" | "past" | "archived";
+
+function versionState(
+  v: { effectiveFrom: string; effectiveUntil: string | null; archivedAt: string | null },
+  current: string | null,
+  id: string,
+): VersionState {
+  if (v.archivedAt) return "archived";
+  if (current === id) return "current";
+  if (v.effectiveFrom > today()) return "scheduled";
+  return "past";
+}
+
+const STATE_KEY = {
+  current: "console.pricing.state.current",
+  scheduled: "console.pricing.state.scheduled",
+  past: "console.pricing.state.past",
+  archived: "console.pricing.state.archived",
+} as const;
+
+function termsLine(t: T, kind: PricingOffer["kind"], v: PriceVersion): string {
+  if (kind === "pack")
+    return t("console.pricing.terms.pack", {
+      credits: v.terms.credits ?? 0,
+      days: v.terms.validityDays ?? 0,
+    });
+  if (kind === "plan" && v.terms.sessionsPerCycle)
+    return t("console.pricing.terms.plan", { sessions: v.terms.sessionsPerCycle });
+  return "";
+}
+
+// ─── Settings › Pricing ──────────────────────────────────────────────────────────────────────
+
+export function PricingSettingsPage() {
+  const t = useT();
+  const offers = usePricingOffers();
+  const rules = useCreditRules();
+  const settings = useCommerceSettings();
+  const [timeline, setTimeline] = useState<PricingOffer | null>(null);
+  const [schedule, setSchedule] = useState<PricingOffer | null>(null);
+  const [newRate, setNewRate] = useState(false);
+  const [rule, setRule] = useState<{ ruleId: string | null; units: number } | null>(null);
+  const title = t("console.pricing.title");
+
+  if (offers.isError && denied(offers.error))
+    return (
+      <SettingsPage itemId="pricing" title={title}>
+        <NoAccess what={t("console.pricing.noAccessWhat")} />
+      </SettingsPage>
+    );
+  if (offers.isError)
+    return (
+      <SettingsPage itemId="pricing" title={title}>
+        <ErrorNote error={offers.error} onRetry={() => void offers.refetch()} />
+      </SettingsPage>
+    );
+  const list = offers.data ?? [];
+  const currency =
+    settings.data?.currency ?? list.find((o) => o.current)?.current?.currency ?? "AED";
+  const byKind = (k: PricingOffer["kind"]) => list.filter((o) => o.kind === k);
+
+  return (
+    <SettingsPage description={t("console.pricing.description")} itemId="pricing" title={title}>
+      {!offers.data ? (
+        <FormSkeleton label={t("console.pricing.loading")} rows={6} />
+      ) : (
+        (["plan", "pack", "payg"] as const).map((k) => (
+          <SettingsCard
+            key={k}
+            action={
+              k === "payg" ? (
+                <Button size="sm" variant="secondary" onPress={() => setNewRate(true)}>
+                  {t("console.pricing.rate.add")}
+                </Button>
+              ) : null
+            }
+            helper={t(`console.pricing.kind.${k}.helper`)}
+            title={t(`console.pricing.kind.${k}.title`)}
+          >
+            <OfferTable offers={byKind(k)} onSchedule={setSchedule} onTimeline={setTimeline} />
+          </SettingsCard>
+        ))
+      )}
+      <SettingsCard
+        action={
+          <Button size="sm" variant="secondary" onPress={() => setRule({ ruleId: null, units: 1 })}>
+            {t("console.pricing.rules.add")}
+          </Button>
+        }
+        helper={t("console.pricing.rules.helper")}
+        title={t("console.pricing.rules.title")}
+      >
+        {rules.isError ? (
+          <ErrorNote error={rules.error} onRetry={() => void rules.refetch()} />
+        ) : !rules.data ? (
+          <RowsSkeleton rows={2} />
+        ) : (
+          <CreditRules
+            rules={rules.data}
+            onVersion={(ruleId, units) => setRule({ ruleId, units })}
+          />
+        )}
+      </SettingsCard>
+      <TimelineDrawer offer={timeline} onClose={() => setTimeline(null)} />
+      <ScheduleDrawer currency={currency} offer={schedule} onClose={() => setSchedule(null)} />
+      <RateDrawer isOpen={newRate} onClose={() => setNewRate(false)} />
+      <RuleDrawer rule={rule} onClose={() => setRule(null)} />
+    </SettingsPage>
+  );
+}
+
+function OfferTable({
+  offers,
+  onTimeline,
+  onSchedule,
+}: {
+  offers: readonly PricingOffer[];
+  onTimeline: (o: PricingOffer) => void;
+  onSchedule: (o: PricingOffer) => void;
+}) {
+  const t = useT();
+  const archive = useArchivePaygRate();
+  const { toastError } = useCommerceToasts();
+  if (!offers.length)
+    return <EmptyState title={t("console.pricing.none")} why={t("console.pricing.noneWhy")} />;
+  return (
+    <SummaryTable
+      caption={t("console.pricing.tableCaption")}
+      columns={[
+        {
+          id: "name",
+          header: t("console.pricing.col.name"),
+          cell: (o) => (
+            <span className={o.active ? "" : "text-muted"}>
+              {o.name}
+              {o.active ? "" : ` · ${t("console.pricing.inactive")}`}
+            </span>
+          ),
+        },
+        {
+          id: "price",
+          header: t("console.pricing.col.price"),
+          align: "end",
+          cell: (o) =>
+            o.current
+              ? formatMoney(money(o.current.priceMinor, o.current.currency))
+              : t("console.pricing.noPrice"),
+        },
+        {
+          id: "since",
+          header: t("console.pricing.col.since"),
+          cell: (o) => o.current?.effectiveFrom ?? "—",
+        },
+        {
+          id: "next",
+          header: t("console.pricing.col.next"),
+          cell: (o) =>
+            o.scheduled[0]
+              ? t("console.pricing.nextPrice", {
+                  price: formatMoney(money(o.scheduled[0].priceMinor, o.scheduled[0].currency)),
+                  date: o.scheduled[0].effectiveFrom,
+                })
+              : "—",
+        },
+        {
+          id: "actions",
+          header: t("console.pricing.col.actions"),
+          align: "end",
+          cell: (o) => (
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button size="sm" variant="ghost" onPress={() => onTimeline(o)}>
+                {t("console.pricing.timeline")}
+              </Button>
+              <Button size="sm" variant="secondary" onPress={() => onSchedule(o)}>
+                {t("console.pricing.schedule")}
+              </Button>
+              {o.kind === "payg" && o.active ? (
+                <Button
+                  isPending={archive.isPending}
+                  size="sm"
+                  variant="danger-soft"
+                  onPress={() =>
+                    archive
+                      .mutateAsync({ id: o.id })
+                      .then(() => notify.success(t("console.pricing.rate.archived")))
+                      .catch((e: unknown) => toastError(e))
+                  }
+                >
+                  {t("console.pricing.archive")}
+                </Button>
+              ) : null}
+            </div>
+          ),
+        },
+      ]}
+      getRowId={(o) => o.id}
+      rows={offers}
+    />
+  );
+}
+
+function TimelineDrawer({ offer, onClose }: { offer: PricingOffer | null; onClose: () => void }) {
+  const t = useT();
+  return (
+    <OverlaySheet
+      ariaLabel={t("console.pricing.timeline")}
+      isOpen={offer !== null}
+      size="lg"
+      onOpenChange={(o) => !o && onClose()}
+    >
+      {offer ? <Timeline offer={offer} /> : null}
+    </OverlaySheet>
+  );
+}
+
+function Timeline({ offer }: { offer: PricingOffer }) {
+  const t = useT();
+  const q = usePriceVersions(offer.id);
+  const archive = useArchivePriceVersion();
+  const { toastError } = useCommerceToasts();
+  return (
+    <ResourceDrawer hideCancel subtitle={offer.name} title={t("console.pricing.timeline")}>
+      {q.isError ? (
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      ) : !q.data ? (
+        <RowsSkeleton rows={3} />
+      ) : !q.data.length ? (
+        <EmptyState
+          title={t("console.pricing.noVersions")}
+          why={t("console.pricing.noVersionsWhy")}
+        />
+      ) : (
+        <SummaryTable
+          caption={t("console.pricing.timeline")}
+          columns={[
+            { id: "v", header: t("console.pricing.col.version"), cell: (v) => `v${v.version}` },
+            {
+              id: "state",
+              header: t("console.pricing.col.state"),
+              cell: (v) => t(STATE_KEY[versionState(v, offer.current?.id ?? null, v.id)]),
+            },
+            {
+              id: "from",
+              header: t("console.pricing.col.from"),
+              cell: (v) =>
+                v.effectiveUntil ? `${v.effectiveFrom} → ${v.effectiveUntil}` : v.effectiveFrom,
+            },
+            {
+              id: "price",
+              header: t("console.pricing.col.price"),
+              align: "end",
+              cell: (v) => formatMoney(money(v.priceMinor, v.currency)),
+            },
+            {
+              id: "terms",
+              header: t("console.pricing.col.terms"),
+              cell: (v) => termsLine(t, offer.kind, v) || "—",
+            },
+            {
+              id: "archive",
+              header: t("console.pricing.col.actions"),
+              align: "end",
+              cell: (v) =>
+                v.archivedAt ? null : (
+                  <Button
+                    isPending={archive.isPending}
+                    size="sm"
+                    variant="danger-soft"
+                    onPress={() =>
+                      archive
+                        .mutateAsync({ id: v.id })
+                        .then(() => notify.success(t("console.pricing.versionArchived")))
+                        .catch((e: unknown) => toastError(e))
+                    }
+                  >
+                    {t("console.pricing.archive")}
+                  </Button>
+                ),
+            },
+          ]}
+          getRowId={(v) => v.id}
+          rows={q.data}
+        />
+      )}
+    </ResourceDrawer>
+  );
+}
+
+function ScheduleDrawer({
+  offer,
+  currency,
+  onClose,
+}: {
+  offer: PricingOffer | null;
+  currency: string;
+  onClose: () => void;
+}) {
+  const t = useT();
+  return (
+    <OverlaySheet
+      ariaLabel={t("console.pricing.schedule")}
+      isOpen={offer !== null}
+      size="md"
+      onOpenChange={(o) => !o && onClose()}
+    >
+      {offer ? <ScheduleForm currency={offer.current?.currency ?? currency} offer={offer} /> : null}
+    </OverlaySheet>
+  );
+}
+
+function ScheduleForm({ offer, currency }: { offer: PricingOffer; currency: string }) {
+  const t = useT();
+  const layer = useOverlayLayer();
+  const publish = usePublishPriceVersion();
+  const { errorText } = useCommerceToasts();
+  const cur = offer.current;
+  const [values, setValues] = useState<FormValues>({
+    effectiveFrom: today(),
+    effectiveUntil: "",
+    priceMinor: cur?.priceMinor ?? 0,
+    sessionsPerCycle: cur?.terms.sessionsPerCycle ?? null,
+    reserveOnBooking: cur?.terms.reserveOnBooking ?? true,
+    credits: cur?.terms.credits ?? null,
+    validityDays: cur?.terms.validityDays ?? null,
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const set = (name: string, v: FieldValue) => {
+    setValues((x) => ({ ...x, [name]: v }));
+    setErrors((e) => ({ ...e, [name]: "" }));
+  };
+  const fields: FormField<FormValues>[] = [
+    { name: "effectiveFrom", label: t("console.pricing.form.from"), kind: "date", required: true },
+    {
+      name: "effectiveUntil",
+      label: t("console.pricing.form.until"),
+      kind: "date",
+      description: t("console.pricing.form.untilHint"),
+    },
+    {
+      name: "priceMinor",
+      label: t("console.pricing.form.price"),
+      kind: "money",
+      currency,
+      wide: true,
+    },
+    ...(offer.kind === "plan"
+      ? ([
+          {
+            name: "sessionsPerCycle",
+            label: t("console.pricing.form.sessionsPerCycle"),
+            kind: "number",
+            min: 1,
+            max: 100,
+          },
+          {
+            name: "reserveOnBooking",
+            label: t("console.pricing.form.reserveOnBooking"),
+            kind: "switch",
+            wide: true,
+          },
+        ] as FormField<FormValues>[])
+      : offer.kind === "pack"
+        ? ([
+            {
+              name: "credits",
+              label: t("console.pricing.form.credits"),
+              kind: "number",
+              min: 1,
+              max: 500,
+            },
+            {
+              name: "validityDays",
+              label: t("console.pricing.form.validityDays"),
+              kind: "number",
+              min: 1,
+              max: 730,
+            },
+          ] as FormField<FormValues>[])
+        : []),
+  ];
+  const num = (v: FieldValue) => (typeof v === "number" ? v : null);
+  const save = async () => {
+    const e: Record<string, string> = {};
+    const from = String(values.effectiveFrom ?? "");
+    if (!from) e.effectiveFrom = t("console.pricing.form.fromRequired");
+    else if (from < today()) e.effectiveFrom = t("console.pricing.form.fromPast");
+    const until = String(values.effectiveUntil ?? "");
+    if (until && until <= from) e.effectiveUntil = t("console.pricing.form.untilAfter");
+    if ((num(values.priceMinor) ?? -1) < 0) e.priceMinor = t("console.pricing.form.priceRequired");
+    if (offer.kind === "pack" && !num(values.credits))
+      e.credits = t("console.pricing.form.creditsRequired");
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    try {
+      await publish.mutateAsync({
+        offerId: offer.id,
+        effectiveFrom: from,
+        effectiveUntil: until || null,
+        priceMinor: num(values.priceMinor) ?? 0,
+        currency,
+        ...(offer.kind === "plan"
+          ? {
+              terms: {
+                ...cur?.terms,
+                allowanceMode: cur?.terms.allowanceMode ?? "fixed_cycle",
+                sessionsPerCycle: num(values.sessionsPerCycle),
+                reserveOnBooking: values.reserveOnBooking === true,
+              },
+            }
+          : offer.kind === "pack"
+            ? {
+                terms: {
+                  credits: num(values.credits) ?? 1,
+                  ...(num(values.validityDays) ? { validityDays: num(values.validityDays)! } : {}),
+                },
+              }
+            : {}),
+        ...(cur ? { eligibility: cur.eligibility } : {}),
+      });
+      notify.success(
+        from === today()
+          ? t("console.pricing.toast.published")
+          : t("console.pricing.toast.scheduled", { date: from }),
+      );
+      layer.forceClose();
+    } catch (err) {
+      notify.danger(t("console.pricing.toast.failed"), { description: errorText(err) });
+    }
+  };
+  return (
+    <ResourceDrawer
+      primary={{
+        label: t("console.pricing.schedule"),
+        onPress: () => void save(),
+        isPending: publish.isPending,
+      }}
+      subtitle={offer.name}
+      title={t("console.pricing.schedule")}
+    >
+      <OverlayForm id="pricing-schedule" isDirty onSubmit={() => void save()}>
+        <p className="type-small mb-4 text-muted">{t("console.pricing.form.appendOnly")}</p>
+        <SettingsFields errors={errors} fields={fields} values={values as never} onChange={set} />
+      </OverlayForm>
+    </ResourceDrawer>
+  );
+}
+
+function RateDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const t = useT();
+  return (
+    <OverlaySheet
+      ariaLabel={t("console.pricing.rate.add")}
+      isOpen={isOpen}
+      size="md"
+      onOpenChange={(o) => !o && onClose()}
+    >
+      {isOpen ? <RateForm /> : null}
+    </OverlaySheet>
+  );
+}
+
+function RateForm() {
+  const t = useT();
+  const layer = useOverlayLayer();
+  const create = useCreatePaygRate();
+  const { errorText } = useCommerceToasts();
+  const [values, setValues] = useState<FormValues>({ name: "", kind: "" });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const save = async () => {
+    const name = String(values.name ?? "").trim();
+    if (!name) return setErrors({ name: t("console.pricing.rate.nameRequired") });
+    try {
+      const kind = String(values.kind ?? "").trim();
+      await create.mutateAsync({ name, ...(kind ? { selector: { kind } } : {}) });
+      notify.success(t("console.pricing.rate.added"));
+      layer.forceClose();
+    } catch (err) {
+      notify.danger(t("console.pricing.toast.failed"), { description: errorText(err) });
+    }
+  };
+  return (
+    <ResourceDrawer
+      primary={{
+        label: t("console.pricing.rate.add"),
+        onPress: () => void save(),
+        isPending: create.isPending,
+      }}
+      title={t("console.pricing.rate.add")}
+    >
+      <OverlayForm id="pricing-rate" isDirty={!!values.name} onSubmit={() => void save()}>
+        <p className="type-small mb-4 text-muted">{t("console.pricing.rate.hint")}</p>
+        <SettingsFields
+          errors={errors}
+          fields={[
+            {
+              name: "name",
+              label: t("console.pricing.rate.name"),
+              kind: "text",
+              required: true,
+              wide: true,
+            },
+            {
+              name: "kind",
+              label: t("console.pricing.rate.kind"),
+              kind: "text",
+              description: t("console.pricing.rate.kindHint"),
+              wide: true,
+            },
+          ]}
+          values={values as never}
+          onChange={(n, v) => {
+            setValues((x) => ({ ...x, [n]: v }));
+            setErrors({});
+          }}
+        />
+      </OverlayForm>
+    </ResourceDrawer>
+  );
+}
+
+function CreditRules({
+  rules,
+  onVersion,
+}: {
+  rules: readonly CreditRuleVersion[];
+  onVersion: (ruleId: string, units: number) => void;
+}) {
+  const t = useT();
+  const archive = useArchiveCreditRule();
+  const { toastError } = useCommerceToasts();
+  // The newest live version of each rule (the list is newest first).
+  const latest = useMemo(() => {
+    const seen = new Map<string, CreditRuleVersion>();
+    for (const r of rules) if (!r.archivedAt && !seen.has(r.ruleId)) seen.set(r.ruleId, r);
+    return [...seen.values()];
+  }, [rules]);
+  if (!latest.length)
+    return (
+      <EmptyState
+        title={t("console.pricing.rules.none")}
+        why={t("console.pricing.rules.noneWhy")}
+      />
+    );
+  return (
+    <SummaryTable
+      caption={t("console.pricing.rules.title")}
+      columns={[
+        {
+          id: "applies",
+          header: t("console.pricing.rules.appliesTo"),
+          cell: (r) => r.selector.kind ?? r.selector.scopePath ?? t("console.pricing.rules.any"),
+        },
+        {
+          id: "units",
+          header: t("console.pricing.rules.units"),
+          align: "end",
+          cell: (r) => r.units,
+        },
+        {
+          id: "from",
+          header: t("console.pricing.col.from"),
+          cell: (r) => `v${r.version} · ${r.effectiveFrom}`,
+        },
+        {
+          id: "actions",
+          header: t("console.pricing.col.actions"),
+          align: "end",
+          cell: (r) => (
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="secondary" onPress={() => onVersion(r.ruleId, r.units)}>
+                {t("console.pricing.rules.newVersion")}
+              </Button>
+              <Button
+                isPending={archive.isPending}
+                size="sm"
+                variant="danger-soft"
+                onPress={() =>
+                  archive
+                    .mutateAsync({ id: r.ruleId })
+                    .then(() => notify.success(t("console.pricing.rules.archived")))
+                    .catch((e: unknown) => toastError(e))
+                }
+              >
+                {t("console.pricing.archive")}
+              </Button>
+            </div>
+          ),
+        },
+      ]}
+      getRowId={(r) => r.ruleId}
+      rows={latest}
+    />
+  );
+}
+
+function RuleDrawer({
+  rule,
+  onClose,
+}: {
+  rule: { ruleId: string | null; units: number } | null;
+  onClose: () => void;
+}) {
+  const t = useT();
+  return (
+    <OverlaySheet
+      ariaLabel={t("console.pricing.rules.title")}
+      isOpen={rule !== null}
+      size="md"
+      onOpenChange={(o) => !o && onClose()}
+    >
+      {rule ? <RuleForm rule={rule} /> : null}
+    </OverlaySheet>
+  );
+}
+
+function RuleForm({ rule }: { rule: { ruleId: string | null; units: number } }) {
+  const t = useT();
+  const layer = useOverlayLayer();
+  const publish = usePublishCreditRule();
+  const { errorText } = useCommerceToasts();
+  const [values, setValues] = useState<FormValues>({
+    kind: "",
+    units: rule.units,
+    effectiveFrom: today(),
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const save = async () => {
+    const units = typeof values.units === "number" ? values.units : 0;
+    const from = String(values.effectiveFrom ?? "");
+    const e: Record<string, string> = {};
+    if (!Number.isInteger(units) || units < 1 || units > 100)
+      e.units = t("console.pricing.rules.unitsBad");
+    if (!from || from < today()) e.effectiveFrom = t("console.pricing.form.fromPast");
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    const kind = String(values.kind ?? "").trim();
+    try {
+      await publish.mutateAsync({
+        ruleId: rule.ruleId,
+        units,
+        effectiveFrom: from,
+        ...(rule.ruleId || !kind ? {} : { selector: { kind } }),
+      });
+      notify.success(t("console.pricing.rules.saved"));
+      layer.forceClose();
+    } catch (err) {
+      notify.danger(t("console.pricing.toast.failed"), { description: errorText(err) });
+    }
+  };
+  const fields: FormField<FormValues>[] = [
+    ...(rule.ruleId
+      ? []
+      : ([
+          {
+            name: "kind",
+            label: t("console.pricing.rate.kind"),
+            kind: "text",
+            description: t("console.pricing.rules.kindHint"),
+            wide: true,
+          },
+        ] as FormField<FormValues>[])),
+    { name: "units", label: t("console.pricing.rules.units"), kind: "number", min: 1, max: 100 },
+    { name: "effectiveFrom", label: t("console.pricing.form.from"), kind: "date", required: true },
+  ];
+  return (
+    <ResourceDrawer
+      primary={{
+        label: t("console.pricing.rules.publish"),
+        onPress: () => void save(),
+        isPending: publish.isPending,
+      }}
+      title={rule.ruleId ? t("console.pricing.rules.newVersion") : t("console.pricing.rules.add")}
+    >
+      <OverlayForm id="pricing-rule" isDirty onSubmit={() => void save()}>
+        <SettingsFields
+          errors={errors}
+          fields={fields}
+          values={values as never}
+          onChange={(n, v) => {
+            setValues((x) => ({ ...x, [n]: v }));
+            setErrors((x) => ({ ...x, [n]: "" }));
+          }}
+        />
+      </OverlayForm>
+    </ResourceDrawer>
+  );
+}
+
+// ─── Settings › Booking policies ─────────────────────────────────────────────────────────────
+
+const POLICY_FIELDS: readonly (keyof BookingPolicy)[] = [
+  "cancelWindowHours",
+  "lateCancel",
+  "noShow",
+  "excused",
+  "excusedMakeUp",
+  "academyCancel",
+  "holdMinutes",
+  "creditExpiryDays",
+  "parentOverride",
+  "extrasMode",
+  "paygUnpaid",
+  "paygMode",
+];
+
+function policyValue(t: T, k: keyof BookingPolicy, v: BookingPolicy[keyof BookingPolicy]): string {
+  if (typeof v === "boolean") return v ? t("console.policies.yes") : t("console.policies.no");
+  if (typeof v === "number")
+    return k === "cancelWindowHours"
+      ? t("console.policies.hours", { count: v })
+      : k === "holdMinutes"
+        ? t("console.policies.minutes", { count: v })
+        : t("console.policies.days", { count: v });
+  return t.dynamic(`console.policies.value.${v}`, String(v));
+}
+
+/** The version in effect today: the newest unarchived one starting on or before today. */
+function inEffect(versions: readonly BookingPolicyVersion[]): BookingPolicyVersion | null {
+  const d = today();
+  return (
+    [...versions]
+      .filter(
+        (v) => !v.archivedAt && v.effectiveFrom <= d && (!v.effectiveUntil || v.effectiveUntil > d),
+      )
+      .sort((a, b) =>
+        a.effectiveFrom === b.effectiveFrom
+          ? b.version - a.version
+          : a.effectiveFrom < b.effectiveFrom
+            ? 1
+            : -1,
+      )[0] ?? null
+  );
+}
+
+export function BookingPoliciesPage() {
+  const t = useT();
+  const q = useBookingPolicyVersions();
+  const archive = useArchivePolicyVersion();
+  const { toastError } = useCommerceToasts();
+  const [publishing, setPublishing] = useState(false);
+  const title = t("console.policies.title");
+  if (q.isError)
+    return (
+      <SettingsPage itemId="booking-policies" title={title}>
+        {denied(q.error) ? (
+          <NoAccess what={t("console.policies.noAccessWhat")} />
+        ) : (
+          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+        )}
+      </SettingsPage>
+    );
+  if (!q.data)
+    return (
+      <SettingsPage itemId="booking-policies" title={title}>
+        <FormSkeleton label={t("console.policies.loading")} rows={6} />
+      </SettingsPage>
+    );
+  const { versions, settings } = q.data;
+  const current = inEffect(versions);
+  const shown = current?.terms ?? settings;
+  return (
+    <SettingsPage
+      actions={
+        <Button size="sm" variant="primary" onPress={() => setPublishing(true)}>
+          {t("console.policies.publish")}
+        </Button>
+      }
+      description={t("console.policies.description")}
+      itemId="booking-policies"
+      title={title}
+    >
+      <SettingsCard
+        action={
+          <Link
+            className="type-small inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
+            to="/settings/payments"
+          >
+            {t("console.policies.defaults")}{" "}
+            <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
+          </Link>
+        }
+        helper={
+          current
+            ? t("console.policies.inEffectHelper", {
+                version: current.version,
+                date: current.effectiveFrom,
+              })
+            : t("console.policies.noVersionHelper")
+        }
+        title={t("console.policies.inEffect")}
+      >
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+          {POLICY_FIELDS.map((k) => (
+            <div key={k} className="flex justify-between gap-3 border-b border-separator py-1.5">
+              <dt className="type-small text-muted">
+                {t.dynamic(`console.policies.field.${k}`, k)}
+              </dt>
+              <dd className="type-small font-medium">{policyValue(t, k, shown[k])}</dd>
+            </div>
+          ))}
+        </dl>
+      </SettingsCard>
+      <SettingsCard
+        helper={t("console.policies.timelineHelper")}
+        title={t("console.policies.timeline")}
+      >
+        {!versions.length ? (
+          <EmptyState title={t("console.policies.none")} why={t("console.policies.noneWhy")} />
+        ) : (
+          <SummaryTable
+            caption={t("console.policies.timeline")}
+            columns={[
+              { id: "v", header: t("console.pricing.col.version"), cell: (v) => `v${v.version}` },
+              {
+                id: "state",
+                header: t("console.pricing.col.state"),
+                cell: (v) => t(STATE_KEY[versionState(v, current?.id ?? null, v.id)]),
+              },
+              { id: "from", header: t("console.pricing.col.from"), cell: (v) => v.effectiveFrom },
+              {
+                id: "summary",
+                header: t("console.policies.summary"),
+                cell: (v) =>
+                  t("console.policies.summaryLine", {
+                    hours: v.terms.cancelWindowHours,
+                    late: policyValue(t, "lateCancel", v.terms.lateCancel),
+                    extras: policyValue(t, "extrasMode", v.terms.extrasMode),
+                  }),
+              },
+              {
+                id: "archive",
+                header: t("console.pricing.col.actions"),
+                align: "end",
+                cell: (v) =>
+                  v.archivedAt ? null : (
+                    <Button
+                      isPending={archive.isPending}
+                      size="sm"
+                      variant="danger-soft"
+                      onPress={() =>
+                        archive
+                          .mutateAsync({ id: v.id })
+                          .then(() => notify.success(t("console.pricing.versionArchived")))
+                          .catch((e: unknown) => toastError(e))
+                      }
+                    >
+                      {t("console.pricing.archive")}
+                    </Button>
+                  ),
+              },
+            ]}
+            getRowId={(v) => v.id}
+            rows={versions}
+          />
+        )}
+      </SettingsCard>
+      <ReadOnlyNote>{t("console.policies.lockedNote")}</ReadOnlyNote>
+      <OverlaySheet
+        ariaLabel={t("console.policies.publish")}
+        isOpen={publishing}
+        size="md"
+        onOpenChange={(o) => !o && setPublishing(false)}
+      >
+        {publishing ? <PolicyForm base={shown} /> : null}
+      </OverlaySheet>
+    </SettingsPage>
+  );
+}
+
+function PolicyForm({ base }: { base: BookingPolicy }) {
+  const t = useT();
+  const layer = useOverlayLayer();
+  const publish = usePublishPolicyVersion();
+  const { errorText } = useCommerceToasts();
+  const [values, setValues] = useState<FormValues>({ effectiveFrom: today(), ...base });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const opts = (ids: readonly string[]) =>
+    ids.map((id) => ({ id, label: t.dynamic(`console.policies.value.${id}`, id) }));
+  const fields: FormField<FormValues>[] = [
+    {
+      name: "effectiveFrom",
+      label: t("console.pricing.form.from"),
+      kind: "date",
+      required: true,
+      wide: true,
+    },
+    {
+      name: "cancelWindowHours",
+      label: t("console.policies.field.cancelWindowHours"),
+      kind: "number",
+      min: 0,
+      max: 168,
+    },
+    {
+      name: "holdMinutes",
+      label: t("console.policies.field.holdMinutes"),
+      kind: "number",
+      min: 1,
+      max: 60,
+    },
+    {
+      name: "lateCancel",
+      label: t("console.policies.field.lateCancel"),
+      kind: "select",
+      options: opts(["release", "forfeit"]),
+    },
+    {
+      name: "noShow",
+      label: t("console.policies.field.noShow"),
+      kind: "select",
+      options: opts(["release", "forfeit"]),
+    },
+    {
+      name: "excused",
+      label: t("console.policies.field.excused"),
+      kind: "select",
+      options: opts(["release", "forfeit"]),
+    },
+    {
+      name: "academyCancel",
+      label: t("console.policies.field.academyCancel"),
+      kind: "select",
+      options: opts(["release", "make_up", "refund"]),
+    },
+    {
+      name: "creditExpiryDays",
+      label: t("console.policies.field.creditExpiryDays"),
+      kind: "number",
+      min: 1,
+      max: 730,
+    },
+    {
+      name: "extrasMode",
+      label: t("console.policies.field.extrasMode"),
+      kind: "select",
+      options: opts(["preauthorized", "review", "strict"]),
+    },
+    {
+      name: "paygUnpaid",
+      label: t("console.policies.field.paygUnpaid"),
+      kind: "select",
+      options: opts(["block", "permit"]),
+    },
+    {
+      name: "paygMode",
+      label: t("console.policies.field.paygMode"),
+      kind: "select",
+      options: opts(["online", "on_arrival", "invoice_after"]),
+    },
+    {
+      name: "excusedMakeUp",
+      label: t("console.policies.field.excusedMakeUp"),
+      kind: "switch",
+      wide: true,
+    },
+    {
+      name: "parentOverride",
+      label: t("console.policies.field.parentOverride"),
+      kind: "switch",
+      wide: true,
+    },
+  ];
+  const save = async () => {
+    const from = String(values.effectiveFrom ?? "");
+    if (!from || from < today())
+      return setErrors({ effectiveFrom: t("console.pricing.form.fromPast") });
+    const { effectiveFrom: _from, ...terms } = values;
+    try {
+      const v = await publish.mutateAsync({
+        effectiveFrom: from,
+        terms: terms as Partial<BookingPolicy>,
+      });
+      notify.success(
+        t("console.policies.published", { version: v.version, date: v.effectiveFrom }),
+      );
+      layer.forceClose();
+    } catch (err) {
+      notify.danger(t("console.pricing.toast.failed"), { description: errorText(err) });
+    }
+  };
+  return (
+    <ResourceDrawer
+      primary={{
+        label: t("console.policies.publish"),
+        onPress: () => void save(),
+        isPending: publish.isPending,
+      }}
+      title={t("console.policies.publish")}
+    >
+      <OverlayForm id="policy-publish" isDirty onSubmit={() => void save()}>
+        <p className="type-small mb-4 text-muted">{t("console.policies.publishHint")}</p>
+        <SettingsFields
+          errors={errors}
+          fields={fields}
+          values={values as never}
+          onChange={(n, v) => {
+            setValues((x) => ({ ...x, [n]: v }));
+            setErrors((x) => ({ ...x, [n]: "" }));
+          }}
+        />
+      </OverlayForm>
+    </ResourceDrawer>
+  );
+}

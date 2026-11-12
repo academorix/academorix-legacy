@@ -11,7 +11,8 @@ const bin =
   path.resolve(
     here,
     "../target/release",
-    os.platform() === "win32" ? "academorix-console.exe" : "academorix-console",
+    // `mainBinaryName` in tauri.conf.json.
+    os.platform() === "win32" ? "Academorix.exe" : "Academorix",
   );
 let driver;
 
@@ -28,6 +29,8 @@ export const config = {
   beforeSession: () => {
     driver = spawn(path.join(os.homedir(), ".cargo", "bin", "tauri-driver"), [], {
       stdio: [null, process.stdout, process.stderr],
+      // The app inherits this: a fresh install would otherwise open on the first-run welcome.
+      env: { ...process.env, ACADEMORIX_SKIP_WELCOME: "1" },
     });
   },
   afterSession: () => driver?.kill(),

@@ -69,6 +69,7 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
       "pricingTeaser",
       "appShowcase",
       "appBeta",
+      "appDownloads",
       "desktopDownloads",
     ],
   },

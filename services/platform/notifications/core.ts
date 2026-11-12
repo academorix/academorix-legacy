@@ -1227,7 +1227,7 @@ async function continueFallback(
 
 /**
  * A WhatsApp send that returned `sent` was not delivered — Meta reported "not on WhatsApp" (or
- * another undeliverable error), or no receipt came within 10 minutes: run the SMS → email chain
+ * another undeliverable error; a send with no receipt never falls back): run the SMS → email chain
  * for that delivery now. Called only by the `message-fallback` workflow's `fallback` step
  * (workflows.ts, BL 14.15), inside the run's transaction, for a transactional delivery.
  */
@@ -1770,8 +1770,9 @@ export async function dispatchDue(
         out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
       }
       applyOutcome(dl, out, now);
-      // BL 14.15: a transactional WhatsApp send waits for its receipt in a durable run (10 min,
-      // then SMS / email) — started in this transaction, so it exists iff the send is recorded.
+      // BL 14.15: a transactional WhatsApp send waits for its receipt in a durable run (10 min;
+      // SMS / email only on a `failed` receipt) — started in this transaction, so it exists iff
+      // the send is recorded.
       if (out.status === "sent" && dl.channel === "whatsapp" && note.category !== "marketing") {
         await startFallbackIn(em, tenantId, dl.id);
         fallbacks.push(dl.id);

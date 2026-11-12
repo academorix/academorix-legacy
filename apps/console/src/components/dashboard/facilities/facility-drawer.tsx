@@ -34,6 +34,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { HistoryTab } from "../audit";
 import { errorMessage } from "../crud";
 import { DrawerSection, OverlayForm, ResourceDrawer, useOverlayLayer } from "../drawer";
+import { ClockField } from "@/components/platform/clock-field";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
@@ -359,24 +360,26 @@ export function FacilityDrawer({
                   <span className="type-small pb-2 font-semibold">{WEEKDAY_LABEL[d]}</span>
                   {i ? (
                     <>
-                      <TextField
+                      <ClockField
+                        hideLabel
                         isDisabled={inheritHours || !canManage}
-                        type="time"
+                        isInvalid={!!fe.errorOf("hours")}
+                        label={t("console.facilities.facilityDrawer.opens", {
+                          day: WEEKDAY_LABEL[d],
+                        })}
                         value={i.open}
                         onChange={(v) => {
                           setHours((h) => h.map((x, k) => (k === d && x ? { ...x, open: v } : x)));
                           fe.clear("hours");
                         }}
-                        isInvalid={!!fe.errorOf("hours")}
-                      >
-                        <Label className="sr-only">
-                          {t("console.facilities.facilityDrawer.opens", { day: WEEKDAY_LABEL[d] })}
-                        </Label>
-                        <Input />
-                      </TextField>
-                      <TextField
+                      />
+                      <ClockField
+                        hideLabel
                         isDisabled={inheritHours || !canManage}
-                        type="time"
+                        isInvalid={!!fe.errorOf("hours")}
+                        label={t("console.facilities.facilityDrawer.closes", {
+                          day: WEEKDAY_LABEL[d],
+                        })}
                         value={i.close === "24:00" ? "23:59" : i.close}
                         onChange={(v) => {
                           setHours((h) =>
@@ -386,13 +389,7 @@ export function FacilityDrawer({
                           );
                           fe.clear("hours");
                         }}
-                        isInvalid={!!fe.errorOf("hours")}
-                      >
-                        <Label className="sr-only">
-                          {t("console.facilities.facilityDrawer.closes", { day: WEEKDAY_LABEL[d] })}
-                        </Label>
-                        <Input />
-                      </TextField>
+                      />
                     </>
                   ) : (
                     <span className="type-small col-span-2 pb-2 text-muted">
@@ -486,15 +483,13 @@ export function FacilityDrawer({
                   />
                   <DayChips value={peakDays} onChange={setPeakDays} />
                   <div className="grid grid-cols-2 gap-3">
-                    <Text
-                      label={t("console.onb.notifications.quiet.start")}
-                      type="time"
+                    <ClockField
+                      label={t("console.facilities.facilityDrawer.peakFrom")}
                       value={peakFrom}
                       onChange={setPeakFrom}
                     />
-                    <Text
-                      label={t("console.athletes.transfer.to")}
-                      type="time"
+                    <ClockField
+                      label={t("console.facilities.facilityDrawer.peakUntil")}
                       value={peakTo}
                       onChange={setPeakTo}
                     />

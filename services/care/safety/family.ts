@@ -19,6 +19,7 @@ import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
+import { consentChanged } from "./events";
 import { idempotencyStore } from "./cache";
 import {
   ageOf,
@@ -38,6 +39,7 @@ import {
   regionPolicy,
   rememberCaller,
   rememberTenant,
+  requireConsentDecider,
   requireGuardian,
   selfAthleteOf,
   type Caller,
@@ -499,7 +501,8 @@ export const consentCenter = api(
     guard(async () => {
       const a = tenantCaller();
       return read(a, async (em) => {
-        const x = await requireGuardian(em, a, athleteId);
+        // A guardian, or an adult athlete reading their own (C9: they decide AI for themselves).
+        const { athlete: x } = await requireConsentDecider(em, a, athleteId, null);
         return consentView(em, athleteId, fullName(x));
       });
     }),
@@ -517,14 +520,15 @@ export const setConsent = api(
     guard(async () => {
       const a = tenantCaller();
       return write(a, "setConsent", req.idempotencyKey, async (em) => {
-        const x = await requireGuardian(em, a, req.athleteId);
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw coded.invalidArgument("safety_unknown_consent", "Unknown consent");
+        // A guardian decides every kind; an adult athlete only their own "ai" decision (C9).
+        const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
         const cur = consentSet(await consentEntries(em, [x.id]), x.id)[
           req.kind as keyof ReturnType<typeof consentSet>
         ];
         if (!(cur.at !== null && cur.granted === req.granted)) {
-          await rememberCaller(em, a, "guardian");
+          await rememberCaller(em, a, asSelf ? "athlete" : "guardian");
           em.create(ConsentRow, {
             id: newPublicId("consentEntry") as never,
             tenantId: a.tenantID as never,
@@ -545,6 +549,15 @@ export const setConsent = api(
               { field: req.kind, before: cur.granted, after: req.granted, class: "internal" },
             ],
             idempotencyKey: req.idempotencyKey,
+          });
+          // Assistant forgets its stored drafts about the child on an AI withdrawal (C9).
+          await consentChanged.publish({
+            version: 1,
+            tenantId: a.tenantID,
+            athleteId: x.id,
+            kind: req.kind,
+            granted: req.granted,
+            occurredAt: new Date().toISOString(),
           });
         }
         return consentView(em, x.id, fullName(x));

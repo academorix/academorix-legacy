@@ -1,9 +1,8 @@
 import { useMyReferral } from "@academorix/api/react";
 import { Button } from "heroui-native";
-import { Gift } from "lucide-react-native";
 import { ScrollView, Share, Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { Illustration } from "@/components/brand/illustration";
 import { QueryPending } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
@@ -33,9 +32,7 @@ export default function InviteFriend() {
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-10 pt-8">
       <View className="items-center gap-3">
-        <View className="size-16 items-center justify-center rounded-full bg-accent-soft">
-          <Icon as={Gift} size={30} />
-        </View>
+        <Illustration name="team-pennant" width={160} />
         <Title className="text-center">{t("mobile.referral.title")}</Title>
         <Text className="text-center font-body text-sm text-muted">
           {code

@@ -59,7 +59,7 @@ import {
   CoachTeamsTab,
   TeamList,
 } from "./coach-tabs";
-import { EXPIRY_TONE, useStaffLabels } from "./staff-labels";
+import { EXPIRY_ICON, EXPIRY_TONE, useStaffLabels } from "./staff-labels";
 import { StaffPhoto } from "./staff-photo";
 import { useRequestVerificationAction } from "../people/verification";
 import { Notice } from "@/components/platform";
@@ -507,7 +507,11 @@ function StaffOverviewTab({ file: f, row }: { file: StaffFile; row: AdminStaffRo
                     </bdi>
                     <span className="type-small text-muted"> · {formatDate(x.date)}</span>
                   </span>
-                  <ToneChip label={l.expiry(x.status)} tone={EXPIRY_TONE[x.status]} />
+                  <ToneChip
+                    icon={EXPIRY_ICON[x.status]}
+                    label={l.expiry(x.status)}
+                    tone={EXPIRY_TONE[x.status]}
+                  />
                 </li>
               ))}
             </ul>
@@ -567,7 +571,13 @@ function DocumentsTab({ file: f, onChild }: { file: StaffFile; onChild: OnChild 
             <EntryRow
               key={d.id}
               canEdit={f.can.manageRecords}
-              chips={<ToneChip label={l.expiry(d.status)} tone={EXPIRY_TONE[d.status]} />}
+              chips={
+                <ToneChip
+                  icon={EXPIRY_ICON[d.status]}
+                  label={l.expiry(d.status)}
+                  tone={EXPIRY_TONE[d.status]}
+                />
+              }
               entryId={d.id}
               extra={d.file ? <ViewFile fileId={d.file.id} name={d.title} /> : null}
               lines={[
@@ -913,7 +923,11 @@ function CompensationTab({ file: f, onChild }: { file: StaffFile; onChild: OnChi
               canEdit={f.can.manageRecords}
               chips={
                 b.renewsOn ? (
-                  <ToneChip label={l.expiry(b.status)} tone={EXPIRY_TONE[b.status]} />
+                  <ToneChip
+                    icon={EXPIRY_ICON[b.status]}
+                    label={l.expiry(b.status)}
+                    tone={EXPIRY_TONE[b.status]}
+                  />
                 ) : null
               }
               entryId={b.id}

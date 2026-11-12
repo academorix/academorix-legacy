@@ -108,6 +108,10 @@ function subjectOf(req: { layer: FlagLayer; tenantId?: string; userId?: string }
   return { tenantID: null, userUuid: null, subject: null };
 }
 
+/** DPIA condition 2: AI inference outside the assessed location needs the assessment revised. */
+export const GLOBAL_GEO_NEEDS_ASSESSMENT =
+  "Inference in any geography needs the AI assessment revised first: turn on ai.anthropic.globalAssessed";
+
 export const setFlagOverride = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/overrides" },
   async (req: WriteOverrideRequest): Promise<WriteOverrideResult> =>
@@ -128,6 +132,19 @@ export const setFlagOverride = api(
         );
       const reason = req.reason.trim();
       if (!reason) throw coded.invalidArgument("config_reason_is_required", "a reason is required");
+      // DPIA condition 2: AI inference in any geography needs the assessment revised first.
+      if (
+        req.key === "ai.anthropic.inferenceGeo" &&
+        typeof req.value === "string" &&
+        req.value.trim() === "global"
+      ) {
+        const { source, values } = await effectiveFlags(null);
+        if (!(source === "store" && values["ai.anthropic.globalAssessed"] === true))
+          throw coded.failedPrecondition(
+            "config_global_geo_needs_assessment",
+            GLOBAL_GEO_NEEDS_ASSESSMENT,
+          );
+      }
       const who = subjectOf(req);
       return idempotent(
         idempotencyStore,
@@ -309,7 +326,16 @@ export const setPlatformStatus = api(
  */
 export const capabilityFlag = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/capability" },
-  async (req: { key: string }): Promise<{ on: boolean }> =>
+  async (req: {
+    key: string;
+  }): Promise<{
+    on: boolean;
+    /**
+     * "store" when the answer was read from the flag store; "defaults" when the store could not
+     * be read and the catalogue default was served. A kill switch trusts "store" only.
+     */
+    source: "store" | "defaults";
+  }> =>
     guard(async () => {
       if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "capability")
         throw coded.invalidArgument(
@@ -318,8 +344,30 @@ export const capabilityFlag = api(
         );
       const a = getAuthData() as AuthData | null;
       if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
+      const { source, values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      return { on: values[req.key as keyof typeof values] === true, source };
+    }),
+);
+
+/**
+ * The effective value of a string capability flag for the caller (e.g. the AI model id). Same
+ * layering as `capabilityFlag`; a key that is not a string capability is invalid_argument.
+ */
+export const capabilityText = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/capability-text" },
+  async (req: { key: string }): Promise<{ value: string }> =>
+    guard(async () => {
+      const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
+      if (def?.kind !== "capability" || def.type !== "string")
+        throw coded.invalidArgument(
+          "config_is_not_text_capability_flag",
+          `${req.key} is not a text capability flag`,
+        );
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
       const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
-      return { on: values[req.key as keyof typeof values] === true };
+      const v = values[req.key as keyof typeof values];
+      return { value: typeof v === "string" ? v : "" };
     }),
 );
 

@@ -276,7 +276,12 @@ describe("live publish", () => {
       { authData: w.owner },
     );
     expect(result.ok).toContain(req.id);
-    const call = lastOf(publishSpy, "approval");
+    expect(publishSpy).toHaveBeenCalled();
+    // The requester's "your approval was decided" notice (notification gaps) now publishes its own
+    // inbox update after the approval's, so look for the approval's message, not the last one.
+    const call = publishSpy.mock.calls
+      .map(([m]) => m)
+      .find((m) => m.resource === "approval" && m.id === req.id);
     expect(call).toMatchObject({
       version: 1,
       tenantId: w.tenantId,

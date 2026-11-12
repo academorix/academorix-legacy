@@ -20,7 +20,10 @@ import { guardiansOf } from "./subscriptions";
  *       cancelled or marked no-show → the athletes' guardians and the coach, in-app + push, never
  *       the person who did it. No child name, no price.
  *   scheduling.session-booking-changed   a seat on a bookable session was taken or given back →
- *       the athlete's guardians, in-app + push.
+ *       the athlete's guardians, in-app + push. One notice per booking: when the event says the
+ *       booking is funded (`fundedNotice`, the academy's `booking.funding` = entitlements),
+ *       commerce's `entitlement-notice` is the family's notice (spec 058 E.29) and this one is
+ *       skipped; otherwise this seat notice is the only one (commerce stages none).
  *
  * Recipients are resolved server-side inside the tenant (guardian links, the coach's staff
  * record), never from the event's request. Family delivery goes through `deliverIntent`, so an
@@ -85,6 +88,8 @@ export const _privateBookings = new Subscription(
 
 export async function onSessionBooking(m: SessionBookingChangedV1): Promise<void> {
   if (m.version !== 1) return;
+  // A funded booking is told by commerce's notice (subscriptions.ts `onEntitlementNotice`).
+  if (m.fundedNotice === true) return;
   const guardians = (await guardiansOf(m.tenantId, [m.athleteId])).get(m.athleteId) ?? [];
   if (!guardians.length) return;
   let title = "Session";

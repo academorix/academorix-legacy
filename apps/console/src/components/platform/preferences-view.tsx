@@ -15,7 +15,15 @@ import {
   Sun,
 } from "@gravity-ui/icons";
 import { Button, Description, Label, Switch } from "@heroui/react";
-import { useMemo, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import {
+  lazy,
+  Suspense,
+  useMemo,
+  useState,
+  type ComponentType,
+  type ReactNode,
+  type SVGProps,
+} from "react";
 
 import { AppearanceDialog } from "@/components/appearance/appearance-editor";
 import { ViewSegment } from "@/components/dashboard/layout";
@@ -40,6 +48,12 @@ import {
   type SidebarMode,
   type TimeFormat,
 } from "./preferences";
+import { isDesktop } from "@/lib/desktop-env";
+
+// Desktop app only, and only when Preferences is open.
+const DesktopShellPreferences = lazy(() =>
+  import("./desktop-shell-preferences").then((m) => ({ default: m.DesktopShellPreferences })),
+);
 
 /*
  * The Preferences view of the account drawer (spec 051 D4, plan §5; UX backlog B1-B3): appearance,
@@ -303,6 +317,11 @@ export function PreferencesView({
           </Switch>
         </Row>
         <PrinterPreferences />
+        {isDesktop() ? (
+          <Suspense fallback={null}>
+            <DesktopShellPreferences />
+          </Suspense>
+        ) : null}
         {toursOn ? (
           <>
             <Row hint={t("tours.prefs.autoplay.hint")} label={t("tours.prefs.autoplay")}>

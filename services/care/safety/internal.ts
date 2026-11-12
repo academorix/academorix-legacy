@@ -5,7 +5,7 @@ import {
   checkStaffAssignment,
   type CredentialKind,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
@@ -521,6 +521,30 @@ export const careContext = api(
           })),
           people: [...people.values()],
         };
+      });
+    }),
+);
+
+/**
+ * C9: of these athletes in the caller's academy, the ones whose current Consent Centre decision
+ * allows Academorix AI (opt-in: no decision = not allowed). The assistant asks before sending
+ * any child's data; ids in, ids out, nothing else.
+ */
+export const aiConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/ai-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500)
+        throw coded.invalidArgument(
+          "safety_500_athletes_per_call_at_most",
+          "500 athletes per call at most",
+        );
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        return { allowed: ids.filter((id) => consentSet(entries, id).ai.granted) };
       });
     }),
 );

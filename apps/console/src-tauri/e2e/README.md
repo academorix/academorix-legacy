@@ -9,4 +9,6 @@ Backlog 3D.14, first slice: launch, webview renders, `lang`/`dir` baseline, RTL 
 CI: `.github/workflows/desktop-e2e.yml` (Linux: WebKitWebDriver; Windows: msedgedriver). macOS has no
 WKWebView driver, so it only builds.
 
-Not yet covered (needs the plugins from 3D.3 / 3D.4 / 3D.12): sign in, `academorix://` deep link, update check.
+The sign-in screen is checked for its one action ("Sign in with your browser", nothing to type). Not
+covered: the round trip through the system browser (a driver cannot follow it; it is on the manual
+checklist in `../README.md`), `academorix://` deep links, the update check.

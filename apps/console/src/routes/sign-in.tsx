@@ -28,7 +28,7 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Card, Checkbox, FieldError, Input, Label, Link, TextField } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
@@ -37,6 +37,7 @@ import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-
 import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/lib/kiosk-guard";
 import { OtpField } from "@/components/auth/otp-field";
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
+import { isDesktop } from "@/lib/desktop-env";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { PasswordField } from "@/components/password-field";
@@ -54,6 +55,9 @@ import {
   currentWorkspaceHint,
 } from "@/lib/workspace-host";
 import { Notice } from "@/components/platform";
+
+// Desktop app only: its screen and its words load with it.
+const DesktopBrowserSignIn = lazy(() => import("@/components/auth/desktop-browser-sign-in"));
 
 /*
  * Workspace-style sign-in (identifier first), in the Auth Frame (spec 044):
@@ -120,7 +124,24 @@ async function passkeyOfferDue(): Promise<boolean> {
   }
 }
 
+/**
+ * The desktop app's window is not a web origin: a passkey fails in it (NotAllowedError), a
+ * provider's page and an emailed link finish in the browser, and the API's session cookie
+ * cannot belong to it, so no method can finish in the window. The app therefore never shows
+ * this page's methods at any step: its one action is "Sign in with your browser"
+ * (`components/auth/desktop-browser-sign-in.tsx`).
+ */
 export default function SignInPage() {
+  if (isDesktop())
+    return (
+      <Suspense fallback={null}>
+        <DesktopBrowserSignIn />
+      </Suspense>
+    );
+  return <WebSignInPage />;
+}
+
+function WebSignInPage() {
   const api = useApi();
   const queryClient = useQueryClient();
   const { feed: feedTheme } = useTheme();
@@ -228,9 +249,10 @@ export default function SignInPage() {
     try {
       const result = await lookupWorkspaces(address);
       const workspaces = result.workspaces;
-      setProviders(
-        result.socialProviders.filter((p) => p === "google" || p === "apple" || p === "uaepass"),
+      const offered = result.socialProviders.filter(
+        (p) => p === "google" || p === "apple" || p === "uaepass",
       );
+      setProviders(offered);
       setMethods(result.methods);
       const route = routeLookup(result, { surface: "console", hint });
       step$("email", "none", "success");

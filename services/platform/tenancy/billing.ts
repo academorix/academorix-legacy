@@ -398,14 +398,6 @@ export const subscribeAcademyPlan = api(
                 [quote.billingCountry, quote.book, quote.version, quote.currency],
               ),
             );
-            // L13 confirming read: stamp when this checkout opened. An operator may change the offer
-            // again only 24 hours later (a Stripe Checkout session's life) or never once subscribed.
-            await withTenant(orm, a, (em) =>
-              em.execute(
-                `UPDATE tenant_subscriptions SET checkout_opened_at = now()
-                  WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-              ),
-            );
             // L13 re-review: an operator may clear (or set) the offer between the read above and
             // this point. Re-read it under a share lock now that the customer and price book are
             // pinned: operator set / clear takes the plan row FOR UPDATE before checking for a
@@ -425,6 +417,16 @@ export const subscribeAcademyPlan = api(
                 "tenancy_academy_founding_offer_changed_while_this_checkout",
                 "The academy's founding offer changed while this checkout was being prepared. Reload and try again.",
               );
+            // L13 confirming read: stamp when this checkout opens, only once the re-check above has
+            // passed (an aborted checkout opens no Stripe session and must not block the operator).
+            // An operator may change the offer again only 24 hours later (a Stripe Checkout
+            // session's life) or never once subscribed.
+            await withTenant(orm, a, (em) =>
+              em.execute(
+                `UPDATE tenant_subscriptions SET checkout_opened_at = now()
+                  WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+              ),
+            );
             const out = await p.checkout({
               customerRef,
               priceRef,

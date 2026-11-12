@@ -1,4 +1,4 @@
-import { uuidv7, withTenant } from "@academorix/db";
+import { uuidv7, withGlobal, withTenant } from "@academorix/db";
 import {
   foundingOffer,
   offerGrantRefusal,
@@ -8,7 +8,7 @@ import {
 import { coded } from "../../lib/errors";
 
 import { db } from "./db";
-import { TenantPlanRow } from "./entities";
+import { TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -155,6 +155,13 @@ export async function releaseOrphanGrant(inviteId: string): Promise<boolean> {
     if (!grant) return false;
     if (grant.tenant_id) {
       const tenantId = grant.tenant_id;
+      // "The first ten" is ten academies ever: an academy that is being erased (or is gone) keeps
+      // its place, even though erasure deletes its plan row (H review). Only a live academy whose
+      // plan does not carry the offer frees one.
+      const tenant = await withGlobal(await getOrm(), (em) =>
+        em.findOne(TenantRow, { id: tenantId as never }, { fields: ["status"] }),
+      );
+      if (!tenant || tenant.status === "erasing" || tenant.status === "erased") return false;
       const held = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
         const plan = await em.findOne(TenantPlanRow, {});
         return plan?.offer === g.offer;

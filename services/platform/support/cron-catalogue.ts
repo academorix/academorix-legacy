@@ -9,9 +9,21 @@ import type { OperatorCronWire } from "./wire";
  */
 export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
+    name: "ai-usage-retention",
+    title: "Fold AI usage detail past the retention period into monthly totals",
+    schedule: "55 3 * * *",
+    service: "platform/ai",
+  },
+  {
     name: "assistant-draft-retention",
     title: "Purge AI drafts older than 90 days",
     schedule: "45 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-prompt-retention",
+    title: "Purge saved AI chat prompts older than 90 days",
+    schedule: "50 3 * * *",
     service: "insights/assistant",
   },
   {
@@ -70,10 +82,22 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/commerce",
   },
   {
+    name: "commerce-settings-move",
+    title: "Copy any not-yet-moved commerce settings row into the Settings Service",
+    schedule: "17 * * * *",
+    service: "money/commerce",
+  },
+  {
     name: "commerce-unit-expiry",
     title: "Expire session units past their last day; 7- and 1-day expiry notices",
     schedule: "20 0 * * *",
     service: "money/commerce",
+  },
+  {
+    name: "commerce-unresolved-reservations",
+    title: "Queue reservations still waiting 24 h after their session ended",
+    schedule: "every 1h",
+    service: "money/commerce/entitlements",
   },
   {
     name: "commerce-zatca-submit",

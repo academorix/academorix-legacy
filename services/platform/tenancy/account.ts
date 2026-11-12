@@ -8,7 +8,7 @@ import {
   vatRegistrable,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, APIError, ErrCode, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { files, settings } from "~encore/clients";
@@ -559,7 +559,8 @@ const movedTenants = new Set<string>();
  * The data move (row 2.8d): an academy's former `scope_settings` rows are copied into Setting
  * Values (`pages.<page>` at the academy or the node) on its first read or write, then deleted.
  * The copy leaves an equal value alone, so two requests racing move it once. A row of a page
- * that is not a coded settings page, or of an unreadable scope id, is dropped with a log line.
+ * that is not a coded settings page, of an unreadable scope id, or (while the delete is off) of a
+ * node whose chain can't be read (archived, or gone) is dropped with a log line.
  */
 async function moveLegacyPages(a: ReturnType<typeof tenantCaller>): Promise<void> {
   if (movedTenants.has(a.tenantID)) return;
@@ -610,12 +611,29 @@ async function moveLegacyPages(a: ReturnType<typeof tenantCaller>): Promise<void
       copy = [];
       for (const row of imports) {
         const selector = row.layer === "node" ? `node:${row.nodeId}` : "tenant";
-        const saved = await readPage({ settingKey: row.key, selector });
+        let saved: Awaited<ReturnType<typeof readPage>>;
+        try {
+          saved = await readPage({ settingKey: row.key, selector });
+        } catch (e) {
+          // A node that is archived (or under an archived ancestor) or gone has no chain to read:
+          // its row is not copied, and the academy's other rows still move.
+          if (
+            e instanceof APIError &&
+            (e.code === ErrCode.NotFound || e.code === ErrCode.InvalidArgument)
+          ) {
+            dropped++;
+            continue;
+          }
+          throw e;
+        }
         if (saved.version === 0) copy.push(row);
       }
     }
     if (copy.length) await settings.importLegacyOverrides({ rows: copy, actor: a.userID });
-    if (dropped) warn("tenancy: legacy settings rows without a page were not moved", { dropped });
+    if (dropped)
+      warn("tenancy: legacy settings rows without a page or a readable scope were not moved", {
+        dropped,
+      });
     // Its own committed step: the import is already committed in settings, so a later rollback
     // must not bring the rows back (a re-read would import them over a value saved since).
     if (drop)

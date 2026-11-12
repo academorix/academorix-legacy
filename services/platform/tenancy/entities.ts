@@ -80,7 +80,12 @@ export const TenantRow = defineEntity({
      * only holds a not-yet-moved value; theme-store.ts copies it into the key on first read or
      * write, then clears it. A later migration drops it once every row is null.
      */
-    theme: p.json<Record<string, unknown>>().nullable(),
+    theme: p
+      .json<Record<string, unknown>>()
+      .nullable()
+      .comment(
+        "RETIRED (row 2.8): moved to the settings key branding.theme; holds only a not-yet-moved value",
+      ),
     reportingCurrency: p.text(),
     sports: p
       .json<{ sportKey: string; enabled: boolean; terminology?: Record<string, string> }[]>()

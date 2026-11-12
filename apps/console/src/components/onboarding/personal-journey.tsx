@@ -20,24 +20,15 @@ import {
   type NotificationChannel,
 } from "@academorix/domain";
 import { Bell, Lock, ShieldCheck } from "@gravity-ui/icons";
-import { Time } from "@internationalized/date";
-import {
-  Alert,
-  Chip,
-  FieldError,
-  Label,
-  Radio,
-  RadioGroup,
-  Switch,
-  TimeField,
-} from "@heroui/react";
+import { Alert, Chip, Label, Radio, RadioGroup, Switch } from "@heroui/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useActiveScope } from "@academorix/tenancy";
 
 import { ChoiceCards, ModePreview } from "@/components/platform/choice-cards";
-import { InlineHelp } from "@/components/platform/inline-help";
+import { ClockField } from "@/components/platform/clock-field";
+import { LockedReason } from "@/components/platform/inline-help";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDigitsPreference, useI18n, useT } from "@/lib/i18n";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -332,10 +323,6 @@ function AppearanceStep({ ctx }: { ctx: StepContext }) {
 
 // --- notifications ----------------------------------------------------------------------------
 
-const clock = (v: string) => new Time(Number(v.slice(0, 2)), Number(v.slice(3, 5)));
-const hhmm = (v: { hour: number; minute: number }) =>
-  `${String(v.hour).padStart(2, "0")}:${String(v.minute).padStart(2, "0")}`;
-
 type Matrix = Partial<Record<NotificationCategory, Partial<Record<NotificationChannel, boolean>>>>;
 
 function NotificationsStep({ ctx }: { ctx: StepContext }) {
@@ -439,15 +426,16 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
                 <th className="px-3 py-2 text-start font-normal" scope="row">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="font-medium">{t.dynamic(`common.onb.category.${c}`, c)}</span>
-                    {/* Locked rows say why (S13): the lock stays a state mark. */}
+                    {/* Locked rows say why (S13, LockedReason); the cell lock stays a state mark. */}
                     {ONBOARDING_NOTIFICATION_CHANNELS.some((ch) => isLockedCell(c, ch)) ? (
-                      <InlineHelp
+                      <LockedReason
                         label={t.dynamic(`common.onb.category.${c}`, c)}
-                        testId={`locked-reason-${c}`}
-                        whatItIs={t.dynamic(
+                        reason={t.dynamic(
                           `console.onb.notifications.reason.${c}`,
                           CATEGORY_INFO[c].mandatoryReason ?? "",
                         )}
+                        testId={`locked-reason-${c}`}
+                        title={t("console.ops.notifications.settings.alwaysOn")}
                       />
                     ) : null}
                   </span>
@@ -510,27 +498,20 @@ function NotificationsStep({ ctx }: { ctx: StepContext }) {
         {quiet.enabled ? (
           <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
             {(["start", "end"] as const).map((k) => (
-              <TimeField
+              <ClockField
                 key={k}
                 isRequired
                 // The 12 or 24 hour cycle follows the language (the console's I18nProvider).
+                errorMessage={t("console.onb.notifications.quiet.invalid")}
                 isInvalid={!timeOk(quiet[k])}
-                value={timeOk(quiet[k]) ? clock(quiet[k]) : null}
-                validationBehavior="aria"
+                label={t(`console.onb.notifications.quiet.${k}`)}
+                value={quiet[k]}
                 onChange={(v) => {
-                  const q = { ...quiet, [k]: v ? hhmm(v) : "" };
+                  const q = { ...quiet, [k]: v };
                   setQuiet(q);
                   ctx.setAnswers(answers({ quiet: q }));
                 }}
-              >
-                <Label>{t(`console.onb.notifications.quiet.${k}`)}</Label>
-                <TimeField.Group>
-                  <TimeField.Input>
-                    {(segment) => <TimeField.Segment segment={segment} />}
-                  </TimeField.Input>
-                </TimeField.Group>
-                <FieldError>{t("console.onb.notifications.quiet.invalid")}</FieldError>
-              </TimeField>
+              />
             ))}
           </div>
         ) : null}

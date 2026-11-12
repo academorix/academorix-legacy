@@ -1,17 +1,16 @@
 import type { SampleDataState } from "@academorix/api";
 import { useAcademyPlan, useAdminHouseholds, useTenantContext } from "@academorix/api/react";
 import { stepState, type JourneyFacts, type StepId } from "@academorix/domain";
-import { ArrowRight, Check, Circle, CircleCheckFill, Flask, QrCode } from "@gravity-ui/icons";
+import { ArrowRight, Check, Circle, CircleCheckFill, Flask } from "@gravity-ui/icons";
 import { Button, buttonVariants, Chip } from "@heroui/react";
 import { clsx } from "clsx";
-import QRCode from "qrcode";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { BrandLogo } from "@/components/appearance/brand-logo";
+import { AppLinks } from "@/components/dashboard/apps/get-apps";
 import { WorkspaceLogo } from "@/components/dashboard/workspace/workspace-picker";
 import { useI18n } from "@/lib/i18n";
-import { appLinkUrl } from "@/lib/landing";
 import { Notice } from "@/components/platform";
 import { ByAcademorix } from "@/components/platform/logo-handover";
 
@@ -227,62 +226,17 @@ export function AcademyLead(): ReactNode {
 }
 
 /**
- * Reserved for the "get the apps" block (store badges, QR codes) that the download-page branch
- * (`feat/download-page-and-app-promotion`) adds to BOTH finish pages. It renders nothing here, so the
- * two branches merge without touching the same lines: that branch fills this component in.
+ * "Get the app" on both finish pages: the store buttons with their QR codes and the desktop
+ * download (`AppLinks`, the same block the help panel and the dashboard card show).
  */
 export function FinishAppsSlot(): ReactNode {
-  return null;
-}
-
-const PLATFORMS = ["ios", "android"] as const;
-
-/**
- * One QR per platform, each to the app smart link (#31): a phone lands in its own store (or the
- * public beta), anything else on the download page.
- */
-const appLink = (p: (typeof PLATFORMS)[number]) => `${appLinkUrl()}?platform=${p}`;
-export function AppQrCodes(): ReactNode {
   const { t } = useI18n();
-  const [codes, setCodes] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let live = true;
-    void Promise.all(
-      PLATFORMS.map(async (p) => [
-        p,
-        await QRCode.toDataURL(appLink(p), { margin: 1, width: 160 }),
-      ]),
-    )
-      .then((r) => live && setCodes(Object.fromEntries(r)))
-      .catch(() => live && setCodes({}));
-    return () => {
-      live = false;
-    };
-  }, []);
   return (
-    <li className="space-y-2 rounded-md border border-separator px-3 py-2">
-      <span className="block type-small font-medium">{t("console.onb.finish.app")}</span>
-      <ul className="flex flex-wrap gap-4">
-        {PLATFORMS.map((p) => {
-          const name = t(`console.onb.finish.platform.${p}`);
-          return (
-            <li key={p} className="flex items-center gap-2">
-              {codes[p] ? (
-                <img
-                  alt={t("console.onb.finish.qrAltPlatform", { platform: name })}
-                  className="size-20 rounded-sm bg-white p-1"
-                  src={codes[p]}
-                />
-              ) : (
-                <QrCode aria-hidden className="size-8 text-muted" />
-              )}
-              <a className="type-small text-link" href={appLink(p)} rel="noopener" target="_blank">
-                {name}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </li>
+    <section aria-labelledby="onb-apps" className="space-y-3 border-t border-separator pt-4">
+      <h2 className="type-small font-semibold" id="onb-apps">
+        {t("console.apps.title")}
+      </h2>
+      <AppLinks area="onboarding" />
+    </section>
   );
 }

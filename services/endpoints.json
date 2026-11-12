@@ -22,7 +22,8 @@
     "path": "/assistant/run",
     "resource": "assistant",
     "invalidates": ["assistant"],
-    "idempotent": true
+    "idempotent": true,
+    "sensitive": true
   },
   "attendance.listCredentials": {
     "expose": true,

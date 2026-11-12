@@ -45,10 +45,16 @@ type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
   : never;
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
-function useDeskWrite<K extends keyof AcademorixClient>(method: K, extra: readonly string[] = []) {
+function useDeskWrite<K extends keyof AcademorixClient>(
+  method: K,
+  extra: readonly string[] = [],
+  /** 0 = the mutation (and what it answered) is dropped as soon as it settles. */
+  gcTime?: number,
+) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    ...(gcTime !== undefined ? { gcTime } : {}),
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,
@@ -260,8 +266,9 @@ export const useGateCheckIn = () =>
   useDeskWrite("gateCheckIn", ["safety", "coachToday", "event", "attendance"]);
 /** A check-in at the station: the answer is a short label and counts, not the roster. */
 export const useStationCheckIn = () =>
-  useDeskWrite("stationCheckIn", ["safety", "coachToday", "event"]);
-export const useDeskVerifyPickup = () => useDeskWrite("deskVerifyPickup", ["safety"]);
+  useDeskWrite("stationCheckIn", ["safety", "coachToday", "event"], 0);
+// A pickup's answer names the child and the collector: keep it in memory no longer than it is shown.
+export const useDeskVerifyPickup = () => useDeskWrite("deskVerifyPickup", ["safety"], 0);
 export const useCheckInVisitor = () => useDeskWrite("checkInVisitor");
 export const useCheckOutVisitor = () => useDeskWrite("checkOutVisitor");
 export const useAssignVisitorEscort = () => useDeskWrite("assignVisitorEscort");

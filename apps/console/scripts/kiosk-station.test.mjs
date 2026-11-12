@@ -306,3 +306,16 @@ test("N5 + N9: the station check-in is limited to today's board sessions, marked
     /endpoint: "POST \/front-desk\/station\/lookup"/,
   );
 });
+
+// --- N9 (console) --------------------------------------------------------------------------------
+
+test("N9: the station empties the query cache on mount, and a pickup / check-in answer is not kept", () => {
+  const view = source(`${dir}kiosk-view.tsx`);
+  assert.match(view, /useEffect\(\(\) => \{\s*queryClient\.clear\(\);\s*\}, \[queryClient\]\)/);
+  const hooks = source("../../packages/academorix/api/src/react/front-desk.tsx");
+  assert.match(
+    hooks,
+    /useDeskVerifyPickup = \(\) => useDeskWrite\("deskVerifyPickup", \["safety"\], 0\)/,
+  );
+  assert.match(hooks, /\.\.\.\(gcTime !== undefined \? \{ gcTime \} : \{\}\)/);
+});

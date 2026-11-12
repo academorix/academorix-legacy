@@ -3,6 +3,7 @@ import { Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker, useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
 
 import { EmptyState, notify } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
@@ -68,6 +69,12 @@ export function KioskView() {
   const [locked, setLocked] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exitAsked, setExitAsked] = useState(false);
+  // Review N9: the station opens by in-app navigation, so the console's React Query cache (the
+  // reception board's names, walk-in results) came with it. Empty it before anything is shown.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    queryClient.clear();
+  }, [queryClient]);
   // Review L2: no lock record, and nobody opened the station on purpose just now, means the record
   // was cleared (site data, a sign-out that didn't finish). A PIN set here would let anyone in.
   const [orphaned] = useState(

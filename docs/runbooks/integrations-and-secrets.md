@@ -34,6 +34,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | --- | --- | --- |
 | `BetterAuthSecret` | session/cookie signing | rotating signs everyone out |
 | `CloudflareApiToken` | tenancy registers verified academy custom domains with Cloudflare for SaaS (Custom Hostnames on the academorix.com zone only; ADR 0014 §7) | unset: domains stop at "DNS verified", no certificate |
+| `ContextDevApiKey` | tenancy reads an academy's public website brand (logo, colours, fonts) from context.dev for brand import (plan 2026-11-11 item 12; flag `branding.import.contextDev`, off everywhere). **Do not set until the owner signs `docs/policies/dpia-brand-import-context-dev.md`** and the endpoint paths are re-checked against docs.context.dev | unset: brand import answers "isn't set up yet" |
 | `CalendarTokenEncryptionKey` | encrypts Google/Microsoft calendar tokens at rest | rotating breaks stored connections (users reconnect) |
 | `FootbarTokenEncryptionKey` | encrypts Footbar OAuth tokens at rest | same |
 | `ProviderCredentialKey` | encrypts BYO SMS provider credentials (AES-256-GCM) | academies re-enter credentials |

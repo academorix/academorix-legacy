@@ -33,6 +33,18 @@ export interface TenantThemeView {
   canEdit: boolean;
 }
 
+/** A brand read from the academy's public website (plan 2026-11-11 item 12); a proposal only. */
+export interface BrandImportProposalWire {
+  /** The domain the proposal came from. */
+  domain: string;
+  name: string | null;
+  /** https, hosted by the provider; copy a kept logo into the academy's own files. */
+  logoUrl: string | null;
+  logoDarkUrl: string | null;
+  colors: readonly { hex: string; role: "primary" | "secondary" | "accent" | "other" }[];
+  fonts: readonly { family: string; role: "heading" | "body" }[];
+}
+
 /** A member's Appearance Preference. */
 export interface UserAppearanceWire {
   /** light | dark | system */
@@ -55,6 +67,17 @@ export interface ThemingApi {
     idempotencyKey: string;
     theme: TenantThemeInputWire | null;
   }): Promise<TenantThemeView>;
+  /**
+   * `POST /tenancy/branding/import-preview` — owners / admins. A PROPOSAL of the brand on the
+   * academy's public website (name, logos, colours, fonts); nothing is saved. Off unless the
+   * operator's `branding.import.contextDev` is on (off: `not_found`). The page applies what the
+   * person keeps through `useSaveTenantTheme`.
+   */
+  brandImportPreview(input: {
+    idempotencyKey: string;
+    /** "youracademy.com" or a full address; only the bare public domain is used. */
+    website: string;
+  }): Promise<BrandImportProposalWire>;
   /** `GET /identity/me/appearance` — null until the member first saves one. */
   myAppearance(): Promise<{ appearance: UserAppearanceWire | null }>;
   /** `PATCH /identity/me/appearance` — partial; missing fields keep their value. */

@@ -616,6 +616,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
+   * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
+   * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint
+   * answers `not_found` and nothing is sent to the provider. Not live until the owner signs the
+   * DPIA in `docs/policies/dpia-brand-import-context-dev.md` and sets `ContextDevApiKey`. Global only.
+   */
+  "branding.import.contextDev": {
+    label: "Branding: import from the academy's website (context.dev)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Amazon Bedrock as an AI provider. Owner decision 2026-11-11: Academorix AI launches on the
    * Claude API (Anthropic), because Claude on Bedrock is not available to the owner's AWS
    * accounts. Off everywhere: Settings → AI lists the Claude API only, saving "bedrock" is

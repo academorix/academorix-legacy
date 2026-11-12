@@ -782,6 +782,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
+  // Settings → Branding: a brand proposal read from the academy's public website (nothing saved;
+  // the audit names the domain only). Plan 2026-11-11 item 12, `branding.import.contextDev`.
+  "branding.import_previewed": a(
+    "Brand imported from website (preview)",
+    "settings",
+    "settings",
+    "view",
+  ),
   // Settings → Domains: the workspace address (<slug>.) changed; the old one redirects 90 days
   "workspace.slug_changed": a("Workspace address changed", "settings", "settings", "update"),
   // AI engine (services/platform/ai, docs/adr/0007-ai-engine.md): ids and counts only, never prompt text

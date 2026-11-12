@@ -157,6 +157,14 @@ describe("assistant phase 3 flags (docs/plans/ai-assistant-phases-2026-11-11.md 
       "not_overridable",
     );
   });
+
+  it("brand import is off everywhere and global only", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      expect(defaultFlags(env)["branding.import.contextDev"], env).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "branding.import.contextDev", "tenant", true)).toBe(
+      "not_overridable",
+    );
+  });
 });
 
 describe("verification provider kill switch", () => {

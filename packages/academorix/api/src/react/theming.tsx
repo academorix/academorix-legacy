@@ -6,6 +6,7 @@ import {
   selectAcademyTheme,
   selectAppearance,
   withAcademyTheme,
+  type BrandImportProposalWire,
   type TenantThemeInputWire,
   type TenantThemeView,
   type UserAppearanceWire,
@@ -67,6 +68,26 @@ export const useSaveTenantTheme = () => {
       qc.setQueryData<MemberConfig>(configKeys.member, (m) => withAcademyTheme(m, view.theme));
       void qc.invalidateQueries({ queryKey: configKeys.member });
     },
+  });
+};
+
+/**
+ * Read the brand on the academy's public website as a PROPOSAL (owners / admins; plan 2026-11-11
+ * item 12). Nothing is saved and no query is invalidated: the page shows the proposal and applies
+ * what the person keeps with `useSaveTenantTheme`. Off unless the operator turned
+ * `branding.import.contextDev` on (off: the call fails `not_found`; hide the entry point then).
+ */
+export const useBrandImportPreview = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: {
+      website: string;
+      idempotencyKey?: string;
+    }): Promise<BrandImportProposalWire> =>
+      api.brandImportPreview({
+        website: input.website,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
   });
 };
 

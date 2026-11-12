@@ -17119,6 +17119,12 @@ export namespace assistant {
     export interface AssistantAvailabilityWire {
         available: boolean
         reason: "minor_athlete" | "platform_off" | "academy_off" | null
+        /**
+         * Optional assistant features the academy turned on (plan items 11 and 13), so the apps show
+         * their entry points (the "Search the web" choice). Present only when at least one is on; with
+         * every such flag off the answer is exactly as before. The server still checks on every use.
+         */
+        features?: AssistantFeaturesWire
     }
 
     /**
@@ -17180,6 +17186,13 @@ export namespace assistant {
         }[]
         items?: AssistantBlockItemWire[]
         action?: AssistantBlockActionWire
+    }
+
+    export interface AssistantFeaturesWire {
+        /**
+         * Web questions in the no-record mode (`ai.webSearch` + the operator's domains).
+         */
+        webSearch?: boolean
     }
 
     export interface AssistantInterestWire {
@@ -17316,6 +17329,12 @@ export namespace assistant {
             recordId?: string | null
         }
         locale?: string
+        /**
+         * ask (v2): "web" asks the question in the no-record web mode (item 11), honoured only while
+         * `ai.webSearch` is on for the academy; otherwise ignored. Absent or "records": as before.
+         */
+        mode?: string
+
         /**
          * ask / regenerate (v2, `ai.threads` on): the saved conversation to continue; absent or null
          * starts a new one. A regenerate with it re-runs that conversation's last question.
@@ -31676,6 +31695,39 @@ export namespace tenancy {
         } | null
     }
 
+    export type BrandImportPreviewWire = BrandImportProposal
+
+    export interface BrandImportProposal {
+        /**
+         * The domain the proposal came from (what the provider was asked about).
+         */
+        domain: string
+
+        /**
+         * The site's brand name, or null.
+         */
+        name: string | null
+
+        /**
+         * A logo for light backgrounds (or with its own background), https, or null.
+         */
+        logoUrl: string | null
+
+        /**
+         * A logo for dark backgrounds, https, or null.
+         */
+        logoDarkUrl: string | null
+
+        colors: {
+            hex: string
+            role: "primary" | "secondary" | "accent" | "other"
+        }[]
+        fonts: {
+            family: string
+            role: "heading" | "body"
+        }[]
+    }
+
     export interface BuyTopUpRequest {
         idempotencyKey: string
         pack: string
@@ -32813,6 +32865,7 @@ export namespace tenancy {
             this.assignStaff = this.assignStaff.bind(this)
             this.billingPortal = this.billingPortal.bind(this)
             this.branchStaff = this.branchStaff.bind(this)
+            this.brandImportPreview = this.brandImportPreview.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.buyAiTopUp = this.buyAiTopUp.bind(this)
             this.cancelClosing = this.cancelClosing.bind(this)
@@ -33472,6 +33525,28 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/branches/${encodeURIComponent(branchId)}/staff`)
             return await resp.json() as BranchStaffWire
+        }
+
+        public async brandImportPreview(params: {
+    idempotencyKey: string
+    /**
+     * The academy's public website ("youracademy.com" or a full address).
+     */
+    website: string
+}): Promise<BrandImportPreviewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                website: params.website,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/branding/import-preview`, JSON.stringify(body), {headers})
+            return await resp.json() as BrandImportPreviewWire
         }
 
         /**

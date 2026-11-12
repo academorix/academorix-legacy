@@ -47,3 +47,9 @@ export const brandingCache = new StructKeyspace<BrandingCacheKey, BrandingCacheE
   keyPattern: "tenancy-runtime/branding/:tenant",
   defaultExpiry: expireInMinutes(5),
 });
+
+/** Brand import previews (plan 2026-11-11 item 12): per-academy counters (hashed keys). */
+export const brandImportCounters = new IntKeyspace<RateLimitKey>(strictCluster, {
+  keyPattern: "tenancy/brand-import/:bucket/:key/:window",
+  defaultExpiry: expireInHours(2),
+});

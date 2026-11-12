@@ -201,3 +201,12 @@ test("M2: the station reads counts and ids, never the reception board with its n
   assert.match(stationSession, /athletes: \{ athleteId: string; state: string \}\[\]/);
   assert.doesNotMatch(stationSession, /name:|photoUrl|pickupList|hasMedicalAlert|pickedUpBy/);
 });
+
+// --- N1 ------------------------------------------------------------------------------------------
+
+test("N1: the desktop window holds the lock whenever a PIN exists, locked or not", () => {
+  const view = source(`${dir}kiosk-view.tsx`);
+  assert.match(view, /const holdsLock = record !== null;/);
+  assert.doesNotMatch(view, /holdsLock = record !== null && locked/);
+  assert.match(view, /setKioskLocked\(holdsLock\)/);
+});

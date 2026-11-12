@@ -85,8 +85,9 @@ export function KioskView() {
     [navigate],
   );
 
-  // The desktop shell refuses to close a locked window.
-  const holdsLock = record !== null && locked;
+  // The desktop shell refuses to close the window (Alt+F4, Cmd+W) while a PIN exists, unlocked or
+  // not: the only way out is the PIN-checked Exit, which tells the shell first (review N1).
+  const holdsLock = record !== null;
   useEffect(() => {
     void setKioskLocked(holdsLock).catch(() => undefined);
   }, [holdsLock]);

@@ -5,6 +5,7 @@ import {
   CircleCheck,
   CircleExclamation,
   Copy,
+  ListCheck,
   TriangleExclamation,
   Wrench,
 } from "@gravity-ui/icons";
@@ -52,6 +53,7 @@ import {
   lineRanges,
 } from "./import-errors";
 import { applyFix, offeredFixes, type FixId, type OfferedFix } from "./import-fixes";
+import { openJobs } from "./events";
 import { errorSentence, notify } from "./notify";
 import { Notice } from "./notice";
 import { SuccessState } from "./success-state";
@@ -251,11 +253,16 @@ function Body(props: ImportDrawerProps) {
       try {
         const r = await commit(mapped, key.current);
         setDone(r);
-        // A queued import answers at once; the bell's "Running" group follows it from here.
-        if (r.queued) notify.info(t("console.import.queuedToast"));
+        // A queued import answers at once; the bell's "Running" group and the jobs centre
+        // follow it from here.
+        if (r.queued)
+          notify.info(t("console.import.queuedToast"), {
+            action: { label: t("console.jobs.openJobs"), onPress: () => openJobs(r.jobId) },
+          });
         else notify.success(copy.imported(r.created));
       } catch (e) {
-        notify.danger(errorSentence(e));
+        // A file already importing (or another import holding the scope) offers its job (V3).
+        notify.apiError(e);
         return;
       } finally {
         setCommitting(false);
@@ -615,6 +622,12 @@ function QueuedImport({
           {t("console.import.queuedFailed")}
         </p>
         <p className="type-small text-muted">{job.error ?? t("console.import.queuedFailedHint")}</p>
+        {job.retryable ? (
+          <Button size="sm" variant="secondary" onPress={() => openJobs(job.id)}>
+            <ListCheck aria-hidden className="size-4" />
+            {t("console.jobs.follow")}
+          </Button>
+        ) : null}
         {followUp}
       </div>
     );
@@ -623,6 +636,12 @@ function QueuedImport({
       <p className="type-body font-medium">{t("console.import.queued")}</p>
       {job ? <JobProgress job={job} /> : null}
       <Notice kind="info">{t("console.import.queuedNote")}</Notice>
+      {jobId ? (
+        <Button size="sm" variant="secondary" onPress={() => openJobs(jobId)}>
+          <ListCheck aria-hidden className="size-4" />
+          {t("console.jobs.follow")}
+        </Button>
+      ) : null}
     </div>
   );
 }

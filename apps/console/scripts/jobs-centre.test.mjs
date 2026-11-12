@@ -134,3 +134,13 @@ test("the shell reaches the centre: the bell mounts it, ⌘K and a job refusal o
   const notify = read("../src/components/platform/notify.ts");
   assert.match(notify, /runningJobOf\(e\)/);
 });
+
+test("an import run in the background opens its job in the centre (V2 item 3)", () => {
+  const drawer = read("../src/components/platform/import-drawer.tsx");
+  // The queued toast, the last step and a failed job that can carry on all open the centre.
+  assert.match(drawer, /openJobs\(r\.jobId\)/);
+  assert.match(drawer, /openJobs\(jobId\)/);
+  assert.match(drawer, /openJobs\(job\.id\)/);
+  // A file already importing, or a scope held by another import, offers that job (V3).
+  assert.match(drawer, /notify\.apiError\(e\)/);
+});

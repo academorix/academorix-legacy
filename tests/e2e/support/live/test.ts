@@ -1,5 +1,6 @@
 import { test as base, expect } from "@playwright/test";
 
+import { devSessionAllowed } from "../dev-session-guard";
 import { API_URL, demoPassword, isLocalApi } from "./env";
 import { livePersonaState, type LiveStaffKey } from "./personas";
 
@@ -7,7 +8,8 @@ import { livePersonaState, type LiveStaffKey } from "./personas";
  * The live-journey test object. `persona` selects a signed-in console session saved by
  * journeys/auth.setup.ts; `persona: null` starts signed out (sign-up, sign-in, RTL pre-auth).
  * Persona journeys skip — they never fail on a missing secret — when the shell has no demo
- * password; API-only journeys do not use this object.
+ * password and the backend is not local (a local one signs in password-less, journeys/auth.setup.ts);
+ * API-only journeys do not use this object.
  */
 interface LiveFixtures {
   persona: LiveStaffKey | null;
@@ -34,8 +36,10 @@ export const test = base.extend<LiveFixtures>({
   needsPassword: [
     async ({ persona }, provide, testInfo) => {
       testInfo.skip(
-        persona !== null && demoPassword() === undefined,
-        "ACADEMORIX_DEMO_PASSWORD is not set: cannot sign in through the UI (see docs/TESTING.md)",
+        persona !== null &&
+          demoPassword() === undefined &&
+          !devSessionAllowed(API_URL, demoPassword()),
+        "ACADEMORIX_DEMO_PASSWORD is not set and the backend is not local: cannot sign in (see docs/TESTING.md)",
       );
       await provide();
     },

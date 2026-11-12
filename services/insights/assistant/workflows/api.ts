@@ -1,11 +1,11 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 import { config } from "~encore/clients";
 
 import { tenantCaller } from "../../../lib/authz";
 import type { AuthData } from "../../../lib/auth-data";
-import { guard } from "../../../lib/errors";
+import { coded, guard } from "../../../lib/errors";
 import { idempotent } from "../../../lib/idempotency";
 import { profileOf } from "../agent/profile";
 import { recordAudit } from "../audit-publish";
@@ -97,14 +97,19 @@ export const setAssistantWorkflow = api(
   async (req: SetWorkflowRequest): Promise<AssistantWorkflowWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!isWorkflowKind(req.kind)) throw APIError.notFound("unknown workflow");
+      if (!isWorkflowKind(req.kind))
+        throw coded.notFound("assistant_unknown_workflow", "unknown workflow");
       const kind = req.kind;
-      if (typeof req.optedIn !== "boolean") throw APIError.invalidArgument("optedIn is required");
+      if (typeof req.optedIn !== "boolean")
+        throw coded.invalidArgument("assistant_optedin_is_required", "optedIn is required");
       const locale = req.locale ?? "en";
       if (locale !== "en" && locale !== "ar" && locale !== "ru")
-        throw APIError.invalidArgument("locale must be en, ar or ru");
+        throw coded.invalidArgument(
+          "assistant_locale_must_be_en_ar_or_ru",
+          "locale must be en, ar or ru",
+        );
       if (req.optedIn && !(await availableFor(a, kind)))
-        throw APIError.failedPrecondition(WORKFLOW_UNAVAILABLE);
+        throw coded.failedPrecondition("assistant_workflow_unavailable", WORKFLOW_UNAVAILABLE);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `setAssistantWorkflow:${kind}`, key: req.idempotencyKey },

@@ -1,3 +1,4 @@
+import { coded } from "../../lib/errors";
 import {
   allocateDiscount,
   bpsOf,
@@ -22,7 +23,6 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 
 import { applyTransition, invoiceWire, issueInvoice, money } from "./billing";
 import {
@@ -360,8 +360,10 @@ export async function createOrder(
     await salesPolicyAt(tx.actor, d.scopeId),
     overrides,
   );
-  if (priced.problems.length > 0) throw APIError.invalidArgument(priced.problems[0]!.message);
-  if (priced.promo?.message) throw APIError.invalidArgument(priced.promo.message);
+  if (priced.problems.length > 0)
+    throw coded.invalidArgument("commerce_orders_invalid_input", priced.problems[0]!.message);
+  if (priced.promo?.message)
+    throw coded.invalidArgument("commerce_orders_invalid_input", priced.promo.message);
   // A system-created order (a facility hire) is recorded as created by its payer.
   const actor = actorUserId(tx.actor) ?? d.payerUserId;
   const at = tx.now.toISOString();

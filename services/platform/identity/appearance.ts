@@ -1,9 +1,9 @@
 import { fromPublicId } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
@@ -105,7 +105,7 @@ export const saveMyAppearance = api(
       // All checked before any write, so a refusal changes nothing.
       for (const f of changed) {
         const why = appearanceRules[f](req[f]);
-        if (why) throw APIError.invalidArgument(why);
+        if (why) throw coded.invalidArgument("identity_invalid_argument", why);
       }
       return idempotent(
         idempotencyStore,

@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { money, syncInvoiceUnderLock } from "./billing";
 import { InvoiceRow, OrderRow } from "./entities";
 import { invoicePayments, post } from "./ledger";
@@ -44,7 +44,10 @@ export const invoicePaymentsList = api(
     guard(async () => {
       const a = me();
       if (!holds(a, "finance.manage") && !holds(a, "payments.record_desk"))
-        throw APIError.permissionDenied("Your role can't see payments");
+        throw coded.permissionDenied(
+          "commerce_your_role_cannot_see_payments",
+          "Your role can't see payments",
+        );
       const invoiceUuid = fromPublicId("invoice", req.id);
       return read(a, async (em) => {
         const inv = await em.findOne(InvoiceRow, { id: req.id as never });
@@ -53,7 +56,7 @@ export const invoicePaymentsList = api(
           (!holds(a, "finance.manage", inv.scopePath) &&
             !holds(a, "payments.record_desk", inv.scopePath))
         )
-          throw APIError.notFound("invoice not found");
+          throw coded.notFound("commerce_invoice_not_found", "invoice not found");
         const rows = await em.execute<
           {
             id: string;
@@ -121,7 +124,8 @@ export const reverseInvoicePayment = api(
       const paymentUuid = fromPublicId("ledgerTxn", req.paymentId);
       const reason = req.reason?.trim() ?? "";
       if (reason.length < 5 || reason.length > 300)
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "commerce_say_why_payment_is_being_reversed_5",
           "Say why the payment is being reversed (5–300 characters): it goes in the audit log",
         );
       return writeOp(
@@ -135,7 +139,7 @@ export const reverseInvoicePayment = api(
           const { em } = tx;
           const inv = await em.findOne(InvoiceRow, { id: req.id as never });
           if (!inv || !holds(a, "finance.manage", inv.scopePath))
-            throw APIError.notFound("invoice not found");
+            throw coded.notFound("commerce_invoice_not_found", "invoice not found");
           await syncInvoiceUnderLock(tx, inv);
           const [pay] = await em.execute<{ memo: string }[]>(
             `SELECT memo FROM ledger_transactions
@@ -143,11 +147,15 @@ export const reverseInvoicePayment = api(
             [paymentUuid, invoiceUuid],
           );
           if (!pay)
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "commerce_only_cash_bank_transfer_or_card_terminal",
               "Only a cash, bank transfer or card-terminal payment recorded by staff can be reversed. Refund a card payment instead.",
             );
           if (inv.status === "void")
-            throw APIError.failedPrecondition("This invoice is void; there is nothing to reopen");
+            throw coded.failedPrecondition(
+              "commerce_this_invoice_is_void_there_is_nothing",
+              "This invoice is void; there is nothing to reopen",
+            );
           const entries = await em.execute<
             { account: string; amount_minor: string; currency: string }[]
           >(
@@ -165,18 +173,24 @@ export const reverseInvoicePayment = api(
             [invoiceUuid],
           );
           if (Number(refunded[0]?.s ?? 0) > paidBefore - amount)
-            throw APIError.failedPrecondition(
-              "Part of this payment was already refunded, so it can't be reversed beyond what remains. Refund or credit the rest instead.",
-            ).withDetails({ code: "payment_already_refunded" });
+            throw withCode(
+              APIError.failedPrecondition(
+                "Part of this payment was already refunded, so it can't be reversed beyond what remains. Refund or credit the rest instead.",
+              ).withDetails({ code: "payment_already_refunded" }),
+              "commerce_payment_already_refunded",
+            );
           const wasPaid = inv.status === "paid";
           if (wasPaid && inv.orderId) {
             // The order moved to Paid when this payment closed the invoice, and an order cannot go
             // back: refuse with a way forward rather than leave a paid order on an open invoice.
             const o = await em.findOne(OrderRow, { id: inv.orderId as never });
             if (o && o.status !== "pending_payment")
-              throw APIError.failedPrecondition(
-                "This payment settled an order that has already moved on, so it can't be reversed. Refund the order instead.",
-              ).withDetails({ code: "payment_settled_order" });
+              throw withCode(
+                APIError.failedPrecondition(
+                  "This payment settled an order that has already moved on, so it can't be reversed. Refund the order instead.",
+                ).withDetails({ code: "payment_settled_order" }),
+                "commerce_payment_settled_order",
+              );
           }
           const posted = await post(em, {
             kind: "payment_reversal",
@@ -193,7 +207,10 @@ export const reverseInvoicePayment = api(
             at: tx.now,
           });
           if (!posted.created)
-            throw APIError.failedPrecondition("This payment was already reversed");
+            throw coded.failedPrecondition(
+              "commerce_this_payment_was_already_reversed",
+              "This payment was already reversed",
+            );
           const after = await invoicePayments(em, inv.id);
           const paidAfter = after.total;
           const settledAfter = after.settled; // payments plus a credited balance

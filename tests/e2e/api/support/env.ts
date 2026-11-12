@@ -10,6 +10,9 @@
  *   API_SWEEP_WRITES=0        sweeps run GET endpoints only (default: writes too, against the
  *                             disposable local database)
  *   API_SWEEP_SERVICE=a,b     restrict the generated sweeps to these services
+ *   API_SWEEP_BASELINE=write  every 4xx without a stable code is accepted and the reporter
+ *                             rewrites tests/e2e/api/stable-code-baseline.json from the run
+ *                             (entries outside the run's services / writes are kept)
  */
 const trimSlash = (s: string): string => s.replace(/\/+$/, "");
 
@@ -20,6 +23,8 @@ export const API_URL = trimSlash(
 export const isLocalApi = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(API_URL);
 
 export const sweepWrites = process.env.API_SWEEP_WRITES !== "0";
+
+export const writeBaseline = process.env.API_SWEEP_BASELINE === "write";
 
 export const sweepServices: string[] | null = process.env.API_SWEEP_SERVICE
   ? process.env.API_SWEEP_SERVICE.split(",")

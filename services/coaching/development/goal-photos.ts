@@ -3,6 +3,7 @@ import { tryFromPublicId } from "@academorix/db";
 import { APIError, ErrCode } from "encore.dev/api";
 import { files } from "~encore/clients";
 
+import { coded } from "../../lib/errors";
 import { GoalCheckInRow, type DevAthlete } from "./entities";
 import type { Em } from "./model";
 import type { GoalCheckInPhotoWire } from "./wire";
@@ -34,9 +35,12 @@ export const checkInPhotosAllowed = (
 export function checkInPhotoIds(input: readonly string[] | null | undefined): string[] {
   const ids = [...new Set(input ?? [])];
   if (ids.length > GOAL_CHECK_IN_MAX_PHOTOS)
-    throw APIError.invalidArgument(`Add up to ${GOAL_CHECK_IN_MAX_PHOTOS} photos`);
+    throw coded.invalidArgument(
+      "development_add_up_to_photos",
+      `Add up to ${GOAL_CHECK_IN_MAX_PHOTOS} photos`,
+    );
   if (ids.some((id) => !tryFromPublicId("file", id)))
-    throw APIError.invalidArgument("That photo wasn't found");
+    throw coded.invalidArgument("development_that_photo_was_not_found", "That photo wasn't found");
   return ids;
 }
 
@@ -53,17 +57,25 @@ export async function attachCheckInPhotos(
 ): Promise<void> {
   if (!fileIds.length) return;
   const decision = decisionFor(athlete);
-  if (!decision.allowed) throw APIError.failedPrecondition(decision.reason);
+  if (!decision.allowed)
+    throw coded.failedPrecondition("development_goal_photos_failed_precondition", decision.reason);
   const { files: found } = await files.fileInfo({ fileIds: [...fileIds] });
   if (
     found.length !== fileIds.length ||
     found.some((f) => f.purpose !== GOAL_PHOTO_PURPOSE || !f.mime.startsWith("image/"))
   )
-    throw APIError.invalidArgument("A check-in photo must be an image uploaded as a goal photo");
+    throw coded.invalidArgument(
+      "development_check_in_photo_must_be_image_uploaded",
+      "A check-in photo must be an image uploaded as a goal photo",
+    );
   const taken = await em.count(GoalCheckInRow, {
     photoFileIds: { $overlap: [...fileIds] },
   });
-  if (taken > 0) throw APIError.invalidArgument("That photo is already on another check-in");
+  if (taken > 0)
+    throw coded.invalidArgument(
+      "development_that_photo_is_already_on_another_check",
+      "That photo is already on another check-in",
+    );
   await files.attachFiles({ fileIds: [...fileIds], ownerId: checkInId, readers: [] });
 }
 

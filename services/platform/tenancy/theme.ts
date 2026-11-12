@@ -19,7 +19,7 @@ import { config, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import type { TenantThemeInputWire, TenantThemeWire } from "../../lib/contracts/tenancy";
@@ -75,10 +75,13 @@ type RefusalFinding = { code: string; subject: string; expected: string | null }
  * (field = the control, message = the finding code) for the shared http error mapping.
  */
 const refused = (message: string, findings: RefusalFinding[]) =>
-  APIError.invalidArgument(message).withDetails({
-    findings,
-    fields: findings.map((f) => ({ field: f.subject, message: f.code })),
-  });
+  withCode(
+    APIError.invalidArgument(message).withDetails({
+      findings,
+      fields: findings.map((f) => ({ field: f.subject, message: f.code })),
+    }),
+    "tenancy_invalid_argument",
+  );
 
 /** The stored theme on the wire (summaries for email, the theme endpoint). */
 export const themeWire = (raw: unknown): TenantThemeInputWire | null => toWire(storedTheme(raw));
@@ -174,7 +177,8 @@ export interface SaveTenantThemeRequest {
  */
 export function checkedTheme(theme: TenantThemeInputWire | null): TenantThemeInput | null {
   const read = theme ? readTenantTheme(theme) : null;
-  if (theme && !read) throw APIError.invalidArgument("theme is not an object");
+  if (theme && !read)
+    throw coded.invalidArgument("tenancy_theme_is_not_object", "theme is not an object");
   const input = read && isDefault(read) ? null : read;
   if (read) {
     // Unknown enum values are defaulted by readTenantTheme; refuse them explicitly instead.
@@ -267,7 +271,7 @@ export const saveTenantTheme = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
       if (req.theme && !(await withTenant(await getOrm(), a, (em) => brandingEntitled(em))))
-        throw APIError.failedPrecondition(BRANDING_NOT_IN_PLAN);
+        throw coded.failedPrecondition("tenancy_branding_not_in_plan", BRANDING_NOT_IN_PLAN);
       const input = checkedTheme(req.theme);
       return idempotent(
         idempotencyStore,

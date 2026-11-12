@@ -35,6 +35,8 @@ export const supportKeys = {
   operatorFlags: ["support", "operator", "flags"] as const,
   operatorAnnouncement: ["support", "operator", "announcement"] as const,
   operatorHealth: ["support", "operator", "health"] as const,
+  operatorHealthHistory: (days: number) =>
+    ["support", "operator", "health", "history", days] as const,
 };
 
 /** The Operator Flag and the Acting-For Marker (the Impersonation Banner reads this). */
@@ -346,6 +348,17 @@ export const useOperatorAnnouncement = () => {
     queryKey: supportKeys.operatorAnnouncement,
     queryFn: () => api.operatorAnnouncement(),
     staleTime: 0,
+  });
+};
+
+/** The ops dashboard's health history (I3): hourly samples, refreshed every 10 minutes. */
+export const useOperatorHealthHistory = (days = 7) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorHealthHistory(days),
+    queryFn: () => api.operatorHealthHistory(days),
+    staleTime: 5 * 60_000,
+    refetchInterval: 10 * 60_000,
   });
 };
 

@@ -34,7 +34,14 @@ import { HistoryTab } from "../audit";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { money, MoneyText } from "../commerce/kit";
 import { ConfirmDialog } from "../crud/confirm-dialog";
-import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerFacts,
+  DrawerSection,
+  RecordPagerControl,
+  ResourceDrawer,
+  RouteDrawer,
+  useRouteRecordMove,
+} from "../drawer";
 import { formatDate } from "../format";
 import { useUrlView } from "../layout";
 import { Person360, type Person360Action, type PersonTab } from "../people/person-360";
@@ -135,6 +142,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const ids = coaches ? COACH_TABS : STAFF_TABS;
   const [tab, setTab] = useUrlView<TabId>("tab", ids, "overview");
   const verify = useRequestVerificationAction(row?.staff.userId ?? "", "staff_onboarding");
+  const move = useRouteRecordMove(staffId);
 
   const error = staff.error ?? (row ? file.error : null);
   if (error || (staff.data && !row))
@@ -239,6 +247,13 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
           a === "expense" ? recordExpense() : a === "verify" ? verify.run(name) : child(a),
       }}
       cancelLabel={t("console.people360.close")}
+      // Previous / next through the staff list as filtered and sorted (T18).
+      pager={
+        <RecordPagerControl
+          className="bg-background/70 backdrop-blur"
+          spec={{ list: coaches ? "coaches" : "staff", id: staffId, onMove: move }}
+        />
+      }
       chips={
         <>
           <ToneChip label={l.title(row.staff.title)} tone="default" />

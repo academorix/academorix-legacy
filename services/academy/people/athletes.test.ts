@@ -1,4 +1,4 @@
-import { toIsoDate } from "@academorix/domain";
+import { ERROR_CODE_FIELD, toIsoDate } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
@@ -888,7 +888,9 @@ describe("create flow", () => {
     }).catch((x: { code: string; details: { fields: { field: string }[] } }) => x);
     expect((e as { code: string }).code).toBe("invalid_argument");
     expect(
-      (e as { details: { fields: { field: string }[] } }).details.fields.map((d) => d.field),
+      (e as { details: { fields: { field: string }[] } }).details.fields
+        .map((d) => d.field)
+        .filter((f) => f !== ERROR_CODE_FIELD),
     ).toEqual(["guardians.0.email"]);
     const first = await create();
     const { firstName, lastName, dateOfBirth, gender } = first.athlete;

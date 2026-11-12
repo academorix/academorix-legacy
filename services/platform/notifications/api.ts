@@ -17,14 +17,14 @@ import {
   type Preference,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { CronJob } from "encore.dev/cron";
 import { iam, identity, people, scheduling, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { heartbeats, idempotencyStore } from "./cache";
@@ -302,9 +302,16 @@ export const actOnNotification = api(
               id: req.id as never,
               recipientUserId: a.userID as never,
             });
-            if (!n) throw APIError.notFound("notification not found");
+            if (!n)
+              throw coded.notFound(
+                "notifications_notification_not_found",
+                "notification not found",
+              );
             if (!n.actions.some((x) => x.kind === req.action))
-              throw APIError.invalidArgument("That action isn't offered here");
+              throw coded.invalidArgument(
+                "notifications_that_action_is_not_offered_here",
+                "That action isn't offered here",
+              );
             n.actedWith = req.action;
             n.readAt ??= new Date();
             await em.flush();
@@ -397,18 +404,22 @@ interface PreferencePatchWire {
 function checkPatch(p: PreferencePatchWire) {
   for (const [c, m] of Object.entries(p.mode ?? {})) {
     if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(c))
-      throw APIError.invalidArgument(`unknown category ${c}`);
+      throw coded.invalidArgument("notifications_unknown_category", `unknown category ${c}`);
     if (m !== "instant" && m !== "digest")
-      throw APIError.invalidArgument("Delivery is instant or digest");
+      throw coded.invalidArgument(
+        "notifications_delivery_is_instant_or_digest",
+        "Delivery is instant or digest",
+      );
   }
   for (const [c, row] of Object.entries(p.matrix ?? {})) {
     if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(c))
-      throw APIError.invalidArgument(`unknown category ${c}`);
+      throw coded.invalidArgument("notifications_unknown_category", `unknown category ${c}`);
     for (const [ch, on] of Object.entries(row)) {
       if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(ch))
-        throw APIError.invalidArgument(`unknown channel ${ch}`);
+        throw coded.invalidArgument("notifications_unknown_channel", `unknown channel ${ch}`);
       if (!on && isLockedCell(c as NotificationCategory, ch as NotificationChannel))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "notifications_cannot_be_turned_off",
           `${CATEGORY_INFO[c as NotificationCategory].label} can't be turned off on ${ch}`,
         );
     }
@@ -418,13 +429,13 @@ function checkPatch(p: PreferencePatchWire) {
       try {
         parseClock(hhmm);
       } catch {
-        throw APIError.invalidArgument("Times are HH:MM");
+        throw coded.invalidArgument("notifications_times_are_hh_mm", "Times are HH:MM");
       }
   if (p.timezone)
     try {
       new Intl.DateTimeFormat("en", { timeZone: p.timezone });
     } catch {
-      throw APIError.invalidArgument("Unknown timezone");
+      throw coded.invalidArgument("notifications_unknown_timezone", "Unknown timezone");
     }
 }
 
@@ -489,7 +500,10 @@ export const registerPushDevice = api(
     guard(async () => {
       const a = me();
       if (!validPushToken(req.platform, req.token))
-        throw APIError.invalidArgument("Not a push token for this platform");
+        throw coded.invalidArgument(
+          "notifications_not_push_token_for_this_platform",
+          "Not a push token for this platform",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "registerPushDevice", key: req.idempotencyKey },
@@ -532,7 +546,7 @@ export const unregisterPushDevice = api(
   async (req: { token: string }): Promise<{ devices: number }> =>
     guard(async () => {
       if (!EXPO_TOKEN.test(req.token) && !isWebPushToken(req.token))
-        throw APIError.invalidArgument("Not a push token");
+        throw coded.invalidArgument("notifications_not_push_token", "Not a push token");
       const a = me();
       return read(a, async (em) => {
         const row = await em.findOne(PushDeviceRow, {
@@ -555,10 +569,16 @@ export const unregisterPushDevice = api(
 export function checkFallback(order: readonly string[] | undefined) {
   if (!order) return;
   if (new Set(order).size !== order.length)
-    throw APIError.invalidArgument("Each fallback channel can appear once");
+    throw coded.invalidArgument(
+      "notifications_each_fallback_channel_can_appear_once",
+      "Each fallback channel can appear once",
+    );
   for (const c of order)
     if (!(FALLBACK_CHANNELS as readonly string[]).includes(c))
-      throw APIError.invalidArgument(`unknown fallback channel ${c}`);
+      throw coded.invalidArgument(
+        "notifications_unknown_fallback_channel",
+        `unknown fallback channel ${c}`,
+      );
 }
 
 // --- academy defaults (console) --------------------------------------------------------------------------
@@ -953,32 +973,50 @@ export const sendAnnouncement = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "announcements.send", null);
-      if (req.title.trim().length < 3) throw APIError.invalidArgument("Add a title");
-      if (req.body.trim().length < 3) throw APIError.invalidArgument("Write the message");
+      if (req.title.trim().length < 3)
+        throw coded.invalidArgument("notifications_add_title", "Add a title");
+      if (req.body.trim().length < 3)
+        throw coded.invalidArgument("notifications_write_message", "Write the message");
       // Validate translations: each locale must have both title and body, or neither
       const translations: Record<string, { title: string; body: string }> = {};
       for (const [locale, t] of Object.entries(req.translations ?? {})) {
         if (locale !== "ar" && locale !== "ru")
-          throw APIError.invalidArgument(`unsupported locale ${locale}`);
+          throw coded.invalidArgument(
+            "notifications_unsupported_locale",
+            `unsupported locale ${locale}`,
+          );
         const hasTitle = t.title && t.title.trim().length >= 3;
         const hasBody = t.body && t.body.trim().length >= 3;
         if ((hasTitle && !hasBody) || (!hasTitle && hasBody))
-          throw APIError.invalidArgument(`translation for ${locale} must have both title and body`);
+          throw coded.invalidArgument(
+            "notifications_translation_for_must_have_both_title",
+            `translation for ${locale} must have both title and body`,
+          );
         if (hasTitle && hasBody) {
           if (t.title.trim().length > 200)
-            throw APIError.invalidArgument(`translation title for ${locale} is too long`);
+            throw coded.invalidArgument(
+              "notifications_translation_title_for_is_too_long",
+              `translation title for ${locale} is too long`,
+            );
           if (t.body.trim().length > 1000)
-            throw APIError.invalidArgument(`translation body for ${locale} is too long`);
+            throw coded.invalidArgument(
+              "notifications_translation_body_for_is_too_long",
+              `translation body for ${locale} is too long`,
+            );
           translations[locale] = { title: t.title.trim(), body: t.body.trim() };
         }
       }
       for (const c of req.channels)
         if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(c))
-          throw APIError.invalidArgument(`unknown channel ${c}`);
-      if (!req.channels.length) throw APIError.invalidArgument("Pick at least one channel");
+          throw coded.invalidArgument("notifications_unknown_channel", `unknown channel ${c}`);
+      if (!req.channels.length)
+        throw coded.invalidArgument(
+          "notifications_pick_at_least_one_channel",
+          "Pick at least one channel",
+        );
       for (const p of req.audience.personas)
         if (!Object.hasOwn(ANNOUNCEMENT_PERSONA_LABELS, p))
-          throw APIError.invalidArgument(`unknown persona ${p}`);
+          throw coded.invalidArgument("notifications_unknown_persona", `unknown persona ${p}`);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "sendAnnouncement", key: req.idempotencyKey },
@@ -1225,9 +1263,12 @@ export const retryDelivery = api(
         { tenant: a.tenantID, op: "retryDelivery", key: req.idempotencyKey },
         async () => {
           const d0 = await read(a, (em) => em.findOne(DeliveryRow, { id: req.id as never }));
-          if (!d0) throw APIError.notFound("delivery not found");
+          if (!d0) throw coded.notFound("notifications_delivery_not_found", "delivery not found");
           if (d0.status !== "failed")
-            throw APIError.failedPrecondition("Only a failed delivery can be retried");
+            throw coded.failedPrecondition(
+              "notifications_only_failed_delivery_can_be_retried",
+              "Only a failed delivery can be retried",
+            );
           await dispatchDue(a.tenantID, { deliveryId: d0.id });
           const name = (await namesOf([d0.recipientUserId as string])).get(
             d0.recipientUserId as string,
@@ -1279,7 +1320,10 @@ export const emitIntents = api(
       let duplicates = 0;
       for (const i of req.intents.slice(0, 500)) {
         if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(i.category))
-          throw APIError.invalidArgument(`unknown category ${i.category}`);
+          throw coded.invalidArgument(
+            "notifications_unknown_category",
+            `unknown category ${i.category}`,
+          );
         const r = await deliverIntent(a.tenantID, {
           ...i,
           createdAt: i.createdAt ?? new Date().toISOString(),

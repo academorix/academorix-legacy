@@ -1,7 +1,16 @@
+import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
 
-import { retryAfterHeader } from "../../lib/rate-limit";
+import { registerEdgeProof, retryAfterHeader } from "../../lib/rate-limit";
 import { humanOnly, readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
+import { readAppSecret } from "../../lib/secrets";
+
+/*
+ * Proof for the client IP our own Workers forward (`lib/rate-limit.ts`): value set by a human,
+ * read only through `readAppSecret`; unset = no forwarded IP is trusted.
+ */
+const edgeWorkerSharedSecret = secret("EdgeWorkerSharedSecret");
+registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 
 /**
  * identity — Better Auth (authentication only: credentials, sessions, passkeys, 2FA, magic

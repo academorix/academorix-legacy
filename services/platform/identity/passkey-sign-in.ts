@@ -1,7 +1,7 @@
 import { api, APIError } from "encore.dev/api";
 
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth } from "./better-auth";
 import { signupAttempts } from "./cache";
@@ -86,7 +86,10 @@ export function sessionTokenFrom(headers: Headers): string | null {
 function refused(e: unknown): never {
   if (e instanceof APIError) throw e;
   // Unknown credential, failed signature, expired challenge: one answer for all of them.
-  throw APIError.unauthenticated("that passkey couldn't be used to sign in; try another way");
+  throw coded.unauthenticated(
+    "identity_that_passkey_could_not_be_used",
+    "that passkey couldn't be used to sign in; try another way",
+  );
 }
 
 export const nativePasskeySignInOptions = api(
@@ -114,14 +117,15 @@ export const nativePasskeySignInVerify = api(
     guard(async () => {
       await hitIp(signupAttempts, PASSKEY_SIGN_IN_LIMIT);
       if (!CHALLENGE.test(req.challenge ?? ""))
-        throw APIError.invalidArgument("challenge is invalid");
+        throw coded.invalidArgument("identity_challenge_is_invalid", "challenge is invalid");
       const origin = nativeOriginOf(
         req.response?.response?.clientDataJSON ?? "",
         envConfig().passkeyNativeOrigins,
         "webauthn.get",
       );
       if (!origin)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "identity_passkeys_are_not_set_up",
           "passkeys aren't set up for this app on this platform yet",
         );
       const r = await getAuth()

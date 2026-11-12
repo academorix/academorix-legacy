@@ -1,9 +1,9 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
 import { GrantRow, type Grant } from "./entities";
 import { publishGrant } from "./events";
@@ -57,7 +57,7 @@ export const syncOrganizationGrant = api(
       fromPublicId("user", req.subjectUserId);
       fromPublicId("account", req.accountId);
       if (req.role !== null && !ORG_ROLES.has(req.role))
-        throw APIError.invalidArgument("unknown organization role");
+        throw coded.invalidArgument("iam_unknown_organization_role", "unknown organization role");
       const root = await tenancy.rootScope();
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {

@@ -9,9 +9,11 @@ import { Link, useLocation } from "react-router";
 import { areaKey, areaWhat, useRoleCanOpen } from "@/lib/access";
 import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
+import { isKioskPath } from "@/lib/desktop-env";
 import { canonicalPath } from "@/lib/legacy-routes";
 import { moduleForPath, pathEnabled } from "@/lib/modules";
 
+import { StationRefusal } from "./front-desk/kiosk/station-refusal";
 import { currentNavItem } from "./nav";
 import { RaiseConcernDrawer } from "./safety/raise-concern-drawer";
 import { PageHeader } from "./ui";
@@ -34,10 +36,13 @@ export function RouteGate({ children }: { children: ReactNode }) {
   const canOpen = useRoleCanOpen();
   // A pre-§88 URL only redirects; its canonical URL is gated on arrival.
   if (isSupportPath(pathname) || canonicalPath(pathname) !== null) return <>{children}</>;
+  // The check-in station refuses with its own page: one way out (sign out), no link into the console.
+  const onStation = isKioskPath(pathname);
   // A module switched off for this academy is off for everyone, whatever the role.
-  if (!pathEnabled(pathname)) return <ModuleOffPage pathname={pathname} />;
+  if (!pathEnabled(pathname))
+    return onStation ? <StationRefusal moduleOff /> : <ModuleOffPage pathname={pathname} />;
   if (canOpen(pathname)) return <>{children}</>;
-  return <NoAccessPage pathname={pathname} />;
+  return onStation ? <StationRefusal moduleOff={false} /> : <NoAccessPage pathname={pathname} />;
 }
 
 /** A module switched off by env (`VITE_MODULES_OFF`) or the academy's config — never demo data. */

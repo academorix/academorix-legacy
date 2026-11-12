@@ -1,4 +1,5 @@
 import { APIError } from "encore.dev/api";
+import { withCode } from "../../lib/errors";
 
 import { assertFakesAllowed } from "../../lib/provider-mode";
 
@@ -24,7 +25,10 @@ export function overrideInstalmentPlans(on: boolean) {
 
 export function assertInstalmentPlansAvailable(): void {
   if (!available)
-    throw APIError.failedPrecondition(
-      "Instalment plans are not available yet: payment reminders and automatic retries would still ask for the full amount. Record part payments on the invoice instead.",
-    ).withDetails({ code: "instalments_unavailable" });
+    throw withCode(
+      APIError.failedPrecondition(
+        "Instalment plans are not available yet: payment reminders and automatic retries would still ask for the full amount. Record part payments on the invoice instead.",
+      ).withDetails({ code: "instalments_unavailable" }),
+      "commerce_instalments_unavailable",
+    );
 }

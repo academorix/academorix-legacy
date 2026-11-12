@@ -1,12 +1,12 @@
 import { fromPublicId, newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { info } from "encore.dev/log";
 import { notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { fakesAllowed } from "../../lib/provider-mode";
 import { idempotencyStore } from "./cache";
@@ -36,18 +36,19 @@ import { getOrm } from "./orm";
  */
 
 function admitEnvironment() {
-  if (!fakesAllowed(appMeta().environment)) throw APIError.notFound("not found");
+  if (!fakesAllowed(appMeta().environment)) throw coded.notFound("support_not_found", "not found");
 }
 
 /** The Operator Flag outside an Impersonation Session; anyone else gets `not_found`. */
 export function requireTestOperator(a: Pick<AuthData, "operator" | "actingFor">): void {
-  if (a.operator !== true || a.actingFor) throw APIError.notFound("not found");
+  if (a.operator !== true || a.actingFor) throw coded.notFound("support_not_found", "not found");
 }
 
 /** `academy` as given: a `ten_…` id, or absent for the messages of no academy. */
 function academyOf(academy: string | undefined): string | null {
   if (academy === undefined || academy === "") return null;
-  if (!tryFromPublicId("tenant", academy)) throw APIError.invalidArgument("academy is a ten_… id");
+  if (!tryFromPublicId("tenant", academy))
+    throw coded.invalidArgument("support_academy_is_ten_id", "academy is a ten_… id");
   return academy;
 }
 

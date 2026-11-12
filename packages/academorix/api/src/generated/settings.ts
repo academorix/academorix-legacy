@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "xxaxzt";
+export const SETTINGS_REGISTRY_FINGERPRINT = "9zxzom";
 
 export type SettingKey =
   | "ai.enabled"
@@ -60,6 +60,8 @@ export type SettingKey =
   | "coach.rsvpSummary.at"
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
+  | "console.autoClose"
+  | "console.singleKeyShortcuts"
   | "credits.excusedMakeUp"
   | "credits.expiryDays"
   | "credits.lowBalanceAt"
@@ -182,10 +184,13 @@ export type SettingKey =
   | "modules.wearables"
   | "notifications.delivery"
   | "notifications.digestAt"
+  | "notifications.familyInvites.sms"
+  | "notifications.familyInvites.whatsapp"
   | "notifications.preferences"
   | "notifications.providers.sms.twilio.credentials"
   | "notifications.providers.sms.unifonic.credentials"
   | "notifications.quietHours"
+  | "notifications.urgentAccountIgnoresQuietHours"
   | "notifications.weeklyDigest.assessEveryDays"
   | "notifications.weeklyDigest.at"
   | "notifications.weeklyDigest.day"
@@ -329,6 +334,8 @@ export interface SettingValues {
   "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
+  "console.autoClose": "off" | "5" | "10" | "20";
+  "console.singleKeyShortcuts": "on" | "off";
   "credits.excusedMakeUp": boolean;
   "credits.expiryDays": number;
   "credits.lowBalanceAt": number;
@@ -451,10 +458,13 @@ export interface SettingValues {
   "modules.wearables": boolean;
   "notifications.delivery": "instant" | "digest";
   "notifications.digestAt": string;
+  "notifications.familyInvites.sms": boolean;
+  "notifications.familyInvites.whatsapp": boolean;
   "notifications.preferences": unknown;
   "notifications.providers.sms.twilio.credentials": string | null;
   "notifications.providers.sms.unifonic.credentials": string | null;
   "notifications.quietHours": unknown;
+  "notifications.urgentAccountIgnoresQuietHours": boolean;
   "notifications.weeklyDigest.assessEveryDays": number;
   "notifications.weeklyDigest.at": string;
   "notifications.weeklyDigest.day": "off" | "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
@@ -2557,6 +2567,104 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "console.autoClose": {
+    "key": "console.autoClose",
+    "module": "identity",
+    "type": "enum",
+    "default": "10",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.console.autoClose",
+    "description": "setting.console.autoClose.description",
+    "keywords": [
+      "close",
+      "drawer",
+      "wizard",
+      "timer",
+      "seconds"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 3,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "off",
+        "i18n": "setting.option.autoClose.off"
+      },
+      {
+        "id": "5",
+        "i18n": "setting.option.autoClose.5"
+      },
+      {
+        "id": "10",
+        "i18n": "setting.option.autoClose.10"
+      },
+      {
+        "id": "20",
+        "i18n": "setting.option.autoClose.20"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "console.singleKeyShortcuts": {
+    "key": "console.singleKeyShortcuts",
+    "module": "identity",
+    "type": "enum",
+    "default": "on",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.console.singleKeyShortcuts",
+    "description": "setting.console.singleKeyShortcuts.description",
+    "keywords": [
+      "keyboard",
+      "shortcuts",
+      "keys",
+      "speech input",
+      "accessibility"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "on",
+        "i18n": "setting.option.singleKeyShortcuts.on"
+      },
+      {
+        "id": "off",
+        "i18n": "setting.option.singleKeyShortcuts.off"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": false
   },
   "credits.excusedMakeUp": {
@@ -7059,6 +7167,77 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": true
   },
+  "notifications.familyInvites.sms": {
+    "key": "notifications.familyInvites.sms",
+    "module": "notifications",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.familyInvites.sms",
+    "description": "setting.notifications.familyInvites.sms.description",
+    "keywords": [
+      "invite",
+      "family",
+      "guardian",
+      "sms",
+      "text"
+    ],
+    "page": "notifications",
+    "group": "familyInvites",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "notifications.familyInvites.whatsapp": {
+    "key": "notifications.familyInvites.whatsapp",
+    "module": "notifications",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.familyInvites.whatsapp",
+    "description": "setting.notifications.familyInvites.whatsapp.description",
+    "keywords": [
+      "invite",
+      "family",
+      "guardian",
+      "whatsapp"
+    ],
+    "page": "notifications",
+    "group": "familyInvites",
+    "order": 2,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "notifications.preferences": {
     "key": "notifications.preferences",
     "module": "notifications",
@@ -7124,21 +7303,21 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "in_app": true,
         "push": true,
         "email": true,
-        "sms": false,
+        "sms": true,
         "whatsapp": false
       },
       "safeguarding": {
         "in_app": true,
         "push": true,
         "email": true,
-        "sms": false,
+        "sms": true,
         "whatsapp": false
       },
       "account": {
         "in_app": true,
         "push": true,
         "email": true,
-        "sms": false,
+        "sms": true,
         "whatsapp": false
       },
       "marketing": {
@@ -7290,6 +7469,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": true,
     "operatorOnly": true
+  },
+  "notifications.urgentAccountIgnoresQuietHours": {
+    "key": "notifications.urgentAccountIgnoresQuietHours",
+    "module": "notifications",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.urgentAccountIgnoresQuietHours",
+    "description": "setting.notifications.urgentAccountIgnoresQuietHours.description",
+    "keywords": [
+      "quiet hours",
+      "night",
+      "failed payment",
+      "billing",
+      "account",
+      "urgent"
+    ],
+    "page": "notifications",
+    "group": "urgentNotices",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   },
   "notifications.weeklyDigest.assessEveryDays": {
     "key": "notifications.weeklyDigest.assessEveryDays",
@@ -10767,7 +10983,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "layout",
         "keys": [
           "appearance.density",
-          "appearance.sidebar"
+          "appearance.sidebar",
+          "console.autoClose",
+          "console.singleKeyShortcuts"
         ]
       },
       {
@@ -11218,6 +11436,19 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "notifications.quietHours",
           "notifications.delivery",
           "notifications.digestAt"
+        ]
+      },
+      {
+        "id": "familyInvites",
+        "keys": [
+          "notifications.familyInvites.sms",
+          "notifications.familyInvites.whatsapp"
+        ]
+      },
+      {
+        "id": "urgentNotices",
+        "keys": [
+          "notifications.urgentAccountIgnoresQuietHours"
         ]
       },
       {
@@ -11684,6 +11915,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.coach.session.defaultMinutes.description",
   "setting.coach.session.reminderMinutes",
   "setting.coach.session.reminderMinutes.description",
+  "setting.console.autoClose",
+  "setting.console.autoClose.description",
+  "setting.console.singleKeyShortcuts",
+  "setting.console.singleKeyShortcuts.description",
   "setting.credits.excusedMakeUp",
   "setting.credits.excusedMakeUp.description",
   "setting.credits.expiryDays",
@@ -11856,6 +12091,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.delivery.description",
   "setting.notifications.digestAt",
   "setting.notifications.digestAt.description",
+  "setting.notifications.familyInvites.sms",
+  "setting.notifications.familyInvites.sms.description",
+  "setting.notifications.familyInvites.whatsapp",
+  "setting.notifications.familyInvites.whatsapp.description",
   "setting.notifications.preferences",
   "setting.notifications.preferences.description",
   "setting.notifications.quietHours",
@@ -11863,6 +12102,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.smsCredentials.description",
   "setting.notifications.smsCredentials.twilio",
   "setting.notifications.smsCredentials.unifonic",
+  "setting.notifications.urgentAccountIgnoresQuietHours",
+  "setting.notifications.urgentAccountIgnoresQuietHours.description",
   "setting.notifications.weeklyDigest.assessEveryDays",
   "setting.notifications.weeklyDigest.assessEveryDays.description",
   "setting.notifications.weeklyDigest.at",
@@ -11881,6 +12122,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.attendanceDefault.absent",
   "setting.option.attendanceDefault.present",
   "setting.option.attendanceDefault.rsvp",
+  "setting.option.autoClose.10",
+  "setting.option.autoClose.20",
+  "setting.option.autoClose.5",
+  "setting.option.autoClose.off",
   "setting.option.avatarSeason.anniversary",
   "setting.option.avatarSeason.eid",
   "setting.option.avatarSeason.halloween",
@@ -11970,6 +12215,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.sidebar.auto",
   "setting.option.sidebar.collapsed",
   "setting.option.sidebar.expanded",
+  "setting.option.singleKeyShortcuts.off",
+  "setting.option.singleKeyShortcuts.on",
   "setting.option.taxDisplayPrices.exclusive",
   "setting.option.taxDisplayPrices.inclusive",
   "setting.option.taxPriceEntry.gross",

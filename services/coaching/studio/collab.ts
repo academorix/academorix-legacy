@@ -15,12 +15,12 @@ import {
 import type { BoardContent } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { iam } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { BoardDocumentRow, BoardRow, LineupRow, PlanRow, type Board } from "./entities";
 import { getOrm } from "./orm";
 import { publishRecordChanged } from "./record-changed";
@@ -118,7 +118,7 @@ export interface BoardDocumentWire {
 async function readableBoard(em: EntityManager, a: ReturnType<typeof tenantCaller>, id: string) {
   const b = await em.findOne(BoardRow, { id: id as never, archivedAt: null }).catch(() => null);
   const acc = access(a, b, !!b?.drillId);
-  if (!b || !acc.readable) throw APIError.notFound("board not found");
+  if (!b || !acc.readable) throw coded.notFound("studio_board_not_found", "board not found");
   return { b, canEdit: acc.editable };
 }
 
@@ -212,7 +212,7 @@ export const saveStudioBoardDocument = api(
     guard(async () => {
       const a = tenantCaller();
       if (base64Bytes(req.update) > MAX_DOC_BYTES + MAX_UPDATE_BYTES)
-        throw APIError.resourceExhausted("the board is too large");
+        throw coded.resourceExhausted("studio_board_is_too_large", "the board is too large");
       const incoming = fromBase64(req.update);
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
@@ -220,20 +220,25 @@ export const saveStudioBoardDocument = api(
         // state, both write, and the later write drops the other's edit.
         await em.execute("select pg_advisory_xact_lock(hashtext(?))", [`studio:board:${req.id}`]);
         const { b, canEdit } = await readableBoard(em, a, req.id);
-        if (!canEdit) throw APIError.permissionDenied("you can't edit this board");
+        if (!canEdit)
+          throw coded.permissionDenied(
+            "studio_you_cannot_edit_this_board",
+            "you can't edit this board",
+          );
         const d = await em.findOne(BoardDocumentRow, { id: req.id as never });
         const before = stateOf(b, d);
         let merged: Uint8Array;
         try {
           merged = Y.mergeUpdates([before, incoming]);
         } catch {
-          throw APIError.invalidArgument("not a document update");
+          throw coded.invalidArgument("studio_not_document_update", "not a document update");
         }
         if (merged.length > MAX_DOC_BYTES)
-          throw APIError.resourceExhausted("the board is too large");
+          throw coded.resourceExhausted("studio_board_is_too_large", "the board is too large");
         const doc = new Y.Doc();
         Y.applyUpdate(doc, merged);
-        if (isEmptyDoc(doc)) throw APIError.invalidArgument("not a board document");
+        if (isEmptyDoc(doc))
+          throw coded.invalidArgument("studio_not_board_document", "not a board document");
         let content: ReturnType<typeof validContent> | null = null;
         try {
           content = validContent(repairMerged(readJson<BoardContent>(doc, BOARD_SHAPE)));

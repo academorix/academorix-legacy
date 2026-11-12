@@ -251,6 +251,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/health",
     impl: (c) => () => wire(c.enc.support.operatorHealth()),
   },
+  operatorHealthHistory: {
+    service: "support",
+    endpoint: "GET /support/operator/health/history",
+    impl: (c) => (days) => wire(c.enc.support.operatorHealthHistory({ days })),
+  },
   operatorTickets: {
     service: "support",
     endpoint: "GET /support/operator/tickets",

@@ -8,9 +8,9 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import {
   CardAvatarRow,
   AssessmentRow,
@@ -27,6 +27,7 @@ import {
   GoalRow,
 } from "./entities";
 import type { Em } from "./model";
+import { isStaleAthleteFact } from "./athlete-facts";
 import { getOrm } from "./orm";
 
 /*
@@ -65,6 +66,8 @@ export interface DevAthleteSync {
   /** The athlete's own login; omitted keeps what is stored. */
   selfUserId?: string | null;
   status?: string;
+  /** When these facts were true (a dated message); an older one than stored changes nothing. */
+  at?: Date;
 }
 
 export interface DevEnrollmentSync {
@@ -123,7 +126,10 @@ export async function applyTeam(em: Em, tenantId: string, t: DevTeamSync) {
 export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) {
   fromPublicId("athlete", x.id);
   const row = await em.findOne(DevAthleteRow, { id: x.id as never });
+  // X15: an older message arriving last must not undo a newer one (it once wiped selfUserId).
+  if (row && isStaleAthleteFact(row.factsAt, x.at)) return;
   if (row) {
+    if (x.at) row.factsAt = x.at;
     Object.assign(row, {
       firstName: x.firstName,
       lastName: x.lastName,
@@ -146,6 +152,7 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) 
       selfUserId: (x.selfUserId ?? null) as never,
       status: x.status ?? "active",
       updatedAt: new Date(),
+      factsAt: x.at ?? null,
     });
   await em.flush();
 }
@@ -161,7 +168,11 @@ export async function applyEnrollment(em: Em, tenantId: string, e: DevEnrollment
   // coach's grant is on the team, so an enrollment stored under the branch hid the athlete from
   // their own coach ("athlete not found").
   const scopePath = team?.scopePath ?? e.scopePath;
-  if (!scopePath) throw APIError.failedPrecondition("unknown team: sync the team first");
+  if (!scopePath)
+    throw coded.failedPrecondition(
+      "development_unknown_team_sync_team_first",
+      "unknown team: sync the team first",
+    );
   const row = await em.findOne(
     DevEnrollmentRow,
     { id: e.id as never },
@@ -340,7 +351,8 @@ export const digestCountsInternal = api(
   }> =>
     guard(async () => {
       const since = new Date(req.since);
-      if (Number.isNaN(since.getTime())) throw APIError.invalidArgument("since is not a date");
+      if (Number.isNaN(since.getTime()))
+        throw coded.invalidArgument("development_since_is_not_date", "since is not a date");
       const tenant = fromPublicId("tenant", req.tenantId);
       return inTenant(req.tenantId, async (em) => {
         const notes = await em.find(
@@ -503,9 +515,15 @@ export const termReviewInternal = api(
       fromPublicId("tenant", req.tenantId);
       fromPublicId("athlete", req.athleteId);
       if (!DAY_RE.test(req.from) || !DAY_RE.test(req.to) || req.from > req.to)
-        throw APIError.invalidArgument("from and to must be dates, from first");
+        throw coded.invalidArgument(
+          "development_from_and_to_must_be_dates_from",
+          "from and to must be dates, from first",
+        );
       if (req.audience !== "staff" && req.audience !== "family")
-        throw APIError.invalidArgument("audience must be staff or family");
+        throw coded.invalidArgument(
+          "development_audience_must_be_staff_or_family",
+          "audience must be staff or family",
+        );
       const range = { from: req.from as never, to: req.to as never };
       const start = new Date(`${req.from}T00:00:00.000Z`);
       const end = new Date(`${req.to}T23:59:59.999Z`);

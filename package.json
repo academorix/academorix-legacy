@@ -47,6 +47,7 @@
     "events:test": "node tools/scripts/event-versions.test.mjs",
     "queries:check": "node tools/scripts/guard-queries.mjs",
     "queries:test": "node tools/scripts/guard-queries.test.mjs",
+    "hooks:test": "node --test tools/scripts/hooks-config.test.mjs",
     "structure:inventory": "node tools/scripts/structure-inventory.mjs",
     "new:package": "node tools/scripts/new-package.mjs",
     "ci:gate": "bash tools/ci/gate-local.sh"

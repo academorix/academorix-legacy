@@ -6,9 +6,9 @@ import {
   type SettingDefinition,
 } from "@academorix/settings";
 import { appMeta } from "encore.dev";
-import { APIError } from "encore.dev/api";
 
 import { DEFINITION_FILES } from "./definitions";
+import { coded } from "../../lib/errors";
 
 /*
  * The Registry, built once when the service starts. A duplicate key or an invalid definition
@@ -38,6 +38,6 @@ export function addTestDefinitions(files: readonly DefinitionsFile[]): void {
 /** The definition for `key`, or `invalid_argument` naming it. */
 export function definitionOf(key: string): SettingDefinition {
   const def = REGISTRY[key];
-  if (!def) throw APIError.invalidArgument(`unknown setting ${key}`);
+  if (!def) throw coded.invalidArgument("settings_unknown_setting", `unknown setting ${key}`);
   return def;
 }

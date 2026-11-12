@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import type { CommandShortcut } from "./registry";
-import { isTypingTarget, matchesShortcut } from "./shortcuts";
+import { isTypingTarget, matchesShortcut, shortcutLive } from "./shortcuts";
 
 /*
  * Scoped shortcuts (row 20.31): a page, drawer or dialog binds a SHORTCUTS entry while it is
@@ -23,7 +23,8 @@ function onKeyDown(e: KeyboardEvent): void {
   const typing = isTypingTarget(e.target);
   for (let i = bindings.length - 1; i >= 0; i--) {
     const b = bindings[i]!;
-    if (!matchesShortcut(e, b.shortcut)) continue;
+    // A single-key shortcut the person turned off is not there: the key reaches the page.
+    if (!matchesShortcut(e, b.shortcut) || !shortcutLive(b.shortcut)) continue;
     if (typing && !b.shortcut.whileTyping) return;
     e.preventDefault();
     if (b.isEnabled()) b.run();

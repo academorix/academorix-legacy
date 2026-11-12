@@ -12,7 +12,7 @@ import {
 import { BOARD_SHAPE, Y, docFromJson, toBase64 } from "@academorix/collaboration";
 import { development, people, scheduling, studio, tenancy, wearables } from "~encore/clients";
 
-import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
+import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
 
 /*
  * Demo world — development area (tenancy/demo-run.ts runs it for Elite after the tenancy seed,
@@ -154,16 +154,11 @@ const JOURNEY_GOALS: Readonly<Record<string, readonly JourneyGoal[]>> = {
 };
 
 export const seedDevelopment: DemoAreaSeed = async (ctx) => {
-  const failures: string[] = [];
-  const summary: string[] = [];
-  const block = async (name: string, fn: () => Promise<string | null>) => {
-    try {
-      const r = await fn();
-      if (r) summary.push(`${name} ${r}`);
-    } catch (e) {
-      failures.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  };
+  const {
+    block,
+    done: summary,
+    failures,
+  } = blockRunner(ctx, "development", { format: (n, r) => `${n} ${r}` });
 
   const root = ctx.rootPath;
   const day = (d: number) => new Date(ctx.now.getTime() + d * DAY).toISOString().slice(0, 10);

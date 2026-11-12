@@ -1,10 +1,10 @@
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { files } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { presentExpenses } from "./api";
 import {
   ExpenseRow,
@@ -94,19 +94,21 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 function isoDate(v: string | null | undefined, what: string): string | null {
   if (v === null || v === undefined || v === "") return null;
   if (!DATE.test(v) || Number.isNaN(Date.parse(`${v}T00:00:00Z`)))
-    throw APIError.invalidArgument(`Enter ${what} as a date`);
+    throw coded.invalidArgument("finance_enter", `Enter ${what} as a date`);
   return v;
 }
 
 function text(v: string | undefined, what: string, required = true): string {
   const s = (v ?? "").trim();
-  if (required && !s) throw APIError.invalidArgument(`Enter ${what}`);
-  if (s.length > MAX_TEXT) throw APIError.invalidArgument(`${what} is too long`);
+  if (required && !s) throw coded.invalidArgument("finance_enter_2", `Enter ${what}`);
+  if (s.length > MAX_TEXT)
+    throw coded.invalidArgument("finance_staff_file_invalid_input", `${what} is too long`);
   return s;
 }
 
 function oneOf<T extends string>(v: string, list: readonly T[], what: string): T {
-  if (!(list as readonly string[]).includes(v)) throw APIError.invalidArgument(`Choose ${what}`);
+  if (!(list as readonly string[]).includes(v))
+    throw coded.invalidArgument("finance_choose", `Choose ${what}`);
   return v as T;
 }
 
@@ -118,7 +120,8 @@ async function knownStaff(a: Caller, staffId: string) {
   const profile = await read(a, (em) =>
     em.findOne(PayProfileRow, { staffId: staffId as never }, { filters: { scope: false } }),
   );
-  if (!entry && !profile) throw APIError.notFound("staff member not found");
+  if (!entry && !profile)
+    throw coded.notFound("finance_staff_member_not_found", "staff member not found");
   return { d, entry, profile };
 }
 
@@ -165,7 +168,11 @@ export const staffFile = api(
   async ({ staffId }: { staffId: string }): Promise<StaffFileWire> =>
     guard(async () => {
       const a = me();
-      if (!canCareer(a)) throw APIError.permissionDenied("missing permission structure.view");
+      if (!canCareer(a))
+        throw coded.permissionDenied(
+          "finance_missing_permission_structure_view",
+          "missing permission structure.view",
+        );
       const { d, entry, profile } = await knownStaff(a, staffId);
       const viewPay = can(a, "payroll.view", null);
       const viewExpenses = can(a, "expenses.view", null);
@@ -277,7 +284,7 @@ function mine<T extends { staffId: unknown; archived: boolean }>(
   staffId: string,
 ): T {
   if (!row || row.staffId !== staffId || row.archived)
-    throw APIError.notFound("staff file entry not found");
+    throw coded.notFound("finance_staff_file_entry_not_found", "staff file entry not found");
   return row;
 }
 
@@ -321,9 +328,15 @@ export const saveStaffDocument = api(
       const issuedOn = isoDate(req.issuedOn, "the issue date");
       const expiresOn = isoDate(req.expiresOn, "the expiry date");
       if (issuedOn && expiresOn && expiresOn <= issuedOn)
-        throw APIError.invalidArgument("The expiry must be after the issue date");
+        throw coded.invalidArgument(
+          "finance_expiry_must_be_after_issue",
+          "The expiry must be after the issue date",
+        );
       if (req.numberLast4 !== null && !/^[A-Za-z0-9]{4}$/.test(req.numberLast4))
-        throw APIError.invalidArgument("Enter only the last 4 characters of the number");
+        throw coded.invalidArgument(
+          "finance_enter_only_last_4_characters",
+          "Enter only the last 4 characters of the number",
+        );
       if (req.fileId) fromPublicId("file", req.fileId);
       const id = await writeOp(
         a,
@@ -335,9 +348,13 @@ export const saveStaffDocument = api(
           const fileId = req.fileId === undefined ? (row?.fileId ?? null) : req.fileId;
           if (fileId && fileId !== row?.fileId) {
             const [f] = (await files.fileInfo({ fileIds: [fileId as string] })).files;
-            if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+            if (!f || f.uploadedBy !== a.userID)
+              throw coded.notFound("finance_file_not_found", "file not found");
             if (f.purpose !== "staff_document")
-              throw APIError.invalidArgument("Upload the scan as a staff document");
+              throw coded.invalidArgument(
+                "finance_upload_scan_as_staff_document",
+                "Upload the scan as a staff document",
+              );
             await files.attachFiles({
               fileIds: [fileId as string],
               ownerId: req.staffId,
@@ -375,7 +392,8 @@ export const saveStaffDocument = api(
         },
       );
       const r = await read(a, (em) => em.findOne(StaffDocumentRow, { id: id as never }));
-      if (!r) throw APIError.notFound("staff file entry not found");
+      if (!r)
+        throw coded.notFound("finance_staff_file_entry_not_found", "staff file entry not found");
       return (await documentViews([r], todayIso()))[0]!;
     }),
 );
@@ -397,18 +415,32 @@ export const saveStaffExperience = api(
   async (req: SaveStaffExperienceRequest): Promise<StaffExperienceWire> =>
     guard(async () => {
       const a = me();
-      if (!canEditCareer(a)) throw APIError.permissionDenied("missing permission structure.edit");
+      if (!canEditCareer(a))
+        throw coded.permissionDenied(
+          "finance_missing_permission_structure_edit",
+          "missing permission structure.edit",
+        );
       const { entry, profile } = await knownStaff(a, req.staffId);
       if (req.id) fromPublicId("staffExperience", req.id);
       const organisation = text(req.organisation, "the organisation");
       const role = text(req.role, "the role");
       const startsOn = isoDate(req.startsOn, "the start date");
-      if (!startsOn) throw APIError.invalidArgument("Enter the start date as a date");
+      if (!startsOn)
+        throw coded.invalidArgument(
+          "finance_enter_start_date_as_date",
+          "Enter the start date as a date",
+        );
       if (startsOn > todayIso())
-        throw APIError.invalidArgument("The start date can't be in the future");
+        throw coded.invalidArgument(
+          "finance_start_date_cannot_be",
+          "The start date can't be in the future",
+        );
       const endsOn = isoDate(req.endsOn, "the end date");
       if (endsOn && endsOn < startsOn)
-        throw APIError.invalidArgument("The end date must be on or after the start date");
+        throw coded.invalidArgument(
+          "finance_end_date_must_be",
+          "The end date must be on or after the start date",
+        );
       const summary = text(req.summary, "a summary", false);
       const out = await writeOp(
         a,
@@ -478,15 +510,22 @@ export const saveStaffBenefit = api(
       const provider = text(req.provider, "the provider", false);
       const notes = text(req.notes, "notes", false);
       if (req.annualMinor !== null && (!Number.isInteger(req.annualMinor) || req.annualMinor < 0))
-        throw APIError.invalidArgument("Enter the yearly value as a positive amount");
+        throw coded.invalidArgument(
+          "finance_enter_yearly_value_as_positive",
+          "Enter the yearly value as a positive amount",
+        );
       if (
         req.quantity !== null &&
         (!Number.isInteger(req.quantity) || req.quantity < 0 || req.quantity > 366)
       )
-        throw APIError.invalidArgument("Enter a whole number between 0 and 366");
+        throw coded.invalidArgument(
+          "finance_enter_whole_number_between_0",
+          "Enter a whole number between 0 and 366",
+        );
       const renewsOn = isoDate(req.renewsOn, "the renewal date");
       const currency = req.currency ?? profile?.currency ?? d.currency;
-      if (!/^[A-Z]{3}$/.test(currency)) throw APIError.invalidArgument("Choose the currency");
+      if (!/^[A-Z]{3}$/.test(currency))
+        throw coded.invalidArgument("finance_choose_currency", "Choose the currency");
       const id = await writeOp(
         a,
         { op: "saveStaffBenefit", key: req.idempotencyKey, request: req },
@@ -526,7 +565,8 @@ export const saveStaffBenefit = api(
         },
       );
       const r = await read(a, (em) => em.findOne(StaffBenefitRow, { id: id as never }));
-      if (!r) throw APIError.notFound("staff file entry not found");
+      if (!r)
+        throw coded.notFound("finance_staff_file_entry_not_found", "staff file entry not found");
       return benefitView(r, todayIso());
     }),
 );
@@ -547,7 +587,11 @@ export const saveStaffAchievement = api(
   async (req: SaveStaffAchievementRequest): Promise<StaffAchievementWire> =>
     guard(async () => {
       const a = me();
-      if (!canEditCareer(a)) throw APIError.permissionDenied("missing permission structure.edit");
+      if (!canEditCareer(a))
+        throw coded.permissionDenied(
+          "finance_missing_permission_structure_edit",
+          "missing permission structure.edit",
+        );
       const { entry, profile } = await knownStaff(a, req.staffId);
       if (req.id) fromPublicId("staffAchievement", req.id);
       if (req.teamId) fromPublicId("team", req.teamId);
@@ -555,9 +599,10 @@ export const saveStaffAchievement = api(
       const title = text(req.title, "a title");
       const details = text(req.details, "details", false);
       const achievedOn = isoDate(req.achievedOn, "the date");
-      if (!achievedOn) throw APIError.invalidArgument("Enter the date as a date");
+      if (!achievedOn)
+        throw coded.invalidArgument("finance_enter_date_as_date", "Enter the date as a date");
       if (achievedOn > todayIso())
-        throw APIError.invalidArgument("The date can't be in the future");
+        throw coded.invalidArgument("finance_date_cannot_be", "The date can't be in the future");
       return writeOp(
         a,
         { op: "saveStaffAchievement", key: req.idempotencyKey, request: req },
@@ -622,7 +667,10 @@ export const archiveStaffFileEntry = api(
       if (section === "documents" || section === "benefits")
         requirePermission(a, "payroll.manage", null);
       else if (!canEditCareer(a))
-        throw APIError.permissionDenied("missing permission structure.edit");
+        throw coded.permissionDenied(
+          "finance_missing_permission_structure_edit",
+          "missing permission structure.edit",
+        );
       fromPublicId("staff", req.staffId);
       const entity = {
         documents: StaffDocumentRow,
@@ -649,7 +697,10 @@ export const archiveStaffFileEntry = api(
             id: req.entryId as never,
           })) as { staffId: unknown; archived: boolean } | null;
           if (!row || row.staffId !== req.staffId)
-            throw APIError.notFound("staff file entry not found");
+            throw coded.notFound(
+              "finance_staff_file_entry_not_found",
+              "staff file entry not found",
+            );
           if (row.archived) return { archived: true };
           row.archived = true;
           await tx.audit({

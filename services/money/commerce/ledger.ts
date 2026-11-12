@@ -1,3 +1,4 @@
+import { coded } from "../../lib/errors";
 import {
   allocateCredit,
   assertBalanced,
@@ -353,7 +354,8 @@ export function allocate(grants: readonly GrantRemaining[], amountMinor: number)
   try {
     return allocateCredit(grants, amountMinor);
   } catch (e) {
-    if (e instanceof LedgerError) throw APIError.failedPrecondition(e.message);
+    if (e instanceof LedgerError)
+      throw coded.failedPrecondition("commerce_ledger_not_allowed_now", e.message);
     throw e;
   }
 }

@@ -12,7 +12,7 @@ import {
   type VisitorPurpose,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { identity } from "~encore/clients";
@@ -20,7 +20,7 @@ import { identity } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { recordChanged } from "../../platform/live/events";
@@ -75,7 +75,11 @@ async function escortName(a: AuthData, userId: string): Promise<string> {
   if (userId === a.userID) return a.displayName;
   const { contacts } = await identity.contacts({ userIds: [userId] });
   const c = contacts[0];
-  if (!c) throw APIError.invalidArgument("choose a staff member to escort");
+  if (!c)
+    throw coded.invalidArgument(
+      "front_desk_choose_staff_member_to_escort",
+      "choose a staff member to escort",
+    );
   return c.name;
 }
 
@@ -139,7 +143,7 @@ export const checkInVisitor = api(
       requirePermission(a, "visitors.manage", null);
       const errors = validateVisitorDraft({ ...req, purpose: req.purpose as VisitorPurpose });
       const first = Object.values(errors)[0];
-      if (first) throw APIError.invalidArgument(first);
+      if (first) throw coded.invalidArgument("front_desk_invalid_argument", first);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "checkInVisitor", key: req.idempotencyKey },
@@ -210,7 +214,7 @@ async function visitorWrite(
   const orm = await getOrm();
   return withTenant(orm, a, async (em) => {
     const v = await em.findOne(VisitorRow, { id: visitorId as never });
-    if (!v) throw APIError.notFound("visitor not found");
+    if (!v) throw coded.notFound("front_desk_visitor_not_found", "visitor not found");
     fn(v);
     await em.flush();
     return v;
@@ -234,7 +238,7 @@ export const checkOutVisitor = api(
           const now = new Date();
           const v = await visitorWrite(a, req.visitorId, (v) => {
             const why = checkVisitorCheckOut(entryOf(v), now.toISOString());
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
             v.outAt = now;
           });
           await recordAudit(a, a.tenantID, {
@@ -273,7 +277,11 @@ export const assignVisitorEscort = api(
           const name = req.escortUserId ? await escortName(a, req.escortUserId) : null;
           let before: string | null = null;
           const v = await visitorWrite(a, req.visitorId, (v) => {
-            if (v.outAt) throw APIError.failedPrecondition("this visitor has already signed out");
+            if (v.outAt)
+              throw coded.failedPrecondition(
+                "front_desk_this_visitor_has_already_signed_out",
+                "this visitor has already signed out",
+              );
             before = v.escortUserId ?? null;
             v.escortUserId = req.escortUserId;
             v.escortName = name;

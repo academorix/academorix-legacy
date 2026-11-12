@@ -6,7 +6,7 @@ import { normalizeHost } from "./site-url";
  * Pure helpers for POST /api/revalidate (no Next imports, so a node test can load this file).
  */
 
-/** The fetch-cache tag of one host's `sites/resolve` answer (lib/site.ts tags with it). */
+/** The data-cache tag of one host's `sites/resolve` answer (lib/site.ts tags with it). */
 export const siteTag = (host: string) => `site:${host}`;
 
 /** Most hosts one purge may name: an academy has one slug host and a few custom domains. */

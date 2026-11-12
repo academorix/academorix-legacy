@@ -7,7 +7,7 @@ import {
 import { APIError, middleware } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
-import { coded } from "./errors";
+import { coded, withCode } from "./errors";
 import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-rule";
 
 /*
@@ -39,16 +39,22 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /** The refusal every write gets while the academy is read-only. */
 export function readOnlyError(): APIError {
-  return APIError.failedPrecondition(READ_ONLY_REASON).withDetails({
-    fields: [{ field: PLAN_STATUS_FIELD, message: "read_only" }],
-  });
+  return withCode(
+    APIError.failedPrecondition(READ_ONLY_REASON).withDetails({
+      fields: [{ field: PLAN_STATUS_FIELD, message: "read_only" }],
+    }),
+    "academy_read_only",
+  );
 }
 
 /** The refusal every call gets while the academy is suspended. */
 export function suspendedError(): APIError {
-  return APIError.failedPrecondition(SUSPENDED_REASON).withDetails({
-    fields: [{ field: TENANT_STATUS_FIELD, message: "academy_suspended" }],
-  });
+  return withCode(
+    APIError.failedPrecondition(SUSPENDED_REASON).withDetails({
+      fields: [{ field: TENANT_STATUS_FIELD, message: "academy_suspended" }],
+    }),
+    "academy_suspended",
+  );
 }
 
 /** Whether a call is refused because the academy is suspended (reads and writes alike). */

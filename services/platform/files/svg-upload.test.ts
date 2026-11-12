@@ -64,7 +64,11 @@ const request = (who: OpsWorld, bytes: Buffer, purpose = "brand_logo") =>
     { authData: who.owner },
   );
 
-const tokenOf = (uploadUrl: string) => uploadUrl.split("/").pop()!;
+// A fresh upload always has a URL; null only answers a reused file (M11), which these never are.
+const tokenOf = (uploadUrl: string | null) => {
+  if (!uploadUrl) throw new Error("expected an upload URL for a fresh upload");
+  return uploadUrl.split("/").pop()!;
+};
 
 const rowOf = async (who: OpsWorld, id: string) =>
   withTenant(await getOrm(), who.owner, (em) => em.findOneOrFail(FileRow, { id: id as never }));

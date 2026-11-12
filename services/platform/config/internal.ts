@@ -8,13 +8,13 @@ import {
   type ReleasePolicy,
 } from "@academorix/api";
 import { fromPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error, info } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { publishOverrideChanged, recordAudit } from "./audit-publish";
@@ -52,9 +52,11 @@ type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
 function operator(): AuthData {
   const a = getAuthData() as AuthData | null;
-  if (!a?.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
+  if (!a?.operator || a.actingFor)
+    throw coded.permissionDenied("config_platform_operators_only", "platform operators only");
   // Criterion 5.3 (spec 046): an operator action needs a second factor on this sign-in.
-  if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+  if (!operatorFactorSatisfied(a))
+    throw coded.permissionDenied("config_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
   return a;
 }
 
@@ -88,12 +90,19 @@ function subjectOf(req: { layer: FlagLayer; tenantId?: string; userId?: string }
 } {
   if (req.layer === "tenant") {
     if (!req.tenantId || !tryFromPublicId("tenant", req.tenantId))
-      throw APIError.invalidArgument("tenantId (ten_…) is required for the tenant layer");
+      throw coded.invalidArgument(
+        "config_tenantid_ten_is_required_for_tenant",
+        "tenantId (ten_…) is required for the tenant layer",
+      );
     return { tenantID: req.tenantId, userUuid: null, subject: req.tenantId };
   }
   if (req.layer === "user") {
     const uuid = req.userId ? tryFromPublicId("user", req.userId) : null;
-    if (!uuid) throw APIError.invalidArgument("userId (usr_…) is required for the user layer");
+    if (!uuid)
+      throw coded.invalidArgument(
+        "config_userid_usr_is_required_for_user",
+        "userId (usr_…) is required for the user layer",
+      );
     return { tenantID: null, userUuid: uuid, subject: req.userId! };
   }
   return { tenantID: null, userUuid: null, subject: null };
@@ -116,17 +125,19 @@ export const setFlagOverride = api(
       const a = operator();
       const refusal = overrideRefusal(FLAG_CATALOGUE, req.key, req.layer, req.value);
       if (refusal === "unknown_key")
-        throw APIError.invalidArgument(`unknown flag key "${req.key}"`);
+        throw coded.invalidArgument("config_unknown_flag_key", `unknown flag key "${req.key}"`);
       if (refusal === "not_overridable")
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "config_flag_cannot_be_overridden_at_layer",
           `flag "${req.key}" cannot be overridden at the ${req.layer} layer`,
         );
       if (refusal === "wrong_type")
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "config_flag_takes",
           `flag "${req.key}" takes a ${FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE].type}`,
         );
       const reason = req.reason.trim();
-      if (!reason) throw APIError.invalidArgument("a reason is required");
+      if (!reason) throw coded.invalidArgument("config_reason_is_required", "a reason is required");
       // DPIA condition 2: AI inference in any geography needs the assessment revised first.
       if (
         req.key === "ai.anthropic.inferenceGeo" &&
@@ -135,7 +146,10 @@ export const setFlagOverride = api(
       ) {
         const { source, values } = await effectiveFlags(null);
         if (!(source === "store" && values["ai.anthropic.globalAssessed"] === true))
-          throw APIError.failedPrecondition(GLOBAL_GEO_NEEDS_ASSESSMENT);
+          throw coded.failedPrecondition(
+            "config_global_geo_needs_assessment",
+            GLOBAL_GEO_NEEDS_ASSESSMENT,
+          );
       }
       const who = subjectOf(req);
       return idempotent(
@@ -249,11 +263,15 @@ export const setReleasePolicy = api(
   async (req: ReleasePolicyRequest): Promise<ReleasePolicy> =>
     guard(async () => {
       const a = operator();
-      if (!isPlatform(req.platform)) throw APIError.invalidArgument("unknown platform");
+      if (!isPlatform(req.platform))
+        throw coded.invalidArgument("config_unknown_platform", "unknown platform");
       if (!isVersion(req.minimumVersion) || !isVersion(req.forceUpdateBelow))
-        throw APIError.invalidArgument("versions must be version numbers");
+        throw coded.invalidArgument(
+          "config_versions_must_be_version_numbers",
+          "versions must be version numbers",
+        );
       if (req.updateUrl !== null && !req.updateUrl.startsWith("https://"))
-        throw APIError.invalidArgument("updateUrl must be https");
+        throw coded.invalidArgument("config_updateurl_must_be_https", "updateUrl must be https");
       return idempotent(
         idempotencyStore,
         { tenant: a.userID, op: "setReleasePolicy", key: req.idempotencyKey },
@@ -284,9 +302,12 @@ export const setPlatformStatus = api(
     guard(async () => {
       const a = operator();
       if (req.state !== "operational" && req.state !== "maintenance")
-        throw APIError.invalidArgument("state must be operational or maintenance");
+        throw coded.invalidArgument(
+          "config_state_must_be_operational_or_maintenance",
+          "state must be operational or maintenance",
+        );
       if (req.until !== null && Number.isNaN(Date.parse(req.until)))
-        throw APIError.invalidArgument("until must be an ISO time");
+        throw coded.invalidArgument("config_until_must_be_iso_time", "until must be an ISO time");
       return idempotent(
         idempotencyStore,
         { tenant: a.userID, op: "setPlatformStatus", key: req.idempotencyKey },
@@ -323,9 +344,12 @@ export const capabilityFlag = api(
   }> =>
     guard(async () => {
       if (FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE]?.kind !== "capability")
-        throw APIError.invalidArgument(`${req.key} is not a capability flag`);
+        throw coded.invalidArgument(
+          "config_is_not_capability_flag",
+          `${req.key} is not a capability flag`,
+        );
       const a = getAuthData() as AuthData | null;
-      if (!a) throw APIError.unauthenticated("sign in");
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
       const { source, values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
       return { on: values[req.key as keyof typeof values] === true, source };
     }),
@@ -341,9 +365,12 @@ export const capabilityText = api(
     guard(async () => {
       const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
       if (def?.kind !== "capability" || def.type !== "string")
-        throw APIError.invalidArgument(`${req.key} is not a text capability flag`);
+        throw coded.invalidArgument(
+          "config_is_not_text_capability_flag",
+          `${req.key} is not a text capability flag`,
+        );
       const a = getAuthData() as AuthData | null;
-      if (!a) throw APIError.unauthenticated("sign in");
+      if (!a) throw coded.unauthenticated("config_sign_in", "sign in");
       const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
       const v = values[req.key as keyof typeof values];
       return { value: typeof v === "string" ? v : "" };

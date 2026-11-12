@@ -11,9 +11,11 @@ import {
   disputeSubmitBlocker,
   dunningState,
   normalizePromoCode,
+  ORDER_NOTICE_STATUSES,
   parseIsoDate,
   requireMaxLength,
   refreshPlan,
+  RETURN_NOTICE_STATUSES,
   roundCash,
   scheduleInstalments,
   usableCredit,
@@ -26,7 +28,7 @@ import {
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { applyPayment, applyTransition, invoiceWire, money, PAYABLE } from "./billing";
 import {
   CaseRow,
@@ -219,11 +221,17 @@ export const upsertProduct = api(
       const a = me();
       staff(a, "discounts.manage");
       if (!["membership", "session_pack", "camp", "event", "kit"].includes(req.kind))
-        throw APIError.invalidArgument("Unknown product kind");
+        throw coded.invalidArgument("commerce_unknown_product_kind", "Unknown product kind");
       if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0)
-        throw APIError.invalidArgument("Price must be whole minor units");
+        throw coded.invalidArgument(
+          "commerce_price_must_be_whole_minor_units",
+          "Price must be whole minor units",
+        );
       if (!/^[A-Z]{3}$/.test(req.currency))
-        throw APIError.invalidArgument("Currency is an ISO 4217 code");
+        throw coded.invalidArgument(
+          "commerce_currency_is_iso_4217_code",
+          "Currency is an ISO 4217 code",
+        );
       return writeOp(
         userActor(a),
         { op: "upsertProduct", key: req.idempotencyKey, request: req },
@@ -240,7 +248,7 @@ export const upsertProduct = api(
             active: req.active,
           };
           let p = req.id ? await tx.em.findOne(ProductRow, { id: req.id as never }) : null;
-          if (req.id && !p) throw APIError.notFound("product not found");
+          if (req.id && !p) throw coded.notFound("commerce_product_not_found", "product not found");
           if (p) Object.assign(p, fields);
           else
             p = tx.em.create(ProductRow, {
@@ -299,7 +307,11 @@ async function draftScope(
   });
   if (known) return known;
   const root = (await tenancy.context()).scopes.find((x) => !x.parentId);
-  if (!root) throw APIError.invalidArgument("Choose where this order is billed");
+  if (!root)
+    throw coded.invalidArgument(
+      "commerce_choose_where_this_order_is_billed",
+      "Choose where this order is billed",
+    );
   return root.id;
 }
 
@@ -346,7 +358,7 @@ export const quoteOrder = api(
         );
         // Shape errors are the caller's mistake (4xx); price/stock problems stay in `problems` for the form.
         const bad = p.problems.find((x) => x.shape);
-        if (bad) throw APIError.invalidArgument(bad.message);
+        if (bad) throw coded.invalidArgument("commerce_api_admin_invalid_input", bad.message);
         const c = p.currency;
         return {
           lines: p.lines.map((l, i) => ({
@@ -497,7 +509,8 @@ export const transitionOrders = api(
       const a = me();
       staff(a, "orders.manage");
       if (!["pending_payment", "fulfilled", "completed", "cancelled"].includes(req.to))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "commerce_that_status_follows_payments_or_refunds_not",
           "That status follows payments or refunds, not a manual change",
         );
       return bulk(req.orderIds, (id) =>
@@ -514,7 +527,7 @@ export const transitionOrders = api(
               !o ||
               !a.grantedPaths.some((p) => o.scopePath === p || o.scopePath.startsWith(`${p}.`))
             )
-              throw APIError.notFound("order not found");
+              throw coded.notFound("commerce_order_not_found", "order not found");
             staff(a, "orders.manage", o.scopePath);
             const from = o.status;
             if (req.to === "pending_payment" && !o.invoiceId) {
@@ -535,6 +548,24 @@ export const transitionOrders = api(
               changes: [{ field: "status", before: from, after: o.status, class: "public" }],
               reason: req.note ?? null,
             });
+            // NL6: the payer hears a fulfilled / completed / cancelled order (outbox, after commit).
+            if (o.status !== from && ORDER_NOTICE_STATUSES.includes(o.status as never))
+              await tx.emit({
+                topic: "commerce-notice",
+                message: {
+                  version: 1,
+                  dedupeKey: `order.updated:${o.id}:${o.status}`,
+                  tenantId: a.tenantID,
+                  kind: "order_updated",
+                  payerUserId: o.payerUserId as string,
+                  athleteId: null,
+                  refId: o.id as string,
+                  scopePath: o.scopePath,
+                  status: o.status,
+                  orderNumber: o.number,
+                  occurredAt: tx.now.toISOString(),
+                },
+              });
           },
         ).then(() => undefined),
       );
@@ -561,10 +592,16 @@ export const recordDeskPayment = api(
       const a = me();
       staff(a, "payments.record_desk"); // permission before any lookup: no existence leak
       if (req.method !== "cash" && req.method !== "card_terminal")
-        throw APIError.invalidArgument("method is cash or card_terminal");
+        throw coded.invalidArgument(
+          "commerce_method_is_cash_or_card_terminal",
+          "method is cash or card_terminal",
+        );
       const reference = req.reference.trim();
       if (reference.length < 2 || reference.length > 64)
-        throw APIError.invalidArgument("Give the receipt / terminal reference (2–64 characters)");
+        throw coded.invalidArgument(
+          "commerce_give_receipt_terminal_reference_2_64",
+          "Give the receipt / terminal reference (2–64 characters)",
+        );
       fromPublicId("order", req.id);
       await writeOp(
         userActor(a),
@@ -575,21 +612,25 @@ export const recordDeskPayment = api(
             !o ||
             !a.grantedPaths.some((p) => o.scopePath === p || o.scopePath.startsWith(`${p}.`))
           )
-            throw APIError.notFound("order not found");
+            throw coded.notFound("commerce_order_not_found", "order not found");
           staff(a, "payments.record_desk", o.scopePath);
           if (!o.invoiceId)
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "commerce_submit_order_first_there_s_no",
               "Submit the order first — there's no invoice to settle",
             );
           const inv = await tx.em.findOne(InvoiceRow, { id: o.invoiceId as never });
           if (!inv || !PAYABLE.has(inv.status))
-            throw APIError.failedPrecondition("This invoice is not payable");
+            throw coded.failedPrecondition(
+              "commerce_this_invoice_is_not_payable",
+              "This invoice is not payable",
+            );
           const due = (await invoiceWire(tx.em, inv)).amountDue.amountMinor;
           const off = methodBlocker(
             await refundCancelPolicyAt(tx.actor, o.scopeId),
             req.method === "cash" ? "cash" : "terminal",
           );
-          if (off) throw APIError.failedPrecondition(off);
+          if (off) throw coded.failedPrecondition("commerce_api_admin_not_allowed_now", off);
           const { adjustmentMinor } =
             req.method === "cash"
               ? roundCash(due, (await salesPolicyAt(tx.actor, o.scopeId)).cashRoundingMinor)
@@ -685,7 +726,8 @@ export const issueRefund = api(
       const a = me();
       staff(a, "refunds.request");
       if (!REFUND_DESTINATION_REQUESTS.includes(req.destination))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "commerce_destination_is_card_wallet_cash_bank_transfer",
           "destination is card, wallet, cash, bank_transfer, card_terminal or original",
         );
       const done = await writeOp(
@@ -695,7 +737,7 @@ export const issueRefund = api(
           const { o, inv } = await targetOf(tx.em, req.orderId ?? null, req.invoiceId ?? null);
           const path = (o ?? inv)!.scopePath;
           if (!a.grantedPaths.some((p) => path === p || path.startsWith(`${p}.`)))
-            throw APIError.notFound("order not found");
+            throw coded.notFound("commerce_order_not_found", "order not found");
           staff(a, "refunds.request", path);
           const s = await loadSettings(tx.em);
           const r = await createRefund(tx, s, {
@@ -742,7 +784,7 @@ export const decideRefunds = api(
           async (tx) => {
             fromPublicId("refund", id);
             const r = await tx.em.findOne(RefundRow, { id: id as never });
-            if (!r) throw APIError.notFound("refund not found");
+            if (!r) throw coded.notFound("commerce_refund_not_found", "refund not found");
             await decideRefund(tx, r, req.approve, req.note ?? null);
           },
         ).then(() => undefined),
@@ -777,7 +819,7 @@ export const markRefundPaidOutEndpoint = api(
         },
         async (tx) => {
           const r = await tx.em.findOne(RefundRow, { id: req.id as never });
-          if (!r) throw APIError.notFound("refund not found");
+          if (!r) throw coded.notFound("commerce_refund_not_found", "refund not found");
           await markRefundPaidOut(tx, r, req.reference);
           await tx.em.flush();
           return refundView(tx.em, r, await loadSettings(tx.em), a.userID, true);
@@ -798,7 +840,10 @@ export const adminReturns = api(
       const a = me();
       // Finance reads the queue too: a return ends in the refund they issue (`invoices.refund`).
       if (!holds(a, "returns.manage") && !holds(a, "invoices.refund"))
-        throw APIError.permissionDenied("missing permission returns.manage");
+        throw coded.permissionDenied(
+          "commerce_missing_permission_returns_manage",
+          "missing permission returns.manage",
+        );
       return {
         returns: await presentReturns(a, async (em) =>
           (
@@ -825,7 +870,8 @@ export const advanceReturns = api(
       const a = me();
       staff(a, "returns.manage");
       if (!RETURN_TARGETS.includes(req.to))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "commerce_return_moves_to_approved_rejected_received",
           "A return moves to approved, rejected, received, refunded or exchanged",
         );
       return bulk(req.returnIds, (id) =>
@@ -835,13 +881,20 @@ export const advanceReturns = api(
           async (tx) => {
             fromPublicId("return", id);
             const r = await tx.em.findOne(ReturnRow, { id: id as never });
-            if (!r) throw APIError.notFound("return not found");
+            if (!r) throw coded.notFound("commerce_return_not_found", "return not found");
             if (!canTransitionReturn(r.status as never, req.to as never))
-              throw APIError.failedPrecondition(`A return can't go from ${r.status} to ${req.to}`);
+              throw coded.failedPrecondition(
+                "commerce_return_cannot_go",
+                `A return can't go from ${r.status} to ${req.to}`,
+              );
             const o = await tx.em.findOne(OrderRow, { id: r.orderId as never });
             if (req.to === "refunded") {
               const line = o?.lines.find((l) => l.id === r.lineId);
-              if (!o || !line) throw APIError.failedPrecondition("The order line is gone");
+              if (!o || !line)
+                throw coded.failedPrecondition(
+                  "commerce_order_line_is_gone",
+                  "The order line is gone",
+                );
               const perUnit = Math.round((line.netMinor + line.taxMinor) / line.quantity);
               const s = await loadSettings(tx.em);
               const refund = await createRefund(tx, s, {
@@ -881,6 +934,25 @@ export const advanceReturns = api(
               changes: [{ field: "status", before: from, after: req.to, class: "public" }],
               reason: req.note ?? null,
             });
+            // NL6: the payer who asked hears the return moved (a refund has its own notice).
+            if (RETURN_NOTICE_STATUSES.includes(req.to as never))
+              await tx.emit({
+                topic: "commerce-notice",
+                message: {
+                  version: 1,
+                  dedupeKey: `return.updated:${r.id}:${req.to}`,
+                  tenantId: a.tenantID,
+                  kind: "return_updated",
+                  payerUserId: r.payerUserId as string,
+                  athleteId: null,
+                  refId: r.id as string,
+                  scopePath: o?.scopePath ?? (await tenantRoot(tx)),
+                  status: req.to,
+                  orderId: r.orderId as string,
+                  ...(o?.number ? { orderNumber: o.number } : {}),
+                  occurredAt: tx.now.toISOString(),
+                },
+              });
           },
         ).then(() => undefined),
       );
@@ -926,23 +998,35 @@ export const addDisputeEvidence = api(
     guard(async () => {
       const a = me();
       staff(a, "disputes.manage");
-      if (!EVIDENCE_KINDS.has(req.kind)) throw APIError.invalidArgument("unknown evidence kind");
+      if (!EVIDENCE_KINDS.has(req.kind))
+        throw coded.invalidArgument("commerce_unknown_evidence_kind", "unknown evidence kind");
       const text = req.text?.trim() || undefined;
       if (text && text.length > 20_000)
-        throw APIError.invalidArgument("Evidence text is limited to 20,000 characters");
+        throw coded.invalidArgument(
+          "commerce_evidence_text_is_limited_to_20_000",
+          "Evidence text is limited to 20,000 characters",
+        );
       const fileId = req.fileId || undefined;
       let fileBytes = 0;
       if (fileId) {
         fromPublicId("file", fileId);
         const [f] = (await files.fileInfo({ fileIds: [fileId] })).files;
-        if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+        if (!f || f.uploadedBy !== a.userID)
+          throw coded.notFound("commerce_file_not_found", "file not found");
         if (f.purpose !== "dispute_evidence")
-          throw APIError.invalidArgument("Choose a file uploaded as dispute evidence");
+          throw coded.invalidArgument(
+            "commerce_choose_file_uploaded_as_dispute_evidence",
+            "Choose a file uploaded as dispute evidence",
+          );
         if (!DISPUTE_FILE_MIMES.has(f.mime))
-          throw APIError.invalidArgument("The bank takes PDF, JPEG or PNG files");
+          throw coded.invalidArgument(
+            "commerce_bank_takes_pdf_jpeg_or_png",
+            "The bank takes PDF, JPEG or PNG files",
+          );
         fileBytes = f.sizeBytes;
         if (f.status !== "clean")
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "commerce_api_admin_not_allowed_now",
             f.status === "infected" || f.status === "unscannable"
               ? "This file failed the virus scan"
               : "The file is still being checked; try again in a moment",
@@ -953,19 +1037,26 @@ export const addDisputeEvidence = api(
         { op: "addDisputeEvidence", key: req.idempotencyKey, request: req },
         async (tx) => {
           const d = await tx.em.findOne(DisputeRow, { id: req.id as never });
-          if (!d) throw APIError.notFound("dispute not found");
+          if (!d) throw coded.notFound("commerce_dispute_not_found", "dispute not found");
           if (d.status !== "needs_response")
-            throw APIError.failedPrecondition("This dispute isn't awaiting a response");
+            throw coded.failedPrecondition(
+              "commerce_this_dispute_is_not_awaiting_response",
+              "This dispute isn't awaiting a response",
+            );
           if (fileId) {
             const held = d.evidence.flatMap((e) => (e.fileId ? [e.fileId] : []));
             const next = [...d.evidence, { kind: req.kind, fileId }];
             if (disputeEvidenceFileSlots(next).overflow.length)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "commerce_bank_takes_one_file_of_this",
                 "The bank takes one file of this type; add it as one PDF, or choose another type",
               );
             const sizes = held.length ? (await files.fileInfo({ fileIds: held })).files : [];
             if (sizes.reduce((n, f) => n + f.sizeBytes, fileBytes) > DISPUTE_FILES_MAX_BYTES)
-              throw APIError.failedPrecondition("The bank takes up to 4.5 MB of files per dispute");
+              throw coded.failedPrecondition(
+                "commerce_bank_takes_up_to_4_5",
+                "The bank takes up to 4.5 MB of files per dispute",
+              );
           }
           d.evidence = [
             ...d.evidence,
@@ -1011,7 +1102,7 @@ export const submitDisputeEvidence = api(
         { op: "submitDispute", key: req.idempotencyKey, request: req },
         async (tx) => {
           const d = await tx.em.findOne(DisputeRow, { id: req.id as never });
-          if (!d) throw APIError.notFound("dispute not found");
+          if (!d) throw coded.notFound("commerce_dispute_not_found", "dispute not found");
           const blocker = disputeSubmitBlocker(
             {
               status: d.status as never,
@@ -1020,7 +1111,8 @@ export const submitDisputeEvidence = api(
             },
             tx.now,
           );
-          if (blocker) throw APIError.failedPrecondition(blocker);
+          if (blocker)
+            throw coded.failedPrecondition("commerce_api_admin_not_allowed_now", blocker);
           // A direct charge's dispute lives on the academy's account the charge was made on.
           const pi = d.invoiceId
             ? await tx.em.findOne(
@@ -1090,9 +1182,12 @@ export const acceptDisputes = api(
           { op: "acceptDispute", key: `${req.idempotencyKey}.${id}`, request: { id } },
           async (tx) => {
             const d = await tx.em.findOne(DisputeRow, { id: id as never });
-            if (!d) throw APIError.notFound("dispute not found");
+            if (!d) throw coded.notFound("commerce_dispute_not_found", "dispute not found");
             if (!canTransitionDispute(d.status as never, "accepted"))
-              throw APIError.failedPrecondition("This dispute can't be accepted now");
+              throw coded.failedPrecondition(
+                "commerce_this_dispute_cannot_be_accepted_now",
+                "This dispute can't be accepted now",
+              );
             // Concede at the provider too: otherwise it keeps waiting for evidence until the deadline.
             await (
               await paymentProviderFor(tx.tenantID)
@@ -1159,11 +1254,20 @@ export const createCase = api(
       staff(a, "cases.manage");
       fromPublicId("user", req.payerUserId);
       if (!Object.hasOwn(CASE_CATEGORY_LABELS, req.category))
-        throw APIError.invalidArgument("Pick a case category from the list");
+        throw coded.invalidArgument(
+          "commerce_pick_case_category_from_list",
+          "Pick a case category from the list",
+        );
       if (req.priority != null && !Object.hasOwn(CASE_SLA_HOURS, req.priority))
-        throw APIError.invalidArgument("Priority is low, normal or high");
+        throw coded.invalidArgument(
+          "commerce_priority_is_low_normal_or_high",
+          "Priority is low, normal or high",
+        );
       if (!req.subject?.trim() || !req.description?.trim())
-        throw APIError.invalidArgument("Give the case a subject and a description");
+        throw coded.invalidArgument(
+          "commerce_give_case_subject",
+          "Give the case a subject and a description",
+        );
       const done = await writeOp(
         userActor(a),
         { op: "createCase", key: req.idempotencyKey, request: req },
@@ -1221,14 +1325,17 @@ export const updateCase = api(
       const a = me();
       staff(a, "cases.manage");
       if (req.priority != null && !Object.hasOwn(CASE_SLA_HOURS, req.priority))
-        throw APIError.invalidArgument("Priority is low, normal or high");
+        throw coded.invalidArgument(
+          "commerce_priority_is_low_normal_or_high",
+          "Priority is low, normal or high",
+        );
       const noteFileIds = await noteFiles(a.userID, req.note?.fileIds);
       const done = await writeOp(
         userActor(a),
         { op: "updateCase", key: req.idempotencyKey, request: req },
         async (tx) => {
           const c = await tx.em.findOne(CaseRow, { id: req.id as never });
-          if (!c) throw APIError.notFound("case not found");
+          if (!c) throw coded.notFound("commerce_case_not_found", "case not found");
           const changes: { field: string; before?: unknown; after?: unknown; class: string }[] = [];
           if (req.priority && req.priority !== c.priority) {
             changes.push({
@@ -1268,7 +1375,8 @@ export const updateCase = api(
               req.status as never,
               (req.outcome ?? null) as never,
             );
-            if (blocker) throw APIError.failedPrecondition(blocker);
+            if (blocker)
+              throw coded.failedPrecondition("commerce_api_admin_not_allowed_now", blocker);
             changes.push({ field: "status", before: c.status, after: req.status, class: "public" });
             c.status = req.status;
             if (req.status === "resolved" && req.outcome) {
@@ -1333,12 +1441,21 @@ export const assignCases = api(
     guard(async () => {
       const a = me();
       staff(a, "cases.manage");
-      if (!req.caseIds.length) throw APIError.invalidArgument("select at least one case");
-      if (req.caseIds.length > 200) throw APIError.invalidArgument("at most 200 at a time");
+      if (!req.caseIds.length)
+        throw coded.invalidArgument(
+          "commerce_select_at_least_one_case",
+          "select at least one case",
+        );
+      if (req.caseIds.length > 200)
+        throw coded.invalidArgument("commerce_most_200_at_time", "at most 200 at a time");
       if (req.assigneeUserId) {
         fromPublicId("user", req.assigneeUserId);
         const ok = (await caseAssignees()).some((x) => x.userId === req.assigneeUserId);
-        if (!ok) throw APIError.invalidArgument("Assign to a console user who handles cases");
+        if (!ok)
+          throw coded.invalidArgument(
+            "commerce_assign_to_console_user_who_handles",
+            "Assign to a console user who handles cases",
+          );
       }
       return bulk([...new Set(req.caseIds)], (id) =>
         writeOp(
@@ -1350,9 +1467,12 @@ export const assignCases = api(
           },
           async (tx) => {
             const c = await tx.em.findOne(CaseRow, { id });
-            if (!c) throw APIError.notFound("case not found");
+            if (!c) throw coded.notFound("commerce_case_not_found", "case not found");
             if (c.status === "closed")
-              throw APIError.failedPrecondition("Closed cases can't be reassigned");
+              throw coded.failedPrecondition(
+                "commerce_closed_cases_cannot_be_reassigned",
+                "Closed cases can't be reassigned",
+              );
             const before = c.assigneeUserId ?? null;
             c.assigneeUserId = req.assigneeUserId;
             if (c.status === "open" && req.assigneeUserId) c.status = "in_progress";
@@ -1383,7 +1503,11 @@ async function caseOutcome(tx: Tx, c: CaseE, outcome: CaseOutcomeWire) {
     });
   }
   if (outcome.kind === "refund" && outcome.amount) {
-    if (!c.orderId) throw APIError.failedPrecondition("A refund outcome needs the case's order");
+    if (!c.orderId)
+      throw coded.failedPrecondition(
+        "commerce_refund_outcome_needs_case_s",
+        "A refund outcome needs the case's order",
+      );
     const s = await loadSettings(tx.em);
     await createRefund(tx, s, {
       orderId: c.orderId,
@@ -1424,7 +1548,10 @@ export const adjustWallet = api(
       staff(a, "wallet.adjust");
       fromPublicId("user", req.payerUserId);
       if (req.currency != null && !/^[A-Z]{3}$/.test(req.currency))
-        throw APIError.invalidArgument("currency is a 3-letter upper-case code such as AED");
+        throw coded.invalidArgument(
+          "commerce_currency_is_3_letter_upper_case",
+          "currency is a 3-letter upper-case code such as AED",
+        );
       const done = await writeOp(
         userActor(a),
         { op: "adjustWallet", key: req.idempotencyKey, request: req },
@@ -1440,7 +1567,7 @@ export const adjustWallet = api(
             expiresOn: req.expiresOn ?? null,
             today: tx.today,
           });
-          if (problem) throw APIError.invalidArgument(problem);
+          if (problem) throw coded.invalidArgument("commerce_api_admin_invalid_input", problem);
           if (req.amountMinor > 0) {
             const expiresOn =
               req.expiresOn ??
@@ -1463,7 +1590,10 @@ export const adjustWallet = api(
             await lockPayerWallet(tx.em, tx.tenantID, req.payerUserId);
             const lots = await grantsRemaining(tx.em, req.payerUserId, currency, tx.today);
             if (-req.amountMinor > usableCredit(lots))
-              throw APIError.failedPrecondition("A debit can't take the wallet below zero");
+              throw coded.failedPrecondition(
+                "commerce_debit_cannot_take_wallet",
+                "A debit can't take the wallet below zero",
+              );
             await post(tx.em, {
               kind: "wallet_adjustment",
               memo: req.reason.trim(),
@@ -1617,7 +1747,8 @@ export const upsertDiscount = api(
         active: req.active,
       };
       const errs = validateDiscount(draft);
-      if (errs.length) throw APIError.invalidArgument(errs[0]!.message);
+      if (errs.length)
+        throw coded.invalidArgument("commerce_api_admin_invalid_input", errs[0]!.message);
       const sessionEligibility = eligibilityIn(a, req.sessionEligibility) as unknown as Record<
         string,
         unknown
@@ -1629,10 +1760,14 @@ export const upsertDiscount = api(
           if (draft.code) {
             const clash = await tx.em.findOne(DiscountRow, { code: draft.code });
             if (clash && clash.id !== req.id)
-              throw APIError.alreadyExists("That code is already in use");
+              throw coded.alreadyExists(
+                "commerce_that_code_is_already_in_use",
+                "That code is already in use",
+              );
           }
           let d = req.id ? await tx.em.findOne(DiscountRow, { id: req.id as never }) : null;
-          if (req.id && !d) throw APIError.notFound("discount not found");
+          if (req.id && !d)
+            throw coded.notFound("commerce_discount_not_found", "discount not found");
           const fields = {
             ...draft,
             appliesTo: [...draft.appliesTo] as string[],
@@ -1686,7 +1821,7 @@ export const setDiscountsActive = api(
           },
           async (tx) => {
             const d = await tx.em.findOne(DiscountRow, { id: id as never });
-            if (!d) throw APIError.notFound("discount not found");
+            if (!d) throw coded.notFound("commerce_discount_not_found", "discount not found");
             d.active = req.active;
             await tx.audit({
               action: "discount.saved",
@@ -1754,25 +1889,38 @@ export const createPaymentPlan = api(
       assertInstalmentPlansAvailable();
       fromPublicId("invoice", req.invoiceId);
       if (!isIsoDate(req.firstDueOn))
-        throw APIError.invalidArgument("The first due date must be a date (YYYY-MM-DD)");
+        throw coded.invalidArgument(
+          "commerce_first_due_date_must_be",
+          "The first due date must be a date (YYYY-MM-DD)",
+        );
       if (req.firstDueOn < today())
-        throw APIError.invalidArgument("The first due date can't be in the past");
+        throw coded.invalidArgument(
+          "commerce_first_due_date_cannot_be",
+          "The first due date can't be in the past",
+        );
       const done = await writeOp(
         userActor(a),
         { op: "createPaymentPlan", key: req.idempotencyKey, request: req },
         async (tx) => {
           const s = await loadSettings(tx.em);
           if (req.count > s.maxInstalments)
-            throw APIError.invalidArgument(`At most ${s.maxInstalments} instalments`);
+            throw coded.invalidArgument("commerce_most", `At most ${s.maxInstalments} instalments`);
           const inv = await tx.em.findOne(InvoiceRow, { id: req.invoiceId as never });
-          if (!inv) throw APIError.notFound("invoice not found");
+          if (!inv) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
           if (!PAYABLE.has(inv.status))
-            throw APIError.failedPrecondition("Only an open invoice can go on a plan");
+            throw coded.failedPrecondition(
+              "commerce_only_open_invoice_can_go",
+              "Only an open invoice can go on a plan",
+            );
           const open = await tx.em.count(PaymentPlanRow, {
             invoiceId: inv.id as never,
             status: "active",
           });
-          if (open) throw APIError.failedPrecondition("This invoice already has an active plan");
+          if (open)
+            throw coded.failedPrecondition(
+              "commerce_this_invoice_already_has_active_plan",
+              "This invoice already has an active plan",
+            );
           const owed = (await invoiceWire(tx.em, inv)).amountDue;
           const promo = req.promoCode?.trim()
             ? await registrationPromo(tx.em, {
@@ -1784,9 +1932,13 @@ export const createPaymentPlan = api(
                 target: "payment_plan",
               })
             : null;
-          if (promo && "blocked" in promo) throw APIError.invalidArgument(promo.blocked);
+          if (promo && "blocked" in promo)
+            throw coded.invalidArgument("commerce_api_admin_invalid_input", promo.blocked);
           if (promo && promo.amountMinor >= owed.amountMinor)
-            throw APIError.failedPrecondition("This code covers the whole amount — no plan needed");
+            throw coded.failedPrecondition(
+              "commerce_this_code_covers_whole_amount_no",
+              "This code covers the whole amount — no plan needed",
+            );
           const due = { ...owed, amountMinor: owed.amountMinor - (promo?.amountMinor ?? 0) };
           let instalments;
           try {
@@ -1797,7 +1949,10 @@ export const createPaymentPlan = api(
               req.interval,
             );
           } catch (e) {
-            throw APIError.invalidArgument(e instanceof Error ? e.message : "invalid plan");
+            throw coded.invalidArgument(
+              "commerce_api_admin_invalid_input",
+              e instanceof Error ? e.message : "invalid plan",
+            );
           }
           if (promo && promo.amountMinor > 0) {
             const g = await grantCredit(tx, {
@@ -1883,9 +2038,12 @@ export const cancelPaymentPlans = api(
           { op: "cancelPaymentPlan", key: `${req.idempotencyKey}.${id}`, request: { id } },
           async (tx) => {
             const p = await tx.em.findOne(PaymentPlanRow, { id: id as never });
-            if (!p) throw APIError.notFound("plan not found");
+            if (!p) throw coded.notFound("commerce_plan_not_found", "plan not found");
             if (p.status !== "active")
-              throw APIError.failedPrecondition("Only an active plan can be cancelled");
+              throw coded.failedPrecondition(
+                "commerce_only_active_plan_can_be_cancelled",
+                "Only an active plan can be cancelled",
+              );
             p.status = "cancelled";
             await tx.audit({
               action: "payment_plan.cancelled",
@@ -2043,23 +2201,33 @@ export const updateCommerceSettings = api(
             !Number.isSafeInteger(next.refundApprovalThreshold.amountMinor) ||
             next.refundApprovalThreshold.amountMinor < 0
           )
-            throw APIError.invalidArgument("The refund threshold is whole minor units ≥ 0");
+            throw coded.invalidArgument(
+              "commerce_refund_threshold_is_whole_minor_units",
+              "The refund threshold is whole minor units ≥ 0",
+            );
           const notice = next.dunning.autopayNoticeDays ?? 3;
           if (!Number.isInteger(notice) || notice < 1 || notice > 14)
-            throw APIError.invalidArgument("Autopay heads-up: 1–14 days before the charge");
+            throw coded.invalidArgument(
+              "commerce_autopay_heads_up_1_14_days_before",
+              "Autopay heads-up: 1–14 days before the charge",
+            );
           if (next.maxInstalments < 2 || next.maxInstalments > 12)
-            throw APIError.invalidArgument("Instalments: 2–12");
+            throw coded.invalidArgument("commerce_instalments_2_12", "Instalments: 2–12");
           const n = next.numbering;
           if (
             ![n?.invoicePrefix, n?.creditNotePrefix, n?.orderPrefix].every((p) =>
               DOC_PREFIX.test(p ?? ""),
             )
           )
-            throw APIError.invalidArgument(
+            throw coded.invalidArgument(
+              "commerce_document_number_prefixes_are_2_6_capital",
               "Document number prefixes are 2–6 capital letters or digits",
             );
           if (next.reportingCurrency !== null && !/^[A-Z]{3}$/.test(next.reportingCurrency ?? ""))
-            throw APIError.invalidArgument("The reporting currency is a 3-letter ISO 4217 code");
+            throw coded.invalidArgument(
+              "commerce_reporting_currency_is_3_letter",
+              "The reporting currency is a 3-letter ISO 4217 code",
+            );
           // Every field lives in the Settings Service (spec 049 task 9): written there as the
           // member, after this form's own permission check and validation (the Registry checks
           // each value again against its definition).
@@ -2151,13 +2319,23 @@ export const upsertPlan = api(
     guard(async () => {
       const a = me();
       staff(a, "discounts.manage");
-      if (!req.name?.trim()) throw APIError.invalidArgument("Give the plan a name");
+      if (!req.name?.trim())
+        throw coded.invalidArgument("commerce_give_plan_name", "Give the plan a name");
       if (!["monthly", "termly", "annual"].includes(req.cadence))
-        throw APIError.invalidArgument("cadence is monthly, termly or annual");
+        throw coded.invalidArgument(
+          "commerce_cadence_is_monthly_termly_or_annual",
+          "cadence is monthly, termly or annual",
+        );
       if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0)
-        throw APIError.invalidArgument("Price must be whole minor units");
+        throw coded.invalidArgument(
+          "commerce_price_must_be_whole_minor_units",
+          "Price must be whole minor units",
+        );
       if (!/^[A-Z]{3}$/.test(req.currency))
-        throw APIError.invalidArgument("Currency is an ISO 4217 code");
+        throw coded.invalidArgument(
+          "commerce_currency_is_iso_4217_code",
+          "Currency is an ISO 4217 code",
+        );
       const regionPrices = req.regionPrices ? checkRegionPrices(req.regionPrices) : null;
       return writeOp(
         userActor(a),
@@ -2173,7 +2351,7 @@ export const upsertPlan = api(
             active: req.active,
           };
           let p = req.id ? await tx.em.findOne(PlanRow, { id: req.id as never }) : null;
-          if (req.id && !p) throw APIError.notFound("plan not found");
+          if (req.id && !p) throw coded.notFound("commerce_plan_not_found", "plan not found");
           const kind = p ? "updated" : "created";
           if (p) Object.assign(p, fields, regionPrices ? { regionPrices } : {});
           else

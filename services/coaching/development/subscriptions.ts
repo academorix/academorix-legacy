@@ -28,6 +28,8 @@ import {
 } from "./internal";
 import type { Em } from "./model";
 import { applyWearableSession } from "./results";
+import { tellReviewers } from "./suggestion-hand-off";
+import type { NewSuggestion } from "./suggestion-notices";
 import { withdrawCardAvatar } from "./api-avatars";
 import { settleAfterWrite } from "./api-goals";
 import { grantGoalAwards, grantStreakAwards } from "./auto-awards";
@@ -163,10 +165,13 @@ export const _wearables = new Subscription(
   "development-wearable-suggestions",
   {
     handler: async (msg) => {
+      const created: NewSuggestion[] = [];
       await inTenant(msg.tenantId, async (em) => {
-        await applyWearableSession(em, msg);
+        await applyWearableSession(em, msg, created);
       });
       await settleAfterWrite(msg.tenantId, [msg.athleteId]);
+      // NL10: the coaches who approve hear that new suggestions wait (a redelivery queues none).
+      await tellReviewers(msg.tenantId, created, null);
     },
   },
 );
@@ -234,6 +239,7 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
         // athlete without self access (404 on their own development pages).
         selfUserId: msg.selfUserId ?? undefined,
         status: msg.status,
+        at: new Date(msg.occurredAt),
       }),
     ),
   );

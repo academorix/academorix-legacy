@@ -1,6 +1,7 @@
 import { withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
+import { coded } from "../../lib/errors";
 
 import {
   assertDemoSeedAllowed,
@@ -67,9 +68,15 @@ export const seedDemoPastSessions = api(
     for (const s of req.sessions) {
       const start = Date.parse(s.startsAt);
       if (Number.isNaN(start) || start + s.durationMinutes * 60_000 > now)
-        throw APIError.invalidArgument("demo past sessions must end in the past");
+        throw coded.invalidArgument(
+          "scheduling_demo_past_sessions_must_end",
+          "demo past sessions must end in the past",
+        );
       if (s.kind !== "training" && s.kind !== "match")
-        throw APIError.invalidArgument("kind is training or match");
+        throw coded.invalidArgument(
+          "scheduling_kind_is_training_or_match",
+          "kind is training or match",
+        );
     }
     const orm = await getOrm();
     const { ids, created } = await withTenant(orm, { tenantID: req.tenantId }, async (em) => {
@@ -87,7 +94,7 @@ export const seedDemoPastSessions = api(
           continue;
         }
         const team = await em.findOne(TeamRow, { id: s.teamId as never, status: "active" });
-        if (!team) throw APIError.notFound("team not found");
+        if (!team) throw coded.notFound("scheduling_team_not_found", "team not found");
         const e = await addEvent(em, req.tenantId, {
           team,
           kind: s.kind,

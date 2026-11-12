@@ -1,5 +1,6 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
+import { coded } from "../../lib/errors";
 
 import {
   assertDemoSeedAllowed,
@@ -58,7 +59,10 @@ export const seedDemoCalendar = api(
     fromPublicId("user", req.userId);
     for (const b of req.busy)
       if (!(Date.parse(b.end) > Date.parse(b.start)))
-        throw APIError.invalidArgument("a busy interval must end after it starts");
+        throw coded.invalidArgument(
+          "calendar_sync_busy_interval_must_end_after",
+          "a busy interval must end after it starts",
+        );
     const orm = await getOrm();
     const now = new Date();
     const c = await withTenant(orm, { tenantID: req.tenantId }, async (em) => {

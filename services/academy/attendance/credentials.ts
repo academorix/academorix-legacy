@@ -1,12 +1,12 @@
 import { isWithin } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { CacheKeyExists } from "encore.dev/storage/cache";
 import { people, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { applyMark, durable, ensureRegister } from "./api";
@@ -46,7 +46,10 @@ type Session = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
 
 function requireDesk(a: AuthData): void {
   if (!can(a, "reception.checkin", null))
-    throw APIError.permissionDenied("your role can't manage check-in credentials");
+    throw coded.permissionDenied(
+      "attendance_your_role_cannot_manage_check",
+      "your role can't manage check-in credentials",
+    );
 }
 
 export interface CredentialWire {
@@ -85,20 +88,24 @@ function credentialWire(c: AccessCredential): CredentialWire {
 
 function parseUid(uid: string): string {
   const n = normaliseUid(uid ?? "");
-  if (!n) throw APIError.invalidArgument("uid is 4–64 letters or digits");
+  if (!n)
+    throw coded.invalidArgument("attendance_uid_is_4_64_letters", "uid is 4–64 letters or digits");
   return n;
 }
 
 /** The holder exists in this academy (people / staff ids are tenant-scoped). */
 async function checkHolder(kind: string, id: string): Promise<void> {
   if (!(HOLDER_KINDS as readonly string[]).includes(kind))
-    throw APIError.invalidArgument("holderKind is athlete or staff");
+    throw coded.invalidArgument(
+      "attendance_holderkind_is_athlete_or_staff",
+      "holderKind is athlete or staff",
+    );
   if (kind === "athlete") {
     const found = await people
       .athleteSummaries({ ids: [id] })
       .then((r) => r.athletes.length > 0)
       .catch(() => false);
-    if (!found) throw APIError.notFound("athlete not found");
+    if (!found) throw coded.notFound("attendance_athlete_not_found", "athlete not found");
   } else {
     // shortcut: staff ids are prefix-checked only; look them up once a staff read model lands here.
     fromPublicId("staff", id);
@@ -122,7 +129,11 @@ async function insertCredential(
     { uidHash: hash, status: { $in: ["issued", "active"] } },
     { filters: { scope: false } },
   );
-  if (live) throw APIError.alreadyExists("this band is already in use — report it lost first");
+  if (live)
+    throw coded.alreadyExists(
+      "attendance_this_band_is_already_in_use",
+      "this band is already in use — report it lost first",
+    );
   const now = new Date();
   return em.create(AccessCredentialRow, {
     id: newPublicId("accessCredential") as never,
@@ -151,7 +162,10 @@ export const listCredentials = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "reception.use", null) && !can(a, "reception.checkin", null))
-        throw APIError.permissionDenied("your role can't see check-in credentials");
+        throw coded.permissionDenied(
+          "attendance_your_role_cannot_see_check",
+          "your role can't see check-in credentials",
+        );
       return withTenant(await getOrm(), a, async (em) => {
         const rows = await em.find(
           AccessCredentialRow,
@@ -178,7 +192,7 @@ export const issueCredential = api(
       requireDesk(a);
       const uid = parseUid(req.uid);
       if (!(CREDENTIAL_KINDS as readonly string[]).includes(req.kind))
-        throw APIError.invalidArgument("kind is nfc or qr");
+        throw coded.invalidArgument("attendance_kind_is_nfc_or_qr", "kind is nfc or qr");
       await checkHolder(req.holderKind, req.holderId);
       const root = await tenancy.rootScope();
       const { result, fresh } = await durable(
@@ -230,10 +244,13 @@ async function transition(
         { id: req.id as never },
         { filters: { scope: false } },
       );
-      if (!c) throw APIError.notFound("credential not found");
+      if (!c) throw coded.notFound("attendance_credential_not_found", "credential not found");
       const next = nextCredentialStatus(c.status, action);
       if (next === null)
-        throw APIError.failedPrecondition(`a ${c.status} credential can't be changed that way`);
+        throw coded.failedPrecondition(
+          "attendance_credential_cannot_be_changed",
+          `a ${c.status} credential can't be changed that way`,
+        );
       if (next === "same")
         return { before: c.status, scopePath: c.scopePath, wire: credentialWire(c) };
       const before = c.status;
@@ -347,10 +364,17 @@ export const createGate = api(
     guard(async () => {
       const a = tenantCaller();
       const label = req.label?.trim() ?? "";
-      if (!label || label.length > 60) throw APIError.invalidArgument("label is 1–60 characters");
+      if (!label || label.length > 60)
+        throw coded.invalidArgument(
+          "attendance_label_is_1_60_characters",
+          "label is 1–60 characters",
+        );
       const node = await tenancy.resolveScope({ scopeId: req.scopeId });
       if (!can(a, "reception.checkin", node.path))
-        throw APIError.permissionDenied("your role can't add gates here");
+        throw coded.permissionDenied(
+          "attendance_your_role_cannot_add_gates",
+          "your role can't add gates here",
+        );
       const { result, fresh } = await durable(a, "createGate", req.idempotencyKey, async (em) => {
         const g = em.create(GateRow, {
           id: newPublicId("gate") as never,
@@ -414,10 +438,14 @@ export const checkIn = api(
           { filters: { scope: false }, orderBy: { createdAt: "desc" } },
         ),
       }));
-      if (!found.gate) throw APIError.notFound("gate not found");
+      if (!found.gate) throw coded.notFound("attendance_gate_not_found", "gate not found");
       if (!can(a, "reception.checkin", found.gate.scopePath))
-        throw APIError.permissionDenied("this caller can't check members in at this gate");
-      if (!found.cred) throw APIError.notFound("credential not found");
+        throw coded.permissionDenied(
+          "attendance_this_caller_cannot_check_members",
+          "this caller can't check members in at this gate",
+        );
+      if (!found.cred)
+        throw coded.notFound("attendance_credential_not_found", "credential not found");
       const gate = found.gate;
       const cred = found.cred;
       const base = {

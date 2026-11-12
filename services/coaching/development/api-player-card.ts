@@ -8,11 +8,11 @@ import {
   type SpecialCardKind,
 } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { files } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { rootOf } from "./api-pathways";
@@ -95,7 +95,8 @@ export async function access(em: Em, a: Caller, athleteId: string): Promise<Athl
   const v = await loadViewer(em, a);
   const athlete = await athleteOr404(em, athleteId);
   const ens = await activeEnrollments(em, [athlete.id]);
-  if (!canSeeAthlete(v, athlete.id, ens)) throw APIError.notFound("athlete not found");
+  if (!canSeeAthlete(v, athlete.id, ens))
+    throw coded.notFound("development_athlete_not_found", "athlete not found");
   const teams = [
     ...(
       await teamsById(
@@ -134,7 +135,10 @@ async function attachCardPhotos(athleteId: string, refs: (string | null)[]): Pro
   if (!fileIds.length) return;
   const { files: found } = await files.fileInfo({ fileIds });
   if (found.length !== fileIds.length || found.some((f) => f.purpose !== "card_photo"))
-    throw APIError.invalidArgument("A card photo must be uploaded as a card photo");
+    throw coded.invalidArgument(
+      "development_card_photo_must_be_uploaded",
+      "A card photo must be uploaded as a card photo",
+    );
   await files.attachFiles({ fileIds, ownerId: athleteId, readers: [] });
 }
 
@@ -195,7 +199,8 @@ export const savePlayerCardSettings = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
       const errors = Object.entries(validateCardSettings(req.settings));
-      if (errors[0]) throw APIError.invalidArgument(errors[0][1]);
+      if (errors[0])
+        throw coded.invalidArgument("development_api_player_card_invalid_input", errors[0][1]);
       const next = req.settings.hideNumbersUnderAge;
       return idempotent(
         idempotencyStore,
@@ -254,7 +259,8 @@ export const awardSpecialCard = api(
     guard(async () => {
       const a = tenantCaller();
       const errors = Object.entries(validateSpecialCard(req));
-      if (errors[0]) throw APIError.invalidArgument(errors[0][1]);
+      if (errors[0])
+        throw coded.invalidArgument("development_api_player_card_invalid_input", errors[0][1]);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "awardSpecialCard", key: req.idempotencyKey },
@@ -263,7 +269,10 @@ export const awardSpecialCard = api(
           const out = await withTenant(orm, a, async (em) => {
             const x = await access(em, a, req.athleteId);
             if (!x.award)
-              throw APIError.permissionDenied("Only this athlete's coaches can award cards");
+              throw coded.permissionDenied(
+                "development_only_this_athlete_s_coaches_can_award",
+                "Only this athlete's coaches can award cards",
+              );
             const now = new Date();
             const row = em.create(SpecialCardRow, {
               id: newPublicId("specialCard"),
@@ -333,9 +342,15 @@ export const setCardPhoto = api(
         ["cutoutUri", req.cutoutUri],
       ] as const)
         if (v !== null && (v.length === 0 || v.length > MAX_URI || !isStoredRef(v)))
-          throw APIError.invalidArgument(`${field} must be a stored file reference`);
+          throw coded.invalidArgument(
+            "development_api_player_card_invalid_input",
+            `${field} must be a stored file reference`,
+          );
       if (req.photoUri === null && req.cutoutUri !== null)
-        throw APIError.invalidArgument("A cut-out needs its photo");
+        throw coded.invalidArgument(
+          "development_cut_out_needs_its_photo",
+          "A cut-out needs its photo",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "setCardPhoto", key: req.idempotencyKey },
@@ -344,11 +359,15 @@ export const setCardPhoto = api(
           const out = await withTenant(orm, a, async (em) => {
             const x = await access(em, a, req.athleteId);
             if (!x.photo)
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "development_only_this_athlete_s_coaches_or_guardians_2",
                 "Only this athlete's coaches or guardians can set the card photo",
               );
             if (!x.athlete.photoConsent && req.photoUri !== null)
-              throw APIError.failedPrecondition("Photo consent hasn't been given for this athlete");
+              throw coded.failedPrecondition(
+                "development_photo_consent_has_not_been_given",
+                "Photo consent hasn't been given for this athlete",
+              );
             await attachCardPhotos(x.athlete.id, [req.photoUri, req.cutoutUri]);
             const row = await em.findOne(CardPhotoRow, { athleteId: x.athlete.id });
             const had = Boolean(row?.photoUri);

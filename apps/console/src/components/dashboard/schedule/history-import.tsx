@@ -74,10 +74,10 @@ export function ImportSessionHistoryRoute() {
         willCreate: (count) => t("console.schedule.history.sessions.willCreate", { count }),
         willSkip: (count) => t("console.schedule.history.willSkip", { count }),
         imported: (count) => t("console.schedule.history.sessions.imported", { count }),
-        skipped: (count) => t("console.schedule.history.skipped", { count }),
         confirmNote: t("console.schedule.history.sessions.confirmNote"),
       }}
       description={t("console.schedule.history.sessions.description")}
+      next={t("console.schedule.history.sessions.next")}
       fields={fields}
       maxRows={MAX_SESSION_HISTORY_ROWS}
       template={{ filename: "session-history-template", csv: SESSION_HISTORY_TEMPLATE_CSV }}
@@ -128,10 +128,10 @@ export function ImportAttendanceHistoryRoute() {
         willCreate: (count) => t("console.schedule.history.attendance.willCreate", { count }),
         willSkip: (count) => t("console.schedule.history.willSkip", { count }),
         imported: (count) => t("console.schedule.history.attendance.imported", { count }),
-        skipped: (count) => t("console.schedule.history.skipped", { count }),
         confirmNote: t("console.schedule.history.attendance.confirmNote"),
       }}
       description={t("console.schedule.history.attendance.description")}
+      next={t("console.schedule.history.attendance.next")}
       fields={fields}
       maxRows={MAX_ATTENDANCE_HISTORY_ROWS}
       template={{ filename: "attendance-history-template", csv: ATTENDANCE_HISTORY_TEMPLATE_CSV }}

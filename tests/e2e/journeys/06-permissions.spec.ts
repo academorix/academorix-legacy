@@ -1,5 +1,7 @@
 import { apiAs, asArray, asString, dig, expectOk, LiveApi } from "../support/live/api";
-import { demoPassword } from "../support/live/env";
+import { devConsoleSignIn } from "../support/dev-session";
+import { devSessionAllowed } from "../support/dev-session-guard";
+import { API_URL, demoPassword } from "../support/live/env";
 import { ACE, AL_MANSOORI_CHILDREN, ELITE, app, staff } from "../support/live/personas";
 import { LiveSignIn } from "../support/live/sign-in";
 import { expect, test } from "../support/live/test";
@@ -100,8 +102,18 @@ test.describe("parent sees only their own child", () => {
     await declineConsent(page);
     await page.getByLabel("Work email").fill(app.parent.email);
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect(page.getByRole("status").filter({ hasText: /uses the mobile app/ })).toBeVisible();
-    await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
+    // The lookup never discloses an account or its academies (no enumeration,
+    // services/platform/identity/api.ts `lookup`): every address goes on to the password.
+    const passwordField = page.getByLabel("Password", { exact: true });
+    await expect(passwordField).toBeVisible();
+    await expect(page.getByRole("list", { name: "Your academies" })).toHaveCount(0);
+    // Only a proven account learns it is app-only: the sign-in answers `no_console`.
+    const password = demoPassword();
+    test.skip(password === undefined, "ACADEMORIX_DEMO_PASSWORD is not set");
+    await passwordField.fill(password ?? "");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.getByText(/uses the mobile app/)).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Console navigation" })).toHaveCount(0);
   });
 });
 
@@ -118,7 +130,8 @@ test.describe("academy B sees nothing of academy A", () => {
       );
       const eliteTotal = Number(dig(elite, "total") ?? 0);
       expect(eliteTotal, "Elite is seeded").toBeGreaterThan(0);
-      const eliteAthleteId = asString(dig(elite, "items", 0, "id"));
+      // A console row carries the athlete under `athlete` (AdminAthleteRowWire).
+      const eliteAthleteId = asString(dig(elite, "items", 0, "athlete", "id"));
       expect(eliteAthleteId).toBeTruthy();
 
       const ace = expectOk(await inAce.api.get("/people/athletes"), "Ace athletes");
@@ -141,8 +154,10 @@ test.describe("academy B sees nothing of academy A", () => {
 
     test("signing in to Ace shows an empty roster, not Elite's", async ({ page }) => {
       const password = demoPassword();
-      test.skip(password === undefined, "ACADEMORIX_DEMO_PASSWORD is not set");
-      await new LiveSignIn(page).signIn(staff.owner.email, password ?? "");
+      if (password === undefined) {
+        test.skip(!devSessionAllowed(API_URL, password), "ACADEMORIX_DEMO_PASSWORD is not set");
+        await devConsoleSignIn(page, { apiUrl: API_URL, email: staff.owner.email, academy: ELITE });
+      } else await new LiveSignIn(page).signIn(staff.owner.email, password);
       // The academy comes from the session: switch it to Ace the way the app does.
       const api = LiveApi.over(page.context().request);
       const me = expectOk(await api.get("/identity/me"), "GET /identity/me");

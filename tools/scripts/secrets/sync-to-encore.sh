@@ -36,8 +36,15 @@ names=$(grep -rhoE 'secret\("[A-Za-z0-9_]+"\)' . --include='*.ts' \
 
 # Names present in the vault (an empty value counts as present: it means "provider off").
 # Encore refuses to provision while any declared secret is undefined, so empties are synced too.
-present=" $(infisical secrets --env="$infisical_env" --path="$vault_path" --silent -o json 2>/dev/null |
-  jq -r '.[].secretKey' | tr '\n' ' ')"
+command -v jq >/dev/null || { echo "jq not found (brew install jq)" >&2; exit 1; }
+# A failed listing used to end the script silently (set -e + pipefail): say why instead.
+if ! listing="$(infisical secrets --env="$infisical_env" --path="$vault_path" --silent -o json 2>/dev/null)"; then
+  echo "Infisical not reachable for $infisical_env:$vault_path. Run 'infisical login' (EU: https://eu.infisical.com)" >&2
+  echo "from the main checkout (it holds .infisical.json), then run this again." >&2
+  exit 1
+fi
+present=" $(printf '%s' "$listing" | jq -r '.[].secretKey' | tr '\n' ' ')"
+unset listing
 
 # The selector a conflict is looked up for: the first type asked for (prod -> type:production) or
 # the environment (env=staging -> env:staging), as `encore secret list` prints them.

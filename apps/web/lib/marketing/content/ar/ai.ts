@@ -8,8 +8,8 @@ export const STRINGS: Record<string, string> = {
   // The old entries below are no longer used by the page.
   "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts that name the record they used; people decide.":
     "ذكاء اصطناعي في لوحة التحكم وتطبيقات Academorix يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل تذكر السجل الذي استُخدم، والقرار للبشر.",
-  "Only data your academy already holds: sessions, attendance and assessments":
-    "البيانات التي تملكها أكاديميتك فقط: الحصص والحضور والتقييمات",
+  "Only data your academy already holds: sessions, attendance, assessments and, for billing questions, balances and invoices, plus what you type":
+    "البيانات التي تملكها أكاديميتك فقط: الحصص والحضور والتقييمات، ولأسئلة الفواتير الأرصدة والفواتير، إضافة إلى ما تكتبه",
   "The record on screen, named beside the answer": "السجل المعروض على الشاشة، مذكور بجانب الإجابة",
   "Remove contact details": "إزالة بيانات التواصل",
   "Strip contact details and ID numbers": "حذف بيانات التواصل وأرقام الهوية",
@@ -19,12 +19,12 @@ export const STRINGS: Record<string, string> = {
   "The record it is about named beside it": "السجل الذي يتناوله مذكور بجانبه",
   "AI requests go to Anthropic (the Claude API), listed as a sub-processor, and are processed in the United States":
     "تُرسَل طلبات الذكاء الاصطناعي إلى Anthropic (واجهة Claude البرمجية)، المُدرجة كمعالج فرعي، وتُعالَج في الولايات المتحدة",
-  "No. It never selects, rates or grades a child on its own. It drafts and suggests, names the record it used, and a coach or owner decides.":
-    "لا. لا يختار طفلاً أو يقيّمه أو يمنحه درجة من تلقاء نفسه أبداً. يصوغ ويقترح ويذكر السجل الذي استخدمه، والقرار للمدرّب أو المالك.",
-  "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance and assessments. Message text is never sent. It never reads safeguarding or medical records.":
-    "فقط ما تسجّله أكاديميتك في Academorix، وفقط قائمة ثابتة من الحقائق لكل نوع من الطلبات: الحصص والحضور والتقييمات. لا يُرسَل نص الرسائل أبداً، ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
-  "No. Requests go to Anthropic's Claude API and are processed in the United States, email addresses and ID numbers are removed before they are sent, children appear by first name only, and nothing is used to train AI models.":
-    "لا. تُرسَل الطلبات إلى واجهة Claude البرمجية من Anthropic وتُعالَج في الولايات المتحدة، وتُزال عناوين البريد الإلكتروني وأرقام الهوية قبل إرسالها، ويظهر الأطفال بأسمائهم الأولى فقط، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
+  "No. It never selects, rates or grades a child on its own. It drafts and suggests, says which screen it was asked about, and a coach or owner decides.":
+    "لا. لا يختار طفلاً أو يقيّمه أو يمنحه درجة من تلقاء نفسه أبداً. يصوغ ويقترح ويذكر الشاشة التي سُئل عنها، والقرار للمدرّب أو المالك.",
+  "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, session balances and invoices. Whatever you type is sent too. Message text is never sent. It never reads safeguarding or medical records.":
+    "فقط ما تسجّله أكاديميتك في Academorix، وفقط قائمة ثابتة من الحقائق لكل نوع من الطلبات: الحصص والحضور والتقييمات، ولأسئلة الفواتير أرصدة الحصص والفواتير. ويُرسَل أيضاً كل ما تكتبه. لا يُرسَل نص الرسائل أبداً، ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
+  "No. Requests go to Anthropic's Claude API and are processed in the United States, email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.":
+    "لا. تُرسَل الطلبات إلى واجهة Claude البرمجية من Anthropic وتُعالَج في الولايات المتحدة، وتُزال عناوين البريد الإلكتروني وأرقام الهوية قبل إرسالها، ولا تُضمَّن بيانات الطفل إلا بموافقة أسرته على الذكاء الاصطناعي، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
   "Six kinds of output, each an editable draft, labelled as AI-generated, that a person checks.":
     "ستة أنواع من المخرجات، كلٌّ منها مسوّدة قابلة للتعديل، موسومة بأنها من إنتاج الذكاء الاصطناعي، يراجعها شخص.",
   "For athletes aged 18 and over: an encouraging progress note, and three simple drills aimed at what they're working on.":
@@ -205,8 +205,8 @@ export const STRINGS: Record<string, string> = {
   "Academorix AI: assistants for sports academies": "Academorix AI: مساعدات للأكاديميات الرياضية",
   "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts, sources shown, people decide.":
     "ذكاء اصطناعي في لوحة التحكم وتطبيقات Academorix يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل، المصادر ظاهرة، والقرار للبشر.",
-  "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft that shows the record it came from, and a person decides what happens next.":
-    "يقرأ Academorix AI ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخّصات واقتراحات. كل إجابة مسوّدة قابلة للتعديل تظهر السجل الذي جاءت منه، وشخص يقرر ما يحدث لاحقاً.",
+  "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft, labelled as AI-generated, and a person decides what happens next.":
+    "يقرأ Academorix AI ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخّصات واقتراحات. كل إجابة مسوّدة قابلة للتعديل وموسومة بأنها من إنتاج الذكاء الاصطناعي، وشخص يقرر ما يحدث لاحقاً.",
   "Academorix AI · Beta · On every plan": "Academorix AI · نسخة تجريبية · على كل خطة",
   "Follow one request through the engine: what it may read, what is removed before anything leaves Academorix, and the checks that run before a draft reaches a person.":
     "تابع طلباً واحداً عبر المحرّك: ما يحق له قراءته، وما يُزال قبل أن يغادر Academorix، والفحوص التي تجري قبل أن تصل مسوّدة إلى شخص.",
@@ -218,7 +218,8 @@ export const STRINGS: Record<string, string> = {
   "Only data your academy already holds: sessions, attendance, assessments and messages":
     "فقط البيانات الموجودة لدى أكاديميتك: الحصص، والحضور، والتقييمات، والرسائل",
   "A fixed list of facts for each kind of request": "قائمة حقائق ثابتة لكل نوع من الطلبات",
-  "Children are named by first name only": "الأطفال يُسمّون بأسمائهم الأولى فقط",
+  "Only children whose family allowed AI are included; what you type is sent as you typed it":
+    "لا يُضمَّن إلا الأطفال الذين سمحت أسرهم بالذكاء الاصطناعي، وما تكتبه يُرسَل كما كتبته",
   "Know who's asking": "معرفة من يسأل",
   "Run with the asker's own permissions": "العمل بصلاحيات السائل",
   "The same question means different things to a coach, an owner, a guardian and an athlete. The engine reads as the person asking, so it can only use records they could already open.":

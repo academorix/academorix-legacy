@@ -1,10 +1,11 @@
 import { turnIsOpen, type Turn } from "@academorix/api";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
 import { RotateCcw, Share2, ThumbsDown, ThumbsUp } from "lucide-react-native";
 import { Share, Text, View } from "react-native";
 
 import { FAILURE_KEY } from "@/components/ai/ai-result";
 import { AiMark } from "@/components/ui/ai-mark";
+import { AiThinking } from "@/components/ui/ai-thinking";
 import { Icon } from "@/components/ui/icon";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -81,9 +82,8 @@ export function ChatTurn({
       />
 
       {waiting ? (
-        <View accessibilityLiveRegion="polite" className="flex-row items-center gap-2 py-1">
-          <Spinner size="sm" />
-          <Text className="font-body text-sm text-muted">{t("mobile.ai.steps.working")}</Text>
+        <View className="py-1">
+          <AiThinking label={t("mobile.ai.steps.working")} />
         </View>
       ) : null}
 

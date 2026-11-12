@@ -1,11 +1,12 @@
 import type { AiFailure } from "@academorix/api";
 import * as Haptics from "@/lib/haptics";
-import { Button, Spinner, TextArea, TextField } from "heroui-native";
+import { Button, TextArea, TextField } from "heroui-native";
 import { RotateCcw, Share2 } from "lucide-react-native";
 import { useState } from "react";
 import { Share, Text, View } from "react-native";
 
-import { AiMark } from "@/components/ui/ai-mark";
+import { AiDraftLabel } from "@/components/ui/ai-draft-label";
+import { AiThinking } from "@/components/ui/ai-thinking";
 import { Icon } from "@/components/ui/icon";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useI18n } from "@/lib/i18n";
@@ -41,9 +42,8 @@ export function AiResult({ state, onRetry }: { state: AiRunState; onRetry: () =>
   if (state.status === "idle") return null;
   if (state.status === "running")
     return (
-      <View accessibilityLiveRegion="polite" className="flex-row items-center gap-2 py-2">
-        <Spinner size="sm" />
-        <Text className="font-body text-sm text-muted">{t("mobile.ai.writing")}</Text>
+      <View className="py-2">
+        <AiThinking label={t("mobile.ai.writing")} />
       </View>
     );
   if (state.status === "failed")
@@ -73,10 +73,7 @@ function Draft({ text }: { text: string }) {
   const [draft, setDraft] = useState(text);
   return (
     <View className="gap-2">
-      <View className="flex-row items-center gap-1.5">
-        <AiMark size={14} />
-        <Text className="font-body-semibold text-xs text-muted">{t("mobile.ai.label")}</Text>
-      </View>
+      <AiDraftLabel />
       <TextField>
         <TextArea
           value={draft}

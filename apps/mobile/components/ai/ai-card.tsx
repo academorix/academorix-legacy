@@ -2,16 +2,18 @@ import { PressableFeedback } from "heroui-native";
 import { Text, View } from "react-native";
 
 import { AiMark } from "@/components/ui/ai-mark";
+import { AiNotForRole } from "@/components/ui/ai-not-for-role";
 import { Pill } from "@/components/ui/pill";
 import { useI18n } from "@/lib/i18n";
 
 import { useAssistant, type AssistantOpenRequest } from "./assistant";
 
 /**
- * An inline Academorix AI entry point: bordered surface, ✨, an "AI" pill and a line saying
+ * An inline Academorix AI entry point: bordered surface, the AI mark, an "AI" pill and a line saying
  * what it drafts. Tapping opens the assistant sheet, which runs this topic on the record (the
  * server reads only what the person may see, never medical or safeguarding data) and shows an
- * editable, AI-labelled draft. Inside a native modal use `AiAssessSuggest`-style inline flows
+ * editable, AI-labelled draft. Where the server says AI is not for this role, the card is
+ * replaced by that one line. Inside a native modal use `AiAssessSuggest`-style inline flows
  * instead — the root sheet would render underneath.
  */
 export function AiCard({
@@ -28,7 +30,8 @@ export function AiCard({
   className?: string;
 }) {
   const { t } = useI18n();
-  const { open, available } = useAssistant();
+  const { open, available, notForRole } = useAssistant();
+  if (notForRole) return <AiNotForRole />;
   if (!available) return null;
   return (
     <PressableFeedback

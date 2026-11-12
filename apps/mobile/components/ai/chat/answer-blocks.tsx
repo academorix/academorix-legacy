@@ -10,7 +10,6 @@ import {
   Globe,
   Minus,
   Receipt,
-  Sparkles,
   TrendingDown,
   TrendingUp,
   User,
@@ -21,6 +20,7 @@ import { useMemo } from "react";
 import { Linking, Text, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 
+import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
 import { handOffStudioInstruction } from "@/components/studio/studio-handoff";
@@ -435,7 +435,7 @@ function ActionBlock({
           onOpen(route);
         }}
       >
-        <Icon as={Sparkles} size={16} />
+        <AiMark size={16} />
         <Button.Label className="font-body-semibold">{label}</Button.Label>
       </Button>
     );

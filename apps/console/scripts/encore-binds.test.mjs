@@ -60,19 +60,37 @@ test("the generated client loses every service bind and still reads no method of
   );
 });
 
-test("detached service methods are found", () => {
-  assert.deepEqual(detachedClientMethods("await c.enc.people.listAthletes({ limit: 5 })"), []);
-  assert.deepEqual(detachedClientMethods("c.enc.people\n  .listAthletes()"), []);
-  assert.equal(detachedClientMethods("const f = c.enc.people.listAthletes;").length, 1);
-  assert.equal(detachedClientMethods("run(enc.people.listAthletes, q)").length, 1);
-  assert.equal(detachedClientMethods("enc.people.listAthletes.bind(x)").length, 1);
-  assert.equal(detachedClientMethods("const { listAthletes } = c.enc.people;").length, 1);
+test("every way a method can leave its service client is found", () => {
+  const found = (src) => detachedClientMethods(src).length;
+  // Allowed: a method called in place, across lines, or with `?.()`; the whole client passed on.
+  assert.equal(found("await c.enc.people.listAthletes({ limit: 5 })"), 0);
+  assert.equal(found("const r = await c.enc.people\n  .listAthletes()"), 0);
+  assert.equal(found("c.enc?.people?.listAthletes?.()"), 0);
+  assert.equal(found("await uploadFile(c.enc, key, file);\nreadonly enc: Client;"), 0);
+  // Refused: detached, stored or bound methods.
+  assert.equal(found("const f = c.enc.people.listAthletes;"), 1);
+  assert.equal(found("run(c.enc.people.listAthletes, q)"), 1);
+  assert.equal(found("c.enc.people.listAthletes.bind(x)"), 1);
+  assert.equal(found("c.enc.people?.listAthletes;"), 1);
+  // Refused: a service client leaving its expression (alias, argument), so `p.m` could detach.
+  assert.equal(found("const p = c.enc.people;\nqueryFn: p.listAthletes"), 1);
+  assert.equal(found("useThing(c.enc.people)"), 1);
+  // Refused: bracket access and destructuring.
+  assert.equal(found('c.enc["people"].listAthletes()'), 1);
+  assert.ok(found("c.enc.people[name]()") >= 1);
+  assert.ok(found("const { people } = c.enc;") >= 1);
+  assert.ok(found("const { listAthletes } = c.enc.people;") >= 1);
+  // A file without the API client: `enc` is someone else's (a TextEncoder).
+  assert.equal(found("const enc = new TextEncoder();\nconst b = enc.encode(s);"), 0);
+  // Other names for the client: a `Client` parameter, an alias of `c.enc`, `new Client(…)`.
+  assert.equal(found("function f(api: Client) { return api.people.listAthletes; }"), 1);
+  assert.equal(found("const e = c.enc;\nconst f = e.people.listAthletes;"), 1);
+  assert.equal(found("const x = new Client(url);\nlater(x.people.listAthletes);"), 1);
 });
 
-test("console and API sources never take a method off a service client", () => {
-  const found = clientCallers([
-    here("../src"),
-    here("../../../packages/academorix/api/src"),
-  ]).flatMap(({ file, src }) => detachedClientMethods(src).map((d) => `${file}:${d}`));
+test("console and package sources never take a method off a service client", () => {
+  const found = clientCallers([here("../src"), here("../../../packages")]).flatMap(
+    ({ file, src }) => detachedClientMethods(src).map((d) => `${file}:${d}`),
+  );
   assert.deepEqual(found, []);
 });

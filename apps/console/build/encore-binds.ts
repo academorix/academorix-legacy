@@ -6,7 +6,7 @@
 // (`const f = enc.people.listAthletes; f()`). Console code never does that: every call is a
 // method call on the service client (`c.enc.people.listAthletes(…)`), and the generated code
 // itself never reads a method off `this` either. So the build drops the binds and the methods stay
-// on the prototype. `scripts/encore-binds.test.mjs` keeps the console's sources from detaching one.
+// on the prototype. `scripts/encore-binds.test.mjs` keeps console and package sources from letting one leave its client.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -23,18 +23,57 @@ export function stripServiceBinds(code: string): string {
 }
 
 /**
- * Places in `src` that take a method off a service client instead of calling it:
- * `enc.<service>.<method>` not followed by `(` (passed, stored, `.bind`), and destructuring a
- * service client (`const { m } = enc.<service>`). Each is a `line: text` string.
+ * The names that hold the generated client in `src`: `enc` (the routes' `c.enc`) in a file that
+ * imports the generated client or reads `….enc`, a parameter or field typed `Client`, and a
+ * variable assigned `….enc` or `new Client(…)`. (Elsewhere `enc` is usually a TextEncoder.)
+ */
+function clientNames(src: string): string[] {
+  const usesClient = /generated\/encore-client|\w\s*\??\.\s*enc\b/.test(src);
+  const names = new Set(usesClient ? ["enc"] : []);
+  for (const m of src.matchAll(/\b(\w+)\s*\??:\s*Client\b/g)) names.add(m[1]!);
+  for (const m of src.matchAll(/\b(\w+)\s*=\s*(?:await\s+)?(?:[\w.]*\.enc\s*[;\n]|new Client\()/g))
+    names.add(m[1]!);
+  return [...names];
+}
+
+/**
+ * Places in `src` where a method could leave its service client, so it would need its bind: the
+ * only allowed use of a service client is calling a method on it in place
+ * (`enc.<service>.<method>(…)` or `?.(…)`). Found, as `line: text`:
+ * - a method not called there (passed, stored, `.bind`): `run(enc.people.list, q)`;
+ * - a service client leaving the expression (alias, argument, return):
+ *   `const p = c.enc.people` (then `queryFn: p.listAthletes`), `fn(c.enc.people)`;
+ * - bracket access to a service or method: `c.enc["people"]`, `enc.people[m]`;
+ * - destructuring the client or a service client: `const { people } = c.enc`.
+ * Passing the whole client on (`uploadFile(c.enc, …)`) is fine: the receiving parameter is typed
+ * `Client`, so its own uses are checked under its name.
  */
 export function detachedClientMethods(src: string): string[] {
   const out: string[] = [];
   const lineOf = (i: number) => src.slice(0, i).split("\n").length;
-  for (const m of src.matchAll(/\benc\s*\.\s*\w+\s*\.\s*(\w+)\s*(\S)/g))
-    if (m[2] !== "(") out.push(`${lineOf(m.index!)}: ${m[0]}`);
-  for (const m of src.matchAll(/\}\s*=\s*[\w.]*\benc\s*\.\s*\w+\s*[;\n)]/g))
-    out.push(`${lineOf(m.index!)}: ${m[0].trim()}`);
-  return out;
+  const flag = (i: number, text: string) => out.push(`${lineOf(i)}: ${text.trim()}`);
+  for (const n of clientNames(src)) {
+    const at = (re: string) => new RegExp(`(?<![\\w$])${n}${re}`, "g");
+    // The client followed by `.service` / `?.service`, then whatever comes next.
+    for (const m of src.matchAll(
+      at(String.raw`\s*\??\.\s*(\w+)\s*(\??\.\s*(\w+)\s*)?(\?\.\(|\S)?`),
+    )) {
+      const [text, , methodPart, , next] = m;
+      if (methodPart === undefined) {
+        // `enc.people` then not `.` / `?.`: the service client escapes (or is indexed).
+        flag(m.index!, text);
+      } else if (next !== "(" && next !== "?.(") flag(m.index!, text);
+    }
+    for (const m of src.matchAll(at(String.raw`\s*(\??\.\s*\w+\s*)?\[`))) flag(m.index!, m[0]);
+    for (const m of src.matchAll(
+      new RegExp(
+        String.raw`\}\s*=\s*(?:await\s+)?[\w.]*(?<![\w$])${n}\s*(?:\??\.\s*\w+\s*)?[;\n)]`,
+        "g",
+      ),
+    ))
+      flag(m.index!, m[0]);
+  }
+  return [...new Set(out)];
 }
 
 /** Every non-test .ts / .tsx source under `dirs` (node_modules and generated code skipped). */

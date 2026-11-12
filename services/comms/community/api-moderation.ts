@@ -11,6 +11,7 @@ import {
   type CommunityReportReason,
   type CommunityState,
 } from "@academorix/domain";
+import type { AuditAction } from "@academorix/audit";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
@@ -59,7 +60,7 @@ import { gatedCaller } from "./gate";
  * The audit catalogue's name for each moderator decision (`<noun>.<past tense>`): the audit
  * subscriber refuses an action it does not know, so every decision must map to a catalogued one.
  */
-const MODERATION_AUDIT_ACTION: Record<CommunityModerationAction, string> = {
+const MODERATION_AUDIT_ACTION: Record<CommunityModerationAction, AuditAction> = {
   approve: "community_moderation.approved",
   remove: "community_moderation.removed",
   restore: "community_moderation.restored",

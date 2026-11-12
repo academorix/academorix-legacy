@@ -1528,12 +1528,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "communication",
     "community_member",
     "update",
+    "safeguarding",
   ),
   "community_member.unblocked": a(
     "Community member unblocked",
     "communication",
     "community_member",
     "update",
+    "safeguarding",
   ),
   "community_member.erased": a(
     "Community member's content erased",

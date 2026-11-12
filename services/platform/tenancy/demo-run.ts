@@ -62,7 +62,7 @@ import { seedCare } from "./demo-world-care";
 import { seedDevelopment } from "./demo-world-development";
 import { seedMoney } from "./demo-world-money";
 import { seedOperations, seedPrivateCoaching } from "./demo-world-operations";
-import { seedPlatform } from "./demo-world-platform";
+import { seedPlatform, seedPlatformExtras } from "./demo-world-platform";
 import { seedRecords } from "./demo-world-records";
 import { TenantRow } from "./entities";
 import { getOrm } from "./orm";
@@ -336,6 +336,7 @@ async function settle(tenantIds: readonly string[], maxMs = 120_000): Promise<nu
  */
 const AREAS: readonly { name: string; seed: DemoAreaSeed }[] = [
   { name: "area.platform", seed: seedPlatform },
+  { name: "area.platform-extras", seed: seedPlatformExtras },
   { name: "area.operations", seed: seedOperations },
   { name: "area.money", seed: seedMoney },
   { name: "area.development", seed: seedDevelopment },

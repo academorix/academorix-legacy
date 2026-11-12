@@ -66,6 +66,7 @@ const REGIONS = [
   },
 ] as const;
 
+/** The first half of the platform area: plan … structure mirror (the tenancy-shaped writes). */
 export const seedPlatform: DemoAreaSeed = async (ctx) => {
   const { block, done, failures } = blockRunner(ctx, "platform");
 
@@ -75,6 +76,18 @@ export const seedPlatform: DemoAreaSeed = async (ctx) => {
   await block("entities", () => seedEntities(ctx));
   await block("season rules", () => seedSeasonRules(ctx));
   await block("structure mirror", () => seedStructureMirror(ctx));
+
+  if (failures.length) throw new Error(failures.join("; "));
+  return done.join(", ") || "nothing new";
+};
+
+/**
+ * The second half (its own chain step, so one step stays well inside the instance's memory and
+ * the heartbeat): reports … app sessions.
+ */
+export const seedPlatformExtras: DemoAreaSeed = async (ctx) => {
+  const { block, done, failures } = blockRunner(ctx, "platform-extras");
+
   await block("reports", () => seedReports(ctx));
   await block("notifications", () => seedNotifications(ctx));
   await block("staff invite", () => seedInvite(ctx));

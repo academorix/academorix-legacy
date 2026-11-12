@@ -208,6 +208,8 @@ service's `demoCoverage` (rows per tenant-owned table; `../../lib/seed/tenant-da
 `demo-data.ts` holds its private `demoCoverage` (and any demo writer it needs), `demo-purge.ts` its `purgeAll`.
 Every area block is timed, beats the heartbeat, is cut off after 120 s and followed by `breathe()`
 (`blockRunner`, `demo-world-context.ts`); the world is built once per step (`ctx.world`).
+The platform area is two chain steps (`area.platform`: plan … structure mirror; `area.platform-extras`:
+reports … app sessions), so one step stays well inside the instance's memory.
 Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
 `docs/DEMO-ACCOUNTS.md`.
 

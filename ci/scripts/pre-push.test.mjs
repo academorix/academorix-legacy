@@ -7,24 +7,114 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { insideHeavy, parsePushRefs, planEncoreTests, pushRange } from "./pre-push.mjs";
+import {
+  ancestorIsHeavy,
+  flag,
+  lockDecision,
+  parsePushRefs,
+  planEncoreTests,
+  pushRange,
+  relativeImports,
+  testsForFactory,
+} from "./pre-push.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-test("the lock counts as held under HEAVY_LOCK_HELD=1 or below a heavy.sh process", () => {
-  assert.equal(insideHeavy({ HEAVY_LOCK_HELD: "1" }), true);
-  // Not below heavy.sh: the test runner's parents.
-  assert.equal(insideHeavy({}), false);
-  // Below a heavy.sh that does not export HEAVY_LOCK_HELD (the deadlock of a wrapped push).
+test("lock decision: held, CI, missing script, ancestor heavy.sh, else take it", () => {
+  const never = () => assert.fail("the process tree is walked only as the last check");
+  const d = (env, scriptExists = true, ancestorHolds = never) =>
+    lockDecision({ env, scriptExists, ancestorHolds });
+  assert.equal(d({ HEAVY_LOCK_HELD: "1" }), "held");
+  assert.equal(d({ PRE_PUSH_IN_HEAVY: "1" }), "held");
+  assert.equal(d({ CI: "true" }), "ci");
+  assert.equal(d({ CI: "1" }, false), "ci");
+  assert.equal(d({}, false), "missing");
+  assert.equal(
+    d({ CI: "false" }, true, () => true),
+    "held",
+  );
+  assert.equal(
+    d({}, true, () => false),
+    "take",
+  );
+});
+
+test("an ancestor heavy.sh is detected (ps output ends in a newline)", () => {
+  assert.equal(ancestorIsHeavy(), false);
   const dir = mkdtempSync(join(tmpdir(), "heavy-"));
   writeFileSync(join(dir, "heavy.sh"), '#!/bin/sh\n"$@"\n');
-  const probe = `import(${JSON.stringify(join(here, "pre-push.mjs"))}).then((m) => console.log(m.insideHeavy({})))`;
+  const probe = `import(${JSON.stringify(join(here, "pre-push.mjs"))}).then((m) => console.log(m.ancestorIsHeavy()))`;
   const out = execFileSync(
     "sh",
     [join(dir, "heavy.sh"), "sh", "-c", `"${process.execPath}" -e '${probe}'`],
-    { encoding: "utf8", env: { ...process.env, HEAVY_LOCK_HELD: "" } },
+    { encoding: "utf8" },
   );
   assert.equal(out.trim(), "true");
+});
+
+test("the in-repo heavy.sh is re-entrant and gives up after HEAVY_WAIT_MAX", () => {
+  const heavy = join(here, "../../tools/scripts/heavy.sh");
+  const dir = mkdtempSync(join(tmpdir(), "heavy-dir-"));
+  const env = { ...process.env, HEAVY_DIR: dir, HEAVY_LOCK_HELD: "" };
+  // Nested: the inner heavy.sh runs at once under the outer one's lock.
+  const out = execFileSync(
+    "sh",
+    [heavy, "sh", "-c", `echo "outer $HEAVY_LOCK_HELD"; sh "${heavy}" sh -c 'echo inner'`],
+    { encoding: "utf8", env, timeout: 30_000 },
+  );
+  assert.equal(out.trim(), "outer 1\ninner");
+  // A held lock and a wait limit: exit 75, the command never runs.
+  mkdirSync(join(dir, "heavy.lock"));
+  let status = 0;
+  try {
+    execFileSync("sh", [heavy, "sh", "-c", "echo ran"], {
+      encoding: "utf8",
+      env: { ...env, HEAVY_WAIT_MAX: "1" },
+      stdio: "pipe",
+      timeout: 30_000,
+    });
+  } catch (e) {
+    status = e.status;
+  }
+  assert.equal(status, 75);
+});
+
+test("FULL_TESTS and CI values parse as booleans", () => {
+  assert.equal(flag("1"), true);
+  assert.equal(flag("true"), true);
+  assert.equal(flag("false"), false);
+  assert.equal(flag("0"), false);
+  assert.equal(flag(undefined), false);
+});
+
+test("relative imports of a test file resolve to module keys", () => {
+  const keys = relativeImports(
+    "money/commerce/cart.test.ts",
+    `import { a } from "./cart";\nimport { b } from "../../lib/errors.ts";\nconst c = await import("./pdf/index.ts");\nimport x from "vitest";`,
+  );
+  assert.deepEqual([...keys].sort(), ["lib/errors", "money/commerce/cart", "money/commerce/pdf"]);
+});
+
+test("testsFor: the sibling x.test.ts and the test files importing x", () => {
+  const dir = mkdtempSync(join(tmpdir(), "svc-"));
+  const files = {
+    "lib/errors.ts": "export {};\n",
+    "lib/errors.test.ts": 'import "./errors";\n',
+    "money/commerce/cart.test.ts": 'import { e } from "../../lib/errors";\n',
+    "money/commerce/other.test.ts": 'import { x } from "./other";\n',
+  };
+  for (const [name, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), body);
+  }
+  const testsFor = testsForFactory(dir, () =>
+    Object.keys(files).filter((f) => f.endsWith(".test.ts")),
+  );
+  assert.deepEqual(testsFor("lib/errors.ts").sort(), [
+    "lib/errors.test.ts",
+    "money/commerce/cart.test.ts",
+  ]);
+  assert.deepEqual(testsFor("lib/nothing.sql"), []);
 });
 
 const ZERO = "0".repeat(40);
@@ -113,6 +203,11 @@ const io = (max = 20) => ({
   serviceOf: (rel) => Object.keys(servicesTree).find((s) => rel.startsWith(`${s}/`)) ?? null,
   testsIn: (s) => servicesTree[s] ?? [],
   exists: (rel) => Object.values(servicesTree).flat().includes(rel) || rel === "lib/errors.test.ts",
+  testsFor: (rel) =>
+    ({
+      "lib/errors.ts": ["lib/errors.test.ts", "money/commerce/c7.test.ts"],
+      "money/commerce/cart.ts": ["money/commerce/c1.test.ts"],
+    })[rel] ?? [],
 });
 
 test("a change in a service runs that service's test files", () => {
@@ -137,27 +232,26 @@ test("notes in a service run nothing", () => {
   assert.deepEqual(plan.services, []);
 });
 
-test("shared backend code is named and left to CI; a changed shared test still runs", () => {
-  const plan = planEncoreTests(["services/lib/errors.ts", "services/lib/errors.test.ts"], io());
-  assert.deepEqual(plan.files, ["lib/errors.test.ts"]);
+test("shared backend code runs its own test and the tests importing it", () => {
+  const plan = planEncoreTests(["services/lib/errors.ts"], io());
+  assert.deepEqual(plan.files, ["lib/errors.test.ts", "money/commerce/c7.test.ts"]);
   assert.deepEqual(plan.shared, ["lib/errors.ts"]);
 });
 
-test("over the cap: only the changed test files run, the rest is left to CI", () => {
+test("over the cap: the changed files' tests and importers still run, the rest is CI's", () => {
   const plan = planEncoreTests(
     ["services/money/commerce/cart.ts", "services/money/commerce/c3.test.ts"],
     io(),
   );
-  assert.deepEqual(plan.files, ["money/commerce/c3.test.ts"]);
-  assert.equal(plan.deferred, 29);
+  assert.deepEqual(plan.files, ["money/commerce/c1.test.ts", "money/commerce/c3.test.ts"]);
+  assert.equal(plan.deferred, 28);
   assert.match(plan.reason, /30 test files/);
 });
 
-test("over the cap with no changed test file: nothing runs here", () => {
-  const plan = planEncoreTests(["services/money/commerce/cart.ts"], io());
+test("over the cap even for the targeted files: nothing runs here", () => {
+  const plan = planEncoreTests(["services/money/commerce/cart.ts"], io(0));
   assert.deepEqual(plan.files, []);
-  assert.equal(plan.deferred, 30);
-  assert.match(plan.reason, /over 20/);
+  assert.match(plan.reason, /over 0/);
 });
 
 test("a deleted test file is not run", () => {

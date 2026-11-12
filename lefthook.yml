@@ -15,9 +15,9 @@ pre-commit:
       run: pnpm exec oxlint -c .oxlintrc.json {staged_files}
 
 # pre-push is light: CI (backend.yml, ci.yml) is the full gate. It typechecks and unit-tests the
-# affected workspaces and runs only the Encore test files of the services the push changes (none
-# above 20 files: CI runs them). FULL_TESTS=1 git push runs everything as before. Details and the
-# shared heavy-job lock: ci/scripts/pre-push.mjs (`--dry-run` prints the plan).
+# affected workspaces and runs only the Encore tests nearest the change (up to 20 files; CI runs the
+# rest). FULL_TESTS=1 git push runs everything. It takes the heavy-job lock (tools/scripts/heavy.sh)
+# itself. Details: ci/scripts/pre-push.mjs (`--dry-run` prints the plan).
 pre-push:
   commands:
     checks:

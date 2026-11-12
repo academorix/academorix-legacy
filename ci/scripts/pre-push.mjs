@@ -1,40 +1,43 @@
 #!/usr/bin/env node
 /*
  * The local pre-push gate (lefthook.yml). CI is the full gate: backend.yml runs every Encore test
- * over its shards and ci.yml runs `verify`. Locally a push checks only what it changes:
+ * over its shards and ci.yml runs `verify`, on pull requests and on pushes to main and
+ * integrate/**. Locally a push checks only what it changes:
  *
  *   1. typecheck of the affected workspaces (turbo --affected);
  *   2. the unit tests of the affected workspaces, the Encore suite left out;
- *   3. the Encore test files of the services the push changes (and any test file it changes),
- *      up to PRE_PUSH_ENCORE_MAX files (default 20); above that, CI runs them.
+ *   3. Encore test files, closest first, up to PRE_PUSH_ENCORE_MAX (default 20):
+ *        - targeted: every changed test file, the x.test.ts next to a changed x.ts, and the test
+ *          files that import a changed file (shared code under services/lib included);
+ *        - then every test file of the changed services, when all of it fits under the cap.
+ *      Above the cap the targeted files still run; if even they don't fit, CI runs them.
  *
  * "What the push changes" is `git diff <base> <pushed sha>`. <base> is the merge-base with the remote
  * sha git is about to replace (lefthook hands the hook's stdin over: `--stdin`); for a new branch, the
  * merge-base with @{push}, origin/<branch>, origin/integrate/launch, then origin/main. turbo gets the
  * same range (TURBO_SCM_BASE / TURBO_SCM_HEAD): with turbo's default base (`main`) a branch of
  * integrate/launch, hundreds of commits from main, ran every package's tests on every push. A push
- * that changes nothing a workspace depends on (docs, .github) runs no typecheck and no test; with
- * no base at all the hook checks nothing and leaves it to CI.
+ * that changes nothing a workspace depends on (docs, .github) runs no typecheck and no test.
  *
- *   FULL_TESTS=1 git push              the old hook: typecheck + every test of the affected workspaces
- *                                      (the whole Encore suite when the backend is affected)
+ *   FULL_TESTS=1 git push        everything: typecheck and every test of every workspace, the whole
+ *                                Encore suite included (no --affected)
  *   node ci/scripts/pre-push.mjs --dry-run [--base <rev>]   print the plan, run nothing
  *
- * One heavy job at a time: when the shared lock script exists (HEAVY_SH, default below), the run
- * takes the lock through it. Re-entrant, so a wrapped push (`heavy.sh git push`) and a bare
- * `git push` both work: the lock counts as held when HEAVY_LOCK_HELD=1 is set (a heavy.sh that
- * exports it to its command) or when any ancestor process is heavy.sh (one that doesn't). Waiting
- * for a lock our own parent holds would never end.
+ * One heavy job at a time on this machine: the run takes the lock of tools/scripts/heavy.sh
+ * (HEAVY_SH overrides the script, HEAVY_DIR its lock directory), waiting at most HEAVY_WAIT_MAX
+ * seconds (default 2700 = 45 min), then fails with a message. It does not take the lock when
+ * HEAVY_LOCK_HELD=1 (set by heavy.sh for its command, so a wrapped `heavy.sh git push` doesn't
+ * wait for itself), when an ancestor process is a heavy.sh (an older copy that doesn't set it), or
+ * on CI; and runs unlocked with a warning when the script is missing.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEFAULT_HEAVY =
-  "/private/tmp/claude-501/-Users-akouta-Projects-figentra-products-academorix-legacy/5fabe35d-155b-4f12-9b4b-220391203f4a/scratchpad/heavy.sh";
 const FALLBACK_BASES = ["origin/integrate/launch", "origin/main"];
 const ZERO = /^0+$/;
+const WAIT_GAVE_UP = 75; // heavy.sh's exit code when HEAVY_WAIT_MAX ran out
 
 /** The lines git hands a pre-push hook: `<local ref> <local sha> <remote ref> <remote sha>`. */
 export function parsePushRefs(text) {
@@ -50,45 +53,82 @@ export function parsePushRefs(text) {
     }));
 }
 
+/** "1", "true", "yes", "on" (any case) → true; anything else, unset included → false. */
+export function flag(value) {
+  return /^(1|true|yes|on)$/i.test(String(value ?? "").trim());
+}
+
+/**
+ * Whether this run takes the heavy-job lock: "take", or why not ("held", "ci", "missing").
+ * `ancestorHolds` is called last (it walks the process tree).
+ */
+export function lockDecision({ env, scriptExists, ancestorHolds }) {
+  if (env.HEAVY_LOCK_HELD === "1" || env.PRE_PUSH_IN_HEAVY === "1") return "held";
+  if (flag(env.CI)) return "ci";
+  if (!scriptExists) return "missing";
+  if (ancestorHolds()) return "held";
+  return "take";
+}
+
+/** True when an ancestor process is a heavy.sh (it holds the lock; waiting again would deadlock). */
+export function ancestorIsHeavy(startPid = process.ppid) {
+  let pid = startPid;
+  for (let i = 0; i < 30 && pid > 1; i++) {
+    const r = spawnSync("ps", ["-ww", "-o", "ppid=,command=", "-p", String(pid)], {
+      encoding: "utf8",
+    });
+    // trim(): ps ends with a newline, and without the m flag `$` matches only at the very end.
+    const m = /^(\d+)\s+(.*)$/s.exec((r.stdout ?? "").trim());
+    if (!m) return false;
+    if (m[2].includes("heavy.sh")) return true;
+    pid = Number(m[1]);
+  }
+  return false;
+}
+
 /**
  * Which Encore test files a change set should run locally.
  * @param {string[]} changed repo-relative paths (forward slashes)
  * @param {{ serviceOf: (servicesPath: string) => string | null,
  *           testsIn: (serviceDir: string) => string[],
+ *           testsFor: (servicesPath: string) => string[],
  *           exists: (servicesPath: string) => boolean,
- *           max: number }} io paths below are relative to services/
+ *           max: number }} io paths relative to services/; testsFor = x.test.ts next to x.ts
+ *           plus the test files importing it
  * @returns {{ files: string[], services: string[], shared: string[], deferred: number, reason: string | null }}
  */
 export function planEncoreTests(changed, io) {
   const services = new Set();
-  const direct = new Set();
+  const targeted = new Set();
   const shared = new Set();
   for (const file of changed) {
     if (!file.startsWith("services/")) continue;
     const rel = file.slice("services/".length);
     if (rel.endsWith(".md")) continue; // notes and AGENTS.md change no test outcome
-    if (rel.endsWith(".test.ts") && io.exists(rel)) direct.add(rel);
+    if (rel.endsWith(".test.ts")) {
+      if (io.exists(rel)) targeted.add(rel);
+    } else for (const t of io.testsFor(rel)) targeted.add(t);
     const service = io.serviceOf(rel);
     if (service) services.add(service);
     else if (!rel.endsWith(".test.ts")) shared.add(rel.split("/").slice(0, 2).join("/"));
   }
-  const all = new Set(direct);
+  const all = new Set(targeted);
   for (const s of services) for (const t of io.testsIn(s)) all.add(t);
   const sorted = (set) => [...set].sort();
   const base = { services: sorted(services), shared: sorted(shared) };
   if (all.size <= io.max) return { ...base, files: sorted(all), deferred: 0, reason: null };
-  if (direct.size > 0 && direct.size <= io.max)
+  if (targeted.size > 0 && targeted.size <= io.max)
     return {
       ...base,
-      files: sorted(direct),
-      deferred: all.size - direct.size,
-      reason: `the changed services have ${all.size} test files (over ${io.max}), so only the ${direct.size} changed test file(s) run here`,
+      files: sorted(targeted),
+      deferred: all.size - targeted.size,
+      reason: `the changed services have ${all.size} test files (over ${io.max}), so only the ${targeted.size} for the changed files run here`,
     };
   return {
     ...base,
     files: [],
     deferred: all.size,
-    reason: `${all.size} Encore test files touched (over ${io.max})`,
+    reason: `${all.size} Encore test files touched, ${targeted.size} of them for the changed files (over ${io.max})`,
   };
 }
 
@@ -108,16 +148,60 @@ export function serviceOfFactory(servicesDir) {
 
 export function testsInFactory(servicesDir) {
   const walk = (dir) => {
-    const abs = join(servicesDir, dir);
+    const abs = dir ? join(servicesDir, dir) : servicesDir;
     if (!existsSync(abs)) return [];
     return readdirSync(abs, { withFileTypes: true }).flatMap((e) => {
-      if (e.name === "node_modules" || e.name.startsWith(".")) return [];
-      const rel = `${dir}/${e.name}`;
+      if (e.name === "node_modules" || e.name === "encore.gen" || e.name.startsWith(".")) return [];
+      const rel = dir ? `${dir}/${e.name}` : e.name;
       if (e.isDirectory()) return walk(rel);
       return e.name.endsWith(".test.ts") ? [rel] : [];
     });
   };
   return walk;
+}
+
+const moduleKey = (p) => p.replace(/\.(m|c)?[jt]sx?$/, "").replace(/\/index$/, "");
+
+/**
+ * Map a test file's relative imports to module keys (path without extension or /index).
+ * @param {string} testRel test file path relative to services/
+ * @param {string} source its text
+ */
+export function relativeImports(testRel, source) {
+  const keys = new Set();
+  const re = /(?:from\s+|import\s*\(\s*|import\s+)["'](\.{1,2}\/[^"']+)["']/g;
+  for (const m of source.matchAll(re))
+    keys.add(moduleKey(posix.normalize(posix.join(posix.dirname(testRel), m[1]))));
+  return keys;
+}
+
+/** testsFor(rel): x.test.ts next to x.ts, and every test file that imports rel directly. */
+export function testsForFactory(servicesDir, allTests) {
+  let importers;
+  const index = () => {
+    if (importers) return importers;
+    importers = new Map();
+    for (const t of allTests()) {
+      let src;
+      try {
+        src = readFileSync(join(servicesDir, t), "utf8");
+      } catch {
+        continue;
+      }
+      for (const k of relativeImports(t, src)) {
+        if (!importers.has(k)) importers.set(k, new Set());
+        importers.get(k).add(t);
+      }
+    }
+    return importers;
+  };
+  return (rel) => {
+    const out = new Set();
+    const sibling = rel.replace(/\.(m|c)?[jt]sx?$/, ".test.ts");
+    if (sibling !== rel && existsSync(join(servicesDir, sibling))) out.add(sibling);
+    if (/\.(m|c)?[jt]sx?$/.test(rel)) for (const t of index().get(moduleKey(rel)) ?? []) out.add(t);
+    return [...out];
+  };
 }
 
 function git(args, cwd) {
@@ -126,8 +210,8 @@ function git(args, cwd) {
 }
 
 /**
- * The range a push adds: { ref, base, head } (base = a merge-base), `{ deleteOnly: true }` when the
- * push only deletes refs, or null when no base can be found.
+ * The range a push adds: { ref, base, head, others } (base = a merge-base; others = further refs in
+ * the same push, not checked), `{ deleteOnly: true }` when the push only deletes refs, or null.
  */
 export function pushRange(cwd, { refs = [], explicit } = {}) {
   const has = (rev) => Boolean(git(["rev-parse", "--verify", "--quiet", `${rev}^{commit}`], cwd));
@@ -135,6 +219,7 @@ export function pushRange(cwd, { refs = [], explicit } = {}) {
   if (refs.length > 0 && updates.length === 0) return { deleteOnly: true };
   const headSha = git(["rev-parse", "HEAD"], cwd);
   const pushed = updates.find((r) => r.localSha === headSha) ?? updates[0];
+  const others = updates.filter((r) => r !== pushed).map((r) => r.localRef);
   const head = pushed?.localSha ?? "HEAD";
   const candidates = [];
   if (explicit) candidates.push(explicit);
@@ -150,7 +235,7 @@ export function pushRange(cwd, { refs = [], explicit } = {}) {
   for (const ref of candidates) {
     if (!has(ref)) continue;
     const base = git(["merge-base", ref, head], cwd);
-    if (base) return { ref, base, head };
+    if (base) return { ref, base, head, others };
   }
   return null;
 }
@@ -176,23 +261,6 @@ function affected(repo, env, task, extra = []) {
   }
 }
 
-/** True when a parent process is the lock script (it holds the lock; waiting again would deadlock). */
-export function insideHeavy(env = process.env, startPid = process.ppid) {
-  if (env.HEAVY_LOCK_HELD === "1") return true;
-  let pid = startPid;
-  for (let i = 0; i < 30 && pid > 1; i++) {
-    const r = spawnSync("ps", ["-ww", "-o", "ppid=,command=", "-p", String(pid)], {
-      encoding: "utf8",
-    });
-    // trim(): ps ends with a newline, and without the m flag `$` matches only at the very end.
-    const m = /^(\d+)\s+(.*)$/s.exec((r.stdout ?? "").trim());
-    if (!m) return false;
-    if (m[2].includes("heavy.sh")) return true;
-    pid = Number(m[1]);
-  }
-  return false;
-}
-
 function run(cmd, args, opts = {}) {
   console.log(`\n▶ ${cmd} ${args.join(" ")}`);
   const r = spawnSync(cmd, args, { stdio: "inherit", ...opts });
@@ -214,28 +282,46 @@ function main() {
       refsText = "";
     }
   }
-  const full = Boolean(process.env.FULL_TESTS) && process.env.FULL_TESTS !== "0";
 
-  const heavy = process.env.HEAVY_SH ?? DEFAULT_HEAVY;
-  if (!dry && !process.env.PRE_PUSH_IN_HEAVY && existsSync(heavy) && !insideHeavy()) {
-    console.log(`pre-push: waiting for the shared heavy-job lock (${heavy})`);
+  const heavy = process.env.HEAVY_SH ?? join(repo, "tools/scripts/heavy.sh");
+  const decision = dry
+    ? "held"
+    : lockDecision({
+        env: process.env,
+        scriptExists: existsSync(heavy),
+        ancestorHolds: () => ancestorIsHeavy(),
+      });
+  if (decision === "missing")
+    console.log(
+      `pre-push: warning: no lock script at ${heavy}; running without the heavy-job lock`,
+    );
+  if (decision === "take") {
+    const waitMax = process.env.HEAVY_WAIT_MAX ?? "2700";
+    console.log(`pre-push: waiting for the heavy-job lock (${heavy}, at most ${waitMax} s)`);
     const r = spawnSync("sh", [heavy, process.execPath, fileURLToPath(import.meta.url), ...argv], {
       stdio: "inherit",
       env: {
         ...process.env,
-        // Not HEAVY_LOCK_HELD: that would tell heavy.sh the lock is already ours.
+        HEAVY_WAIT_MAX: waitMax,
+        // heavy.sh sets HEAVY_LOCK_HELD for its command; PRE_PUSH_IN_HEAVY covers an older copy.
         PRE_PUSH_IN_HEAVY: "1",
         PRE_PUSH_REFS: refsText ?? "",
       },
     });
+    if (r.status === WAIT_GAVE_UP) {
+      console.error(
+        `pre-push: gave up after ${waitMax} s waiting for the heavy-job lock (other sessions hold it). ` +
+          "Nothing was pushed. Push again later, or raise HEAVY_WAIT_MAX.",
+      );
+      process.exit(1);
+    }
     process.exit(r.status ?? 1);
   }
 
-  if (full) {
-    console.log("pre-push: FULL_TESTS set — typecheck and every test of the affected workspaces");
+  if (flag(process.env.FULL_TESTS)) {
+    console.log("pre-push: FULL_TESTS — typecheck and every test of every workspace");
     if (dry) return;
-    run("pnpm", ["exec", "turbo", "run", "typecheck", "--affected"], { cwd: repo });
-    run("pnpm", ["exec", "turbo", "run", "test", "--affected"], { cwd: repo });
+    run("pnpm", ["exec", "turbo", "run", "typecheck", "test"], { cwd: repo });
     return;
   }
 
@@ -248,11 +334,17 @@ function main() {
     console.log(
       "pre-push: no base to compare with (no remote ref, @{push} or origin/integrate/launch)",
     );
-    console.log("pre-push: nothing checked here; CI runs the full gate");
+    console.log("pre-push: typecheck against turbo's default base only; CI runs the full gate");
+    if (!dry) run("pnpm", ["exec", "turbo", "run", "typecheck", "--affected"], { cwd: repo });
     return;
   }
+  if (found.others.length)
+    console.log(
+      `pre-push: warning: this push also updates ${found.others.join(", ")}; only ${found.ref}..${found.head.slice(0, 9)} is checked here`,
+    );
   const env = { ...process.env, TURBO_SCM_BASE: found.base, TURBO_SCM_HEAD: found.head };
-  const changed = (git(["diff", "--name-only", found.base, found.head], repo) ?? "")
+  // --no-renames: a renamed file counts as its old path removed and its new path added.
+  const changed = (git(["diff", "--name-only", "--no-renames", found.base, found.head], repo) ?? "")
     .split("\n")
     .filter(Boolean);
   console.log(
@@ -260,17 +352,18 @@ function main() {
   );
 
   const servicesDir = join(repo, "services");
-  const max = Number(process.env.PRE_PUSH_ENCORE_MAX ?? 20);
+  const testsIn = testsInFactory(servicesDir);
   const plan = planEncoreTests(changed, {
     serviceOf: serviceOfFactory(servicesDir),
-    testsIn: testsInFactory(servicesDir),
+    testsIn,
+    testsFor: testsForFactory(servicesDir, () => testsIn("")),
     exists: (rel) => existsSync(join(servicesDir, rel)),
-    max,
+    max: Number(process.env.PRE_PUSH_ENCORE_MAX ?? 20),
   });
   if (plan.services.length) console.log(`Encore services changed: ${plan.services.join(", ")}`);
   if (plan.shared.length)
     console.log(`Shared backend code changed (${plan.shared.join(", ")}): CI runs the full suite`);
-  if (plan.reason) console.log(`Encore tests: ${plan.reason} — CI runs the full suite`);
+  if (plan.reason) console.log(`Encore tests: ${plan.reason}; CI runs the full suite`);
   else if (plan.deferred) console.log(`Encore tests: ${plan.deferred} more run in CI`);
   if (plan.files.length) console.log(`Encore test files to run here (${plan.files.length}):`);
   for (const f of plan.files) console.log(`  services/${f}`);

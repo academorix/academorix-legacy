@@ -59,6 +59,7 @@ export * from "./error-codes";
 export * from "./price-books";
 export * from "./ai-top-ups";
 export * from "./ai-credits";
+export * from "./ai-hints";
 export * from "./organization-billing";
 export * from "./resident-pricing";
 export * from "./signup";

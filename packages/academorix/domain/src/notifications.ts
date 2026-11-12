@@ -1,3 +1,4 @@
+import type { AiHint, AiHintRequest } from "./ai-hints";
 import type { Iso } from "./ids";
 import { kindChannels } from "./notification-policy";
 
@@ -476,6 +477,12 @@ interface IntentFields {
   createdAt: Iso;
   /** Restrict to these channels (still subject to preferences). Omit for "all allowed". */
   channels?: NotificationChannel[];
+  /**
+   * Ask for a "Let AI draft this" hint (plan ai-full-scope §5, `ai.hints`). The notification
+   * service attaches it to the inbox item only when the assistant allows it for the recipient
+   * (`assistant.aiHintAllowed`); it is never copied into push, email, SMS or WhatsApp.
+   */
+  ai?: AiHintRequest | null;
 }
 
 /** A request to notify one person, emitted by any module. Discriminated on `category` + `kind`. */
@@ -973,6 +980,8 @@ export interface Notification {
   /** Set once an inline action has been taken (e.g. "rsvp_going"). */
   actedWith: InlineActionKind | null;
   data: Record<string, string | number | boolean | null | undefined>;
+  /** "Let AI draft this" (in-app only; present only while the server allows it). */
+  ai?: AiHint | null;
 }
 
 export type InboxFolder = "unread" | "read" | "archived" | "all";

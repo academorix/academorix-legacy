@@ -194,12 +194,15 @@ const MICROSOFT_SIGN_IN_CLIENT_ID = "";
 const APPLE_SIGN_IN_CLIENT_ID = "app.academorix.signin";
 /**
  * Google Calendar OAuth client ids (public), per environment: staging from academorix-staging
- * ("Academorix Calendar (staging)"), production from academorix (not created yet; needs Google's
- * sensitive-scope verification). Pair: secret `GoogleCalendarClientSecret`.
+ * ("Academorix Calendar (staging)"), production from academorix ("Academorix Calendar
+ * (production)", created 2026-11-12; redirect https://api.academorix.com/integrations/calendar/
+ * google/callback). Google's sensitive-scope verification for `calendar.events` is pending: until
+ * it passes, the production app is limited to 100 users and shows the unverified-app screen.
+ * Pair: secret `GoogleCalendarClientSecret` (Infisical prod, set by the owner).
  */
 const GOOGLE_CALENDAR_CLIENT_ID = {
   staging: "689451457252-tasgisch92t67e1ltmrvh9vgkngpepi4.apps.googleusercontent.com",
-  production: "",
+  production: "526761810384-dpf2m3i0q2gh63b4idtj9lso3nrgjsqu.apps.googleusercontent.com",
 } as const;
 /** Microsoft Calendar client id (public). Pair: secret `MicrosoftCalendarClientSecret`. */
 const MICROSOFT_CALENDAR_CLIENT_ID = "";

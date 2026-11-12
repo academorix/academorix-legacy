@@ -7,7 +7,17 @@ The public marketing site: Next.js 16 + Sanity, deployed to Cloudflare Workers t
 pnpm --filter @academorix/web dev          # http://localhost:3100
 pnpm --filter @academorix/web build
 pnpm --filter @academorix/web build:cf     # OpenNext build for Cloudflare
+pnpm --filter @academorix/web smoke:cf     # run that build under local workerd and fetch a few pages
 ```
+
+`smoke:cf` (after `build:cf`) starts the built Worker with `wrangler dev` on a free local port,
+fetches `/`, `/pricing`, `/ar`, `/robots.txt`, `/sitemap.xml`, `/llms.txt` and a missing page, and
+fails when one does not answer as expected. It needs no network and deploys nothing;
+`tools/scripts/deploy-frontends.sh` runs it between the build and the deploy. It exists because a
+bundle can build cleanly and still answer 500 on every page (`next` 16.4.1 with
+`@opennextjs/cloudflare` 1.20.11 did: keep the two on versions OpenNext supports together — its
+peer range names the minimum `next`). Local D1 errors about a missing `revalidations` table in
+its log are expected: the tag cache table is created by the real deploy.
 
 ## Environment
 

@@ -38,7 +38,15 @@ sections — this app never renders HTML from content.
 ```bash
 pnpm --filter @academorix/sites dev       # http://<slug>.sites.academorix.test:3010 (map it in /etc/hosts) with a local API
 pnpm --filter @academorix/sites build:cf  # Worker bundle
+pnpm --filter @academorix/sites smoke:cf  # run that bundle under local workerd with a stand-in API
 ```
+
+`smoke:cf` (after `build:cf`) starts the built Worker with `wrangler dev` and a stand-in API on
+localhost that serves one made-up academy, then checks: the home page in English and Arabic, a
+missing page (404 with the server-rendered not-found view), `robots.txt`, the sitemap, the CSP
+on every answer, no `Set-Cookie`, and that nothing of a visitor's Cookie / Authorization reaches
+the API. No network, nothing deployed; `tools/scripts/deploy-frontends.sh` runs it between the
+build and the deploy (`SKIP_WORKER_SMOKE=1` skips it).
 
 ## Hosts and cookies (ADR-0021 §4)
 

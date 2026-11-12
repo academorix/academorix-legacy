@@ -106,6 +106,10 @@ deploy_web() {
   NEXT_PUBLIC_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \
     vault pnpm --filter @academorix/web build:cf
+  # A bundle can build and still answer 500 on every page (Next 16.4.1 + OpenNext 1.20.11 did):
+  # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
+  echo "== landing: smoke run under workerd"
+  pnpm --filter @academorix/web smoke:cf || { echo "== landing: STOPPED — the built Worker does not serve." >&2; return 1; }
   echo "== landing: deploy"
   # opennextjs-cloudflare deploy also fills the KV page cache + D1 tag cache; a bare
   # `wrangler deploy` leaves them empty and every prerendered page 404s (NoFallbackError).
@@ -136,6 +140,10 @@ deploy_sites() {
     fi
     echo "== sites: build"
     vault pnpm --filter @academorix/sites build:cf
+    # The built Worker must render a site, drop nothing it shouldn't, and fill a 404, under
+    # local workerd with a stand-in API. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
+    echo "== sites: smoke run under workerd"
+    pnpm --filter @academorix/sites smoke:cf || { echo "== sites: STOPPED — the built Worker does not serve." >&2; exit 1; }
     echo "== sites: deploy"
     # opennextjs-cloudflare deploy also prepares the D1 tag cache (its revalidations table).
     cd apps/sites

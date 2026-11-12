@@ -39,6 +39,8 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "the recorded inbox of a preview's fake providers (row 14.25); written only where the fakes run, never by the seed",
   "notifications.whatsapp_contacts":
     "written only after a real WhatsApp Cloud API send (WhatsAppAccessToken); demo sends never leave",
+  "notifications.sms_contacts":
+    "written only by the signed SMS provider STOP / START webhook (webhooks.ts recordSmsStop); demo SMS never leave",
   "tenancy.sample_records":
     "the sample-data registry of a new academy; a demo row would make purgeSample delete demo records",
   "tenancy.ai_credit_top_ups":

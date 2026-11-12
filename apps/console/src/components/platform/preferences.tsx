@@ -30,8 +30,7 @@ export * from "./preferences-model";
  * A person's console preferences (spec 051, design.md D4, D13, D14). Stored as settings
  * user-scope keys (services/platform/identity/settings.ts) so they follow the person across devices,
  * and cached in localStorage so the first paint never waits on the network. A field the registry
- * has no key for yet (`LOCAL_PREFERENCES`: auto-close, single-key shortcuts) lives in localStorage
- * only.
+ * has no key for yet (`LOCAL_PREFERENCES`, empty today) would live in localStorage only.
  *
  * `PreferencesProvider` (app-wide) holds the values and applies the side effects: density on
  * `<html data-density>`, date/time/zone on the shared formatters. `PreferencesSync` (inside

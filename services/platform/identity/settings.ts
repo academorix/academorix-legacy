@@ -258,6 +258,55 @@ export default defineSettings("identity", {
     },
     surfaces: ["console"],
   },
+  // Console preferences (PREF-AUTOCLOSE, PREF-SINGLEKEY; owner decisions 2026-11-11): personal,
+  // so they follow the person to every browser (apps/console preferences-model.ts).
+  "console.autoClose": {
+    type: "enum",
+    default: "10",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.console.autoClose",
+      description: "setting.console.autoClose.description",
+    },
+    keywords: ["close", "drawer", "wizard", "timer", "seconds"],
+    page: "appearance",
+    group: "layout",
+    order: 3,
+    ui: {
+      options: [
+        { id: "off", i18n: "setting.option.autoClose.off" },
+        { id: "5", i18n: "setting.option.autoClose.5" },
+        { id: "10", i18n: "setting.option.autoClose.10" },
+        { id: "20", i18n: "setting.option.autoClose.20" },
+      ],
+    },
+    surfaces: ["console"],
+  },
+  // WCAG 2.1.4 Character Key Shortcuts: one-key shortcuts can be turned off (default on).
+  "console.singleKeyShortcuts": {
+    type: "enum",
+    default: "on",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.console.singleKeyShortcuts",
+      description: "setting.console.singleKeyShortcuts.description",
+    },
+    keywords: ["keyboard", "shortcuts", "keys", "speech input", "accessibility"],
+    page: "appearance",
+    group: "layout",
+    order: 4,
+    ui: {
+      options: [
+        { id: "on", i18n: "setting.option.singleKeyShortcuts.on" },
+        { id: "off", i18n: "setting.option.singleKeyShortcuts.off" },
+      ],
+    },
+    surfaces: ["console"],
+  },
   // Spec 043 Appearance Preference: personal, edited in the appearance editor (custom page).
   "appearance.mode": {
     type: "string",

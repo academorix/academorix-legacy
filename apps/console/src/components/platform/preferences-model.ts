@@ -51,9 +51,11 @@ export const PREFERENCE_KEYS: Readonly<Partial<Record<keyof Preferences, Setting
   dateFormat: "locale.dateFormat",
   timeFormat: "locale.timeFormat",
   timezone: "locale.timezone",
+  autoClose: "console.autoClose",
+  singleKeyShortcuts: "console.singleKeyShortcuts",
 };
 
-/** Fields with no server key yet: saved in this browser's storage only. */
+/** Fields with no server key yet: saved in this browser's storage only (none today). */
 export const LOCAL_PREFERENCES = (Object.keys(DEFAULT_PREFERENCES) as (keyof Preferences)[]).filter(
   (k) => !PREFERENCE_KEYS[k],
 );

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "cezbi9";
+export const SETTINGS_REGISTRY_FINGERPRINT = "nvub8w";
 
 export type SettingKey =
   | "ai.enabled"
@@ -58,6 +58,8 @@ export type SettingKey =
   | "coach.rsvpSummary.at"
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
+  | "console.autoClose"
+  | "console.singleKeyShortcuts"
   | "credits.excusedMakeUp"
   | "credits.expiryDays"
   | "credits.makeUp.expiryDays"
@@ -323,6 +325,8 @@ export interface SettingValues {
   "coach.rsvpSummary.at": "60" | "120" | "240" | "1440";
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
+  "console.autoClose": "off" | "5" | "10" | "20";
+  "console.singleKeyShortcuts": "on" | "off";
   "credits.excusedMakeUp": boolean;
   "credits.expiryDays": number;
   "credits.makeUp.expiryDays": number;
@@ -2480,6 +2484,104 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "lockable": false,
     "stricterOnly": null,
     "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "console.autoClose": {
+    "key": "console.autoClose",
+    "module": "identity",
+    "type": "enum",
+    "default": "10",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.console.autoClose",
+    "description": "setting.console.autoClose.description",
+    "keywords": [
+      "close",
+      "drawer",
+      "wizard",
+      "timer",
+      "seconds"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 3,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "off",
+        "i18n": "setting.option.autoClose.off"
+      },
+      {
+        "id": "5",
+        "i18n": "setting.option.autoClose.5"
+      },
+      {
+        "id": "10",
+        "i18n": "setting.option.autoClose.10"
+      },
+      {
+        "id": "20",
+        "i18n": "setting.option.autoClose.20"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "console.singleKeyShortcuts": {
+    "key": "console.singleKeyShortcuts",
+    "module": "identity",
+    "type": "enum",
+    "default": "on",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.console.singleKeyShortcuts",
+    "description": "setting.console.singleKeyShortcuts.description",
+    "keywords": [
+      "keyboard",
+      "shortcuts",
+      "keys",
+      "speech input",
+      "accessibility"
+    ],
+    "page": "appearance",
+    "group": "layout",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "on",
+        "i18n": "setting.option.singleKeyShortcuts.on"
+      },
+      {
+        "id": "off",
+        "i18n": "setting.option.singleKeyShortcuts.off"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
     "operatorOnly": false
   },
   "credits.excusedMakeUp": {
@@ -10618,7 +10720,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "layout",
         "keys": [
           "appearance.density",
-          "appearance.sidebar"
+          "appearance.sidebar",
+          "console.autoClose",
+          "console.singleKeyShortcuts"
         ]
       },
       {
@@ -11528,6 +11632,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.coach.session.defaultMinutes.description",
   "setting.coach.session.reminderMinutes",
   "setting.coach.session.reminderMinutes.description",
+  "setting.console.autoClose",
+  "setting.console.autoClose.description",
+  "setting.console.singleKeyShortcuts",
+  "setting.console.singleKeyShortcuts.description",
   "setting.credits.excusedMakeUp",
   "setting.credits.excusedMakeUp.description",
   "setting.credits.expiryDays",
@@ -11723,6 +11831,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.attendanceDefault.absent",
   "setting.option.attendanceDefault.present",
   "setting.option.attendanceDefault.rsvp",
+  "setting.option.autoClose.10",
+  "setting.option.autoClose.20",
+  "setting.option.autoClose.5",
+  "setting.option.autoClose.off",
   "setting.option.avatarSeason.anniversary",
   "setting.option.avatarSeason.eid",
   "setting.option.avatarSeason.halloween",
@@ -11812,6 +11924,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.sidebar.auto",
   "setting.option.sidebar.collapsed",
   "setting.option.sidebar.expanded",
+  "setting.option.singleKeyShortcuts.off",
+  "setting.option.singleKeyShortcuts.on",
   "setting.option.taxDisplayPrices.exclusive",
   "setting.option.taxDisplayPrices.inclusive",
   "setting.option.taxPriceEntry.gross",

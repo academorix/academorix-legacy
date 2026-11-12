@@ -49,19 +49,27 @@ test("server entries map onto preference fields", () => {
   assert.equal(p.sidebar, "auto");
 });
 
-test("auto-close has no server key yet: it stays local and is never read from entries", () => {
-  assert.ok(LOCAL_PREFERENCES.includes("autoClose"));
-  assert.equal(PREFERENCE_KEYS.autoClose, undefined);
-  assert.ok(!LOCAL_PREFERENCES.includes("density"));
+test("auto-close is a server key: it follows the person and is read from entries", () => {
+  assert.equal(PREFERENCE_KEYS.autoClose, "console.autoClose");
+  assert.ok(!LOCAL_PREFERENCES.includes("autoClose"));
+  assert.equal(fromEntries([{ key: "console.autoClose", value: "off" }]).autoClose, "off");
+  assert.equal(fromEntries([{ key: "console.autoClose", value: "15" }]).autoClose, "10");
   assert.equal(fromEntries([{ key: "ui.autoClose", value: "off" }]).autoClose, "10");
 });
 
-test("single-key shortcuts default on, keep only on / off, and stay local", () => {
+test("single-key shortcuts default on, keep only on / off, and are a server key", () => {
   assert.equal(DEFAULT_PREFERENCES.singleKeyShortcuts, "on");
   assert.equal(sanitizePreferences({ singleKeyShortcuts: "off" }).singleKeyShortcuts, "off");
   assert.equal(sanitizePreferences({ singleKeyShortcuts: "no" }).singleKeyShortcuts, "on");
-  assert.ok(LOCAL_PREFERENCES.includes("singleKeyShortcuts"));
-  assert.equal(PREFERENCE_KEYS.singleKeyShortcuts, undefined);
+  assert.equal(PREFERENCE_KEYS.singleKeyShortcuts, "console.singleKeyShortcuts");
+  assert.equal(
+    fromEntries([{ key: "console.singleKeyShortcuts", value: "off" }]).singleKeyShortcuts,
+    "off",
+  );
+});
+
+test("every preference now has a server key: nothing is browser-only", () => {
+  assert.deepEqual(LOCAL_PREFERENCES, []);
 });
 
 test("date format preference changes how calendar dates are written", () => {

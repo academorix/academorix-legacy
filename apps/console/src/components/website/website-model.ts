@@ -447,7 +447,8 @@ export function siteOrigin(
 
 /**
  * The preview route on the sites Worker: `/~preview/<token>/<path>`, with the language prefix
- * for any language but the site's default (`/ar/~preview/…`, the R1 path rule). The token is a
+ * for any language but the site's default (`/ar/~preview/…`, the R1 path rule); the home page is
+ * `/~preview/<token>`, never with a trailing slash. The token is a
  * path segment, never a query (the Worker moves it into a header).
  */
 export function previewUrl(
@@ -458,7 +459,9 @@ export function previewUrl(
   path: string,
 ): string {
   const prefix = lang === defaultLocale ? "" : `/${lang}`;
-  const page = path === "/" ? "/" : `${path.replace(/\/+$/, "")}`;
+  // The home page has no trailing slash (the sites Worker would answer 308 and load it twice);
+  // `/~preview/:token` is a route of its own in apps/sites/next.config.mjs.
+  const page = path.replace(/\/+$/, "");
   return `${origin}${prefix}/~preview/${encodeURIComponent(token)}${page}`;
 }
 

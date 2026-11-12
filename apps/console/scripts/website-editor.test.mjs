@@ -224,7 +224,8 @@ test("the site origin: an explicit one wins, else https://<slug>.<apex>, never a
 
 test("the preview address: language prefix except the default, the token as a path segment", () => {
   const o = "https://elite.sites.academorix.com";
-  assert.equal(previewUrl(o, "tok", "en", "en", "/"), `${o}/~preview/tok/`);
+  assert.equal(previewUrl(o, "tok", "en", "en", "/"), `${o}/~preview/tok`);
+  assert.equal(previewUrl(o, "tok", "ar", "en", "/"), `${o}/ar/~preview/tok`);
   assert.equal(previewUrl(o, "tok", "ar", "en", "/camps"), `${o}/ar/~preview/tok/camps`);
   assert.equal(previewUrl(o, "a/b?c", "en", "en", "/camps/"), `${o}/~preview/a%2Fb%3Fc/camps`);
   // The R1 path rule on the Worker: ^/(?:(?:en|ar|ru)/)?~preview/

@@ -2056,9 +2056,11 @@ test.describe("scope settings (/settings/:key)", () => {
 
     // Tenant B's `tenant:<page>` is B's own page: none of A's values.
     const asB = await tenantB.get(`/settings/${key}`);
+    const bValues = rec(rec(asB.json).values);
     expectThat(
       asB,
-      rec(rec(asB.json).values).e2eName !== "Elite",
+      asB.ok &&
+        Object.entries(merged).every(([k, v]) => JSON.stringify(bValues[k]) !== JSON.stringify(v)),
       { ...c("scopeSettings", "tenantB"), severity: "isolation" },
       "tenant B reads A's settings page",
       "isolation",

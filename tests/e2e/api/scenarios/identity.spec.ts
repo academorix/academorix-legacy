@@ -564,3 +564,38 @@ test.describe("public pre-sign-in endpoints", () => {
       expect(r.text, `${email} is a demo account`).toContain(email);
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+test.describe("second factor before money moments (row 20.7)", () => {
+  test("a session without a second factor is refused a ledger export; the persona session passes", async ({
+    as,
+  }) => {
+    const ctx = { service: "finance", endpoint: "exportLedgerJournal", persona: "owner" };
+    // A plain sign-in (no factor) as the seeded owner, who has no passkey or authenticator.
+    const plain = await signInAs(PERSONAS.owner, undefined, { secondFactor: false });
+    try {
+      const security = rec((await plain.client.get("/identity/me/security")).json);
+      test.skip(
+        Number(security.passkeys ?? 0) > 0 || security.totp === true,
+        "the seeded owner has a second factor enrolled in this database",
+      );
+      const query = { from: "2026-01-01", to: "2026-01-31" };
+      const refused = await plain.client.get("/finance/ledger/export", { query });
+      want(refused, 403, ctx, "ledger export without a second factor");
+      expect(refused.code, "permission_denied").toBe("permission_denied");
+      expect(refused.message ?? "", "the stable enrolment message").toMatch(
+        /^second factor required/,
+      );
+      // The same persona signed in with a factor (local dev sign-in) is let through.
+      const owner = await as("owner");
+      want(
+        await owner.get("/finance/ledger/export", { query }),
+        "2xx",
+        ctx,
+        "ledger export with a second factor",
+      );
+    } finally {
+      await plain.client.dispose();
+    }
+  });
+});

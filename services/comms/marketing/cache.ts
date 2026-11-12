@@ -3,7 +3,9 @@ import {
   StringKeyspace,
   StructKeyspace,
   expireInHours,
+  expireInSeconds,
 } from "encore.dev/storage/cache";
+import type { SiteLiveData } from "@academorix/domain";
 
 import { cluster } from "../../lib/cache-cluster";
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
@@ -33,3 +35,14 @@ export const jobInputs = new StructKeyspace<JobInputKey, JobInputRecord>(cluster
   keyPattern: "marketing/job-input/:tenant/:job",
   defaultExpiry: expireInHours(24),
 });
+
+/**
+ * The academy website's public live data (`GET /sites/data`, site-v2.ts), per academy and per
+ * published version: a publish never reads an answer built for the previous document. A hard
+ * 120 s expiry (no stale answer past it); a source change (team archived, trial cancelled) drops
+ * the entry at once (site-sources.ts).
+ */
+export const siteDataCache = new StructKeyspace<{ tenant: string; version: string }, SiteLiveData>(
+  cluster,
+  { keyPattern: "marketing/site-data/:tenant/:version", defaultExpiry: expireInSeconds(120) },
+);

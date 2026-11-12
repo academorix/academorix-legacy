@@ -15194,6 +15194,14 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface Idem {
+        idempotencyKey: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
+    }
+
     export type LeadKind = "demo" | "waitlist" | "dpa" | "beta"
 
     export interface ListReferralsRequest {
@@ -15285,7 +15293,18 @@ export namespace marketing {
 
             theme: contracts.TenantThemeInputWire | null
         }
-        site: src.SiteDocument
+        /**
+         * The classic (v1) document, or the v2 public view when `renderer` is `v2`.
+         */
+        site: src.SiteDocument | src.PublicSiteDocument
+
+        /**
+         * Present (`v2`) only when the redesigned renderer must draw `site`, which then is v2's public
+         * view (`safePublicSiteView`). Only for a caller that said it can (`accept=v2`); absent for
+         * every classic answer, which is exactly as before.
+         */
+        renderer?: "v2"
+
         /**
          * The one canonical host of this site (SEO audit C1): the academy's verified website custom
          * domain when it has one, else its slug host. `apps/sites` builds canonical, og:url, sitemap,
@@ -15401,6 +15420,16 @@ export namespace marketing {
         idempotencyKey: string
     }
 
+    export interface SaveV2Request {
+        /**
+         * The version the editor loaded (0 for a site never saved).
+         */
+        version: number
+
+        draft: src.SiteDocumentV2
+        idempotencyKey: string
+    }
+
     export interface ScheduleWire {
         version: number
         schedule: src.CampaignSchedule
@@ -15474,6 +15503,31 @@ export namespace marketing {
          * All-time scans (sum of the day counters).
          */
         scans: number
+    }
+
+    export interface SiteEditorV2Wire {
+        draft: src.SiteDocumentV2
+        /**
+         * What visitors see now as v2 (a classic copy upgraded), or null when the site isn't live.
+         */
+        published: src.SiteDocumentV2 | null
+
+        renderer: "classic" | "v2" | null
+        unpublishedChanges: boolean
+        version: number
+        updatedAt: string | null
+        publishedAt: string | null
+        /**
+         * A classic copy exists to go back to.
+         */
+        canRevert: boolean
+
+        /**
+         * The caller may choose fee plans and show fees (commerce decides, F6).
+         */
+        canShowFees: boolean
+
+        canEdit: boolean
     }
 
     export interface SiteEditorWire {
@@ -15615,23 +15669,29 @@ export namespace marketing {
             this.previewMarketingAudience = this.previewMarketingAudience.bind(this)
             this.previewTemplate = this.previewTemplate.bind(this)
             this.publishSite = this.publishSite.bind(this)
+            this.publishSiteV2 = this.publishSiteV2.bind(this)
             this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
             this.referrals = this.referrals.bind(this)
             this.resolveShortLink = this.resolveShortLink.bind(this)
             this.resolveShortLinkGo = this.resolveShortLinkGo.bind(this)
             this.resolveSite = this.resolveSite.bind(this)
             this.restoreTemplateVersion = this.restoreTemplateVersion.bind(this)
+            this.revertSite = this.revertSite.bind(this)
             this.revokeShortLink = this.revokeShortLink.bind(this)
             this.saveSite = this.saveSite.bind(this)
+            this.saveSiteV2 = this.saveSiteV2.bind(this)
             this.scheduleCampaign = this.scheduleCampaign.bind(this)
             this.setAutomationStatus = this.setAutomationStatus.bind(this)
             this.setMyMarketingConsent = this.setMyMarketingConsent.bind(this)
             this.shortLinkScans = this.shortLinkScans.bind(this)
             this.shortLinks = this.shortLinks.bind(this)
+            this.siteData = this.siteData.bind(this)
             this.siteEditor = this.siteEditor.bind(this)
+            this.siteEditorV2 = this.siteEditorV2.bind(this)
             this.submitWebsiteLead = this.submitWebsiteLead.bind(this)
             this.templateVersions = this.templateVersions.bind(this)
             this.testSendCampaign = this.testSendCampaign.bind(this)
+            this.unpublishSite = this.unpublishSite.bind(this)
             this.unsubscribe = this.unsubscribe.bind(this)
             this.updateAudience = this.updateAudience.bind(this)
             this.updateAutomation = this.updateAutomation.bind(this)
@@ -16027,6 +16087,28 @@ export namespace marketing {
         }
 
         /**
+         * `PUT /marketing/site/v2/publish` — the saved draft goes live with the redesigned renderer.
+         */
+        public async publishSiteV2(params: {
+    idempotencyKey: string
+    version: number
+}): Promise<SiteEditorV2Wire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteEditorV2Wire
+        }
+
+        /**
          * `POST /marketing/consent` — staff capture (6.6): the person agreed (or declined) to the
          * shown consent text version, at registration or later. Recipients only — never a minor.
          */
@@ -16091,10 +16173,15 @@ export namespace marketing {
          */
         public async resolveSite(params: {
     host: string
+    /**
+     * `v2` from a sites Worker that can draw the redesigned site (plan §5.2); else classic.
+     */
+    accept?: string
 }): Promise<PublicSiteWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                host: params.host,
+                accept: params.accept,
+                host:   params.host,
             })
 
             // Now make the actual call to the API
@@ -16119,6 +16206,20 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/marketing/templates/${encodeURIComponent(templateId)}/restore`, JSON.stringify(body), {headers})
             return await resp.json() as TemplateViewWire
+        }
+
+        /**
+         * `PUT /marketing/site/v2/revert` — back to the last classic site, live and as the draft.
+         */
+        public async revertSite(params: Idem): Promise<SiteEditorV2Wire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2/revert`, undefined, {headers})
+            return await resp.json() as SiteEditorV2Wire
         }
 
         /**
@@ -16155,6 +16256,26 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site`, JSON.stringify(body), {headers})
             return await resp.json() as SiteEditorWire
+        }
+
+        /**
+         * `PUT /marketing/site/v2` — save the draft (autosave). Nothing changes for visitors.
+         */
+        public async saveSiteV2(params: SaveV2Request): Promise<SiteEditorV2Wire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                draft:   params.draft,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/v2`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteEditorV2Wire
         }
 
         /**
@@ -16254,12 +16375,40 @@ export namespace marketing {
         }
 
         /**
+         * `GET /sites/data?host=` — PUBLIC on purpose: what the academy chose to show from its records.
+         * `not_found` (the same for every miss) for an unknown host, an unpublished or suspended
+         * academy, a classic site, or a site with no live section. Rate-limited per IP and per academy.
+         * Cached per academy and published version for at most 120 s (no stale answer, F5).
+         */
+        public async siteData(params: {
+    host: string
+}): Promise<src.SiteLiveData> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                host: params.host,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/sites/data`, undefined, {query})
+            return await resp.json() as src.SiteLiveData
+        }
+
+        /**
          * `GET /marketing/site`
          */
         public async siteEditor(): Promise<SiteEditorWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site`)
             return await resp.json() as SiteEditorWire
+        }
+
+        /**
+         * `GET /marketing/site/v2`
+         */
+        public async siteEditorV2(): Promise<SiteEditorV2Wire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/site/v2`)
+            return await resp.json() as SiteEditorV2Wire
         }
 
         /**
@@ -16315,6 +16464,26 @@ export namespace marketing {
         status: "sent" | "skipped" | "failed"
         note: string | null
     }[]
+}
+        }
+
+        /**
+         * `PUT /marketing/site/unpublish` — take the website offline now: visitors get the same
+         * `not_found` as for a site that never existed. The draft and the classic copies stay.
+         * Works for either editor (no `sites.builder` needed: taking a site down must always be possible).
+         */
+        public async unpublishSite(params: Idem): Promise<{
+    unpublished: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/site/unpublish`, undefined, {headers})
+            return await resp.json() as {
+    unpublished: boolean
 }
         }
 
@@ -37842,6 +38011,145 @@ export namespace src {
 
     export type PriceBookId = "high" | "low"
 
+    export interface PublicBranchesSection {
+        kind: "branches"
+        title?: SiteText
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface PublicFeesSection {
+        kind: "fees"
+        title?: SiteText
+        /**
+         * The academy's own note ("Prices exclude VAT").
+         */
+        note?: SiteText
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * A programmes section as the public sees it (the academy's choice of teams removed).
+     */
+    export interface PublicProgrammesSection {
+        kind: "programmes"
+        title?: SiteText
+        intro?: SiteText
+        /**
+         * Show each programme's fee (the saver must be allowed to read plans).
+         */
+        showFee?: boolean
+
+        /**
+         * Where "Register" goes (a page, https://); none = no button.
+         */
+        register?: SiteLink | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface PublicScheduleSection {
+        kind: "schedule"
+        title?: SiteText
+        weekStart?: SiteWeekStart
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * What leaves the API for a v2 site: `publicSiteView`.
+     */
+    export interface PublicSiteDocument {
+        schema: 2
+        defaultLocale: SiteLocale
+        locales: SiteLocale[]
+        design: SiteDesign
+        announcement: SiteAnnouncement | null
+        header: {
+            links: SiteLink[]
+            button: SiteLink | null
+        }
+        footer: {
+            links: SiteLink[]
+            tagline?: SiteText
+        }
+        pages: PublicSitePage[]
+        seo: SiteSeo
+    }
+
+    export interface PublicSitePage {
+        id: string
+        path: string
+        title: SiteText
+        sections: PublicSiteSection[]
+        seo?: SiteSeo
+    }
+
+    /**
+     * A live section as the public sees it: the academy's choice of records removed.
+     */
+    export type PublicSiteSection = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | PublicProgrammesSection | PublicScheduleSection | PublicTrialsSection | PublicFeesSection | PublicBranchesSection
+
+    export interface PublicTrialsSection {
+        kind: "trials"
+        title?: SiteText
+        /**
+         * Where "Book a place" goes (a page, https://); none = no button.
+         */
+        booking?: SiteLink | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     /**
      * What an import or export endpoint answers when the work was queued: the job to follow in the
      * notification centre's "Running" group.
@@ -37860,6 +38168,69 @@ export namespace src {
     export type SampleStatus = "none" | "loading" | "loaded" | "failed" | "removed"
 
     export type ShortLinkStatus = "active" | "expired" | "revoked"
+
+    export interface SiteAnnouncement {
+        text: SiteText
+        link: SiteLink | null
+        hidden?: boolean
+    }
+
+    /**
+     * Spelled out: Encore's schema parser reads wire types.
+     */
+    export type SiteAvailability = "open" | "few" | "full"
+
+    export interface SiteBranchesSection {
+        items: SiteChoice[]
+        kind: "branches"
+        title?: SiteText
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export type SiteCadence = "monthly" | "termly" | "annual"
+
+    /**
+     * One record the academy chose to show in a live section, with the words the public sees. Nothing
+     * is public until chosen, one by one: there is no "all". The internal name of the record (a team,
+     * plan, branch or session title, written for staff) is never sent; `label` is. `ref` is internal
+     * and never leaves the API (`publicSiteView`); the public sees an opaque per-site key instead.
+     */
+    export interface SiteChoice {
+        /**
+         * `tea_…` (programmes, schedule), `evt_…` (trials), `pln_…` (fees), `scp_…` (branches).
+         */
+        ref: string
+
+        /**
+         * The public name, per language.
+         */
+        label: SiteText
+
+        /**
+         * Programmes and fees: the academy's own line.
+         */
+        description?: SiteText
+
+        /**
+         * Trials: where, in the academy's words.
+         */
+        place?: SiteText
+
+        /**
+         * Branches: the public address, in the academy's words.
+         */
+        address?: SiteText
+    }
 
     export interface SiteContactSection {
         kind: "contact"
@@ -37885,10 +38256,68 @@ export namespace src {
         social?: string[]
     }
 
+    /**
+     * v1's contact section (`SiteContactSection`) with the common section fields.
+     */
+    export interface SiteContactSectionV2 {
+        kind: "contact"
+        title?: SiteText
+        email?: string | null
+        phone?: string | null
+        address?: SiteText
+        city?: SiteText
+        region?: SiteText
+        postalCode?: string | null
+        country?: string | null
+        social?: string[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     export interface SiteCtaSection {
         kind: "cta"
         title: SiteText
         link: SiteLink
+    }
+
+    export interface SiteCtaSectionV2 {
+        kind: "cta"
+        title: SiteText
+        body?: SiteText
+        link: SiteLink
+        secondary?: SiteLink | null
+        tone?: SiteTone
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    /**
+     * The site-only look (brand colours, logo and name are the academy's branding, never here).
+     */
+    export interface SiteDesign {
+        preset: SitePreset
+        /**
+         * Light or dark: follow the visitor (`system`), or always one.
+         */
+        mode: "system" | "light" | "dark"
     }
 
     export interface SiteDocument {
@@ -37898,6 +38327,28 @@ export namespace src {
             footer: SiteLink[]
         }
         pages: SitePage[]
+        seo: SiteSeo
+    }
+
+    export interface SiteDocumentV2 {
+        schema: 2
+        defaultLocale: SiteLocale
+        /**
+         * The languages the site is published in; includes `defaultLocale`.
+         */
+        locales: SiteLocale[]
+
+        design: SiteDesign
+        announcement: SiteAnnouncement | null
+        header: {
+            links: SiteLink[]
+            button: SiteLink | null
+        }
+        footer: {
+            links: SiteLink[]
+            tagline?: SiteText
+        }
+        pages: SitePageV2[]
         seo: SiteSeo
     }
 
@@ -37969,6 +38420,48 @@ export namespace src {
         items: SiteEventItem[]
     }
 
+    /**
+     * v1's typed events section (`SiteEventsSection`) with the common section fields.
+     */
+    export interface SiteEventsSectionV2 {
+        kind: "events"
+        title?: SiteText
+        items: SiteEventItem[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface SiteFaqItem {
+        question: SiteText
+        answer: SiteText
+    }
+
+    export interface SiteFaqSection {
+        kind: "faq"
+        title?: SiteText
+        items: SiteFaqItem[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     export interface SiteFeatureItem {
         title: SiteText
         body: SiteText
@@ -37980,11 +38473,78 @@ export namespace src {
         items: SiteFeatureItem[]
     }
 
+    export interface SiteFeaturesSectionV2 {
+        kind: "features"
+        title?: SiteText
+        intro?: SiteText
+        items: SiteFeatureItem[]
+        tone?: SiteTone
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface SiteFeesSection {
+        items: SiteChoice[]
+        kind: "fees"
+        title?: SiteText
+        /**
+         * The academy's own note ("Prices exclude VAT").
+         */
+        note?: SiteText
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export type SiteHeroBackground = "brand" | "pattern" | "plain"
+
+    export type SiteHeroLayout = "start" | "center" | "split"
+
     export interface SiteHeroSection {
         kind: "hero"
         title: SiteText
         subtitle?: SiteText
         cta?: SiteLink
+    }
+
+    export interface SiteHeroSectionV2 {
+        kind: "hero"
+        eyebrow?: SiteText
+        title: SiteText
+        subtitle?: SiteText
+        background?: SiteHeroBackground
+        layout?: SiteHeroLayout
+        cta?: SiteLink | null
+        secondary?: SiteLink | null
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
     }
 
     /**
@@ -37995,10 +38555,129 @@ export namespace src {
         href: string
     }
 
+    export interface SiteLiveData {
+        /**
+         * IANA zone the times are in.
+         */
+        timeZone: string
+
+        sections: SiteLiveSection[]
+    }
+
+    /**
+     * The fee of a programme or a plan: a price per period.
+     */
+    export interface SiteLiveFee {
+        amountMinor: number
+        currency: string
+        /**
+         * Null when the period isn't known.
+         */
+        cadence: SiteCadence | null
+    }
+
+    /**
+     * One chosen record in the public live payload. `key` is an opaque per-site key (works nowhere
+     * else); the words are the academy's own from the published document; the rest are numbers,
+     * times, prices and enums read from the owning service. Never a name, title or venue written in
+     * tenancy, scheduling or commerce.
+     */
+    export interface SiteLiveItem {
+        key: string
+        label: SiteText
+        description: SiteText | null
+        place: SiteText | null
+        address: SiteText | null
+        /**
+         * Programmes.
+         */
+        minAge?: number | null
+
+        maxAge?: number | null
+        /**
+         * Programmes, schedule.
+         */
+        slots?: SiteWeeklySlot[]
+
+        /**
+         * Programmes (when shown), fees.
+         */
+        fee?: SiteLiveFee | null
+
+        /**
+         * Programmes: only for groups of at least `SITE_GROUP_FLOOR`.
+         */
+        availability?: SiteAvailability | null
+
+        /**
+         * Trials: venue wall-clock times `YYYY-MM-DDTHH:mm` in `timeZone`.
+         */
+        startsAt?: string
+
+        endsAt?: string
+        /**
+         * Trials: true = can be booked now (never a count).
+         */
+        bookable?: boolean
+
+        /**
+         * Branches: sport keys.
+         */
+        sports?: string[]
+
+        /**
+         * Branches: rounded to 4 decimal places, or null.
+         */
+        location?: {
+            lat: number
+            lng: number
+        } | null
+    }
+
+    /**
+     * The sections whose content is read from the academy's records at render time.
+     */
+    export type SiteLiveKind = "programmes" | "schedule" | "trials" | "fees" | "branches"
+
+    export interface SiteLiveSection {
+        /**
+         * The section's id in the published document.
+         */
+        sectionId: string
+
+        kind: SiteLiveKind
+        items: SiteLiveItem[]
+    }
+
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
     export type SiteLocale = "en" | "ar" | "ru"
+
+    export interface SiteNumberItem {
+        /**
+         * What the academy states ("1:10", "2", "300+"): its own words, never a live count.
+         */
+        value: SiteText
+
+        label: SiteText
+    }
+
+    export interface SiteNumbersSection {
+        kind: "numbers"
+        items: SiteNumberItem[]
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
 
     export interface SitePage {
         /**
@@ -38011,7 +38690,66 @@ export namespace src {
         seo?: SiteSeo
     }
 
+    export interface SitePageV2 {
+        id: string
+        path: string
+        title: SiteText
+        hidden?: boolean
+        sections: SiteSectionV2[]
+        seo?: SiteSeo
+    }
+
+    export type SitePreset = "bold" | "clean" | "night"
+
+    export interface SiteProgrammesSection {
+        items: SiteChoice[]
+        kind: "programmes"
+        title?: SiteText
+        intro?: SiteText
+        /**
+         * Show each programme's fee (the saver must be allowed to read plans).
+         */
+        showFee?: boolean
+
+        /**
+         * Where "Register" goes (a page, https://); none = no button.
+         */
+        register?: SiteLink | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export interface SiteScheduleSection {
+        items: SiteChoice[]
+        kind: "schedule"
+        title?: SiteText
+        weekStart?: SiteWeekStart
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
     export type SiteSection = SiteHeroSection | SiteTextSection | SiteFeaturesSection | SiteCtaSection | SiteContactSection | SiteEventsSection
+
+    export type SiteSectionV2 = SiteHeroSectionV2 | SiteTextSectionV2 | SiteFeaturesSectionV2 | SiteNumbersSection | SiteFaqSection | SiteCtaSectionV2 | SiteContactSectionV2 | SiteEventsSectionV2 | SiteProgrammesSection | SiteScheduleSection | SiteTrialsSection | SiteFeesSection | SiteBranchesSection
 
     export interface SiteSeo {
         title?: SiteText
@@ -38026,6 +38764,11 @@ export namespace src {
          */
         noIndex?: boolean
     }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SiteSpacing = "compact" | "regular" | "roomy"
 
     /**
      * Text per language; the site's `defaultLocale` is the one every required text must have.
@@ -38043,6 +38786,58 @@ export namespace src {
          * Plain text; blank lines separate paragraphs.
          */
         body: SiteText
+    }
+
+    export interface SiteTextSectionV2 {
+        kind: "text"
+        title?: SiteText
+        body: SiteText
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export type SiteTone = "plain" | "dark" | "brand"
+
+    export interface SiteTrialsSection {
+        items: SiteChoice[]
+        kind: "trials"
+        title?: SiteText
+        /**
+         * Where "Book a place" goes (a page, https://); none = no button.
+         */
+        booking?: SiteLink | null
+
+        /**
+         * Stable within the document: `[a-z0-9_-]`, 2–24 characters.
+         */
+        id: string
+
+        hidden?: boolean
+        spacing?: SiteSpacing
+        /**
+         * An in-page anchor (`/#programmes`): lowercase words and hyphens.
+         */
+        anchor?: string | null
+    }
+
+    export type SiteWeekStart = "sat" | "sun" | "mon"
+
+    /**
+     * A wall-clock weekly slot: 0 = Sunday … 6 = Saturday; times `HH:mm` in the academy's zone.
+     */
+    export interface SiteWeeklySlot {
+        weekday: number
+        start: string
+        end: string
     }
 
     /**

@@ -334,6 +334,14 @@ export const SiteDocumentRow = defineEntity({
     updatedAt: ts(),
     publishedBy: publicIdRef("user").nullable(),
     publishedAt: tsNull(),
+    /** Renderer of the live copy (migration 12): null = classic, `v2` = the redesigned one. */
+    publishedRenderer: p.text().nullable(),
+    /** The last v1 published document, kept at the first v2 publish (revert; older Workers). */
+    classicPublished: p.json<SiteDocument>().nullable(),
+    /** The last v1 draft, kept at the first v2 save (the old editor shows it read-only). */
+    classicDraft: p.json<SiteDocument>().nullable(),
+    /** Random per academy: public keys of chosen records are HMACs under it. */
+    dataSalt: p.text().nullable(),
   },
 });
 

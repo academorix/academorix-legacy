@@ -156,6 +156,38 @@ secret `SitesRevalidateToken` = Worker secret `SITES_REVALIDATE_TOKEN`) and goes
 academy can repoint. The purge is best effort: a failure leaves the 60 s window as the fallback
 and never fails the publish.
 
+### 7. Amendment, 2026-11-12 — site document v2 and live data (plan `docs/plans/sites-builder-2026-11-12.md`)
+
+Behind two flags, off in staging and production (`sites.builder`, `sites.renderer`); an academy whose
+flags are off keeps exactly the behaviour above.
+
+- **Document v2** (`@academorix/domain/site-v2`): stable ids, hide and spacing per section, an
+  announcement, a header and footer of its own, the site-only design (preset, light / dark), and
+  "from your academy" sections (programmes, weekly schedule, trials, fees, branches). Still typed
+  fields in allow-listed sections. A v1 document is upgraded at read time (`upgradeSite`); stored
+  rows are never rewritten.
+- **Two checks instead of one.** Anything that reaches an attribute, a URL, an id, a style or JSON-LD
+  is *safety*: checked on every save (autosave too), at publish, and again on every public read
+  (`safePublicSiteView` drops a failing part). Required text, existing link targets and chosen
+  records are *completeness*: checked at publish. No link may carry an internal id or the
+  tenant-keyed public registration path. A v2 document is at most 256 KB.
+- **Kept apart on the server.** The Website editor has its own endpoints (`/marketing/site/v2…`).
+  The v1 editor's PUT refuses a v2 draft and its GET answers `canEdit: false` with the last v1 draft.
+  The last v1 published document is kept (`classic_published`): the way back (revert) and what a
+  sites Worker that cannot draw v2 is served — the Worker says it can (`/sites/resolve?accept=v2`).
+  Deploy order: the Worker first, the API second. Publish compares document and renderer.
+- **Live data is chosen, never assumed.** Every programme, schedule group, trial, plan and branch on
+  a site is chosen one by one, with a public label typed in the document. `GET /sites/data?host=`
+  (public, rate-limited, one `not_found`, tenant from the host) returns numbers, times, prices in
+  integer minor units and enums for those records only, keyed by an HMAC under a per-academy salt;
+  never a name, title, venue or note written in tenancy, scheduling or commerce, never a person,
+  never an id that works elsewhere. Groups under six places and private sessions are never shown;
+  availability is a word. Choices are re-checked as the editor, in the owning services. The answer
+  is cached per academy and published version for at most 120 s and dropped when a chosen record
+  changes at the source; the Worker never caches it.
+- **Unpublish** (`PUT /marketing/site/unpublish`, audited): the site answers `not_found` at once.
+- Migration: marketing 12 (11 is taken on remote branches).
+
 ## Consequences
 
 - One Worker serves every academy; adding an academy needs no deploy.

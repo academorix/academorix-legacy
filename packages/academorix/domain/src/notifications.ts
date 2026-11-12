@@ -235,6 +235,13 @@ export interface NotificationPayloads {
       outcome?: "released" | "forfeited";
       units?: number;
     };
+    /**
+     * Academorix AI (scheduled workflow, opt-in, flag off by default): the coach's morning brief.
+     * The inbox row holds the checked draft; the push says only that it is ready.
+     */
+    ai_brief_ready: { draftId: string; periodKey: string };
+    /** Academorix AI (scheduled workflow, opt-in): a guardian's weekly summary is ready. */
+    ai_weekly_ready: { draftId: string; periodKey: string };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };

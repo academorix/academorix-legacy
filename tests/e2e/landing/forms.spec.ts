@@ -12,6 +12,13 @@ const demoForm = (page: Page) => page.locator("main form").first();
 async function choose(page: Page, field: RegExp, option: string) {
   await demoForm(page).getByRole("button", { name: field }).click();
   await page.getByRole("option", { name: option }).click();
+  // Closing the list moves the page under a pointer that stays where the option was; resting on
+  // the sticky header it can hover-open the desktop mega menu, whose page scrim then takes the
+  // next click (the menu closes only when the pointer leaves the nav). Move the pointer down,
+  // clear of the header and the menu panel, as a person would, and let the scrim go.
+  const vp = page.viewportSize();
+  if (vp) await page.mouse.move(vp.width / 2, vp.height - 8);
+  await expect(page.getByTestId("mega-menu-scrim")).toBeHidden();
 }
 
 test.describe("demo booking", () => {

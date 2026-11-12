@@ -2,7 +2,7 @@ import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
 
 import { registerEdgeProof, retryAfterHeader } from "../../lib/rate-limit";
-import { humanOnly } from "../../lib/read-only";
+import { humanOnly, readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
 import { readAppSecret } from "../../lib/secrets";
 
 /*
@@ -16,4 +16,6 @@ registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
  * identity — Better Auth (authentication only: credentials, sessions, passkeys, 2FA, magic
  * link, JWT/JWKS, bearer), persons and academy memberships, and the app's single authHandler.
  */
-export default new Service("identity", { middlewares: [retryAfterHeader, humanOnly] });
+export default new Service("identity", {
+  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, retryAfterHeader, humanOnly],
+});

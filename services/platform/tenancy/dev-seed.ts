@@ -341,8 +341,9 @@ export async function seedDemoTenancy(
           await give(userId, consoleRole, path);
         }
         if (personas.includes("family")) await give(userId, "parent_guardian", root.path);
-        // An athlete login reads its own record through the `athlete` role (`athletes.view`
-        // when self): without it their Home answers not_found (X15).
+        // An athlete with their own login (Zain, Maya): the `athlete` role, every permission of
+        // it `self`-conditioned, so the root grant reaches their own record only. Without it
+        // people's athlete reads answered them not_found (the mobile athlete screens).
         if (personas.includes("athlete")) await give(userId, "athlete", root.path);
         // The demo DSL rota: a separate, restricted `dsl` grant (owner never implies it).
         if (DEMO_DSL_USER_IDS.includes(u.id)) await give(userId, "dsl", root.path);

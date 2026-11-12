@@ -37,6 +37,7 @@ export const ERROR_CODES = [
   // background jobs (services/lib/queued-jobs.ts, V3): `details` also carries the running job's id
   "job_already_running",
   "job_scope_locked",
+  "read_only_auth",
   // audit
   "audit_action_unknown",
   "audit_retention_unknown",

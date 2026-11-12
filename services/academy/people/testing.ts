@@ -146,14 +146,30 @@ export async function buildTestWorld(
     teams: { u10, u12, u10b, swim },
     addTeam,
     guardianAuth: (userId, name = "Guardian") => as("guardian", t.rootPath, name, userId),
-    claim: async (userId) => {
-      await identityDb.exec`UPDATE "user" SET "emailVerified" = true WHERE id = ${fromPublicId("user", userId)}`;
-      const authData = as("guardian", t.rootPath, "Guardian", userId);
-      const { invites } = await people.myFamilyInvites({ authData });
-      for (const i of invites.filter((x) => x.tenantId === t.tenantId))
-        await people.acceptFamilyInvite({ id: i.inviteId, idempotencyKey: idem() }, { authData });
-    },
+    claim: (userId) => claimFamilyInvites(t.tenantId, t.rootPath, userId),
   };
+}
+
+/**
+ * `TestWorld.claim` for any academy (other services' worlds too): verifies the guardian's address
+ * (test-only write to identity's table) and accepts their open family invites there, so the
+ * guardian link turns active (spec 052).
+ */
+export async function claimFamilyInvites(
+  tenantId: string,
+  rootPath: string,
+  userId: string,
+): Promise<void> {
+  await identityDb.exec`UPDATE "user" SET "emailVerified" = true WHERE id = ${fromPublicId("user", userId)}`;
+  const authData = authAs({
+    tenantID: tenantId,
+    grants: [grant("guardian", rootPath)],
+    name: "Guardian",
+    userID: userId,
+  });
+  const { invites } = await people.myFamilyInvites({ authData });
+  for (const i of invites.filter((x) => x.tenantId === tenantId))
+    await people.acceptFamilyInvite({ id: i.inviteId, idempotencyKey: idem() }, { authData });
 }
 
 /** A minimal valid create-flow body (a child of 9 on U10). */

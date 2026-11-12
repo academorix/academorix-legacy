@@ -390,6 +390,7 @@ export function MegaMenu({
                   animate={{ opacity: 1 }}
                   aria-hidden
                   className="fixed inset-0 z-30 hidden bg-night/25 backdrop-blur-[3px] lg:block dark:bg-night/50"
+                  data-testid="mega-menu-scrim"
                   exit={{ opacity: 0 }}
                   initial={{ opacity: 0 }}
                   transition={{ duration: reduce ? 0 : 0.18 }}

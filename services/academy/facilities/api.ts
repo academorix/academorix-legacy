@@ -1803,7 +1803,13 @@ export const cancelMyFacilityBooking = api(
 
 /** commerce opened the order for a member hire (from `booking-created`). */
 export const attachBookingOrder = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/facilities/bookings/order" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/facilities/bookings/order",
+    tags: ["writes-as-caller"],
+  },
   async (req: {
     bookingId: string;
     orderId: string;
@@ -1825,7 +1831,13 @@ export const attachBookingOrder = api(
 
 /** The hire's order was paid: pending_payment → confirmed (idempotent). */
 export const confirmBookingPayment = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/facilities/bookings/paid" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/facilities/bookings/paid",
+    tags: ["writes-as-caller"],
+  },
   async (req: { bookingId: string }): Promise<{ status: string }> =>
     guard(async () => {
       const a = tenantCaller();

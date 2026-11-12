@@ -15,17 +15,28 @@ import { useI18n, useT } from "@/lib/i18n";
  * the server answers with typed ops validated against this board and a preview, which the
  * editor draws in place of the board (read-only) until the coach decides. Apply hands the ops
  * back to the editor (one undoable edit, saved like any other); Reject discards the preview.
- * Nothing is saved from here.
+ * Nothing is saved from here. An instruction the assistant suggested (item 13) only fills the
+ * box; the coach sends it.
  */
 
 export function StudioAiBar({
   content,
+  initialInstruction,
+  fromAssistant = false,
   onPreview,
   onApply,
   onClose,
 }: {
   /** The board on screen (unsaved edits included). */
   content: BoardContent;
+  /**
+   * What the box starts with (item 13): the assistant's hand-off, or a link's `?ai=` while
+   * ai.studio.agent is on (studio-handoff.ts). It is never sent on its own: the coach reads it
+   * and presses Send.
+   */
+  initialInstruction?: string;
+  /** Only an instruction the assistant handed over in the app says it came from the assistant. */
+  fromAssistant?: boolean;
   /** Show this board instead of the real one (null = stop previewing). */
   onPreview: (preview: BoardContent | null) => void;
   onApply: (ops: readonly StudioAiOp[]) => void;
@@ -34,7 +45,8 @@ export function StudioAiBar({
   const tr = useT();
   const { locale } = useI18n();
   const propose = useProposeStudioBoardChanges();
-  const [draft, setDraft] = useState("");
+  const suggested = initialInstruction?.trim().slice(0, 500) ?? "";
+  const [draft, setDraft] = useState(suggested);
   const [proposal, setProposal] = useState<StudioAiProposal | null>(null);
 
   const discard = () => {
@@ -111,6 +123,9 @@ export function StudioAiBar({
             <p className="type-small text-muted">{tr("console.studio.ai.empty")}</p>
           )}
         </div>
+      ) : null}
+      {fromAssistant && suggested && !proposal && draft === suggested ? (
+        <p className="type-small text-muted">{tr("console.studio.ai.fromAssistant")}</p>
       ) : null}
       <PromptInput
         className="w-full"

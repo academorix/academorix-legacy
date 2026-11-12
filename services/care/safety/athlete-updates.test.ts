@@ -7,7 +7,9 @@ import { onAthleteUpdated } from "./wiring";
 
 /*
  * people.athlete-updated → safety learns the athlete's own login (`selfUserId`), which messaging's
- * contacts need to let a coach message a 13+ athlete (a guardian copied in). Redelivery-safe.
+ * contacts need to let a coach message a 13+ athlete (a guardian copied in). Redelivery-safe, and
+ * order-safe for the login: people sets a login once and never unlinks it, so an event without
+ * one (an older creation event delivered late) keeps the stored login.
  */
 
 describe("safety ← people.athlete-updated", () => {
@@ -38,10 +40,38 @@ describe("safety ← people.athlete-updated", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ firstName: "Zain", athleteUserId: userId });
 
+    // A later event without a login keeps the stored one (people never unlinks a login), while
+    // the rest of the record still follows.
     await onAthleteUpdated({ ...msg, selfUserId: null, status: "archived" });
     const after = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
       em.findOneOrFail(AthleteRow, { id: athleteId as never }),
     );
-    expect(after).toMatchObject({ athleteUserId: null, status: "archived" });
+    expect(after).toMatchObject({ athleteUserId: userId, status: "archived" });
+  });
+
+  it("out of order: the creation event (no login) after the link-login event keeps the login", async () => {
+    const tenantId = newPublicId("tenant");
+    const athleteId = newPublicId("athlete");
+    const userId = newPublicId("user");
+    const base = {
+      version: 1 as const,
+      tenantId,
+      athleteId,
+      scopePath: "acad.team_a",
+      firstName: "Maya",
+      lastName: "Haddad",
+      dateOfBirth: "2010-05-01",
+      gender: "female",
+      photoConsent: false,
+      status: "active",
+      occurredAt: new Date().toISOString(),
+    };
+    // The link-login event is delivered first, the older creation event second.
+    await onAthleteUpdated({ ...base, dedupeKey: `athlete:${athleteId}:2`, selfUserId: userId });
+    await onAthleteUpdated({ ...base, dedupeKey: `athlete:${athleteId}:1`, selfUserId: null });
+    const row = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      em.findOneOrFail(AthleteRow, { id: athleteId as never }),
+    );
+    expect(row.athleteUserId).toBe(userId);
   });
 });

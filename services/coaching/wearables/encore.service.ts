@@ -2,7 +2,7 @@ import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { readOnlyGuard } from "../../lib/read-only";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 import { registerEdgeProof } from "../../lib/rate-limit";
 import { readAppSecret } from "../../lib/secrets";
@@ -21,5 +21,10 @@ registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
  * and the weekly request-budget meter.
  */
 export default new Service("wearables", {
-  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

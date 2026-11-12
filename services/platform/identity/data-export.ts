@@ -285,36 +285,48 @@ export async function onDataExportRequested(m: AccountDataExportRequestedV1): Pr
                      WHERE id = ${m.exportId}::uuid`;
       return;
     }
-    const key = `${fromPublicId("user", m.userId)}/${m.exportId}.json`;
+    // Each delivery writes its own object: two concurrent deliveries (the topic redelivers, the
+    // handler is idempotent) never share a key, so a late loser can't re-create a file the winner
+    // stored and the purge already deleted.
+    const key = `${fromPublicId("user", m.userId)}/${m.exportId}/${randomUUID()}.json`;
     await accountExports.upload(key, Buffer.from(JSON.stringify(doc, null, 2)), {
       contentType: "application/json",
     });
     const ttl = m.linkHours * 3600;
     const { url } = await accountExports.signedDownloadUrl(key, { ttl });
     const expiresAt = new Date(Date.now() + ttl * 1000);
-    const locale = emailLocale(doc.account.language);
-    const mail = await renderEmail("data-export-ready", {
-      firstName: (doc.account.preferredName ?? doc.account.name).trim().split(/\s+/)[0] ?? null,
-      url,
-      expiresAt: formatAt(expiresAt, locale),
-      locale,
-    });
-    await notifications.sendTransactionalEmail({
-      to: doc.account.email,
-      ...mail,
-      idempotencyKey: `data-export:${m.exportId}`,
-    });
-    // Only from queued: a concurrent delivery that finishes last must not reopen an export the
-    // other one sent (or the purge already expired) — and must not leave its file behind.
+    // Claim the export before mailing, only from queued: one delivery wins; a loser deletes its
+    // own file and mails nothing (the link in the one email always points at the stored file).
     const won = await db.queryRow<{ id: string }>`
       UPDATE account_data_exports
          SET status = 'sent', object_key = ${key}, expires_at = ${expiresAt}, completed_at = now()
        WHERE id = ${m.exportId}::uuid AND status = 'queued'
       RETURNING id::text AS id`;
     if (!won) {
-      const now = await db.queryRow<{ status: string }>`
-        SELECT status FROM account_data_exports WHERE id = ${m.exportId}::uuid`;
-      if (now?.status !== "sent") await accountExports.remove(key).catch(() => undefined);
+      await accountExports.remove(key).catch(() => undefined);
+      return;
+    }
+    try {
+      const locale = emailLocale(doc.account.language);
+      const mail = await renderEmail("data-export-ready", {
+        firstName: (doc.account.preferredName ?? doc.account.name).trim().split(/\s+/)[0] ?? null,
+        url,
+        expiresAt: formatAt(expiresAt, locale),
+        locale,
+      });
+      await notifications.sendTransactionalEmail({
+        to: doc.account.email,
+        ...mail,
+        idempotencyKey: `data-export:${m.exportId}`,
+      });
+    } catch (e) {
+      // Not mailed: back to queued (unless the purge got there first) so the retry builds again.
+      await db.exec`
+        UPDATE account_data_exports
+           SET status = 'queued', object_key = NULL, expires_at = NULL, completed_at = NULL
+         WHERE id = ${m.exportId}::uuid AND status = 'sent' AND object_key = ${key}`;
+      await accountExports.remove(key).catch(() => undefined);
+      throw e;
     }
   } catch (e) {
     // Never the address, the link or the file: the export id and the error only.

@@ -3,7 +3,7 @@ import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
 import { registerEdgeProof, retryAfterHeader } from "../../lib/rate-limit";
-import { readOnlyGuard } from "../../lib/read-only";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 import { readAppSecret } from "../../lib/secrets";
 
@@ -21,5 +21,11 @@ registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
  * scouting (restricted) and awards / certificates (the minors consent rule).
  */
 export default new Service("development", {
-  middlewares: [retryAfterHeader, readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    retryAfterHeader,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

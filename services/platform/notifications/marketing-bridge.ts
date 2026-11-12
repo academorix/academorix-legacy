@@ -46,7 +46,13 @@ interface ConsentSyncWire {
 }
 
 export const syncMarketingConsent = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/marketing-consent" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/marketing-consent",
+    tags: ["writes-as-caller"],
+  },
   async (req: { records: ConsentSyncWire[] }): Promise<{ applied: number }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -93,7 +99,13 @@ export interface MarketingDecisionWire {
 }
 
 export const deliverMarketing = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/marketing-intents" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/marketing-intents",
+    tags: ["writes-as-caller"],
+  },
   async (req: { intents: MarketingIntentWire[] }): Promise<{ results: MarketingDecisionWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -147,7 +159,13 @@ export interface TestSendResultWire {
 }
 
 export const sendMarketingTest = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/marketing-test" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/marketing-test",
+    tags: ["writes-as-caller"],
+  },
   async (req: TestSendWire): Promise<{ results: TestSendResultWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

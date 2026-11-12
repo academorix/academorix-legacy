@@ -583,7 +583,7 @@ export const recordDeskPayment = api(
     auth: true,
     method: "POST",
     path: "/commerce/admin/orders/:id/desk-payment",
-    tags: ["financial", "read-only-exempt"],
+    tags: ["writes-as-caller", "financial", "read-only-exempt"],
   },
   async (
     req: Idem & { id: string; method: "cash" | "card_terminal"; reference: string },

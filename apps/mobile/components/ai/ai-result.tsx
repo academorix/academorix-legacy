@@ -22,7 +22,7 @@ export type AiRunState =
   | { status: "failed"; failure: AiFailure }
   | { status: "done"; text: string };
 
-const FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
+export const FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
   off: "mobile.ai.error.off",
   notConfigured: "mobile.ai.error.notConfigured",
   cap: "mobile.ai.error.cap",

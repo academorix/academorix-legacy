@@ -49,11 +49,20 @@ check_format() {
     ResendApiKey) [[ "$v" =~ ^re_ ]] || echo "must start re_" ;;
     ResendWebhookSecret) [[ "$v" =~ ^whsec_ ]] || echo "must start whsec_" ;;
     AnthropicApiKey) [[ "$v" =~ ^sk-ant- ]] || echo "must start sk-ant-" ;;
+    # Bedrock API key (long-term: IAM service-specific credential, ServiceApiKeyValue). AWS documents
+    # no prefix or length for it, so this rule is conservative: one token, no quotes, not tiny. The
+    # "ABSK" prefix seen in the wild is third-party knowledge only, so it is not enforced.
+    # https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys.html
+    # https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_bedrock_cloudwatchlogs.html
+    BedrockApiKey)
+      if [[ "$v" =~ [[:space:]] ]]; then echo "contains whitespace (store the key only: no 'Bearer ', no newline)"
+      elif [[ "$v" == *[\"\']* ]]; then echo "contains a quote (store the key only)"
+      elif (( len < 40 )); then echo "too short ($len chars) for a Bedrock API key"; fi ;;
     GoogleClientSecret|GoogleCalendarClientSecret) [[ "$v" =~ ^GOCSPX- ]] || echo "Google client secrets start GOCSPX-" ;;
     CalendarTokenEncryptionKey|FootbarTokenEncryptionKey|ProviderCredentialKey|SettingsEnvelopeKey|WebhookSecretKeyring|ZatcaCredentialKey)
       [[ "$v" =~ ^[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?(,[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?)*$ ]] ||
         echo "must be <kid>:<base64 of 32 bytes>[,…]" ;;
-    BetterAuthSecret|ShortLinkSigningKey|LeadUnsubscribeSigningKey|PickupCodePepper|RecordQrSigningKey|SeedKey|FootbarWebhookPathToken|EdgeWorkerSharedSecret|SitesRevalidateToken)
+    BetterAuthSecret|ShortLinkSigningKey|LeadUnsubscribeSigningKey|PickupCodePepper|RecordQrSigningKey|SeedKey|FootbarWebhookPathToken|EdgeWorkerSharedSecret|SitesRevalidateToken|VideoWorkerCallbackSecret)
       (( len >= 32 )) || echo "too short ($len chars); generate with: openssl rand -base64 32" ;;
   esac
 }
@@ -63,7 +72,7 @@ http() { # $1 = curl config lines, $2 = url
   printf '%s\n' "$1" | curl -s -o /dev/null -w '%{http_code}' --max-time 15 -K - "$2"
 }
 live_checks() {
-  local sk acct tok keysid keysec va rk ak
+  local sk acct tok keysid keysec va rk ak bk
   sk="$(get StripeSecretKey)"
   [[ -n "$sk" ]] && report LIVE StripeSecretKey "$(http "user = \"$sk:\"" https://api.stripe.com/v1/balance) (200 = valid)"
   acct="$(get TwilioAccountSid)"; tok="$(get TwilioAuthToken)"
@@ -79,7 +88,13 @@ live_checks() {
   ak="$(get AnthropicApiKey)"
   [[ -n "$ak" ]] && report LIVE AnthropicApiKey "$(http "header = \"x-api-key: $ak\"
 header = \"anthropic-version: 2023-06-01\"" https://api.anthropic.com/v1/models) (200 = valid)"
-  unset sk acct tok keysid keysec va rk ak
+  # ListFoundationModels: free and read-only. Bedrock API keys cover all "Amazon Bedrock" (control
+  # plane) and "Amazon Bedrock Runtime" actions as `Authorization: Bearer`, and the default
+  # AmazonBedrockLimitedAccess policy allows bedrock:List*, so no model call is needed.
+  # https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys-use.html
+  bk="$(get BedrockApiKey)"
+  [[ -n "$bk" ]] && report LIVE BedrockApiKey "$(http "header = \"Authorization: Bearer $bk\"" https://bedrock.eu-north-1.amazonaws.com/foundation-models) (200 = valid; 403 can also mean the key's IAM user lacks bedrock:ListFoundationModels)"
+  unset sk acct tok keysid keysec va rk ak bk
 }
 
 echo "Checking Infisical $env_name:$vault_path (no values are shown)"

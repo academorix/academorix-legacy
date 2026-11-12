@@ -97,7 +97,13 @@ export interface PostLedgerRequest {
  * caller's AuthData.
  */
 export const postLedger = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/commerce/ledger/post" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/ledger/post",
+    tags: ["writes-as-caller"],
+  },
   async (req: PostLedgerRequest): Promise<{ id: string; created: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -327,7 +333,13 @@ export async function startMembershipCore(
 
 /** Internal: start a membership and issue its first invoice (athlete-registered flow). */
 export const startMembership = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/commerce/memberships/start" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/memberships/start",
+    tags: ["writes-as-caller"],
+  },
   async (req: StartMembershipRequest): Promise<MembershipWire> =>
     guard(async () => startMembershipCore(userActor(tenantCaller()), req)),
 );

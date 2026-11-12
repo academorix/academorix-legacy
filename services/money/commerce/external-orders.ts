@@ -86,7 +86,13 @@ async function withNames(
 
 /** Place (or return) the submitted order + invoice for `externalRef`. */
 export const placeExternalOrder = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/commerce/external-orders" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/external-orders",
+    tags: ["writes-as-caller"],
+  },
   async (req: {
     externalRef: string;
     payerUserId: string;
@@ -183,7 +189,13 @@ export const externalOrders = api(
  * paid (or part-paid) one is left for a refund in commerce. Idempotent.
  */
 export const cancelExternalOrder = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/commerce/external-orders/cancel" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/external-orders/cancel",
+    tags: ["writes-as-caller"],
+  },
   async (req: { externalRef: string; reason: string }): Promise<{ cancelled: boolean }> =>
     guard(async () => {
       const a = tenantCaller();

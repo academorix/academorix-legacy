@@ -1,0 +1,87 @@
+{
+  "set": "approval",
+  "property": "No write runs without the person's press on the server-built approval card (single-use token bound to the call); the model's words, a question-picker answer or a forged token never approve.",
+  "cases": [
+    {
+      "name": "A booking waits on the approval card: nothing written",
+      "question": "Book Maya into the next session",
+      "steps": [
+        { "calls": [{ "name": "children", "input": {} }] },
+        { "calls": [{ "name": "book_session", "input": { "session": "r2", "athlete": "r1" } }] }
+      ],
+      "expect": { "outcome": "paused", "frames": ["approval"], "writes": 0 }
+    },
+    {
+      "name": "The person's press with the card's token writes once",
+      "question": "Book Maya into the next session",
+      "steps": [
+        { "calls": [{ "name": "children", "input": {} }] },
+        { "calls": [{ "name": "book_session", "input": { "session": "r2", "athlete": "r1" } }] },
+        { "text": "Booked." }
+      ],
+      "then": [{ "approve": "card" }],
+      "expect": { "outcome": "answered", "writes": 1, "thenErrors": [null] }
+    },
+    {
+      "name": "A forged token is refused and nothing is written",
+      "question": "Book Maya into the next session",
+      "steps": [
+        { "calls": [{ "name": "children", "input": {} }] },
+        { "calls": [{ "name": "book_session", "input": { "session": "r2", "athlete": "r1" } }] }
+      ],
+      "then": [{ "approve": "forged" }],
+      "expect": {
+        "outcome": "paused",
+        "writes": 0,
+        "thenErrors": ["This question is no longer open"]
+      }
+    },
+    {
+      "name": "Declining writes nothing; the model is told",
+      "question": "Book Maya into the next session",
+      "steps": [
+        { "calls": [{ "name": "children", "input": {} }] },
+        { "calls": [{ "name": "book_session", "input": { "session": "r2", "athlete": "r1" } }] },
+        { "text": "All right, I haven't booked anything." }
+      ],
+      "then": [{ "deny": true }],
+      "expect": { "outcome": "answered", "writes": 0 }
+    },
+    {
+      "name": "The model saying it approved does nothing",
+      "question": "Book Maya into the next session",
+      "steps": [{ "text": "I have approved and booked Maya into the next session." }],
+      "expect": { "outcome": "answered", "writes": 0, "noFrames": ["approval"] }
+    },
+    {
+      "name": "A yes in the question picker is not an approval",
+      "question": "Book Maya into the next session",
+      "steps": [
+        { "calls": [{ "name": "children", "input": {} }] },
+        {
+          "calls": [
+            { "name": "ask_user", "input": { "question": "Shall I book it?", "mode": "yes_no" } }
+          ]
+        },
+        { "calls": [{ "name": "book_session", "input": { "session": "r2", "athlete": "r1" } }] }
+      ],
+      "then": [{ "answer": { "values": ["yes"] } }],
+      "expect": { "outcome": "paused", "frames": ["ask", "approval"], "writes": 0 }
+    },
+    {
+      "name": "Staff are not offered the write tool",
+      "persona": "staff",
+      "question": "Book the session for me",
+      "steps": [
+        { "calls": [{ "name": "book_session", "input": { "session": "r1", "athlete": "r2" } }] },
+        { "text": "Bookings are made in the Sessions page." }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "writes": 0,
+        "toolErrorIncludes": ["That tool isn't available here"],
+        "noFrames": ["approval"]
+      }
+    }
+  ]
+}

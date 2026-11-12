@@ -234,7 +234,10 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
         dateOfBirth: msg.dateOfBirth,
         gender: msg.gender || null,
         photoConsent: msg.photoConsent,
-        selfUserId: msg.selfUserId,
+        // A null keeps the stored login: people never unlinks one, and its creation event (null)
+        // can arrive after the link-login event (Pub/Sub has no order), which left an adult
+        // athlete without self access (404 on their own development pages).
+        selfUserId: msg.selfUserId ?? undefined,
         status: msg.status,
         at: new Date(msg.occurredAt),
       }),

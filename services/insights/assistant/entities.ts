@@ -1,9 +1,14 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
+import type { AssistantBlockWire } from "./blocks";
 import type { DraftChecks } from "./checks";
 
-/* assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback (2_ai_drafts.up.sql). */
+/*
+ * assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback
+ * (2_ai_drafts.up.sql), saved conversations (4_assistant_threads.up.sql), scheduled workflow
+ * opt-ins and runs (5_workflow_runs.up.sql).
+ */
 
 const ts = () => p.datetime().columnType("timestamptz");
 
@@ -75,6 +80,101 @@ export const AiFeedbackRow = defineEntity({
   },
 });
 
-export const ENTITIES = [AssistantRequestRow, AssistantWaitlistRow, AiDraftRow, AiFeedbackRow];
+/** One saved chat thread, the owner's own (written only while `ai.threads` is on). */
+export const AssistantThreadRow = defineEntity({
+  name: "AssistantThreadRow",
+  tableName: "assistant_threads",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiThread"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    title: p.text(),
+    /** question | model | user */
+    titleSource: p.text().default("question"),
+    createdAt: ts(),
+    updatedAt: ts(),
+    lastMessageAt: ts(),
+  },
+});
+
+/**
+ * One message of a thread: a question, a checked answer (with its resolved blocks and the tool
+ * names used), or a question-picker ask / answer. Anything but `done` keeps no text.
+ */
+export const AssistantMessageRow = defineEntity({
+  name: "AssistantMessageRow",
+  tableName: "assistant_messages",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiMessage"),
+    ...tenantColumns(),
+    threadId: publicIdRef("aiThread"),
+    userId: publicIdRef("user"),
+    /** user | assistant */
+    role: p.text(),
+    /** message | ask | answer */
+    kind: p.text().default("message"),
+    text: p.text().default(""),
+    blocks: p.json<AssistantBlockWire[]>().nullable(),
+    /** done | held | refused | failed | cancelled */
+    status: p.text(),
+    toolNames: p.array().columnType("text[]").defaultRaw("'{}'"),
+    draftId: publicIdRef("aiDraft").nullable(),
+    callId: publicIdRef("aiCall").nullable(),
+    createdAt: ts(),
+    /** The athletes (ath_…) whose records this message's turn read (C9: 6_message_athletes). */
+    athleteIds: p.array().columnType("text[]").defaultRaw("'{}'"),
+  },
+});
+
+/** A member asked for one scheduled AI workflow here (5_workflow_runs.up.sql). */
+export const AssistantWorkflowOptInRow = defineEntity({
+  name: "AssistantWorkflowOptInRow",
+  tableName: "assistant_workflow_optins",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiWorkflowOptIn"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    /** coach_brief | family_weekly */
+    kind: p.text(),
+    /** en | ar | ru */
+    locale: p.text().default("en"),
+    createdAt: ts(),
+  },
+});
+
+/** One workflow run for one recipient and period: the idempotency record (ids and a reason only). */
+export const AssistantWorkflowRunRow = defineEntity({
+  name: "AssistantWorkflowRunRow",
+  tableName: "assistant_workflow_runs",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiWorkflowRun"),
+    ...tenantColumns(),
+    kind: p.text(),
+    subjectId: publicIdRef("user"),
+    periodKey: p.text(),
+    /** pending | sent | skipped | failed */
+    status: p.text(),
+    reason: p.text().nullable(),
+    draftId: publicIdRef("aiDraft").nullable(),
+    callId: publicIdRef("aiCall").nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  AssistantRequestRow,
+  AssistantWaitlistRow,
+  AiDraftRow,
+  AiFeedbackRow,
+  AssistantThreadRow,
+  AssistantMessageRow,
+  AssistantWorkflowOptInRow,
+  AssistantWorkflowRunRow,
+];
 
 export type AssistantRequest = InferEntity<typeof AssistantRequestRow>;

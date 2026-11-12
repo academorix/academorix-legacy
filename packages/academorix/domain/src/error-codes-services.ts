@@ -775,4 +775,12 @@ export const SERVICE_ERROR_CODES = [
   "commerce_three_past_sessions_are_needed",
   "commerce_you_asked_for_several_payment_links_in",
   "commerce_your_role_cannot_see_payments",
+  // added with the integrate/launch merge (sixth launch merge: b568ad114)
+  "assistant_ai_unavailable",
+  "assistant_at_must_be_date",
+  "assistant_give_conversation_name_of_1_to_characters",
+  "assistant_leave_out_health_or_safeguarding_details",
+  "assistant_optedin_is_required",
+  "assistant_unknown_workflow",
+  "assistant_workflow_unavailable",
 ] as const;

@@ -8,6 +8,7 @@ import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
+import { studioOn, webSearchOn } from "./chat-agent";
 import { AssistantRequestRow, AssistantWaitlistRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
 import { getOrm } from "./orm";
@@ -159,15 +160,39 @@ export const assistantRequests = api(
 export interface AssistantAvailabilityWire {
   available: boolean;
   reason: "minor_athlete" | "platform_off" | "academy_off" | null;
+  /**
+   * Optional assistant features the academy turned on (plan items 11 and 13), so the apps show
+   * their entry points (the "Search the web" choice). Present only when at least one is on; with
+   * every such flag off the answer is exactly as before. The server still checks on every use.
+   */
+  features?: AssistantFeaturesWire;
+}
+
+export interface AssistantFeaturesWire {
+  /** Web questions in the no-record mode (`ai.webSearch` + the operator's domains). */
+  webSearch?: boolean;
+  /** Coach Studio proposals from the assistant (`ai.studio.agent`, staff only; item 13). */
+  studio?: boolean;
+}
+
+/** The optional features on for the caller, or null when none is (nothing added to the answer). */
+async function featuresFor(
+  a: ReturnType<typeof tenantCaller>,
+): Promise<AssistantFeaturesWire | null> {
+  const f: AssistantFeaturesWire = {};
+  if (await webSearchOn(a as Parameters<typeof webSearchOn>[0])) f.webSearch = true;
+  if (await studioOn(a as Parameters<typeof studioOn>[0])) f.studio = true;
+  return Object.keys(f).length ? f : null;
 }
 
 export const assistantAvailability = api(
   { expose: true, auth: true, method: "GET", path: "/assistant/availability" },
   async (): Promise<AssistantAvailabilityWire> =>
     guard(async () => {
-      tenantCaller();
+      const a = tenantCaller();
       if (await callerIsMinorAthlete()) return { available: false, reason: "minor_athlete" };
       const on = await ai.availability();
-      return { available: on.on, reason: on.reason };
+      const features = on.on && a.userID ? await featuresFor(a) : null;
+      return { available: on.on, reason: on.reason, ...(features ? { features } : {}) };
     }),
 );

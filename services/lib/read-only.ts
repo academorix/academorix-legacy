@@ -8,6 +8,7 @@ import { APIError, middleware } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
 import { coded, withCode } from "./errors";
+import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-rule";
 
 /*
  * Read-only academies (owner decision 2026-10-03). When an academy's 15-day trial ends without a
@@ -88,6 +89,55 @@ export const humanOnly = middleware({ target: { expose: true, auth: true } }, as
 export function refusedForReadKey(call: { method: string; access: string | undefined }): boolean {
   return call.access === "read" && !SAFE_METHODS.has(call.method);
 }
+
+// --- read-only AuthData (system jobs reading as a member, plan 2026-11-11 C10) -------------------
+
+export {
+  isReadOnlyAuth,
+  READ_ONLY_AUTH_REASON,
+  refusedForReadOnlyAuth,
+  WRITES_AS_CALLER,
+} from "./read-only-auth-rule";
+
+const methodOf = (req: { requestMeta?: unknown; rawRequest?: { method?: string } }): string => {
+  const meta = req.requestMeta as { type?: string; method?: string } | undefined;
+  if (meta?.type === "api-call" && meta.method) return meta.method;
+  return req.rawRequest?.method ?? "POST";
+};
+
+const tagsOf = (req: { requestMeta?: unknown }): string[] =>
+  (req.requestMeta as { api?: { tags?: string[] } } | undefined)?.api?.tags ?? [];
+
+/** Every exposed endpoint, every service: a read-only AuthData may only read. */
+export const readOnlyAuthExposed = middleware({ target: { expose: true } }, async (req, next) => {
+  if (
+    refusedForReadOnlyAuth({
+      exposed: true,
+      method: methodOf(req),
+      tags: tagsOf(req),
+      auth: getAuthData(),
+    })
+  )
+    throw coded.permissionDenied("read_only_auth", READ_ONLY_AUTH_REASON);
+  return next(req);
+});
+
+/** Internal endpoints that write as their caller (tagged WRITES_AS_CALLER), every service. */
+export const readOnlyAuthInternal = middleware(
+  { target: { tags: ["writes-as-caller"] } },
+  async (req, next) => {
+    if (
+      refusedForReadOnlyAuth({
+        exposed: false,
+        method: methodOf(req),
+        tags: tagsOf(req),
+        auth: getAuthData(),
+      })
+    )
+      throw coded.permissionDenied("read_only_auth", READ_ONLY_AUTH_REASON);
+    return next(req);
+  },
+);
 
 export const readOnlyGuard = middleware(
   { target: { expose: true, auth: true } },

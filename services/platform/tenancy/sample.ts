@@ -99,7 +99,13 @@ async function record(tenantId: string, recordId: string, service: string, kind:
 }
 
 export const seedSampleTenant = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/sample/seed" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/tenancy/sample/seed",
+    tags: ["writes-as-caller"],
+  },
   async (req: { size: SampleEngineSize; jobId?: string | null }): Promise<SampleEngineResult> =>
     guard(async () => {
       const a = tenantCaller();
@@ -345,7 +351,13 @@ export const seedSampleTenant = api(
 );
 
 export const removeSampleData = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/sample/remove" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/tenancy/sample/remove",
+    tags: ["writes-as-caller"],
+  },
   async (): Promise<SampleEngineResult & { rowsDeleted: number }> =>
     guard(async () => {
       const a = tenantCaller();

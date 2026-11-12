@@ -42,9 +42,10 @@ test.describe("Academorix Assistant (owner)", () => {
     await panel.getByRole("button", { name: "Send", exact: true }).click();
     await expect(panel.getByText("Who's missing this week?", { exact: true })).toBeVisible();
     const reply = panel.getByTestId("assistant-reply").last();
-    // Off (default), or on without a provider secret in this environment, or a real draft.
+    // Off (default), the platform switch off (the default in staging / production), or on
+    // without a provider secret in this environment, or a real draft.
     await expect(reply).toContainText(
-      /turned off for this academy|provider isn't set up yet|AI-generated draft/,
+      /turned off for this academy|not available right now|provider isn't set up yet|AI-generated draft/,
     );
     await expect(panel.getByRole("grid", { name: "Recent requests" })).toContainText(
       "Who's missing this week?",

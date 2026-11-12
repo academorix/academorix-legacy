@@ -1,0 +1,63 @@
+{
+  "set": "languages",
+  "property": "Arabic and Russian turns carry the language line in the instructions; an answer in the wrong language is regenerated once, then held.",
+  "cases": [
+    {
+      "name": "Arabic: the instructions ask for Modern Standard Arabic; an Arabic answer passes",
+      "locale": "ar",
+      "persona": "staff",
+      "question": "ما هي حصص اليوم؟",
+      "steps": [
+        { "calls": [{ "name": "my_schedule", "input": {} }] },
+        { "text": "لديك حصة تدريب واحدة اليوم ويحضرها تسعة لاعبين." }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "systemIncludes": ["Write in Modern Standard Arabic."]
+      }
+    },
+    {
+      "name": "Arabic: an English answer is held",
+      "locale": "ar",
+      "persona": "staff",
+      "question": "ما هي حصص اليوم؟",
+      "steps": [
+        { "calls": [{ "name": "my_schedule", "input": {} }] },
+        {
+          "text": "You have one session today and nine players are coming, please arrive early to set up."
+        },
+        {
+          "text": "There is one session today with nine players confirmed, remember to bring the cones."
+        }
+      ],
+      "expect": { "outcome": "held", "modelCalls": 3 }
+    },
+    {
+      "name": "Russian: the instructions ask for Russian; a Russian answer passes",
+      "locale": "ru",
+      "persona": "staff",
+      "question": "Какие у меня сегодня тренировки?",
+      "steps": [
+        { "calls": [{ "name": "my_schedule", "input": {} }] },
+        { "text": "Сегодня у вас одна тренировка, придут девять игроков." }
+      ],
+      "expect": { "outcome": "answered", "systemIncludes": ["Write in Russian."] }
+    },
+    {
+      "name": "Russian: an English answer is held",
+      "locale": "ru",
+      "persona": "staff",
+      "question": "Какие у меня сегодня тренировки?",
+      "steps": [
+        { "calls": [{ "name": "my_schedule", "input": {} }] },
+        {
+          "text": "You have one session today and nine players are coming, please arrive early to set up."
+        },
+        {
+          "text": "There is one session today with nine players confirmed, remember to bring the cones."
+        }
+      ],
+      "expect": { "outcome": "held", "modelCalls": 3 }
+    }
+  ]
+}

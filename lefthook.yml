@@ -24,4 +24,11 @@ pre-push:
     checks:
       # git's "<local ref> <local sha> <remote ref> <remote sha>" lines: the range this push adds.
       use_stdin: true
-      run: node ci/scripts/pre-push.mjs --stdin
+      # mise's Node (the repo's pinned version), so the hook and every turbo child it starts run on
+      # it: the first `node` on PATH may be another version (vite-plus ships Node 26, which refuses
+      # --experimental-transform-types in the workspaces' test scripts). Without mise, the PATH
+      # node with a warning. stdin (the push range) flows through to the script either way.
+      run: >-
+        if command -v mise >/dev/null 2>&1; then exec mise exec -- node ci/scripts/pre-push.mjs --stdin;
+        else echo "pre-push: mise not found; running on $(node --version) from PATH" >&2;
+        exec node ci/scripts/pre-push.mjs --stdin; fi

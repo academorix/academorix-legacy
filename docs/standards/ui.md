@@ -430,6 +430,57 @@ the words under the name. The journey frame wears the theme runtime's colours (A
 until the academy has saved its branding). Quiet-hours style times use the HeroUI `TimeField`
 (the installed HeroUI Pro has none), never a browser `<input type="time">`.
 
+### Assistant answers (blocks, questions, approvals)
+
+The assistant panel (console `components/dashboard/assistant`, mobile `components/ai/chat`) shows what
+the server sends and never anything the model wrote as markup. One local wrapper per piece; a screen
+outside the assistant never renders these.
+
+- **Text** — `AnswerText`: plain paragraphs, bullet and numbered lists and bold only, built as React
+  elements (no HTML, no links or images from the model). It moves onto HeroUI Pro `Markdown` once its
+  peers (`react-markdown`, `remark-gfm`, `remark-breaks`, `streamdown`) are approved for the bundle.
+- **Steps** — `StepProgress`: HeroUI Pro `ChainOfThought`, trigger "Working…" (shimmer) then "Worked for
+  Ns"; one step per model step with the tools' localised names (`assistant.tool.<name>`), never arguments.
+- **Blocks** — `AnswerBlocks` maps the fixed catalogue: `kpi` → `KpiStrip` + `MetricKpi` (money through
+  the i18n money formatter, minor units; a change as a trend chip with an arrow and a sign, neutral
+  colour because the model does not know which way is good); `trend` → the analytics `TrendChart`
+  (line / area) or `BarsChart`, time left → right in every language; `record_list` → HeroUI Pro
+  `ItemCard`s, each a link through `recordHref` (an unknown kind shows without a link); `timeline` →
+  `ActivityTimeline`; `action` → a button that opens the app's own screen (pay an invoice opens the
+  invoice; a Coach Studio proposal opens the board with the instruction filled into the Studio AI
+  box, with a muted line saying the assistant suggested it, and is never sent until the coach
+  presses Send; nothing is written from the panel); `source` → HeroUI Pro `ChatSource` chips naming the
+  tools used. Numbers only ever come from the block, never from the answer text.
+- **Question** — `AskCard`: one question, `RadioGroup` (single), `CheckboxGroup` (multiple), two
+  labelled buttons (yes / no), or a `TextField` with the free-text guard line (text). Send and Skip;
+  keyboard first; the server's refusal shows under the field and the card stays open.
+- **Approval** — `ApprovalCard`: the server-built title, lines and amount (money formatter), the
+  expiry, Approve (primary) and Cancel. Only the person's press approves; nothing else in the panel
+  can. An `ApiError` from the server shows as a toast and under the card.
+- **Controls** — Stop on the prompt input while a turn runs; Copy, Regenerate and thumbs up / down
+  (pressed state, `aria-pressed`) under an answer that has a draft; saved conversations behind a
+  "Conversations" menu with "+ New chat", and a title menu (Rename inline, Delete with `ConfirmDialog`).
+- **Web search** (`WebToggle`, only while `GET /assistant/availability` says `features.webSearch`) —
+  console: a HeroUI `ToggleButton` ("Search the web", globe icon that becomes a tick when pressed,
+  `aria-pressed`) at the start of the prompt input's toolbar, with a line under the input saying only
+  the question goes to the web and nothing is saved; mobile: a `Button` with `accessibilityRole`
+  "switch" above the composer, same icon swap and line. A web question's bubble carries an "Asked on
+  the web" marker; its `source` items of kind `web` render as links (console `ChatSource`
+  `sourceType="url"`, own globe icon, no favicon fetch, new tab with `rel="noopener noreferrer"`;
+  mobile a pressable `Chip` opening the browser). A web answer is never sent back as history.
+- **Mobile** (`apps/mobile/components/ai/chat`, the same catalogue on heroui-native / Native Pro; one
+  file per piece): `AnswerText` (native Text from the shared parser in `@academorix/api`
+  assistant-turns); `StepProgress` on `Accordion` (spinner + "Working…", then "Worked for Ns");
+  `AnswerBlocks` — `kpi` → `Card` + `DataNum` with a neutral Pro `TrendChip` (arrow + printed sign),
+  `trend` → Pro `LineChart` / `AreaChart` / `BarChart` (no axes, a spoken summary, left → right),
+  `record_list` → pressable rows opening the app's own screen (`blocks-model.ts` `blockRoute`),
+  `timeline` → Pro `Timeline`, `action` → a `Button` that opens the screen, `source` → `Chip`s;
+  `AskCard` → `RadioGroup` / `ControlField` + `Checkbox` / two labelled buttons / `TextField` with the
+  guard line; `ApprovalCard` with an impact haptic on Approve. The sheet scrolls (snap 92%), Send
+  turns into Stop while a turn runs, and saved conversations open from a header button (a list with
+  "+ New chat"; the open conversation's title has Rename inline and Delete behind a native
+  destructive confirm). Only with `ai.agent` on; off, the sheet is unchanged.
+
 ## 5a. Inline help (the info icon)
 
 An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`

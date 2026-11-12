@@ -625,4 +625,14 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_add_tax_number_to_register_for_vat",
   "tenancy_effective_date_must_be_yyyy_mm_dd",
   "tenancy_status_is_not_registered_or_registered",
+  // added with the integrate/launch merge (sixth launch merge: b568ad114)
+  "ai_step_call_invalid",
+  "ai_step_once_tests_only",
+  "ai_turn_budget_exhausted",
+  "ai_web_not_on_bedrock",
+  "ai_web_off",
+  "identity_member_auth_refused",
+  "identity_tenantid_and_userid_must_be_public_ids",
+  "tenancy_brand_import_bad_site",
+  "tenancy_brand_import_not_configured",
 ] as const;

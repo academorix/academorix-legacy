@@ -343,7 +343,13 @@ const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date
  * booking route around them. Re-running with the same dates is a no-op.
  */
 export const recordStaffLeave = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/leave" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/scheduling/leave",
+    tags: ["writes-as-caller"],
+  },
   async (req: { userId: string; from: string; until: string }): Promise<{ staffIds: string[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -741,7 +747,13 @@ export const occupancy = api(
 
 /** Split a space into sub-resources (facilities' subdivide). */
 export const subdivideResource = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/subdivide" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/scheduling/subdivide",
+    tags: ["writes-as-caller"],
+  },
   async (req: {
     resourceId: string;
     plan: { kind: string; names: string[]; capacityEach: number | null };
@@ -791,7 +803,13 @@ export const subdivideResource = api(
 
 /** Rename / resize a space (facilities' update). */
 export const updateResource = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/update-resource" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/scheduling/update-resource",
+    tags: ["writes-as-caller"],
+  },
   async (req: {
     resourceId: string;
     name?: string;

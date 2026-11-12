@@ -556,7 +556,13 @@ export const fileStatus = api(
 
 /** Attach uploaded files to a record and grant its readers (messaging, documents). */
 export const attachFiles = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/files/attach" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/attach",
+    tags: ["writes-as-caller"],
+  },
   async (req: {
     fileIds: string[];
     ownerId: string;
@@ -621,7 +627,13 @@ export const grantReaders = api(
  * narrows it to some of them (absent = all).
  */
 export const removeOwnedFiles = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/files/remove-owned" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/remove-owned",
+    tags: ["writes-as-caller"],
+  },
   async (req: {
     ownerId: string;
     purpose: string;
@@ -713,7 +725,13 @@ const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
 const EXPORT_MAX_BYTES = 50 * 1024 * 1024;
 
 export const storeGenerated = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/files/generated" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/generated",
+    tags: ["writes-as-caller"],
+  },
   async (req: {
     purpose: string;
     ownerId: string;

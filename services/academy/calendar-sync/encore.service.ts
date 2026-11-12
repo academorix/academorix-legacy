@@ -2,7 +2,7 @@ import { secret } from "encore.dev/config";
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { readOnlyGuard } from "../../lib/read-only";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 import { registerEdgeProof } from "../../lib/rate-limit";
 import { readAppSecret } from "../../lib/secrets";
@@ -21,5 +21,10 @@ registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
  * the coach's calendar. ICS feeds stay in scheduling.
  */
 export default new Service("calendar-sync", {
-  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

@@ -100,7 +100,7 @@ import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Link, useBlocker, useParams } from "react-router";
+import { Link, useBlocker, useParams, useSearchParams } from "react-router";
 
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
 import { useDiscardSpec } from "@/components/dashboard/drawer";
@@ -148,6 +148,7 @@ import { useStudioCommands } from "./use-studio-commands";
 import { ShareMenu } from "./share-menu";
 import { exportGif, exportVideo, type AnimationSource } from "./video-export";
 import { StudioAiBar } from "./studio-ai";
+import { clearStudioHandOff, peekStudioHandOff, studioPrefill } from "./studio-handoff";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
@@ -298,7 +299,21 @@ function BoardEditor({
   const [mode, setMode] = useStudioMode();
   // Studio AI: while a proposal is previewed the canvas draws it (read-only); the document,
   // history and live sync keep the real board until the coach applies it.
-  const [aiOpen, setAiOpen] = useState(false);
+  // Item 13: the assistant's "Try in Coach Studio" hands its instruction over in memory (labelled
+  // "from the assistant"); a link's `?ai=` fills the box only while ai.studio.agent is on and is
+  // never labelled (studio-handoff.ts). The coach sends it, previews and applies (nothing automatic).
+  const [searchParams] = useSearchParams();
+  const studioAgentOn = useFlag("ai.studio.agent");
+  const [prefill] = useState(() =>
+    studioPrefill({
+      handedOff: peekStudioHandOff(board.id),
+      linked: searchParams.get("ai"),
+      agentOn: studioAgentOn,
+    }),
+  );
+  useEffect(() => clearStudioHandOff(), []);
+  const aiSuggestion = prefill.instruction;
+  const [aiOpen, setAiOpen] = useState(() => !!aiSuggestion && !readOnly);
   const [aiPreview, setAiPreview] = useState<BoardContent | null>(null);
 
   const content = history.present;
@@ -2010,6 +2025,9 @@ function BoardEditor({
           {aiOpen && !readOnly ? (
             <StudioAiBar
               content={content}
+              {...(aiSuggestion
+                ? { initialInstruction: aiSuggestion, fromAssistant: prefill.fromAssistant }
+                : {})}
               onApply={(ops) => {
                 // An applied proposal is one batch with source "ai" (its audit event says so).
                 gesture.current = null;

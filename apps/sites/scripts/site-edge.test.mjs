@@ -115,10 +115,7 @@ test("the Worker entry is the credential-stripping wrapper in every environment 
   assert.match(code(entry), /export \* from "\.\/\.open-next\/worker\.js"/);
   // The Worker build runs the gate first, so a deploy without the wrapper fails.
   const pkg = JSON.parse(read("package.json"));
-  assert.match(
-    pkg.scripts["build:cf"],
-    /^node --experimental-transform-types [^&]*scripts\/check-worker-entry\.mjs && /,
-  );
+  assert.match(pkg.scripts["build:cf"], /^node (?:--\S+ )*scripts\/check-worker-entry\.mjs && /);
 });
 
 test("the build gate checks what the edge helpers do, not what they are called (review R3)", () => {

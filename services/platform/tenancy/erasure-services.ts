@@ -12,6 +12,7 @@ export const ERASURE_SERVICES = [
   "audit",
   "calendar-sync",
   "commerce",
+  "community",
   "competition",
   "config",
   "development",

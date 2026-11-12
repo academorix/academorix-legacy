@@ -2,6 +2,7 @@ import { Subscription } from "encore.dev/pubsub";
 
 import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";
 import {
+  tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
 } from "../../platform/tenancy/events";
@@ -42,9 +43,13 @@ export async function onTenantErasure(
       for (const c of refs.unposted) await provider.deleteAsset(c.assetRef);
     }
   }
-  return handleTenantErasure("community", await getOrm(), msg, {
-    globalTables: { known_tenants: "tenant_id" },
-  });
+  return handleTenantErasure(
+    (m) => tenantErasureHandled.publish(m),
+    "community",
+    await getOrm(),
+    msg,
+    { globalTables: { known_tenants: "tenant_id" } },
+  );
 }
 
 export const _tenantErasure = new Subscription(tenantErasureRequested, "community-tenant-erasure", {

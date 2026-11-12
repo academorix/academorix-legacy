@@ -7,8 +7,8 @@
  *   /~preview/<token>/<path>      the draft, in the site's default language
  *   /ar/~preview/<token>/<path>   the draft in a chosen language
  *
- * The token travels to the API in a header (`X-Preview-Token`), never in a query, and nothing
- * here logs a path or a token. Only a 200 preview answer is framable, and only by the one console
+ * The URL carries a 60 s view handle, never the editor's 10-minute token; it travels to the API in
+ * a header (`X-Preview-Token`), never in a query, and nothing here logs a path or a handle. Only a 200 preview answer is framable, and only by the one console
  * origin the token was minted for; every other path and status keeps the site's own headers.
  */
 
@@ -19,11 +19,13 @@ export const PREVIEW_PATH = /^\/(?:(?:en|ar|ru)\/)?~preview\//;
 export const isPreviewPath = (pathname: string): boolean => PREVIEW_PATH.test(pathname);
 
 /**
- * A token as marketing mints it (32 random bytes, base64url: 43 characters). Anything else is a 404
- * without a call to the API, so a malformed path never costs a lookup.
+ * A view handle as marketing mints it (24 random bytes, base64url: 32 characters; it lives 60 s
+ * and is the only thing the URL carries, never the editor's 10-minute token). Anything else,
+ * the 43-character token included, is a 404 without a call to the API, so a malformed path never
+ * costs a lookup.
  */
 export const isPreviewToken = (raw: string | null | undefined): raw is string =>
-  typeof raw === "string" && /^[A-Za-z0-9_-]{43}$/.test(raw);
+  typeof raw === "string" && /^[A-Za-z0-9_-]{32}$/.test(raw);
 
 /** The same-origin bridge script preview pages load (and the only script of ours they carry). */
 export const PREVIEW_BRIDGE = "/preview-bridge.js";
@@ -116,6 +118,8 @@ export async function withPreviewHeaders(
   const headers = new Headers(res.headers);
   headers.set("Cache-Control", "no-store");
   headers.set("X-Robots-Tag", "noindex, nofollow");
+  // The URL carries the view handle: no Referer on the page's own same-origin requests.
+  headers.set("Referrer-Policy", "no-referrer");
   // The body is re-sent from the text read above.
   headers.delete("Content-Length");
   const origin = renderedConsoleOrigin(html);

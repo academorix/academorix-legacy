@@ -34,7 +34,7 @@ const require = createRequire(import.meta.url);
 const code = (src) => src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
 
 const STAGING_CONSOLE = "https://staging.console.academorix.com";
-const TOKEN = "Zm9vYmFyLXByZXZpZXctdG9rZW4tMzItYnl0ZXMtb2s";
+const TOKEN = "Zm9vYmFyLXByZXZpZXctaGFuZGxlMTIz";
 
 /** A page as the app renders it: the preview layout writes the console origin on <html>. */
 const previewHtml = (origin, body = "<main>draft</main>") =>
@@ -72,17 +72,19 @@ test("only /~preview/ right after the host or a language prefix is a preview pat
 });
 
 test("a token is URL-safe and long enough to be a minted one; anything else is not asked about", () => {
-  assert.equal(TOKEN.length, 43);
+  assert.equal(TOKEN.length, 32);
   assert.equal(isPreviewToken(TOKEN), true);
-  assert.equal(isPreviewToken("a".repeat(43)), true);
+  assert.equal(isPreviewToken("a".repeat(32)), true);
   for (const t of [
     "",
     "short",
-    "a".repeat(42),
-    "a".repeat(44),
+    "a".repeat(31),
+    "a".repeat(33),
+    // The editor's long-lived token (43 characters) is never accepted in a URL.
+    "a".repeat(43),
     "a".repeat(64),
-    `${"a".repeat(41)}.x`,
-    `${"a".repeat(41)}/x`,
+    `${"a".repeat(30)}.x`,
+    `${"a".repeat(30)}/x`,
     null,
     undefined,
   ])
@@ -185,8 +187,10 @@ test("R1: a 200 preview is framable by its console origin only, never cached or 
   assert.equal(res.headers.get("x-frame-options"), null);
   assert.equal(res.headers.get("cache-control"), "no-store");
   assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow");
+  // The URL carries the view handle, so a preview page sends no Referer (review L3).
+  assert.equal(res.headers.get("referrer-policy"), "no-referrer");
   // The other headers stay as on every answer.
-  for (const name of ["Strict-Transport-Security", "Referrer-Policy", "X-Content-Type-Options"])
+  for (const name of ["Strict-Transport-Security", "X-Content-Type-Options"])
     assert.equal(res.headers.get(name), responseHeaders("staging")[name], name);
   assert.equal(await res.text(), previewHtml(STAGING_CONSOLE));
 });

@@ -41,7 +41,7 @@ const brandOf = ({ found }: PreviewSite): string | null =>
 
 /**
  * The brand custom properties of the published v2 `<html>`. From the academy's live theme, as
- * `/sites/preview` answers it (the staged Brand-tab theme is not sent; plan §7.2).
+ * `/sites/preview` answers it (with the member's staged Brand-tab theme laid over it, only for what they may publish; plan §7.2).
  */
 function brandStyle(preview: PreviewSite): CSSProperties | undefined {
   const brand = brandOf(preview);

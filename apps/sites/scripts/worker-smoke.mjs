@@ -367,9 +367,9 @@ console.log("sites (v2): the built Worker serves the redesigned site");
 // every preview path answers like the "wrong token" cases below.
 
 const PREVIEW_HOST = "hawks.sites.academorix.test";
-/** Made up, never a real token: 43 URL-safe characters, as marketing mints them. */
-const PREVIEW_TOKEN = "smoke-preview-token-0123456789abcdefABCDEFx";
-const WRONG_TOKEN = "smoke-preview-token-0123456789abcdefABCDEFz";
+/** Made up, never a real handle: 32 URL-safe characters, as marketing mints view handles. */
+const PREVIEW_TOKEN = "smoke-preview-handle-0123456789a";
+const WRONG_TOKEN = "smoke-preview-handle-0123456789z";
 const PREVIEW_CONSOLE = "https://staging.console.academorix.com";
 const PREVIEW_DOC = {
   ...V2_DOC,
@@ -397,7 +397,7 @@ function fakePreviewApi() {
     const server = createServer((req, res) => {
       if (req.headers.cookie || req.headers.authorization) leaked.push(req.url);
       const u = new URL(req.url, "http://x");
-      if (req.url.includes("smoke-preview-token")) previewTokenLeaks.push(u.pathname);
+      if (req.url.includes("smoke-preview-handle")) previewTokenLeaks.push(u.pathname);
       const ok = u.searchParams.get("host") === PREVIEW_HOST;
       const token = req.headers["x-preview-token"];
       if (u.pathname === "/sites/preview") previewTokensSeen.push(String(token ?? ""));
@@ -447,6 +447,8 @@ const previewHeaders = (res) => {
   if (res.headers.get("cache-control") !== "no-store") return "a preview answer is not no-store";
   if (res.headers.get("x-robots-tag") !== "noindex, nofollow")
     return "a preview answer has no X-Robots-Tag: noindex, nofollow";
+  if (res.headers.get("referrer-policy") !== "no-referrer")
+    return "a preview answer sends a Referer (Referrer-Policy is not no-referrer)";
   return null;
 };
 

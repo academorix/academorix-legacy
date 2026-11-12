@@ -10,7 +10,7 @@ import { normalizeHost } from "./site-url";
 import { classicShell } from "./v2-view";
 
 /**
- * The Website editor's draft for this host, as the preview token's member may see it (plan
+ * The Website editor's draft for this host, as the preview grant's member may see it, through a 60 s view handle (plan
  * sites-builder §10): `GET /sites/preview?host=` with the token in `X-Preview-Token`. The API
  * checks that the token's academy is the host's, re-checks the member's permission, and answers
  * the draft's public view with live data for the draft's choices; an unknown, expired or ended
@@ -44,7 +44,7 @@ export const getPreview = cache(
     if (mode.mode !== "http" || !host || !isPreviewToken(token)) return null;
     // Per visitor IP, like resolve: the edge-set address, never the Worker's own.
     const ip = (await headers()).get("cf-connecting-ip")?.trim();
-    // The token goes in a header only: a query would put it in more logs than the path already is.
+    // The view handle (60 s, never the editor's token) goes in a header only, never a query.
     const res = await fetch(`${mode.baseURL}/sites/preview?host=${encodeURIComponent(host)}`, {
       headers: { "X-Preview-Token": token, ...(ip ? { "X-Forwarded-For": ip } : {}) },
       cache: "no-store",

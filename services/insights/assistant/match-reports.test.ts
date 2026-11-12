@@ -187,6 +187,12 @@ describe("match reports", () => {
     expect(owner.body).not.toMatch(/"P0"|ath_/);
   });
 
+  it("an athlete under 18 gets no report of their own (the squad is under 18: no athlete draft)", async () => {
+    const staff = await assistant.matchReports({ fixtureId }, { authData: w.coach });
+    expect(staff.reports.length).toBeGreaterThan(0);
+    expect(staff.reports.some((x) => x.role === "athlete")).toBe(false);
+  });
+
   it("a draft is invisible to families until a coach approves it; the push names no child", async () => {
     const before = await assistant.matchReports({ fixtureId }, { authData: w.guardian });
     expect(before.reports).toEqual([]);

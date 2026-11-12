@@ -214,6 +214,17 @@ describe("the log", () => {
     expect(staff.fairMinutes?.rows.length).toBe(w.u10.athletes.length);
   });
 
+  it("match.fairMinutes off: staff get no fair-minutes panel", async () => {
+    await flag("match.fairMinutes", false);
+    try {
+      const staff = await competition.matchLive({ fixtureId }, { authData: w.coach });
+      expect(staff.role).toBe("staff");
+      expect(staff.fairMinutes).toBeNull();
+    } finally {
+      await flag("match.fairMinutes", true);
+    }
+  });
+
   it("full time fills the result once, under the version lock", async () => {
     expect(
       await code(

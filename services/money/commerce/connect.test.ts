@@ -1,4 +1,4 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
@@ -482,6 +482,35 @@ describe("Stripe Connect: I already have a Stripe account (OAuth)", () => {
     ).rejects.toMatchObject({ code: "failed_precondition" });
   });
 
+  it("one Stripe account cannot be linked to two academies (audit 1, L3)", async () => {
+    const Q = await makeWorld("cnq");
+    const link = (w: World) =>
+      commerce
+        .startConnectOAuth(
+          { redirectUri: "https://app.academorix.test/settings/pay" },
+          { authData: w.owner },
+        )
+        .then((l) => stateOf(l.url));
+    // The fake provider answers the same account for the same code: the owner's one account.
+    const code = `ac_shared_${randomBytes(4).toString("hex")}`;
+    await commerce.completeConnectOAuth(
+      { idempotencyKey: idem(), code, state: await link(Q) },
+      { authData: Q.owner },
+    );
+    await expect(
+      commerce.completeConnectOAuth(
+        { idempotencyKey: idem(), code, state: await link(P) },
+        { authData: P.owner },
+      ),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringMatching(/already connected to another academy/),
+    });
+    expect(await commerce.connectStatus({ authData: P.finance })).toMatchObject({
+      connected: false,
+    });
+  });
+
   it("needs finance.manage and an https redirect", async () => {
     await expect(
       commerce.startConnectOAuth(
@@ -492,5 +521,630 @@ describe("Stripe Connect: I already have a Stripe account (OAuth)", () => {
     await expect(
       commerce.startConnectOAuth({ redirectUri: "http://evil.example/x" }, { authData: P.owner }),
     ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+});
+
+/*
+ * Audit 1, B2: a succeeded card payment is never acknowledged and dropped. Missing row of ours →
+ * 5xx so the provider retries (then an alert after six hours); an invoice that cannot take the
+ * money → wallet credit + a finance alert, 200.
+ */
+describe("a succeeded payment that cannot be matched (audit 1, B2)", () => {
+  const send = (account: string, object: Record<string, unknown>, createdAgoMs = 0) => {
+    const body = JSON.stringify({
+      id: `evt_${randomBytes(8).toString("hex")}`,
+      type: "payment_intent.succeeded",
+      account,
+      created: Math.floor((Date.now() - createdAgoMs) / 1000),
+      data: {
+        object: { object: "payment_intent", currency: "aed", status: "succeeded", ...object },
+      },
+    });
+    return handleStripeWebhook(body, signStripePayload(body, SECRET), SECRET);
+  };
+  const alerts = async (w: World, ref: string) =>
+    withTenant(await getOrm(), w.owner, (em) =>
+      em.execute<{ kind: string; amount_minor: string }[]>(
+        `SELECT kind, amount_minor::text FROM finance_alerts WHERE provider_ref = ?`,
+        [ref],
+      ),
+    );
+
+  it("our row id in the metadata but no row yet: 5xx so the provider retries; older than six hours: an alert", async () => {
+    const ref = await accountRef(A);
+    const piRef = `pi_late_${randomBytes(6).toString("hex")}`;
+    const metadata = { tenant_id: A.tenantId, payment_intent_id: newPublicId("paymentIntent") };
+    expect(await send(ref, { id: piRef, amount: 5_000, metadata })).toMatchObject({ status: 503 });
+    // Nothing was recorded, so the same delivery can be processed again.
+    expect(await alerts(A, piRef)).toHaveLength(0);
+    expect(await send(ref, { id: piRef, amount: 5_000, metadata }, 7 * 3_600_000)).toMatchObject({
+      status: 200,
+      outcome: "ignored",
+    });
+    expect(await alerts(A, piRef)).toEqual([{ kind: "unmatched_payment", amount_minor: "5000" }]);
+  });
+
+  it("an intent with no mark of ours on the academy's own account stays ignored", async () => {
+    const ref = await accountRef(A);
+    expect(
+      await send(ref, {
+        id: `pi_dash_${randomBytes(6).toString("hex")}`,
+        amount: 5_000,
+        metadata: {},
+      }),
+    ).toMatchObject({ status: 200, outcome: "ignored" });
+  });
+
+  it("the webhook that beats the provider answer binds the row by our id (the row exists first)", async () => {
+    const ref = await accountRef(A);
+    const kit = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "Race kit",
+        description: "x",
+        priceMinor: 10_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        scopeId: A.dubai.id,
+        lines: [{ productId: kit.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: A.owner },
+    );
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: A.family },
+    );
+    // Put the row back as it is between commit and the provider's answer.
+    await withTenant(await getOrm(), A.owner, (em) =>
+      em.execute(
+        `UPDATE payment_intents SET provider_ref = 'pending:' || id, status = 'creating' WHERE id = (SELECT id FROM payment_intents WHERE provider_ref = ?)`,
+        [paid.paymentIntent!.providerRef],
+      ),
+    );
+    const piRef = `pi_race_${randomBytes(6).toString("hex")}`;
+    expect(
+      await send(ref, {
+        id: piRef,
+        amount: 10_500,
+        metadata: { tenant_id: A.tenantId, payment_intent_id: paid.paymentIntent!.id },
+      }),
+    ).toMatchObject({ status: 200, outcome: "applied" });
+    expect((await commerce.order({ id: o.id }, { authData: A.family })).status).toBe("paid");
+  });
+
+  it("an invoice paid another way: the card money becomes wallet credit and an alert, never dropped", async () => {
+    const ref = await accountRef(A);
+    const kit = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "Overlap kit",
+        description: "x",
+        priceMinor: 10_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        scopeId: A.dubai.id,
+        lines: [{ productId: kit.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: A.owner },
+    );
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: A.family },
+    );
+    await commerce.recordDeskPayment(
+      { idempotencyKey: idem(), id: o.id, method: "cash", reference: "OVERLAP-1" },
+      { authData: A.frontDesk },
+    );
+    const before = (await commerce.wallet({}, { authData: A.family })).balance.amountMinor;
+    expect(
+      await send(ref, {
+        id: paid.paymentIntent!.providerRef,
+        amount: 10_500,
+        metadata: { tenant_id: A.tenantId, invoice_id: paid.invoice.id },
+      }),
+    ).toMatchObject({ status: 200, outcome: "applied" });
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
+      before + 10_500,
+    );
+    expect(await alerts(A, paid.paymentIntent!.providerRef)).toEqual([
+      { kind: "overpayment_credited", amount_minor: "10500" },
+    ]);
+    const list = await commerce.financeAlerts({ authData: A.finance });
+    expect(list.alerts.some((x) => x.providerRef === paid.paymentIntent!.providerRef)).toBe(true);
+    const summary = await commerce.adminLedgerSummary({ authData: A.finance });
+    for (const x of summary.summaries) expect(x.net.amountMinor).toBe(0);
+  });
+});
+
+/*
+ * Review blocker 1: card money credited to the wallet (the invoice could not take it) and then
+ * refunded in the Stripe dashboard comes off the wallet lot; it is not a refund of the invoice.
+ */
+describe("a dashboard refund of an unapplied card payment (review blocker 1)", () => {
+  const post = (type: string, account: string, object: Record<string, unknown>) => {
+    const body = JSON.stringify({
+      id: `evt_${randomBytes(8).toString("hex")}`,
+      type,
+      account,
+      created: Math.floor(Date.now() / 1000),
+      data: { object },
+    });
+    return handleStripeWebhook(body, signStripePayload(body, SECRET), SECRET);
+  };
+  async function overlap() {
+    const ref = await accountRef(A);
+    const kit = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: `Refund overlap ${randomBytes(3).toString("hex")}`,
+        description: "x",
+        priceMinor: 10_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        scopeId: A.dubai.id,
+        lines: [{ productId: kit.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: A.owner },
+    );
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: A.family },
+    );
+    await commerce.recordDeskPayment(
+      {
+        idempotencyKey: idem(),
+        id: o.id,
+        method: "cash",
+        reference: `OV-${randomBytes(3).toString("hex")}`,
+      },
+      { authData: A.frontDesk },
+    );
+    const pi = paid.paymentIntent!.providerRef;
+    await post("payment_intent.succeeded", ref, {
+      id: pi,
+      object: "payment_intent",
+      amount: 10_500,
+      currency: "aed",
+      metadata: { tenant_id: A.tenantId, invoice_id: paid.invoice.id },
+    });
+    return { ref, pi, invoiceId: paid.invoice.id, orderId: o.id };
+  }
+  const refundedEvent = (ref: string, pi: string) =>
+    post("charge.refunded", ref, {
+      id: `ch_${randomBytes(6).toString("hex")}`,
+      object: "charge",
+      payment_intent: pi,
+      refunds: {
+        data: [
+          {
+            id: `re_${randomBytes(6).toString("hex")}`,
+            object: "refund",
+            amount: 10_500,
+            currency: "aed",
+            status: "succeeded",
+            payment_intent: pi,
+          },
+        ],
+      },
+    });
+  const refundedEventWith = (ref: string, pi: string, id: string, status: string) =>
+    post(status === "succeeded" ? "refund.created" : "refund.updated", ref, {
+      id,
+      object: "refund",
+      amount: 10_500,
+      currency: "aed",
+      status,
+      payment_intent: pi,
+    });
+  const creditNotes = async (invoiceId: string) =>
+    Number(
+      (
+        await withTenant(await getOrm(), A.owner, (em) =>
+          em.execute<{ n: string }[]>(
+            `SELECT COUNT(*)::text AS n FROM credit_notes WHERE invoice_id = (SELECT id FROM invoices WHERE id = ?)`,
+            [fromPublicId("invoice", invoiceId)],
+          ),
+        )
+      )[0]!.n,
+    );
+
+  it("takes it off the wallet lot: no credit note, the cash sale keeps its revenue, the books net to zero", async () => {
+    const x = await overlap();
+    const before = (await commerce.wallet({}, { authData: A.family })).balance.amountMinor;
+    expect(before).toBeGreaterThanOrEqual(10_500);
+    expect(await refundedEvent(x.ref, x.pi)).toMatchObject({ outcome: "applied" });
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
+      before - 10_500,
+    );
+    expect(await creditNotes(x.invoiceId)).toBe(0);
+    for (const s of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
+      expect(s.net.amountMinor).toBe(0);
+  });
+
+  /** A card payment bigger than the invoice: 10,500 on the invoice, 5,250 over (a wallet lot). */
+  async function overpaid() {
+    const ref = await accountRef(A);
+    const kit = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: `Split ${randomBytes(3).toString("hex")}`,
+        description: "x",
+        priceMinor: 10_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        scopeId: A.dubai.id,
+        lines: [{ productId: kit.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: A.owner },
+    );
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: A.family },
+    );
+    const pi = paid.paymentIntent!.providerRef;
+    const walletBefore = (await commerce.wallet({}, { authData: A.family })).balance.amountMinor;
+    await post("payment_intent.succeeded", ref, {
+      id: pi,
+      object: "payment_intent",
+      amount: 15_750,
+      currency: "aed",
+      metadata: { tenant_id: A.tenantId, invoice_id: paid.invoice.id },
+    });
+    return { ref, pi, invoiceId: paid.invoice.id, walletBefore };
+  }
+  const refundEvt = (
+    type: string,
+    ref: string,
+    pi: string,
+    id: string,
+    amount: number,
+    status = "succeeded",
+  ) =>
+    post(type, ref, {
+      id,
+      object: "refund",
+      amount,
+      currency: "aed",
+      status,
+      payment_intent: pi,
+    });
+  const cashOfCardMoney = async (invoiceId: string) =>
+    Number(
+      (
+        await withTenant(await getOrm(), A.owner, (em) =>
+          em.execute<{ s: string }[]>(
+            `SELECT COALESCE(SUM(e.amount_minor), 0)::text AS s
+               FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
+              WHERE t.invoice_id = ? AND e.account = 'cash'
+                AND t.kind IN ('card_payment', 'wallet_adjustment', 'refund_to_card')`,
+            [fromPublicId("invoice", invoiceId)],
+          ),
+        )
+      )[0]!.s,
+    );
+
+  it("a second dashboard refund of the same payment: the lot first, then the invoice part (A1)", async () => {
+    const x = await overpaid();
+    expect(
+      await refundEvt("refund.created", x.ref, x.pi, `re_${randomBytes(5).toString("hex")}`, 5_250),
+    ).toMatchObject({ outcome: "applied" });
+    // The lot is covered; the rest of the payment is the invoice's, not "credit spent".
+    expect(
+      await refundEvt(
+        "refund.created",
+        x.ref,
+        x.pi,
+        `re_${randomBytes(5).toString("hex")}`,
+        10_500,
+      ),
+    ).toMatchObject({ outcome: "applied" });
+    expect(await creditNotes(x.invoiceId)).toBe(1);
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
+      x.walletBefore,
+    );
+    expect(await cashOfCardMoney(x.invoiceId)).toBe(0); // 15,750 in, 5,250 + 10,500 out
+    const spent = (await commerce.financeAlerts({ authData: A.finance })).alerts.filter(
+      (a) => a.providerRef === x.pi && a.detail.includes("already spent"),
+    );
+    expect(spent).toHaveLength(0);
+    for (const s of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
+      expect(s.net.amountMinor).toBe(0);
+  });
+
+  it("a wallet-credit refund that fails at Stripe gives the credit back, once (A2)", async () => {
+    const x = await overpaid();
+    const id = `re_${randomBytes(5).toString("hex")}`;
+    await refundEvt("refund.created", x.ref, x.pi, id, 5_250);
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
+      x.walletBefore,
+    );
+    expect(await refundEvt("refund.updated", x.ref, x.pi, id, 5_250, "failed")).toMatchObject({
+      outcome: "applied",
+    });
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
+      x.walletBefore + 5_250,
+    );
+    // The same failure again (a new event id) returns nothing twice.
+    await refundEvt("refund.updated", x.ref, x.pi, id, 5_250, "canceled");
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
+      x.walletBefore + 5_250,
+    );
+    for (const s of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
+      expect(s.net.amountMinor).toBe(0);
+  });
+
+  it("a refund retried after a failed one draws on the credit returned by the failure (B1)", async () => {
+    const x = await overlap();
+    const before = (await commerce.wallet({}, { authData: A.family })).balance.amountMinor;
+    const first = `re_${randomBytes(5).toString("hex")}`;
+    await refundedEventWith(x.ref, x.pi, first, "succeeded");
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
+      before - 10_500,
+    );
+    await refundedEventWith(x.ref, x.pi, first, "failed"); // Stripe could not return it: credit back
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(before);
+    const retry = `re_${randomBytes(5).toString("hex")}`;
+    expect(await refundedEventWith(x.ref, x.pi, retry, "succeeded")).toMatchObject({
+      status: 200,
+    });
+    // The retried refund takes the returned credit: wallet down again, no "credit spent" alert,
+    // no credit note against the cash-paid invoice.
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
+      before - 10_500,
+    );
+    expect(await creditNotes(x.invoiceId)).toBe(0);
+    const spent = (await commerce.financeAlerts({ authData: A.finance })).alerts.filter(
+      (a) => a.providerRef === x.pi && a.detail.includes("already spent"),
+    );
+    expect(spent).toHaveLength(0);
+    for (const s of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
+      expect(s.net.amountMinor).toBe(0);
+  });
+
+  it("when the credit was already spent: a finance alert, nothing booked", async () => {
+    const x = await overlap();
+    const wallet = await commerce.wallet({}, { authData: A.family });
+    // The family spends the whole wallet on another invoice first.
+    await commerce.adjustWallet(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        amountMinor: -wallet.balance.amountMinor,
+        source: "manual_adjustment",
+        reason: "Spend the credit before the refund",
+      },
+      { authData: A.finance },
+    );
+    expect(await refundedEvent(x.ref, x.pi)).toMatchObject({ status: 200 });
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(0);
+    expect(await creditNotes(x.invoiceId)).toBe(0);
+    const alerts = (await commerce.financeAlerts({ authData: A.finance })).alerts;
+    expect(
+      alerts.some(
+        (a) =>
+          a.kind === "overpayment_credited" &&
+          a.providerRef === x.pi &&
+          a.detail.includes("already spent"),
+      ),
+    ).toBe(true);
+  });
+});
+
+/*
+ * Audit 1, L2: a dispute moves the academy's Stripe balance, so it is booked: funds withdrawn
+ * (Dr disputes, Cr cash), the dispute fee, and the reverse when the funds are reinstated on a win.
+ */
+describe("disputes post to the ledger (audit 1, L2)", () => {
+  const sendEvent = (type: string, account: string, object: Record<string, unknown>) => {
+    const body = JSON.stringify({
+      id: `evt_${randomBytes(8).toString("hex")}`,
+      type,
+      account,
+      created: Math.floor(Date.now() / 1000),
+      data: { object },
+    });
+    return handleStripeWebhook(body, signStripePayload(body, SECRET), SECRET);
+  };
+  const cashSum = async () =>
+    Number(
+      (
+        await withTenant(await getOrm(), A.owner, (em) =>
+          em.execute<{ s: string }[]>(
+            `SELECT COALESCE(SUM(amount_minor), 0)::text AS s FROM ledger_entries WHERE account = 'cash'`,
+          ),
+        )
+      )[0]!.s,
+    );
+  const sumOf = async (account: string) =>
+    Number(
+      (
+        await withTenant(await getOrm(), A.owner, (em) =>
+          em.execute<{ s: string }[]>(
+            `SELECT COALESCE(SUM(amount_minor), 0)::text AS s FROM ledger_entries WHERE account = ?`,
+            [account],
+          ),
+        )
+      )[0]!.s,
+    );
+
+  it("funds withdrawn lowers the balance by the amount and the fee; a win returns the amount", async () => {
+    const ref = await accountRef(A);
+    const kit = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "Dispute kit",
+        description: "x",
+        priceMinor: 10_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        scopeId: A.dubai.id,
+        lines: [{ productId: kit.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: A.owner },
+    );
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: A.family },
+    );
+    const pi = paid.paymentIntent!.providerRef;
+    await sendEvent("payment_intent.succeeded", ref, {
+      id: pi,
+      object: "payment_intent",
+      amount: 10_500,
+      currency: "aed",
+      metadata: { tenant_id: A.tenantId, invoice_id: paid.invoice.id },
+    });
+    const dp = `dp_${randomBytes(6).toString("hex")}`;
+    const dispute = {
+      id: dp,
+      object: "dispute",
+      amount: 10_500,
+      currency: "aed",
+      payment_intent: pi,
+    };
+    expect(await sendEvent("charge.dispute.created", ref, dispute)).toMatchObject({
+      outcome: "applied",
+    });
+    const before = await cashSum();
+    expect(
+      await sendEvent("charge.dispute.funds_withdrawn", ref, {
+        ...dispute,
+        balance_transactions: [{ amount: -10_500, fee: 1_500, currency: "aed" }],
+      }),
+    ).toMatchObject({ outcome: "applied" });
+    expect(await cashSum()).toBe(before - 10_500 - 1_500);
+    expect(await sumOf("disputes")).toBeGreaterThanOrEqual(10_500);
+    // The bank returned the money to the cardholder: nothing is refundable while it stays withdrawn.
+    const tryRefund = () =>
+      commerce.issueRefund(
+        {
+          idempotencyKey: idem(),
+          orderId: o.id,
+          amountMinor: 100,
+          destination: "wallet",
+          reason: "goodwill",
+          note: "",
+        },
+        { authData: A.finance },
+      );
+    await expect(tryRefund()).rejects.toMatchObject({ code: "failed_precondition" });
+    // A redelivery books nothing twice.
+    await sendEvent("charge.dispute.funds_withdrawn", ref, dispute);
+    expect(await cashSum()).toBe(before - 12_000);
+    expect(
+      (await commerce.financeAlerts({ authData: A.finance })).alerts.some(
+        (x) => x.kind === "dispute_funds" && x.providerRef === dp,
+      ),
+    ).toBe(true);
+    expect(await sendEvent("charge.dispute.funds_reinstated", ref, dispute)).toMatchObject({
+      outcome: "applied",
+    });
+    expect(await cashSum()).toBe(before - 1_500); // the fee is not returned
+    expect((await tryRefund()).status).toBe("processed"); // reinstated: refundable again
+    for (const x of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
+      expect(x.net.amountMinor).toBe(0);
+  });
+});
+
+describe("Stripe Connect is offered only where it is available (J-L8)", () => {
+  it("a Saudi academy is refused before any provider call and told cards are not available yet", async () => {
+    const S = await makeWorld("cnsa");
+    const ents = await tenancy.businessEntities({ authData: S.owner });
+    const root = ents.entities.find((e) => e.assignedScopeIds.includes(S.rootScopeId))!;
+    await tenancy.updateBusinessEntity(
+      {
+        idempotencyKey: idem(),
+        id: root.id,
+        patch: { country: "SA", vatNumber: "310122393500003" },
+      },
+      { authData: S.owner },
+    );
+    expect(await commerce.connectStatus({ authData: S.finance })).toMatchObject({
+      connected: false,
+      cardsAvailable: false,
+      connectCountries: ["AE"],
+    });
+    await expect(
+      commerce.startConnectOnboarding({ ...urls, idempotencyKey: idem() }, { authData: S.finance }),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringMatching(/not available in your country yet.*cash and bank transfer/),
+    });
+    await expect(
+      commerce.startConnectOAuth(
+        { redirectUri: "https://app.academorix.test/settings/pay" },
+        { authData: S.owner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    expect(await commerce.connectStatus({ authData: S.finance })).toMatchObject({
+      connected: false,
+    });
+  });
+
+  it("a UAE academy sees cardsAvailable", async () => {
+    const U = await makeWorld("cnae");
+    expect(await commerce.connectStatus({ authData: U.finance })).toMatchObject({
+      cardsAvailable: true,
+    });
   });
 });

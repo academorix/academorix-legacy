@@ -85,6 +85,13 @@ export const LEDGER_KIND_KEY: Record<LedgerTxnKind, AcademorixMessageKey> = {
   revenue_recognised: "mobile.labels.ledger.revenueRecognised",
   revenue_reversed: "mobile.labels.ledger.revenueReversed",
   deferred_breakage: "mobile.labels.ledger.deferredBreakage",
+  // Money corrections (refunds paid out by hand, reversals, credited balances, disputes): the
+  // academy's books; a family sees the invoice and the refund instead.
+  refund_to_payout: "mobile.labels.ledger.refundToPayout",
+  refund_paid_out: "mobile.labels.ledger.refundPaidOut",
+  payment_reversal: "mobile.labels.ledger.paymentReversal",
+  invoice_credit: "mobile.labels.ledger.invoiceCredit",
+  dispute_funds: "mobile.labels.ledger.disputeFunds",
 };
 
 export const REFUND_STATUS: Record<RefundStatus, Labelled> = {
@@ -97,6 +104,9 @@ export const REFUND_STATUS: Record<RefundStatus, Labelled> = {
 export const REFUND_DESTINATION_KEY: Record<RefundDestination, AcademorixMessageKey> = {
   card: "mobile.labels.refundDestination.card",
   wallet: "mobile.labels.refundDestination.wallet",
+  cash: "mobile.labels.refundDestination.cash",
+  bank_transfer: "mobile.labels.refundDestination.bankTransfer",
+  card_terminal: "mobile.labels.refundDestination.cardTerminal",
 };
 
 export const RETURN_STATUS: Record<ReturnStatus, Labelled> = {

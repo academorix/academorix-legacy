@@ -12,7 +12,10 @@ import { fakeProvider, overridePaymentProvider } from "./stripe";
  */
 export function fakeStripe() {
   const fake = fakeCalls("Stripe call", fakeProvider, (code: string) =>
-    APIError.unavailable(`card provider: ${code}`),
+    // Provider trouble (5xx, 429, auth, network) is not a card answer, as in the REST adapter.
+    /^(rate_limit|api_error|timeout|network|http_\d+|\d{3})$/.test(code)
+      ? APIError.unavailable(`payment provider unavailable: ${code}`)
+      : APIError.unavailable(`card provider: ${code}`),
   );
   overridePaymentProvider(fake.impl);
   return { ...fake, restore: () => overridePaymentProvider(null) };

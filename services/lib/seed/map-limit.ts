@@ -6,8 +6,17 @@
  * `mapLimit` so a run is at most DEMO_RPC_LIMIT calls wide, never unbounded like Promise.all.
  */
 
-/** At most this many internal RPCs of a demo-world run are in flight at once. */
-export const DEMO_RPC_LIMIT = 2;
+/**
+ * At most this many internal RPCs of a demo-world run are in flight at once. 2 everywhere that
+ * serves traffic; backend.yml's seed-coverage job (a test box, no instance to protect) widens it
+ * with the DEMO_RPC_LIMIT environment variable (1-16). Encore environments never set it.
+ */
+export const DEMO_RPC_LIMIT = rpcLimit(process.env.DEMO_RPC_LIMIT);
+
+function rpcLimit(raw: string | undefined): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= 16 ? n : 2;
+}
 
 /**
  * `fn` over every item with at most `limit` calls in flight; the results keep the input order

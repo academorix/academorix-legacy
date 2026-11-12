@@ -27,6 +27,7 @@ import { Bound, NoAccess, Pill, useCommerceToasts } from "../commerce/kit";
 import { exportQueuedMessage } from "../notifications/running-jobs";
 import { recentMonths, useFinanceCan, useMonthLabel } from "./kit";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { FinanceAlertsPanel, useTaxExport } from "./money-alerts";
 
 /*
  * /finance/overview — a P&L-style view per branch and period, read straight off the
@@ -70,6 +71,7 @@ export function FinanceOverviewView() {
   const period = range(preset);
   const q = useFinanceOverview({ ...period, branchId: branch }, allowed.can);
   const ledger = useExportLedgerJournal();
+  const taxExport = useTaxExport();
   const { toastError } = useCommerceToasts();
   const exportLedger = async () => {
     try {
@@ -109,6 +111,15 @@ export function FinanceOverviewView() {
             onPress={() => void exportLedger()}
           >
             {t("console.finance.overview.ledgerExport.button")}
+          </Button>
+          <Button
+            aria-label={t("console.money.taxExport.aria")}
+            isPending={taxExport.isPending}
+            size="sm"
+            variant="secondary"
+            onPress={() => void taxExport(period)}
+          >
+            {t("console.money.taxExport.button")}
           </Button>
           <ModuleChip module="M11" status="live" />
         </div>
@@ -160,6 +171,8 @@ export function FinanceOverviewView() {
             />
           ) : null}
         </div>
+
+        <FinanceAlertsPanel />
 
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />

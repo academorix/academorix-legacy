@@ -527,6 +527,23 @@ describe("grading isolation (row 2.34)", () => {
         await code(development.awards({ athleteId: kenjiA as never }, { authData: who })),
       ).toBe("not_found");
     }
+    // The suggestion queues filtered by A's athlete: not_found for B's staff, never [].
+    for (const who of [B.owner, B.headCoach, B.coach]) {
+      expect(
+        await code(development.pbSuggestions({ athleteId: kenjiA as never }, { authData: who })),
+      ).toBe("not_found");
+      expect(
+        await code(
+          development.wearableSuggestions({ athleteId: kenjiA as never }, { authData: who }),
+        ),
+      ).toBe("not_found");
+    }
+    // A team coach (no root grant) reads an empty list for an athlete on their team with no
+    // awards: visible, so never not_found.
+    expect(
+      (await development.awards({ athleteId: A.u10.athletes[1]! as never }, { authData: A.coach }))
+        .awards,
+    ).toEqual([]);
     // An id that exists nowhere: not_found for A's root staff as well.
     const ghost = newPublicId("athlete");
     for (const who of [A.owner, A.finance, A.coach]) {

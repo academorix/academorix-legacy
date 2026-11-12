@@ -146,6 +146,8 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
   const base = { recipientUserId: m.payerUserId, athleteId: m.athleteId, createdAt: m.occurredAt };
   const data = {
     invoiceId: m.invoiceId,
+    // The invoice number, never the internal id, in the email (money audit D-L4).
+    number: m.number,
     amountMinor: m.amountDue.amountMinor,
     currency: m.amountDue.currency,
     dueOn: m.dueOn,
@@ -173,6 +175,26 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         number: m.number,
       },
       // Spec 057 V.25: the payer turned receipt emails off (`payments.receipts.email`).
+      ...((await receiptsByEmail(m.tenantId, m.payerUserId))
+        ? {}
+        : { channels: ["in_app", "push"] as NotificationChannel[] }),
+    });
+  else if (m.kind === "payment_received" && m.paid)
+    // Money audit J-L10: a receipt for a part payment too — the amount paid, the balance left and
+    // the invoice number. Deduped on this payment's own event key.
+    intent = notificationIntent("payments", "payment_received", {
+      ...base,
+      dedupeKey: m.dedupeKey,
+      title: "Payment received",
+      body: `Thanks — we received ${money(m.paid)} for ${m.number}. Balance left: ${money(m.amountDue)}.`,
+      data: {
+        invoiceId: m.invoiceId,
+        paymentId: m.dedupeKey,
+        amountMinor: m.paid.amountMinor,
+        currency: m.paid.currency,
+        number: m.number,
+        balanceMinor: m.amountDue.amountMinor,
+      },
       ...((await receiptsByEmail(m.tenantId, m.payerUserId))
         ? {}
         : { channels: ["in_app", "push"] as NotificationChannel[] }),
@@ -246,6 +268,8 @@ export async function onRefunds(m: RefundChangedV1): Promise<void> {
     refundId: m.refundId,
     amountMinor: m.amount.amountMinor,
     currency: m.amount.currency,
+    // The credit note number is the reference the family sees (money audit D-L1), never refund_….
+    ...(m.creditNoteNumber ? { creditNoteNumber: m.creditNoteNumber } : {}),
   };
   const intent =
     m.kind === "failed"
@@ -271,13 +295,19 @@ export async function onRefunds(m: RefundChangedV1): Promise<void> {
             title: m.kind === "processed" ? "Refund issued" : "Refund request declined",
             body:
               m.kind === "processed"
-                ? `${money(m.amount)} is on its way ${m.destination === "card" ? "to your card (5–10 days)" : "to your wallet"}.`
+                ? m.destination === "card"
+                  ? `${money(m.amount)} is on its way to your card (5–10 days).`
+                  : m.destination === "wallet"
+                    ? `${money(m.amount)} is on its way to your wallet.`
+                    : `${money(m.amount)} has been paid back to you by the academy.`
                 : "Your refund request was declined. Open the order for details.",
             data: {
               ...data,
               approved: m.kind === "processed",
               ...(m.kind === "processed"
-                ? more({ destination: m.destination === "card" ? "card" : "wallet" })
+                ? m.destination === "card" || m.destination === "wallet"
+                  ? more({ destination: m.destination })
+                  : {}
                 : {}),
             },
           });

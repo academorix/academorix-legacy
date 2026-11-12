@@ -27,6 +27,7 @@ export type AuditTargetType =
   | "transfer"
   | "consent"
   | "invoice"
+  | "finance_alert"
   | "order"
   | "refund"
   | "return"
@@ -183,6 +184,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   transfer: "Transfer",
   consent: "Consent",
   invoice: "Invoice",
+  finance_alert: "Finance alert",
   order: "Order",
   refund: "Refund",
   return: "Return",
@@ -518,6 +520,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "invoice.voided": a("Invoice voided", "billing", "invoice", "transition", "financial"),
   "invoice.payment_failed": a("Payment failed", "billing", "invoice", "transition", "financial"),
+  // a payment reversed (a lost dispute or a failed bank payment after it was marked paid)
+  "invoice.payment_reversed": a(
+    "Payment reversed",
+    "billing",
+    "invoice",
+    "transition",
+    "financial",
+  ),
+  // finance alerts (money line): a staff member marks an alert dealt with
+  "finance_alert.resolved": a(
+    "Finance alert resolved",
+    "billing",
+    "finance_alert",
+    "transition",
+    "financial",
+  ),
   "invoice.payment_link_created": a(
     "Payment link sent",
     "billing",
@@ -531,6 +549,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "refund.failed": a("Refund failed", "billing", "refund", "transition", "financial"),
   "refund.recorded": a("Refund recorded", "billing", "refund", "create", "financial"),
   "refund.resolved": a("Refund resolved", "billing", "refund", "transition", "financial"),
+  "refund.paid_out": a("Refund paid out", "billing", "refund", "transition", "financial"),
   "wallet.credit_expired": a("Wallet credit expired", "billing", "wallet", "update", "financial"),
   "session_units.expired": a(
     "Session units expired",
@@ -1542,6 +1561,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "region.updated": a("Region updated", "structure", "region", "update"),
   "region.billing_saved": a("Billing region saved", "structure", "region", "update"),
   "ledger.exported": a("Ledger exported", "billing", "ledger", "export", "financial"),
+  // the tax documents CSV (invoices and credit notes for a period; counts in the audit, no values)
+  "export.tax_documents": a("Tax documents exported", "billing", "report", "export", "financial"),
   "referral.qualified": a("Referral qualified", "marketing", "referral", "transition"),
   "referral.reward_applied": a(
     "Referral reward applied",

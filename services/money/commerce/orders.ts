@@ -314,6 +314,7 @@ export async function priceDraft(
     })),
     rateBps,
     policy,
+    currency,
   );
   return {
     lines: base.map((b, i) => ({
@@ -324,7 +325,8 @@ export async function priceDraft(
       variant: b.l.variant ?? null,
       athleteId: b.l.athleteId ?? null,
       quantity: b.q,
-      unitMinor: b.unit,
+      // Rounded to the provider step for KWD / BHD / OMR (a no-op elsewhere).
+      unitMinor: tax.lines[i]!.grossMinor / b.q,
       discountMinor: tax.lines[i]!.discountMinor,
       netMinor: tax.lines[i]!.netMinor,
       taxMinor: tax.lines[i]!.taxMinor,

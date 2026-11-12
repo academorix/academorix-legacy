@@ -152,11 +152,11 @@ Agent budget: up to 5 builder agents per session (owner, 2026-10-18; 10 later), 
 
 ### 5.1 Heavy tests run in CI, never on the Mac
 - Every workflow in `.github/workflows` runs on **GitHub-hosted runners** (`ubuntu-latest`; `macos-15` for the mobile e2e). There is no self-hosted test box: the EC2 `ci-box` fleet, its runner setup script and its runbook were removed on 2026-11-10 (backlog K3).
-- The backend deploys **only to Encore Cloud** (`backend.yml`, or `tools/scripts/deploy-backend.sh staging|prod` when Actions can't run). There are no `staging-aws` / `prod-aws` environments.
+- The backend deploys **to Encore Cloud** today (`backend.yml`, or `tools/scripts/deploy-backend.sh staging|prod` when Actions can't run). Two AWS-hosted Encore environments now exist but are **not deployed yet**: `staging-aws` (Development) and `prod-aws` (Production), in the company AWS account 393764321955, region `me-central-1` (UAE; owner rule: all data stays in the UAE). The Encore Cloud `staging` / `prod` environments stay until the cutover.
 - To run the heavy suites, push the branch and open a pull request:
   - `ci.yml` runs verify (format, lint, typecheck, build, unit tests, console e2e);
   - `backend.yml` runs `encore test` for changes under `services/` or `packages/`;
-  - `api-e2e.yml` runs the API e2e.
+  - `api-e2e.yml` (the API e2e sweep) is a **manual run only** (Actions → api-e2e → Run workflow): it takes about 45 minutes and is red on a known baseline of schema gaps, so it gates no pull request.
 - The licensed installs read `HEROUI_AUTH_TOKEN` and `UNIWIND_AUTH_TOKEN` from GitHub Actions secrets (names only here; the owner sets the values).
 
 ### 5.2 On the Mac

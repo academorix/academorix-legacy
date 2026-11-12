@@ -37,12 +37,19 @@ export interface Session {
   tenantId: string | null;
 }
 
-/** Mint a session for `email` acting in `academy` (default Elite). Throws a readable error. */
-export async function signInAs(email: string, academy: string = ELITE): Promise<Session> {
+/**
+ * Mint a session for `email` acting in `academy` (default Elite). Throws a readable error.
+ * `secondFactor: false` mints a plain session, as a member with no factor signs in.
+ */
+export async function signInAs(
+  email: string,
+  academy: string = ELITE,
+  { secondFactor = true }: { secondFactor?: boolean } = {},
+): Promise<Session> {
   const anon = await request.newContext({ baseURL: API_URL });
   const res = await new ApiClient(anon, "anon", null).post("/dev/sign-in", {
     email,
-    secondFactor: true,
+    secondFactor,
   });
   await anon.dispose();
   const token = asRecord(res.json).token;

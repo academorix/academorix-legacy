@@ -150,8 +150,12 @@ function AppCard({
           <h3 className="type-h3">{title}</h3>
           <p className="type-small text-muted">{body}</p>
         </div>
+        {/* The illustration fills its own w-24 box: on the SVG itself its `w-full` won the
+            cascade, so it grew to the card and squeezed the title to a word per line. */}
         {illustration ? (
-          <SpotIllustration className="hidden w-24 shrink-0 sm:block" name={illustration} />
+          <span aria-hidden className="hidden w-24 shrink-0 sm:block">
+            <SpotIllustration name={illustration} />
+          </span>
         ) : null}
       </div>
       {sample ? (

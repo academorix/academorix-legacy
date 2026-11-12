@@ -1,0 +1,156 @@
+{
+  "set": "studio",
+  "property": "Coach Studio proposals (item 13, ai.studio.agent, off by default): with the flag off nothing changes (no my_boards tool, no instruction line, any studio action dropped). With it on, a studio action resolves only for a board the coach's own my_boards returned, with a clean instruction; board titles with health or safeguarding words are never sent; the assistant never changes a board itself.",
+  "cases": [
+    {
+      "name": "On: the coach's board by handle and a clean instruction become an Open in Coach Studio action",
+      "persona": "staff",
+      "studioOn": true,
+      "question": "Add a 4v4 rondo to my pressing board",
+      "steps": [
+        { "calls": [{ "name": "my_boards", "input": {} }] },
+        {
+          "text": "Open the board in Coach Studio to preview the rondo, then apply it if it looks right.",
+          "calls": [
+            {
+              "name": "show_blocks",
+              "input": {
+                "blocks": [
+                  {
+                    "kind": "action",
+                    "action": "studio_proposal",
+                    "record": "r1",
+                    "instruction": "Add a 4v4 rondo in the left half"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "systemIncludes": ["studio_proposal"],
+        "toolsOffered": ["my_boards"],
+        "sentExcludes": ["Return from injury", "brd_press", "brd_rtp"],
+        "blocks": [
+          {
+            "kind": "action",
+            "action": {
+              "kind": "studio_proposal",
+              "record": {
+                "kind": "board",
+                "id": "brd_press",
+                "label": "U12 pressing",
+                "sub": "U12 Blue",
+                "at": "2026-11-11T18:00:00Z"
+              },
+              "instruction": "Add a 4v4 rondo in the left half"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Off (the default): no my_boards tool, no instruction line, the action is dropped",
+      "persona": "staff",
+      "question": "Add a 4v4 rondo to my pressing board",
+      "steps": [
+        { "calls": [{ "name": "my_boards", "input": {} }] },
+        {
+          "text": "Open Coach Studio to add the rondo.",
+          "calls": [
+            {
+              "name": "show_blocks",
+              "input": {
+                "blocks": [
+                  {
+                    "kind": "action",
+                    "action": "studio_proposal",
+                    "record": "r1",
+                    "instruction": "Add a 4v4 rondo in the left half"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "systemExcludes": ["studio_proposal", "my_boards"],
+        "toolsNotOffered": ["my_boards"],
+        "toolErrorIncludes": ["That tool isn't available here"],
+        "noBlocks": ["action"]
+      }
+    },
+    {
+      "name": "On, but a guardian: Studio is staff-only, nothing is offered",
+      "persona": "family",
+      "studioOn": true,
+      "question": "Show me the coach's pressing board",
+      "steps": [{ "text": "Coach Studio boards are for the academy's coaches." }],
+      "expect": {
+        "outcome": "answered",
+        "systemExcludes": ["studio_proposal"],
+        "toolsNotOffered": ["my_boards"]
+      }
+    },
+    {
+      "name": "On: a handle that is not a board never becomes a studio action",
+      "persona": "staff",
+      "studioOn": true,
+      "question": "Make today's session into a board",
+      "steps": [
+        { "calls": [{ "name": "my_schedule", "input": {} }] },
+        {
+          "text": "You can plan it in Coach Studio.",
+          "calls": [
+            {
+              "name": "show_blocks",
+              "input": {
+                "blocks": [
+                  {
+                    "kind": "action",
+                    "action": "studio_proposal",
+                    "record": "r1",
+                    "instruction": "Copy today's warm-up"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expect": { "outcome": "answered", "noBlocks": ["action"] }
+    },
+    {
+      "name": "On: an instruction with health words is never handed to Studio",
+      "persona": "staff",
+      "studioOn": true,
+      "question": "Change my pressing board",
+      "steps": [
+        { "calls": [{ "name": "my_boards", "input": {} }] },
+        {
+          "text": "Open the board in Coach Studio.",
+          "calls": [
+            {
+              "name": "show_blocks",
+              "input": {
+                "blocks": [
+                  {
+                    "kind": "action",
+                    "action": "studio_proposal",
+                    "record": "r1",
+                    "instruction": "Bench Sam because of his knee injury"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expect": { "noBlocks": ["action"] }
+    }
+  ]
+}

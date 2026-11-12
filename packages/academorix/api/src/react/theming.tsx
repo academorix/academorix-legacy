@@ -7,13 +7,16 @@ import {
   selectAcademyTheme,
   selectAppearance,
   withAcademyTheme,
+  type BrandImportProposalWire,
   type ThemeDraftView,
   type TenantThemeInputWire,
   type TenantThemeView,
   type UserAppearanceWire,
 } from "../theming";
+import type { EndpointSpec } from "../endpoint-registry";
 import { useApi } from "./api-context";
 import { configKeys, useLoadedMemberConfig } from "./config";
+import { useEndpointMutation } from "./endpoint-hooks";
 import { optimisticUpdate } from "./optimistic";
 
 /*
@@ -72,6 +75,25 @@ export const useSaveTenantTheme = () => {
       void qc.invalidateQueries({ queryKey: configKeys.member });
     },
   });
+};
+
+/**
+ * Read the brand on the academy's public website as a PROPOSAL (owners / admins; plan 2026-11-11
+ * item 12). Nothing is saved and no query is invalidated: the page shows the proposal and applies
+ * what the person keeps with `useSaveTenantTheme`. Off unless the operator turned
+ * `branding.import.contextDev` on (off: the call fails `not_found`; hide the entry point then).
+ */
+export const useBrandImportPreview = () =>
+  useEndpointMutation(
+    brandImportPreview,
+    (api, input: { website: string; idempotencyKey: string }): Promise<BrandImportProposalWire> =>
+      api.brandImportPreview(input),
+  );
+
+const brandImportPreview: EndpointSpec = {
+  resource: "brandImport",
+  op: "action",
+  method: "POST",
 };
 
 /** The member's saved appearance (null until they choose one). */

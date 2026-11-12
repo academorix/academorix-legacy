@@ -47,6 +47,7 @@ export * from "./finance";
 export * from "./facilities";
 export * from "./person-links";
 export * from "./assistant";
+export * from "./assistant-turns";
 export * from "./activity";
 export * from "./support";
 export * from "./reports";

@@ -1,7 +1,7 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { readOnlyGuard } from "../../lib/read-only";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 
 /**
@@ -9,5 +9,10 @@ import { supportRecorder } from "./support-recorder";
  * `audit.recorded` (v1, events.ts); this service seals each event onto its tenant's chain.
  */
 export default new Service("audit", {
-  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

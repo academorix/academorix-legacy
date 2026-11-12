@@ -1,0 +1,337 @@
+import { fromPublicId, withTenant } from "@academorix/db";
+import { api, APIError } from "encore.dev/api";
+import { config } from "~encore/clients";
+
+import type { AuthData } from "../../lib/auth-data";
+import { guard } from "../../lib/errors";
+import { parseAllowedDomains } from "../../lib/ai/web-domains";
+import { admit, gate, logFailure, meter, rememberModel } from "./api";
+import { isTestEnv } from "./config";
+import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
+import { getOrm } from "./orm";
+import { tierOf } from "./routing";
+import {
+  admitStep,
+  assembleStep,
+  checkTurnFrame,
+  checkWebCall,
+  isServerToolUse,
+  parseCachedContext,
+  outPart,
+  parseStepCall,
+  StepCallError,
+  stepModeOf,
+  stepUsage,
+  turnTokenCapFrom,
+  WEB_NOT_ON_BEDROCK,
+  WEB_OFF,
+  webTools,
+  type StepStreamPart,
+  type StepUsage,
+  type TurnBudget,
+} from "./step-call";
+
+/*
+ * `ai.step` (internal streamInOut, docs/plans/ai-assistant-phases-2026-11-11.md §2.1, ADR 0007
+ * amendment): ONE model step of a product's tool loop. The loop itself (the AI SDK's streamText
+ * with tools) runs in the product service, as the caller, over a remote model adapter
+ * (services/lib/ai/remote-model.ts) that sends each step here. This engine still owns everything
+ * that must hold on every step: the platform kill switch and the academy's switch, the provider,
+ * model and `inference_geo`, the allow-list and redaction of everything sent (tool results
+ * included), the question's budget (steps in order, at most 6, tokens under
+ * `ai.agent.turnTokenCap`), the limits and the credit (C2 / C3: once per question), one
+ * `ai_usage` row and one audit record per step (ids + counts). It never executes a tool: the
+ * model's tool calls go back to the product as stream parts.
+ *
+ * Client → ai: one `step` frame. ai → client: `part` frames (JSON of one allow-listed stream
+ * part), then `done` (the step's ai_usage id, model and usage) or `error` (stable code + message).
+ * Closing the stream early (the person pressed Stop) aborts the provider call; the step is
+ * metered `aborted` and costs no credit.
+ */
+
+export interface StepRequestFrame {
+  /** "step" */
+  t: string;
+  /** Which product capability asked ("assistant.chat"); metered and audited. */
+  capability: string;
+  /** A UUID the product picks per question; the steps of one question share it. */
+  turnId: string;
+  /** 1..6, in order. Step 1 is the question's credit. */
+  step: number;
+  /** JSON of the call options: prompt, tools, toolChoice, maxOutputTokens (step-call.ts). */
+  call: string;
+  /** How many records the product's tools read so far (audited as a count). */
+  contextRecords?: number;
+  /**
+   * "main" (default) or "small" (item 8). The engine picks the model: the small one only while
+   * the operator's `ai.routing.smallModel` flag is on; otherwise the main one.
+   */
+  tier?: string;
+  /**
+   * Reference text the engine adds as a system block after the product's instructions (item 7:
+   * the public help corpus), ≤ 120 000 characters, redacted; marked for the prompt cache while
+   * `ai.promptCaching` is on. Never academy records.
+   */
+  cachedContext?: string | null;
+  /**
+   * "records" (default) or "web" (item 11, the no-record mode): the engine adds the provider's
+   * web search + fetch limited to the operator's `ai.webSearch.allowedDomains`, and refuses the
+   * step unless `ai.webSearch` is on for the academy, the provider is the Claude API, and the
+   * call carries only instructions and one question (no function tools, history or tool results).
+   */
+  mode?: string;
+}
+
+export interface StepFrame {
+  /** part | done | error */
+  t: string;
+  part?: string;
+  id?: string;
+  model?: string;
+  usage?: StepUsage;
+  code?: string;
+  message?: string;
+}
+
+/** Prompt caching (item 8): the operator's `ai.promptCaching` flag, global. */
+async function promptCaching(): Promise<boolean> {
+  return (await config.capabilityFlag({ key: "ai.promptCaching" })).on;
+}
+
+/**
+ * Web mode (item 11): the domains the provider's web tools may open, or null when web mode is
+ * off for this academy (`ai.webSearch`, tenant-overridable) or the operator's list is empty.
+ */
+async function webDomains(): Promise<string[] | null> {
+  if (!(await config.capabilityFlag({ key: "ai.webSearch" })).on) return null;
+  const domains = parseAllowedDomains(
+    (await config.capabilityText({ key: "ai.webSearch.allowedDomains" })).value,
+  );
+  return domains.length ? domains : null;
+}
+
+/** The question's token cap: the operator's `ai.agent.turnTokenCap` (default 60 000). */
+async function turnTokenCap(): Promise<number> {
+  return turnTokenCapFrom((await config.capabilityText({ key: "ai.agent.turnTokenCap" })).value);
+}
+
+/**
+ * The question's budget so far, read from its metered steps (`ai_usage`: every step that reached
+ * the provider is one row, ok / error / aborted, written before the step answers). Durable on
+ * purpose: a best-effort cache that dropped or failed to read the entry used to refuse the next
+ * step ("steps must come in order") mid-question. Tokens count as `budgetTokens` does.
+ */
+async function turnBudget(
+  a: AuthData & { tenantID: string },
+  turnId: string,
+): Promise<TurnBudget | undefined> {
+  const rows = await withTenant(await getOrm(), a, (em) =>
+    em.execute<{ steps: number | null; tokens: string | number | null }[]>(
+      `SELECT max(step) AS steps,
+              sum(input_tokens - least(cache_read_tokens, input_tokens)
+                  + ceil(least(cache_read_tokens, input_tokens) / 10.0) + output_tokens) AS tokens
+         FROM ai_usage
+        WHERE tenant_id = ? AND turn_id = ? AND user_id = ?`,
+      [fromPublicId("tenant", a.tenantID), turnId, fromPublicId("user", a.userID)],
+    ),
+  );
+  const r = rows[0];
+  if (!r || r.steps === null) return undefined;
+  return { steps: Number(r.steps), tokens: Number(r.tokens ?? 0) };
+}
+
+const asApiError = (e: unknown): APIError =>
+  e instanceof APIError
+    ? e
+    : e instanceof StepCallError
+      ? APIError.invalidArgument(e.message)
+      : APIError.internal("the step failed");
+
+/**
+ * One step from its request frame to its last frame: every check, the provider call, the meter
+ * and the answer. `send` answers false once the product went away; `closed()` says the same.
+ * Shared by the stream (`step`) and the buffered test entry (`stepOnce`), so both run one path.
+ */
+async function runStep(
+  req: StepRequestFrame,
+  send: (f: StepFrame) => Promise<boolean>,
+  abort: AbortController,
+  closed: () => boolean,
+): Promise<void> {
+  try {
+    const a = await guard(() => gate(req.capability));
+    const { turnId, step: n } = checkTurnFrame(req.turnId, req.step);
+    const call = parseStepCall(req.call);
+    const reference = parseCachedContext(req.cachedContext);
+    const mode = stepModeOf(req.mode);
+    let domains: string[] | null = null;
+    if (mode === "web") {
+      // Checked before the budget, the limits and the credit: refused = nothing spent.
+      domains = await webDomains();
+      if (!domains) throw APIError.failedPrecondition(WEB_OFF);
+      checkWebCall(call, reference.text, {
+        capability: req.capability,
+        contextRecords: req.contextRecords ?? 0,
+      });
+    }
+    const ok = admitStep(await turnBudget(a, turnId), n, await turnTokenCap());
+    if (!ok.ok) throw APIError.resourceExhausted(ok.message);
+    const x = await guard(() =>
+      admit(a, {
+        chargesCredit: n === 1,
+        userLimit: n === 1,
+        // Web mode always runs on the main model (the web tools need it, C13).
+        tier: mode === "web" ? "main" : tierOf(req.tier),
+      }),
+    );
+    if (domains && x.provider !== "anthropic")
+      throw APIError.failedPrecondition(WEB_NOT_ON_BEDROCK);
+    const metered = { ...x, redactions: call.redactions + reference.redactions };
+    const sent = assembleStep(call, reference.text, await promptCaching());
+    const tools = domains ? webTools(domains) : sent.tools;
+    const what = {
+      capability: req.capability,
+      // A web step reads no records (checkWebCall): metered as 0 whatever was sent.
+      contextRecords: mode === "web" ? 0 : Math.max(0, Math.trunc(req.contextRecords ?? 0)),
+    };
+    const engine: { provider: string; model: string } = {
+      provider: x.provider,
+      model: x.model,
+    };
+    const turn = { id: turnId, step: n };
+    let usage: StepUsage = {
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      serverToolUses: 0,
+    };
+    try {
+      const model = stepModelFor(x.provider, x.model);
+      engine.provider = model.provider === "test" ? "test" : x.provider;
+      engine.model = model.modelId;
+      const res = await model.doStream({
+        prompt: sent.prompt,
+        ...(tools.length
+          ? { tools, toolChoice: domains ? { type: "auto" } : call.toolChoice }
+          : {}),
+        maxOutputTokens: call.maxOutputTokens,
+        providerOptions: stepProviderOptions(x.provider, x.inferenceGeo, x.model),
+        abortSignal: abort.signal,
+      });
+      const reader = res.stream.getReader();
+      let finish: Extract<StepStreamPart, { type: "finish" }> | null = null;
+      let serverToolUses = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value.type === "error") throw value.error;
+        if (isServerToolUse(value)) serverToolUses++;
+        if (value.type === "finish") {
+          finish = value;
+          usage = { ...stepUsage(value.usage), serverToolUses };
+        }
+        const p = outPart(value, mode);
+        if (p && !(await send({ t: "part", part: JSON.stringify(p) }))) break;
+      }
+      if (closed() || abort.signal.aborted) {
+        await reader.cancel().catch(() => undefined);
+        await meter(metered, what, engine, usage, "aborted", turn);
+        return;
+      }
+      if (finish?.finishReason.unified === "content-filter") throw new ModelRefusedError();
+    } catch (e) {
+      if (abort.signal.aborted) {
+        await meter(metered, what, engine, usage, "aborted", turn);
+        return;
+      }
+      const err = logFailure(e, engine, req.capability);
+      await meter(metered, what, engine, usage, "error", turn);
+      await send({ t: "error", code: err.code, message: err.message });
+      return;
+    }
+    void rememberModel(engine.provider, engine.model, "callable", 200);
+    const id = await meter(metered, what, engine, usage, "ok", turn);
+    await send({ t: "done", id, model: engine.model, usage });
+  } catch (e) {
+    const err = asApiError(e);
+    await send({ t: "error", code: err.code, message: err.message });
+  }
+}
+
+export const step = api.streamInOut<StepRequestFrame, StepFrame>(
+  { expose: false, auth: true, path: "/ai/step", sensitive: true },
+  async (s) => {
+    const it = s[Symbol.asyncIterator]();
+    const abort = new AbortController();
+    let closed = false;
+    const send = async (f: StepFrame): Promise<boolean> => {
+      if (closed) return false;
+      try {
+        await s.send(f);
+        return true;
+      } catch {
+        closed = true; // the product went away (Stop): end the provider call
+        abort.abort();
+        return false;
+      }
+    };
+    try {
+      const first = await it.next();
+      if (first.done || first.value.t !== "step") return;
+      const req = first.value;
+      // Anything after the step frame, or the product closing its side, means "stop".
+      void (async () => {
+        try {
+          while (!(await it.next()).done) abort.abort();
+        } catch {
+          // dropped
+        }
+        abort.abort();
+      })();
+      await runStep(req, send, abort, () => closed);
+    } finally {
+      abort.abort();
+      await s.close().catch(() => undefined);
+    }
+  },
+);
+
+export interface StepOnceResponse {
+  /** Every frame the stream would have sent, in order (`part`…, then `done` or `error`). */
+  frames: StepFrame[];
+}
+
+/** Tests only: the buffered twin of `step` refuses outside `encore test`. */
+export const STEP_ONCE_TESTS_ONLY = "ai.stepOnce is for tests only";
+
+/*
+ * `ai.stepOnce` (internal, tests only): the same step as `ai.step` through the same `runStep`,
+ * its frames returned together. `encore test` (v1.58) can't open an authenticated streaming
+ * endpoint from a test ("401 Unauthorized" on the websocket), so the product's tool loop is
+ * tested over this entry (lib/ai/remote-model.ts `bufferedStepSocket`). Anywhere else it is
+ * refused before anything is read, so production keeps the one streaming path.
+ */
+export const stepOnce = api<StepRequestFrame, StepOnceResponse>(
+  { expose: false, auth: true, method: "POST", path: "/ai/step-once", sensitive: true },
+  async (req) => {
+    if (!isTestEnv()) throw APIError.failedPrecondition(STEP_ONCE_TESTS_ONLY);
+    const frames: StepFrame[] = [];
+    const abort = new AbortController();
+    try {
+      if (req.t !== "step") return { frames };
+      await runStep(
+        req,
+        async (f) => {
+          frames.push(f);
+          return true;
+        },
+        abort,
+        () => false,
+      );
+      return { frames };
+    } finally {
+      abort.abort();
+    }
+  },
+);

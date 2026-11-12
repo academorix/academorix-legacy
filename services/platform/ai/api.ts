@@ -41,6 +41,8 @@ import {
 import { AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
+import { pickModel, smallModelFlag, tierOf, type ModelTier } from "./routing";
+import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
 import { aiConfig, aiRuns, saveAiConfig, type AiConfig } from "./settings-read";
 
 /*
@@ -91,6 +93,19 @@ async function modelIdFor(p: AiProvider): Promise<string> {
 }
 
 /**
+ * The model for a tier (item 8): the main model, unless the product asked for the small tier AND
+ * the operator's `ai.routing.smallModel` flag is on AND a small model id is set (routing.ts).
+ * With routing off the small-model flags are not even read.
+ */
+async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
+  const mainId = await modelIdFor(p);
+  if (tier !== "small") return mainId;
+  if (!(await config.capabilityFlag({ key: "ai.routing.smallModel" })).on) return mainId;
+  const smallId = (await config.capabilityText({ key: smallModelFlag(p) })).value;
+  return pickModel({ tier, routingOn: true, mainId, smallId }).modelId;
+}
+
+/**
  * Where Claude API inference runs: the operator's `ai.anthropic.inferenceGeo` (default "us");
  * "global" only while `ai.anthropic.globalAssessed` (read from the store) says the assessment
  * was revised for it.
@@ -104,7 +119,7 @@ async function inferenceGeo(): Promise<InferenceGeo> {
 }
 
 /** Remember a provider + model's last lasting outcome (best effort; never fails a call). */
-async function rememberModel(
+export async function rememberModel(
   provider: string,
   model: string,
   status: Exclude<ModelStatus, "unknown">,
@@ -187,6 +202,11 @@ export interface GenerateRequest {
   /** How many records the product put in the context (audited as a count). */
   contextRecords?: number;
   /**
+   * "main" (default) or "small" (item 8: short tasks such as a title). The engine picks the
+   * model: the small one only while the operator's routing flag is on; otherwise the main one.
+   */
+  tier?: string;
+  /**
    * Tools the product defines for this call (generate only, not stream). With tools the model
    * must answer with a tool call; nothing here executes it — the product validates the input
    * and shows it as a proposal before anything changes.
@@ -222,20 +242,12 @@ export interface GenerateResult {
   toolCalls: AiToolCall[];
 }
 
-interface Prepared {
-  a: AuthData & { tenantID: string };
-  provider: AiProvider;
-  /** The model id for this call (operator flag, else the default). */
-  model: string;
-  /** Claude API inference location ("us" by owner decision). */
-  inferenceGeo: InferenceGeo;
+interface Prepared extends Admitted {
   system: string;
   prompt: string;
   maxOutputTokens: number;
   redactions: number;
   tools?: EngineTool[];
-  /** This call is past the plan allowance: an answered call spends one purchased credit. */
-  fromTopUp: boolean;
 }
 
 const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
@@ -279,61 +291,99 @@ const legacyOf = (
 ): AiConfig | null =>
   row ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null } : null;
 
-async function prepare(req: GenerateRequest): Promise<Prepared> {
+/** What every model call needs before it may go ahead (generate, stream and each step). */
+export interface Admitted {
+  a: AuthData & { tenantID: string };
+  provider: AiProvider;
+  model: string;
+  inferenceGeo: InferenceGeo;
+  fromTopUp: boolean;
+}
+
+/** First of all: a tenant, the platform kill switch, a known capability name. */
+export async function gate(capability: string): Promise<AuthData & { tenantID: string }> {
   const a = tenantCaller();
   if (!(await platformAiOn())) throw APIError.failedPrecondition(AI_PLATFORM_OFF);
-  if (!CAPABILITY.test(req.capability ?? "")) throw APIError.invalidArgument("unknown capability");
-  const tools = parseTools(req.tools);
-  if (typeof req.system !== "string" || req.system.length > MAX_SYSTEM)
-    throw APIError.invalidArgument(`system must be at most ${MAX_SYSTEM} characters`);
-  if (typeof req.prompt !== "string" || !req.prompt.trim() || req.prompt.length > MAX_PROMPT)
-    throw APIError.invalidArgument(`prompt must be 1–${MAX_PROMPT} characters`);
-  const maxOutputTokens = Math.min(Math.max(64, Math.trunc(req.maxOutputTokens ?? 800)), 2000);
+  if (!CAPABILITY.test(capability ?? "")) throw APIError.invalidArgument("unknown capability");
+  return a;
+}
 
+/**
+ * The checks every model call passes after `gate` and its own input validation: the academy's
+ * switch, the provider and its secret, the month's credit (C2: only for a question's first
+ * step), then the rate limits (C3: the per-user limit once per question, the academy's on every
+ * step). The same stable errors for generate, stream and each step.
+ */
+export async function admit(
+  a: AuthData & { tenantID: string },
+  opts: { chargesCredit: boolean; userLimit: boolean; tier?: ModelTier } = {
+    chargesCredit: true,
+    userLimit: true,
+  },
+): Promise<Admitted> {
   const { legacy, used } = await withTenant(await getOrm(), a, async (em) => ({
     legacy: legacyOf(await em.findOne(AiSettingsRow, {})),
-    used: await em.count(AiUsageRow, { createdAt: { $gte: monthStart() }, outcome: "ok" }),
+    // One credit per question: one-shot calls and the first step of a tool loop (C2).
+    used: await em.count(AiUsageRow, {
+      createdAt: { $gte: monthStart() },
+      outcome: "ok",
+      ...CREDIT_ROWS,
+    }),
   }));
   const cfg = await aiConfig(a.tenantID, legacy);
   // The switch on and the current notice accepted (a switch saved any other way reads as off).
   if (!aiRuns(cfg)) throw APIError.failedPrecondition(AI_OFF);
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
   const provider = effectiveProvider(cfg.provider, await bedrockAllowed());
-  const model = await modelIdFor(provider);
+  const model = await routedModel(provider, opts.tier ?? "main");
   const geo = await inferenceGeo();
   if (!providerConfigured(provider))
     throw APIError.failedPrecondition(
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
-  const source = creditSource(await currentPlan(), cfg.monthlyCap, used);
-  if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
-    throw APIError.resourceExhausted(AI_CAP_REACHED);
-  await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
+  let fromTopUp = false;
+  if (opts.chargesCredit) {
+    const source = creditSource(await currentPlan(), cfg.monthlyCap, used);
+    if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
+      throw APIError.resourceExhausted(AI_CAP_REACHED);
+    fromTopUp = source === "top_up";
+  }
+  if (opts.userLimit) await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
   await hit(callCounter, TENANT_RULE, a.tenantID);
+  return { a, provider, model, inferenceGeo: geo, fromTopUp };
+}
+
+async function prepare(req: GenerateRequest): Promise<Prepared> {
+  const a = await gate(req.capability);
+  const tools = parseTools(req.tools);
+  if (typeof req.system !== "string" || req.system.length > MAX_SYSTEM)
+    throw APIError.invalidArgument(`system must be at most ${MAX_SYSTEM} characters`);
+  if (typeof req.prompt !== "string" || !req.prompt.trim() || req.prompt.length > MAX_PROMPT)
+    throw APIError.invalidArgument(`prompt must be 1–${MAX_PROMPT} characters`);
+  const maxOutputTokens = Math.min(Math.max(64, Math.trunc(req.maxOutputTokens ?? 800)), 2000);
+  const x = await admit(a, { chargesCredit: true, userLimit: true, tier: tierOf(req.tier) });
 
   const s = redactPii(req.system);
   const p = redactPii(req.prompt);
   return {
-    a,
-    provider,
-    model,
-    inferenceGeo: geo,
+    ...x,
     system: s.text,
     prompt: p.text,
     maxOutputTokens,
     redactions: s.count + p.count,
-    fromTopUp: source === "top_up",
     ...(tools ? { tools } : {}),
   };
 }
 
 /** One ai_usage row + one audit record. Counts only — never the prompt or the output. */
-async function meter(
-  x: Prepared,
-  req: GenerateRequest,
+export async function meter(
+  x: Admitted & { redactions: number },
+  req: Pick<GenerateRequest, "capability" | "contextRecords">,
   e: { provider: string; model: string },
   usage: EngineUsage,
-  outcome: "ok" | "error",
+  outcome: "ok" | "error" | "aborted",
+  /** A product tool loop's question and step (ai.step); absent for a one-shot call. */
+  turn?: { id: string; step: number },
 ): Promise<string> {
   const id = newPublicId("aiCall");
   const contextRecords = Math.max(0, Math.trunc(req.contextRecords ?? 0));
@@ -356,10 +406,16 @@ async function meter(
       contextRecords,
       outcome,
       createdAt: new Date(),
+      turnId: turn?.id ?? null,
+      step: turn?.step ?? null,
+      cacheReadTokens: usage.cacheReadTokens ?? 0,
+      cacheWriteTokens: usage.cacheWriteTokens ?? 0,
+      serverToolUses: usage.serverToolUses ?? 0,
     });
     await em.flush();
   });
-  if (outcome === "ok" && x.fromTopUp) {
+  // A question costs one credit, spent on its first answered step (C2).
+  if (outcome === "ok" && x.fromTopUp && countsAsCredit(turn?.step)) {
     // A race may have spent the last credit meanwhile; the call already ran, so it is kept.
     const spent = await tenancy.consumeAiTopUp().catch(() => ({ consumed: false }));
     if (!spent.consumed) warn("ai top-up credit not spent", { capability: req.capability });
@@ -376,6 +432,12 @@ async function meter(
       { field: "redactions", after: x.redactions, class: "internal" },
       { field: "inputTokens", after: usage.inputTokens, class: "internal" },
       { field: "outputTokens", after: usage.outputTokens, class: "internal" },
+      ...(turn
+        ? [
+            { field: "turnId", after: turn.id, class: "internal" as const },
+            { field: "step", after: turn.step, class: "internal" as const },
+          ]
+        : []),
     ],
   });
   return id;
@@ -389,7 +451,7 @@ export const PROVIDER_FAILED = "The AI provider didn't answer; try again in a mo
  * "rate_limit_error") and our classification; the caller gets one stable sentence or code.
  * Never the prompt or the output.
  */
-const logFailure = (
+export const logFailure = (
   e: unknown,
   engine: { provider: string; model: string },
   capability: string,
@@ -596,6 +658,8 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
     const base = { enabled: aiRuns(cfg), canManage: can(a, "settings.tenant.edit", root) };
     if (!canView) return { ...base, provider: null, monthlyCap: null, providers: [], usage: null };
     const rows = await em.find(AiUsageRow, { createdAt: { $gte: since }, outcome: "ok" });
+    // Calls are credits (one per question); tokens are every step's (C2).
+    const credits = rows.filter((r) => countsAsCredit(r.step));
     return {
       ...base,
       // What calls actually use: the Claude API while Bedrock is not allowed.
@@ -604,10 +668,10 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
       providers,
       usage: {
         since: since.toISOString(),
-        calls: rows.length,
+        calls: credits.length,
         inputTokens: rows.reduce((n, r) => n + r.inputTokens, 0),
         outputTokens: rows.reduce((n, r) => n + r.outputTokens, 0),
-        byCapability: callsByCapability(rows),
+        byCapability: callsByCapability(credits),
       },
     };
   });

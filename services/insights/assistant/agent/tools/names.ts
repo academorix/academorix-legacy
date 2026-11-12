@@ -1,0 +1,15 @@
+/** Every tool the chat agent can be offered (a closed set; agent/tools.test.ts checks it). */
+export const AGENT_TOOL_NAMES = [
+  "my_schedule",
+  "session_details",
+  "athlete_summary",
+  "my_teams",
+  "children",
+  "family_week",
+  "billing_overview",
+  "booking_quote",
+  "book_session",
+  "cancel_booking",
+  // Item 13, only with `ai.studio.agent` on (agent/tools/studio.ts).
+  "my_boards",
+] as const;

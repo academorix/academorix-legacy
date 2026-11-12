@@ -123,7 +123,13 @@ interface BeginRequest {
 
 /** Record that a request is about to be served in the caller's Impersonation Session. */
 export const beginImpersonatedRequest = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/support/requests/begin" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/support/requests/begin",
+    tags: ["writes-as-caller"],
+  },
   async (req: BeginRequest): Promise<{ requestId: string }> =>
     guard(async () => {
       const a = caller();
@@ -158,7 +164,13 @@ export const beginImpersonatedRequest = api(
  * and so the request (4.5).
  */
 export const endImpersonatedRequest = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/support/requests/end" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/support/requests/end",
+    tags: ["writes-as-caller"],
+  },
   async (req: { requestId: string; outcome: string }): Promise<{ recorded: boolean }> =>
     guard(async () => {
       const a = caller();

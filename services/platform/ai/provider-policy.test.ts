@@ -26,7 +26,7 @@ describe("operator flags fail closed (review F2)", () => {
   it("is on only when the flag store answered on", () => {
     expect(flagOnFromStore({ on: true, source: "store" })).toBe(true);
     expect(flagOnFromStore({ on: false, source: "store" })).toBe(false);
-    // The store could not be read: the catalogue default (on for ai.engine) is not trusted.
+    // The store could not be read: a catalogue default (on for ai.engine in development) is not trusted.
     expect(flagOnFromStore({ on: true, source: "defaults" })).toBe(false);
     expect(flagOnFromStore({ on: true })).toBe(false);
   });

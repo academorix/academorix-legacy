@@ -481,6 +481,17 @@ export const HTTP_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  brandImportPreview: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/branding/import-preview",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.brandImportPreview({
+          idempotencyKey: input.idempotencyKey,
+          website: input.website,
+        }),
+      ),
+  },
   myAppearance: {
     service: "identity",
     endpoint: "GET /identity/me/appearance",

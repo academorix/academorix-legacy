@@ -1,5 +1,7 @@
 import { Service } from "encore.dev/service";
 
+import { readOnlyAuthExposed, readOnlyAuthInternal } from "../../lib/read-only";
+
 /**
  * config — remote configuration (spec 042). Owns release policy, platform status and feature-flag
  * overrides (global / tenant / user over the coded catalogue in `@academorix/api` flags.ts) and
@@ -10,4 +12,4 @@ import { Service } from "encore.dev/service";
  * No read-only guard: the read endpoints are reads, and the only writes are operator endpoints
  * (`expose: false`) that act on the platform, not on an academy's data.
  */
-export default new Service("config");
+export default new Service("config", { middlewares: [readOnlyAuthExposed, readOnlyAuthInternal] });

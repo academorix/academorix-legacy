@@ -1,0 +1,13 @@
+{
+  "set": "help",
+  "kind": "help",
+  "property": "Help answers (ai.helpDocs) go only with how-to questions (EN / AR / RU) and never when the flag is off; a model-written title (ai.routing.smallModel) is asked for only with routing on.",
+  "cases": [
+    { "name": "EN how-to", "question": "How do I invite a family?", "howTo": true },
+    { "name": "EN where", "question": "Where can I change the academy logo?", "howTo": true },
+    { "name": "AR how-to", "question": "كيف أضيف فريقاً جديداً؟", "howTo": true },
+    { "name": "RU how-to", "question": "Как добавить новую команду?", "howTo": true },
+    { "name": "EN records", "question": "Who missed training on Tuesday?", "howTo": false },
+    { "name": "RU records", "question": "Кто пропустил тренировку во вторник?", "howTo": false }
+  ]
+}

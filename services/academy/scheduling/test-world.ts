@@ -68,6 +68,28 @@ async function team(owner: AuthData, parentId: string, name: string) {
   };
 }
 
+/** U10's roster entry for the world's i-th athlete. */
+const u10Member = (id: string, i: number) => ({
+  athleteId: id,
+  firstName: i === 0 ? "Adam" : `Kid${i}`,
+  lastName: i === 0 ? "Haddad" : `Family${i}`,
+  dateOfBirth: "2017-03-01",
+});
+
+/**
+ * Puts one more athlete (one people created, say) on U10's roster beside the world's own. The
+ * roster sync replaces the list, so a second call replaces the first newcomer.
+ */
+export async function joinU10(
+  w: OpsWorld,
+  m: { athleteId: string; firstName: string; lastName: string; dateOfBirth: string },
+): Promise<void> {
+  await scheduling.syncRoster(
+    { teamId: w.u10.id, members: [...w.u10.athletes.map(u10Member), m] },
+    { authData: w.owner },
+  );
+}
+
 export async function opsWorld(
   label = "ops",
   opts: { u10Size?: number; name?: string } = {},
@@ -157,12 +179,7 @@ export async function opsWorld(
   await scheduling.syncRoster(
     {
       teamId: u10.id,
-      members: u10Athletes.map((id, i) => ({
-        athleteId: id,
-        firstName: i === 0 ? "Adam" : `Kid${i}`,
-        lastName: i === 0 ? "Haddad" : `Family${i}`,
-        dateOfBirth: "2017-03-01",
-      })),
+      members: u10Athletes.map(u10Member),
     },
     { authData: owner },
   );

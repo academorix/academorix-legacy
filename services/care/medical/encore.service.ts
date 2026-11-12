@@ -1,7 +1,12 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { humanOnly, readOnlyGuard } from "../../lib/read-only";
+import {
+  humanOnly,
+  readOnlyAuthExposed,
+  readOnlyAuthInternal,
+  readOnlyGuard,
+} from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 
 /**
@@ -13,5 +18,11 @@ import { supportRecorder } from "./support-recorder";
  * `medical-accessed`); status changes publish `medical-status-changed`.
  */
 export default new Service("medical", {
-  middlewares: [humanOnly, readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    humanOnly,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

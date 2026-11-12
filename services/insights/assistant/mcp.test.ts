@@ -5,7 +5,11 @@ import { ai, safety, scheduling } from "~encore/clients";
 import { idem } from "../../lib/testing";
 import { oneOff, type OpsWorld } from "../../academy/scheduling/test-world";
 import { careWorld } from "../../care/safety/test-world";
-import { AI_CONSENT_MISSING } from "./ai-consent-rule";
+import type { AuthData } from "../../lib/auth-data";
+import { BOOKING_NOT_FOUND, cancelSubject, runCancel } from "./agent/tools/billing";
+import { canonicalArgs } from "./confirm-rule";
+import { consumeConfirmation, issueConfirmation } from "./confirmations";
+import { AI_CONSENT_MISSING } from "./ai-consent";
 import { handleMcp, MCP_AI_OFF, MCP_PROTOCOL_VERSION } from "./mcp";
 import { flagStoreUnreachableForTest } from "../../platform/config/store";
 
@@ -14,7 +18,12 @@ import { flagStoreUnreachableForTest } from "../../platform/config/store";
  * tools/call), reads as the signed-in person, and never writes on the first call: a write answers
  * a preview + single-use token bound to the same arguments, and only the second call with that
  * token books or cancels — through the product's own endpoints and permission checks.
+ *
+ * The world is the care world (the ops world with its athletes in safety); the guardian's child
+ * has an AI "yes" in the Consent Centre (C9) until the C9 block withdraws it.
  */
+
+type Caller = AuthData & { tenantID: string; userID: string };
 
 let w: OpsWorld;
 let session = "";
@@ -151,6 +160,56 @@ describe("billing MCP server", () => {
       confirmationToken: preview.structuredContent!.confirmationToken!,
     });
     expect(stolen.content[0]!.text).not.toMatch(/^Booked/);
+  });
+});
+
+describe("cancel_booking re-checks the child's AI consent (C9)", () => {
+  // The guardian withdraws the child's AI "yes" (a withdrawal applies to the next request).
+  it("no card for a child without consent; runCancel refuses inside the write too", async () => {
+    await aiConsent(false);
+    try {
+      const later = await oneOff(w, 5, "18:00");
+      await scheduling.setSessionBooking(
+        { idempotencyKey: idem(), id: later, bookable: true, capacity: 4 },
+        { authData: w.owner },
+      );
+      const booking = await scheduling.bookSession(
+        {
+          idempotencyKey: idem(),
+          id: later,
+          athleteId: w.u10.athletes[0]!,
+          paygAuthorized: false,
+          promoCode: null,
+        },
+        { authData: w.guardian },
+      );
+      const args = { bookingId: booking.id };
+      const refused = await call(w.guardian, "cancel_booking", args);
+      expect(refused).toMatchObject({ isError: true, content: [{ text: AI_CONSENT_MISSING }] });
+      expect(refused.structuredContent?.confirmationToken).toBeUndefined();
+
+      // Even holding a valid confirmation (a token issued before a withdrawal), nothing is cancelled.
+      const a = w.guardian as Caller;
+      const binding = {
+        channel: "mcp" as const,
+        tool: "cancel_booking",
+        args: canonicalArgs(args),
+        subject: canonicalArgs(cancelSubject(booking.id)),
+      };
+      const { token } = await issueConfirmation(a, binding);
+      const confirmed = await consumeConfirmation(a, token, binding);
+      expect(confirmed).not.toBeNull();
+      await expect(runCancel(a, booking.id, confirmed)).rejects.toThrow(AI_CONSENT_MISSING);
+      const still = await scheduling.sessionBookings({ id: later }, { authData: w.owner });
+      expect(JSON.stringify(still)).toContain(booking.id);
+      expect(JSON.stringify(still)).not.toContain('"cancelled"');
+
+      // Someone else's booking: not found, never a card.
+      const other = await call(w.otherGuardian, "cancel_booking", args);
+      expect(other).toMatchObject({ isError: true, content: [{ text: BOOKING_NOT_FOUND }] });
+    } finally {
+      await aiConsent(true);
+    }
   });
 });
 

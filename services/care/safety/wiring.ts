@@ -127,7 +127,11 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
       lastName: msg.lastName,
       dateOfBirth: msg.dateOfBirth,
       status: msg.status,
-      athleteUserId: msg.selfUserId,
+      // A null keeps the stored login: people never unlinks one (the link is set once, see
+      // people internal.ts linkAthleteLogin), and the creation event (null) can arrive after the
+      // link-login event since Pub/Sub has no order. Clearing it left a 13+ athlete without a
+      // login here, so coaches lost them as a messaging contact.
+      athleteUserId: msg.selfUserId ?? undefined,
     });
     await em.flush();
   });

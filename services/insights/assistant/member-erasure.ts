@@ -3,30 +3,52 @@ import { Subscription } from "encore.dev/pubsub";
 import { error as logError } from "encore.dev/log";
 
 import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
-import { AiDraftRow, AiFeedbackRow, AssistantRequestRow, AssistantWaitlistRow } from "./entities";
+import {
+  AiDraftRow,
+  AiFeedbackRow,
+  AssistantMessageRow,
+  AssistantRequestRow,
+  AssistantThreadRow,
+  AssistantWaitlistRow,
+  AssistantWorkflowOptInRow,
+  AssistantWorkflowRunRow,
+} from "./entities";
 import { getOrm } from "./orm";
 
 /*
  * One member's account erased (`identity.account-erased`, DPIA C8): delete what they typed or
- * asked for in every academy — saved chat prompts, the assistant waitlist entry, their AI drafts
- * and the feedback on them, and feedback they gave. Idempotent (a redelivery deletes nothing).
+ * asked for in every academy — saved chat prompts, the assistant waitlist entry, their saved
+ * conversations (threads and their messages), their AI drafts and the feedback on them,
+ * feedback they gave, and their scheduled-workflow opt-ins and run records. Idempotent (a
+ * redelivery deletes nothing).
  */
-export async function onAccountErased(
-  msg: AccountErasedV1,
-): Promise<{ prompts: number; drafts: number; feedback: number; waitlist: number }> {
+export async function onAccountErased(msg: AccountErasedV1): Promise<{
+  prompts: number;
+  drafts: number;
+  feedback: number;
+  waitlist: number;
+  threads: number;
+  workflows: number;
+}> {
   const orm = await getOrm();
   const tenants = await orm.em
     .fork()
     .getConnection()
     .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
-  const out = { prompts: 0, drafts: 0, feedback: 0, waitlist: 0 };
+  const out = { prompts: 0, drafts: 0, feedback: 0, waitlist: 0, threads: 0, workflows: 0 };
   for (const t of tenants) {
     const tenantID = toPublicId("tenant", t.tenant_id);
     try {
       await withTenant(orm, { tenantID }, async (em) => {
         out.prompts += await em.nativeDelete(AssistantRequestRow, { userId: msg.userId });
         out.waitlist += await em.nativeDelete(AssistantWaitlistRow, { userId: msg.userId });
+        // Their conversations: messages first, then the threads (messages would cascade anyway).
+        await em.nativeDelete(AssistantMessageRow, { userId: msg.userId });
+        out.threads += await em.nativeDelete(AssistantThreadRow, { userId: msg.userId });
         out.feedback += await em.nativeDelete(AiFeedbackRow, { actorId: msg.userId });
+        // Their workflow opt-ins and run records (nothing runs for them again).
+        out.workflows += await em.nativeDelete(AssistantWorkflowOptInRow, { userId: msg.userId });
+        await em.nativeDelete(AssistantWorkflowRunRow, { subjectId: msg.userId });
         // Their drafts go with the feedback on them (ON DELETE CASCADE).
         out.drafts += await em.nativeDelete(AiDraftRow, { askerId: msg.userId });
       });

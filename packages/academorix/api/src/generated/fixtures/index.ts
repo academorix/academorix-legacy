@@ -3,4 +3,33 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 // Typed fake responses, one module per domain. For tests only: never import from app code.
+export * from "./assistant";
 export * from "./athletes";
+export * from "./coach-notes";
+export * from "./competition";
+export * from "./custom-attributes";
+export * from "./family-invites";
+export * from "./forms";
+export * from "./gate-credentials";
+export * from "./goals";
+export * from "./identity";
+export * from "./invites";
+export * from "./medical";
+export * from "./memberships";
+export * from "./ocr";
+export * from "./ops-console";
+export * from "./person-links";
+export * from "./player-card";
+export * from "./private-sessions";
+export * from "./regions";
+export * from "./registers";
+export * from "./rosters";
+export * from "./scheduling";
+export * from "./search";
+export * from "./security";
+export * from "./shares";
+export * from "./tenancy";
+export * from "./trials";
+export * from "./verification";
+export * from "./wallet-passes";
+export * from "./webhooks";

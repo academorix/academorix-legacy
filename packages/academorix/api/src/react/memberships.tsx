@@ -1,18 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
+/*
+ * Memberships (Finance › Memberships).
+ *
+ * Generated (row 14.4): the hooks come from `generated/hooks/memberships.ts` (`pnpm gen:hooks`);
+ * this file keeps the names screens import. Writes refresh memberships and commerce. The pause
+ * is spec 058 E.37: a desk freeze / injury pause (period, bill date and session lots move out).
+ */
+import { endpointKeys } from "../generated/query-keys";
 
-import { useApi } from "./api-context";
-import { usePageWrite } from "./page-write";
+export {
+  useAdminMemberships,
+  useAdminPauseMembershipMutation as useAdminPauseMembership,
+  useAdminUpdateMembershipMutation as useAdminUpdateMembership,
+} from "../generated/hooks/memberships";
 
-/* Memberships (Finance › Memberships). */
-
-export const membershipKeys = { board: ["memberships", "board"] as const };
-
-export const useAdminMemberships = () => {
-  const api = useApi();
-  return useQuery({ queryKey: membershipKeys.board, queryFn: () => api.adminMemberships() });
-};
-export const useAdminUpdateMembership = () =>
-  usePageWrite("adminUpdateMembership", ["memberships", "commerce"]);
-/** Spec 058 E.37: a desk freeze / injury pause (period, bill date and session lots move out). */
-export const useAdminPauseMembership = () =>
-  usePageWrite("adminPauseMembership", ["memberships", "commerce"]);
+export const membershipKeys = { board: endpointKeys.memberships.adminMemberships() };

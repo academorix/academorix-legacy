@@ -19,7 +19,12 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { ScopeRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { getOrm } from "./orm";
-import { seedDemoWorld, type DemoWorldResult } from "./dev-seed-world";
+import {
+  LAST_WORLD_PART,
+  seedDemoWorld,
+  type DemoWorldPart,
+  type DemoWorldResult,
+} from "./dev-seed-world";
 import { publishScope } from "./tree";
 
 /*
@@ -130,6 +135,13 @@ export interface SeedDemoTenancyOptions {
   slugs?: readonly string[];
   /** People an earlier step already created (by email): reused without another identity call. */
   users?: readonly { email: string; userId: string }[];
+  /**
+   * Only this slice of the world build (dev-seed-world.ts DemoWorldPart). The review run's steps
+   * pass one each so no delivery holds the whole build; every slice after `foundation` leaves
+   * the academy's tree, memberships and grants alone and continues the half-built copy.
+   * Omitted = everything in one call.
+   */
+  part?: DemoWorldPart;
 }
 
 /** The demo world's tenancy part: users, tenants, trees, memberships, grants, Elite's records. */
@@ -144,6 +156,7 @@ export async function seedDemoTenancy(
   const signInEmails = new Set(
     (opts.world ? world.demoAccounts : DEMO_ACCOUNTS).map((a) => a.email.toLowerCase()),
   );
+  const later = opts.part !== undefined && opts.part !== "foundation";
   const orm = await getOrm();
   const out: SeedResult = { tenants: [], users: [], grants: 0, passwordAccounts: 0, world: null };
   const emails = new Map<string, string>();
@@ -266,7 +279,8 @@ export async function seedDemoTenancy(
     }
     out.tenants.push({ slug: seedTenant.slug, tenantId, created, nodes: scopeIds.size });
     if (!created && !resume) continue;
-    if (resume) info("demo seed: resuming a half-built demo academy", { slug: seedTenant.slug });
+    if (resume && !later)
+      info("demo seed: resuming a half-built demo academy", { slug: seedTenant.slug });
 
     // 2. Memberships + grants.
     // The seed is a bootstrap actor: it holds every role at the root so iam's delegation
@@ -279,7 +293,7 @@ export async function seedDemoTenancy(
       name: "Dev seed",
     });
     // A grant's idempotency key lives in a per-instance cache: on a resume, look at the grants.
-    const held = resume ? await heldGrants(seeder) : new Set<string>();
+    const held = resume && !later ? await heldGrants(seeder) : new Set<string>();
     const give = async (userId: string, role: string, path: string) => {
       const r = fromDomainRole(role);
       const node = tree.find((x) => x.path === path);
@@ -297,7 +311,8 @@ export async function seedDemoTenancy(
       out.grants++;
     };
     if (seedTenant.id === world.tenant.id) {
-      for (const u of world.users) {
+      // Memberships and grants belong to the foundation slice: a later one starts at the records.
+      for (const u of later ? [] : world.users) {
         const userId = userIds.get(u.id);
         if (!userId) continue;
         const personas = world.personas.get(u.id) ?? [];
@@ -341,9 +356,11 @@ export async function seedDemoTenancy(
         emails,
         coachCredentials: opts.coachCredentials === true,
         lean: opts.review === true,
+        part: opts.part,
       });
-      if (out.world.failed === 0) await markSeeded(tenantId);
-    } else {
+      if (out.world.failed === 0 && (!opts.part || opts.part === LAST_WORLD_PART))
+        await markSeeded(tenantId);
+    } else if (!later) {
       for (const m of world.tenancy.memberships.filter((x) => x.tenantId === seedTenant.id)) {
         const userId = userIds.get(m.userId);
         if (!userId) continue;

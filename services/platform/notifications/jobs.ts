@@ -9,13 +9,29 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
-import { api, APIError } from "encore.dev/api";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
+import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
+import { idempotent } from "../../lib/idempotency";
+import {
+  cancelAudit,
+  cancelWorkflowRunIn,
+  listWorkflowRuns,
+  workflowRunDetail,
+  workflowScope,
+  type WorkflowRunDetailWire,
+  type WorkflowRunsWire,
+} from "../../lib/workflow-runs";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
 import { deliverIntent } from "./core";
 import { BackgroundJobRow, type BackgroundJobE } from "./entities";
+import { workflowTick } from "./events";
 import { getOrm } from "./orm";
+import { workflows } from "./workflows";
 
 /*
  * Background jobs (rows 20.3 / 20.14; docs/plans/owner-asks-2026-10-17.md §6).
@@ -184,5 +200,101 @@ export const updateBackgroundJob = api(
         } as unknown as NotificationIntent);
       }
       return toWire(row, now);
+    }),
+);
+
+/*
+ * Durable workflows (BL 14.15, workflows.ts): the engine's two triggers and the runs view.
+ *
+ *   notifications-workflow-tick   subscription — a poke after a run starts / a receipt lands
+ *   notifications-workflows       cron, every minute — timers, the 10-minute WhatsApp waits,
+ *                                 retries, crashed-worker leases and outbox leftovers
+ *   GET  /notifications/workflow-runs              stuck (default) or recent runs
+ *   GET  /notifications/workflow-runs/:id          one run and its step timeline
+ *   POST /notifications/workflow-runs/:id/cancel   cancel an open run (workflows.manage)
+ *
+ * Scope from AuthData only (lib/workflow-runs.ts): the active academy with `workflows.view`, or
+ * `system=true` for a platform operator with a second factor.
+ */
+
+export const _workflowTick = new Subscription(workflowTick, "notifications-workflow-tick", {
+  handler: async () => {
+    await (await workflows()).tickUntilIdle();
+  },
+  maxConcurrency: 2,
+});
+
+/** Internal: the workflow sweeper — runs every due step, timer, timeout and retry. */
+export const runWorkflows = api(
+  { expose: false, method: "POST", path: "/internal/notifications/workflows/tick" },
+  async (): Promise<{ handled: number }> => ({
+    handled: await (await workflows()).tickUntilIdle(),
+  }),
+);
+
+export const _workflows = new CronJob("notifications-workflows", {
+  title: "Run due workflow steps: WhatsApp receipt timeouts, SMS / email fallback, retries",
+  every: "1m",
+  endpoint: runWorkflows,
+});
+
+const SERVICE = "notifications";
+
+interface WorkflowRunsRequest {
+  /** `stuck` (default): failed, or running / compensating and not moved for 15 minutes. */
+  view?: Query<"stuck" | "recent">;
+  /** Platform operators only: runs without an academy. */
+  system?: Query<boolean>;
+}
+
+export const workflowRuns = api(
+  { expose: true, auth: true, method: "GET", path: "/notifications/workflow-runs" },
+  async (req: WorkflowRunsRequest): Promise<WorkflowRunsWire> =>
+    guard(async () => {
+      const { scope } = workflowScope(req.system, "workflows.view");
+      return listWorkflowRuns(
+        SERVICE,
+        await workflows(),
+        scope,
+        req.view === "recent" ? "recent" : "stuck",
+      );
+    }),
+);
+
+interface WorkflowRunRequest {
+  id: string;
+  system?: Query<boolean>;
+}
+
+export const workflowRun = api(
+  { expose: true, auth: true, method: "GET", path: "/notifications/workflow-runs/:id" },
+  async (req: WorkflowRunRequest): Promise<WorkflowRunDetailWire> =>
+    guard(async () => {
+      const { scope } = workflowScope(req.system, "workflows.view");
+      return workflowRunDetail(SERVICE, await workflows(), scope, req.id);
+    }),
+);
+
+interface CancelWorkflowRunRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+  system?: Query<boolean>;
+}
+
+export const cancelWorkflowRun = api(
+  { expose: true, auth: true, method: "POST", path: "/notifications/workflow-runs/:id/cancel" },
+  async (req: CancelWorkflowRunRequest): Promise<WorkflowRunDetailWire> =>
+    guard(async () => {
+      const { scope, a } = workflowScope(req.system, "workflows.manage");
+      const tenant = scope === "system" ? null : scope.tenantID;
+      return idempotent(
+        idempotencyStore,
+        { tenant, op: "cancelWorkflowRun", key: req.idempotencyKey },
+        async () => {
+          const out = await cancelWorkflowRunIn(SERVICE, await workflows(), scope, req.id, a);
+          if (tenant) await recordAudit(a, tenant, cancelAudit(a, req.id, out, req.idempotencyKey));
+          return out;
+        },
+      );
     }),
 );

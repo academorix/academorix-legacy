@@ -7,7 +7,13 @@ export {
   type StepOptions,
   type RunInfo,
 } from "./step";
-export { createWorkflow, WorkflowBuilder, type Workflow, type WorkflowNode } from "./workflow";
+export {
+  createWorkflow,
+  WorkflowBuilder,
+  type HookRegistrar,
+  type Workflow,
+  type WorkflowNode,
+} from "./workflow";
 export {
   createEngine,
   stepKey,
@@ -16,6 +22,7 @@ export {
   type Engine,
   type EngineOptions,
   type RunScope,
+  type StartOptions,
   type StartResult,
 } from "./engine";
 export type {

@@ -29,6 +29,7 @@ import { useI18n } from "@/lib/i18n";
 import { EntityCombobox, EnumCombobox } from "../pickers";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "../settings/kit";
+import { isProviderUnavailable } from "../settings/pay-model";
 
 /*
  * Identity checks, the person's side (row 17.6):
@@ -59,14 +60,15 @@ function statusChip(t: ReturnType<typeof useI18n>["t"], s: VerificationStatus) {
   if (s === "verified") return <StatusChip icon={CircleCheck} label={label} tone="success" />;
   if (s === "rejected" || s === "expired" || s === "cancelled" || s === "provider_error")
     return <StatusChip icon={CircleExclamation} label={label} tone="danger" />;
-  // A safeguarding check nobody has started needs attention, not a grey chip (S7).
-  if (s === "not_started") return <StatusChip icon={CircleInfo} label={label} tone="warning" />;
+  // Not started is a step still to take: a warning with an icon, never a grey chip (S7).
+  if (s === "not_started")
+    return <StatusChip icon={CircleExclamation} label={label} tone="warning" />;
   return <StatusChip icon={CircleInfo} label={label} tone="warning" />;
 }
 
 /** Consent + provider session, then leave for the provider's page (it sends the person back). */
 function useLaunch(kind: keyof typeof NOTICE) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const start = useStartVerificationCheck();
   return {
     isPending: start.isPending,
@@ -82,7 +84,11 @@ function useLaunch(kind: keyof typeof NOTICE) {
         });
         window.location.assign(r.launchUrl);
       } catch (e) {
-        notify.apiError(e);
+        // The server said `unavailable`: the verification service did not answer. The browser did
+        // reach the server, so it is not the person's connection (S8). Any `failed_precondition`
+        // sentence from the server is shown as it is, by `notify.apiError`.
+        if (isProviderUnavailable(e)) notify.danger(t("console.verification.unavailable"));
+        else notify.apiError(e);
       }
     },
   };
@@ -146,9 +152,14 @@ function AddPartyRow({ staffNames }: { staffNames: Map<string, string> }) {
         <p className="font-medium">{t("console.verification.business.addTitle")}</p>
         <p className="type-small text-muted">
           {t("console.verification.business.addBody")}{" "}
-          <Link className="text-accent underline" to="/settings/users/invite">
+          <Link
+            className="text-accent underline"
+            state={{ returnTo: "/settings/payments" }}
+            to="/settings/users/invite"
+          >
             {t("console.verification.business.invite")}
-          </Link>
+          </Link>{" "}
+          <span className="text-muted">{t("console.verification.business.inviteWhy")}</span>
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">

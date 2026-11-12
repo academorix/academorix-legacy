@@ -32,6 +32,7 @@
 | WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |
 | Short links (row 20.21)            | `short_links`, `short_link_scans` | internal          | target URL on an Academorix host only; scans are (code, UTC day) counts — no IP, UA, device or user |
+| Workflow runs (BL 14.15, `message-fallback`) | `workflow_runs`, `workflow_steps`, `workflow_outbox` (RLS), `workflow_queue` (global: ids and times) | internal | delivery id in, hop channel + status out, provider error codes; never a number, address or body; runs view shows names, states and codes only |
 | Academy notification wording (2.47) | `notification_template_overrides` | internal          | academy-written copy + editor user id; `{{variables}}` limited to the per-key allow-list in `copy.ts` (no contact details); audit records ids / status / version, never the copy |
 | Preview recorded inbox (row 14.25) | `test_outbox` (RLS ENABLE + FORCE; `tenant_id NULL` system rows for messages of no academy) | pii (fake demo data) | every send of a preview's fake providers: number / address / push user id, text, subject, Verify codes; written only where `services/lib/provider-mode.ts` allows fakes (`encore test`, previews), never staging / production; read and cleared only through support's operator-only `/ops/test/outbox` |
 

@@ -255,7 +255,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       playBetaLabel: "Google Play: join the Android beta",
     },
     pricing: {
-      perMonth: "/ month",
+      perMonth: "/ month, excl. VAT",
       fromPerMonth: "From {price} / month",
       pricedWithYou: "Priced with you",
       letsTalk: "Let’s talk",

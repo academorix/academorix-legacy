@@ -317,7 +317,7 @@ function MembersPanel() {
   // (for people who may read the audit log) the academy's recent sign-ins.
   const invitesQ = useStaffInvites();
   const canAudit = useCan("audit.view", null);
-  const signIns = useAcademySignIns(canAudit);
+  const signIns = useAcademySignIns({}, canAudit);
   // Bulk "remove access": revoke every grant the selected members hold. Your own row is skipped
   // so you can't lock yourself out here; iam re-checks each revoke (and refuses the last owner).
   const revoke = useRevokeAccessGrant();

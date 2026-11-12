@@ -32,9 +32,9 @@ export const useBulkUpdateAthletesMutation = () =>
 export const useCreateAthleteMutation = () =>
   useEndpointMutation(E.createAthlete, (api, input: In<"createAthlete">) => api.createAthlete(input));
 
-/** `GET /people/athletes/:id` (people.getAthlete). Pass null until ready. */
-export const useAdminAthlete = (id: In<"adminAthlete"> | null) =>
-  useEndpointQuery(E.adminAthlete, { id }, (api) => api.adminAthlete(id as In<"adminAthlete">), { enabled: id !== null });
+/** `GET /people/athletes/:id` (people.getAthlete). Pass null (or undefined) until ready. */
+export const useAdminAthlete = (id: In<"adminAthlete"> | null | undefined) =>
+  useEndpointQuery(E.adminAthlete, { id }, (api) => api.adminAthlete(id as In<"adminAthlete">), { enabled: id != null });
 
 /** `POST /people/athletes/import` (people.importAthletes); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit, notifications. */
 export const useImportAthletesMutation = () =>
@@ -52,7 +52,7 @@ export const useInfiniteAdminAthletePage = (params?: Omit<NonNullable<In<"adminA
 export const useAdminAthletes = (params?: In<"adminAthletes">) =>
   useEndpointQuery<NonNullable<In<"adminAthletes">>, Out<"adminAthletes">>(E.adminAthletes, params ?? {}, (api, p) => api.adminAthletes(p));
 
-/** `POST /people/athletes/quick-add` (people.quickAddAthlete); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit, invites. */
+/** `POST /people/athletes/quick-add` (people.quickAddAthlete); the idempotency key is added here. Refreshes: athletes, athlete, admin, invites, family, team, myTeams, coachToday, events, audit. */
 export const useQuickAddAthleteMutation = () =>
   useEndpointMutation(E.quickAddAthlete, (api, input: In<"quickAddAthlete">) => api.quickAddAthlete(input));
 

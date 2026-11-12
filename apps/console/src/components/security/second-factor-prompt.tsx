@@ -3,7 +3,7 @@ import { ShieldCheck } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 import { SECURITY_ROUTES } from "@/components/onboarding/integrations";
 import { Notice } from "@/components/platform/notice";
@@ -29,6 +29,9 @@ function SecondFactorPrompt() {
   const qc = useQueryClient();
   const status = useMySecurity().data;
   const enrolled = (status?.passkeys ?? 0) > 0 || status?.totp === true;
+  // Inside an onboarding journey nothing leads out mid-way (R10 / S16): the cards above enrol in
+  // place, so the link to the security page is left out there.
+  const inJourney = useLocation().pathname.startsWith("/onboarding");
 
   const close = () => {
     closeSecurityPrompt();
@@ -56,13 +59,17 @@ function SecondFactorPrompt() {
             <TwoFactorCard />
           </Modal.Body>
           <Modal.Footer className="flex-wrap justify-between gap-2">
-            <Link
-              className="type-small self-center underline underline-offset-2"
-              to={SECURITY_ROUTES.passkey}
-              onClick={close}
-            >
-              {t("console.error.secondFactor.openPage")}
-            </Link>
+            {inJourney ? (
+              <span />
+            ) : (
+              <Link
+                className="type-small self-center underline underline-offset-2"
+                to={SECURITY_ROUTES.passkey}
+                onClick={close}
+              >
+                {t("console.error.secondFactor.openPage")}
+              </Link>
+            )}
             <Button size="sm" variant={enrolled ? "primary" : "secondary"} onPress={close}>
               {enrolled
                 ? t("console.error.secondFactor.done")

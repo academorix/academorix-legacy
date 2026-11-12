@@ -1,7 +1,18 @@
 import { useTrack } from "@academorix/analytics/react";
 import type { Answers } from "@academorix/api";
-import { useJourney, type UseJourney } from "@academorix/api/react";
-import { stepWriteKey, type JourneyId, type StepId } from "@academorix/domain";
+import {
+  useJourney,
+  useMySecurity,
+  useSaveJourneyPosition,
+  type UseJourney,
+} from "@academorix/api/react";
+import {
+  resumeStep,
+  stepState,
+  stepWriteKey,
+  type JourneyId,
+  type StepId,
+} from "@academorix/domain";
 import { Spinner } from "@heroui/react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
@@ -9,15 +20,21 @@ import { useNavigate } from "react-router";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
+import { markJourneyOpened } from "./journey-gate";
 import { browserJourneyCache, journeyScope } from "./local-cache";
 import { WizardFrame, WizardNavProvider, type WizardNav } from "./wizard-frame";
 
 /*
- * Runs one journey on the console: resumes at the run's current step (or the first one not
- * done), moves Back / forward with direction-aware transitions, records Skip and Finish later,
+ * Runs one journey on the console: resumes on the step the person last had on screen (else the
+ * run's current step; the celebration when complete), records each step shown (`lastStep`, map
+ * R10 / S16), marks the run as opened for the auto-open gate, moves Back / forward with direction-aware transitions, records Skip and Finish later,
  * shows the celebration when the run completes, and emits the onboarding analytics (catalogued
  * enums and labels only).
  */
+
+/** The step last on screen, as the run carries it (null until one is recorded). */
+const lastStepOf = (run: { lastStep: StepId | null } | null): StepId | null =>
+  run?.lastStep ?? null;
 
 export interface StepContext {
   stepId: StepId;
@@ -28,9 +45,22 @@ export interface StepContext {
   setAnswers: (a: Answers) => void;
   /** Record the step done and move on. Owner writes happen before this. */
   complete: (a: Answers) => Promise<void>;
+  /**
+   * Record the step as skipped and move on: "Skip for now", and a step's own "I'll do it later"
+   * (nothing that was not done is recorded as completed).
+   */
+  skip: () => Promise<void>;
   /** Idempotency key for one owner write of this step (retries replay, never duplicate). */
   writeKey: (record: string) => string;
   journey: UseJourney;
+}
+
+/** What the finish page needs from the runner. */
+export interface FinishContext {
+  /** The run completed in this session (the last Continue or Skip was pressed here). */
+  fresh: boolean;
+  /** Reopen a step inside the journey (the finish page's "Finish now"). */
+  openStep: (id: StepId) => void;
 }
 
 export interface StepDefinition {
@@ -61,7 +91,7 @@ export function JourneyRunner({
   journey: JourneyId;
   docTitle: string;
   steps: readonly StepDefinition[];
-  celebrate: (j: UseJourney) => ReactNode;
+  celebrate: (j: UseJourney, finish: FinishContext) => ReactNode;
   /** A small chip beside the Academorix wordmark (the academy being set up). */
   headerChip?: ReactNode;
   /**
@@ -81,14 +111,44 @@ export function JourneyRunner({
   const started = useRef(Date.now());
   /** Bumped when the guide applies answers: steps read their draft once, on mount. */
   const [revision, setRevision] = useState(0);
+  /** True only when the run completed in this session, so the finish page celebrates once. */
+  const [fresh, setFresh] = useState(false);
   const persona = me?.personas[0] ?? "staff";
+  // Live truths for the step states: security counts once a passkey or two-step exists now.
+  const security = useMySecurity().data;
+  const securityEnrolled = (security?.passkeys ?? 0) > 0 || security?.totp === true;
 
-  // Resume once the run is known: its current step, or the celebration when complete.
+  // Resume once the run is known: the step last on screen, else the run's current step; the
+  // celebration when the run is complete.
   useEffect(() => {
     if (view || !j.run) return;
-    const at = j.run.status === "complete" ? "celebrate" : (j.run.currentStep ?? ids[0]!);
-    setView({ step: ids.includes(at as StepId) || at === "celebrate" ? at : ids[0]!, dir: 1 });
+    const at = resumeStep(j.run, lastStepOf(j.run));
+    const target = at === "finish" ? "celebrate" : at;
+    setView({
+      step: target === "celebrate" || (target && ids.includes(target)) ? target! : ids[0]!,
+      dir: 1,
+    });
   }, [j.run, view, ids]);
+
+  // The journey route is the gate's "opened": nothing bounces a person who leaves on purpose.
+  const runId = j.run?.runId ?? null;
+  useEffect(() => {
+    if (runId) markJourneyOpened(runId);
+  }, [runId]);
+
+  // Record the step on screen (cache at once, server debounced by the hook's own write).
+  const { mutate: savePosition } = useSaveJourneyPosition();
+  const recorded = useRef<StepId | null>(null);
+  const known = lastStepOf(j.run);
+  useEffect(() => {
+    if (!runId || !view || view.step === "celebrate" || j.run?.status === "complete") return;
+    if (recorded.current === view.step || (recorded.current === null && known === view.step)) {
+      recorded.current = view.step;
+      return;
+    }
+    recorded.current = view.step;
+    savePosition({ journey, runId, step: view.step });
+  }, [runId, view, known, journey, savePosition, j.run?.status]);
 
   const step = view?.step ?? null;
   useEffect(() => {
@@ -125,6 +185,13 @@ export function JourneyRunner({
       setView({ step: next, dir: 1 });
       return;
     }
+    // A finish page reopened for a step ("Finish now") on an already complete run does not count
+    // again and does not celebrate again.
+    if (run.status === "complete") {
+      setView({ step: "celebrate", dir: 1 });
+      return;
+    }
+    setFresh(true);
     const startedAt = run.status !== "not_started" ? started.current : null;
     track("onboarding_completed", {
       journey,
@@ -143,6 +210,12 @@ export function JourneyRunner({
       persona: persona as "coach" | "family" | "athlete" | "staff",
     });
 
+  async function skipStep(s: StepId) {
+    await j.skip(s);
+    outcome(s, "skipped");
+    advance(s);
+  }
+
   const nav: WizardNav | null =
     view.step === "celebrate"
       ? null
@@ -150,15 +223,13 @@ export function JourneyRunner({
           index,
           total: ids.length,
           names: steps.map((s) => s.name),
+          states: ids.map((id) =>
+            stepState(run, id, { securityEnrolled }, id === view.step ? id : null),
+          ),
           direction: view.dir,
           offline: j.offline,
           back: index > 0 ? () => setView({ step: ids[index - 1]!, dir: -1 }) : null,
-          skip: async () => {
-            const s = view.step as StepId;
-            await j.skip(s);
-            outcome(s, "skipped");
-            advance(s);
-          },
+          skip: () => skipStep(view.step as StepId),
           finishLater: async () => {
             await j.finishLater();
             void navigate("/", { replace: true });
@@ -177,6 +248,7 @@ export function JourneyRunner({
           outcome(def.id, "completed");
           advance(def.id);
         },
+        skip: () => skipStep(def.id),
         writeKey: (record) => stepWriteKey(run.runId ?? `local-${journey}`, def.id, record),
         journey: j,
       }
@@ -194,7 +266,13 @@ export function JourneyRunner({
             <Fragment key={revision}>{def.render(ctx)}</Fragment>
           </>
         ) : (
-          celebrate(j)
+          celebrate(j, {
+            fresh,
+            openStep: (id) => {
+              setFresh(false);
+              setView({ step: id, dir: -1 });
+            },
+          })
         )}
       </WizardFrame>
     </WizardNavProvider>

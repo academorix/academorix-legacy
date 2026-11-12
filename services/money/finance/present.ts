@@ -1,5 +1,4 @@
 import {
-  DEFAULT_EXPENSE_POLICY,
   expenseDecisionBlocker,
   maskIban,
   maskTail,
@@ -64,18 +63,8 @@ export interface FinanceSettings {
   wpsEmployerRoutingCode: string | null;
 }
 
-export async function loadSettings(em: EntityManager): Promise<FinanceSettings> {
-  const rows = await em.execute<{ settings: Partial<FinanceSettings> }[]>(
-    `SELECT settings FROM finance_settings WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
-  );
-  return {
-    approvalThresholdMinor: DEFAULT_EXPENSE_POLICY.approvalThresholdMinor,
-    receiptRequiredOverMinor: DEFAULT_EXPENSE_POLICY.receiptRequiredOverMinor,
-    wpsEmployerId: null,
-    wpsEmployerRoutingCode: null,
-    ...rows[0]?.settings,
-  };
-}
+/** Read from the Settings Service (`./settings.ts`); the old `finance_settings` row is only a fallback. */
+export { loadSettings } from "./settings";
 
 export const UNKNOWN = "Unknown";
 

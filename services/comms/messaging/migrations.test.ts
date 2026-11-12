@@ -15,6 +15,7 @@ describe("messaging migrations", () => {
       "message_edits",
       "message_reactions",
       "message_reads",
+      "message_links",
     ])
       expect(s.get(t), t).toMatchObject({
         enabled: true,

@@ -7,7 +7,15 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { Bucket } from "encore.dev/storage/objects";
-import { notifications, people, settings, tenancy } from "~encore/clients";
+import {
+  commerce,
+  medical,
+  messaging,
+  notifications,
+  people,
+  settings,
+  tenancy,
+} from "~encore/clients";
 
 import { caller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -26,9 +34,12 @@ import { activeMembershipsOf } from "./membership-store";
  * `privacy.dataExport.cooldownHours` (default 24 h). The user always comes from AuthData; the
  * file and the link are never logged; a daily job deletes each file when its link expires.
  *
- * shortcut: the file covers identity, settings and people (the records an academy keeps); messages,
- * notifications, payments and medical records stay with each academy's own exports — add their
- * sections here when those services grow an account-export internal read.
+ * Per academy the file also carries the member's messages (messaging: sent and received), the
+ * invoices and payments they are the payer of (commerce) and the medical card + profile of the
+ * athletes they guard (medical: never clinical notes; audited there as `record.exported`).
+ *
+ * shortcut: notifications stay out of the file (the inbox is short-lived and delivery logs are
+ * staff records); add a section here when notifications grows an account-export internal read.
  */
 
 export const accountExports = new Bucket("account-exports", { public: false, versioned: false });
@@ -198,11 +209,21 @@ export async function buildAccountExport(userId: string, exportId: string) {
     : new Map<string, string>();
   const academies = [];
   for (const m of memberships) {
-    const records = await people.accountExportInternal({ tenantId: m.tenantId, userId, exportId });
+    const part = { tenantId: m.tenantId, userId, exportId };
+    // A failure in any part fails the job (Pub/Sub retries): never a silently partial export.
+    const [records, messages, payments, medicalRecords] = await Promise.all([
+      people.accountExportInternal(part),
+      messaging.accountExportInternal(part),
+      commerce.accountExportInternal(part),
+      medical.accountExportInternal(part),
+    ]);
     academies.push({
       academy: { id: m.tenantId, name: names.get(m.tenantId) ?? null },
       membership: { personas: [...m.personas], joinedAt: m.createdAt.toISOString() },
       ...records,
+      messages,
+      payments,
+      medical: medicalRecords,
     });
   }
   const { entries } = await settings.userExportInternal({ userId });

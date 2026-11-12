@@ -27,6 +27,7 @@
 | `athlete_documents.number`                                                 | PII                         | nobody — returned masked (`•••• 1234`)                                               |
 | `athlete_documents.*` (type, dates, verification)                          | PII                         | staff, the child's guardians, coaches (read-only)                                    |
 | `athlete_status_changes.reason`                                            | PII (safeguarding-relevant) | staff                                                                                |
+| `guest_visits.*` (consent version, photo / medical / terms flags, visit end)          | PII (decisions)             | staff with `athletes.create` registered it; scheduling / commerce read only "is a guest until <day>"; the child's name stays in `athletes` |
 | `leads.contact`, `leads.child`                                             | PII                         | staff with `leads.manage`                                                            |
 | `registrations.child`, `guardian`                                          | PII (a child)               | reviewers; the requesting guardian                                                   |
 | `waitlist_entries.child`, `offers.child`, `guardian_name`                  | PII                         | `waitlist.manage` staff; the family                                                  |

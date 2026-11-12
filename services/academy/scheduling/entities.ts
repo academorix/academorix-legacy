@@ -6,12 +6,7 @@ import {
   tenantColumns,
   tenantFilters,
 } from "@academorix/db";
-import type {
-  CalendarBreak,
-  OccurrenceException,
-  RatioRule,
-  RsvpSettings,
-} from "@academorix/domain";
+import type { OccurrenceException, RatioRule, RsvpSettings } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -136,21 +131,6 @@ export interface SeasonWindow {
   startsOn: string;
   endsOn: string;
 }
-
-/** The academy's zone, current season window and breaks (the conflict engine's calendar). */
-export const CalendarRow = defineEntity({
-  name: "CalendarRow",
-  tableName: "calendar_settings",
-  filters: tenantFilters(),
-  properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
-    timeZone: p.text(),
-    season: p.json<SeasonWindow | null>().nullable(),
-    breaks: p.json<CalendarBreak[]>().defaultRaw("'[]'"),
-    version: p.integer(),
-    updatedAt: ts(),
-  },
-});
 
 /** Read model: safety's supervision-ratio rules for the tenant (defaults until safety syncs). */
 export const RatioRulesRow = defineEntity({
@@ -436,7 +416,6 @@ export const ENTITIES = [
   RosterRow,
   PersonLinkRow,
   ResourceRow,
-  CalendarRow,
   RatioRulesRow,
   SeriesRow,
   EventRow,

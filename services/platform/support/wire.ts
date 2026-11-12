@@ -408,6 +408,24 @@ export interface OperatorTenantDetailWire {
    * provisioned live.
    */
   liveMarkedBy: { operatorName: string; at: string } | null;
+  /** The founding offer the academy holds (L13), or null without one. */
+  offer: OperatorFoundingOfferWire | null;
+}
+
+/**
+ * An academy's founding offer as the operator sees it (L13 review, finding 5). Amounts are integer
+ * minor units for the academy's own market. `notApplicable` `no_price_for_market` is worded on the
+ * screen as "no founding price set for this currency yet" (the academy is charged list price).
+ */
+export interface OperatorFoundingOfferWire {
+  key: string;
+  applies: boolean;
+  notApplicable: "no_price_for_market" | "lock_ended" | null;
+  /** ISO time the promised price ends; null without a grant time. */
+  lockedUntil: string | null;
+  monthly: { amountMinor: number; currency: string } | null;
+  /** Checkout finished once: the offer can no longer be set or cleared from the ops console. */
+  firstCheckoutDone: boolean;
 }
 
 /** An academy that signed up and has not become a paying customer (the ops console's Leads). */

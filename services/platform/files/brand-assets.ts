@@ -1,5 +1,6 @@
-import { brandAssets, careFiles, variantKey } from "./bucket";
+import { brandAssets, careFiles, variantKey, variantMime } from "./bucket";
 import type { FileEntity } from "./entities";
+import { SVG_MIME } from "./svg-sanitize";
 
 type BrandFile = Pick<
   FileEntity,
@@ -10,22 +11,30 @@ type BrandFile = Pick<
 export const isBrandAsset = (f: Pick<BrandFile, "purpose" | "ownerId">): boolean =>
   f.purpose === "brand_logo" && f.ownerId != null;
 
-/** The logo's stable public address (the object appears once the scan says `clean`). */
-export const brandAssetUrl = (f: Pick<BrandFile, "purpose" | "ownerId" | "objectKey">) =>
-  isBrandAsset(f) ? brandAssets.publicUrl(f.objectKey) : null;
+/**
+ * The logo's stable public address (the object appears once the scan says `clean`). An SVG logo
+ * (backlog V10) answers its `email` PNG copy: emails cannot show SVG, and the vector itself is
+ * never published (see `publishBrandAsset`).
+ */
+export const brandAssetUrl = (f: Pick<BrandFile, "purpose" | "ownerId" | "objectKey" | "mime">) =>
+  !isBrandAsset(f)
+    ? null
+    : brandAssets.publicUrl(f.mime === SVG_MIME ? variantKey(f.objectKey, "email") : f.objectKey);
 
 /**
- * Copy a clean, attached logo — and its derived WebP variants, once written — into the public
- * bucket under the same keys. Idempotent (same key, same bytes).
+ * Copy a clean, attached logo — and its derived variants, once written — into the public bucket
+ * under the same keys. Idempotent (same key, same bytes). An SVG original stays private: only its
+ * raster copies are public, so no browser is handed the vector from a public address.
  */
 export async function publishBrandAsset(f: BrandFile): Promise<boolean> {
   if (!isBrandAsset(f) || f.status !== "clean") return false;
-  await brandAssets.upload(f.objectKey, await careFiles.download(f.objectKey), {
-    contentType: f.mime,
-  });
+  if (f.mime !== SVG_MIME)
+    await brandAssets.upload(f.objectKey, await careFiles.download(f.objectKey), {
+      contentType: f.mime,
+    });
   for (const v of f.variants) {
     const key = variantKey(f.objectKey, v);
-    await brandAssets.upload(key, await careFiles.download(key), { contentType: "image/webp" });
+    await brandAssets.upload(key, await careFiles.download(key), { contentType: variantMime(v) });
   }
   return true;
 }

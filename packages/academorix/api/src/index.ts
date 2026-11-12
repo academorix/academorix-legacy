@@ -1,6 +1,14 @@
 export * from "./client";
+export {
+  CONTRACT_METHODS,
+  CONTRACT_METHOD_NAMES,
+  CONTRACT_PARTS,
+  SESSION_METHODS,
+  type ContractMethod,
+  type ContractMethodName,
+} from "./generated/academorix-client";
 export * from "./errors";
-export { newIdempotencyKey } from "./idempotency";
+export { newIdempotencyKey, type Idempotent } from "./idempotency";
 export * from "./endpoint-registry";
 export * from "./notifications";
 export * from "./tenancy";
@@ -12,6 +20,7 @@ export * from "./theming";
 export * from "./security";
 export * from "./policies";
 export * from "./verification";
+export * from "./workflows";
 export * from "./ocr";
 export * from "./wallet-passes";
 export * from "./webhooks";

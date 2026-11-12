@@ -46,7 +46,7 @@ life.
 | **Contacts** | No | — | — | — | The app never reads the address book. |
 | **User Content → Emails or Text Messages** | Yes | Yes | No | App Functionality | In-app messaging threads (`messages: pilot true`). Age rating: answer **Yes** to messaging / chat. |
 | **User Content → Photos or Videos** | Yes | Yes | No | App Functionality | Photos of pickup people (camera or photo library: `expo-image-picker`, `expo-camera`), stored in private object storage. |
-| **User Content → Audio Data** | No | — | — | — | Microphone permission is disabled in `app.json`. |
+| **User Content → Audio Data** | Yes | Yes | No | App Functionality | Voice messages in a conversation (`components/messages/voice.tsx`, `expo-audio`; row 2.70): recorded only while the member has the recorder open, up to 5 minutes, sent as a message attachment to private object storage. The camera and photo pickers keep the microphone off. |
 | **User Content → Gameplay Content** | No | — | — | — | — |
 | **User Content → Customer Support** | Yes | Yes | No | App Functionality | In-app support requests (`app/help/contact.tsx`): category, message, app version. |
 | **User Content → Other User Content** | Yes | Yes | No | App Functionality | Uploaded documents, e-signatures (`app/documents/`), consent choices, incident report text, "Request a place" message, emergency-alert answers ("I'm safe" / "Need help"). |

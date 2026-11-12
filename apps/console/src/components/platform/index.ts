@@ -91,7 +91,7 @@ export {
 export { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
 export { SummaryTable, type SummaryColumn, type SummaryTotal } from "./summary-table";
 export { ColumnCustomizer, type CustomizableColumn } from "./column-customizer";
-export { BrandLogoSlots, type BrandLogoValue } from "./brand-logo-slots";
+export { BrandIconSlot, BrandLogoSlots, type BrandLogoValue } from "./brand-logo-slots";
 export { BrandSample } from "./brand-sample";
 export { BrandStatusNote } from "./brand-status-note";
 export { ResourceKpis, type KpiSpec } from "./resource-kpis";
@@ -111,3 +111,4 @@ export {
 } from "./import-drawer";
 export { SuccessState, type SuccessCounts, type SuccessStateProps } from "./success-state";
 export { TableLayoutSync } from "./table-layout-sync";
+export { LogoHandover } from "./logo-handover";

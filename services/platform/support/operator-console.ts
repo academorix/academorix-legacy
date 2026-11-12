@@ -21,6 +21,7 @@ import { fromAcademy, withPrivileged } from "./store";
 import { logOperatorAction } from "./trail";
 import type {
   OperatorFlagWire,
+  OperatorFoundingOfferWire,
   OperatorHealthWire,
   OperatorLeadWire,
   OperatorLogEntryWire,
@@ -81,13 +82,17 @@ async function recordAction(
   reason: string,
   idempotencyKey: string,
   change: { field: string; before: unknown; after: unknown },
+  extra: { field: string; after: unknown; class: "public" | "internal" }[] = [],
 ): Promise<void> {
   await logOperatorAction(a, tenantId, action, reason);
   await recordAudit(a, tenantId, {
     action,
     scopePath: "root",
     target: { type: "settings", id: `${tenantId}:${change.field}`, label: "Academorix account" },
-    changes: [{ field: change.field, before: change.before, after: change.after, class: "public" }],
+    changes: [
+      { field: change.field, before: change.before, after: change.after, class: "public" },
+      ...extra,
+    ],
     reason,
     idempotencyKey,
   });
@@ -152,7 +157,7 @@ export const operatorTenant = api(
           });
           return fallback;
         });
-      const [subs, payments, owners, staff, flags, grantRows, log, marked, live] =
+      const [subs, payments, owners, staff, flags, grantRows, log, marked, live, offer] =
         await Promise.all([
           settled(
             tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }),
@@ -190,6 +195,8 @@ export const operatorTenant = api(
             ),
           ),
           liveStates([t.id]),
+          // L13 review (finding 5): the founding offer and whether it prices this academy's market.
+          settled(tenancy.opsFoundingOfferStatus({ id: t.id }), { offer: null }, "offer"),
         ]);
       info("support: operator opened an academy", { operator: a.userID, tenant: t.id });
       const state = live.get(t.id) ?? null;
@@ -224,6 +231,7 @@ export const operatorTenant = api(
           state?.live && marked
             ? { operatorName: marked.operatorName, at: marked.createdAt.toISOString() }
             : null,
+        offer: offer.offer,
       };
     }),
 );
@@ -385,6 +393,75 @@ export const changeTenantPlan = api(
             after: r.plan,
           });
           return { plan: r.plan };
+        },
+      );
+    }),
+);
+
+/**
+ * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
+ * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
+ * `support` capability, a reason of 10 to 500 characters, idempotent, audited in the academy's log
+ * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
+ * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
+ * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
+ */
+export const setTenantFoundingOffer = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/founding-offer",
+  },
+  async (
+    req: TenantAction & { offer: string | null },
+  ): Promise<{ offer: OperatorFoundingOfferWire | null; changed: boolean }> =>
+    guard(async () => {
+      const a = await operatorFor(true);
+      const reason = reasonOf(req.reason);
+      if (req.offer !== null && typeof req.offer !== "string")
+        throw coded.invalidArgument(
+          "support_offer_is_founding_offer_key_or_null",
+          "offer is a founding offer key, or null to clear it",
+        );
+      const t = await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `foundingOffer:${a.userID}:${t.id}`, key: req.idempotencyKey },
+        async () => {
+          // L13 review: the operator trail records the request BEFORE tenancy commits, so a failed
+          // audit followed by a retry (which tenancy answers `changed: false`) never leaves a price
+          // grant with no record of who asked for it.
+          await logOperatorAction(
+            a,
+            t.id,
+            "founding_offer.requested",
+            `${req.offer ? `Set the ${req.offer} founding offer` : "Clear the founding offer"}: ${reason}`,
+          );
+          const r = await tenancy.opsSetFoundingOffer({
+            id: t.id,
+            offer: req.offer ?? null,
+            operatorId: a.userID,
+          });
+          // `plan.changed` (catalogued in @academorix/audit) with the `offer` field: set or cleared.
+          // L13 confirming read: a set offer also records the monthly amount it gives the academy's
+          // market (book and currency), when that market has a founding price.
+          if (r.changed)
+            await recordAction(
+              a,
+              t.id,
+              "plan.changed",
+              reason,
+              req.idempotencyKey,
+              { field: "offer", before: r.before, after: r.after },
+              r.after && r.offer?.monthly
+                ? [
+                    { field: "amountMinor", after: r.offer.monthly.amountMinor, class: "internal" },
+                    { field: "currency", after: r.offer.monthly.currency, class: "public" },
+                  ]
+                : [],
+            );
+          return { offer: r.offer, changed: r.changed };
         },
       );
     }),

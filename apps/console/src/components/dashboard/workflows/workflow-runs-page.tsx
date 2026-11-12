@@ -146,7 +146,7 @@ const columns = (t: Translate): readonly ResourceColumn<WorkflowRun>[] => [
     card: "subtitle",
     value: (r) => r.updatedAt,
     cell: (r) => (
-      <time className="type-data text-sm whitespace-nowrap" dateTime={r.updatedAt}>
+      <time className="type-data whitespace-nowrap" dateTime={r.updatedAt}>
         {formatWhen(r.updatedAt)}
       </time>
     ),
@@ -158,7 +158,7 @@ const columns = (t: Translate): readonly ResourceColumn<WorkflowRun>[] => [
     defaultHidden: true,
     value: (r) => r.createdAt,
     cell: (r) => (
-      <time className="type-data text-sm whitespace-nowrap" dateTime={r.createdAt}>
+      <time className="type-data whitespace-nowrap" dateTime={r.createdAt}>
         {formatWhen(r.createdAt)}
       </time>
     ),
@@ -255,7 +255,7 @@ export function WorkflowRunsSettingsPage() {
         <div className="flex flex-wrap items-center gap-3">
           {operator ? (
             <Switch isSelected={system} onChange={setSystem}>
-              <Switch.Content className="text-sm font-semibold">
+              <Switch.Content className="type-small font-semibold">
                 <Switch.Control>
                   <Switch.Thumb />
                 </Switch.Control>

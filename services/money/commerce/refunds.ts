@@ -194,6 +194,11 @@ export interface CreateRefundInput {
   preApproved?: boolean;
   /** Always wait in the approvals inbox, even under the threshold (raised by the system). */
   holdForApproval?: boolean;
+  /**
+   * A refund the system raises by a rule with no user behind it (a pay-as-you-go session that was
+   * released): the payer is recorded as the requester and nobody is recorded as the decider.
+   */
+  bySystemRule?: boolean;
 }
 
 export async function createRefund(
@@ -219,7 +224,8 @@ export async function createRefund(
     );
     if (window) throw coded.failedPrecondition("commerce_refunds_not_allowed_now", window);
   }
-  const requester = actorUserId(tx.actor);
+  const requester =
+    actorUserId(tx.actor) ?? (input.bySystemRule ? (o?.payerUserId ?? inv!.payerUserId) : null);
   if (!requester)
     throw coded.failedPrecondition(
       "commerce_refund_needs_requesting_user",
@@ -275,7 +281,7 @@ export async function createRefund(
     reason: input.note || null,
   });
   if (!needsApproval) {
-    r.decidedByUserId = requester as never;
+    r.decidedByUserId = (input.bySystemRule ? null : requester) as never;
     r.decidedAt = tx.now;
     await processRefund(tx, r, o, inv!);
   } else await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "requested") });

@@ -90,6 +90,7 @@ import {
   type Directory,
   type FinanceSettings,
 } from "./present";
+import { writeSettings } from "./settings";
 import { raiseRecurring } from "./recurring";
 import { createExpense } from "./records";
 import { announce, recordChange } from "../../lib/realtime/changes";
@@ -167,12 +168,7 @@ export const updateFinanceSettings = api(
         a,
         { op: "updateFinanceSettings", key: req.idempotencyKey, request: req },
         async (tx) => {
-          const next = { ...(await loadSettings(tx.em)), ...p };
-          await tx.em.execute(
-            `INSERT INTO finance_settings (tenant_id, settings, updated_at) VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?::jsonb, now())
-           ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`,
-            [JSON.stringify(next)],
-          );
+          const next = await writeSettings(tx.em, p, a.userID);
           await tx.audit({
             action: "settings.updated",
             scopePath: rootOf(a),

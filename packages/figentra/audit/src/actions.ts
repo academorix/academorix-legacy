@@ -81,6 +81,8 @@ export type AuditTargetType =
   | "facility_booking"
   | "session_booking"
   | "session_units"
+  | "extra_session"
+  | "extra_authorization"
   // care services (agent-be-care)
   | "pickup_event"
   | "file"
@@ -231,6 +233,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   facility_booking: "Facility booking",
   session_booking: "Session booking",
   session_units: "Session units",
+  extra_session: "Extra session",
+  extra_authorization: "Extra-session authorization",
   pickup_event: "Pickup",
   file: "File",
   person_link: "Academorix ID link",
@@ -537,6 +541,62 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "financial",
   ),
+  "extra_session.created": a(
+    "Extra session recorded",
+    "billing",
+    "extra_session",
+    "create",
+    "financial",
+  ),
+  "extra_session.approved": a(
+    "Extra session approved",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "extra_session.waived": a(
+    "Extra session waived",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "extra_session.voided": a(
+    "Extra session voided",
+    "billing",
+    "extra_session",
+    "transition",
+    "financial",
+  ),
+  "extra_authorization.given": a(
+    "Extra sessions authorized",
+    "billing",
+    "extra_authorization",
+    "create",
+    "financial",
+  ),
+  "extra_authorization.revoked": a(
+    "Extra-session authorization revoked",
+    "billing",
+    "extra_authorization",
+    "update",
+    "financial",
+  ),
+  "entitlement.adjusted": a(
+    "Session units adjusted",
+    "billing",
+    "session_units",
+    "update",
+    "financial",
+  ),
+  "entitlement.exception_granted": a(
+    "Session units exception granted",
+    "billing",
+    "session_units",
+    "create",
+    "financial",
+  ),
   "return.requested": a("Return requested", "billing", "return", "create", "financial"),
   "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
   "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
@@ -817,6 +877,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // A subscription checkout was opened (L13 review): plan, interval and the amount Stripe will
+  // charge, with the founding offer that priced it. The webhook's plan.changed follows on payment.
+  "plan.checkout_started": a("Subscription checkout started", "settings", "settings", "create"),
   // setup mode (feedback #37 / #49): the owner pressed Go live
   "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
   // AI top-up pack paid (row 20.32): pack, credits and amount only

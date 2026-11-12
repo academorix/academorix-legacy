@@ -16,6 +16,7 @@ import { countryTimezone } from "./console";
 import { tenantByCustomHost } from "./domains";
 import { siteHostQuery, siteHostsOf } from "./site-host";
 import { themeWire } from "./theme";
+import { readStoredTheme, readStoredThemes } from "./theme-store";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { publishScope } from "./tree";
 import { slugHeld } from "./workspace-slug";
@@ -100,6 +101,7 @@ export const tenantSummaries = api(
       const orm = await getOrm();
       return withGlobal(orm, async (em) => {
         const rows = await em.find(TenantRow, { id: { $in: req.ids.slice(0, 200) as never[] } });
+        const themes = await readStoredThemes(rows);
         return {
           tenants: rows.map((t) => ({
             id: t.id,
@@ -109,7 +111,7 @@ export const tenantSummaries = api(
             brandColor: brandColorOf(t),
             status: t.status,
             defaultLocale: t.defaultLocale ?? null,
-            theme: themeWire(t.theme),
+            theme: themeWire(themes.get(t.id)),
             sandbox: t.sandboxOf != null,
             setupMode: t.sandboxOf == null && t.liveAt == null,
             liveAt: t.liveAt?.toISOString() ?? null,
@@ -198,7 +200,7 @@ export const academyProfile = api(
           defaultLocale: t.defaultLocale ?? null,
           reportingCurrency: t.reportingCurrency,
           businessType: t.businessType,
-          theme: themeWire(t.theme),
+          theme: themeWire(await readStoredTheme(t.id, t.theme)),
           timezone: !site && req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
         },
       };

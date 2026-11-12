@@ -440,9 +440,11 @@ export const tenantValuesInternal = api(
 
 export interface LegacyOverrideRow {
   /** 042's layer names. */
-  layer: "global" | "tenant" | "user";
-  /** ten_… (tenant layer). */
+  layer: "global" | "tenant" | "node" | "user";
+  /** ten_… (tenant and node layers). */
   tenantId?: string;
+  /** scp_… (node layer): the branch, team … the value is stored at. */
+  nodeId?: string;
   /** usr_… (user layer). */
   userId?: string;
   /** The Setting Key (`modules.<key>`, `platform.status`, `marketing.quietHours`, …). */
@@ -454,6 +456,8 @@ export interface LegacyOverrideRow {
 function legacyKey(row: LegacyOverrideRow) {
   const def = definitionOf(row.key);
   const scope = row.layer === "global" ? "platform" : row.layer;
+  if (row.layer === "node" && !row.nodeId)
+    throw coded.invalidArgument("settings_node_rows_need_nodeid", "node rows need nodeId");
   if (!(def.scopes as readonly string[]).includes(scope))
     throw coded.invalidArgument(
       "settings_cannot_be_set_at_scope",
@@ -543,12 +547,14 @@ export const importLegacyOverrides = api(
               "tenant rows need tenantId",
             );
           const tenantUuid = fromPublicId("tenant", row.tenantId);
+          const kind = scope === "node" ? "node" : "tenant";
+          const ref = scope === "node" ? fromPublicId("scope", row.nodeId ?? "") : "";
           seq = await withTenant(orm, { tenantID: row.tenantId }, async (em) => {
             const [cur] = await em.execute<{ value: unknown; cleared: boolean; version: number }[]>(
               `SELECT value, cleared, version FROM scope_values
-               WHERE tenant_id = ?::uuid AND scope_kind = 'tenant' AND scope_ref = '' AND key = ?
+               WHERE tenant_id = ?::uuid AND scope_kind = ? AND scope_ref = ? AND key = ?
                FOR UPDATE`,
-              [tenantUuid, row.key],
+              [tenantUuid, kind, ref, row.key],
             );
             if (cur && !cur.cleared && JSON.stringify(cur.value) === value) return null;
             if (!cur && value === null) return null;
@@ -556,20 +562,22 @@ export const importLegacyOverrides = api(
             const [out] = await em.execute<{ seq: string }[]>(
               `INSERT INTO scope_values (tenant_id, scope_kind, scope_ref, key, value, cleared, enforced,
                  version, seq, updated_by, updated_at)
-               VALUES (?::uuid, 'tenant', '', ?, ?::jsonb, ?, false, ?, nextval('settings_seq'), ?,
+               VALUES (?::uuid, ?, ?, ?, ?::jsonb, ?, false, ?, nextval('settings_seq'), ?,
                  now())
                ON CONFLICT (tenant_id, scope_kind, scope_ref, key) DO UPDATE SET value = EXCLUDED.value,
                  cleared = EXCLUDED.cleared, version = EXCLUDED.version, seq = EXCLUDED.seq,
                  updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
                RETURNING seq`,
-              [tenantUuid, row.key, value, value === null, version, actor],
+              [tenantUuid, kind, ref, row.key, value, value === null, version, actor],
             );
             await em.execute(
               `INSERT INTO value_history (id, tenant_id, scope_kind, scope_ref, key, before, after, version, actor, at)
-               VALUES (?::uuid, ?::uuid, 'tenant', '', ?, ?::jsonb, ?::jsonb, ?, ?, now())`,
+               VALUES (?::uuid, ?::uuid, ?, ?, ?, ?::jsonb, ?::jsonb, ?, ?, now())`,
               [
                 uuidv7(),
                 tenantUuid,
+                kind,
+                ref,
                 row.key,
                 cur && !cur.cleared ? JSON.stringify(cur.value) : null,
                 value,
@@ -588,9 +596,14 @@ export const importLegacyOverrides = api(
         await publishChanged({
           version: 1,
           dedupeKey: newPublicId("event"),
-          tenantId: scope === "tenant" ? row.tenantId! : null,
-          scope: scope as "platform" | "tenant" | "user",
-          ref: scope === "user" ? (row.userId ?? null) : null,
+          tenantId: scope === "tenant" || scope === "node" ? row.tenantId! : null,
+          scope: scope as "platform" | "tenant" | "node" | "user",
+          ref:
+            scope === "user"
+              ? (row.userId ?? null)
+              : scope === "node"
+                ? (row.nodeId ?? null)
+                : null,
           key: row.key,
           seq,
           occurredAt: new Date().toISOString(),
@@ -631,11 +644,13 @@ export const compareLegacyOverrides = api(
               "tenant rows need tenantId",
             );
           const tenantUuid = fromPublicId("tenant", row.tenantId);
+          const kind = scope === "node" ? "node" : "tenant";
+          const ref = scope === "node" ? fromPublicId("scope", row.nodeId ?? "") : "";
           return withTenant(orm, { tenantID: row.tenantId }, (em) =>
             em.execute<{ value: unknown; cleared: boolean }[]>(
               `SELECT value, cleared FROM scope_values
-               WHERE tenant_id = ?::uuid AND scope_kind = 'tenant' AND scope_ref = '' AND key = ?`,
-              [tenantUuid, row.key],
+               WHERE tenant_id = ?::uuid AND scope_kind = ? AND scope_ref = ? AND key = ?`,
+              [tenantUuid, kind, ref, row.key],
             ),
           );
         };

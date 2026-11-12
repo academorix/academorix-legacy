@@ -34,6 +34,7 @@ import {
   SHORTCUTS,
   ShortcutKbd,
   singleKeyShortcutsOn,
+  LogoHandover,
   StoryProvider,
   type ShortcutBinding,
   WhatsNewHost,
@@ -676,6 +677,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               />
               <WorkspaceSwitcher isOpen={switchOpen} onOpenChange={setSwitchOpen} />
               <WhatsNewHost />
+              <LogoHandover />
               <WelcomeTour />
               <InstallNudge />
             </AppLayout>

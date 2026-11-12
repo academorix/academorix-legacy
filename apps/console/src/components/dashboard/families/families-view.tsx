@@ -62,6 +62,7 @@ import { RoleAvatar } from "../role-avatar";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
 import { Notice } from "@/components/platform";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /families — Families & guardians (M2). One households read (`adminHouseholds`, people
@@ -116,6 +117,7 @@ function toQuery(f: Filters): Omit<AdminHouseholdQuery, "cursor" | "limit"> {
 
 export function FamiliesView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const canLink = useAllowed("guardians", "create");
   const navigate = useNavigate();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
@@ -378,7 +380,7 @@ export function FamiliesView() {
                 {
                   id: "branch",
                   label: t("console.athletes.register.branch"),
-                  allLabel: t("console.athletes.list.allBranches"),
+                  allLabel: allOf("branch", t("console.athletes.list.allBranches")),
                   options: branches,
                   value: filters.branch,
                   onChange: setFilter("branch"),

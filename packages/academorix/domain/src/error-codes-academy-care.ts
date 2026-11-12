@@ -567,4 +567,12 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "facilities_series_invalid_input",
   "facilities_status_is_active_cancelled",
   "facilities_this_occurrence_carries_unpaid_deposit_cancel_series",
+  // added with the integrate/launch merge (second launch merge: batch G)
+  "people_guardian_must_accept_visitor_terms",
+  "people_guest_visit_lasts_at_most_days",
+  "people_record_consent_text_version_guardian_accepted",
+  "people_validuntil_must_be_date_yyyy_mm_dd",
+  "people_visit_cannot_end_in_past",
+  "scheduling_guests_can_book_once_academy_takes_payment",
+  "scheduling_this_guest_visit_ends_before_session",
 ] as const;

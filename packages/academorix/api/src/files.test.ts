@@ -73,6 +73,40 @@ describe("checkUploadFile", () => {
   });
 });
 
+describe("SVG (academy logo slots only)", () => {
+  const svg = { name: "crest.svg", type: "image/svg+xml", size: 2048 };
+
+  it("is a wrong type unless the slot allows it", () => {
+    expect(checkUploadFile(svg)).toBe("type");
+    expect(checkUploadFile(svg, { accept: ["image/*"] })).toBe("type");
+    expect(checkUploadFile(svg, { allowSvg: true })).toBeNull();
+    // Named by extension when the browser gives no type.
+    expect(checkUploadFile({ ...svg, type: "" }, { allowSvg: true })).toBeNull();
+  });
+
+  it("is capped at 512 KB and still honours the slot's accept list", () => {
+    expect(checkUploadFile({ ...svg, size: 512 * 1024 + 1 }, { allowSvg: true })).toBe("size");
+    expect(checkUploadFile(svg, { allowSvg: true, accept: ["image/png"] })).toBe("type");
+  });
+
+  it("uploadFileVia refuses it for any purpose but the academy logo", async () => {
+    const file = Object.assign(new Blob(["<svg/>"], { type: "image/svg+xml" }), {
+      name: "crest.svg",
+    });
+    const api = {
+      requestUpload: () => Promise.reject(new Error("must not be called")),
+      completeUpload: () => Promise.reject(new Error("must not be called")),
+    };
+    for (const opts of [
+      { purpose: "brand_logo" as const },
+      { purpose: "document" as const, allowSvg: true },
+    ])
+      await expect(
+        uploadFileVia(api, file, { ...opts, hash: () => Promise.resolve(null) }),
+      ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+});
+
 describe("mime helpers", () => {
   it("falls back to the extension when the browser leaves the type blank (HEIC)", () => {
     expect(mimeOf({ name: "IMG_1.HEIC", type: "" })).toBe("image/heic");

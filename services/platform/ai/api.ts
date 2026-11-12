@@ -2,7 +2,6 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { aiCreditAllowance } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { randomUUID } from "node:crypto";
 import { tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
@@ -23,6 +22,7 @@ import { engineFor, providerFailure, type EngineTool, type EngineUsage } from ".
 import { AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
+import { aiConfig, saveAiConfig, type AiConfig } from "./settings-read";
 
 /*
  * The engine's surface:
@@ -199,6 +199,12 @@ export function parseTools(
   });
 }
 
+/** The former `ai_settings` row (read only; the Settings Service holds the values now). */
+const legacyOf = (
+  row: { enabled: boolean; provider: string; monthlyCap?: number | null } | null,
+): AiConfig | null =>
+  row ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null } : null;
+
 async function prepare(req: GenerateRequest): Promise<Prepared> {
   const a = tenantCaller();
   if (!CAPABILITY.test(req.capability ?? ""))
@@ -216,18 +222,19 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     );
   const maxOutputTokens = Math.min(Math.max(64, Math.trunc(req.maxOutputTokens ?? 800)), 2000);
 
-  const { settings, used } = await withTenant(await getOrm(), a, async (em) => ({
-    settings: await em.findOne(AiSettingsRow, {}),
+  const { legacy, used } = await withTenant(await getOrm(), a, async (em) => ({
+    legacy: legacyOf(await em.findOne(AiSettingsRow, {})),
     used: await em.count(AiUsageRow, { createdAt: { $gte: monthStart() }, outcome: "ok" }),
   }));
-  if (!settings?.enabled) throw coded.failedPrecondition("ai_off", AI_OFF);
-  const provider = settings.provider as AiProvider;
+  const config = await aiConfig(a.tenantID, legacy);
+  if (!config.enabled) throw coded.failedPrecondition("ai_off", AI_OFF);
+  const provider = config.provider as AiProvider;
   if (!providerConfigured(provider))
     throw coded.failedPrecondition(
       "ai_provider_is_not_configured_set_secret",
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
-  const source = creditSource(await currentPlan(), settings.monthlyCap ?? null, used);
+  const source = creditSource(await currentPlan(), config.monthlyCap, used);
   if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
     throw coded.resourceExhausted("ai_cap_reached", AI_CAP_REACHED);
   await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
@@ -439,14 +446,14 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
   const canView = can(a, "settings.tenant.view", root);
   const since = monthStart();
   return withTenant(await getOrm(), a, async (em) => {
-    const row = await em.findOne(AiSettingsRow, {});
-    const base = { enabled: !!row?.enabled, canManage: can(a, "settings.tenant.edit", root) };
+    const cfg = await aiConfig(a.tenantID, legacyOf(await em.findOne(AiSettingsRow, {})));
+    const base = { enabled: cfg.enabled, canManage: can(a, "settings.tenant.edit", root) };
     if (!canView) return { ...base, provider: null, monthlyCap: null, providers: [], usage: null };
     const rows = await em.find(AiUsageRow, { createdAt: { $gte: since }, outcome: "ok" });
     return {
       ...base,
-      provider: row?.provider ?? DEFAULT_PROVIDER,
-      monthlyCap: row?.monthlyCap ?? null,
+      provider: cfg.provider || DEFAULT_PROVIDER,
+      monthlyCap: cfg.monthlyCap,
       providers: AI_PROVIDERS.map((id) => ({
         id,
         configured: providerConfigured(id),
@@ -503,22 +510,15 @@ export const updateAiSettings = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateAiSettings", key: req.idempotencyKey },
         async () => {
-          const before = await withTenant(await getOrm(), a, async (em) => {
-            const row = await em.findOne(AiSettingsRow, {});
-            const prev = row
-              ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null }
-              : null;
-            const next = {
-              enabled: req.enabled,
-              provider: req.provider,
-              monthlyCap: cap,
-              updatedBy: a.userID,
-              updatedAt: new Date(),
-            };
-            if (row) Object.assign(row, next);
-            else em.create(AiSettingsRow, { id: randomUUID(), tenantId: a.tenantID, ...next });
-            await em.flush();
-            return prev;
+          const legacy = await withTenant(await getOrm(), a, async (em) =>
+            legacyOf(await em.findOne(AiSettingsRow, {})),
+          );
+          const prev = await aiConfig(a.tenantID, legacy);
+          const before = legacy || prev.enabled || prev.monthlyCap !== null ? prev : null;
+          await saveAiConfig(a.tenantID, a.userID, {
+            enabled: req.enabled,
+            provider: req.provider,
+            monthlyCap: cap,
           });
           await recordAudit(a, a.tenantID, {
             action: "ai_settings.changed",

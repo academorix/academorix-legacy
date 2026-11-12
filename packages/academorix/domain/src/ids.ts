@@ -250,6 +250,12 @@ export const ID_PREFIX = {
   entitlementGrant: "egr",
   /** Commerce (spec 058 E.10): how one session booking is funded (quoted terms locked). */
   bookingFunding: "bfd",
+  /** Commerce (spec 058 E.16): an attended session no reservation, allowance or lot covered. */
+  extraSession: "exs",
+  /** Commerce (spec 058 E.16): a payer's recorded agreement to pay for extra sessions. */
+  extraAuthorization: "exa",
+  /** People (spec 058 E.21): a guest athlete's visit record (consents, expiry). */
+  guestVisit: "gst",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
   assistantRequest: "air",
   /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */

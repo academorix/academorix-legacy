@@ -28,6 +28,7 @@ import { liveOffers, offerFreeSeats } from "./waitlist";
 import {
   fundingSession,
   fundsBookings,
+  guestVisit,
   liveCount,
   manages,
   mayActFor,
@@ -57,6 +58,10 @@ import { getOrm } from "./orm";
  * releases or forfeits by the policy locked on the funding (commerce's subscriber).
  *
  *   GET  /events/:id/bookings/quote       what would fund this booking, before confirming (AC-10)
+ *
+ * Guest athletes (spec 058 E.21): a child registered as a guest by people (`POST
+ * /people/athletes/guest`) may book without a roster place until the end of their visit, when the
+ * academy funds bookings. Commerce funds them by PAYG or a pack they bought, never an allowance.
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -323,11 +328,26 @@ export const bookSession = api(
               teamId: e.teamId as never,
               athleteId: req.athleteId as never,
             });
-            if (!onTeam)
-              throw coded.failedPrecondition(
-                "scheduling_this_athlete_is_not",
-                "This athlete isn't on the session's team",
-              );
+            // E.21: a guest books without a roster place, within the visit and only when the
+            // booking is paid for (a PAYG or single-pack guest never rides on an allowance).
+            if (!onTeam) {
+              const guest = await guestVisit(req.athleteId);
+              if (!guest)
+                throw coded.failedPrecondition(
+                  "scheduling_this_athlete_is_not",
+                  "This athlete isn't on the session's team",
+                );
+              if (!(await fundsBookings(a.tenantID)))
+                throw coded.failedPrecondition(
+                  "scheduling_guests_can_book_once_academy_takes_payment",
+                  "Guests can book once the academy takes payment for sessions",
+                );
+              if (e.startsAt.toISOString().slice(0, 10) > guest.validUntil)
+                throw coded.failedPrecondition(
+                  "scheduling_this_guest_visit_ends_before_session",
+                  "This guest's visit ends before the session",
+                );
+            }
             const live = await em.find(
               SessionBookingRow,
               { eventId: e.id as never, status: "booked" },

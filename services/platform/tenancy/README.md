@@ -76,7 +76,7 @@ Events: `scope-changed` v1, `trial-reminder` v1, `academy-signed-up` v1 (self-se
 
 **Self-serve sign-up** (`signup.ts`): a verified account (identity's `accountStatus`) founds an
 academy — `provisionTenant` (country, language, currency from the country, sports; levels academy
-→ branch → team), one "Main branch", the `tenant_plans` row (`pro`, `trialing`, `self_serve`, trial ends in 15 days), the founder's
+→ branch → team), one branch named after the academy, the `tenant_plans` row (`pro`, `trialing`, `self_serve`, trial ends in 15 days), the founder's
 membership (identity) and owner grant (iam's `grantFounder`, only while the academy has no grants),
 the session switched into it (identity's `switchTenant`), and `academy.created` + `plan.changed`
 audit events. Steps 2+ run with AuthData the server builds for the new tenant.

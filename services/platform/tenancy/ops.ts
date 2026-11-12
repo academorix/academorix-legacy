@@ -5,6 +5,7 @@ import {
   priceBookForCountry,
   quoteOnBook,
   quotedPeriodMinor,
+  offeredPeriodMinor,
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
@@ -14,7 +15,7 @@ import { publishAccountNotice } from "./account-notices";
 import { billingProvider } from "./billing-provider";
 import { TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
-import { planOf, pricingQuoteOf } from "./plans";
+import { activeOfferOf, planOf, pricingQuoteOf } from "./plans";
 import { releaseHeldInvitesOnLive } from "./release-held-invites";
 import { subscriptionRow } from "./subscription-row";
 
@@ -178,9 +179,15 @@ export const opsResolveCountryReview = api(
       if (!req.reason?.trim())
         throw coded.invalidArgument("tenancy_reason_is_required", "a reason is required");
       const orm = await getOrm();
-      const { row, quote } = await withTenant(orm, { tenantID: req.id }, async (em) => {
+      const { row, quote, offer } = await withTenant(orm, { tenantID: req.id }, async (em) => {
         const r = await subscriptionRow(em);
-        return { row: r, quote: r ? await pricingQuoteOf(em, r) : null };
+        return {
+          row: r,
+          quote: r ? await pricingQuoteOf(em, r) : null,
+          // L13 review: a founding academy inside its lock is re-quoted at the target book's
+          // founding price, never at list.
+          offer: await activeOfferOf(em),
+        };
       });
       if (!row || !quote)
         throw coded.notFound("tenancy_academy_has_no_subscription", "academy has no subscription");
@@ -214,7 +221,10 @@ export const opsResolveCountryReview = api(
           "tenancy_academy_has_no_live_subscription",
           "The academy has no live subscription to re-quote",
         );
-      const amountMinor = to ? quotedPeriodMinor(to, row.plan, row.billing_interval) : null;
+      const amountMinor = to
+        ? ((offer ? offeredPeriodMinor(offer, row.plan, row.billing_interval, to) : null) ??
+          quotedPeriodMinor(to, row.plan, row.billing_interval))
+        : null;
       if (!to || amountMinor === null)
         throw coded.failedPrecondition(
           "tenancy_billing_country_price_book",

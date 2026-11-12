@@ -43,7 +43,9 @@ not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit →
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
-/ long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
+/ long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker; a time of day → HeroUI v3 `TimeField`, a date range →
+HeroUI v3 `DateRangePicker` (from `@heroui/react`: the installed HeroUI Pro has neither; owner
+decision 2026-11-11), never a browser `<input type="time">` or two loose date fields; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
 inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
 token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
@@ -292,18 +294,68 @@ is 16px on narrow screens so the page never zooms, and the popover stays above t
   run by the console and operator `lint` scripts).
 - Mobile (`apps/mobile`) is not converted yet; it keeps its native pickers until a HeroUI Native searchable version lands.
 
+### Editors with a live result (brand editor)
+
+A settings page whose controls change something the person needs to see (Settings → Branding) is
+two panes: grouped controls on the left, a sticky preview on the right under the header, with its
+own scroll when taller than the window. The preview is drawn from the unsaved draft, so a change
+shows at once and nothing needs a scroll up. Tabs in the preview switch the surface (console,
+parent app, coach app, email). Below 1180 px the preview becomes a collapsible section above the
+controls. Use `SettingsPage wide` for such a page; ordinary settings pages keep the normal width.
+
+### Guided journeys: four step states
+
+A guided journey (onboarding) shows each step as one of four states, decided by `stepState` in
+`@academorix/domain`, never from "is it before the current step": **done** (a tick), **to finish**
+(a hollow ring and the words "to finish", visible and not only for screen readers: the step was put
+off, or finished with nothing done), **current** (`aria-current="step"`), and **upcoming**. Colour is
+never the only signal. "Skip for now" and "I'll do it later" both record a skip; nothing that was not
+done is recorded as complete. The progress bar, the resume card ("3 done, 2 to finish") and the
+finish pages read the same function. The journey frame wears the theme runtime's colours (Academorix's
+until the academy has saved its branding). Quiet-hours style times use the HeroUI `TimeField`
+(the installed HeroUI Pro has none), never a browser `<input type="time">`.
+
 ## 5a. Inline help (the info icon)
 
 An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`
 (`apps/console/src/components/platform/inline-help.tsx`). It is a 16px muted icon button placed
 immediately after the label text, on the same line (after it in RTL reading order too), named
 "About <label>". It opens a Popover card (keyboard and touch friendly, Escape closes, focus returns)
-with a lime accent bar and the heading font: the title (the label), then the optional **what it is**
+with a lime accent bar and the heading font: a small tinted tile with the `ui-info` brand pictogram
+beside the title (decorative), the title (the label), then the optional **what it is**
 (one or two sentences), **what it changes**, **example / recommended**, and **Learn more**. Never put
 the icon on a line of its own or below the field; for a label another control renders, wrap the field
 in `LabelAdornment`. Section titles use the same primitive beside the title. Text comes from the
 existing description (what it is) and hint (what it changes); do not invent facts. A bare Tooltip
 with an info icon is not allowed. Enforced by `apps/console/scripts/check-info-icons.mjs`.
+
+## 5b. Logo handover
+
+`LogoHandover` (`apps/console/src/components/platform/logo-handover.tsx`, mounted once in the console
+shell) plays when a person first enters an academy's workspace: the Academorix mark appears centred,
+then settles into the small "by Academorix" lockup while the academy crest takes the lead with the
+academy name beneath it, then the overlay fades out (about 1.6 s, transform and opacity only). It plays
+once per academy per device (`localStorage`, key includes the tenant id; without storage, once per page
+load) and never for an academy on the Academorix baseline with no logo. It is decorative (`aria-hidden`),
+takes no focus, is skipped by a click, tap or Escape, removes itself, and the console underneath is
+already loading, so it never blocks. Under reduced motion there is no scale or movement: a plain
+0.8 s opacity fade of the final lockup. The lockup is drawn in the fixed Academorix colours (as
+`PoweredBy`). Web console only; the decision logic is `src/lib/logo-handover.ts`.
+
+## 5c. Celebration (confetti, once)
+
+The end of a guided journey ("Your academy is ready", "You're all set") celebrates once: a single
+confetti burst of brand-palette pieces (theme tokens `accent`, `success`, `warning`, `foreground`
+only, never hex), thrown from the top centre, falling and fading within about 1.8 s (transform and
+opacity only), drawn as a decorative `aria-hidden` layer that takes no pointer events and no focus,
+and removes itself. It plays only when the run completed in this session (the person pressed the last
+step's Continue or Skip), never when the finish page is opened again, and never twice for one run.
+Under reduced motion nothing moves: the pennant sits still and a static tick shows beside the title. The
+page leads with the academy's logo and name in the academy's colour and the small "by Academorix"
+lockup (as 5b, drawn in the pinned Academorix colours); "What's ready" lists done steps with a tick and
+steps "to finish" with a hollow ring, the words and a "Finish now" button that reopens the step inside
+the journey; next steps are cards with one primary. Component: `Celebration` with `burst`
+(`apps/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`.
 
 ## 6. Copy
 

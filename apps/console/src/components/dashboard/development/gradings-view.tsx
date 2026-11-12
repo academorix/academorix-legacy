@@ -676,7 +676,7 @@ function EnterStudents({
                   <Checkbox.Control>
                     <Checkbox.Indicator />
                   </Checkbox.Control>
-                  <span className="text-sm">
+                  <span className="type-small">
                     {s.athleteName}
                     <span className="type-small ms-2 text-muted">
                       {s.grade} → {s.next ?? "—"}

@@ -132,6 +132,18 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  setAcademyFoundingOffer: {
+    service: "support",
+    endpoint: "PUT /support/operator/tenants/:id/founding-offer",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.setTenantFoundingOffer(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          offer: i.offer,
+        }),
+      ),
+  },
   applyAcademyCredit: {
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/credit",
@@ -357,6 +369,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           ...(i.note !== undefined ? { note: i.note } : {}),
           ...(i.ttlDays !== undefined ? { ttlDays: i.ttlDays } : {}),
           ...(i.language !== undefined ? { language: i.language } : {}),
+          ...(i.offer ? { offer: i.offer } : {}),
         }),
       ),
   },
@@ -364,6 +377,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "DELETE /support/operator/academy-invites/:id",
     impl: (c) => (id) => wire(c.enc.support.revokeAcademyInvite(id)),
+  },
+  releaseFoundingOfferPlace: {
+    service: "support",
+    endpoint: "POST /support/operator/academy-invites/:id/release-offer-place",
+    impl: (c) => (i) => wire(c.enc.support.releaseFoundingOfferPlace(i.id, { reason: i.reason })),
   },
   operatorTrail: {
     service: "support",

@@ -1,6 +1,7 @@
 import { EMAIL_LOCALES, type EmailLocale } from "@academorix/emails";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
+import { formatInstant, type FamilyContext } from "./family-copy";
 import { NOTIFICATION_TEMPLATES } from "./templates";
 
 /*
@@ -70,9 +71,20 @@ const plain = (v: unknown): string | null => {
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) ? v.slice(0, 16).replace("T", " ") : v;
 };
 
-/** Fill `{{slots}}`; a slot without a value renders empty (never the raw braces). */
-export function fill(text: string, vars: Record<string, unknown>): string {
-  return text.replace(SLOT, (_, name: string) => plain(vars[name]) ?? "").trim();
+/**
+ * Fill `{{slots}}`; a slot without a value renders empty (never the raw braces). With `local`
+ * (U3), an ISO instant is shown in the academy's time zone and the recipient's language instead
+ * of the raw UTC slice.
+ */
+export function fill(text: string, vars: Record<string, unknown>, local?: FamilyContext): string {
+  return text
+    .replace(SLOT, (_, name: string) => {
+      const v = vars[name];
+      if (local && typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v))
+        return formatInstant(v, local);
+      return plain(v) ?? "";
+    })
+    .trim();
 }
 
 export interface CopyRow {
@@ -98,6 +110,7 @@ export function applyCopy(
   rows: readonly CopyRow[],
   locale: EmailLocale,
   academyName: string,
+  local?: Pick<FamilyContext, "timeZone" | "digits">,
 ): { title: string; body: string } {
   const row = rows.find((r) => r.locale === locale);
   if (!row) return { title: n.title, body: n.body };
@@ -107,7 +120,11 @@ export function applyCopy(
     defaultTitle: n.title,
     defaultBody: n.body,
   };
-  return { title: row.subject ? fill(row.subject, vars) : n.title, body: fill(row.body, vars) };
+  const ctx = local ? { locale, ...local } : undefined;
+  return {
+    title: row.subject ? fill(row.subject, vars, ctx) : n.title,
+    body: fill(row.body, vars, ctx),
+  };
 }
 
 /** The published overrides for one key + channel, all languages (inside withTenant). */
@@ -123,6 +140,15 @@ export async function publishedCopy(
   );
 }
 
+/** What `renderCopy` needs about the recipient; the zone and digits (U3) are optional. */
+export interface CopyContext {
+  locale: EmailLocale;
+  academyName: string;
+  /** The academy's IANA zone: instants in an academy's copy are shown in it. */
+  timeZone?: string;
+  digits?: "latn" | "arab";
+}
+
 /**
  * The text one channel sends for a notification: the academy's published copy in the
  * recipient's language, else the producer's. `context` is only resolved when an override
@@ -132,11 +158,17 @@ export async function renderCopy(
   em: EntityManager,
   n: CopySource,
   channel: string,
-  context: () => Promise<{ locale: EmailLocale; academyName: string }>,
+  context: () => Promise<CopyContext>,
 ): Promise<{ title: string; body: string; overridden: boolean }> {
   const rows = await publishedCopy(em, `${n.category}.${n.kind}`, channel);
   if (rows.length === 0) return { title: n.title, body: n.body, overridden: false };
   const c = await context();
-  const out = applyCopy(n, rows, c.locale, c.academyName);
+  const out = applyCopy(
+    n,
+    rows,
+    c.locale,
+    c.academyName,
+    c.timeZone ? { timeZone: c.timeZone, digits: c.digits ?? "latn" } : undefined,
+  );
   return { ...out, overridden: rows.some((r) => r.locale === c.locale) };
 }

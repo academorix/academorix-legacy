@@ -428,6 +428,8 @@ export const careContext = api(
     userIds?: string[];
     /** Every active athlete (console-wide contact lists). */
     allAthletes?: boolean;
+    /** Athletes this user guards, plus their own athlete record (account data export). */
+    guardedBy?: string;
     /** Every staff member in the directory. */
     allStaff?: boolean;
   }): Promise<CareContextWire> =>
@@ -436,6 +438,13 @@ export const careContext = api(
       return withTenant(await getOrm(), a, async (em) => {
         const ids = new Set(req.athleteIds ?? []);
         for (const id of ids) fromPublicId("athlete", id);
+        if (req.guardedBy) {
+          fromPublicId("user", req.guardedBy);
+          for (const g of await em.find(GuardianRow, { userId: req.guardedBy as never }))
+            ids.add(g.athleteId);
+          for (const x of await em.find(AthleteRow, { athleteUserId: req.guardedBy as never }))
+            ids.add(x.id);
+        }
         if (req.teamIds?.length)
           for (const t of await em.find(AthleteTeamRow, {
             teamId: { $in: req.teamIds as never[] },

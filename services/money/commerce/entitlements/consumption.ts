@@ -6,7 +6,9 @@ import {
   attendanceOutcome,
   bookingPolicy,
   cancellationOutcome,
+  chooseFunding,
   entitlementKeys,
+  paygInvoiceMoment,
   reverseEntries,
   unitMoves,
   type BookingPolicy,
@@ -30,6 +32,11 @@ import {
   type SessionChangedV1,
 } from "../../../academy/scheduling/events";
 import { systemActor, writeOp, type Tx } from "../op";
+import { recogniseDraws, reverseRecognitions } from "./deferred";
+import { applyExtraMark } from "./extras";
+import { sessionCreditCost } from "./funding";
+import { athleteGrants } from "./units";
+import { raisePaygInvoice, settlePaygOnCancel } from "./payg";
 
 /*
  * Spec 058 E.14 + E.15 — what attendance and cancellations do to a booking's units, by the policy
@@ -51,10 +58,13 @@ import { systemActor, writeOp, type Tx } from "../op";
  *
  * booking_fundings rows are written by the funding engine (`funding.ts`, E.10); a cancel through
  * its `releaseFunding` and one through `session-booking-changed` post the same txn keys.
- * INTEGRATION(spec 058 E.16): a chargeable mark without a reservation (`consume_direct`) becomes an
- * extra session there; this consumer leaves it alone.
- * INTEGRATION(spec 058 E.22): PAYG money on cancel / academy cancel (refund or keep) is applied
- * with the PAYG modes; this slice moves units only.
+ *
+ * Spec 058 E.16: a chargeable mark with no booking behind it (`consume_direct`) becomes an extra
+ * session (`extras.ts`); a correction away from chargeable takes it back.
+ * Spec 058 E.17: units consumed or forfeited from a paid pack recognise its deferred revenue
+ * (`deferred.ts`); a correction reverses it first. Spec 058 E.22: PAYG money follows the units —
+ * invoiced at attendance in the `on_arrival` / `invoice_after` modes, given back on a release and
+ * on an academy cancel, kept on a forfeit (`payg.ts`).
  */
 
 const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
@@ -67,6 +77,10 @@ interface FundingRow {
   status: "held" | "reserved" | "consumed" | "released" | "forfeited" | "expired";
   draws: { grantId: string; units: number }[];
   units: number;
+  source: string;
+  amount_minor: string | number | null;
+  currency: string | null;
+  session_scope_path: string | null;
   cancel_deadline: string | Date;
   attendance_event_id: string | null;
   attendance_revision: number | null;
@@ -131,7 +145,8 @@ export async function postUnits(
 
 const SELECT_FUNDING = `SELECT f.id::text AS id, f.booking_id::text AS booking_id,
        f.athlete_id::text AS athlete_id, f.payer_user_id::text AS payer_user_id, f.status, f.draws,
-       f.units, f.cancel_deadline, f.attendance_event_id, f.attendance_revision,
+       f.units, f.source, f.amount_minor, f.currency, f.session_scope_path::text AS session_scope_path,
+       f.cancel_deadline, f.attendance_event_id, f.attendance_revision,
        f.applied_txn_id::text AS applied_txn_id, p.terms
   FROM booking_fundings f JOIN policy_versions p ON p.id = f.policy_version_id
  WHERE f.tenant_id = ${TENANT}`;
@@ -256,8 +271,24 @@ export type AttendanceApplied =
 
 type AttendanceMessage = Pick<
   AttendanceRecordedV1,
-  "tenantId" | "attendanceEventId" | "eventId" | "athleteId" | "status" | "revision"
+  | "tenantId"
+  | "attendanceEventId"
+  | "eventId"
+  | "athleteId"
+  | "status"
+  | "revision"
+  | "scopePath"
+  | "occurredAt"
 >;
+
+const paygOf = (f: FundingRow) => ({
+  bookingId: f.booking_id,
+  athleteId: f.athlete_id,
+  payerUserId: f.payer_user_id,
+  amountMinor: f.amount_minor === null ? null : Number(f.amount_minor),
+  currency: f.currency,
+  sessionScopePath: f.session_scope_path,
+});
 
 /**
  * Apply one attendance outcome to the athlete's funding on that session. The funding is the
@@ -275,7 +306,13 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
       ORDER BY created_at DESC LIMIT 1`,
     [session, athlete],
   );
-  if (!ids[0]) return "no_booking";
+  if (!ids[0]) {
+    // E.16: nothing reserved the seat. Units the athlete still has cover a chargeable mark first
+    // (`consume_direct`); only what they can't cover is an extra. A corrected mark takes both back.
+    if ((await applyDirectDraw(tx, msg, athlete, session)) === "covered") return "consumed";
+    await applyExtraMark(tx, msg);
+    return "no_booking";
+  }
   const f = await fundingForUpdate(tx, ids[0].id);
   if (f.attendance_revision !== null && msg.revision <= f.attendance_revision) return "stale";
 
@@ -301,6 +338,8 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
       },
       reverseEntries(prior),
     );
+    // E.17: the revenue the previous mark recognised goes back to deferred.
+    await reverseRecognitions(tx, `recognise:${f.attendance_event_id}:`);
   }
   // An earlier revision moved this funding off its reservation; with or without unit draws (PAYG),
   // the correction starts from the reservation again.
@@ -326,6 +365,19 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
       )
     ).id;
   }
+  // E.17: sessions used from a paid pack are earned revenue now.
+  if ((move === "consume" || move === "forfeit") && f.draws.length)
+    await recogniseDraws(tx, f.draws, `recognise:${msg.attendanceEventId}`);
+  // E.22: pay-as-you-go money. Used (or forfeited) sessions are invoiced in the modes that bill at
+  // attendance; a release gives an invoiced session back.
+  if (f.source === "payg") {
+    if (
+      (move === "consume" || move === "forfeit") &&
+      paygInvoiceMoment(policyOf(f)) === "attendance"
+    )
+      await raisePaygInvoice(tx, paygOf(f));
+    else if (move === "release") await settlePaygOnCancel(tx, f.booking_id, "family", "release");
+  }
   // E.36: an excused absence that gave the units back may also earn a make-up lot; a correction
   // to another mark takes an unused one back. Keyed per athlete and session, so replays post once.
   const makeUp = excusedMakeUpPrefix(athlete, session);
@@ -344,6 +396,82 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
     tx.now,
   );
   return move ? AFTER[move] : "unfunded";
+}
+
+const CHARGEABLE_MARKS = new Set(["present", "late"]);
+
+/**
+ * An unreserved present / late mark first draws on the athlete's own units (allowance of the cycle,
+ * then eligible credit lots, earliest expiry first: `chooseFunding` without PAYG). Keyed
+ * `direct:<athlete>:<session>:<attendanceEvent>`, so a replay posts once; a mark still standing from
+ * an earlier revision is not drawn twice, and one corrected away from chargeable is reversed (units
+ * back to available, recognised revenue back to deferred).
+ * shortcut: only the team scope and date are known here (not the session's kind, venue or coaches),
+ * so a lot restricted by those never covers an unreserved mark; it becomes an extra staff can waive.
+ */
+async function applyDirectDraw(
+  tx: Tx,
+  msg: AttendanceMessage,
+  athlete: string,
+  session: string,
+): Promise<"covered" | "none"> {
+  const prefix = `direct:${athlete}:${session}:`;
+  const [live] = await tx.em.execute<{ id: string; key: string }[]>(
+    `SELECT t.id::text AS id, t.key FROM entitlement_txns t
+      WHERE t.tenant_id = ${TENANT} AND t.kind = 'consume_direct' AND starts_with(t.key, ?)
+        AND NOT EXISTS (SELECT 1 FROM entitlement_txns r
+                         WHERE r.tenant_id = t.tenant_id AND r.reverses_txn_id = t.id)
+      ORDER BY t.at DESC LIMIT 1`,
+    [prefix],
+  );
+  const chargeable = CHARGEABLE_MARKS.has(msg.status);
+  if (live) {
+    if (chargeable) return "covered";
+    const prior = await tx.em.execute<UnitEntry[]>(
+      `SELECT grant_id::text AS "grantId", bucket, units FROM entitlement_entries
+        WHERE tenant_id = ${TENANT} AND txn_id = ?`,
+      [live.id],
+    );
+    await postUnits(
+      tx,
+      {
+        kind: "reverse",
+        key: entitlementKeys.reverse(msg.attendanceEventId),
+        athleteId: athlete,
+        attendanceEventId: msg.attendanceEventId,
+        reversesTxnId: live.id,
+      },
+      reverseEntries(prior),
+    );
+    await reverseRecognitions(tx, `recognise:${live.key}:`);
+    return "none";
+  }
+  if (!chargeable) return "none";
+  const facts = {
+    kind: "",
+    scopePath: msg.scopePath,
+    resourceIds: [],
+    coachIds: [],
+    date: msg.occurredAt.slice(0, 10),
+    athleteDob: null,
+  };
+  const choice = chooseFunding({
+    session: facts,
+    grants: await athleteGrants(tx.em, athlete, true),
+    creditUnits: await sessionCreditCost(tx.em, facts),
+    payg: null,
+    paygAllowed: false,
+    parentOverride: false,
+  });
+  if (choice.source !== "allowance" && choice.source !== "credits") return "none";
+  const key = `${prefix}${msg.attendanceEventId}`;
+  await postUnits(
+    tx,
+    { kind: "consume_direct", key, athleteId: athlete, attendanceEventId: msg.attendanceEventId },
+    choice.draws.flatMap((d) => unitMoves.consume_direct(d.grantId, d.units)),
+  );
+  await recogniseDraws(tx, choice.draws, `recognise:${key}`);
+  return "covered";
 }
 
 const AFTER = { consume: "consumed", forfeit: "forfeited", release: "released" } as const;
@@ -408,6 +536,14 @@ export async function applyBookingCancelled(
     );
   const status = units === "release" ? "released" : "forfeited";
   await setFunding(tx.em, f.id, { status }, tx.now);
+  if (units === "forfeit" && f.draws.length)
+    await recogniseDraws(tx, f.draws, `recognise:forfeit:${booking}`);
+  if (f.source === "payg") {
+    // A forfeited PAYG session is still owed: invoice it now if the mode waits for attendance.
+    if (units === "forfeit" && paygInvoiceMoment(policyOf(f)) === "attendance")
+      await raisePaygInvoice(tx, paygOf(f));
+    await settlePaygOnCancel(tx, f.booking_id, "family", units);
+  }
   return status;
 }
 
@@ -491,6 +627,7 @@ export async function applySessionCancelled(
       );
     await setFunding(tx.em, f.id, { status: "released" }, tx.now);
     released++;
+    if (f.source === "payg") await settlePaygOnCancel(tx, f.booking_id, "academy", "release");
     const policy = policyOf(f);
     if (academyCancelOutcome(policy).makeUp && f.units > 0 && f.draws.length)
       if (await grantMakeUp(tx, f, `make_up:${f.booking_id}`, policy)) madeUp++;
@@ -604,6 +741,7 @@ export async function applySuspensionRelease(tx: Tx, bookingIds: readonly string
       );
     await setFunding(tx.em, f.id, { status: "released" }, tx.now);
     released++;
+    if (f.source === "payg") await settlePaygOnCancel(tx, f.booking_id, "academy", "release");
   }
   return released;
 }

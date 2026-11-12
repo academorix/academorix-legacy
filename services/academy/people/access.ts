@@ -6,7 +6,7 @@ import {
   toPublicId,
   withTenant,
 } from "@academorix/db";
-import { check, type AcademorixPermission } from "@academorix/iam";
+import { check, type AcademorixGrant, type AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 
@@ -68,6 +68,12 @@ export function relationTo(
 ): ViewerKind | null {
   if (can(v.a, permission, athlete.scopePath)) return "staff";
   const grants = toIamGrants(v.a);
+  // The athlete's own login is a relationship people resolves from its own row (staff linked it
+  // with `athletes.edit`, linkAthleteLogin); nothing issues a stored `athlete` role grant for it.
+  // The link itself confers the athlete role on that one record, so its `self` conditions decide
+  // what the athlete may do — no more, and never on another athlete.
+  if (v.selfAthleteId !== null && v.selfAthleteId === athlete.id)
+    grants.push(ownLoginGrant(v.a.userID, athlete.scopePath));
   const subject = {
     id: v.a.userID,
     childIds: [...v.childIds],
@@ -84,6 +90,11 @@ export function relationTo(
   if (v.childIds.has(athlete.id)) return "guardian";
   if (placements.some((p) => v.teamIds.has(p.teamId))) return "coach";
   return "self";
+}
+
+/** The `athlete` role an athlete's own login holds on their own record (see `relationTo`). */
+function ownLoginGrant(userId: string, scopePath: string): AcademorixGrant {
+  return { id: "own-login", subjectId: userId, role: "athlete", scopePath };
 }
 
 /** Active placements (team + team path) of one athlete. */

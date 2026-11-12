@@ -1,7 +1,9 @@
+import { newPublicId } from "@academorix/db";
 import { toIsoDate } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
+import { authAs } from "../../lib/testing";
 import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
 
 /*
@@ -166,6 +168,36 @@ describe("athlete reads (mobile)", () => {
     ).toEqual(["joined"]);
     const other = await create({}, W.frontDesk, W.teams.swim.id);
     expect(await code(people.athleteProfile({ id: other.athlete.id }, { authData: W.coach }))).toBe(
+      "not_found",
+    );
+  });
+
+  // Walkthrough 2026-11-11 (X15): an athlete with their own login holds no stored role grant
+  // (nothing issues one), so the login itself must reach their own record — and only it.
+  it("an athlete with their own login reads their own profile, never another athlete's", async () => {
+    const born15 = `${new Date().getUTCFullYear() - 15}-01-01`;
+    const teen = (lastName: string) =>
+      create({
+        athlete: { firstName: "Zain", lastName, dateOfBirth: born15, gender: "male" },
+      });
+    const own = await teen(`Rahman${letters()}`);
+    const other = await teen(`Saleh${letters()}`);
+    const userId = newPublicId("user");
+    await people.linkAthleteLogin({ athleteId: own.athlete.id, userId }, { authData: W.owner });
+    const asZain = authAs({ tenantID: W.tenantId, userID: userId, grants: [], name: "Zain" });
+
+    const p = await people.athleteProfile({ id: own.athlete.id }, { authData: asZain });
+    expect(p.viewer).toBe("self");
+    expect(p.athlete.id).toBe(own.athlete.id);
+    expect(p.can).toMatchObject({ editConsents: false, editPreferences: false, editAvatar: true });
+    expect(await code(people.athleteTimeline({ id: own.athlete.id }, { authData: asZain }))).toBe(
+      "ok",
+    );
+
+    expect(await code(people.athleteProfile({ id: other.athlete.id }, { authData: asZain }))).toBe(
+      "not_found",
+    );
+    expect(await code(people.athleteTimeline({ id: other.athlete.id }, { authData: asZain }))).toBe(
       "not_found",
     );
   });

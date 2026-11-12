@@ -1608,6 +1608,7 @@
   "console.branding.import.helper": "Read the logo, colours and font from your academy's public website as a suggestion. Nothing changes until you choose what to keep and save.",
   "console.branding.import.logoNotCopied": "The logo couldn't be copied, so it was left out. Upload it below instead.",
   "console.branding.import.nothing": "Nothing on that website matches what the branding settings accept.",
+  "console.branding.import.placeholder": "youracademy.com",
   "console.branding.import.read": "Read my website",
   "console.branding.import.save": "Save what I kept",
   "console.branding.import.saved": "Branding updated from your website.",

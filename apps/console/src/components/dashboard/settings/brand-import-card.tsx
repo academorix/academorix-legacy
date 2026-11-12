@@ -136,7 +136,7 @@ export function BrandImportCard({
       <div className="flex flex-wrap items-end gap-3">
         <TextField className="min-w-60 flex-1" name="website" value={website} onChange={setWebsite}>
           <Label>{t("console.branding.import.website")}</Label>
-          <Input dir="ltr" inputMode="url" placeholder="youracademy.com" />
+          <Input dir="ltr" inputMode="url" placeholder={t("console.branding.import.placeholder")} />
         </TextField>
         <Button
           isDisabled={!cleanWebsite(website)}

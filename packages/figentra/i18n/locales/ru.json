@@ -20490,7 +20490,6 @@
   "console.money.refund.payout.pending": "К выдаче",
   "console.money.refund.payout.paid": "Выдано",
   "console.money.refund.markPaidOut": "Отметить выдачу",
-  "console.money.refund.notDue": "Отметить выдачу можно только для возврата наличными, переводом или через терминал, который ждёт выдачи.",
   "console.money.refund.paidOutTitle": "Отметить, что возврат выдан",
   "console.money.refund.paidOutDescription": "{amount} для {payer}, способ: {way}. Семья получит уведомление о возврате после отметки.",
   "console.money.refund.paidOutReference": "Номер (квитанции или перевода)",
@@ -20551,5 +20550,17 @@
   "console.money.error.paymentUnconfirmed": "Платёж пока не подтверждён платёжной системой. Проверьте счёт через минуту, прежде чем пробовать снова.",
   "mobile.money.academyNotReady": "Академия пока не принимает оплату онлайн. С вами свяжутся.",
   "mobile.money.paymentUnconfirmed": "Мы пока не смогли подтвердить ваш платёж у платёжной системы. Проверьте счёт через минуту, прежде чем платить снова; если платёж прошёл, он там появится.",
-  "mobile.pay.split.unconfirmedTitle": "Платёж ещё не подтверждён"
+  "mobile.pay.split.unconfirmedTitle": "Платёж ещё не подтверждён",
+  "console.vat.summary.registered": "Зарегистрирована по НДС, номер {number}, с {date}",
+  "console.vat.createDateFailed": "Компания добавлена; дата НДС не сохранена",
+  "console.vat.createDateFailedBody": "Укажите её в карточке «Регистрация по НДС» в разделе «Настройки», «Счета».",
+  "console.money.refund.dest.other": "Другое",
+  "console.money.alerts.body.unmatchedPayment": "Пришёл платёж картой, который не подошёл ни к одному открытому счёту. Он зачислен на баланс плательщика; сверьте со счётом и верните, если оплачено дважды.",
+  "console.money.alerts.body.overpaymentCredited": "Платёж превысил сумму к оплате. Разница зачислена на баланс плательщика.",
+  "console.money.alerts.body.reconciliationDrift": "Баланс в Stripe расходится с книгой. Сверьте выплаты и возвраты за день.",
+  "console.money.alerts.body.disputeFunds": "Платёжная система удержала деньги по спору. Ответьте на спор в разделе «Финансы», «Споры».",
+  "console.money.alerts.body.refundPayoutDue": "Возврат наличными, переводом или через терминал ждёт выдачи. Выдайте его и отметьте в разделе «Возвраты».",
+  "console.money.alerts.body.issuingBlocked": "Счета не выставляются, пока не заполнены данные компании; продления и сборы ждут. Добавьте их в «Настройки», «Счета».",
+  "mobile.pay.link.failedBody": "Попробуйте ещё раз чуть позже или оплатите академии напрямую.",
+  "mobile.pay.link.fullAmount": "На странице оплаты с карты списывается вся сумма {amount}; баланс кошелька там не используется."
 }

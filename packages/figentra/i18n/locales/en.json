@@ -20490,7 +20490,6 @@
   "console.money.refund.payout.pending": "To pay out",
   "console.money.refund.payout.paid": "Paid out",
   "console.money.refund.markPaidOut": "Mark paid out",
-  "console.money.refund.notDue": "Only a cash, bank transfer or terminal refund waiting to be handed back can be marked paid out.",
   "console.money.refund.paidOutTitle": "Record that the refund was handed back",
   "console.money.refund.paidOutDescription": "{amount} to {payer} by {way}. The family is told it's refunded once you record this.",
   "console.money.refund.paidOutReference": "Reference (receipt or transfer number)",
@@ -20551,5 +20550,17 @@
   "console.money.error.paymentUnconfirmed": "We couldn't confirm the payment with the card provider yet. Check the invoice in a minute before trying again.",
   "mobile.money.academyNotReady": "The academy can't take payments online yet. They'll be in touch.",
   "mobile.money.paymentUnconfirmed": "We couldn't confirm your payment with the card provider yet. Check the invoice in a minute before paying again; if the payment went through it will show there.",
-  "mobile.pay.split.unconfirmedTitle": "Payment not confirmed yet"
+  "mobile.pay.split.unconfirmedTitle": "Payment not confirmed yet",
+  "console.vat.summary.registered": "Registered for VAT, number {number}, from {date}",
+  "console.vat.createDateFailed": "Entity added; the VAT date wasn't saved",
+  "console.vat.createDateFailedBody": "Set it in the VAT registration card under Settings, Invoicing.",
+  "console.money.refund.dest.other": "Other",
+  "console.money.alerts.body.unmatchedPayment": "A card payment arrived that no open invoice could take. It was kept as the payer's wallet credit; check it against the invoice and refund it if it was paid twice.",
+  "console.money.alerts.body.overpaymentCredited": "A payment was more than was due. The difference was kept as the payer's wallet credit.",
+  "console.money.alerts.body.reconciliationDrift": "The card balance at Stripe differs from the books. Compare the payouts and refunds for the day.",
+  "console.money.alerts.body.disputeFunds": "The card provider took back money for a dispute. Answer the dispute under Finance, Disputes.",
+  "console.money.alerts.body.refundPayoutDue": "A cash, bank transfer or terminal refund is waiting to be handed back. Pay it out, then mark it paid out under Refunds.",
+  "console.money.alerts.body.issuingBlocked": "Invoices can't be issued until the business details are complete; renewals and fees wait. Add them under Settings, Invoicing.",
+  "mobile.pay.link.failedBody": "Please try again in a moment, or pay the academy directly.",
+  "mobile.pay.link.fullAmount": "The payment page charges the full {amount} by card; wallet credit isn't used there."
 }

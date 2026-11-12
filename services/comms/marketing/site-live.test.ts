@@ -490,12 +490,12 @@ describe("liveState (pure)", () => {
       })),
     });
     const state = Y.encodeStateAsUpdate(doc);
-    const open = { compact: true, minBytes: 0 };
-    const same = liveState(draft, 3, { state, draftVersion: 3, base: draft }, open);
+    const opts = { compact: true, minBytes: 0 };
+    const same = liveState(draft, 3, { state, draftVersion: 3, base: draft }, opts);
     expect(same).toMatchObject({ compacted: false, changed: false });
     expect(same.state).toBe(state);
     // A draft saved elsewhere folds in as usual (the kept edit survives it too).
-    const newer = liveState(site("elsewhere"), 4, { state, draftVersion: 3, base: draft }, open);
+    const newer = liveState(site("elsewhere"), 4, { state, draftVersion: 3, base: draft }, opts);
     expect(newer.compacted).toBe(false);
     const d = new Y.Doc();
     Y.applyUpdate(d, newer.state);

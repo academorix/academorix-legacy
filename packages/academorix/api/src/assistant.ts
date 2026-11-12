@@ -227,22 +227,62 @@ export function assistantLocale(locale: string): AssistantLocale {
 /** Whether Academorix AI is available to the caller (DPIA C10), and why not. */
 export interface AssistantAvailability {
   available: boolean;
-  reason: "minor_athlete" | "platform_off" | "academy_off" | null;
   /**
-   * Optional assistant features the academy turned on; absent when none is. Show an entry point
-   * only for a feature that is true here (the server still checks on every use).
+   * Why not. `minor_athlete` (an athlete under 18) and `role_excluded` (medical or safeguarding
+   * staff only) are the roles AI is never for: show "Academorix AI is not available for this
+   * role" (`ai.notForRole`, `aiNotForRole`) where an entry point would be, never a client role check.
+   */
+  reason: "minor_athlete" | "role_excluded" | "platform_off" | "academy_off" | null;
+  /**
+   * The optional assistant features on for the caller, read from the capability flags on the
+   * server (each off by default). Present whenever `available` is true. Show an entry point only
+   * for a feature that is true here (the server still checks on every use).
    */
   features?: AssistantFeatures;
 }
 
+/** Whether the availability answer means "AI is not for this role" (not a switch that is off). */
+export const aiNotForRole = (a: Pick<AssistantAvailability, "reason"> | undefined): boolean =>
+  a?.reason === "minor_athlete" || a?.reason === "role_excluded";
+
 export interface AssistantFeatures {
+  /** The tool-calling agent (chat protocol v2). */
+  agent: boolean;
+  /** Saved conversations. */
+  threads: boolean;
   /** "Search the web": a question in the no-record web mode (`mode: "web"` on a v2 ask). */
-  webSearch?: boolean;
+  webSearch: boolean;
   /**
    * Coach Studio proposals (item 13, staff only): answers may carry a `studio_proposal` action
    * that opens a board in Coach Studio with the instruction in the Studio AI box.
    */
-  studio?: boolean;
+  studio: boolean;
+  /** Credits priced from tokens (ADR 0038). */
+  credits: boolean;
+  /** Answer preferences (tone, length, language). */
+  preferences: boolean;
+  /** "Let AI draft this" hints. */
+  hints: boolean;
+  /** Dictation in the mobile composer (on device). */
+  dictation: boolean;
+  /** What Academorix AI may do for me (AI permissions). */
+  permissions: boolean;
+  /** Outside assistant consent and Connected apps. */
+  connectors: boolean;
+  /** AI drives the interface through the UI registry (ADR 0037). */
+  uiTools: boolean;
+  /** AI guides from guide anchors. */
+  guides: boolean;
+  /** Academorix AI on Live Boards (staff only, ADR 0039). */
+  liveBoard: boolean;
+  /** The Coach Studio redesign (staff only). */
+  studioV2: boolean;
+  /** Match Day (the match event log). */
+  matchDay: boolean;
+  /** Auto story drafts. */
+  stories: boolean;
+  /** Video match analysis. */
+  video: boolean;
 }
 
 export interface AssistantApi {

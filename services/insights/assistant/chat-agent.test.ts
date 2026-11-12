@@ -574,9 +574,9 @@ describe("web questions (item 11, ai.webSearch)", () => {
     expect(frames.some((f) => f.blocks?.some((b) => b.items?.some((i) => i.kind === "web")))).toBe(
       false,
     );
-    // The availability answer has no new field.
+    // The availability answer says web search is off.
     const av = await assistant.assistantAvailability({ authData: w.owner });
-    expect("features" in av).toBe(false);
+    expect(av.features?.webSearch).toBe(false);
   });
 
   it("on: only the question reaches the model; no record tool, no write tool, no history", async () => {
@@ -627,7 +627,8 @@ describe("web questions (item 11, ai.webSearch)", () => {
       });
       expect(frames.at(-1)).toMatchObject({ t: "done" });
       const av = await assistant.assistantAvailability({ authData: w.guardian });
-      expect(av.features).toEqual({ webSearch: true });
+      expect(av.features?.webSearch).toBe(true);
+      expect(av.features?.studio).toBe(false);
 
       // A later records question (client-kept history) never carries the web answer.
       await tenantFlag("ai.threads", false);
@@ -722,7 +723,7 @@ describe("Coach Studio proposals (item 13, ai.studio.agent)", () => {
     expect(offeredNames()).not.toContain("my_boards");
     expect(system()).not.toContain("studio_proposal");
     const av = await assistant.assistantAvailability({ authData: w.coach });
-    expect(av.features?.studio).toBeUndefined();
+    expect(av.features?.studio).toBe(false);
   });
 
   it("on: a coach is offered my_boards and the studio line; a guardian is not", async () => {
@@ -745,8 +746,8 @@ describe("Coach Studio proposals (item 13, ai.studio.agent)", () => {
     const fam = socket(w.guardian);
     await fam.s.startTurn(ask("Show the pressing board"), fam.signal);
     expect(offeredNames()).not.toContain("my_boards");
-    expect(
-      (await assistant.assistantAvailability({ authData: w.guardian })).features?.studio,
-    ).toBeUndefined();
+    expect((await assistant.assistantAvailability({ authData: w.guardian })).features?.studio).toBe(
+      false,
+    );
   });
 });

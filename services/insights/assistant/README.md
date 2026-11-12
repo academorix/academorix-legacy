@@ -69,7 +69,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   links (`kind: "web"`, the id is the URL). Never kept in a saved conversation; its fingerprint
   (`assistant/web-answers/…`, 24 h) drops it from a later question's client-kept history. Off (or
   no domains): `mode` is ignored and the question is answered exactly as before.
-  `GET /assistant/availability` adds `features: { webSearch: true }` only while it is on.
+  `GET /assistant/availability` answers `features.webSearch: true` only while it is on.
 - Coach Studio proposals (`ai.studio.agent`, off, tenant-overridable; staff only): the agent gets
   the read tool `my_boards` (`agent/tools/studio.ts`, `GET /studio/boards` as the coach; the model
   reads title, team, mode and last update by handle, `agent/studio-boards.ts`; a title with
@@ -79,7 +79,15 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   `studioInstruction`). The app opens the board in Coach Studio with the instruction filled in;
   the editor calls `POST /studio/ai/proposals` itself when the coach presses Send, and the coach
   applies or rejects. Nothing here calls the proposal endpoint (`agent/studio.test.ts` checks the
-  source). `GET /assistant/availability` adds `features.studio` only while it is on.
+  source). `GET /assistant/availability` answers `features.studio: true` only while it is on.
+- Availability (`GET /assistant/availability`, `api.ts`): `role_excluded` for a member whose only
+  roles are medical or safeguarding staff (`role-rule.ts`; `assertNotMinorAthlete` refuses them on
+  every AI entry point too), `minor_athlete` for an athlete under 18, else the engine's switches.
+  While available, `features` lists every optional feature as a boolean, read in one call from the
+  capability flags (`config.capabilityFlags`): agent, threads, webSearch, studio, credits,
+  preferences, hints, dictation, permissions, connectors, uiTools, guides, liveBoard, studioV2
+  (those two staff only), matchDay, stories, video. All false by default
+  (`availability-features.test.ts`).
 - Scheduled workflows (`workflows/`, flags `ai.workflows.coachBrief` / `ai.workflows.familyWeekly`,
   off everywhere): the coach morning brief (cron `assistant-coach-brief`, 04:00 UTC) and the family
   weekly summary (cron `assistant-family-weekly`, Sundays 15:00 UTC) for members who opted in

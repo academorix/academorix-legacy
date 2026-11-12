@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 import { signInAs } from "../api/support/personas";
+import { mailpitAnswers } from "../support/console-auth";
 import { expect, test } from "../support/console-test";
 import { personas } from "../support/personas";
 
@@ -47,6 +48,10 @@ test.describe("staff invite: a brand-new invitee (real API)", () => {
   test.use({ persona: null });
 
   test("signs up from the invite, verifies, accepts and lands in the academy", async ({ page }) => {
+    test.skip(
+      !(await mailpitAnswers(MAILPIT)),
+      `Mailpit does not answer on ${MAILPIT}: the invite and verification links cannot be read`,
+    );
     const owner = await signInAs(personas.owner.email);
     const email = `e2e-invite-${randomUUID().slice(0, 8)}@example.com`;
     const since = Date.now();

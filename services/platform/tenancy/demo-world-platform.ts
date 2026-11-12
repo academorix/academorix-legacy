@@ -19,7 +19,7 @@ import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
  * the tenancy seed). Through the owners' endpoints (`~encore/clients`, as dev-seed-world.ts
  * already calls tenancy's own) so audit and events flow as in production:
  *
- *   tenancy        seedDemoPlan (Business, active — not a trial, never read-only), regions
+ *   tenancy        seedDemoPolicies (terms, refund, privacy published as v1), seedDemoPlan (Business, active — not a trial, never read-only), regions
  *                  (private writer: nothing else writes them yet), branch profiles
  *                  (upsertBranch → structure_nodes), settings page values, business entities,
  *                  registration windows + age rules for the live seasons (demo-world.ts values)
@@ -79,6 +79,7 @@ export const seedPlatform: DemoAreaSeed = async (ctx) => {
   };
 
   await block("plan", () => seedPlan(ctx));
+  await block("policies", () => seedPolicies(ctx));
   await block("structure", () => seedTenancyStructure(ctx));
   await block("settings", () => seedSettings(ctx));
   await block("entities", () => seedEntities(ctx));
@@ -106,6 +107,18 @@ async function seedPlan(ctx: DemoSeedContext): Promise<string | null> {
   if (cur.plan === "business" && cur.status === "active") return null;
   await tenancy.seedDemoPlan({ tenantId: ctx.tenantId, plan: "business" });
   return "plan business";
+}
+
+/** The three policy texts, published by the owner persona (private writer: see seedDemoPolicies). */
+async function seedPolicies(ctx: DemoSeedContext): Promise<string | null> {
+  const owner = ctx.as(OWNER, []).authData;
+  const { published } = await tenancy.seedDemoPolicies({
+    tenantId: ctx.tenantId,
+    publishedBy: ctx.userId(OWNER) ?? owner.userID,
+    publishedByName: owner.displayName,
+    contactEmail: "hello@elite.academy",
+  });
+  return published ? `${published} policies` : null;
 }
 
 /** Commercial regions, then each branch's profile (address, sports, region) from demo-world.ts. */

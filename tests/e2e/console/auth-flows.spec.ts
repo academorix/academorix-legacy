@@ -4,6 +4,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 
 import { API_URL } from "../api/support/env";
 import { scanA11y } from "../support/a11y";
+import { hasDemoPassword, mailpitAnswers } from "../support/console-auth";
 import { expect, test } from "../support/console-test";
 import { personas } from "../support/personas";
 
@@ -22,6 +23,8 @@ import { personas } from "../support/personas";
  */
 
 const MAILPIT = (process.env.MAILPIT_URL ?? "http://localhost:8025").replace(/\/$/, "");
+const NEEDS_PASSWORD = "ACADEMORIX_DEMO_PASSWORD is not set: the password form cannot be exercised";
+const NEEDS_MAILPIT = `Mailpit does not answer on ${MAILPIT}: the emailed link cannot be read`;
 const password = () => {
   const p = process.env.ACADEMORIX_DEMO_PASSWORD;
   if (!p) throw new Error("ACADEMORIX_DEMO_PASSWORD is not set");
@@ -96,6 +99,7 @@ test.describe("console authentication flows (real API)", () => {
     browserName,
   }) => {
     test.skip(browserName !== "chromium", "the CDP virtual authenticator is Chromium-only");
+    test.skip(!hasDemoPassword(), NEEDS_PASSWORD);
     const cdp = await context.newCDPSession(page);
     await cdp.send("WebAuthn.enable");
     await cdp.send("WebAuthn.addVirtualAuthenticator", {
@@ -134,6 +138,7 @@ test.describe("console authentication flows (real API)", () => {
   });
 
   test("magic link: emailed, opened from Mailpit, signs the browser in", async ({ page }) => {
+    test.skip(!(await mailpitAnswers(MAILPIT)), NEEDS_MAILPIT);
     const email = personas.frontDesk.email;
     const since = Date.now();
     await openSignIn(page);
@@ -167,6 +172,7 @@ test.describe("console authentication flows (real API)", () => {
   test("two-step verification: the challenge accepts a TOTP, and not a wrong code", async ({
     page,
   }) => {
+    test.skip(!hasDemoPassword(), NEEDS_PASSWORD);
     const email = personas.frontDesk.email;
     // Enrol TOTP on a throwaway session, as the account's own settings page would.
     await passwordSignIn(page, email);

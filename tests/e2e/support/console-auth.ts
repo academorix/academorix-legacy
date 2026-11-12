@@ -18,6 +18,16 @@ export function hasDemoPassword(): boolean {
   return Boolean(process.env.ACADEMORIX_DEMO_PASSWORD);
 }
 
+/** Whether Mailpit answers at `base`; the specs that read an emailed link skip without it. */
+export async function mailpitAnswers(base: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${base}/api/v1/info`, { signal: AbortSignal.timeout(2_000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function demoPassword(): string {
   const p = process.env.ACADEMORIX_DEMO_PASSWORD;
   if (!p)

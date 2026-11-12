@@ -39,6 +39,7 @@ const part = (userId: string, name: string, state: "viewing" | "editing" = "view
   avatarRef: null,
   colour: 1,
   state,
+  agent: false,
 });
 
 beforeEach(() => vi.useFakeTimers());

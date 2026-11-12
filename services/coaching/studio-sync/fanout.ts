@@ -1,5 +1,5 @@
 import { Subscription } from "encore.dev/pubsub";
-import { studio } from "~encore/clients";
+import { config, studio } from "~encore/clients";
 
 import { RoomRelay } from "../../lib/realtime/relay";
 import { relayLog, relaySeq } from "./cache";
@@ -28,6 +28,8 @@ export const hub = new BoardHub(relay, {
   save: async (id, state) => {
     await studio.saveStudioBoardDocument({ id, update: state });
   },
+  // ADR 0039: read as the connection's Member (inside the stream handler).
+  aiAllowed: async () => (await config.capabilityFlag({ key: "ai.studio.liveParticipant" })).on,
 });
 hubRef = hub;
 

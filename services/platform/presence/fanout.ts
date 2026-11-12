@@ -1,6 +1,6 @@
 import { roomId } from "@academorix/collaboration";
 import { Subscription } from "encore.dev/pubsub";
-import { commerce, messaging, people, scheduling, studio } from "~encore/clients";
+import { commerce, config, messaging, people, scheduling, studio } from "~encore/clients";
 
 import { RoomRelay } from "../../lib/realtime/relay";
 import { recordChanged } from "../../coaching/studio/events";
@@ -42,6 +42,8 @@ export const hub = new PresenceHub({
     session: (id) => scheduling.sessionRecordAccess({ id }),
     thread: (id) => messaging.threadAccess({ threadId: id }),
   }),
+  // ADR 0039: read as the connection's Member (the call runs inside the stream handler).
+  agentAllowed: async () => (await config.capabilityFlag({ key: "ai.studio.liveParticipant" })).on,
 });
 hubRef = hub;
 

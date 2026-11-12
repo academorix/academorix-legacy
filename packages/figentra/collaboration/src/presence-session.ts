@@ -1,5 +1,7 @@
 import {
   parseRoom,
+  participantKey,
+  type AgentState,
   type ParticipantWire,
   type PresenceClientMessage,
   type PresenceServerMessage,
@@ -26,20 +28,28 @@ export interface RoomChange {
 
 export interface RoomView {
   status: PresenceStatus;
-  /** Everyone else in the Room (the caller is filtered out). */
+  /** Everyone else in the Room (the caller is filtered out; AI participants are in `agents`). */
   others: ParticipantWire[];
+  /**
+   * "Academorix AI for <name>" participants in the Room (ADR 0039), the caller's own included:
+   * the header shows each while it works. Never in `others`, so soft-lock and "collaborating"
+   * stay about people.
+   */
+  agents: ParticipantWire[];
   /** All participants including the caller (the server's count when truncated). */
   total: number;
   truncated: boolean;
   /** The latest `record_changed` seen while joined, if any. */
   lastChange: RoomChange | null;
   /** The latest join / leave, for the live region. */
-  lastEvent: { kind: "joined" | "left"; name: string; seq: number } | null;
+  /** `agent`: the event is "Academorix AI for <name>" (ADR 0039), announced as such. */
+  lastEvent: { kind: "joined" | "left"; name: string; seq: number; agent?: boolean } | null;
 }
 
 const EMPTY: RoomView = {
   status: "unknown",
   others: [],
+  agents: [],
   total: 0,
   truncated: false,
   lastChange: null,
@@ -51,6 +61,8 @@ type Listener = (v: RoomView) => void;
 interface RoomEntry {
   refs: number;
   state: PresenceState;
+  /** This member's AI in the Room (ADR 0039); `off` = none. */
+  agent: AgentState;
   view: RoomView;
   all: Map<string, ParticipantWire>;
   listeners: Set<Listener>;
@@ -76,7 +88,14 @@ export class PresenceSession {
   join(room: RoomId, listener: Listener): () => void {
     let e = this.rooms.get(room);
     if (!e) {
-      e = { refs: 0, state: "viewing", view: EMPTY, all: new Map(), listeners: new Set() };
+      e = {
+        refs: 0,
+        state: "viewing",
+        agent: "off",
+        view: EMPTY,
+        all: new Map(),
+        listeners: new Set(),
+      };
       this.rooms.set(room, e);
       this.send({ t: "join", room });
     }
@@ -105,6 +124,17 @@ export class PresenceSession {
     this.send({ t: "state", room, state });
   }
 
+  /**
+   * Show / update / remove this member's AI in a Room they joined (ADR 0039). The server
+   * refuses it before the join, and while `ai.studio.liveParticipant` is off.
+   */
+  setAgent(room: RoomId, state: AgentState): void {
+    const e = this.rooms.get(room);
+    if (!e || e.agent === state) return;
+    e.agent = state;
+    this.send({ t: "agent", room, state });
+  }
+
   view(room: RoomId): RoomView {
     return this.rooms.get(room)?.view ?? EMPTY;
   }
@@ -125,6 +155,7 @@ export class PresenceSession {
     for (const [room, e] of this.rooms) {
       this.send({ t: "join", room });
       if (e.state !== "viewing") this.send({ t: "state", room, state: e.state });
+      if (e.agent !== "off") this.send({ t: "agent", room, state: e.agent });
     }
     this.stopHeartbeat();
     this.heartbeat = setInterval(() => this.send({ t: "heartbeat" }), HEARTBEAT_MS);
@@ -171,7 +202,7 @@ export class PresenceSession {
         return;
       case "snapshot":
         this.seq.reset(m.room, m.seq);
-        e.all = new Map(m.participants.map((p) => [p.userId, p]));
+        e.all = new Map(m.participants.map((p) => [participantKey(p), p]));
         this.update(m.room, e, {
           ...this.derive(e, m.total, m.truncated),
           status: "live",
@@ -184,11 +215,11 @@ export class PresenceSession {
       case "state": {
         if (!this.seq.pass(m.room, m.seq)) return;
         const before = e.all.size;
-        if (m.t === "left") e.all.delete(m.participant.userId);
-        else e.all.set(m.participant.userId, m.participant);
+        if (m.t === "left") e.all.delete(participantKey(m.participant));
+        else e.all.set(participantKey(m.participant), m.participant);
         const delta = e.all.size - before;
         const total = Math.max(e.all.size, e.view.total + delta);
-        const isSelf = m.participant.userId === this.self;
+        const isSelf = m.participant.userId === this.self && !m.participant.agent;
         this.update(m.room, e, {
           ...this.derive(e, total, e.view.truncated),
           status: e.view.status === "unknown" ? "live" : e.view.status,
@@ -196,7 +227,12 @@ export class PresenceSession {
           lastEvent:
             m.t === "state" || isSelf
               ? e.view.lastEvent
-              : { kind: m.t, name: m.participant.name, seq: m.seq },
+              : {
+                  kind: m.t,
+                  name: m.participant.name,
+                  seq: m.seq,
+                  ...(m.participant.agent ? { agent: true } : {}),
+                },
         });
         return;
       }
@@ -211,8 +247,10 @@ export class PresenceSession {
   }
 
   private derive(e: RoomEntry, total: number, truncated: boolean) {
-    const others = [...e.all.values()].filter((p) => p.userId !== this.self);
-    return { others, total, truncated };
+    const all = [...e.all.values()];
+    const others = all.filter((p) => !p.agent && p.userId !== this.self);
+    const agents = all.filter((p) => p.agent);
+    return { others, agents, total, truncated };
   }
 
   private update(_room: RoomId, e: RoomEntry, view: RoomView): void {

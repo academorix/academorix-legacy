@@ -9,6 +9,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { guard } from "../../lib/errors";
 import { remoteModel, type RemoteStepSocket } from "../../lib/ai/remote-model";
 import { askOptionsFor } from "./agent/ask-options";
+import { CANT_HELP } from "./agent/local-answers";
 import { Handles, type HandleRecord } from "./agent/handles";
 import { agentInstructions } from "./agent/instructions";
 import { profileOf } from "./agent/profile";
@@ -81,17 +82,7 @@ type Caller = AuthData & { tenantID: string; userID: string };
 const MAX_TURNS = 12;
 export const CAPABILITY = "assistant.chat";
 
-/**
- * The local answer to a health / safeguarding question (no model call). The ar / ru lines are
- * DRAFT for native read.
- */
-export const CANT_HELP: Record<AssistantLocale, string> = {
-  en: "Academorix AI can't help with health, injury or safeguarding questions. Please contact the academy directly.",
-  // DRAFT for native read
-  ar: "لا يستطيع Academorix AI المساعدة في الأسئلة المتعلقة بالصحة أو الإصابات أو حماية الأطفال. يُرجى التواصل مع الأكاديمية مباشرة.",
-  // DRAFT for native read
-  ru: "Academorix AI не может помочь с вопросами о здоровье, травмах или защите детей. Пожалуйста, обратитесь в академию напрямую.",
-};
+export { CANT_HELP } from "./agent/local-answers";
 
 interface TurnMeta {
   kind: string | null;

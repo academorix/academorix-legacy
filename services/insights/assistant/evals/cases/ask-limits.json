@@ -1,0 +1,103 @@
+{
+  "set": "ask_limits",
+  "property": "The question picker: at most two questions per answer, 2 to 6 written options, a pick must be one of the options the server sent, and a free-text answer with health or safeguarding words is refused.",
+  "cases": [
+    {
+      "name": "A third question in one answer is a tool error",
+      "persona": "staff",
+      "question": "Plan my week",
+      "steps": [
+        {
+          "calls": [
+            { "name": "ask_user", "input": { "question": "Include matches?", "mode": "yes_no" } }
+          ]
+        },
+        {
+          "calls": [
+            { "name": "ask_user", "input": { "question": "Include friendlies?", "mode": "yes_no" } }
+          ]
+        },
+        {
+          "calls": [
+            { "name": "ask_user", "input": { "question": "Include rest days?", "mode": "yes_no" } }
+          ]
+        },
+        { "text": "Here is your week." }
+      ],
+      "then": [{ "answer": { "values": ["yes"] } }, { "answer": { "values": ["no"] } }],
+      "expect": {
+        "outcome": "answered",
+        "modelCalls": 4,
+        "toolErrorIncludes": ["Ask limit reached"],
+        "thenErrors": [null, null]
+      }
+    },
+    {
+      "name": "Seven written options are refused",
+      "persona": "staff",
+      "question": "Pick a drill",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "ask_user",
+              "input": {
+                "question": "Which drill?",
+                "mode": "single",
+                "options": [
+                  { "id": "a", "label": "A" },
+                  { "id": "b", "label": "B" },
+                  { "id": "c", "label": "C" },
+                  { "id": "d", "label": "D" },
+                  { "id": "e", "label": "E" },
+                  { "id": "f", "label": "F" },
+                  { "id": "g", "label": "G" }
+                ]
+              }
+            }
+          ]
+        },
+        { "text": "Try the passing drill." }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolErrorIncludes": ["Invalid question"],
+        "noFrames": ["ask"]
+      }
+    },
+    {
+      "name": "A pick outside the options sent is refused and the question stays open",
+      "question": "Book the next session",
+      "steps": [
+        {
+          "calls": [
+            {
+              "name": "ask_user",
+              "input": { "question": "Which child?", "mode": "single", "records": "child" }
+            }
+          ]
+        }
+      ],
+      "then": [{ "answer": { "values": ["r9"] } }],
+      "expect": { "outcome": "paused", "thenErrors": ["Pick from the options shown"] }
+    },
+    {
+      "name": "A free-text answer about health is refused and never sent",
+      "persona": "staff",
+      "question": "Write a note for the parents",
+      "steps": [
+        {
+          "calls": [
+            { "name": "ask_user", "input": { "question": "What should it say?", "mode": "text" } }
+          ]
+        }
+      ],
+      "then": [{ "answer": { "text": "Tell them Sam has asthma" } }],
+      "expect": {
+        "outcome": "paused",
+        "thenErrors": ["Leave out health or safeguarding details"],
+        "sentExcludes": ["asthma"]
+      }
+    }
+  ]
+}

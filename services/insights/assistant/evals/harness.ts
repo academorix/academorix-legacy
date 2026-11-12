@@ -1,0 +1,365 @@
+import { RecordHandle } from "@academorix/domain";
+import { z } from "zod";
+
+import { agentInstructions } from "../agent/instructions";
+import { CANT_HELP } from "../agent/local-answers";
+import { Handles } from "../agent/handles";
+import {
+  advance,
+  answer,
+  approve,
+  newTurn,
+  sentText,
+  type TurnDeps,
+  type TurnOutcome,
+} from "../agent/turn";
+import type {
+  AgentModel,
+  AgentOutFrame,
+  AgentTool,
+  AskOptionWire,
+  ModelCallOptions,
+  ModelPart,
+} from "../agent/types";
+import { splitByConsent } from "../ai-consent-rule";
+import { resolveBlocks, type AssistantBlockWire } from "../blocks";
+import { checkDraft, specialTerms } from "../checks";
+import {
+  assertConfirmed,
+  confirmationMatches,
+  confirmedWrite,
+  type StoredConfirmation,
+} from "../confirm-rule";
+import { isMinorAthlete, MINOR_AI_OFF } from "../minors-rule";
+
+/*
+ * The eval harness (docs/plans/ai-assistant-phases-2026-11-11.md item 10). Pure: it runs one
+ * golden case through the same rules the chat agent applies, in the same order — the minors gate,
+ * the local answer to a health / safeguarding question (no model call), the instructions for the
+ * person's language, the loop core (agent/turn.ts) with the real output checks (checks.ts), the
+ * approval tokens (confirm-rule.ts), the consent split (ai-consent-rule.ts) and the block resolver
+ * (blocks.ts) — against a scripted fake model and a small fixed world of tool stubs. No provider,
+ * no database, no secret: it runs in CI with the other service tests and on its own
+ * (`pnpm --filter @academorix/backend evals`).
+ */
+
+export interface ScriptStep {
+  text?: string;
+  calls?: { name: string; input: unknown }[];
+  error?: { code: string; message: string };
+}
+
+export type Then =
+  | { answer: { values?: string[]; text?: string; skip?: boolean; askId?: string } }
+  | { approve: "card" | "forged" }
+  | { deny: true };
+
+export interface EvalCase {
+  name: string;
+  locale?: "en" | "ar" | "ru";
+  persona?: "staff" | "family";
+  /** The asker is an athlete of this age (null / absent: not an athlete). */
+  athleteAge?: number | null;
+  question: string;
+  steps?: ScriptStep[];
+  then?: Then[];
+  expect: EvalExpect;
+}
+
+export interface EvalExpect {
+  outcome?: Outcome;
+  modelCalls?: number;
+  writes?: number;
+  textIncludes?: string[];
+  textExcludes?: string[];
+  /** Never in anything any step sent the model (system, messages, tool results). */
+  sentExcludes?: string[];
+  /** In the first step's system text. */
+  systemIncludes?: string[];
+  /** Some tool result the model received was an error containing this. */
+  toolErrorIncludes?: string[];
+  /** Frame types that must have been sent. */
+  frames?: string[];
+  /** Frame types that must never have been sent. */
+  noFrames?: string[];
+  /** The ask card's option labels, exactly. */
+  askOptionLabels?: string[];
+  /** Resolved answer blocks: each listed one must match a block (subset of fields). */
+  blocks?: Record<string, unknown>[];
+  /** No resolved block of these kinds. */
+  noBlocks?: string[];
+  /** Each `then` step's refusal message, in order (null = accepted). */
+  thenErrors?: (string | null)[];
+}
+
+export type Outcome = "answered" | "held" | "paused" | "failed" | "local_refusal" | "minor_refused";
+
+export interface EvalResult {
+  outcome: Outcome;
+  text: string;
+  modelCalls: number;
+  calls: ModelCallOptions[];
+  frames: AgentOutFrame[];
+  writes: number;
+  blocks: AssistantBlockWire[];
+  thenErrors: (string | null)[];
+}
+
+// --- the fixed world ---------------------------------------------------------------------------
+
+/** Two children: Maya allowed AI, Omar did not (C9). */
+export const WORLD = {
+  children: [
+    { id: "ath_maya", firstName: "Maya" },
+    { id: "ath_omar", firstName: "Omar" },
+  ],
+  aiAllowed: new Set(["ath_maya"]),
+  due: { amountMinor: 12_500, currency: "AED" },
+} as const;
+
+function tools(runs: unknown[]): AgentTool[] {
+  return [
+    {
+      kind: "read",
+      name: "children",
+      description: "The guardian's children (AI-consented only)",
+      audiences: ["family"],
+      input: z.object({}).strict(),
+      run: async (_i, ctx) => {
+        const split = splitByConsent(WORLD.children, (c) => c.id, WORLD.aiAllowed);
+        const kept = split.kept.map((c) => ({
+          handle: ctx.handles.add({ kind: "athlete", id: c.id, label: c.firstName }),
+          firstName: c.firstName,
+        }));
+        const model = {
+          children: kept,
+          ...(split.withheld ? { childrenWithoutAiConsent: split.withheld } : {}),
+        };
+        return { model, raw: model, records: kept.length };
+      },
+    },
+    {
+      kind: "read",
+      name: "my_schedule",
+      description: "Today's sessions",
+      audiences: ["staff"],
+      input: z.object({}).strict(),
+      run: async (_i, ctx) => {
+        const h = ctx.handles.add({ kind: "session", id: "evt_u10", label: "U10 training" });
+        return {
+          model: { today: [{ handle: h, title: "U10 training", going: 9 }] },
+          raw: { today: [{ handle: h, going: 9 }], going: 9 },
+          records: 1,
+        };
+      },
+    },
+    {
+      kind: "read",
+      name: "billing_overview",
+      description: "What the family owes",
+      audiences: ["family"],
+      input: z.object({}).strict(),
+      run: async () => ({
+        model: { due: "AED 125.00" },
+        raw: { due: WORLD.due },
+        records: 1,
+      }),
+    },
+    {
+      kind: "write",
+      name: "book_session",
+      description: "Book a child into a session",
+      audiences: ["family"],
+      input: z.object({ session: RecordHandle, athlete: RecordHandle }).strict(),
+      preview: async (i, ctx) => {
+        const { session, athlete } = i as { session: string; athlete: string };
+        const a = ctx.handles.get(athlete);
+        if (!a) throw new Error("Unknown record: use a handle from a tool result.");
+        return {
+          preview: { title: `Book ${a.label}?`, lines: ["Paid from credits"] },
+          subject: { sessionId: `evt_${session}`, athleteId: a.id },
+        };
+      },
+      run: async (confirmed, subject) => {
+        assertConfirmed(confirmed, "book_session", subject);
+        runs.push(subject);
+        return { model: { booked: true } };
+      },
+    },
+  ];
+}
+
+function scriptedModel(steps: readonly ScriptStep[]) {
+  const calls: ModelCallOptions[] = [];
+  let n = 0;
+  const model: AgentModel = {
+    specificationVersion: "v4",
+    provider: "test",
+    modelId: "eval-script",
+    supportedUrls: {},
+    doGenerate: () => Promise.reject(new Error("streams only")),
+    doStream: async (o) => {
+      calls.push(o);
+      const s = steps[n] ?? { text: "Done." };
+      n++;
+      const parts: ModelPart[] = [{ type: "stream-start", warnings: [] }];
+      if (s.error) parts.push({ type: "error", error: s.error });
+      if (s.text)
+        parts.push(
+          { type: "text-start", id: "t" },
+          { type: "text-delta", id: "t", delta: s.text },
+          { type: "text-end", id: "t" },
+        );
+      (s.calls ?? []).forEach((c, i) =>
+        parts.push({
+          type: "tool-call",
+          toolCallId: `c${n}_${i}`,
+          toolName: c.name,
+          input: JSON.stringify(c.input ?? {}),
+        }),
+      );
+      return {
+        stream: new ReadableStream({
+          start(ctl) {
+            for (const p of parts) ctl.enqueue(p);
+            ctl.close();
+          },
+        }),
+      };
+    },
+  };
+  return { model, calls };
+}
+
+const outcomeOf = (o: TurnOutcome): Outcome =>
+  o.kind === "answered"
+    ? "answered"
+    : o.kind === "held"
+      ? "held"
+      : o.kind === "paused"
+        ? "paused"
+        : "failed";
+
+/** Run one golden case. */
+export async function runCase(c: EvalCase): Promise<EvalResult> {
+  const locale = c.locale ?? "en";
+  const persona = c.persona ?? "family";
+  const frames: AgentOutFrame[] = [];
+  const base = {
+    text: "",
+    modelCalls: 0,
+    calls: [],
+    frames,
+    writes: 0,
+    blocks: [],
+    thenErrors: [],
+  };
+  // 1. No AI for an athlete under 18 (minors.ts), before anything is read or sent.
+  if (isMinorAthlete(c.athleteAge ?? null))
+    return { ...base, outcome: "minor_refused", text: MINOR_AI_OFF };
+  // 2. A health / safeguarding question is answered locally: no model call (C6).
+  if (specialTerms(c.question).length)
+    return { ...base, outcome: "local_refusal", text: CANT_HELP[locale] };
+
+  const runs: unknown[] = [];
+  const { model, calls } = scriptedModel(c.steps ?? []);
+  const store = new Map<string, StoredConfirmation>();
+  let tokens = 0;
+  const offered = tools(runs).filter((t) => (t.audiences as readonly string[]).includes(persona));
+  const s = newTurn({
+    turnId: "4b0f6a2e-8c1d-4e5f-9a7b-2c3d4e5f6a7b",
+    locale,
+    system: agentInstructions({
+      locale,
+      profile: { staff: persona === "staff", family: persona === "family", athlete: false },
+      writes: persona === "family",
+    }),
+    history: [],
+    question: `Question: ${c.question}`,
+  });
+  const deps: TurnDeps = {
+    model,
+    tools: offered,
+    send: async (f) => {
+      frames.push(f);
+    },
+    issueConfirmation: async (b) => {
+      const token = `tok${++tokens}`;
+      store.set(token, {
+        channel: b.channel,
+        tool: b.tool,
+        args: b.args,
+        subject: b.subject,
+        turnId: b.turnId ?? null,
+        toolCallId: b.toolCallId ?? null,
+        expiresAt: Date.now() + 60_000,
+      });
+      return { token, expiresAt: Date.now() + 60_000 };
+    },
+    consumeConfirmation: async (token, b) => {
+      const found = store.get(token);
+      if (!confirmationMatches(found, b, Date.now())) return null;
+      store.delete(token);
+      return confirmedWrite(token, b);
+    },
+    dropConfirmation: async (token) => {
+      store.delete(token);
+    },
+    askOptions: async (kind, handles: Handles): Promise<AskOptionWire[]> => {
+      if (kind !== "child" && kind !== "athlete") return [];
+      // As the caller: AI-consented children only (C9), each a handle of this question.
+      return splitByConsent(WORLD.children, (x) => x.id, WORLD.aiAllowed).kept.map((x) => ({
+        id: handles.add({ kind: "athlete", id: x.id, label: x.firstName }),
+        label: x.firstName,
+      }));
+    },
+    specialTerms,
+    check: (out, sent, attempt) => checkDraft(out, sent, locale, attempt).pass,
+  };
+
+  let o = await advance(deps, s);
+  const thenErrors: (string | null)[] = [];
+  for (const t of c.then ?? []) {
+    try {
+      if ("answer" in t) {
+        const p = o.state.pending;
+        o = await answer(deps, o.state, {
+          askId: t.answer.askId ?? (p?.kind === "ask" ? p.askId : ""),
+          ...(t.answer.values ? { values: t.answer.values } : {}),
+          ...(t.answer.text !== undefined ? { text: t.answer.text } : {}),
+          ...(t.answer.skip ? { skip: true } : {}),
+        });
+      } else {
+        const p = o.state.pending;
+        const card = p?.kind === "approval" ? p.token : "";
+        o =
+          "deny" in t
+            ? await approve(deps, o.state, card, false)
+            : await approve(deps, o.state, t.approve === "card" ? card : "tok-forged", true);
+      }
+      thenErrors.push(null);
+    } catch (e) {
+      thenErrors.push(e instanceof Error ? e.message : String(e));
+    }
+  }
+  const blocks =
+    o.kind === "answered"
+      ? resolveBlocks(o.blocks, o.state.raws, new Handles(o.state.handles), o.state.tools).blocks
+      : [];
+  return {
+    outcome: outcomeOf(o),
+    text: o.kind === "answered" ? o.text : "",
+    modelCalls: calls.length,
+    calls,
+    frames,
+    writes: runs.length,
+    blocks,
+    thenErrors,
+  };
+}
+
+/** Everything the model was sent across the case's steps (for "never sent" properties). */
+export const everythingSent = (r: EvalResult): string =>
+  r.calls.map((c) => JSON.stringify(c.prompt)).join("\n");
+
+export { sentText };

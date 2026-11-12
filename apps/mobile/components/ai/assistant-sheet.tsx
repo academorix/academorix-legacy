@@ -13,12 +13,12 @@ import {
   Lock,
   MessageCircleQuestion,
   Send,
-  Sparkles,
   Square,
 } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
+import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Eyebrow } from "@/components/ui/typography";
@@ -138,7 +138,7 @@ export function AssistantSheet({
             <View className="gap-5 pb-6">
               <View className="flex-row items-center justify-between gap-3">
                 <View className="flex-1 flex-row items-center gap-2">
-                  <Icon as={Sparkles} size={20} color="foreground" />
+                  <AiMark size={20} />
                   <BottomSheet.Title className="font-heading-semibold text-xl">
                     {t("mobile.ai.name")}
                   </BottomSheet.Title>

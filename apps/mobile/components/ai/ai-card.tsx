@@ -1,8 +1,7 @@
 import { PressableFeedback } from "heroui-native";
-import { Sparkles } from "lucide-react-native";
 import { Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { AiMark } from "@/components/ui/ai-mark";
 import { Pill } from "@/components/ui/pill";
 import { useI18n } from "@/lib/i18n";
 
@@ -40,7 +39,7 @@ export function AiCard({
       className={`flex-row items-start gap-3 rounded-md border border-border bg-surface px-4 py-3 ${className}`}
     >
       <View className="size-8 items-center justify-center rounded-full bg-surface-secondary">
-        <Icon as={Sparkles} size={16} color="muted" />
+        <AiMark size={16} />
       </View>
       <View className="flex-1 gap-1">
         <View className="flex-row items-center justify-between gap-2">

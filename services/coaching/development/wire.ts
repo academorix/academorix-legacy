@@ -702,7 +702,21 @@ export interface PlayerCardExtrasWire {
   photoConsent: boolean;
   /** The stylised avatar's render (`avatar_render` file), null without one or without consent. */
   avatarFileId: string | null;
+  /** Match Day (`match.realtimeProfiles`): the current season's match totals; null when none recorded. */
+  season: SeasonMatchStatsWire | null;
   can: { awardSpecial: boolean; setPhoto: boolean; makeAvatar: boolean };
+}
+
+/** Match Day: an athlete's season totals from the match log (counts only) and their milestones. */
+export interface SeasonMatchStatsWire {
+  seasonKey: string;
+  appearances: number;
+  minutes: number;
+  goals: number;
+  assists: number;
+  cleanSheets: number;
+  /** first_goal | ten_appearances | hat_trick, each with its award (the apps celebrate it once). */
+  milestones: { kind: string; awardId: string | null; fixtureId: string }[];
 }
 
 // --- coach notes ---------------------------------------------------------------------------------

@@ -46,6 +46,8 @@ export interface AwardIssuedV1 {
   templateName: string;
   level: string | null;
   occurredAt: string;
+  /** Match Day: a milestone (first goal, 10 appearances, hat-trick): the apps celebrate it once. */
+  celebration?: boolean;
 }
 
 export const awardIssued = new Topic<AwardIssuedV1>("award-issued", {

@@ -648,6 +648,64 @@ export const CardAvatarRow = defineEntity({
   },
 });
 
+// --- Match Day (plan ai-full-scope §16): real-time profiles -------------------------------------------
+
+/** One athlete in one fixture, recomputed from competition's match log (counts only). */
+export const AthleteMatchStatRow = defineEntity({
+  name: "AthleteMatchStatRow",
+  tableName: "athlete_match_stats",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    fixtureId: publicIdPk("fixture").fieldName("fixture_id"),
+    ...tenantColumns(),
+    teamId: publicIdRef("team"),
+    seasonKey: p.text(),
+    started: p.boolean(),
+    minutes: p.integer(),
+    goals: p.integer(),
+    assists: p.integer(),
+    cleanSheet: p.boolean(),
+    playedAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** An athlete's season totals (the sum of their match rows for the season). */
+export const AthleteSeasonStatRow = defineEntity({
+  name: "AthleteSeasonStatRow",
+  tableName: "athlete_season_stats",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    seasonKey: p.text().primary(),
+    ...tenantColumns(),
+    appearances: p.integer(),
+    minutes: p.integer(),
+    goals: p.integer(),
+    assists: p.integer(),
+    cleanSheets: p.integer(),
+    updatedAt: ts(),
+  },
+});
+
+/** A match milestone, awarded once (first goal / 10 appearances ever; a hat-trick per fixture). */
+export const MilestoneAwardRow = defineEntity({
+  name: "MilestoneAwardRow",
+  tableName: "milestone_awards",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("milestoneAward"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    kind: p.text(),
+    fixtureId: publicIdRef("fixture"),
+    awardId: publicIdRef("award").nullable(),
+    celebrate: p.boolean().default(true),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   DevTeamRow,
   DevAthleteRow,
@@ -680,6 +738,9 @@ export const ENTITIES = [
   SpecialCardRow,
   CardPhotoRow,
   CardAvatarRow,
+  AthleteMatchStatRow,
+  AthleteSeasonStatRow,
+  MilestoneAwardRow,
 ];
 
 export type DevTeam = InferEntity<typeof DevTeamRow>;

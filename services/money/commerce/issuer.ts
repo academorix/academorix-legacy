@@ -7,12 +7,14 @@ import {
   taxRegimeFor,
   type TaxRegime,
 } from "@academorix/domain";
+import { withTenant } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
 import { raiseFinanceAlert } from "./alerts";
-import { systemActor, writeOp, type Actor } from "./op";
+import type { Actor } from "./op";
+import { getOrm } from "./orm";
 
 /*
  * VAT by the scope's business entity: tenancy answers which entity a scope invoices through
@@ -169,19 +171,14 @@ export async function assertCanIssueOrAlert(
   const missing = issueBlockers(i);
   if (missing.length && i.entity) {
     const entityId = i.entity.id;
-    await writeOp(
-      systemActor(tenantID, "Invoicing"),
-      {
-        op: "issuingBlocked",
-        key: `issuing-blocked:${day}:${entityId}`,
-        request: { entityId, day },
-      },
-      (tx) =>
-        raiseFinanceAlert(tx.em, {
-          kind: "issuing_blocked",
-          detail: `Invoices cannot be issued: the invoicing entity "${i.entity!.legalName || "(no name)"}" still needs ${missing.join(", ")} (Settings → Business entities). Renewals and fees wait until it is complete.`,
-          dedupeKey: `issuing_blocked:${entityId}:${day}`,
-        }),
+    // A plain tenant transaction (not writeOp): the caller is already inside one that holds the
+    // tenant's known-tenant row, so a nested writeOp would wait for it forever.
+    await withTenant(await getOrm(), { tenantID }, (em) =>
+      raiseFinanceAlert(em, {
+        kind: "issuing_blocked",
+        detail: `Invoices cannot be issued: the invoicing entity "${i.entity!.legalName || "(no name)"}" still needs ${missing.join(", ")} (Settings → Business entities). Renewals and fees wait until it is complete.`,
+        dedupeKey: `issuing_blocked:${entityId}:${day}`,
+      }),
     ).catch(() => undefined); // an alert that cannot be written must not hide the refusal itself
   }
   assertCanIssue(i);

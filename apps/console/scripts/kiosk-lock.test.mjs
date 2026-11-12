@@ -296,3 +296,31 @@ test("P1: a station sign-out note stays until it is cleared", () => {
   clearStationSignOutNote(s);
   assert.equal(hasStationSignOutNote(s), false);
 });
+
+// --- review S3: the miss is counted before the hash ----------------------------------------------
+
+test("S3: parallel wrong tries (two tabs) are each counted, not all tested against the same count", async () => {
+  const s = memory();
+  await savePin(s, KEY, "4829", 2, ITER);
+  const now = 1_000_000;
+  // Five at the same moment: before the fix each read failures 0 and wrote 1.
+  const results = await Promise.all(
+    Array.from({ length: 5 }, () => verifyPin(s, KEY, "0000", now)),
+  );
+  assert.equal(
+    results.every((r) => r.ok === false),
+    true,
+  );
+  assert.equal(readPin(s, KEY).failures, 5);
+  // The fifth in parallel has started the cooldown: the next try is not even looked at.
+  assert.equal((await verifyPin(s, KEY, "4829", now + 1000)).reason, "cooldown");
+});
+
+test("S3: a right PIN clears the miss it was counted as", async () => {
+  const s = memory();
+  await savePin(s, KEY, "4829", 2, ITER);
+  await verifyPin(s, KEY, "0000", 1000);
+  assert.equal(readPin(s, KEY).failures, 1);
+  assert.deepEqual(await verifyPin(s, KEY, "4829", 2000), { ok: true });
+  assert.deepEqual([readPin(s, KEY).failures, readPin(s, KEY).lockedUntil], [0, 0]);
+});

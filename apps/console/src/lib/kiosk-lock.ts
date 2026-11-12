@@ -180,25 +180,30 @@ export async function verifyPin(
   if (record.lockedUntil > now)
     return { ok: false, reason: "cooldown", retryAt: record.lockedUntil };
 
-  const hash = await derive(pin, fromB64(record.salt), record.iterations);
-  if (sameHash(hash, record.hash)) {
-    if (record.failures !== 0 || record.lockedUntil !== 0)
-      write(storage, key, { ...record, failures: 0, lockedUntil: 0 });
-    return { ok: true };
-  }
-
+  // Count the try BEFORE the slow hash, in one synchronous read-then-write (review S3). Another tab
+  // submitting while this one waits for PBKDF2 then reads the already-counted record, so parallel
+  // tabs cannot all test a PIN against the same count. A right PIN puts the count back below.
   const failures = record.failures + 1;
-  if (failures >= MAX_FAILURES) {
-    // The record stays until the caller has ended the session on the server (`endStationSession`
-    // clears it then). Meanwhile it counts the miss and refuses further tries, so a failed sign-out
-    // or a reload doesn't hand out more attempts (review P6).
-    write(storage, key, { ...record, failures, lockedUntil: now + COOLDOWN_MS });
-    return { ok: false, reason: "wrong", failures, retryAt: null, signOut: true };
-  }
-  const wait = cooldownMs(failures);
+  // The record stays at the tenth miss until the caller has ended the session on the server
+  // (`endStationSession` clears it then): it counts the miss and refuses further tries (P6, S2).
+  const exhausted = failures >= MAX_FAILURES;
+  const wait = exhausted ? COOLDOWN_MS : cooldownMs(failures);
   const lockedUntil = wait ? now + wait : 0;
   write(storage, key, { ...record, failures, lockedUntil });
-  return { ok: false, reason: "wrong", failures, retryAt: lockedUntil || null, signOut: false };
+
+  const hash = await derive(pin, fromB64(record.salt), record.iterations);
+  if (sameHash(hash, record.hash)) {
+    // A right PIN clears the miss it was counted as (and any earlier ones).
+    write(storage, key, { ...record, failures: 0, lockedUntil: 0 });
+    return { ok: true };
+  }
+  return {
+    ok: false,
+    reason: "wrong",
+    failures,
+    retryAt: exhausted ? null : lockedUntil || null,
+    signOut: exhausted,
+  };
 }
 
 /** Ten misses were made: the record only waits for the sign-out to clear it. */

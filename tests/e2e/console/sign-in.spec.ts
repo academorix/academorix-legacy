@@ -1,10 +1,15 @@
+import { hasDemoPassword } from "../support/console-auth";
 import { expect, test } from "../support/console-test";
 import { personas } from "../support/personas";
+
+/** These sign in through the password form itself: no demo password, nothing to type. */
+const NEEDS_PASSWORD = "ACADEMORIX_DEMO_PASSWORD is not set: the password form cannot be exercised";
 
 test.describe("sign-in (identifier → method → session, real API)", () => {
   test.use({ persona: null });
 
   test("owner signs in with a password and lands on the overview", async ({ page, signInPage }) => {
+    test.skip(!hasDemoPassword(), NEEDS_PASSWORD);
     await signInPage.open();
     await signInPage.dismissConsent();
     await signInPage.identify(personas.owner.email);
@@ -44,6 +49,7 @@ test.describe("sign-in (identifier → method → session, real API)", () => {
   });
 
   test("the ?next= target is honoured after sign-in", async ({ page, signInPage }) => {
+    test.skip(!hasDemoPassword(), NEEDS_PASSWORD);
     await signInPage.open("/people/athletes");
     await signInPage.dismissConsent();
     await signInPage.identify(personas.owner.email);
@@ -65,6 +71,7 @@ test.describe("sign-in (identifier → method → session, real API)", () => {
 
   for (const who of ["coach", "parent"] as const) {
     test(`a ${who} is sent to the mobile app`, async ({ page, signInPage }) => {
+      test.skip(!hasDemoPassword(), NEEDS_PASSWORD);
       await signInPage.open();
       await signInPage.dismissConsent();
       await signInPage.identify(personas[who].email);

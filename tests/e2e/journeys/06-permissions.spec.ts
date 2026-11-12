@@ -1,5 +1,7 @@
 import { apiAs, asArray, asString, dig, expectOk, LiveApi } from "../support/live/api";
-import { demoPassword } from "../support/live/env";
+import { devConsoleSignIn } from "../support/dev-session";
+import { devSessionAllowed } from "../support/dev-session-guard";
+import { API_URL, demoPassword } from "../support/live/env";
 import { ACE, AL_MANSOORI_CHILDREN, ELITE, app, staff } from "../support/live/personas";
 import { LiveSignIn } from "../support/live/sign-in";
 import { expect, test } from "../support/live/test";
@@ -152,8 +154,10 @@ test.describe("academy B sees nothing of academy A", () => {
 
     test("signing in to Ace shows an empty roster, not Elite's", async ({ page }) => {
       const password = demoPassword();
-      test.skip(password === undefined, "ACADEMORIX_DEMO_PASSWORD is not set");
-      await new LiveSignIn(page).signIn(staff.owner.email, password ?? "");
+      if (password === undefined) {
+        test.skip(!devSessionAllowed(API_URL, password), "ACADEMORIX_DEMO_PASSWORD is not set");
+        await devConsoleSignIn(page, { apiUrl: API_URL, email: staff.owner.email, academy: ELITE });
+      } else await new LiveSignIn(page).signIn(staff.owner.email, password);
       // The academy comes from the session: switch it to Ace the way the app does.
       const api = LiveApi.over(page.context().request);
       const me = expectOk(await api.get("/identity/me"), "GET /identity/me");

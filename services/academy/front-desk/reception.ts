@@ -1,6 +1,7 @@
 import {
   arrivalState,
   countArrivals,
+  inDeskBranch,
   isDeskStage,
   sessionPhase,
   walkInLookup,
@@ -11,7 +12,7 @@ import {
 import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { people, safety, scheduling } from "~encore/clients";
+import { people, safety, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
@@ -137,17 +138,43 @@ function sessionRow(
   };
 }
 
-/** Today's sessions (or `date`'s) with arrivals, visitors on site and approvals waiting. */
+/**
+ * Today's sessions (or `date`'s) with arrivals, visitors on site and approvals waiting.
+ * `branchScopeId` (the member's `frontDesk.defaultBranch`) narrows the sessions to that
+ * branch's subtree.
+ */
 export const receptionBoard = api(
   { expose: true, auth: true, method: "GET", path: "/front-desk/board" },
-  async (q: { date?: Query<"date"> }): Promise<ReceptionBoardWire> =>
-    guard(async () => buildBoard(tenantCaller(), q.date)),
+  async (q: {
+    date?: Query<"date">;
+    branchScopeId?: Query<"branchScopeId">;
+  }): Promise<ReceptionBoardWire> =>
+    guard(async () => buildBoard(tenantCaller(), q.date, q.branchScopeId)),
 );
+
+/**
+ * The branch a board is narrowed to. A view filter only: it is applied on top of
+ * `canSeeSession`, so it can never show more than the caller's grants. Anything that is not a
+ * live node of the caller's academy (a stale id, another academy's node) answers null: the
+ * board is then not narrowed, and says so in `branchId`.
+ */
+async function deskBranchFilter(
+  branchId: string | undefined,
+): Promise<{ id: string; path: string } | null> {
+  if (!branchId || branchId.length > 64) return null;
+  try {
+    const n = await tenancy.resolveScope({ scopeId: branchId });
+    return { id: n.id, path: n.path };
+  } catch {
+    return null;
+  }
+}
 
 /** The board for `date` (default today) — shared by the board and `frontDeskToday`. */
 export async function buildBoard(
   a: AuthData & { tenantID: string },
   date: string | undefined,
+  branchId?: string,
 ): Promise<ReceptionBoardWire> {
   if (!deskOrHeadCoach(a)) throw APIError.permissionDenied("your role can't use the front desk");
   const day = await deskDay(date);
@@ -155,7 +182,10 @@ export async function buildBoard(
     from: day.start.toISOString(),
     to: day.end.toISOString(),
   });
-  const mine = sessions.filter((s) => canSeeSession(a, s.scopePath));
+  const branch = await deskBranchFilter(branchId);
+  const mine = sessions.filter(
+    (s) => canSeeSession(a, s.scopePath) && inDeskBranch(s.scopePath, branch?.path),
+  );
   const rosters = await safetyRosters(mine.map((s) => s.event.id));
   const orm = await getOrm();
   const now = new Date();
@@ -180,6 +210,7 @@ export async function buildBoard(
     for (const k of Object.keys(totals) as (keyof ArrivalCountsWire)[]) totals[k] += s.counts[k];
   return {
     date: day.date,
+    branchId: branch?.id ?? null,
     sessions: rows,
     totals,
     visitorsOnSite: onSite.length,

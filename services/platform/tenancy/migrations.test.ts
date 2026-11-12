@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
+import { WORKFLOW_GLOBAL_TABLES } from "@academorix/workflows";
 import { getOrm } from "./orm";
 
 describe("tenancy migrations", () => {
@@ -28,6 +29,10 @@ describe("tenancy migrations", () => {
       "rollup_concerns",
       "policy_drafts",
       "policy_versions",
+      "reply_to_verifications",
+      "workflow_runs",
+      "workflow_steps",
+      "workflow_outbox",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,
@@ -46,8 +51,13 @@ describe("tenancy migrations", () => {
     // custom_domain_index: hostname → tenant routing data only (rows 20.15 / 20.27).
     // staff_transfer_schedule: tenant ids + due dates for the sweep (row 2.13).
     // academy_invites: operator-issued sign-up codes (SHA-256 only; academy-invites.ts).
+    // tenant_erasure_receipts: one row per (academy, service) with counts — must outlive the
+    // tenant-owned rows tenancy's own erasure deletes (tenancy/erasure.ts).
     // demo_seed_runs: operator tooling (run ids, counts, short error text), no tenant data
     // (tenancy/demo-run-store.ts); the full wipe keeps it (purge-all.ts keepGlobal).
+    // founding_offer_grants: who holds a founding offer place (L13): offer key, academy public id,
+    // invite id, granter's user id; global so the cap of 10 is counted across academies under one
+    // advisory lock (founding-grants.ts). Read and written by tenancy only, code-enforced.
     expect(global).toEqual(
       [
         "academy_invites",
@@ -55,8 +65,12 @@ describe("tenancy migrations", () => {
         "accounts",
         "custom_domain_index",
         "demo_seed_runs",
+        "founding_offer_grants",
         "staff_transfer_schedule",
+        "tenant_erasure_receipts",
         "tenants",
+        // workflow_queue: run ids, step names and times only (BL 14.15, @academorix/workflows).
+        ...WORKFLOW_GLOBAL_TABLES,
       ].sort(),
     );
   });

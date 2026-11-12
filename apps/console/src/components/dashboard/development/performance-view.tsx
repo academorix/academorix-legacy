@@ -40,6 +40,7 @@ import { SummaryTable } from "@/components/platform/summary-table";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { TeamCombobox, type TeamPickerTeam } from "../pickers";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
+import { GradingHistory } from "./gradings-view";
 import { FromTo } from "../from-to";
 import { ConfirmDialog, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import {
@@ -520,6 +521,7 @@ export function AthletePerformanceRoute() {
                 why={tr("console.development.performance.noTestsWhy")}
               />
             ) : null}
+            <GradingHistory athleteId={athleteId as Id<"athlete">} />
           </div>
         </ResourceDrawer>
       )}

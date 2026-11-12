@@ -6,6 +6,7 @@ import {
   Lock,
   Magnifier,
   PlugConnection,
+  ShieldCheck,
   TriangleExclamation,
   CloudSlash,
 } from "@gravity-ui/icons";
@@ -14,9 +15,11 @@ import { useNavigate } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
+import { openSecurityPrompt } from "./security-prompt";
 import {
   ACTION,
   classifyError,
+  isSecondFactorRequired,
   serverMessage,
   unavailableService,
   type ErrorCategory,
@@ -53,6 +56,28 @@ export function ErrorState({
 }) {
   const t = useT();
   const navigate = useNavigate();
+  // Row 20.7: payouts and exports need a passkey or two-step verification on the account. Say
+  // so and offer the enrolment prompt; closing it refetches whatever was refused.
+  if (isSecondFactorRequired(error))
+    return (
+      <div
+        className={
+          compact
+            ? "flex flex-col items-start gap-2 py-3"
+            : "flex flex-col items-center justify-center gap-3 px-4 py-10 text-center"
+        }
+        data-error-category="second_factor"
+        data-testid="second-factor-required"
+        role="alert"
+      >
+        <ShieldCheck aria-hidden className="size-6 text-warning" />
+        <p className="font-semibold">{t("console.error.secondFactor.title")}</p>
+        <p className="type-small max-w-sm text-muted">{t("console.error.secondFactor.body")}</p>
+        <Button size="sm" variant="primary" onPress={openSecurityPrompt}>
+          {t("console.error.secondFactor.setUp")}
+        </Button>
+      </div>
+    );
   const category = classifyError(error);
   const Icon = ICON[category];
   const action = ACTION[category];

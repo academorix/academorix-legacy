@@ -17,6 +17,7 @@ export const academyAdminKeys = {
   apiKeys: ["admin", "api-keys"] as const,
   domains: ["admin", "custom-domains"] as const,
   sandbox: ["admin", "sandbox"] as const,
+  replyTo: ["admin", "reply-to"] as const,
 };
 
 /** Is the active academy a sandbox, and which is its pair (row 20.28). */
@@ -140,6 +141,51 @@ export const useRemoveCustomDomain = () => {
     mutationFn: (input: { domainId: Id<"customDomain"> }) =>
       api.removeCustomDomain({ ...input, idempotencyKey: newIdempotencyKey() }),
     onSettled: () => qc.invalidateQueries({ queryKey: academyAdminKeys.domains }),
+  });
+};
+
+/**
+ * The academy's Reply-To verification (spec 057 V.7). `pollMs` re-reads while a save's code is
+ * still on its way (the code is mailed by a background step after the setting is saved).
+ */
+export const useReplyToVerification = (options: { enabled?: boolean; pollMs?: number } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: academyAdminKeys.replyTo,
+    queryFn: () => api.replyToVerification(),
+    enabled: options.enabled ?? true,
+    refetchInterval: options.pollMs ?? false,
+  });
+};
+
+/** Mail a new code to the saved Reply-To address. */
+export const useSendReplyToCode = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.sendReplyToCode({ idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (view) => qc.setQueryData(academyAdminKeys.replyTo, view),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: academyAdminKeys.replyTo }),
+        qc.invalidateQueries({ queryKey: ["audit"] }),
+      ]),
+  });
+};
+
+/** Enter the mailed code. A wrong code is an `invalid_argument` on the `code` field. */
+export const useConfirmReplyTo = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { code: string }) =>
+      api.confirmReplyTo({ ...input, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: (view) => qc.setQueryData(academyAdminKeys.replyTo, view),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: academyAdminKeys.replyTo }),
+        qc.invalidateQueries({ queryKey: ["audit"] }),
+      ]),
   });
 };
 

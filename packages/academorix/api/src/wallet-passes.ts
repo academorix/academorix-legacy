@@ -5,9 +5,7 @@
  * credit" (commerce): this is the card in the phone's Wallet app.
  */
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export type WalletPassKind = "membership";
 export type WalletPassStatus = "active" | "revoked";

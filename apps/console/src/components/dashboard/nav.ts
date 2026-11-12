@@ -27,7 +27,7 @@ export const MODULES: Readonly<Record<ModuleId, ModuleInfo>> = {
   M1: { id: "M1", label: "M1", name: "Structure & Seasons", wave: "Wave 1" },
   M2: { id: "M2", label: "M2", name: "Athletes", wave: "Wave 1" },
   M3: { id: "M3", label: "M3", name: "Teams & Coaching", wave: "Wave 1–2" },
-  M4: { id: "M4", label: "M4", name: "Enrollment & Waitlist", wave: "Wave 1" },
+  M4: { id: "M4", label: "M4", name: "Enrolment & Waitlist", wave: "Wave 1" },
   M5: { id: "M5", label: "M5", name: "Scheduling & Attendance", wave: "Wave 1–2" },
   M6: { id: "M6", label: "M6", name: "Billing & Payments", wave: "Wave 1" },
   M7: { id: "M7", label: "M7", name: "Memberships", wave: "Wave 1" },
@@ -83,7 +83,7 @@ export const NAV: readonly NavEntry[] = [
     items: [
       {
         id: "structure",
-        label: "Organizations & branches", // i18n-ignore: English fallback, catalog key by id
+        label: "Organisations & branches", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/academy/organizations`,
         pictogram: "venue",
         module: "M1",
@@ -261,7 +261,7 @@ export const NAV: readonly NavEntry[] = [
   {
     kind: "group",
     id: "enrollment",
-    label: "Enrollment", // i18n-ignore: English fallback, catalog key by id
+    label: "Enrolment", // i18n-ignore: English fallback, catalog key by id
     pictogram: "next",
     items: [
       {
@@ -357,6 +357,15 @@ export const NAV: readonly NavEntry[] = [
         module: "M11",
         status: "live",
         keywords: ["double-booking", "blackout", "hire", "hold", "rental"],
+      },
+      {
+        id: "facility-hires",
+        label: "Recurring hires", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/schedule/facility-hires`,
+        pictogram: "venue",
+        module: "M11",
+        status: "live",
+        keywords: ["block booking", "weekly hire", "deposit", "series", "rental"],
       },
     ],
   },
@@ -510,6 +519,24 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["session plan", "library", "drill library", "coach studio"],
       },
       {
+        id: "curricula",
+        label: "Curricula", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/development/curricula`,
+        pictogram: "class",
+        module: "M11",
+        status: "live",
+        keywords: ["curriculum", "syllabus", "programme", "units", "session plan"],
+      },
+      {
+        id: "gradings",
+        label: "Gradings", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/development/gradings`,
+        pictogram: "exam",
+        module: "M11",
+        status: "live",
+        keywords: ["belt", "grading", "stripes", "promotion", "ready to grade"],
+      },
+      {
         id: "awards",
         label: "Awards & certificates", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/development/awards`,
@@ -646,6 +673,15 @@ export const NAV: readonly NavEntry[] = [
         module: "M11",
         status: "live",
         keywords: ["table", "points"],
+      },
+      {
+        id: "ladders",
+        label: "Ladders", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/competition/ladders`,
+        pictogram: "report",
+        module: "M11",
+        status: "live",
+        keywords: ["ladder", "challenge", "tennis", "squash", "box league"],
       },
       {
         id: "competition-history",

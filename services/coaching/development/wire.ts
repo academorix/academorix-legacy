@@ -426,6 +426,15 @@ export interface AwardTemplateViewWire {
   active: boolean;
   updatedAt: string;
   issuedCount: number;
+  /** When set, the award issues by itself (row 2.34); null = issued by hand. */
+  autoRule: AwardAutoRuleWire | null;
+}
+
+/** `attendance_streak` (sessions), `goal_achieved`, `grade_passed` (grade or null = any). */
+export interface AwardAutoRuleWire {
+  trigger: string;
+  sessions?: number;
+  grade?: string | null;
 }
 
 export interface CertificateViewWire {
@@ -451,7 +460,8 @@ export interface AwardViewWire {
   period: string | null;
   reason: string | null;
   issuedAt: string;
-  issuedBy: string;
+  /** null for an automatic grant. */
+  issuedBy: string | null;
   revokedAt: string | null;
   revokedReason: string | null;
   templateName: string;
@@ -467,6 +477,97 @@ export interface AwardViewWire {
 export interface AwardShareWire {
   certificate: CertificateViewWire;
   text: string;
+}
+
+/** Certificates as one printable PDF (row 2.34): base64 content, built per request. */
+export interface CertificatesPdfWire {
+  filename: string;
+  contentType: "application/pdf";
+  content: string;
+  count: number;
+}
+
+// --- gradings (row 2.34) ----------------------------------------------------------------------
+
+export interface GradeLadderWire {
+  attribute: string;
+  stripesAttribute: string;
+  maxStripes: number;
+  order: string[];
+}
+
+export interface GradingSessionRowWire {
+  id: string;
+  teamId: string;
+  teamName: string;
+  sportKey: string;
+  title: string;
+  heldOn: string;
+  examinerName: string;
+  status: string;
+  createdByName: string;
+  createdAt: string;
+  completedAt: string | null;
+  version: number;
+  tally: { candidates: number; passed: number; failed: number; absent: number; pending: number };
+  canManage: boolean;
+}
+
+export interface GradingCandidateWire {
+  id: string;
+  enrollmentId: string;
+  athleteId: string;
+  athleteName: string;
+  fromGrade: string;
+  fromStripes: number;
+  outcome: string;
+  toGrade: string | null;
+  note: string | null;
+  awardId: string | null;
+  decidedByName: string | null;
+  decidedAt: string | null;
+}
+
+export interface GradingSessionDetailWire {
+  session: GradingSessionRowWire;
+  ladder: GradeLadderWire;
+  candidates: GradingCandidateWire[];
+}
+
+/** A student of a graded team and where they stand (the "ready to grade" list). */
+export interface GradingReadinessWire {
+  enrollmentId: string;
+  athleteId: string;
+  athleteName: string;
+  grade: string | null;
+  stripes: number;
+  maxStripes: number;
+  next: string | null;
+  readyToGrade: boolean;
+  /** Why they can't be entered yet; null when they can. */
+  blocker: string | null;
+  /** Already a candidate in a planned grading. */
+  inSessionId: string | null;
+}
+
+export interface GradingReadinessListWire {
+  teamId: string;
+  ladder: GradeLadderWire | null;
+  students: GradingReadinessWire[];
+}
+
+/** One passed or failed grading on an athlete's record (newest first). */
+export interface GradingHistoryEntryWire {
+  candidateId: string;
+  sessionId: string;
+  title: string;
+  heldOn: string;
+  teamName: string;
+  fromGrade: string;
+  toGrade: string | null;
+  outcome: string;
+  note: string | null;
+  awardId: string | null;
 }
 
 // --- goals -------------------------------------------------------------------------------------
@@ -495,6 +596,8 @@ export interface GoalCanWire {
   approve: boolean;
   decline: boolean;
   checkIn: boolean;
+  /** A check-in may carry photos: `checkIn` and the minors photo-consent rule both allow it. */
+  attachPhoto: boolean;
   cheer: boolean;
   confirmMilestone: boolean;
   extend: boolean;
@@ -541,11 +644,21 @@ export interface GoalHistoryPointWire {
   source: string;
 }
 
+/** A check-in photo: a signed download URL (5 minutes), null while the virus scan runs. */
+export interface GoalCheckInPhotoWire {
+  fileId: string;
+  url: string | null;
+}
+
 export interface GoalCheckInViewWire {
   id: string;
   date: string;
   value: number | null;
   note: string | null;
+  /** Empty when there are none, or while photo consent is missing for a minor. */
+  photos: GoalCheckInPhotoWire[];
+  /** The check-in has photos that the minors photo-consent rule keeps unseen for now. */
+  photosWithheld: boolean;
   byName: string;
   byRole: string;
   createdAt: string;
@@ -620,6 +733,11 @@ export interface TeamGoalsOverviewWire {
   behindGoals: GoalViewWire[];
   dueSoonGoals: GoalViewWire[];
   recentlyAchieved: GoalViewWire[];
+  /** Goals achieved / missed in the last 30 days and in the 30 before (by their settled date). */
+  settled: {
+    achieved: { value: number; previous: number };
+    missed: { value: number; previous: number };
+  };
 }
 
 export interface GoalSettingsViewWire {

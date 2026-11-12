@@ -27,6 +27,8 @@ export const studioKeys = {
   lineup: (id: string) => ["studio", "lineup", id] as const,
   formations: (sportKey?: string) => ["studio", "formations", sportKey ?? "all"] as const,
   props: ["studio", "props"] as const,
+  curricula: (q?: object) => ["studio", "curricula", q ?? {}] as const,
+  curriculum: (id: string) => ["studio", "curriculum", id] as const,
   session: (eventId: string) => ["studio", "session", eventId] as const,
   myRoles: ["studio", "myRoles"] as const,
   myRole: (id: string, athleteId?: string) => ["studio", "myRole", id, athleteId ?? null] as const,
@@ -72,6 +74,23 @@ export const useStudioBoard = (id: Id<"board"> | null | undefined) => {
 export const useStudioDrills = (q?: StudioDrillQuery) => {
   const api = useApi();
   return useQuery({ queryKey: studioKeys.drills(q), queryFn: () => api.studioDrills(q) });
+};
+
+export const useStudioCurricula = (q?: { sportKey?: SportKey; teamId?: Id<"team"> }) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.curricula(q),
+    queryFn: () => api.studioCurricula(q),
+  });
+};
+
+export const useStudioCurriculum = (id: Id<"curriculum"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.curriculum(id ?? ""),
+    queryFn: () => api.studioCurriculum(id!),
+    enabled: !!id,
+  });
 };
 
 export const useStudioPlans = (teamId?: Id<"team">) => {
@@ -220,6 +239,12 @@ export const useForkStudioDrill = () =>
   useStudioWrite("forkStudioDrill", (api, i) => api.forkStudioDrill(i));
 export const useSaveStudioPlan = () =>
   useStudioWrite("saveStudioPlan", (api, i) => api.saveStudioPlan(i));
+export const useSaveStudioCurriculum = () =>
+  useStudioWrite("saveStudioCurriculum", (api, i) => api.saveStudioCurriculum(i));
+export const useArchiveStudioCurriculum = () =>
+  useStudioWrite("archiveStudioCurriculum", (api, i) => api.archiveStudioCurriculum(i));
+export const usePlanFromCurriculumUnit = () =>
+  useStudioWrite("planFromCurriculumUnit", (api, i) => api.planFromCurriculumUnit(i));
 export const useSaveStudioLineup = () =>
   useStudioWrite("saveStudioLineup", (api, i) => api.saveStudioLineup(i), [["event"], ["events"]]);
 /**

@@ -23,6 +23,7 @@ const TENANT_TABLES = [
   "trial_slots",
   "trial_candidates",
   "family_invites",
+  "guest_visits",
 ];
 
 /**

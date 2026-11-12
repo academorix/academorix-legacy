@@ -11,7 +11,7 @@ import { loadNames } from "./names";
 import { userActor, writeOp, type Tx } from "./op";
 import { createOrder } from "./orders";
 import { loadSettings } from "./settings";
-import { voidInvoice } from "./refunds";
+import { createRefund, voidInvoice } from "./refunds";
 import { read } from "./shared";
 
 /*
@@ -183,6 +183,66 @@ export const cancelExternalOrder = api(
         (tx) => voidExternalOrder(tx, req.externalRef, req.reason),
       );
       return { cancelled };
+    }),
+);
+
+/** A facility hire's refundable deposit is its own order line; its description starts with this. */
+export const BOOKING_DEPOSIT_LINE = "Refundable deposit";
+
+/**
+ * Give a facility hire's deposit back (row 2.34): refund the deposit line of the booking's paid
+ * order to the hirer's wallet. Facilities gates who may release (`facilities.manage`) and when
+ * (after the hire ended); the deposit was agreed as refundable when it was charged, so it does
+ * not wait in the approvals inbox. Idempotent per booking. `refunded: false` when the booking's
+ * order carries no deposit line (nothing was charged through commerce).
+ */
+export const releaseBookingDeposit = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/booking-deposits/release",
+  },
+  async (req: {
+    bookingId: string;
+    note: string;
+  }): Promise<{ refunded: boolean; refundId: string | null; amountMinor: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("facilityBooking", req.bookingId);
+      return writeOp(
+        userActor(a),
+        {
+          op: "releaseBookingDeposit",
+          key: `booking-deposit:${req.bookingId}`,
+          request: { bookingId: req.bookingId },
+        },
+        async (tx) => {
+          const none = { refunded: false, refundId: null as string | null, amountMinor: 0 };
+          const o = await tx.em.findOne(
+            OrderRow,
+            { externalRef: `booking:${req.bookingId}` },
+            { filters: { scope: false } },
+          );
+          const line = o?.lines.find((l) => l.description.startsWith(BOOKING_DEPOSIT_LINE));
+          if (!o || !line) return none;
+          if (o.status === "pending_payment")
+            throw APIError.failedPrecondition("the deposit hasn't been paid yet");
+          const amountMinor = line.netMinor + line.taxMinor;
+          if (amountMinor <= 0) return none;
+          const r = await createRefund(tx, await loadSettings(tx.em), {
+            orderId: o.id,
+            invoiceId: null,
+            amountMinor,
+            destination: "wallet",
+            reason: "other",
+            note: (req.note.trim() || "Facility hire deposit released").slice(0, 500),
+            requestedBy: "staff",
+            preApproved: true,
+          });
+          return { refunded: true, refundId: r.id as string, amountMinor };
+        },
+      );
     }),
 );
 

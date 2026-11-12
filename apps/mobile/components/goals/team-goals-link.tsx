@@ -15,7 +15,7 @@ import { useT } from "@/lib/i18n";
  */
 export function TeamGoalsLink({ teamId = null }: { teamId?: Id<"team"> | null }) {
   const t = useT();
-  const q = useTeamGoals(teamId);
+  const q = useTeamGoals({ teamId });
   const o = q.data;
   const subtitle = o
     ? t("mobile.goals.team.summary", { proposals: o.proposals.length, behind: o.behind })

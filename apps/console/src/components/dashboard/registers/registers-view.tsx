@@ -18,6 +18,7 @@ import { ToneChip, type ChipTone } from "../tone-chip";
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { ALL } from "../filters";
 import { ErrorNote } from "../ui";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /attendance/registers — every session's register by date, team and status (open, late,
@@ -52,6 +53,7 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 export function RegistersView() {
   const teamScoped = useIsTeamScoped();
   const t = useT();
+  const allOf = useAllOfLevel();
   const qc = useQueryClient();
   const [range, setRange] = useUrlView<RangeId>(
     "range",
@@ -264,7 +266,7 @@ export function RegistersView() {
                 {
                   id: "team",
                   label: t("console.assistant.kind.team"),
-                  allLabel: t("console.registers.allTeams"),
+                  allLabel: allOf("team", t("console.registers.allTeams")),
                   options: teams,
                   match: (r: RegisterRow, v: string) => r.session.team.id === v,
                 },

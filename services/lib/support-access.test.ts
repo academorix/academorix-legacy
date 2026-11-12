@@ -7,6 +7,7 @@ import {
   FINANCIAL_TAG,
   guardDecision,
   isStrippedPermission,
+  OPERATOR_SYSTEM_TAG,
   operatorFactorSatisfied,
   stripSpecialGrants,
 } from "./support-access";
@@ -128,6 +129,19 @@ describe("Impersonation Middleware decision", () => {
     expect(guardDecision({ operator: true, actingFor: null, tags: [] })).toEqual({
       kind: "not_found",
     });
+  });
+
+  it("lets an operator outside a session reach only an operator-system endpoint", () => {
+    expect(guardDecision({ operator: true, actingFor: null, tags: [OPERATOR_SYSTEM_TAG] })).toEqual(
+      { kind: "pass" },
+    );
+    expect(guardDecision({ operator: true, actingFor: null, tags: [FINANCIAL_TAG] })).toEqual({
+      kind: "not_found",
+    });
+    // Inside a session the tag changes nothing: the call is still recorded.
+    expect(
+      guardDecision({ operator: false, actingFor: acting(false), tags: [OPERATOR_SYSTEM_TAG] }),
+    ).toEqual({ kind: "record" });
   });
 
   it("records every call in a session and refuses financial ones", () => {

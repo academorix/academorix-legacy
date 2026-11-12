@@ -40,6 +40,7 @@ import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./for
 import { LEVEL_KEY } from "./labels";
 import { SportTag } from "./programme";
 import { ResourceKpis } from "@/components/platform";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /** Roster fill as a meter: count / capacity, "Full" in words when it is. */
 export function RosterMeter({
@@ -100,6 +101,7 @@ function TeamSummarise({ id, name }: { id: string; name: string }) {
  */
 export function TeamsView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const list = useConsoleList<TeamRecord>("teams");
   const overlay = useTenantContext().data?.tenant.sports;
   const staff = useAdminStaff();
@@ -406,7 +408,7 @@ export function TeamsView() {
           {
             id: "branch",
             label: t("console.analytics.branches.branch"),
-            allLabel: t("console.teams.allBranches"),
+            allLabel: allOf("branch", t("console.teams.allBranches")),
             options: branches.map((b) => ({ id: b, label: b })),
             match: (r, v) => r.branchName === v,
           },

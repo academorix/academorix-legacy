@@ -17,12 +17,55 @@ sections — this app never renders HTML from content.
 | --------------------- | ------- | ----------------------------------------------------- |
 | `ACADEMORIX_APP_ENV`  | runtime | `staging` / `production` (wrangler `vars`)            |
 | `ACADEMORIX_API_URL`  | runtime | the Encore origin (wrangler `vars`; local: Encore)    |
+| `SITES_REVALIDATE_TOKEN` | runtime | Worker **secret**, set by the owner; the publish purge token (below) |
 
 ```bash
 pnpm --filter @academorix/sites dev       # http://<slug>.sites.academorix.test:3010 (map it in /etc/hosts) with a local API
 pnpm --filter @academorix/sites build:cf  # Worker bundle
 ```
 
+## Page cache and publish purge
+
+> **Off by default.** The KV / D1 page cache is built and bound only when the deploy runs with
+> `SITES_PAGE_CACHE=kv` and the two bindings are uncommented in `wrangler.jsonc` (both
+> environments). Until then every visit renders and reads `sites/resolve` through Next's own 60 s
+> fetch revalidate, and `scripts/cache-bindings.mjs` creates nothing in Cloudflare.
+
+A visit does not call the API: each host's `sites/resolve` answer is kept for 60 s in the
+OpenNext cache (`open-next.config.ts`: KV `NEXT_INC_CACHE_KV`, tags in D1 `NEXT_TAG_CACHE_D1`),
+tagged `site:<host>`.
+
+When an academy publishes its website, marketing (`services/comms/marketing/site-purge.ts`)
+posts all of that academy's hosts to this Worker, and the next visit shows the new site:
+
+```
+POST <sites.purgeOrigin>/api/revalidate
+Authorization: Bearer <token>
+{ "hosts": ["<slug>.<apex>", "www.academy.example"] }
+```
+
+| Answer | When |
+| ------ | ---- |
+| 200 `{ revalidated: ["site:<host>", …] }` | the hosts' cache entries are expired |
+| 400 | body is not `{ hosts }` with 1 to 50 valid host names |
+| 401 | missing or wrong token |
+| 503 | `SITES_REVALIDATE_TOKEN` is not set on this Worker |
+
+The token is one random value in two places, both set by the owner, never in a file: the Worker
+secret `SITES_REVALIDATE_TOKEN` (per Worker: `academorix-sites`, `academorix-sites-staging`) and
+the API's Encore secret `SitesRevalidateToken`. `envConfig().sites.purgeOrigin`
+(`services/lib/env-config.ts`) is this Worker's address on a host we own. Without either, no
+purge is sent and a publish shows when the 60 s window ends.
+
+## Deploy
+
+`bash tools/scripts/deploy-frontends.sh <staging|prod> sites`; `frontends.yml` runs it for
+staging on every push to `main`. Before the deploy, `scripts/cache-bindings.mjs` finds or
+creates the environment's KV namespace (`<worker name>-cache`) and D1 database
+(`<worker name>-tags`) in the Cloudflare account and writes their ids into `wrangler.jsonc` of
+the deploy checkout (not committed). The deploy token needs Workers KV Storage and D1 edit.
+
 Owner steps before it goes live (row 3.14): pick and buy the sites apex, wildcard DNS +
 Cloudflare for SaaS fallback origin pointing at this Worker, `routes` in `wrangler.jsonc`,
-`envConfig().sites` per environment, and a deploy step in `tools/scripts/deploy-frontends.sh`.
+`envConfig().sites` per environment (apex, domain target, purge origin), and the purge token in
+both places.

@@ -64,6 +64,7 @@ import {
   type ResourceColumn,
 } from "../crud";
 import { useT } from "@/lib/i18n";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * Competition
@@ -805,6 +806,7 @@ export function StandingsView() {
 
 export function FixturesView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const [competition, setCompetition] = useState(ALL);
   const [team, setTeam] = useState(ALL);
   const [when, setWhen] = useState<"upcoming" | "results">("upcoming");
@@ -902,7 +904,7 @@ export function FixturesView() {
         onChange={setCompetition}
       />
       <FilterSelect
-        allLabel={t("console.rest.competition.allTeams")}
+        allLabel={allOf("team", t("console.rest.competition.allTeams"))}
         label={t("console.rest.competition.col.team")}
         options={(teams.data ?? []).map((r) => ({ id: r.team.id, label: r.team.name }))}
         value={team}

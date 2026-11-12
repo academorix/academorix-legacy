@@ -1,7 +1,14 @@
 import { parseDisplayId, type RecordType } from "@academorix/domain";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
-import type { ActivityApi, ActivityComment, ActivityCommentAction, RecordRef } from "../activity";
+import type {
+  ActivityApi,
+  ActivityComment,
+  ActivityCommentAction,
+  AppSurface,
+  RecordRef,
+} from "../activity";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 
@@ -234,3 +241,23 @@ export const useSetActivityReaction = () => {
     onSuccess: refresh,
   });
 };
+
+/** How often a long-open app pings again (the server keeps one row per member, surface and day). */
+const PING_EVERY_MS = 30 * 60 * 1000;
+
+/**
+ * Tells the academy's activity record that the signed-in app is open: once on mount, then every
+ * 30 minutes while it stays mounted. Best effort — a refusal (read-only academy, offline) is
+ * ignored. Mount it once, under the signed-in session, with `enabled` false until there is one.
+ * No personal data is sent: the session names the member and the academy.
+ */
+export function useAppActivityPing(surface: AppSurface, enabled = true) {
+  const api = useApi();
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const ping = () => void api.appPing(surface).catch(() => undefined);
+    ping();
+    const timer = setInterval(ping, PING_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [api, surface, enabled]);
+}

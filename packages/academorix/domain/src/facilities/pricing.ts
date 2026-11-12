@@ -23,6 +23,8 @@ export interface FacilityPricing {
   /** Peak price per hour; null = no peak pricing. */
   peakHourlyMinor: number | null;
   peak: readonly PeakWindow[];
+  /** A refundable deposit taken with a hire (once for a recurring hire); absent or 0 = none. */
+  depositMinor?: number;
 }
 
 export interface QuoteLine {
@@ -51,6 +53,9 @@ export function validatePricing(p: FacilityPricing): string | null {
       return "The peak rate must be a whole amount of at least 0";
     if (p.peak.length === 0) return "Add at least one peak window, or remove the peak rate";
   } else if (p.peak.length > 0) return "Peak windows need a peak rate";
+  if (p.depositMinor !== undefined && (!Number.isSafeInteger(p.depositMinor) || p.depositMinor < 0))
+    return "The deposit must be a whole amount of at least 0";
+
   for (const w of p.peak) {
     if (!w.weekdays.length) return "A peak window needs at least one day";
     if (!isClockTime(w.from) || !isClockTime(w.to) || w.from === "24:00")

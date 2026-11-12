@@ -6,12 +6,13 @@ import {
   BEDROCK_BASE_URL,
   MODEL_ID,
   PROVIDER_SECRET,
-  isTestEnv,
   providerKey,
+  usesFakeEngine,
   type AiProvider,
 } from "./config";
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
+import { assertFakesAllowed } from "../../lib/provider-mode";
 
 /*
  * The text engine: one call shape over the Vercel AI SDK core, whichever provider the academy
@@ -163,9 +164,12 @@ export function providerFailure(e: unknown): {
 
 let engineOverride: TextEngine | null = null;
 
-/** The test seam (provider-fakes brief): `fakeAi()` swaps the engine. Refuses outside `test`. */
+/**
+ * The test seam (provider-fakes brief): `fakeAi()` swaps the engine. Refuses outside `encore
+ * test` and previews.
+ */
 export function overrideEngine(impl: TextEngine | null) {
-  if (impl && !isTestEnv()) throw new Error("overrideEngine is for tests only");
+  if (impl) assertFakesAllowed("overrideEngine");
   engineOverride = impl;
 }
 
@@ -192,7 +196,7 @@ export function engineFor(
   geo: InferenceGeo = DEFAULT_INFERENCE_GEO,
 ): TextEngine {
   if (engineOverride) return engineOverride;
-  if (isTestEnv()) return fakeEngine();
+  if (usesFakeEngine()) return fakeEngine();
   const apiKey = providerKey(p);
   if (!apiKey)
     throw APIError.failedPrecondition(

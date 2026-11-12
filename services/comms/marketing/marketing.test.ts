@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, notifications, people, settings } from "~encore/clients";
 
 import { authAs, grant, idem } from "../../lib/testing";
+import { runExportJob } from "../../platform/files/export-testing";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
 import { unsubscribeByToken } from "./api-consent";
@@ -782,10 +783,15 @@ describe("permissions (1.4)", () => {
   it("reports aggregate by month and channel and export CSV without personal data", async () => {
     const r = await marketing.marketingReport({}, { authData: W.owner });
     expect(r.rows.some((x) => x.channel === "in_app" && x.delivered >= 2)).toBe(true);
-    const csv = await marketing.marketingReportCsv({}, { authData: W.owner });
-    expect(csv.csv.split("\n")[0]).toBe(
+    // Row 20.14: the request answers a job; its worker builds the file for the starter.
+    const queued = await marketing.marketingReportCsv({}, { authData: W.owner });
+    const csv = await runExportJob(W.owner, queued.jobId, () =>
+      marketing.runMarketingJob({ jobId: queued.jobId }, { authData: W.owner }),
+    );
+    if (!csv) throw new Error("the export job made no file");
+    expect(csv.content.split("\n")[0]).toBe(
       "month,channel,campaigns,sent,delivered,failed,opened,clicked,unsubscribed,units",
     );
-    expect(csv.csv).not.toContain("@");
+    expect(csv.content).not.toContain("@");
   });
 });

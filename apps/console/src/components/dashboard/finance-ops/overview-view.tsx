@@ -23,7 +23,9 @@ import { ModuleChip } from "../crud";
 import { PageShell, ViewSwitcher } from "../layout";
 import { ErrorNote, Panel, KpiSkeleton } from "../ui";
 import { Bound, NoAccess, Pill, useCommerceToasts } from "../commerce/kit";
-import { downloadText, recentMonths, useFinanceCan, useMonthLabel } from "./kit";
+import { exportQueuedMessage } from "../notifications/running-jobs";
+import { recentMonths, useFinanceCan, useMonthLabel } from "./kit";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /finance/overview — a P&L-style view per branch and period, read straight off the
@@ -31,7 +33,8 @@ import { downloadText, recentMonths, useFinanceCan, useMonthLabel } from "./kit"
  * when an invoice is issued; expenses when approved; payroll when a run is approved.
  * Nothing here is stored — every figure is a sum of ledger entries. Budgets (row 2.60) are the
  * one input: a branch × category × month amount compared with the ledger's actuals. The
- * ledger journal CSV for the period downloads from the header.
+ * ledger journal CSV for the period is queued from the header (row 20.14) and offered for
+ * download in the notification centre when it is ready.
  */
 
 type Preset = "month" | "last" | "quarter" | "ytd";
@@ -56,6 +59,7 @@ const SERIES = [
 
 export function FinanceOverviewView() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const monthLabel = useMonthLabel();
   const allowed = useFinanceCan("finance.manage");
   const setup = useFinanceSetup();
@@ -68,9 +72,12 @@ export function FinanceOverviewView() {
   const { toastError } = useCommerceToasts();
   const exportLedger = async () => {
     try {
-      const f = await ledger.mutateAsync(period);
-      downloadText(f.filename, f.content, f.contentType);
-      notify.success(t("console.finance.overview.ledgerExport.done"), { description: f.filename });
+      // Row 20.14: a background job — the bell's "Running" group follows it and the finished
+      // job offers the file there.
+      await ledger.mutateAsync(period);
+      notify.info(t("console.finance.overview.ledgerExport.queued"), {
+        description: exportQueuedMessage(t),
+      });
     } catch (e) {
       toastError(e, t("console.finance.overview.ledgerExport.failed"));
     }
@@ -114,7 +121,7 @@ export function FinanceOverviewView() {
               label: t("console.finance.overview.branch"),
               kind: "select",
               options: [
-                { id: "", label: t("console.finance.overview.allBranches") },
+                { id: "", label: allOf("branch", t("console.finance.overview.allBranches")) },
                 ...(setup.data?.branches ?? []).map((b) => ({ id: b.id, label: b.name })),
               ],
             }}

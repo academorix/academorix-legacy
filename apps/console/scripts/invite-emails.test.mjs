@@ -39,7 +39,12 @@ describe("parseInviteEmails", () => {
   });
 });
 
-import { inviteFailure, inviteKey } from "../src/components/dashboard/staff/invite-emails.ts";
+import {
+  inviteFailure,
+  inviteKey,
+  isAlreadyInvited,
+  safeReturnTo,
+} from "../src/components/dashboard/staff/invite-emails.ts";
 
 describe("inviteFailure", () => {
   const summary = (r) => `partial: ${r}`;
@@ -63,5 +68,68 @@ describe("inviteKey", () => {
   it("is stable per address, ignoring case and position", () => {
     assert.equal(inviteKey("k", "A@x.com"), inviteKey("k", "a@x.com"));
     assert.notEqual(inviteKey("k", "a@x.com"), inviteKey("k", "b@x.com"));
+  });
+});
+
+describe("isAlreadyInvited (S10)", () => {
+  const dup = Object.assign(new Error("There is already an open invite for that email"), {
+    code: "failed_precondition",
+    encoreCode: "already_exists",
+  });
+  it("knows Encore's already_exists, and the server's own sentence", () => {
+    assert.equal(isAlreadyInvited(dup), true);
+    assert.equal(
+      isAlreadyInvited({
+        code: "failed_precondition",
+        message: "There is already an open invite for that email",
+      }),
+      true,
+    );
+  });
+  it("does not take other refusals for it", () => {
+    assert.equal(isAlreadyInvited({ code: "failed_precondition", message: "plan limit" }), false);
+    assert.equal(isAlreadyInvited(new Error("x")), false);
+    assert.equal(isAlreadyInvited(null), false);
+  });
+  it("words one plain sentence when every address already has an invite", () => {
+    const out = inviteFailure(
+      {
+        sent: 1,
+        failed: [
+          { email: "a@x.com", error: dup },
+          { email: "b@x.com", error: dup },
+        ],
+      },
+      (r) => `partial: ${r}`,
+      (list) => `waiting: ${list.join(", ")}`,
+    );
+    assert.equal(out.message, "waiting: a@x.com, b@x.com");
+    assert.equal(out.code, "failed_precondition");
+  });
+  it("keeps the partial summary when a failure is something else", () => {
+    const other = new Error("limit");
+    const out = inviteFailure(
+      {
+        sent: 1,
+        failed: [
+          { email: "a@x.com", error: dup },
+          { email: "b@x.com", error: other },
+        ],
+      },
+      (r) => `partial: ${r}`,
+      () => "waiting",
+    );
+    assert.match(out.message, /^partial:/);
+  });
+});
+
+describe("safeReturnTo (S10)", () => {
+  it("follows a path inside the console only", () => {
+    assert.equal(safeReturnTo({ returnTo: "/settings/payments" }), "/settings/payments");
+    assert.equal(safeReturnTo({ returnTo: "https://evil.example" }), undefined);
+    assert.equal(safeReturnTo({ returnTo: "//evil.example" }), undefined);
+    assert.equal(safeReturnTo({ returnTo: "/\\evil.example" }), undefined);
+    assert.equal(safeReturnTo(null), undefined);
+    assert.equal(safeReturnTo({}), undefined);
   });
 });

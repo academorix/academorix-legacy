@@ -5,6 +5,7 @@ import {
   priceBookForCountry,
   quoteOnBook,
   quotedPeriodMinor,
+  offeredPeriodMinor,
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
@@ -14,7 +15,7 @@ import { publishAccountNotice } from "./account-notices";
 import { billingProvider } from "./billing-provider";
 import { TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
-import { planOf, pricingQuoteOf } from "./plans";
+import { planOf, pricingQuoteOf, activeOfferOf } from "./plans";
 import { subscriptionRow } from "./subscription-row";
 
 /*
@@ -174,9 +175,15 @@ export const opsResolveCountryReview = api(
     guard(async () => {
       if (!req.reason?.trim()) throw APIError.invalidArgument("a reason is required");
       const orm = await getOrm();
-      const { row, quote } = await withTenant(orm, { tenantID: req.id }, async (em) => {
+      const { row, quote, offer } = await withTenant(orm, { tenantID: req.id }, async (em) => {
         const r = await subscriptionRow(em);
-        return { row: r, quote: r ? await pricingQuoteOf(em, r) : null };
+        return {
+          row: r,
+          quote: r ? await pricingQuoteOf(em, r) : null,
+          // L13 review: a founding academy inside its lock is re-quoted at the target book's
+          // founding price, never at list.
+          offer: await activeOfferOf(em),
+        };
       });
       if (!row || !quote) throw APIError.notFound("academy has no subscription");
       const set = (sql: string, args: unknown[]) =>
@@ -202,7 +209,10 @@ export const opsResolveCountryReview = api(
       const p = billingProvider();
       if (!p || !row.subscription_ref || !row.item_ref || !row.plan || !row.billing_interval)
         throw APIError.failedPrecondition("The academy has no live subscription to re-quote");
-      const amountMinor = to ? quotedPeriodMinor(to, row.plan, row.billing_interval) : null;
+      const amountMinor = to
+        ? ((offer ? offeredPeriodMinor(offer, row.plan, row.billing_interval, to) : null) ??
+          quotedPeriodMinor(to, row.plan, row.billing_interval))
+        : null;
       if (!to || amountMinor === null)
         throw APIError.failedPrecondition(
           "The billing country's price book has no price for this plan",

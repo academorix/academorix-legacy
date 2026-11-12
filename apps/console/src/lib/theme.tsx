@@ -43,6 +43,17 @@ export type Theme = "light" | "dark";
 /** Pre-043 key: the light/dark toggle. Still written so a signed-out screen keeps the mode. */
 export const THEME_KEY = "academorix.console.theme";
 const APPEARANCE_KEY = "academorix.appearance";
+/** When this device's person last chose an appearance (ISO): a stale server copy must not undo it. */
+const APPEARANCE_AT_KEY = "academorix.appearance.changedAt";
+
+/** The time of this device's latest appearance choice, or null when none was made since. */
+export function appearanceChangedAt(): string | null {
+  try {
+    return window.localStorage.getItem(APPEARANCE_AT_KEY);
+  } catch {
+    return null;
+  }
+}
 
 const storage = createThemeStorage(THEME_STORAGE_PREFIX);
 
@@ -176,6 +187,7 @@ export function ThemeProvider({
       const next = { ...prev, ...patch };
       try {
         window.localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next));
+        window.localStorage.setItem(APPEARANCE_AT_KEY, new Date().toISOString());
       } catch {
         /* storage blocked */
       }

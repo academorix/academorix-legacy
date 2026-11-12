@@ -424,7 +424,7 @@ function PlayerCardPanel() {
 
   const commit = (next: number | null) =>
     save.mutate(
-      { hideNumbersUnderAge: next },
+      { settings: { hideNumbersUnderAge: next } },
       {
         onSuccess: () =>
           notify.success(

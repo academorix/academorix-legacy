@@ -209,7 +209,7 @@ export function SignInHistoryCard() {
 export function AcademySignInsCard() {
   const { t } = useI18n();
   const canView = useCan("audit.view", null);
-  const q = useAcademySignIns(canView);
+  const q = useAcademySignIns({}, canView);
   if (!canView) return null;
   return (
     <SignInsCard

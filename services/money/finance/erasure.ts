@@ -6,6 +6,7 @@ import {
   type TenantErasureResult,
 } from "../../lib/tenant-erasure";
 import {
+  tenantErasureHandled,
   tenantErasureRequested,
   type TenantErasureRequestedV1,
 } from "../../platform/tenancy/events";
@@ -52,10 +53,16 @@ export const ANONYMISED_TABLES: Readonly<Record<string, Readonly<Record<string, 
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
 ): Promise<TenantErasureResult | null> {
-  return handleTenantErasure("finance", await getOrm(), msg, {
-    anonymise: ANONYMISED_TABLES,
-    globalTables: { known_tenants: "tenant_id" },
-  });
+  return handleTenantErasure(
+    (m) => tenantErasureHandled.publish(m),
+    "finance",
+    await getOrm(),
+    msg,
+    {
+      anonymise: ANONYMISED_TABLES,
+      globalTables: { known_tenants: "tenant_id" },
+    },
+  );
 }
 
 export const _tenantErasure = new Subscription(tenantErasureRequested, "finance-tenant-erasure", {

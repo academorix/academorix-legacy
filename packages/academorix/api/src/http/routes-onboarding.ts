@@ -64,6 +64,17 @@ export const ONBOARDING_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> }
         }),
       ),
   },
+  saveOnboardingPosition: {
+    service: "onboarding",
+    endpoint: "PUT /onboarding/runs/:runId/position",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.onboarding.saveOnboardingPosition(i.runId, {
+          idempotencyKey: i.idempotencyKey,
+          step: i.step,
+        }),
+      ),
+  },
   finishOnboardingLater: {
     service: "onboarding",
     endpoint: "PUT /onboarding/runs/:runId/finish-later",

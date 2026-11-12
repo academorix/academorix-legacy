@@ -13,6 +13,7 @@ import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
+import { useAllOfLevel } from "@academorix/tenancy";
 import { useT } from "@/lib/i18n";
 
 /**
@@ -23,10 +24,11 @@ import { useT } from "@/lib/i18n";
  */
 export default function TeamGoalsScreen() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const params = useLocalSearchParams<{ teamId?: string }>();
   const [teamId, setTeamId] = useState<Id<"team"> | null>((params.teamId as Id<"team">) || null);
   const teams = useMyTeams();
-  const q = useTeamGoals(teamId);
+  const q = useTeamGoals({ teamId });
   const readable = useReadableContentStyle();
   return (
     <>
@@ -47,7 +49,7 @@ export default function TeamGoalsScreen() {
                   contentContainerClassName="gap-2 pe-4"
                 >
                   <FilterChip
-                    label={t("mobile.goals.team.all")}
+                    label={allOf("team", t("mobile.goals.team.all"))}
                     selected={teamId === null}
                     onPress={() => setTeamId(null)}
                   />

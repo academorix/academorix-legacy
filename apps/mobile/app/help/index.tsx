@@ -24,6 +24,7 @@ import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { presentSupportChat } from "@/lib/support-chat-runtime";
+import * as Haptics from "@/lib/haptics";
 import { useToast } from "@/lib/toast";
 import { useMobileSupportChat } from "@/lib/use-support-chat";
 
@@ -57,9 +58,11 @@ export default function Help() {
   const chat = useMobileSupportChat();
   const { toast } = useToast();
   const openChat = () =>
-    void presentSupportChat().catch(() =>
-      toast.show({ variant: "danger", label: t("support.mobile.chat.failed") }),
-    );
+    void presentSupportChat().catch(() => {
+      // The SDK's own error text stays out of the toast.
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      toast.show({ variant: "danger", label: t("support.mobile.chat.failed") });
+    });
 
   const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => undefined);
   const articles = help.data?.articles ?? [];

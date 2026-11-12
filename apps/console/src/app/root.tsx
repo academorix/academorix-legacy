@@ -22,16 +22,19 @@ import { ConsoleShell } from "@/components/dashboard/shell";
 import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
 import { PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
+import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
 import { FormSkeleton, KpiSkeleton, RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { LocaleSync, useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
+import { useConsoleActivityBeacon } from "@/lib/desk-idle";
 import { reportError } from "@/lib/error-reporting";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
+import { useAppActivityPing } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { ThemeSync } from "@/lib/theme-sync";
 
@@ -79,6 +82,8 @@ function ConfiguredRoot() {
         <ConfigGate>
           <ConsoleSessionProvider>
             <Outlet />
+            {/* Row 20.7: the enrolment prompt a refused money moment opens. */}
+            <SecondFactorPromptHost />
           </ConsoleSessionProvider>
         </ConfigGate>
       </ConsoleAnalytics>
@@ -142,6 +147,8 @@ export function ConsoleGate() {
   const { status, me, ended } = useConsoleSession();
   // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
   useLiveModulesVersion();
+  // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
+  useConsoleActivityBeacon();
 
   useEffect(() => {
     if (status !== "signed_out") return;
@@ -164,6 +171,7 @@ export function ConsoleGate() {
           {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
           <ThemeSync />
           <PreferencesSync />
+          <ActivityPing tenantId={me?.activeTenantId ?? null} />
           <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
           <LocaleSync />
           <AssistantProvider>
@@ -188,6 +196,12 @@ export function ConsoleGate() {
   );
 }
 
+/** Tells the academy's activity record the console is open (ANALYTICS.md `comm.app_active_families`). */
+function ActivityPing({ tenantId }: { tenantId: string | null }) {
+  useAppActivityPing("console", !!tenantId);
+  return null;
+}
+
 /**
  * The onboarding journeys (spec 045): signed in like the console, but full screen — no shell,
  * no tenancy chrome — so the first run reads as one focused flow.
@@ -195,16 +209,28 @@ export function ConsoleGate() {
 export function OnboardingGate() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const { status } = useConsoleSession();
+  const { status, me } = useConsoleSession();
   useEffect(() => {
     if (status === "signed_out")
       void navigate(`/sign-in?next=${encodeURIComponent(pathname + search)}`, { replace: true });
   }, [status, pathname, search, navigate]);
   if (status !== "ready") return <FullScreenSpinner />;
   return (
-    <Suspense fallback={<FullScreenSpinner />}>
-      <Outlet />
-    </Suspense>
+    <>
+      {/*
+        Map S15: the journeys are fed the same theme as the console. Without these two the theme
+        runtime was unfed here, so "Academy colours" painted the sign-in page's brand or the
+        baseline, and a choice made here was saved to the server but never reached the stored
+        Member Config the dashboard starts from (it then overwrote the choice). Same components,
+        same keys as ConsoleGate: nothing new is fetched, nothing about auth changes.
+      */}
+      <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
+      {/* A choice previewed in a step is saved by that step's Continue, not by the preview. */}
+      <ThemeSync persist={false} />
+      <Suspense fallback={<FullScreenSpinner />}>
+        <Outlet />
+      </Suspense>
+    </>
   );
 }
 

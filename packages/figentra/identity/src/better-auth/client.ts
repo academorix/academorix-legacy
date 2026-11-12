@@ -78,6 +78,7 @@ export interface BetterAuthClientLike {
       errorCallbackURL?: string;
       disableRedirect?: boolean;
       idToken?: { token: string; nonce?: string; accessToken?: string };
+      additionalParams?: Record<string, string>;
     }): Result<Loose>;
     magicLink(input: { email: string; callbackURL: string }): Result<Loose>;
   };
@@ -110,6 +111,7 @@ export interface BetterAuthClientLike {
     callbackURL: string;
     errorCallbackURL?: string;
     disableRedirect?: boolean;
+    additionalParams?: Record<string, string>;
   }): Result<Loose>;
   unlinkAccount(input: { accountId: string }): Result<Loose>;
   getSession(): Result<{ session: Loose; user: Loose }>;
@@ -259,7 +261,13 @@ export function fromBetterAuthClient(
       return outcome({ token: r.token });
     },
 
-    signInSocial: async ({ provider, callbackURL, errorCallbackURL, idToken }) =>
+    signInSocial: async ({
+      provider,
+      callbackURL,
+      errorCallbackURL,
+      idToken,
+      authorizationParams,
+    }) =>
       outcome(
         await unwrap(
           ba.signIn.social({
@@ -267,6 +275,7 @@ export function fromBetterAuthClient(
             callbackURL,
             errorCallbackURL,
             disableRedirect: true,
+            ...(authorizationParams ? { additionalParams: { ...authorizationParams } } : {}),
             // Native sign-in (Apple / Google SDKs): the server verifies the ID token directly.
             ...(idToken
               ? { idToken: typeof idToken === "string" ? { token: idToken } : idToken }
@@ -349,9 +358,15 @@ export function fromBetterAuthClient(
       }));
     },
 
-    async linkSocial({ provider, callbackURL, errorCallbackURL }) {
+    async linkSocial({ provider, callbackURL, errorCallbackURL, authorizationParams }) {
       const r = await unwrap(
-        ba.linkSocial({ provider, callbackURL, errorCallbackURL, disableRedirect: true }),
+        ba.linkSocial({
+          provider,
+          callbackURL,
+          errorCallbackURL,
+          disableRedirect: true,
+          ...(authorizationParams ? { additionalParams: { ...authorizationParams } } : {}),
+        }),
       );
       const url = r?.["url"];
       if (typeof url !== "string") throw new IdentityError("unknown", "No link URL returned.");
@@ -452,10 +467,14 @@ function toPasskey(r: Loose): PasskeySummary {
   };
 }
 
-/** The Better Auth client with the plugins our server enables (see `src/server`). */
-export function createBetterAuthClient(opts: BetterAuthIdentityOptions) {
+/**
+ * The Better Auth client with the plugins our server enables (see `src/server`), typed as the
+ * surface this adapter uses. Better Auth's inferred client type is too large to write into a
+ * declaration file (TS7056 in the tsdown dts build) and names zod internals.
+ */
+export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterAuthClientLike {
   const bearer = opts.bearer;
-  return createAuthClient({
+  const client = createAuthClient({
     baseURL: opts.baseURL,
     plugins: [
       passkeyClient(),
@@ -478,12 +497,12 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions) {
         : { credentials: "include" as const }),
     },
   });
+  return client as unknown as BetterAuthClientLike;
 }
 
 /** `IdentityClient` over Better Auth. Pass `bearer` for native, omit it for web cookies. */
 export function createBetterAuthIdentityClient(opts: BetterAuthIdentityOptions): IdentityClient {
-  const ba = createBetterAuthClient(opts) as unknown as BetterAuthClientLike;
-  return fromBetterAuthClient(ba, {
+  return fromBetterAuthClient(createBetterAuthClient(opts), {
     ...opts,
     apiBaseURL: opts.apiBaseURL ?? new URL(opts.baseURL).origin,
   });

@@ -10,6 +10,17 @@ export interface FrameLabels {
   phone: string;
   address: string;
   home: string;
+  social: string;
+  eventSession: string;
+  eventCamp: string;
+  eventTrial: string;
+  eventWhen: string;
+  eventWhere: string;
+  eventPrice: string;
+  eventFree: string;
+  eventBook: string;
+  eventCancelled: string;
+  eventsNone: string;
   poweredBy: string;
 }
 
@@ -23,6 +34,17 @@ export const LABELS: Record<SiteLocale, FrameLabels> = {
     phone: "Phone",
     address: "Address",
     home: "Home",
+    social: "Online",
+    eventSession: "Open session",
+    eventCamp: "Camp",
+    eventTrial: "Trial",
+    eventWhen: "When",
+    eventWhere: "Where",
+    eventPrice: "Price",
+    eventFree: "Free",
+    eventBook: "Book a place",
+    eventCancelled: "Cancelled",
+    eventsNone: "No upcoming dates right now. Check back soon.",
     poweredBy: "Powered by Academorix",
   },
   ar: {
@@ -34,6 +56,17 @@ export const LABELS: Record<SiteLocale, FrameLabels> = {
     phone: "الهاتف",
     address: "العنوان",
     home: "الرئيسية",
+    social: "على الإنترنت",
+    eventSession: "حصة مفتوحة",
+    eventCamp: "مخيم",
+    eventTrial: "تجربة أداء",
+    eventWhen: "الموعد",
+    eventWhere: "المكان",
+    eventPrice: "السعر",
+    eventFree: "مجاناً",
+    eventBook: "احجز مكاناً",
+    eventCancelled: "ملغى",
+    eventsNone: "لا توجد مواعيد قادمة حالياً. عُد قريباً.",
     poweredBy: "بدعم من Academorix",
   },
   ru: {
@@ -45,6 +78,17 @@ export const LABELS: Record<SiteLocale, FrameLabels> = {
     phone: "Телефон",
     address: "Адрес",
     home: "Главная",
+    social: "В интернете",
+    eventSession: "Открытая тренировка",
+    eventCamp: "Лагерь",
+    eventTrial: "Просмотр",
+    eventWhen: "Когда",
+    eventWhere: "Где",
+    eventPrice: "Цена",
+    eventFree: "Бесплатно",
+    eventBook: "Записаться",
+    eventCancelled: "Отменено",
+    eventsNone: "Ближайших дат пока нет. Загляните позже.",
     poweredBy: "Работает на Academorix",
   },
 };

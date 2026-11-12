@@ -1,29 +1,32 @@
 import type { TenantScopeConfig } from "@academorix/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import type { EndpointSpec } from "../endpoint-registry";
-import { newIdempotencyKey } from "../idempotency";
-import type { ScopeNodeInput } from "../tenancy";
+import { withIdempotencyKey } from "../endpoint-registry";
+import { endpointKeys } from "../generated/query-keys";
 import { useApi } from "./api-context";
-import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 
 /*
  * Tenancy hooks — the data `@academorix/tenancy`'s TenantProvider is fed from.
  * Switching tenant changes every read, so it resets the whole cache (see `useSwitchTenant`).
+ *
+ * Generated (row 14.4): `useTenancy(enabled)` (fresh for 5 min), `useSaveScopeNode`, the academy
+ * closure hooks and the regions page's `useSaveRegion` come from `generated/hooks/tenancy.ts`
+ * (`pnpm gen:hooks`). Closing the academy (docs/policies/tenant-erasure.md) is owner only: the
+ * server checks `settings.ownership.transfer`; the console only hides the card from everyone else.
+ * Two hooks stay here because a generated write cannot express them: the tenant switch (a reset,
+ * not an invalidation) and the scope levels (refreshed only when applied).
  */
 
-export const tenancyKeys = {
-  snapshot: ["tenancy"] as const,
-};
+export {
+  useAcademyClosure,
+  useCancelAcademyClosureMutation as useCancelAcademyClosure,
+  useCloseAcademyMutation as useCloseAcademy,
+  useSaveScopeNodeMutation as useSaveScopeNode,
+  useTenancy,
+} from "../generated/hooks/tenancy";
 
-export const useTenancy = (enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: tenancyKeys.snapshot,
-    queryFn: () => api.tenancy(),
-    enabled,
-    staleTime: 5 * 60_000,
-  });
+export const tenancyKeys = {
+  snapshot: endpointKeys.tenancy.tenancy(),
 };
 
 export const useSwitchTenant = () => {
@@ -31,10 +34,7 @@ export const useSwitchTenant = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { tenantId: string; idempotencyKey?: string }) =>
-      api.switchTenant({
-        tenantId: input.tenantId,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
+      api.switchTenant(withIdempotencyKey(input)),
     onSuccess: async (snapshot) => {
       // Nothing read in the previous academy may show in the next one, not even while it
       // refetches: cancel what is in flight, then *reset* every read (data dropped, active ones
@@ -54,51 +54,15 @@ export const useSwitchTenant = () => {
 
 const STRUCTURE_ROOTS = ["tenancy", "admin", "tenant", "data"];
 
-export const useSaveScopeNode = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: ScopeNodeInput & { idempotencyKey?: string }) =>
-      api.saveScopeNode({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
-    onSettled: () =>
-      Promise.all(STRUCTURE_ROOTS.map((r) => qc.invalidateQueries({ queryKey: [r] }))),
-  });
-};
-
 export const useSetScopeLevels = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { config: TenantScopeConfig; dryRun: boolean; idempotencyKey?: string }) =>
-      api.setScopeLevels({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+      api.setScopeLevels(withIdempotencyKey(input)),
     onSettled: (result) =>
       result?.applied
         ? Promise.all(STRUCTURE_ROOTS.map((r) => qc.invalidateQueries({ queryKey: [r] })))
         : undefined,
   });
 };
-
-/*
- * Closing the academy (docs/policies/tenant-erasure.md), owner only: the server checks
- * `settings.ownership.transfer`; the console only hides the card from everyone else.
- */
-const academyClosureSpec: EndpointSpec = { resource: "academyClosure", op: "get", method: "GET" };
-const moveClosure: EndpointSpec = {
-  resource: "academyClosure",
-  op: "action",
-  method: "POST",
-  invalidates: ["academyClosure"],
-};
-
-export const useAcademyClosure = (enabled = true) =>
-  useEndpointQuery(academyClosureSpec, {}, (api) => api.academyClosure(), { enabled });
-
-export const useCloseAcademy = () =>
-  useEndpointMutation(moveClosure, (api, input: Parameters<typeof api.closeAcademy>[0]) =>
-    api.closeAcademy(input),
-  );
-
-export const useCancelAcademyClosure = () =>
-  useEndpointMutation(moveClosure, (api, input: Parameters<typeof api.cancelAcademyClosure>[0]) =>
-    api.cancelAcademyClosure(input),
-  );

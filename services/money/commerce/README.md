@@ -8,6 +8,18 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 
 ## Money invariants
 
+- **Deferred revenue** (spec 058 E.17, migration 31, `entitlements/deferred.ts`): a paid pack's net
+  price moves `revenue → deferred_revenue` when its lot is granted (`revenue_deferred`); sessions
+  consumed or forfeited recognise it (`revenue_recognised`), a corrected mark reverses it
+  (`revenue_reversed`), expired or removed paid units release it as `deferred_breakage`. What a lot
+  has settled is a `SUM` over `deferred_revenue_postings` (append-only, one key per posting); the
+  last units take the rounding remainder, so a lot's postings add up to exactly what was deferred.
+- **Extras and PAYG money** (E.16 / E.22, `entitlements/extras.ts`, `payg.ts`): an extra invoice or a
+  PAYG session invoice is an ordinary order whose `externalRef` is `extra:<athlete>:<event>` /
+  `payg:<booking>`, so a replay raises one. `payg.mode` (online · on_arrival · invoice_after) says
+  when; a release or an academy cancel gives the money back (unpaid invoice voided, paid one
+  becomes refund wallet credit), a forfeit keeps it.
+
 - **Balances are derived, never stored.** Wallet balance, amount due / paid per invoice, what an
   order was paid by, refunded totals and the trial balance are `SUM`s over `ledger_entries`.
 - **Every transaction balances** (Σ = 0, one currency, ≥ 2 entries): checked with the domain's
@@ -95,6 +107,10 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `adminCases` / `createCase` / `updateCase`                                          | GET / POST / PATCH | `/commerce/admin/cases[/:id]`                            | cases.manage (credit outcome needs wallet.adjust)                                                         |
 | `adminWallet` / `adjustWallet`                                                      | GET / POST         | `/commerce/admin/wallets/…`                              | finance.manage / wallet.adjust                                                                            |
 | `adminLedgerSummary`                                                                | GET                | `/commerce/admin/ledger/summary`                         | finance.manage                                                                                            |
+| `listExtras` / `decideExtraSession` / `decideExtraSessions` | GET / POST | `/commerce/admin/extras[/:id/decide]`, `/commerce/admin/extras/decide` | entitlements.view / extras.decide; an attended session nothing paid for (spec 058 E.16): `extras.mode` + the payer's authorizations decide invoiced / pending_authorization / pending_review; approve → one invoice keyed `extra:<athlete>:<event>`, waive / void need a reason; batch ≤ 50 all-or-none |
+| `listExtraAuthorizations` / `giveExtraAuthorization` / `revokeExtraAuthorization` | GET / POST / PUT | `/commerce/extras/authorizations[/:id/revoke]` | the payer (their own child) or desk staff with extras.decide; consent text version recorded; a revoke never rewrites charges already made |
+| `adjustEntitlement` / `grantException` | POST | `/commerce/admin/entitlements/{adjust,exception}` | entitlements.adjust / entitlements.exception (+ wallet.adjust to credit an invoice); reason mandatory, audited, athlete lock, idempotent (E.19) |
+| `deferredRevenueSummary` | GET | `/commerce/admin/entitlements/deferred` | entitlements.view; the pack money still deferred, per currency |
 | `fxRates` / `setFxRate`                                                             | GET / POST         | `/commerce/admin/fx/rates`                               | finance.manage; entered rates (source `manual`, append-only) for a currency the ECB lacks, plus what is still unconverted; a POST runs the backfill for it. Console: Settings › Invoicing & tax › Exchange rates |
 | `adminDiscounts` / `upsertDiscount` / `setDiscountsActive`                          | GET / POST / PUT   | `/commerce/admin/discounts…`                             | discounts.manage                                                                                          |
 | `adminPaymentPlans` / `createPaymentPlan` / `cancelPaymentPlans`                    | GET / POST         | `/commerce/admin/payment-plans…`                         | payment_plans.manage                                                                                      |
@@ -149,7 +165,8 @@ a ZATCA (SA) entity. The facility-hire cancel path shares `voidExternalOrder` (e
 
 ## Events
 
-Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `wallet-credited` v1,
+Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `payment-attempt-recorded` v1 (row 2.20: one per
+`payment_intent.succeeded` / `.payment_failed`, stored in `payment_attempts`), `wallet-credited` v1,
 `session-units-expiring` v1, `membership-suspended` v1 (once per suspension, from the daily
 suspension release: the payer's mandatory notice), `audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
 `booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when

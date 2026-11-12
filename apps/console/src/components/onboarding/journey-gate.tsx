@@ -1,4 +1,5 @@
 import { useOnboardingSummary } from "@academorix/api/react";
+import { autoOpenTarget } from "@academorix/domain";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 
@@ -7,7 +8,10 @@ import { useLocation, useNavigate } from "react-router";
  * a run created for a new account (sign-up starts both for the founder; 044's invite acceptance
  * starts the personal one) that hasn't been put off with "Finish later". The academy journey
  * goes first and is the founder's only one. Once per run per browser tab session, so the member is never pinned in a loop;
- * the dashboard and Settings keep a resume entry either way.
+ * the dashboard and Settings keep a resume entry either way. The rule itself is `autoOpenTarget`
+ * (domain). A run counts as opened when its journey route mounts (`markJourneyOpened`, called by the
+ * runner), however the person got there (sign-up goes straight in), so a person who leaves on
+ * purpose is not sent back.
  */
 
 const SEEN = "academorix.console.onboarding.opened.";
@@ -19,7 +23,8 @@ function seen(runId: string): boolean {
     return false;
   }
 }
-function markSeen(runId: string) {
+/** Record that the person has been shown this run's journey in this tab. */
+export function markJourneyOpened(runId: string) {
   try {
     window.sessionStorage.setItem(SEEN + runId, "1");
   } catch {
@@ -34,17 +39,9 @@ export function JourneyAutoOpen() {
   const data = summary.data;
 
   useEffect(() => {
-    if (!data || pathname.startsWith("/onboarding")) return;
-    const target =
-      data.academy?.autoOpen && data.academy.runId
-        ? { path: "/onboarding/academy", runId: data.academy.runId }
-        : // The founder's preferences live inside the academy journey (one journey, owner asks
-          // 2026-10-17): their personal run never opens as a second wizard.
-          !data.academy?.runId && data.personal.autoOpen && data.personal.runId
-          ? { path: "/onboarding/personal", runId: data.personal.runId }
-          : null;
-    if (!target || seen(target.runId)) return;
-    markSeen(target.runId);
+    const target = autoOpenTarget(data, pathname, seen);
+    if (!target) return;
+    markJourneyOpened(target.runId);
     void navigate(target.path, { replace: true });
   }, [data, navigate, pathname]);
 

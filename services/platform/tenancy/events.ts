@@ -1,5 +1,7 @@
 import { Topic } from "encore.dev/pubsub";
 
+import type { JobRequestedV1 } from "../../lib/queued-jobs";
+
 /*
  * `tenancy.scope-changed` v1. Services that denormalise `scope_path` (iam grants, and every
  * product table that belongs to a node) subscribe and rewrite paths on `moved`.
@@ -325,6 +327,30 @@ export const tenantErasureRequested = new Topic<TenantErasureRequestedV1>(
   { deliveryGuarantee: "at-least-once" },
 );
 
+/**
+ * `tenancy.tenant-erasure-handled` v1: one service finished its part of an academy's erasure
+ * (published by `handleTenantErasure` in services/lib/tenant-erasure.ts, or by the services with
+ * a custom handler). Tenancy records a receipt per service and flips the academy `erasing` ->
+ * `erased` once every expected service (erasure-services.ts) has reported. Counts only.
+ */
+export interface TenantErasureHandledV1 {
+  version: 1;
+  /** `erasure-handled:<tenantId>:<service>` — a redelivery records the same receipt. */
+  dedupeKey: string;
+  tenantId: string;
+  /** The reporting service's name (erasure-services.ts). */
+  service: string;
+  deleted: number;
+  anonymised: number;
+  /** Tables left with rows (statutory carve-outs), names only. */
+  retained: string[];
+  occurredAt: string;
+}
+
+export const tenantErasureHandled = new Topic<TenantErasureHandledV1>("tenant-erasure-handled", {
+  deliveryGuarantee: "at-least-once",
+});
+
 // --- custom domains (domains.ts, ADR-0014 §4 / §7) ----------------------------------------------
 
 /**
@@ -345,8 +371,9 @@ export const customDomainRemoved = new Topic<CustomDomainRemovedV1>("custom-doma
 /**
  * `tenancy.academy-signed-up` v1 — a self-serve sign-up whose visitor said yes to Advertising
  * (row 20.16). Published only with that yes (`signupConversion`); marketing's ad-conversions
- * worker relays it to Meta CAPI / GA4 Measurement Protocol. No tenant id, no plain email: the
- * email is a SHA-256 of the normalised address and `eventId` is a hash of the tenant id.
+ * worker relays it to Meta CAPI / GA4 Measurement Protocol / Google Ads. No tenant id, no plain
+ * email: the email is a SHA-256 of the normalised address and `eventId` is a hash of the tenant
+ * id.
  */
 export interface AcademySignedUpV1 {
   version: 1;
@@ -359,9 +386,39 @@ export interface AcademySignedUpV1 {
   fbp: string | null;
   fbc: string | null;
   gaClientId: string | null;
+  /** Google Ads click id; absent on messages published before the Google Ads provider. */
+  gclid?: string | null;
   userAgent: string | null;
 }
 
 export const academySignedUp = new Topic<AcademySignedUpV1>("academy-signed-up", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `tenancy-job-requested` v1 (row 20.14) — a member queued a large team import; the request
+ * returned at once and tenancy's own worker (`teams-import.ts`) runs it in the background as
+ * that member (their AuthData, captured server-side at request time — never request input),
+ * reporting progress on the notifications job. The CSV is not in the message: it waits in
+ * tenancy's cache until the worker claims it. Internal to tenancy: no other subscriber.
+ *
+ * @internal-job — only this service publishes and subscribes; exempt from event versioning.
+ */
+export const tenancyJobRequested = new Topic<JobRequestedV1>("tenancy-job-requested", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/*
+ * `tenancy-workflow-tick` — a poke for this service's workflow engine (BL 14.15,
+ * workflows.ts) after a run starts outside a request that drives it. No payload beyond the
+ * time; a lost poke only delays the work to the one-minute cron.
+ */
+export interface WorkflowTickV1 {
+  version: 1;
+  at: string;
+}
+
+/** @internal-job — only tenancy subscribes (jobs.ts). */
+export const workflowTick = new Topic<WorkflowTickV1>("tenancy-workflow-tick", {
   deliveryGuarantee: "at-least-once",
 });

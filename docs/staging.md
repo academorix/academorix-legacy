@@ -37,7 +37,7 @@ Cloudflare account `Academorix` (`8c6048c0174bc3ae148c88792e7db5a9`, written in 
 | Trigger                       | Workflow             | Does                                                                                                                                        |
 | ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pull request                  | `ci.yml`             | verify (format, lint, typecheck, build, tests) on GitHub-hosted runners |
-| Push to `main`                | `ci.yml`, `frontends.yml` | verify; then landing → `academorix-web-staging`, console → `academorix-console-staging` (`tools/scripts/deploy-frontends.sh`) |
+| Push to `main`                | `ci.yml`, `frontends.yml` | verify; then landing → `academorix-web-staging`, console → `academorix-console-staging`, academy websites → `academorix-sites-staging` (`tools/scripts/deploy-frontends.sh`) |
 | Push to `main` / PR touching `services/` or `packages/` | `backend.yml` | `encore test` once in GitHub (PRs: the gate); on `main`, then the Encore staging rollout of that SHA with `skip_tests` (≈10 min instead of ≈35). Manual run can deploy only (`skip-tests`) |
 | Manual (`workflow_dispatch`)  | `frontends.yml` env=prod, `backend.yml` env=prod, `release.yml` mobile | production: landing + console, backend rollout, each in the `production` environment (main only); EAS Build + Submit in `mobile-production` |
 

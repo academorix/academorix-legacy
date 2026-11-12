@@ -3,6 +3,9 @@ import { createHash } from "node:crypto";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { secret } from "encore.dev/config";
+import { tenancy } from "~encore/clients";
+import { envConfig } from "../../lib/env-config";
+import { assertFakesAllowed, fakeProviders, PREVIEW_SIGNING } from "../../lib/provider-mode";
 import { readAppSecret } from "../../lib/secrets";
 
 /*
@@ -16,6 +19,14 @@ import { readAppSecret } from "../../lib/secrets";
  *   StripeConnectWebhookSecret  the Connect endpoint's signing secret (whsec_…, events on
  *                        connected accounts: `account.updated`, payouts, and — with direct
  *                        charges — the academy's PaymentIntents, SetupIntents, refunds, disputes)
+ *
+ * Sandbox academies (tenancy/sandbox.ts, row 20.28) run against Stripe TEST mode in every
+ * environment, production included, with their own secrets (names only):
+ *   StripeTestSecretKey            a TEST key (sk_test_ / rk_test_); a live key is refused
+ *   StripeTestWebhookSecret        the test-mode platform endpoint's signing secret
+ *   StripeTestConnectWebhookSecret the test-mode Connect endpoint's signing secret
+ * `paymentProviderFor(tenantId)` picks the test client when the academy is a sandbox; a sandbox
+ * never reaches the live key and a live academy never reaches the test one.
  *
  * Academorix Pay uses DIRECT charges (ADR 0006): every object of an academy's card payment
  * (Customer, SetupIntent, PaymentIntent, Refund) is created ON its connected account with the
@@ -31,6 +42,10 @@ const stripeWebhookSecret = secret("StripeWebhookSecret");
 const stripeConnectWebhookSecret = secret("StripeConnectWebhookSecret");
 /** The platform's Connect `client_id` (`ca_…`, Stripe → Connect settings) for "I already have a Stripe account". */
 const stripeConnectClientId = secret("StripeConnectClientId");
+/** Sandbox academies: Stripe TEST mode (row 20.28). */
+const stripeTestSecretKey = secret("StripeTestSecretKey");
+const stripeTestWebhookSecret = secret("StripeTestWebhookSecret");
+const stripeTestConnectWebhookSecret = secret("StripeTestConnectWebhookSecret");
 
 const env = () => appMeta().environment;
 const isLocal = () => env().cloud === "local" || env().type === "test";
@@ -652,15 +667,22 @@ export const connectClientId = () => readAppSecret(stripeConnectClientId);
 
 let providerOverride: PaymentProvider | null = null;
 
-/** The test seam (provider-fakes brief): `fakeStripe()` swaps the provider. Refuses outside `test`. */
+/**
+ * The test seam (provider-fakes brief): `fakeStripe()` swaps the provider. Refuses outside
+ * `encore test` and previews.
+ */
 export function overridePaymentProvider(impl: PaymentProvider | null) {
-  if (impl && env().type !== "test") throw new Error("overridePaymentProvider is for tests only");
+  if (impl) assertFakesAllowed("overridePaymentProvider");
   providerOverride = impl;
 }
 
-/** The configured provider. Never a live key outside production. */
+/**
+ * The configured provider. Never a live key outside production. A preview (row 14.25,
+ * services/lib/provider-mode.ts) always answers from the deterministic `fakeProvider`.
+ */
 export function paymentProvider(): PaymentProvider {
   if (providerOverride) return providerOverride;
+  if (fakeProviders()) return fakeProvider;
   const key = readAppSecret(stripeSecretKey);
   if (!key) {
     if (isLocal()) return fakeProvider;
@@ -674,11 +696,95 @@ export function paymentProvider(): PaymentProvider {
   return stripeProvider(key);
 }
 
-/** The webhook signing secret, or undefined (then every webhook is refused). */
-export const webhookSecret = () => readAppSecret(stripeWebhookSecret);
+const isTestKey = (key: string) => key.startsWith("sk_test_") || key.startsWith("rk_test_");
+
+/**
+ * The key a payment call uses (pure, so the rule is unit-tested). A sandbox takes only a TEST key,
+ * in any environment; a live academy takes the platform key, which outside production must be a
+ * test key too. Returns the refusal (a message a person can act on) or the key to use.
+ */
+export function stripeKeyFor(p: {
+  sandbox: boolean;
+  liveKey: string | undefined;
+  testKey: string | undefined;
+  production: boolean;
+}): { key: string } | { refusal: string } | { fake: true } {
+  if (p.sandbox) {
+    if (!p.testKey) return { fake: true };
+    if (!isTestKey(p.testKey))
+      return { refusal: "a sandbox academy takes only a Stripe test key (sk_test_ / rk_test_)" };
+    return { key: p.testKey };
+  }
+  if (!p.liveKey) return { fake: true };
+  const live = p.liveKey.startsWith("sk_live_") || p.liveKey.startsWith("rk_live_");
+  if (live && !p.production)
+    return { refusal: "a live Stripe key is refused outside production (test mode only)" };
+  return { key: p.liveKey };
+}
+
+/** The Stripe test-mode provider a sandbox academy uses. Fake in local / test with no test key. */
+export function testPaymentProvider(): PaymentProvider {
+  if (providerOverride) return providerOverride;
+  if (fakeProviders()) return fakeProvider;
+  const r = stripeKeyFor({
+    sandbox: true,
+    liveKey: undefined,
+    testKey: readAppSecret(stripeTestSecretKey),
+    production: isProduction(),
+  });
+  if ("refusal" in r) throw APIError.failedPrecondition(r.refusal);
+  if ("fake" in r) {
+    if (isLocal()) return fakeProvider;
+    throw APIError.failedPrecondition(
+      "Stripe test payments are not configured for sandbox academies in this environment",
+    );
+  }
+  return stripeProvider(r.key);
+}
+
+const SANDBOX_TTL_MS = 60_000;
+const sandboxCache = new Map<string, { sandbox: boolean; at: number }>();
+
+/** Is this academy a sandbox? The registry answers (never input), cached for a minute. */
+export async function isSandboxTenant(tenantId: string): Promise<boolean> {
+  const hit = sandboxCache.get(tenantId);
+  if (hit && Date.now() - hit.at < SANDBOX_TTL_MS) return hit.sandbox;
+  const sandbox = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0]?.sandbox ?? false;
+  sandboxCache.set(tenantId, { sandbox, at: Date.now() });
+  return sandbox;
+}
+
+/**
+ * Is Stripe test-mode routing for sandbox academies on here (`envConfig().stripeSandboxRouting`)?
+ * Off in staging and production until the owner turns it on: a sandbox then takes no card
+ * payments (api-connect.ts refuses onboarding) and the test-mode webhook secrets are ignored.
+ */
+export const sandboxRoutingOn = (): boolean => envConfig().stripeSandboxRouting;
+
+/** The provider for an academy's payments: Stripe test mode for a sandbox, else `paymentProvider()`. */
+export async function paymentProviderFor(tenantId: string): Promise<PaymentProvider> {
+  if (providerOverride) return providerOverride;
+  if (!sandboxRoutingOn()) return paymentProvider();
+  return (await isSandboxTenant(tenantId)) ? testPaymentProvider() : paymentProvider();
+}
+
+/** The sandbox (test-mode) webhook signing secrets, or undefined when unset or routing is off. */
+export const testWebhookSecret = () =>
+  sandboxRoutingOn() ? readAppSecret(stripeTestWebhookSecret) : undefined;
+export const testConnectWebhookSecret = () =>
+  sandboxRoutingOn() ? readAppSecret(stripeTestConnectWebhookSecret) : undefined;
+
+/**
+ * The webhook signing secret, or undefined (then every webhook is refused). A preview verifies
+ * against the fixed `PREVIEW_SIGNING.stripeWebhook`, so recorded events can be replayed
+ * (tests/e2e/preview).
+ */
+export const webhookSecret = () =>
+  fakeProviders() ? PREVIEW_SIGNING.stripeWebhook : readAppSecret(stripeWebhookSecret);
 
 /** The Connect webhook endpoint's signing secret, or undefined (then its webhooks are refused). */
-export const connectWebhookSecret = () => readAppSecret(stripeConnectWebhookSecret);
+export const connectWebhookSecret = () =>
+  fakeProviders() ? PREVIEW_SIGNING.stripeWebhook : readAppSecret(stripeConnectWebhookSecret);
 
 export {
   SIGNATURE_TOLERANCE_SECONDS,

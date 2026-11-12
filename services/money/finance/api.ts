@@ -26,16 +26,30 @@ import {
   type LedgerTransaction,
   type PayAdjustmentKind,
   type PayProfile as DomainProfile,
+  type QueuedJob,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { commerce, files, iam, notifications, scheduling, tenancy } from "~encore/clients";
+import {
+  commerce,
+  files,
+  iam,
+  identity,
+  notifications,
+  scheduling,
+  tenancy,
+} from "~encore/clients";
 import { attachDocuments, nextDocuments } from "./documents";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { pushToStaff } from "../../lib/staff-push";
+import { queueJob, storeExportFile, type JobOutcome } from "../../lib/queued-jobs";
+import { exportFiles, jobs } from "./job-ports";
+import { jobInputs } from "./cache";
+import { financeJobRequested } from "./events";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import {
   CategoryRow,
   ExpenseRow,
@@ -68,6 +82,7 @@ import {
   type Directory,
   type FinanceSettings,
 } from "./present";
+import { writeSettings } from "./settings";
 import { raiseRecurring } from "./recurring";
 import { createExpense } from "./records";
 import { announce, recordChange } from "../../lib/realtime/changes";
@@ -89,7 +104,8 @@ import type {
 /*
  * finance endpoints. Gated by the finance-ops permissions (@academorix/iam, matching the
  * domain's FINANCE_OPS_PERMISSIONS); expenses and pay profiles are scoped to their branch.
- * Bank details are PII: every read masks them; only an export (payroll.export) carries them.
+ * Bank details are PII: every read masks them; only an export (payroll.export) carries them —
+ * as a file in platform/files that only the exporting member can download, removed after a day.
  * Responses are the @academorix/api `FinanceApi` shapes (./wire.ts, pinned by
  * services/lib/contracts-finance.test.ts); names come from ./present.ts.
  */
@@ -138,12 +154,7 @@ export const updateFinanceSettings = api(
         a,
         { op: "updateFinanceSettings", key: req.idempotencyKey, request: req },
         async (tx) => {
-          const next = { ...(await loadSettings(tx.em)), ...p };
-          await tx.em.execute(
-            `INSERT INTO finance_settings (tenant_id, settings, updated_at) VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?::jsonb, now())
-           ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`,
-            [JSON.stringify(next)],
-          );
+          const next = await writeSettings(tx.em, p, a.userID);
           await tx.audit({
             action: "settings.updated",
             scopePath: rootOf(a),
@@ -1393,11 +1404,15 @@ function buildExport(
   };
 }
 
+const exportReady = (status: string) => status === "approved" || status === "exported";
+
 /**
  * `POST /finance/pay-runs/:id/export` — the bank transfer CSV or the UAE WPS SIF. The only place
- * full IBANs / MOL ids leave the service. The file is built in memory and returned — never stored
- * (not even in the idempotency table); the audit records who, format and headcount only.
- * Moves an approved run to exported.
+ * full IBANs / MOL ids leave the service. Row 20.14: a background job — the request checks the
+ * run and answers the job at once; finance's worker (`jobs.ts`) builds the file as the same
+ * member, stores it in platform/files (purpose `export`: downloadable by that member alone,
+ * removed after one day — never in the idempotency table) and moves an approved run to exported.
+ * The audit records who, format and headcount only.
  */
 export const exportPayRun = api(
   {
@@ -1407,68 +1422,98 @@ export const exportPayRun = api(
     path: "/finance/pay-runs/:id/export",
     tags: ["financial"],
   },
-  async (
-    req: Idem & { id: string; format: "bank_csv" | "wps_sif" },
-  ): Promise<PayrollExportFileWire> =>
+  async (req: Idem & { id: string; format: "bank_csv" | "wps_sif" }): Promise<QueuedJob> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "payroll.export", null);
+      // Row 20.7: a payroll export (bank details) needs a passkey or two-step verification.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       fromPublicId("payRun", req.id);
       if (req.format !== "bank_csv" && req.format !== "wps_sif")
         throw APIError.invalidArgument("format is bank_csv or wps_sif");
-      const d = await loadDirectory();
-      const ready = (status: string) => status === "approved" || status === "exported";
-      const built = await read(a, async (em) => {
-        const r = await em.findOne(PayRunRow, { id: req.id as never });
-        if (!r) throw APIError.notFound("pay run not found");
-        if (!ready(r.status))
-          throw APIError.failedPrecondition("Approve the run before exporting it");
-        const file = buildExport(
-          r,
-          req.format,
-          await loadSettings(em),
-          await profilesByStaff(em),
-          d,
-        );
-        return { file, people: payable(r).length };
-      });
-      await writeOp(
-        a,
-        {
+      if (!req.idempotencyKey) throw APIError.invalidArgument("Idempotency-Key header is required");
+      const run = await read(a, (em) => em.findOne(PayRunRow, { id: req.id as never }));
+      if (!run) throw APIError.notFound("pay run not found");
+      if (!exportReady(run.status))
+        throw APIError.failedPrecondition("Approve the run before exporting it");
+      return {
+        jobId: await queueJob({
+          jobs,
+          store: jobInputs,
+          actor: a,
+          kind: "export",
+          label: `${run.number} ${req.format === "wps_sif" ? "WPS file" : "bank file"}`,
+          total: null,
+          link: null,
           op: "exportPayRun",
-          key: req.idempotencyKey,
-          request: { id: req.id, format: req.format },
-        },
-        async (tx) => {
-          const r = await tx.em.findOne(PayRunRow, { id: req.id as never });
-          if (!r || !ready(r.status))
-            throw APIError.failedPrecondition("Approve the run before exporting it");
-          if (r.status === "approved") {
-            r.status = "exported";
-            r.exportedBy = a.userID as never;
-            r.exportedAt = tx.now;
-          }
-          // Who exported which run in which format, for how many people — never the values.
-          await tx.audit({
-            action: "pay_run.exported",
-            scopePath: rootOf(a),
-            target: { type: "pay_run", id: r.id, label: r.number },
-            changes: [
-              { field: "format", after: req.format, class: "public" },
-              { field: "filename", after: built.file.filename, class: "public" },
-              { field: "headcount", after: built.people, class: "public" },
-            ],
-          });
-          if (r.status === "exported")
-            await announce(
-              recordChanged.publish(recordChange(a.tenantID, rootOf(a), "pay_run", r.id, "update")),
-            );
-          return null;
-        },
-      );
-      return built.file;
+          input: { id: req.id, format: req.format, idempotencyKey: req.idempotencyKey },
+          publish: (m) => financeJobRequested.publish(m),
+        }),
+      };
     }),
 );
+
+/** The background run of a queued pay-run export (`jobs.ts`), as the member who started it. */
+export async function runPayRunExport(
+  a: Caller,
+  jobId: string,
+  input: { id: string; format: "bank_csv" | "wps_sif"; idempotencyKey: string },
+): Promise<JobOutcome> {
+  // Checked again: the member's role or the run may have changed since the request.
+  requirePermission(a, "payroll.export", null);
+  fromPublicId("payRun", input.id);
+  const d = await loadDirectory();
+  const built = await read(a, async (em) => {
+    const r = await em.findOne(PayRunRow, { id: input.id as never });
+    if (!r) throw APIError.notFound("pay run not found");
+    if (!exportReady(r.status))
+      throw APIError.failedPrecondition("Approve the run before exporting it");
+    const file = buildExport(r, input.format, await loadSettings(em), await profilesByStaff(em), d);
+    return { file, people: payable(r).length };
+  });
+  const fileId = await storeExportFile(exportFiles, jobId, built.file);
+  try {
+    await writeOp(
+      a,
+      {
+        op: "exportPayRun",
+        key: input.idempotencyKey,
+        request: { id: input.id, format: input.format },
+      },
+      async (tx) => {
+        const r = await tx.em.findOne(PayRunRow, { id: input.id as never });
+        if (!r || !exportReady(r.status))
+          throw APIError.failedPrecondition("Approve the run before exporting it");
+        if (r.status === "approved") {
+          r.status = "exported";
+          r.exportedBy = a.userID as never;
+          r.exportedAt = tx.now;
+        }
+        // Who exported which run in which format, for how many people — never the values.
+        await tx.audit({
+          action: "pay_run.exported",
+          scopePath: rootOf(a),
+          target: { type: "pay_run", id: r.id, label: r.number },
+          changes: [
+            { field: "format", after: input.format, class: "public" },
+            { field: "filename", after: built.file.filename, class: "public" },
+            { field: "headcount", after: built.people, class: "public" },
+          ],
+        });
+        if (r.status === "exported")
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, rootOf(a), "pay_run", r.id, "update")),
+          );
+        return null;
+      },
+    );
+  } catch (e) {
+    // The export wasn't recorded, so its file (full bank details) must not stay behind.
+    await files.removeOwnedFiles({ ownerId: jobId, purpose: "export" }).catch(() => undefined);
+    throw e;
+  }
+  return { fileId };
+}
 
 /** `PUT /finance/pay-runs/:id/paid` — after the bank confirms: Dr wages_payable, Cr bank (per branch). */
 export const markPayRunPaid = api(

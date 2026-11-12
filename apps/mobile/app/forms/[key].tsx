@@ -23,7 +23,14 @@ export default function PublishedFormScreen() {
   const { toast } = useToast();
   const params = useLocalSearchParams<{ key: string; version?: string }>();
   const version = params.version ? Number(params.version) : undefined;
-  const q = usePublishedForm(params.key, Number.isInteger(version) ? version : undefined);
+  const q = usePublishedForm(
+    params.key
+      ? {
+          key: params.key,
+          ...(version !== undefined && Number.isInteger(version) ? { version } : {}),
+        }
+      : null,
+  );
   const locales = useMemo(() => [locale, "en"], [locale]);
 
   if (!q.data) return <QueryPending query={q} rows={4} />;

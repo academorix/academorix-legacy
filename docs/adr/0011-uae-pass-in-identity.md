@@ -24,9 +24,15 @@ Academies need to know the adult responsible for a child is who they say they ar
    (they have no account), so nothing about a child is ever sent to or taken from UAE PASS.
 3. **Sign-up.** Implicit sign-up stays off (as ADR 0009): UAE PASS signs in an existing account that has
    linked it. First-time linking happens from a signed-in session or an invitation flow.
-4. **SOP policy.** SOP1 = sign-in only, the person is not "verified". "Verified identity" needs
-   SOP2 or SOP3 (an `idn` was returned). We store the level (`sop1|sop2|sop3`) and when it was last
-   confirmed; a later SOP1 login never lowers an existing verification.
+4. **SOP policy.** Only SOP2 or SOP3 (Emirates ID verified) may sign in or link. An SOP1 account
+   (mobile + email only, or an unknown user type) is refused in the callback: it is neither signed in
+   nor linked, nothing about it is recorded, and the surface shows the "upgrade your UAE PASS account"
+   message (the flow's error URL carries `error=uaepass_sop1`). This matches the onboarding pack
+   submitted to UAE PASS (`docs/integrations/uae-pass-onboarding.md` §2, §3, scenario 4); it replaces
+   the earlier "SOP1 = sign-in only" rule (row 16.4). "Verified identity" is SOP2 or SOP3. We store the
+   level (`sop2|sop3`) and when it was last confirmed; a lower level never lowers a recorded one.
+   `ui_locales` follows the person's language (Arabic UI → `ar`, every other language → `en`), sent per
+   request and kept by the server to `ui_locales` and `acr_values` only.
 5. **Account linking.** Link only from a signed-in session, after the user confirms ("Link UAE PASS to this
    account"). A login that matches an existing account only by verified email or mobile never signs in or
    merges automatically: it asks the user to sign in with their current method first, then confirm the

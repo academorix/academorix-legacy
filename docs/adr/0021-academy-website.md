@@ -32,7 +32,8 @@ Spec 051 asks for a controlled, schema-driven page model — no raw HTML, no Wor
 `SiteDocument` (`@academorix/domain/site`): `defaultLocale`, `menus.header` / `menus.footer`
 (links to an existing page path, `https://`, `mailto:` or `tel:`), up to 20 `pages` (path, title,
 allow-listed sections, optional SEO) and site SEO (title, description, `https://` OG image,
-`noIndex`). Sections are a closed union: `hero`, `text`, `features`, `cta`, `contact`. Text is
+`noIndex`). Sections are a closed union: `hero`, `text`, `features`, `cta`, `contact`, `events`
+(row 11.4: sessions, camps and trials the academy advertises, in its own words). Text is
 per language (en / ar / ru); the default language is required. `validateSite` runs on save and
 again on publish. New section kinds are added to the union, never as HTML or scripts.
 
@@ -63,6 +64,17 @@ copy. Saves and publishes are audited. The console editor (Settings → Website)
 and answers `not_found` for every miss (unknown host, inactive academy, never published) without
 saying which. It returns the academy's public branding and the published document only — no
 tenant id.
+
+### 6. Page cache and publish purge (row 15.22)
+
+`apps/sites` keeps each host's `sites/resolve` answer for 60 s in the OpenNext cache (KV, tags in
+D1), tagged `site:<host>`. `PUT /marketing/site/publish` then asks tenancy for the academy's hosts
+(`academySiteHosts`: slug host + verified website domains) and posts them to the Worker's
+`POST /api/revalidate`, which expires those tags. The call carries a shared bearer token (Encore
+secret `SitesRevalidateToken` = Worker secret `SITES_REVALIDATE_TOKEN`) and goes only to
+`envConfig().sites.purgeOrigin`, a host we own — never to an academy's domain, whose DNS the
+academy can repoint. The purge is best effort: a failure leaves the 60 s window as the fallback
+and never fails the publish.
 
 ## Consequences
 

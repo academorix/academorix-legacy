@@ -16,22 +16,30 @@ export function SportTeamsRow({
   name,
   ageGroups,
   chosen,
+  suggested,
   open,
   onOpenChange,
   onToggle,
   onSetAll,
+  onUseSuggested,
 }: {
   name: string;
   ageGroups: readonly string[];
   chosen: readonly string[];
+  /** The template's suggested age groups: "Use suggested" ticks exactly these in one click. */
+  suggested: readonly string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onToggle: (age: string) => void;
   onSetAll: (all: boolean) => void;
+  onUseSuggested: () => void;
 }): ReactNode {
   const { t } = useI18n();
   const panel = useId();
   const picked = chosenAges(ageGroups, chosen);
+  const ages = chosenAges(ageGroups, suggested).join(" ");
+  const usingSuggested =
+    picked.length === suggested.length && suggested.every((g) => picked.includes(g));
   return (
     <div className="rounded-lg border border-separator">
       <div className="flex items-center gap-1 p-1.5">
@@ -59,6 +67,15 @@ export function SportTeamsRow({
               : t("console.onb.structure.sportNone")}
           </span>
         </button>
+        <Button
+          aria-label={t("console.onb.structure.sportSuggestedLabel", { sport: name, ages })}
+          isDisabled={usingSuggested}
+          size="sm"
+          variant="secondary"
+          onPress={onUseSuggested}
+        >
+          {t("console.onb.structure.sportSuggested", { ages })}
+        </Button>
         <Button
           aria-label={t("console.onb.structure.sportAllLabel", { sport: name })}
           isDisabled={picked.length === ageGroups.length}

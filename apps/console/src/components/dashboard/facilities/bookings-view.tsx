@@ -17,6 +17,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { NotePrompt } from "../commerce/kit";
+import { DepositChip, DepositSettleDialog } from "./hires-view";
 import {
   errorMessage,
   Field,
@@ -85,6 +86,7 @@ export function BookingsView() {
   const [creating, setCreating] = useState(false);
   const [cancelling, setCancelling] = useState<FacilityBookingView | null>(null);
   const [cancellingMany, setCancellingMany] = useState<readonly FacilityBookingView[] | null>(null);
+  const [settling, setSettling] = useState<FacilityBookingView | null>(null);
 
   if (!view.can)
     return (
@@ -154,6 +156,20 @@ export function BookingsView() {
       ),
     },
     {
+      id: "deposit",
+      header: t("console.facilities.hires.depositLabel"),
+      value: (b) => b.deposit?.status ?? null,
+      cell: (b) =>
+        b.deposit ? (
+          <span className="flex items-center gap-2">
+            <span className="type-data">{minor(b.deposit.amountMinor, b.deposit.currency)}</span>
+            <DepositChip status={b.deposit.status} />
+          </span>
+        ) : (
+          "—"
+        ),
+    },
+    {
       id: "order",
       header: t("console.commerce.cases.col.order"),
       value: (b) => b.orderNumber ?? (b.kind === "hire" && b.quote ? "Offline" : "—"),
@@ -179,6 +195,12 @@ export function BookingsView() {
           },
         ]
       : []),
+    {
+      id: "deposit",
+      label: t("console.facilities.hires.settle"),
+      isAvailable: (b: FacilityBookingView) => !!b.deposit?.canSettle,
+      onAction: (b: FacilityBookingView) => setSettling(b),
+    },
     {
       id: "order",
       label: t("console.commerce.refunds.openOrder"),
@@ -306,6 +328,9 @@ export function BookingsView() {
       >
         {creating ? <NewBookingDrawer /> : null}
       </OverlaySheet>
+      {settling ? (
+        <DepositSettleDialog booking={settling} onClose={() => setSettling(null)} />
+      ) : null}
       <NotePrompt
         required
         confirmLabel={t("console.facilities.bookings.cancelBooking")}

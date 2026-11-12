@@ -196,6 +196,42 @@ nav a[aria-current="true"] {
   margin: 0;
 }
 
+.plain {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.events[hidden] {
+  display: none;
+}
+
+.event {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.event h3 {
+  margin: 0;
+}
+
+.event .event-kind {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.event .event-kind strong {
+  color: var(--foreground);
+}
+
+.event .button {
+  justify-self: start;
+  margin-block-start: 0;
+}
+
 .footer {
   display: grid;
   gap: 8px;

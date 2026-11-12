@@ -30,6 +30,7 @@ The journeys are coded in `@academorix/domain` (`onboarding.ts`). The clients ru
 | `PATCH /onboarding/runs/:runId/draft`                   | `saveOnboardingDraft`    | 〃                                     |
 | `PUT /onboarding/runs/:runId/steps/:stepId/complete`    | `completeOnboardingStep` | 〃                                     |
 | `PUT /onboarding/runs/:runId/steps/:stepId/skip`        | `skipOnboardingStep`     | 〃                                     |
+| `PUT /onboarding/runs/:runId/position`                  | `saveOnboardingPosition` | 〃 — records `lastStep` only (resume); a complete run ignores it |
 | `PUT /onboarding/runs/:runId/finish-later`              | `finishOnboardingLater`  | 〃                                     |
 | `GET /onboarding/sample`                                | `onboardingSample`       | any member (the banner)                |
 | `POST /onboarding/sample`                               | `loadOnboardingSample`   | settings.tenant.edit (queues; returns `loading`) |

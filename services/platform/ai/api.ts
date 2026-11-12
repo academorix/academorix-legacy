@@ -2,7 +2,6 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { randomUUID } from "node:crypto";
 import { config, tenancy } from "~encore/clients";
 import { effectiveProvider, selectableProviders } from "./provider-policy";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
@@ -42,6 +41,7 @@ import {
 import { AiSettingsRow, AiUsageRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
+import { aiConfig, saveAiConfig, type AiConfig } from "./settings-read";
 
 /*
  * The engine's surface:
@@ -266,6 +266,12 @@ export function parseTools(
   });
 }
 
+/** The former `ai_settings` row (read only; the Settings Service holds the values now). */
+const legacyOf = (
+  row: { enabled: boolean; provider: string; monthlyCap?: number | null } | null,
+): AiConfig | null =>
+  row ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null } : null;
+
 async function prepare(req: GenerateRequest): Promise<Prepared> {
   const a = tenantCaller();
   if (!(await platformAiOn())) throw APIError.failedPrecondition(AI_PLATFORM_OFF);
@@ -277,20 +283,21 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     throw APIError.invalidArgument(`prompt must be 1–${MAX_PROMPT} characters`);
   const maxOutputTokens = Math.min(Math.max(64, Math.trunc(req.maxOutputTokens ?? 800)), 2000);
 
-  const { settings, used } = await withTenant(await getOrm(), a, async (em) => ({
-    settings: await em.findOne(AiSettingsRow, {}),
+  const { legacy, used } = await withTenant(await getOrm(), a, async (em) => ({
+    legacy: legacyOf(await em.findOne(AiSettingsRow, {})),
     used: await em.count(AiUsageRow, { createdAt: { $gte: monthStart() }, outcome: "ok" }),
   }));
-  if (!settings?.enabled) throw APIError.failedPrecondition(AI_OFF);
+  const cfg = await aiConfig(a.tenantID, legacy);
+  if (!cfg.enabled) throw APIError.failedPrecondition(AI_OFF);
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
-  const provider = effectiveProvider(settings.provider, await bedrockAllowed());
+  const provider = effectiveProvider(cfg.provider, await bedrockAllowed());
   const model = await modelIdFor(provider);
   const geo = await inferenceGeo();
   if (!providerConfigured(provider))
     throw APIError.failedPrecondition(
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
-  const source = creditSource(await currentPlan(), settings.monthlyCap ?? null, used);
+  const source = creditSource(await currentPlan(), cfg.monthlyCap, used);
   if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
     throw APIError.resourceExhausted(AI_CAP_REACHED);
   await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
@@ -447,8 +454,10 @@ export const availability = api(
       const a = tenantCaller();
       if (!(await platformAiOn()))
         return { on: false, reason: "platform_off", message: AI_PLATFORM_OFF };
-      const settings = await withTenant(await getOrm(), a, (em) => em.findOne(AiSettingsRow, {}));
-      return settings?.enabled
+      const legacy = await withTenant(await getOrm(), a, async (em) =>
+        legacyOf(await em.findOne(AiSettingsRow, {})),
+      );
+      return (await aiConfig(a.tenantID, legacy)).enabled
         ? { on: true, reason: null, message: null }
         : { on: false, reason: "academy_off", message: AI_OFF };
     }),
@@ -571,16 +580,19 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
         }),
       )
     : [];
+  const legacy = await withTenant(await getOrm(), a, async (em) =>
+    legacyOf(await em.findOne(AiSettingsRow, {})),
+  );
+  const cfg = await aiConfig(a.tenantID, legacy);
   return withTenant(await getOrm(), a, async (em) => {
-    const row = await em.findOne(AiSettingsRow, {});
-    const base = { enabled: !!row?.enabled, canManage: can(a, "settings.tenant.edit", root) };
+    const base = { enabled: cfg.enabled, canManage: can(a, "settings.tenant.edit", root) };
     if (!canView) return { ...base, provider: null, monthlyCap: null, providers: [], usage: null };
     const rows = await em.find(AiUsageRow, { createdAt: { $gte: since }, outcome: "ok" });
     return {
       ...base,
       // What calls actually use: the Claude API while Bedrock is not allowed.
-      provider: effectiveProvider(row?.provider ?? DEFAULT_PROVIDER, allowBedrock),
-      monthlyCap: row?.monthlyCap ?? null,
+      provider: effectiveProvider(cfg.provider || DEFAULT_PROVIDER, allowBedrock),
+      monthlyCap: cfg.monthlyCap,
       providers,
       usage: {
         since: since.toISOString(),
@@ -631,29 +643,22 @@ export const updateAiSettings = api(
         { tenant: a.tenantID, op: "updateAiSettings", key: req.idempotencyKey },
         async () => {
           let accepted: string | null = null;
-          const before = await withTenant(await getOrm(), a, async (em) => {
-            const row = await em.findOne(AiSettingsRow, {});
-            // Turning AI on needs the current notice accepted (owner decision, DPIA); the
-            // acceptance is recorded below in the audit event (who, when, which version).
-            if (req.enabled && !row?.enabled) {
-              if (req.acceptedNotice !== AI_NOTICE_VERSION)
-                throw APIError.failedPrecondition(AI_NOTICE_REQUIRED);
-              accepted = AI_NOTICE_VERSION;
-            }
-            const prev = row
-              ? { enabled: row.enabled, provider: row.provider, monthlyCap: row.monthlyCap ?? null }
-              : null;
-            const next = {
-              enabled: req.enabled,
-              provider: req.provider,
-              monthlyCap: cap,
-              updatedBy: a.userID,
-              updatedAt: new Date(),
-            };
-            if (row) Object.assign(row, next);
-            else em.create(AiSettingsRow, { id: randomUUID(), tenantId: a.tenantID, ...next });
-            await em.flush();
-            return prev;
+          const legacy = await withTenant(await getOrm(), a, async (em) =>
+            legacyOf(await em.findOne(AiSettingsRow, {})),
+          );
+          const prev = await aiConfig(a.tenantID, legacy);
+          const before = legacy || prev.enabled || prev.monthlyCap !== null ? prev : null;
+          // Turning AI on needs the current notice accepted (owner decision, DPIA); the
+          // acceptance is recorded below in the audit event (who, when, which version).
+          if (req.enabled && !prev.enabled) {
+            if (req.acceptedNotice !== AI_NOTICE_VERSION)
+              throw APIError.failedPrecondition(AI_NOTICE_REQUIRED);
+            accepted = AI_NOTICE_VERSION;
+          }
+          await saveAiConfig(a.tenantID, a.userID, {
+            enabled: req.enabled,
+            provider: req.provider,
+            monthlyCap: cap,
           });
           await recordAudit(a, a.tenantID, {
             action: "ai_settings.changed",

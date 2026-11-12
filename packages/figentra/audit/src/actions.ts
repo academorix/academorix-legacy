@@ -127,6 +127,8 @@ export type AuditTargetType =
   | "video_match"
   // player highlight reels (video.highlights)
   | "video_highlight"
+  // trial-day assessment from video (video.trialDay)
+  | "video_trial"
   | "calendar_connection"
   | "connect_account"
   | "global_person"
@@ -262,6 +264,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   epts_request: "EPTS timeline request",
   video_match: "Match video analysis",
   video_highlight: "Player highlight reel",
+  video_trial: "Trial-day video",
   calendar_connection: "Calendar connection",
   connect_account: "Payout account",
   global_person: "Academorix ID",
@@ -1296,6 +1299,41 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "development",
     "video_highlight",
     "delete",
+  ),
+  // trial-day assessment from video (video.trialDay): ids and counts only — never a clip or a name.
+  "video_trial.created": a("Trial video started", "enrollment", "video_trial", "create"),
+  "video_trial.uploaded": a("Trial video uploaded", "enrollment", "video_trial", "update"),
+  "video_trial.track_linked": a(
+    "Trialist linked to a track",
+    "enrollment",
+    "video_trial",
+    "update",
+  ),
+  "video_trial.assessed": a("Trialist clips cut", "enrollment", "video_trial", "create"),
+  "video_trial.refused": a(
+    "Trial clip result refused (someone left visible)",
+    "enrollment",
+    "video_trial",
+    "transition",
+  ),
+  "video_trial.deleted": a("Trial video deleted", "enrollment", "video_trial", "delete"),
+  "video_trial.consent_withdrawn": a(
+    "Trialist clips and stats deleted (consent withdrawn)",
+    "enrollment",
+    "video_trial",
+    "delete",
+  ),
+  "video_trial.retention_deleted": a(
+    "Trialist clips and stats deleted (retention)",
+    "enrollment",
+    "video_trial",
+    "delete",
+  ),
+  "video_trial.settings_saved": a(
+    "Trial video retention changed",
+    "enrollment",
+    "video_trial",
+    "update",
   ),
   "epts_request.confirmed": a(
     "Paid EPTS timeline confirmed",

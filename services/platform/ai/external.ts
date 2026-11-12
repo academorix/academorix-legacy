@@ -25,6 +25,9 @@ export const EXTERNAL_CAPABILITIES = [
   "video.analysis",
   // Player highlight reels (video.highlights): the clip step's GPU seconds, ref = the cut's id.
   "video.highlights",
+  // Trial-day assessment (video.trialDay): the trial session's analysis (ref = the session id)
+  // and the clip step (ref = the first assessment's id).
+  "video.trialDay",
 ] as const;
 /** The local fake runner's GPU seconds are metered like real ones, under their own provider. */
 export const EXTERNAL_PROVIDERS = ["gpu-fake", "gpu-batch"] as const;

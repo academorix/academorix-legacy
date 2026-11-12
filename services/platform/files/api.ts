@@ -25,6 +25,9 @@ import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-stor
 export const HIGHLIGHT_PURPOSES: ReadonlySet<string> = new Set([
   "highlight_clip",
   "highlight_reel",
+  // Trial-day assessment (video.trialDay): a trialist's blurred clip, owned by the assessment;
+  // signed only through video-analysis after it checked registrations.review and the consent.
+  "trial_clip",
 ]);
 /** A reel is at most 90 s; 40 MB covers it at the clip step's bitrate. */
 const HIGHLIGHT_MAX_BYTES = 40 * 1024 * 1024;
@@ -524,6 +527,9 @@ const GENERATED: Record<string, readonly string[]> = {
   // reel (video-analysis); removed on rejection, consent withdrawal and the season's end.
   highlight_clip: ["video/mp4"],
   highlight_reel: ["video/mp4"],
+  // Trial-day assessment (video.trialDay): one trialist's blurred clip, owned by the assessment
+  // (video-analysis); removed on consent withdrawal and when the trial's retention ends.
+  trial_clip: ["video/mp4"],
 };
 const GENERATED_MAX_BYTES = 10 * 1024 * 1024;
 

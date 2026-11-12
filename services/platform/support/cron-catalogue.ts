@@ -335,6 +335,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "coaching/video-analysis",
   },
   {
+    name: "video-trial-retention",
+    title: "Trial-day video: delete trialists' clips and stats after the trial closes",
+    schedule: "55 3 * * *",
+    service: "coaching/video-analysis",
+  },
+  {
     name: "webhooks-purge-deliveries",
     title: "Webhooks: delete delivery-log rows older than 30 days",
     schedule: "45 3 * * *",

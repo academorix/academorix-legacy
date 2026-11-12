@@ -9,6 +9,13 @@ const TENANT_TABLES = [
   "video_track_identities",
   "video_events",
   "video_player_metrics",
+  // trial-day assessment (31_trial_day; trial-day-migrations.test.ts checks them in full)
+  "video_trial_sessions",
+  "video_trial_tracks",
+  "video_trial_metrics",
+  "video_trial_assessments",
+  "video_trial_clips",
+  "video_trial_settings",
 ];
 
 describe("video-analysis migrations", () => {

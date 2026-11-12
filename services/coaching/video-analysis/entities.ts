@@ -2,6 +2,7 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 import { HIGHLIGHT_ENTITIES } from "./highlight-entities";
+import { TRIAL_ENTITIES } from "./trial-entities";
 
 /*
  * video-analysis' tables (migration 1_video.up.sql), all tenant-owned (RLS ENABLE + FORCE).
@@ -134,4 +135,5 @@ export const ENTITIES = [
   VideoEventRow,
   VideoPlayerMetricRow,
   ...HIGHLIGHT_ENTITIES,
+  ...TRIAL_ENTITIES,
 ];

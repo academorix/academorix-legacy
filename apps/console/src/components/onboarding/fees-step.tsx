@@ -53,6 +53,7 @@ import { openSecurityPrompt } from "@/components/platform/security-prompt";
 import { useI18n } from "@/lib/i18n";
 
 import { payloadDigest } from "./branch-rows";
+import { paymentMethodsSetting } from "./fees-model";
 import type { StepContext } from "./journey-runner";
 import { CURRENCY_COUNTRY, errorText, list, str } from "./journey-shared";
 import { SecurityCards } from "./security-cards";
@@ -69,33 +70,6 @@ import { ContextNote, StepShell } from "./wizard-frame";
  * offline" is cash and bank transfer there). Nothing in the step navigates out. The server stays
  * the judge of Connect (second factor) and of the VAT number.
  */
-
-/** The step's method ids → the `payments.methods` ids commerce checks on every pay path. */
-const SETTING_METHOD: Record<OnboardingPaymentMethod, string> = {
-  card: "card",
-  apple_pay: "applePay",
-  bank_transfer: "bankTransfer",
-  cash: "cash",
-};
-
-/**
- * `payments.methods` from the step's answers. Offline = cash and bank transfer only. The methods
- * the step does not ask about keep their defaults: wallet credit and the desk terminal stay on, and
- * a pay link (a card payment in the browser) follows cards.
- */
-export function paymentMethodsSetting(methods: readonly string[], offline: boolean): string[] {
-  const chosen = offline
-    ? ["cash", "bankTransfer"]
-    : methods.flatMap((m) => {
-        const id = SETTING_METHOD[m as OnboardingPaymentMethod];
-        return id ? [id] : [];
-      });
-  const out = new Set(chosen);
-  if (out.has("card")) out.add("payLink");
-  out.add("terminal");
-  out.add("wallet");
-  return [...out];
-}
 
 /** Whether an existing entity has what issuing needs (name, address, a VAT answer). */
 export const entityComplete = (e: BusinessEntity | undefined, country: string): boolean =>

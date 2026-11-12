@@ -429,6 +429,16 @@ export const TrialCandidateRow = defineEntity({
     registrationId: publicIdRef("registration").nullable(),
     invitedAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
+    /** Trial-day video (video.trialDay, migration 30): the recorded consent; null = never asked. */
+    videoConsent: p
+      .json<{
+        granted: boolean;
+        givenBy: "guardian" | "trialist";
+        recordedByUserId: string;
+        recordedAt: string;
+        textVersion: string;
+      }>()
+      .nullable(),
   },
 });
 

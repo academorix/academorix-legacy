@@ -6,7 +6,7 @@ import {
   TRIAL_VIDEO_RETENTION_DEFAULT_DAYS,
   TRIAL_VIDEO_UNDECIDED_CLOSE_DAYS,
   trialKeepTracks,
-  trialOutcome,
+  trialVideoOutcome,
   trialVideoConsentGiverError,
   trialVideoConsentValid,
   trialVideoPurgeAt,
@@ -53,9 +53,9 @@ describe("trialVideoConsentValid", () => {
   });
 });
 
-describe("trialOutcome", () => {
+describe("trialVideoOutcome", () => {
   const o = (status: string, decision: string | null, registrationStatus: string | null = null) =>
-    trialOutcome({ status, decision, registrationStatus });
+    trialVideoOutcome({ status, decision, registrationStatus });
   it("open while invited, attended, offered or waitlisted", () => {
     expect(o("invited", null)).toBe("open");
     expect(o("attended", null)).toBe("open");

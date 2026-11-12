@@ -14,7 +14,7 @@
  * - when a trial is over and how long its clips and stats are kept: closed without joining →
  *   the academy's retention setting (default 30 days) after it closed; still undecided →
  *   treated as closed 90 days after the session; joined → a year after the session
- *   (`trialOutcome`, `trialVideoPurgeAt`).
+ *   (`trialVideoOutcome`, `trialVideoPurgeAt`).
  */
 import { VIDEO_FAMILY_CONFIDENCE, VIDEO_METRICS } from "./result-schema";
 
@@ -79,18 +79,18 @@ export function trialVideoRetentionDays(raw: unknown): number {
   return Math.min(TRIAL_VIDEO_RETENTION_MAX_DAYS, Math.max(TRIAL_VIDEO_RETENTION_MIN_DAYS, n));
 }
 
-export type TrialOutcome = "open" | "joined" | "closed";
+export type TrialVideoOutcome = "open" | "joined" | "closed";
 
 /**
  * Where a trialist's trial stands. Joined: their registration request was accepted. Closed
  * without joining: a no-show, cancelled, declined, or the registration request declined or
  * withdrawn. Anything else (invited, attended, offered, waitlisted, a request still open) is open.
  */
-export function trialOutcome(c: {
+export function trialVideoOutcome(c: {
   status: string;
   decision: string | null;
   registrationStatus: string | null;
-}): TrialOutcome {
+}): TrialVideoOutcome {
   if (c.registrationStatus === "accepted") return "joined";
   if (c.registrationStatus === "declined" || c.registrationStatus === "withdrawn") return "closed";
   if (c.status === "no_show" || c.status === "cancelled") return "closed";
@@ -104,7 +104,7 @@ export function trialOutcome(c: {
  * session itself.
  */
 export function trialVideoPurgeAt(o: {
-  outcome: TrialOutcome;
+  outcome: TrialVideoOutcome;
   closedAt: Date | null;
   sessionAt: Date;
   retentionDays: number;

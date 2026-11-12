@@ -545,7 +545,8 @@ TBD (Stage 4).
 - **R2** (granted): `@fontsource/barlow`, `barlow-condensed` and `changa` at lockfile versions; workspace
   `@academorix/theming` (Stage 2, subject to the budget). `@academorix/brand` is not needed in Stage 1 (the
   hero bars are CSS).
-- **R3** (pending): the stable `integrate/launch` head before Stage 2.
+- **R3** (answered 2026-11-12): merge `origin/integrate/launch` (a81ed65a1 at that date; it moves as PR
+  #875 takes more branches) at the start of Stage 2, once Stage 2 is released.
 - **R4** (in progress): the favicon fix as its own cherry-pickable commit.
 - **R5**: `feat/community` before Stage 4, else duplicate the rule.
 - **R6** (new, Stage 4): Turnstile CSP on form pages only (`script-src` / `frame-src`
@@ -570,10 +571,25 @@ TBD (Stage 4).
 - Budgets in `smoke:cf`.
 - A demo site published through the v2 API, and screenshots.
 
-**Stage 2: Design and Brand** (needs R3)
+**Stage 2: Design and Brand** (needs R3; starts with a merge of `origin/integrate/launch`, released by the
+launch session after the independent Stage 1 review)
 - Design values applied through theming or `color.ts` (budget decides).
 - Tenancy staged theme, `applyThemeDraft`, audit.
 - The samples.
+- Dark-mode buttons (approved 2026-11-12): primary buttons in dark mode use the light brand fill with ink
+  text, so they keep their contrast and weight on dark grounds.
+- A v2-styled not-found page (approved 2026-11-12): a redesigned academy shows its own frame (header,
+  footer, fonts, mode) on a missing path instead of the classic look; same 404 status, no live data.
+
+**Open follow-ups** (from the Stage 1 report, 2026-11-12; done in the stage named)
+- Commerce purges the website's data cache when a plan is retired or repriced (as tenancy and scheduling
+  already do for teams and sessions); until then a retired plan drops off the site at the 120 s TTL.
+  Stage 2.
+- Branch sports in the public data are sport keys; the site shows them through localised sport names
+  (en / ar / ru) from `@academorix/domain`, never the raw key. Stage 2.
+- The screenshot demo academy is named from a lower-case test tag ("demo academy"); the demo and the live
+  run use a properly cased academy name. Fixed for the live run (it seeds the Elite Sports Academy demo
+  world); the replay demo test follows in Stage 2.
 
 **Stage 3a: the Website editor** (behind `sites.builder`)
 - ui.md patterns first.

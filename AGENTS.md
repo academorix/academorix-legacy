@@ -50,6 +50,15 @@ pnpm verify                                   # all workspaces
 pnpm --filter @academorix/mobile typecheck    # the app
 ```
 
+**CI is the gate, not the laptop.** `git push` runs a light pre-push (`ci/scripts/pre-push.mjs`):
+typecheck and unit tests of the affected workspaces, plus the Encore tests nearest the change (the
+changed tests, `x.test.ts` and the importers of a changed `x.ts`, the changed services' tests while
+they fit under 20 files); `FULL_TESTS=1 git push` runs everything. It takes the machine's heavy-job
+lock itself (`tools/scripts/heavy.sh`, re-entrant; push bare, no wrapper). backend.yml runs the whole
+Encore suite in 24 shards (required check "encore tests") and ci.yml runs "verify", on pull requests
+and on every push to main and integrate/**. Agents push, then wait with `gh pr checks <n> --watch`;
+never start or re-run a CI run themselves.
+
 ## PII
 
 | Data                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Where                                                                                                                | Notes                                                                                                                                                                                                                                                                                                                                                                                                             |

@@ -2,8 +2,9 @@
 # (`pnpm verify` minus the Encore suite, which backend.yml runs once), including apps/mobile's spec-050 checks
 # (route inventory, no hard-coded strings) through its `lint` script.
 #
-#   pull_request / push to main → verify, on a GitHub-hosted runner (ubuntu-latest, or the larger
-#   runner named in the repository variable CI_RUNNER)
+#   pull_request / push to main or integrate/** → verify, on a GitHub-hosted runner (ubuntu-latest,
+#   or the larger runner named in the repository variable CI_RUNNER). "verify" is a required check;
+#   backend.yml's staging deploy waits for it on the commit it rolls out.
 #
 # The platform's reusable gate (figentra/platform gate.yml@v1) is pinned to GitHub-hosted
 # ubuntu-24.04 and stopped at `figentra validate`; `pnpm ci:gate` still runs it by hand.
@@ -14,15 +15,18 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "integrate/**"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push to a pull request cancels the older run. Pushes are never cancelled: each push to
+  # integrate/** gets a group of its own (the sha), so every commit that lands there is verified;
+  # on main a newer push supersedes a queued older one.
+  group: ci-${{ github.ref }}${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/integrate/') && format('-{0}', github.sha) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -37,13 +41,8 @@ jobs:
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
-      - name: Encore CLI (the backend typecheck runs `encore gen wrappers`)
-        run: |
-          # The CLI must match the encore.dev package in the lockfile: the release API can lag a new
-          # package by hours, and the CLI refuses a newer package ("run encore version update").
-          v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | cut -d@ -f2)
-          curl -fsSL https://encore.dev/install.sh | bash -s -- "$v"
-          echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
+      # The backend typecheck runs `encore gen wrappers`.
+      - uses: ./.github/actions/encore-cli
       - name: Chromium (the pitch build renders social previews)
         run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
       - name: Format

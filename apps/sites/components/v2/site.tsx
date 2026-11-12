@@ -1,5 +1,7 @@
 import {
   formatMoney,
+  REGISTRY_SPORTS,
+  shareSportName,
   type PublicSiteDocument,
   type PublicSitePage,
   type PublicSiteSection,
@@ -8,6 +10,7 @@ import {
   type SiteLiveItem,
   type SiteLocale,
   type SiteText,
+  type SportKey,
 } from "@academorix/domain";
 import type { ReactNode } from "react";
 
@@ -26,6 +29,7 @@ import {
   liveItems,
   OUTBOUND_REL,
   scheduleTable,
+  sportNames,
   tx,
   weekdayName,
   whenLine,
@@ -49,6 +53,8 @@ export interface V2Ctx {
   live: SiteLiveData | null;
   now: Date;
   academy: { name: string; logo: string | null };
+  /** The not-found view: no link is the current page (its language links lead home). */
+  missing?: boolean;
 }
 
 const t = (ctx: V2Ctx, v: SiteText | null | undefined) => tx(v, ctx.locale, ctx.fallback);
@@ -97,7 +103,8 @@ function Mark({ ctx }: { ctx: V2Ctx }) {
 export function V2Header({ ctx, otherLocale }: { ctx: V2Ctx; otherLocale: SiteLocale | null }) {
   const { doc, page } = ctx;
   const a = doc.announcement;
-  const isCurrent = (href: string) => href.split("#")[0] === page.path && !href.includes("#");
+  const isCurrent = (href: string) =>
+    !ctx.missing && href.split("#")[0] === page.path && !href.includes("#");
   const lang = otherLocale ? (
     <a
       className="v2-lang"
@@ -266,6 +273,12 @@ function Shell({
 function Unavailable({ ctx }: { ctx: V2Ctx }) {
   return <p className="v2-unavailable v2-muted">{ctx.v2.unavailable}</p>;
 }
+
+/** A sport's name in the visited language, from the registry; null for a key it doesn't know. */
+const sportName = (ctx: V2Ctx, key: string): string | null =>
+  (REGISTRY_SPORTS as readonly string[]).includes(key)
+    ? shareSportName(key as SportKey, ctx.locale)
+    : null;
 
 const money = (ctx: V2Ctx, f: { amountMinor: number; currency: string; cadence: string | null }) =>
   `${formatMoney({ amountMinor: f.amountMinor, currency: f.currency }, ctx.locale)}${
@@ -683,10 +696,20 @@ export function V2Section({ s, ctx, first }: { s: PublicSiteSection; ctx: V2Ctx;
                 {items.map((it) => {
                   const address = t(ctx, it.address);
                   const directions = directionsUrl({ address, location: it.location ?? null });
+                  const sports = sportNames(it.sports, (k) => sportName(ctx, k));
                   return (
                     <li className="v2-card" key={it.key}>
                       <div className="v2-card-body">
                         <h3 className="v2-h">{t(ctx, it.label)}</h3>
+                        {sports.length ? (
+                          <ul aria-label={ctx.v2.sports} className="v2-chips">
+                            {sports.map((n) => (
+                              <li className="v2-chip" key={n}>
+                                {n}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
                         {address ? <p>{address}</p> : null}
                         {directions ? (
                           <a

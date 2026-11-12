@@ -18,6 +18,8 @@ export interface V2Labels {
   scheduleNone: string;
   noTrials: string;
   directions: string;
+  /** The list of sports a branch offers (names from the sport registry). */
+  sports: string;
   visit: string;
   contact: string;
   follow: string;
@@ -39,6 +41,7 @@ export const V2_LABELS: Record<SiteLocale, V2Labels> = {
     scheduleNone: "Ask us for this term's training times.",
     noTrials: "No upcoming dates right now. Check back soon.",
     directions: "Get directions",
+    sports: "Sports",
     visit: "Visit",
     contact: "Contact",
     follow: "Follow",
@@ -58,6 +61,7 @@ export const V2_LABELS: Record<SiteLocale, V2Labels> = {
     scheduleNone: "اسألونا عن مواعيد التدريب لهذا الفصل.",
     noTrials: "لا توجد مواعيد قادمة حاليًا. تابعونا قريبًا.",
     directions: "احصل على الاتجاهات",
+    sports: "الرياضات",
     visit: "زورونا",
     contact: "تواصل معنا",
     follow: "تابعونا",
@@ -77,6 +81,7 @@ export const V2_LABELS: Record<SiteLocale, V2Labels> = {
     scheduleNone: "Уточните у нас расписание тренировок на этот сезон.",
     noTrials: "Ближайших дат пока нет. Загляните позже.",
     directions: "Как добраться",
+    sports: "Виды спорта",
     visit: "Адрес",
     contact: "Контакты",
     follow: "Мы в соцсетях",

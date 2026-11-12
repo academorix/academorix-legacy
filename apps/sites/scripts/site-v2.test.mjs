@@ -20,13 +20,25 @@ import {
   directionsUrl,
   faqLd,
   liveItems,
+  notFoundLanguages,
   OUTBOUND_REL,
   placesLd,
+  radiusStep,
   scheduleTable,
+  sportNames,
   tx,
   weekOrder,
   whenLine,
 } from "../lib/v2-view.ts";
+import {
+  contrast,
+  darkFill,
+  lightFill,
+  parseColor,
+  toHex,
+  V2_DARK_GROUNDS,
+  V2_INK,
+} from "../lib/color.ts";
 import { normalizeDocument } from "./classic-snapshot.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -190,5 +202,179 @@ test("the classic snapshot normaliser keeps markup and JSON-LD, drops build nois
   assert.equal(
     a,
     '<link href="/_next/static/~"/><script type="application/ld+json">{"a":1}</script>',
+  );
+});
+
+// --- Stage 2: design values, dark-mode buttons, the v2 not-found page, branch sports ---------
+
+const rgb = (hex) => parseColor(hex);
+/** The rule a dark-scheme fill meets: ink on it at 4.5:1, and 3:1 against every dark ground. */
+const darkFillOk = (fill) =>
+  contrast(rgb(V2_INK), rgb(fill)) >= 4.5 &&
+  Math.min(...V2_DARK_GROUNDS.map((g) => contrast(rgb(fill), rgb(g)))) >= 3;
+
+test("dark-mode buttons: the light brand fill reads with ink text on every dark ground", () => {
+  for (const brand of [
+    "#B4232A",
+    "#1E3A8A",
+    "#2563eb",
+    "#FDE047",
+    "#c6f432",
+    "#000000",
+    "#ffffff",
+    "#808080",
+    "oklch(0.45 0.2 260)",
+  ])
+    assert.ok(darkFillOk(darkFill(brand)), `${brand} → ${darkFill(brand)}`);
+});
+
+test("dark-mode buttons: a brand ink already reads on is kept, a deep one keeps its hue", () => {
+  // A lime or yellow brand stays as it is: ink on it already reads.
+  assert.equal(darkFill("#FDE047"), "#fde047");
+  assert.equal(darkFill("#c6f432"), "#c6f432");
+  // A deep blue moves towards white just enough, and stays a blue.
+  const [r, g, b] = lightFill(rgb("#1E3A8A"));
+  assert.ok(b > r && b > g, toHex([r, g, b]));
+  assert.notEqual(toHex([r, g, b]), "#ffffff");
+  // Nothing readable, no fill (the stylesheet's own fallback applies).
+  assert.equal(darkFill("not a colour"), null);
+  assert.equal(darkFill(null), null);
+});
+
+test("dark-mode buttons: the stylesheet uses the fill on every dark path, scoped to v2", () => {
+  const css = read("public", "v2", "site.css");
+  // Ink and grounds in lib/color.ts are the stylesheet's own.
+  assert.ok(css.includes(`--v2-ink: ${V2_INK};`), V2_INK);
+  for (const g of V2_DARK_GROUNDS.slice(0, 2)) assert.ok(css.includes(`: ${g};`), g);
+  assert.ok(css.includes("--v2-band: #000000;"));
+  // Night / dark, and system mode under a dark preference: both set the light fill and ink.
+  const fills = [...css.matchAll(/--v2-fill: var\(--v2-fill-dark, (#[0-9a-f]{6})\);/g)];
+  assert.equal(fills.length, 2);
+  for (const [, fallback] of fills) assert.ok(darkFillOk(fallback), `fallback ${fallback}`);
+  assert.equal(css.match(new RegExp(`--v2-on-fill: ${V2_INK};`, "g"))?.length, 2);
+  // Light mode keeps the brand itself.
+  assert.match(css, /--v2-fill: var\(--v2-brand\);/);
+  for (const sel of [".v2-btn--brand", ".v2-date", ".v2-mark"]) {
+    const rule = css.slice(css.indexOf(`${sel} {`), css.indexOf("}", css.indexOf(`${sel} {`)));
+    assert.match(rule, /background: var\(--v2-fill\)/, sel);
+    assert.match(rule, /color: var\(--v2-on-fill\)/, sel);
+  }
+  // Every token rule is under html[data-site="v2"]: the classic stylesheet never sees them.
+  const tokenRules = [...css.matchAll(/^([^\s@/*}][^{}]*)\{\n\s+--v2-/gm)];
+  assert.ok(tokenRules.length >= 8, String(tokenRules.length));
+  for (const m of tokenRules) assert.match(m[1], /^html\[data-site="v2"\]/, m[1]);
+});
+
+test("dark-mode buttons: the layout sets the fill only on the redesigned site", () => {
+  const layout = read("app", "[locale]", "layout.tsx");
+  assert.match(layout, /const fill = darkFill\(brand\);/);
+  assert.match(layout, /"--v2-fill-dark": fill/);
+  // The classic <html> is exactly as before (no v2 attribute, no new variable).
+  assert.match(layout, /<html dir=\{dirFor\(locale\)\} lang=\{locale\} style=\{style\}>/);
+  const classic = layout.slice(layout.lastIndexOf("  return ("));
+  assert.equal(/data-radius|--v2-|darkFill/.test(classic), false);
+});
+
+test("shape follows the theme radius; anything unknown keeps the preset's corners", () => {
+  for (const step of ["none", "sm", "md", "lg", "full"]) assert.equal(radiusStep(step), step);
+  for (const bad of [null, undefined, "", "xl", "MD", 8, "0px; color: red"])
+    assert.equal(radiusStep(bad), null, String(bad));
+  const css = read("public", "v2", "site.css");
+  for (const step of ["none", "sm", "md", "lg", "full"])
+    assert.ok(css.includes(`html[data-site="v2"][data-radius="${step}"] {`), step);
+  // The radius rules come after the preset's, so the academy's theme wins.
+  assert.ok(css.indexOf('[data-radius="none"]') > css.indexOf('[data-preset="clean"] {'));
+  assert.match(
+    read("app", "[locale]", "layout.tsx"),
+    /data-radius=\{radiusStep\(found\.academy\.theme\?\.radius\) \?\? undefined\}/,
+  );
+});
+
+test("branch sports: registry names in the visited language, each once, unknown keys left out", () => {
+  const names = { football: "Football", swimming: "Swimming" };
+  const nameOf = (k) => names[k] ?? null;
+  assert.deepEqual(sportNames(["swimming", "football", "swimming"], nameOf), [
+    "Swimming",
+    "Football",
+  ]);
+  assert.deepEqual(sportNames(["curling", "football"], nameOf), ["Football"]);
+  assert.deepEqual(sportNames(undefined, nameOf), []);
+  assert.deepEqual(sportNames([], nameOf), []);
+  // The renderer asks the registry for the localised name, never prints a key, never branches on one.
+  const site = read("components", "v2", "site.tsx");
+  assert.match(site, /shareSportName\(key as SportKey, ctx\.locale\)/);
+  assert.match(site, /REGISTRY_SPORTS/);
+  assert.match(site, /sportNames\(it\.sports, /);
+  assert.equal(/\{it\.sports|it\.sports\.(join|map)/.test(site), false);
+  assert.equal(/=== "(football|swimming|tennis|basketball|karate)"/.test(site), false);
+  assert.match(site, /aria-label=\{ctx\.v2\.sports\}/);
+  const labels = read("lib", "v2-labels.ts");
+  for (const word of ['sports: "Sports"', 'sports: "الرياضات"', 'sports: "Виды спорта"'])
+    assert.ok(labels.includes(word), word);
+});
+
+test("the v2 not-found view offers the home page's languages, the default always", () => {
+  const doc = (title) => ({ pages: [{ id: "home", path: "/", title, sections: [] }] });
+  assert.deepEqual(notFoundLanguages(doc({ en: "Home", ar: "الرئيسية" }), "en"), ["en", "ar"]);
+  assert.deepEqual(notFoundLanguages(doc({ ar: "الرئيسية" }), "ar"), ["ar"]);
+  assert.deepEqual(notFoundLanguages(doc({ en: "Home", ru: " " }), "en"), ["en"]);
+  assert.deepEqual(notFoundLanguages({ pages: [] }, "ru"), ["ru"]);
+});
+
+test("a redesigned academy's miss draws its own frame; a classic one the classic view", () => {
+  const boundary = read("app", "[locale]", "not-found.tsx");
+  assert.match(boundary, /if \(found\.v2\) return <V2NotFound /);
+  assert.match(boundary, /return <NotFoundView found=\{found\} locale=\{locale\} \/>;/);
+  const route = read("app", "[locale]", "[[...path]]", "page.tsx");
+  assert.match(route, /if \(view\?\.found\.v2\)\s+return <V2NotFound /);
+  // The classic branch still follows, unchanged.
+  assert.ok(
+    route.indexOf("if (view?.found.v2)") <
+      route.indexOf("if (view) return <NotFoundView found={view.found} locale={view.locale} />;"),
+  );
+  const nf = read("components", "v2", "not-found.tsx");
+  // The frame, the translated words, a way home; no live data, no JSON-LD, no client code.
+  assert.match(nf, /<V2Header /);
+  assert.match(nf, /<V2Footer /);
+  for (const key of ["notFoundTitle", "notFoundBody", "notFoundHome"])
+    assert.match(nf, new RegExp(`labels\\.${key}`), key);
+  assert.match(nf, /live: null/);
+  assert.match(nf, /missing: true/);
+  assert.match(nf, /localizeHref\("\/", locale, fallback\)/);
+  assert.equal(/ld\+json|getLiveData|dangerouslySetInnerHTML|style=\{/.test(nf), false);
+  assert.equal(/^["']use client["']/m.test(nf), false);
+  // No link is marked as the current page on a miss.
+  assert.match(read("components", "v2", "site.tsx"), /!ctx\.missing && href\.split/);
+});
+
+test("the v2 stylesheet: under budget, logical properties only, 44 px targets", () => {
+  const css = read("public", "v2", "site.css");
+  assert.ok(css.length <= 30_000, `${css.length} bytes`);
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.equal(
+    /(?:^|[\s;{])(?:margin|padding|border)-(?:left|right)|(?:^|[\s;{])(?:left|right)\s*:|text-align\s*:\s*(?:left|right)|float\s*:\s*(?:left|right)/m.test(
+      body,
+    ),
+    false,
+    "a physical direction",
+  );
+  for (const sel of [
+    ".v2-btn {",
+    ".v2-nav a,",
+    ".v2-menu summary {",
+    ".v2-tap {",
+    ".v2-footer li a {",
+  ]) {
+    const at = css.indexOf(sel);
+    assert.ok(at >= 0, sel);
+    const px = Number(/min-height: (\d+)px/.exec(css.slice(at, css.indexOf("}", at)))?.[1]);
+    assert.ok(px >= 44, `${sel} ${px}`);
+  }
+  // The version the layout and the Worker smoke ask for moved together.
+  const v = /\/v2\/site\.css\?v=(\d+)/.exec(read("app", "[locale]", "layout.tsx"))[1];
+  const smoke = read("scripts", "worker-smoke.mjs");
+  assert.equal(
+    smoke.match(/\/v2\/site\.css\?v=(\d+)/g).every((m) => m.endsWith(`=${v}`)),
+    true,
   );
 });

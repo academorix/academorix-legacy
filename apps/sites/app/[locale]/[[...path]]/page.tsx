@@ -11,6 +11,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { NotFoundView } from "@/components/not-found";
 import { Section, SiteAnchor } from "@/components/sections";
+import { V2NotFound } from "@/components/v2/not-found";
 import { V2Page } from "@/components/v2/page";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
 import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
@@ -181,6 +182,9 @@ function ldNodes(r: Resolved, now: Date): object[] {
 export default async function SitePageRoute({ params }: Props) {
   // The not-found view itself, asked for by the Worker entry to fill a 404 answer.
   const view = await notFoundView(params);
+  // A redesigned academy's not-found view keeps its own frame (approved 2026-11-12).
+  if (view?.found.v2)
+    return <V2NotFound found={{ ...view.found, v2: view.found.v2 }} locale={view.locale} />;
   if (view) return <NotFoundView found={view.found} locale={view.locale} />;
   const r = await resolve(params);
   if (!r) notFound();

@@ -23,7 +23,8 @@ export interface PublicSite {
     defaultLocale: SiteLocale;
     /** ISO country of the academy, or null (picks `og:locale`). */
     country: string | null;
-    theme: { primary: string | null; favicon?: string | null } | null;
+    /** The academy's brand theme; `radius` (none | sm | md | lg | full) shapes a redesigned site. */
+    theme: { primary: string | null; favicon?: string | null; radius?: string | null } | null;
   };
   site: SiteDocument;
   /**

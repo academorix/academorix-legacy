@@ -161,6 +161,40 @@ export function pageAt(doc: PublicSiteDocument, path: string) {
   return doc.pages.find((x) => x.path === p) ?? null;
 }
 
+/**
+ * A branch's sports as the visited language names them (`nameOf` asks the sport registry): each
+ * key once, in the order given; a key the registry doesn't know is left out, never shown raw.
+ */
+export function sportNames(
+  keys: readonly string[] | null | undefined,
+  nameOf: (key: string) => string | null,
+): string[] {
+  const names = [...new Set(keys ?? [])].map(nameOf).filter((n): n is string => !!n);
+  return [...new Set(names)];
+}
+
+/** The corner steps of the academy's theme (`theme.radius`, as @academorix/theming's RADIUS_STEPS). */
+export type SiteRadius = "none" | "sm" | "md" | "lg" | "full";
+
+const RADII: readonly SiteRadius[] = ["none", "sm", "md", "lg", "full"];
+
+/**
+ * The shape of a redesigned site, from the academy's theme: its radius step, set on <html> as
+ * `data-radius` (public/v2/site.css maps each step). null (no theme, or a value we don't know)
+ * keeps the preset's own corners.
+ */
+export const radiusStep = (radius: unknown): SiteRadius | null =>
+  RADII.includes(radius as SiteRadius) ? (radius as SiteRadius) : null;
+
+/**
+ * The languages the not-found view offers: exactly the home page's (its language links lead
+ * home), worked out as `pageLocales` (lib/seo.ts) does for a page, so the frame matches.
+ */
+export function notFoundLanguages(doc: PublicSiteDocument, fallback: SiteLocale): SiteLocale[] {
+  const home = pageAt(doc, "/");
+  return (["en", "ar", "ru"] as const).filter((l) => l === fallback || !!home?.title[l]?.trim());
+}
+
 /** The first letter of the academy's name, for the brand mark when there is no logo. */
 export const initial = (name: string): string => [...name.trim()][0]?.toUpperCase() ?? "";
 

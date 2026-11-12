@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { agentInstructions } from "./instructions";
+import { NO_PROFILE } from "./profile";
 
 /*
  * Answer preferences in the system text (plan ai-full-scope §4, `ai.preferences`): absent
@@ -8,7 +9,7 @@ import { agentInstructions } from "./instructions";
  * the provider's cache); the reply language goes in through `locale`. Pure.
  */
 
-const profile = { staff: true, family: false, athlete: false };
+const profile = { ...NO_PROFILE, staff: true };
 const base = { locale: "en", profile, writes: false };
 const TODAY =
   "Refer to children by first name only. Be kind, specific and brief: under 150 words unless asked for more.";

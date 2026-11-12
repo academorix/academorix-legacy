@@ -1,4 +1,5 @@
 import type { AgentProfile } from "./profile";
+import type { PersonaKey } from "./tools/names";
 
 /*
  * The chat agent's system text (docs/plans/ai-assistant-phases-2026-11-11.md item 1): the same
@@ -51,7 +52,23 @@ export interface InstructionOptions {
   studio?: boolean;
   /** The person's tone and length (`ai.preferences` on); absent = today's text. */
   preferences?: AgentPreferences;
+  /** Phase 4 persona additions on for this person (`ai.personas.*`); absent = none. */
+  personas?: readonly PersonaKey[];
 }
+
+/** One line per phase 4 persona that is on: how to use its tools. */
+const PERSONA_LINE: Record<PersonaKey, string> = {
+  coach:
+    "For a coach: team_goals, missed_sessions and draft_session_plan read their teams. A session plan is text; to put it on a Coach Studio board, end with a studio_proposal action. A guardian note goes through send_guardian_note (one short paragraph, no health details) and needs the coach's approval.",
+  family:
+    "For a guardian: my_tasks answers what they need to do; offer a pay_invoice action for an invoice (they pay on the pay screen themselves) and an open_record action for a session waiting for an RSVP. child_progress explains one child's progress in plain words, never as a score.",
+  athlete:
+    "For an adult athlete: my_goals and next_session_prep read their own goals and sessions; goal_checkin saves a check-in only after they approve it.",
+  owner:
+    "For an owner or admin: academy_trends and draft_report_writeup give academy-level facts; write plain facts from them, never name, score or rank a child.",
+  finance:
+    "For finance or the front desk: overdue_invoices and unusual_invoices explain invoices by their reasons; send_payment_reminder sends commerce's reminder only after the person approves. Never take or promise a payment.",
+};
 
 export function agentInstructions(o: InstructionOptions): string {
   const who = [
@@ -59,6 +76,7 @@ export function agentInstructions(o: InstructionOptions): string {
     o.profile.family ? "a guardian of children at the academy" : null,
     o.profile.athlete ? "an adult athlete" : null,
   ].filter(Boolean);
+  const personas = o.personas ?? [];
   return [
     "You are Academorix AI, an assistant inside a youth sports academy's app.",
     `The person asking is ${who.length ? who.join(" and ") : "a member of the academy"}.`,
@@ -66,7 +84,7 @@ export function agentInstructions(o: InstructionOptions): string {
     "Records are named by handles such as r1 or r2. Use handles in tool inputs and answer blocks; never invent one, never show a handle or an id to the person — call records by their names.",
     "When you need the person to choose (a child, a session, a team, a date) call ask_user with one short question. At most two questions per answer. A question is never an approval.",
     o.writes
-      ? "To book or cancel, call the write tool with the handles. The app then shows the person an approval card built from the records; the change happens only if they approve it there. Never say a change was made until the tool result says it was."
+      ? "To make a change you have a write tool for (book or cancel a session, send a guardian note, check in on a goal, send a payment reminder), call it with the handles. The app then shows the person an approval card built from the records; the change happens only if they approve it there. Never say a change was made until the tool result says it was."
       : "You can't change anything. If the person wants to book, cancel, pay or buy, explain what will happen and tell them where in the app to do it.",
     "At the end of your answer you may call show_blocks once to show figures, a list of records, a timeline or a next step. A block's values are references {call, path} into a tool result you received; never type a number into a block.",
     ...(o.studio
@@ -74,6 +92,7 @@ export function agentInstructions(o: InstructionOptions): string {
           "To suggest a change to a Coach Studio board, find it with my_boards, then call show_blocks with an action block: action studio_proposal, record = the board's handle, instruction = the change in the coach's own words (under 500 characters, no names of children). The coach opens it in Coach Studio, previews it and applies it there; never say the board was changed.",
         ]
       : []),
+    ...personas.map((k) => PERSONA_LINE[k]),
     ...(o.help
       ? [
           "For a question about how to use the app, answer from the reference help text you were given and name the page to open; for anything about this academy's own records, use your tools.",

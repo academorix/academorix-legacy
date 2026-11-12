@@ -18,6 +18,13 @@ import { agentInstructions } from "./agent/instructions";
 import { profileOf } from "./agent/profile";
 import { toolsFor } from "./agent/tools";
 import {
+  NO_PERSONAS,
+  PERSONA_FLAG,
+  PERSONA_KEYS,
+  personasOn,
+  type PersonaKey,
+} from "./agent/tools/names";
+import {
   advance,
   answer,
   approve,
@@ -230,12 +237,37 @@ export async function studioOn(a: Caller): Promise<boolean> {
  * `ai.agent.writeTools` on, and their AI permissions allow it (Read only removes it; flag off =
  * allowed). The approval itself always stays server-side.
  */
-async function agentWrites(a: Caller, profile: ReturnType<typeof profileOf>): Promise<boolean> {
+async function agentWrites(
+  a: Caller,
+  profile: ReturnType<typeof profileOf>,
+  personas: Readonly<Record<PersonaKey, boolean>> = NO_PERSONAS,
+): Promise<boolean> {
+  if (!(await flagOn(a, "ai.agent.writeTools"))) return false;
+  if (profile.family && (await aiPermits(a, "billing.book"))) return true;
+  // Phase 4 writes (each still filtered by the person's AI permissions, plan §14).
   return (
-    profile.family &&
-    (await flagOn(a, "ai.agent.writeTools")) &&
-    (await aiPermits(a, "billing.book"))
+    (profile.coach && personas.coach) ||
+    (profile.athlete && personas.athlete) ||
+    (profile.finance && personas.finance)
   );
+}
+
+/**
+ * The phase 4 persona flags for the caller (plan ai-full-scope §2): each `ai.personas.*` is off
+ * everywhere by default; a flag is read only for a persona the caller's grants give them. Off:
+ * exactly today's tool list and instructions.
+ */
+export async function personaFlags(
+  a: Caller,
+  profile: ReturnType<typeof profileOf>,
+): Promise<Record<PersonaKey, boolean>> {
+  const out = { ...NO_PERSONAS };
+  await Promise.all(
+    PERSONA_KEYS.map(async (k) => {
+      if (profile[k]) out[k] = await flagOn(a, PERSONA_FLAG[k]).catch(() => false);
+    }),
+  );
+  return out;
 }
 
 const webKey = (a: Caller) => ({ tenant: a.tenantID, user: a.userID });
@@ -391,7 +423,8 @@ export function agentSession(
   const threadsFor = async (meta: TurnMeta) => (meta.threadId ? threads() : null);
 
   async function deps(s: TurnState, meta: TurnMeta, signal: AbortSignal) {
-    const writes = await agentWrites(a, profile);
+    const personas = await personaFlags(a, profile);
+    const writes = await agentWrites(a, profile, personas);
     const studio = await studioOn(a);
     // AI permissions (plan §14): null while `ai.permissions` is off (the tool list is unchanged).
     const allowed = (await aiPermissionsFor(a))?.allowed ?? null;
@@ -410,7 +443,7 @@ export function agentSession(
     });
     const d: TurnDeps = {
       model,
-      tools: toolsFor(a, profile, writes, { studio, allowed }),
+      tools: toolsFor(a, profile, writes, { studio, allowed, personas }),
       send,
       signal,
       issueConfirmation: (b) => issueConfirmation(a, b),
@@ -724,13 +757,15 @@ export function agentSession(
         const screen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
         // Item 7: a how-to question gets the public help (flag off: nothing changes).
         const help = wantsHelp(await flagOn(a, HELP_FLAG), question);
+        const personas = await personaFlags(a, profile);
         const s = newTurn({
           turnId,
           locale,
           system: agentInstructions({
             locale,
             profile,
-            writes: await agentWrites(a, profile),
+            writes: await agentWrites(a, profile, personas),
+            personas: personasOn(personas),
             help,
             studio: await studioOn(a),
             ...(prefs ? { preferences: instructionPreferences(prefs) } : {}),

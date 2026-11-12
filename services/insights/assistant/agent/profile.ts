@@ -18,15 +18,46 @@ export interface AgentProfile {
   family: boolean;
   /** An athlete (an adult; under-18 athletes get no AI at all, minors.ts). */
   athlete: boolean;
+  /** Phase 4: coaches a team (head coach or coach): goals, plans, missed sessions, notes. */
+  coach: boolean;
+  /** Phase 4: an owner, admin or branch manager: the academy's trends and report write-ups. */
+  owner: boolean;
+  /** Phase 4: finance or front desk: overdue and unusual invoices, payment reminders. */
+  finance: boolean;
 }
 
 const FAMILY = new Set(["guardian", "parent_guardian"]);
+const COACH = new Set(["head_coach", "coach"]);
+const OWNER = new Set(["owner", "admin", "branch_manager"]);
+const FINANCE = new Set(["finance", "front_desk"]);
 
-export function profileOf(a: Pick<AuthData, "grants">): AgentProfile {
+/** No audience at all (tests and the minors rule start from it). */
+export const NO_PROFILE: AgentProfile = {
+  staff: false,
+  family: false,
+  athlete: false,
+  coach: false,
+  owner: false,
+  finance: false,
+};
+
+/**
+ * The caller's profile from their own grants. `minorAthlete` (the caller is an athlete under 18,
+ * minors.ts) empties it: no tool at all, whatever else they hold (the chat refuses them first).
+ */
+export function profileOf(
+  a: Pick<AuthData, "grants">,
+  o: { minorAthlete?: boolean } = {},
+): AgentProfile {
+  if (o.minorAthlete) return { ...NO_PROFILE };
+  const has = (set: ReadonlySet<string>) => a.grants.some((g) => !!g.role && set.has(g.role));
   return {
     staff: holdsStaffRole(a.grants),
-    family: a.grants.some((g) => !!g.role && FAMILY.has(g.role)),
+    family: has(FAMILY),
     athlete: a.grants.some((g) => g.role === "athlete"),
+    coach: has(COACH),
+    owner: has(OWNER),
+    finance: has(FINANCE),
   };
 }
 

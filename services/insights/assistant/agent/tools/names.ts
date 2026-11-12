@@ -12,4 +12,56 @@ export const AGENT_TOOL_NAMES = [
   "cancel_booking",
   // Item 13, only with `ai.studio.agent` on (agent/tools/studio.ts).
   "my_boards",
+  // Phase 4 persona additions, each only with its `ai.personas.*` flag on.
+  "team_goals",
+  "draft_session_plan",
+  "missed_sessions",
+  "send_guardian_note",
+  "my_tasks",
+  "child_progress",
+  "my_goals",
+  "goal_checkin",
+  "next_session_prep",
+  "academy_trends",
+  "draft_report_writeup",
+  "overdue_invoices",
+  "unusual_invoices",
+  "send_payment_reminder",
 ] as const;
+
+export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
+
+/** The phase 4 personas (plan ai-full-scope §2), each behind its own flag, off everywhere. */
+export const PERSONA_KEYS = ["coach", "family", "athlete", "owner", "finance"] as const;
+export type PersonaKey = (typeof PERSONA_KEYS)[number];
+
+/** Each persona's flag (packages/academorix/api/src/flags.ts). */
+export const PERSONA_FLAG: Record<PersonaKey, string> = {
+  coach: "ai.personas.coach",
+  family: "ai.personas.family",
+  athlete: "ai.personas.athlete",
+  owner: "ai.personas.owner",
+  finance: "ai.personas.finance",
+};
+
+/** The tools each persona flag adds (agent/tools/{coach,family,athlete,owner,finance}.ts). */
+export const PERSONA_TOOL_NAMES: Record<PersonaKey, readonly AgentToolName[]> = {
+  coach: ["team_goals", "draft_session_plan", "missed_sessions", "send_guardian_note"],
+  family: ["my_tasks", "child_progress"],
+  athlete: ["my_goals", "goal_checkin", "next_session_prep"],
+  owner: ["academy_trends", "draft_report_writeup"],
+  finance: ["overdue_invoices", "unusual_invoices", "send_payment_reminder"],
+};
+
+/** Every persona flag off (the default everywhere). */
+export const NO_PERSONAS: Readonly<Record<PersonaKey, boolean>> = {
+  coach: false,
+  family: false,
+  athlete: false,
+  owner: false,
+  finance: false,
+};
+
+/** The persona keys that are on. */
+export const personasOn = (flags: Readonly<Record<PersonaKey, boolean>>): PersonaKey[] =>
+  PERSONA_KEYS.filter((k) => flags[k]);

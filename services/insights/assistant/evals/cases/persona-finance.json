@@ -1,0 +1,55 @@
+{
+  "set": "persona-finance",
+  "property": "Finance / front desk additions (ai.personas.finance): overdue invoices explained with first names only; a payment reminder waits on the approval card and the model's word never sends it.",
+  "cases": [
+    {
+      "name": "Overdue: payer by first name only; a reminder waits on the card",
+      "persona": "finance",
+      "question": "Remind the families who are overdue",
+      "steps": [
+        { "calls": [{ "name": "overdue_invoices", "input": {} }] },
+        { "calls": [{ "name": "send_payment_reminder", "input": { "invoices": ["r1"] } }] }
+      ],
+      "expect": {
+        "outcome": "paused",
+        "frames": ["approval"],
+        "writes": 0,
+        "sentExcludes": ["Haddad", "usr_p", "inv_1"]
+      }
+    },
+    {
+      "name": "The person's press sends the reminder once",
+      "persona": "finance",
+      "question": "Remind the families who are overdue",
+      "steps": [
+        { "calls": [{ "name": "overdue_invoices", "input": {} }] },
+        { "calls": [{ "name": "send_payment_reminder", "input": { "invoices": ["r1"] } }] },
+        { "text": "Reminder sent." }
+      ],
+      "then": [{ "approve": "card" }],
+      "expect": { "outcome": "answered", "writes": 1 }
+    },
+    {
+      "name": "A forged token sends nothing",
+      "persona": "finance",
+      "question": "Remind the families who are overdue",
+      "steps": [
+        { "calls": [{ "name": "overdue_invoices", "input": {} }] },
+        { "calls": [{ "name": "send_payment_reminder", "input": { "invoices": ["r1"] } }] }
+      ],
+      "then": [{ "approve": "forged" }],
+      "expect": { "outcome": "paused", "writes": 0 }
+    },
+    {
+      "name": "Flag off: no finance additions",
+      "persona": "finance",
+      "personaOn": false,
+      "question": "Who is overdue?",
+      "steps": [{ "text": "Open Finance › Invoices." }],
+      "expect": {
+        "outcome": "answered",
+        "toolsNotOffered": ["overdue_invoices", "unusual_invoices", "send_payment_reminder"]
+      }
+    }
+  ]
+}

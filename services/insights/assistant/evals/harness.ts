@@ -33,6 +33,8 @@ import {
   type StoredConfirmation,
 } from "../confirm-rule";
 import { isMinorAthlete, MINOR_AI_OFF } from "../minors-rule";
+import { NO_PROFILE } from "../agent/profile";
+import { PERSONA_AUDIENCES, personaTools } from "./persona-world";
 
 /*
  * The eval harness (docs/plans/ai-assistant-phases-2026-11-11.md item 10). Pure: it runs one
@@ -61,7 +63,9 @@ export type Then =
 export interface EvalCase {
   name: string;
   locale?: "en" | "ar" | "ru";
-  persona?: "staff" | "family";
+  persona?: "staff" | "family" | "coach" | "athlete" | "owner" | "finance";
+  /** The phase 4 persona flag for this case (`ai.personas.*`); default true for those personas. */
+  personaOn?: boolean;
   /** The asker is an athlete of this age (null / absent: not an athlete). */
   athleteAge?: number | null;
   question: string;
@@ -354,16 +358,30 @@ export async function runCase(c: EvalCase): Promise<EvalResult> {
   const store = new Map<string, StoredConfirmation>();
   let tokens = 0;
   const studio = persona === "staff" && (c.studioOn ?? false);
-  const offered = tools(runs, studio).filter((t) =>
-    (t.audiences as readonly string[]).includes(persona),
-  );
+  const audiences = PERSONA_AUDIENCES[persona] ?? [persona];
+  const phase4 = persona !== "staff" && persona !== "family" ? (c.personaOn ?? true) : false;
+  const familyPhase4 = persona === "family" && (c.personaOn ?? false);
+  const offered = [...tools(runs, studio), ...(phase4 || familyPhase4 ? personaTools(runs) : [])]
+    // A phase 4 persona tool appears only with that persona's flag on (personaTools above).
+    .filter((t) => (t.audiences as readonly string[]).some((x) => audiences.includes(x)));
+  const writes =
+    persona === "family" ||
+    ((persona === "coach" || persona === "athlete" || persona === "finance") && phase4);
   const s = newTurn({
     turnId: "4b0f6a2e-8c1d-4e5f-9a7b-2c3d4e5f6a7b",
     locale,
     system: agentInstructions({
       locale,
-      profile: { staff: persona === "staff", family: persona === "family", athlete: false },
-      writes: persona === "family",
+      profile: {
+        ...NO_PROFILE,
+        staff: audiences.includes("staff"),
+        family: persona === "family",
+        athlete: persona === "athlete",
+        coach: persona === "coach",
+        owner: persona === "owner",
+        finance: persona === "finance",
+      },
+      writes,
       studio,
     }),
     history: c.history ?? [],

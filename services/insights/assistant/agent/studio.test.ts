@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { Handles } from "./handles";
 import { agentInstructions } from "./instructions";
 import { boardFacts, MY_BOARDS_MAX } from "./studio-boards";
+import { NO_PROFILE } from "./profile";
 
 /*
  * Coach Studio proposals from the assistant (plan 2026-11-11 item 13, `ai.studio.agent`, off):
@@ -78,7 +79,7 @@ describe("boardFacts", () => {
 describe("agentInstructions and Coach Studio", () => {
   const base = {
     locale: "en",
-    profile: { staff: true, family: false, athlete: false },
+    profile: { ...NO_PROFILE, staff: true },
     writes: false,
   };
 

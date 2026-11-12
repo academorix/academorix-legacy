@@ -21,7 +21,9 @@ import { WORKFLOW_CAPABILITY } from "../workflows/rules";
 import { Handles } from "./handles";
 import { agentInstructions } from "./instructions";
 import { offered, permittedTools, profileOf } from "./profile";
-import { AGENT_TOOL_NAMES, toolsFor } from "./tools";
+import { AGENT_TOOL_NAMES, PERSONA_TOOL_NAMES, toolsFor } from "./tools";
+import { NO_PERSONAS, PERSONA_KEYS } from "./tools/names";
+import { canonicalArgs, confirmedWrite, NOT_CONFIRMED } from "../confirm-rule";
 import { WEB_CAPABILITY } from "./web-turn";
 
 /*
@@ -35,8 +37,22 @@ describe("profileOf", () => {
   it("a guardian gets family tools only; a coach staff tools only", () => {
     const guardian = profileOf({ grants: [g("guardian")] } as never);
     const coach = profileOf({ grants: [g("coach")] } as never);
-    expect(guardian).toEqual({ staff: false, family: true, athlete: false });
-    expect(coach).toEqual({ staff: true, family: false, athlete: false });
+    expect(guardian).toEqual({
+      staff: false,
+      family: true,
+      athlete: false,
+      coach: false,
+      owner: false,
+      finance: false,
+    });
+    expect(coach).toEqual({
+      staff: true,
+      family: false,
+      athlete: false,
+      coach: true,
+      owner: false,
+      finance: false,
+    });
     expect(offered(guardian, ["staff"])).toBe(false);
     expect(offered(guardian, ["family"])).toBe(true);
     expect(offered(coach, ["family"])).toBe(false);
@@ -47,11 +63,17 @@ describe("profileOf", () => {
       staff: true,
       family: true,
       athlete: false,
+      coach: true,
+      owner: false,
+      finance: false,
     });
     expect(profileOf({ grants: [g("athlete")] } as never)).toEqual({
       staff: false,
       family: false,
       athlete: true,
+      coach: false,
+      owner: false,
+      finance: false,
     });
   });
 });
@@ -73,7 +95,14 @@ describe("Handles", () => {
 
 describe("agentInstructions", () => {
   it("is stable per locale and profile; says writes need the person's approval only when offered", () => {
-    const p = { staff: false, family: true, athlete: false };
+    const p = {
+      staff: false,
+      family: true,
+      athlete: false,
+      coach: false,
+      owner: false,
+      finance: false,
+    };
     const a = agentInstructions({ locale: "ar", profile: p, writes: true });
     expect(a).toBe(agentInstructions({ locale: "ar", profile: p, writes: true }));
     expect(a).toContain("Modern Standard Arabic");
@@ -180,5 +209,106 @@ describe("AI permissions on the agent's tools", () => {
     expect(names(caller("coach"), { preset: "custom", custom: everything })).not.toContain(
       "book_session",
     );
+  });
+});
+
+/*
+ * Phase 4 persona additions (plan ai-full-scope §2): each `ai.personas.*` flag adds exactly its
+ * persona's tools, only for a caller whose grants give that persona; an athlete under 18 gets
+ * nothing; a guardian never gets a staff tool; the persona writes never run without the person's
+ * confirmed press (the model's word or a confirmation for something else does nothing).
+ */
+describe("phase 4 persona tools", () => {
+  const caller = (...roles: string[]) =>
+    ({
+      tenantID: "tnt_x",
+      userID: "usr_x",
+      grants: roles.map(g),
+      grantedPaths: ["t.academy"],
+    }) as unknown as AuthData & { tenantID: string; userID: string };
+  const ALL_ON = { coach: true, family: true, athlete: true, owner: true, finance: true };
+  const names = (a: ReturnType<typeof caller>, personas = ALL_ON, minor = false) =>
+    toolsFor(a, profileOf(a, { minorAthlete: minor }), true, { studio: true, personas }).map(
+      (t) => t.name,
+    );
+  const minus = (x: Iterable<string>, y: Iterable<string>) => {
+    const drop = new Set(y);
+    return [...x].filter((n) => !drop.has(n));
+  };
+  const added = (a: ReturnType<typeof caller>) => minus(names(a), names(a, NO_PERSONAS));
+
+  it("each persona gets only its own tools", () => {
+    expect([...added(caller("coach"))].sort()).toEqual([...PERSONA_TOOL_NAMES.coach].sort());
+    expect([...added(caller("guardian"))].sort()).toEqual([...PERSONA_TOOL_NAMES.family].sort());
+    expect([...added(caller("athlete"))].sort()).toEqual([...PERSONA_TOOL_NAMES.athlete].sort());
+    expect([...added(caller("owner"))].sort()).toEqual([...PERSONA_TOOL_NAMES.owner].sort());
+    expect([...added(caller("finance"))].sort()).toEqual([...PERSONA_TOOL_NAMES.finance].sort());
+    expect([...added(caller("front_desk"))].sort()).toEqual([...PERSONA_TOOL_NAMES.finance].sort());
+  });
+
+  it("each flag off removes exactly its persona's tools", () => {
+    const everyone = caller("coach", "guardian", "athlete", "owner", "finance");
+    const on = new Set(names(everyone));
+    for (const k of PERSONA_KEYS) {
+      const off = new Set(names(everyone, { ...ALL_ON, [k]: false }));
+      expect(minus(on, off).sort(), k).toEqual([...PERSONA_TOOL_NAMES[k]].sort());
+    }
+    // All off: exactly today's list.
+    expect(names(everyone, NO_PERSONAS)).toEqual(
+      toolsFor(everyone, profileOf(everyone), true, { studio: true }).map((t) => t.name),
+    );
+  });
+
+  it("an athlete under 18 gets no tool at all", () => {
+    expect(names(caller("athlete"), ALL_ON, true)).toEqual([]);
+    expect(names(caller("athlete", "coach"), ALL_ON, true)).toEqual([]);
+  });
+
+  it("a guardian never gets a staff tool, whatever is switched on", () => {
+    const guardian = names(caller("guardian"));
+    for (const k of ["coach", "owner", "finance"] as const)
+      for (const n of PERSONA_TOOL_NAMES[k]) expect(guardian).not.toContain(n);
+    expect(guardian).not.toContain("my_schedule");
+  });
+
+  it("the persona writes are offered only with writes on", () => {
+    const a = caller("coach", "athlete", "finance");
+    const reads = toolsFor(a, profileOf(a), false, { personas: ALL_ON }).map((t) => t.name);
+    for (const w of ["send_guardian_note", "goal_checkin", "send_payment_reminder"])
+      expect(reads).not.toContain(w);
+  });
+
+  it("send_guardian_note, goal_checkin and send_payment_reminder never run without the person's confirmed press", async () => {
+    const a = caller("coach", "athlete", "finance");
+    const tools = toolsFor(a, profileOf(a), true, { personas: ALL_ON });
+    const ctx = { handles: new Handles(), locale: "en" };
+    const subjects: Record<string, Record<string, unknown>> = {
+      send_guardian_note: { athleteId: "ath_1", userIds: ["usr_g"], text: "Hi", firstName: "Maya" },
+      goal_checkin: { goalId: "gol_1", date: "2026-11-12", value: 3, note: "" },
+      send_payment_reminder: { invoiceIds: ["inv_1"] },
+    };
+    for (const [name, subject] of Object.entries(subjects)) {
+      const t = tools.find((x) => x.name === name);
+      expect(t?.kind, name).toBe("write");
+      if (t?.kind !== "write") continue;
+      // No confirmation at all (the model said "approved").
+      await expect(t.run(null as never, subject, ctx), name).rejects.toThrow(NOT_CONFIRMED);
+      // A real confirmation for another tool.
+      const other = confirmedWrite("tok", {
+        channel: "chat",
+        tool: "book_session",
+        args: "[]",
+        subject: canonicalArgs(subject),
+      });
+      await expect(t.run(other, subject, ctx), name).rejects.toThrow(NOT_CONFIRMED);
+      // A confirmation for this tool but other arguments.
+      const elsewhere = confirmedWrite("tok", {
+        channel: "chat",
+        tool: name,
+        args: "[]",
+        subject: canonicalArgs({ ...subject, tampered: true }),
+      });
+      await expect(t.run(elsewhere, subject, ctx), name).rejects.toThrow(NOT_CONFIRMED);
+    }
   });
 });

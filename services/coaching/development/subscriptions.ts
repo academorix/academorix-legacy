@@ -42,7 +42,7 @@ import { rebaseParams, rebaseSql } from "../../lib/ltree";
  * keyed on the owner's ids, so at-least-once redelivery is safe.
  */
 
-const inTenant = async (tenantId: string, fn: (em: Em) => Promise<void>) =>
+const inTenant = async <T>(tenantId: string, fn: (em: Em) => Promise<T>) =>
   withTenant(await getOrm(), { tenantID: tenantId }, fn);
 
 export const onAthleteRegistered = async (msg: AthleteRegisteredV1) =>
@@ -220,7 +220,8 @@ export const _seasons = new Subscription(seasonChanged, "development-seasons", {
  */
 export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
   if (msg.version !== 1) return;
-  await retryOnConflict(() =>
+  // Pub/Sub has no order: an older snapshot (esp. photoConsent: true after a withdrawal) is ignored.
+  const applied = await retryOnConflict(() =>
     inTenant(msg.tenantId, (em) =>
       applyAthlete(em, msg.tenantId, {
         id: msg.athleteId,
@@ -234,11 +235,12 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
         // athlete without self access (404 on their own development pages).
         selfUserId: msg.selfUserId ?? undefined,
         status: msg.status,
+        sourceUpdatedAt: msg.sourceUpdatedAt ? new Date(msg.sourceUpdatedAt) : undefined,
       }),
     ),
   );
   // A withdrawn photo consent takes the stylised avatar with it (row 12.25).
-  if (!msg.photoConsent) await withdrawCardAvatar(msg.tenantId, msg.athleteId);
+  if (applied && !msg.photoConsent) await withdrawCardAvatar(msg.tenantId, msg.athleteId);
 }
 
 export const _athleteFacts = new Subscription(athleteUpdated, "development-athlete-facts", {

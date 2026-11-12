@@ -65,6 +65,11 @@ export interface DevAthleteSync {
   /** The athlete's own login; omitted keeps what is stored. */
   selfUserId?: string | null;
   status?: string;
+  /**
+   * The people snapshot's version (athlete-updated `sourceUpdatedAt`). A snapshot older than or
+   * equal to the stored one is ignored; omitted applies unconditionally and keeps the stored one.
+   */
+  sourceUpdatedAt?: Date;
 }
 
 export interface DevEnrollmentSync {
@@ -120,9 +125,18 @@ export async function applyTeam(em: Em, tenantId: string, t: DevTeamSync) {
   await em.flush();
 }
 
-export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) {
+/** Returns false when the snapshot is stale (not older-than-stored is applied) and was ignored. */
+export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync): Promise<boolean> {
   fromPublicId("athlete", x.id);
+  // Concurrent snapshots of one athlete queue here, so the version check sees the latest write.
+  await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [`dev_athlete:${x.id}`]);
   const row = await em.findOne(DevAthleteRow, { id: x.id as never });
+  if (
+    row?.sourceUpdatedAt &&
+    x.sourceUpdatedAt &&
+    x.sourceUpdatedAt.getTime() <= row.sourceUpdatedAt.getTime()
+  )
+    return false;
   if (row) {
     Object.assign(row, {
       firstName: x.firstName,
@@ -134,6 +148,7 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) 
     if (x.photoConsent !== undefined) row.photoConsent = x.photoConsent;
     if (x.selfUserId !== undefined) row.selfUserId = (x.selfUserId ?? null) as never;
     if (x.status) row.status = x.status;
+    if (x.sourceUpdatedAt) row.sourceUpdatedAt = x.sourceUpdatedAt;
   } else
     em.create(DevAthleteRow, {
       id: x.id as never,
@@ -145,9 +160,11 @@ export async function applyAthlete(em: Em, tenantId: string, x: DevAthleteSync) 
       photoConsent: x.photoConsent ?? false,
       selfUserId: (x.selfUserId ?? null) as never,
       status: x.status ?? "active",
+      sourceUpdatedAt: x.sourceUpdatedAt ?? null,
       updatedAt: new Date(),
     });
   await em.flush();
+  return true;
 }
 
 export async function applyEnrollment(em: Em, tenantId: string, e: DevEnrollmentSync) {

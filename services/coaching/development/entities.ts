@@ -71,6 +71,8 @@ export const DevAthleteRow = defineEntity({
     photoConsent: p.boolean(),
     selfUserId: publicIdRef("user").nullable(),
     status: p.text(),
+    /** The people snapshot version last applied (athlete-updated `sourceUpdatedAt`); null = none yet. */
+    sourceUpdatedAt: ts().nullable(),
     updatedAt: ts(),
   },
 });

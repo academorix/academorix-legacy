@@ -544,10 +544,18 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     );
     if (!x) return null;
     const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
-    return { x, photoConsent: links.length > 0 && links.every((l) => l.consents.photo === true) };
+    const sourceUpdatedAt = Math.max(
+      x.updatedAt.getTime(),
+      ...links.map((l) => l.updatedAt.getTime()),
+    );
+    return {
+      x,
+      sourceUpdatedAt,
+      photoConsent: links.length > 0 && links.every((l) => l.consents.photo === true),
+    };
   });
   if (!facts) return;
-  const { x, photoConsent } = facts;
+  const { x, photoConsent, sourceUpdatedAt } = facts;
   await athleteUpdated.publish({
     version: 1,
     dedupeKey: `athlete.updated:${x.id}:${x.updatedAt.getTime()}:${photoConsent}`,
@@ -561,6 +569,7 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     photoConsent,
     selfUserId: (x.userId as string | null) ?? null,
     status: x.status,
+    sourceUpdatedAt: new Date(sourceUpdatedAt).toISOString(),
     occurredAt: new Date().toISOString(),
   });
 }

@@ -49,6 +49,48 @@ describe("safety ← people.athlete-updated", () => {
     expect(after).toMatchObject({ athleteUserId: userId, status: "archived" });
   });
 
+  it("ignores an older snapshot that arrives after a newer one; in-order updates still apply", async () => {
+    const tenantId = newPublicId("tenant");
+    const athleteId = newPublicId("athlete");
+    const base = {
+      version: 1 as const,
+      dedupeKey: "o",
+      tenantId,
+      athleteId,
+      scopePath: "acad.team_a",
+      firstName: "Noor",
+      lastName: "A",
+      dateOfBirth: "2011-02-09",
+      gender: "female",
+      photoConsent: true,
+      selfUserId: null,
+      status: "active",
+      occurredAt: new Date().toISOString(),
+    };
+    const t1 = "2026-01-01T10:00:00.000Z";
+    const t2 = "2026-01-01T10:00:05.000Z";
+    const t3 = "2026-01-01T10:00:09.000Z";
+    const read = async () =>
+      withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+        em.findOneOrFail(AthleteRow, { id: athleteId as never }),
+      );
+    await onAthleteUpdated({ ...base, sourceUpdatedAt: t1 });
+    // In order: a newer snapshot applies.
+    await onAthleteUpdated({
+      ...base,
+      status: "archived",
+      photoConsent: false,
+      sourceUpdatedAt: t2,
+    });
+    expect(await read()).toMatchObject({ status: "archived" });
+    // The older one (and an equal one, a redelivery) arrive late: ignored.
+    await onAthleteUpdated({ ...base, status: "active", photoConsent: true, sourceUpdatedAt: t1 });
+    await onAthleteUpdated({ ...base, status: "active", sourceUpdatedAt: t2 });
+    expect(await read()).toMatchObject({ status: "archived" });
+    await onAthleteUpdated({ ...base, status: "active", sourceUpdatedAt: t3 });
+    expect(await read()).toMatchObject({ status: "active" });
+  });
+
   it("out of order: the creation event (no login) after the link-login event keeps the login", async () => {
     const tenantId = newPublicId("tenant");
     const athleteId = newPublicId("athlete");

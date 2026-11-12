@@ -93,7 +93,7 @@ export interface SyncAthleteRequest {
  * same athlete concurrently; their find-then-insert paths race on athlete_guardians' primary key.
  * A transaction-scoped advisory lock per athlete orders them (released at commit / rollback).
  */
-async function lockAthlete(em: Em, athleteId: string) {
+export async function lockAthlete(em: Em, athleteId: string) {
   await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
     `safety:athlete:${athleteId}`,
   ]);

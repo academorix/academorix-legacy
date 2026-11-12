@@ -40,6 +40,45 @@ describe("development ← people.athlete-updated", () => {
     });
   });
 
+  it("ignores an older photoConsent: true that arrives after a newer withdrawal; in-order updates apply", async () => {
+    const tenantId = newPublicId("tenant");
+    const athleteId = newPublicId("athlete");
+    const base = {
+      version: 1 as const,
+      dedupeKey: "o",
+      tenantId,
+      athleteId,
+      scopePath: "root",
+      firstName: "Dana",
+      lastName: "S",
+      dateOfBirth: "2014-02-02",
+      gender: "female",
+      photoConsent: true,
+      selfUserId: null,
+      status: "active",
+      occurredAt: new Date().toISOString(),
+    };
+    const t1 = "2026-01-01T10:00:00.000Z";
+    const t2 = "2026-01-01T10:00:05.000Z";
+    const t3 = "2026-01-01T10:00:09.000Z";
+    const read = async () =>
+      withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+        em.findOneOrFail(DevAthleteRow, { id: athleteId as never }),
+      );
+    await onAthleteUpdated({ ...base, sourceUpdatedAt: t1 });
+    expect(await read()).toMatchObject({ photoConsent: true });
+    // The guardian withdraws (newer), then the older snapshot arrives late.
+    await onAthleteUpdated({ ...base, photoConsent: false, sourceUpdatedAt: t2 });
+    await onAthleteUpdated({ ...base, photoConsent: true, sourceUpdatedAt: t1 });
+    expect(await read()).toMatchObject({ photoConsent: false });
+    // A redelivery of the same version does not flip it either.
+    await onAthleteUpdated({ ...base, photoConsent: true, sourceUpdatedAt: t2 });
+    expect(await read()).toMatchObject({ photoConsent: false });
+    // A newer grant applies.
+    await onAthleteUpdated({ ...base, photoConsent: true, sourceUpdatedAt: t3 });
+    expect(await read()).toMatchObject({ photoConsent: true });
+  });
+
   it("keeps the athlete's own login when the older creation event (no login) arrives last", async () => {
     const tenantId = newPublicId("tenant");
     const athleteId = newPublicId("athlete");

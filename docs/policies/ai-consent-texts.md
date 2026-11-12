@@ -45,8 +45,10 @@ applied below. They are still drafts for Qossai's native read.
 **Where processing happens (owner decision 2026-11-12).** Academorix AI is on from day 1 for every
 academy, UAE included, once the owner signs the AI addendum. Data is stored in the UAE. AI processing
 runs outside the UAE as a recorded exception to the owner's data rule: Anthropic's Claude API in the
-United States (`inference_geo` "us"), and Amazon Bedrock in eu-west-1 (Ireland, EU) only while
-`ai.provider.bedrock` is on. See section 1a of `docs/policies/dpia-ai-agent-addendum.md`.
+United States (`inference_geo` "us"), and Amazon Bedrock running GLM-5 by Z.ai (hosted by AWS;
+eu-north-1, Stockholm, by default; region set by the operator; in-region only) only while
+`ai.provider.bedrock` is on. GLM-5 is text-only, so web search, image steps and prompt caching stay on
+the Claude API. See section 1a of `docs/policies/dpia-ai-agent-addendum.md`.
 
 **The live texts below say "the United States" only (A1, A2, A2a).** That is accurate while Bedrock
 is off, but it stops being accurate the day Bedrock is turned on, and no live text tells a UAE academy
@@ -246,7 +248,9 @@ the lines that change are shown; the rest of A1, A2 and A2a stay as they are.
 `2026-11-11.3` (and section 5 decision D3 of the addendum applies: ask academies that accepted the old
 version to accept again). A2 and A2a have no text version: the consent ledger records who decided and
 when, not which words they read. Recommended: record a text version with each consent decision before
-the new words ship, so a guardian's yes can be matched to the words they saw. This branch is docs
+the new words ship, so a guardian's yes can be matched to the words they saw. The Bedrock wording
+says "the EU (Sweden)" for the default region, eu-north-1. If the operator moves Bedrock to eu-west-2
+(London) or a US region, these words change and the version is bumped again. This branch is docs
 only; no code version is changed here. The public AI page (`apps/web/lib/marketing/content/docs/ai.ts`)
 says "processed in the United States" in three places and changes in the same release.
 
@@ -254,15 +258,15 @@ says "processed in the United States" in three places and changes in the same re
 
 - English (final): To whom: your data is stored in the UAE. To answer a request, the facts it needs
   are processed outside the UAE by Academorix's sub-processors: Anthropic (the Claude API) in the
-  United States, or Amazon Bedrock (AWS) in Ireland, in the EU, if Academorix switches to it. It is
-  not used to train AI models.
+  United States, or Amazon Bedrock (AWS, running the GLM-5 model) in the EU (Sweden), if Academorix
+  switches to it. It is not used to train AI models.
 - Arabic (DRAFT for native read): إلى من: تُخزَّن بياناتك في الإمارات. وللإجابة عن الطلب، تُعالَج
   الحقائق التي يحتاجها خارج الإمارات لدى معالجين فرعيين لـ Academorix: Anthropic (واجهة Claude
-  البرمجية) في الولايات المتحدة، أو Amazon Bedrock (AWS) في أيرلندا داخل الاتحاد الأوروبي إذا انتقلت
-  Academorix إليه. ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.
+  البرمجية) في الولايات المتحدة، أو Amazon Bedrock (من AWS، بنموذج GLM-5) في الاتحاد الأوروبي (السويد)
+  إذا انتقلت Academorix إليه. ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.
 - Russian (DRAFT for native read): Кому: ваши данные хранятся в ОАЭ. Чтобы ответить на запрос,
   нужные факты обрабатываются за пределами ОАЭ субобработчиками Academorix: Anthropic (Claude API) в
-  США или Amazon Bedrock (AWS) в Ирландии (ЕС), если Academorix перейдёт на него. Данные не
+  США или Amazon Bedrock (AWS, модель GLM-5) в ЕС (Швеция), если Academorix перейдёт на него. Данные не
   используются для обучения моделей ИИ.
 
 **A2, the guardian's description**
@@ -270,19 +274,19 @@ says "processed in the United States" in three places and changes in the same re
 - English (final): Your child's first name, age, teams, squad role and shirt number, attendance and
   register status, assessment results, and your session balances and invoice lines may be sent to
   Academorix AI, outside the UAE: Anthropic's Claude API in the United States, or Amazon Bedrock in
-  Ireland (EU) if Academorix switches to it. The data itself stays stored in the UAE. It drafts briefs
+  the EU (Sweden) if Academorix switches to it. The data itself stays stored in the UAE. It drafts briefs
   and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding
   or message records, and never used to train AI.
 - Arabic (DRAFT for native read): قد يُرسَل الاسم الأول لطفلك وعمره وفرقه ودوره في الفريق ورقم قميصه
   وحضوره وحالته في سجل الحضور ونتائج تقييماته، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix
   الاصطناعي خارج الإمارات: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في
-  أيرلندا (الاتحاد الأوروبي) إذا انتقلت Academorix إليه. وتبقى البيانات نفسها مخزّنة في الإمارات. يصوغ
+  الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه. وتبقى البيانات نفسها مخزّنة في الإمارات. يصوغ
   موجزات واقتراحات للمدرّبين، وإجابات تقرؤها مباشرة في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات
   الحماية أو الرسائل، ولا تُستخدم أبداً لتدريب الذكاء الاصطناعي.
 - Russian (DRAFT for native read): Имя ребёнка, возраст, команды, роль в составе и номер на футболке,
   посещаемость и отметки в журнале, результаты оценок, а также ваш остаток занятий и позиции счетов
   могут передаваться ИИ Academorix за пределы ОАЭ: в Claude API компании Anthropic в США или, если
-  Academorix перейдёт на него, в Amazon Bedrock в Ирландии (ЕС). Сами данные хранятся в ОАЭ. ИИ готовит
+  Academorix перейдёт на него, в Amazon Bedrock в ЕС (Швеция). Сами данные хранятся в ОАЭ. ИИ готовит
   сводки и рекомендации для тренеров и ответы, которые вы читаете прямо в приложении. Никогда —
   медицинские записи, записи о защите детей или сообщения, и никогда для обучения ИИ.
 
@@ -290,20 +294,20 @@ says "processed in the United States" in three places and changes in the same re
 
 - English (final): Your first name, age, teams, squad role and shirt number, attendance and register
   status, assessment results, and your session balances and invoice lines may be sent to Academorix
-  AI, outside the UAE: Anthropic's Claude API in the United States, or Amazon Bedrock in Ireland (EU)
-  if Academorix switches to it. Your data itself stays stored in the UAE. It drafts briefs and
+  AI, outside the UAE: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU
+  (Sweden) if Academorix switches to it. Your data itself stays stored in the UAE. It drafts briefs and
   suggestions for your coaches, and answers you read directly in the app. Never medical, safeguarding
   or message records, and never used to train AI.
 - Arabic (DRAFT for native read): قد يُرسَل اسمك الأول وعمرك وفرقك ودورك في الفريق ورقم قميصك وحضورك
   وحالتك في سجل الحضور ونتائج تقييماتك، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix الاصطناعي خارج
-  الإمارات: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في أيرلندا
-  (الاتحاد الأوروبي) إذا انتقلت Academorix إليه. وتبقى بياناتك نفسها مخزّنة في الإمارات. يصوغ موجزات
+  الإمارات: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في الاتحاد
+  الأوروبي (السويد) إذا انتقلت Academorix إليه. وتبقى بياناتك نفسها مخزّنة في الإمارات. يصوغ موجزات
   واقتراحات لمدرّبيك، وإجابات تقرؤها مباشرة في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية
   أو الرسائل، ولا تُستخدم أبداً لتدريب الذكاء الاصطناعي.
 - Russian (DRAFT for native read): Ваше имя, возраст, команды, роль в составе и номер на футболке,
   посещаемость и отметки в журнале, результаты оценок, а также ваш остаток занятий и позиции счетов
   могут передаваться ИИ Academorix за пределы ОАЭ: в Claude API компании Anthropic в США или, если
-  Academorix перейдёт на него, в Amazon Bedrock в Ирландии (ЕС). Сами ваши данные хранятся в ОАЭ. ИИ
+  Academorix перейдёт на него, в Amazon Bedrock в ЕС (Швеция). Сами ваши данные хранятся в ОАЭ. ИИ
   готовит сводки и рекомендации для ваших тренеров и ответы, которые вы читаете прямо в приложении.
   Никогда — медицинские записи, записи о защите детей или сообщения, и никогда для обучения ИИ.
 

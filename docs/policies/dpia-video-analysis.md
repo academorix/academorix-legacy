@@ -169,9 +169,12 @@ an update to this DPIA and the owner's sign-off first (plan, section 1 rule 6).
 **Nothing is stored outside the UAE.** Only the processing moves, and only for the length of a job.
 
 **AI steps follow the AI addendum.** Step 12 (summaries written by the AI engine from the structured
-numbers) runs for every academy, through the Claude API in the United States, for athletes who also
-have the AI consent. If keyframes to Claude vision are ever approved (section 11, decision 8), they
-would follow the same addendum and need this DPIA updated first.
+numbers) runs for every academy, for athletes who also have the AI consent, on the AI engine's
+provider: the Claude API in the United States, or GLM-5 on Amazon Bedrock in the EU (eu-north-1 by
+default) only while `ai.provider.bedrock` is on, because step 12 is text only. If keyframes to Claude
+vision are ever approved (section 11, decision 8), they stay on the Claude API (GLM-5 on Bedrock takes
+no images), follow the same addendum and need this DPIA updated first. The Bedrock region is separate
+from the GPU region above.
 
 **GPU budget:** US$150 a month (owner decision 2026-11-12), metered into AI credits per match minute.
 Proposed: when the month's budget is used, new jobs wait for the next month or an owner top-up.

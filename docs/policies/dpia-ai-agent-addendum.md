@@ -40,16 +40,23 @@ UAE-based, and AI processing outside the UAE is a recorded exception to the owne
 included. This replaces the earlier "AI only for US-region academies" wording.
 
 The owner's rule is that all customer data stays in the UAE. **AI processing is a recorded exception
-to that rule**, made by the owner on 2026-11-12, on this basis: no UAE or GCC region offers the Claude
-models the product needs (the Claude API has no UAE value for `inference_geo`, and Bedrock does not
-offer them in me-central-1); the data sent is the minimum each request needs, with the denylist and
+to that rule**, made by the owner on 2026-11-12, on this basis: no UAE region offers a model the
+product can use (the Claude API has no UAE value for `inference_geo`, and GLM-5 on Bedrock, the
+alternative provider, is not offered in me-central-1); the data sent is the minimum each request needs, with the denylist and
 redaction in section 2; and storage does not move.
 
 - **Where processing happens.**
   - Anthropic, through the Claude API, with `inference_geo` "us": the United States. This is the
     provider in use.
-  - Amazon Bedrock in eu-west-1 (Ireland, EU), only while the operator flag `ai.provider.bedrock` is
-    on. It is off.
+  - Amazon Bedrock running **GLM-5 by Z.ai** (`zai.glm-5`), hosted by AWS, only while the operator
+    flag `ai.provider.bedrock` is on. It is off. Region: **eu-north-1 (Stockholm, EU) by default**.
+    The operator can switch it to eu-west-2 (London) or to us-east-1, us-east-2 or us-west-2. It runs
+    **in-region only**: GLM-5 has no Geo or Global cross-region inference on Bedrock, so a request is
+    processed in the region the operator set and nowhere else (AWS model card, https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.md).
+    GLM-5 is not offered in eu-west-1.
+  - **GLM-5 is text-only on Bedrock** (text in, text out; no image input). So web search (row 7), any
+    image or vision step (including the video keyframe step, if it is ever approved), and prompt
+    caching (row 5's cached help corpus) stay on the Claude API even while Bedrock is on.
   - Video GPU processing (phase 5): me-central-1 if AWS offers suitable GPUs there, otherwise
     eu-west-1. See `docs/policies/dpia-video-analysis.md` section 7.
 - **Storage stays in the UAE.** Records, AI drafts, saved conversations, usage rows and the audit stay
@@ -59,11 +66,20 @@ redaction in section 2; and storage does not move.
   - Anthropic: its Data Processing Addendum with the Standard Contractual Clauses (or the equivalent
     transfer terms the UAE PDPL accepts) on file before the first production call.
   - Amazon Bedrock: the AWS Data Processing Addendum, which already covers the existing AWS hosting.
+    Z.ai is not a sub-processor: AWS runs the model in AWS-owned accounts and "model providers don't
+    have access to those accounts ... they don't have access to Amazon Bedrock logs or to customer
+    prompts and completions" (AWS, Amazon Bedrock data protection, https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html). AWS's
+    data retention page adds that "Amazon Bedrock does not share your content with model providers
+    today" (https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html).
+  - Bedrock retention: set the account's Bedrock data retention mode to `none` (zero data retention)
+    in the chosen region if GLM-5 allows it. Otherwise the `default` mode applies: AWS may keep
+    requests for abuse detection, and the model provider does not receive them (same page).
   - Zero data retention (ZDR) requested from Anthropic. Until it is granted, Anthropic's standard
     retention period applies, and that period is written into the privacy policy (section 1, open
     item).
-  - No training on customer data (Anthropic's commercial terms; Bedrock does not train on inputs).
-  - Both are listed as sub-processors with the country of processing.
+  - No training on customer data (Anthropic's commercial terms; on Bedrock the model provider never
+    receives the requests, as above).
+  - Anthropic and AWS are listed as sub-processors with the country of processing.
 - **Launch position.** AI is on from day 1 for every academy **once the owner signs this addendum**
   (section 7). Until then the switches stay off: each academy's own AI switch is off by default, the
   operator can turn the platform kill switch `ai.engine` off in production, and the agent flags in
@@ -139,8 +155,9 @@ New Arabic and Russian text is a DRAFT for the owner's native read. The local re
 `CANT_HELP.ar` and `CANT_HELP.ru` in `chat-agent.ts` are already listed as DRAFT.
 
 **Sub-processors.** Anthropic is listed today (United States). Amazon Web Services is listed for
-hosting; add Bedrock in eu-west-1 (Ireland) with the processing country before `ai.provider.bedrock`
-turns on. To add: context.dev (row 8, when signed). To confirm:
+hosting; add Amazon Bedrock (GLM-5 by Z.ai, hosted by AWS) with the region set by the operator
+(eu-north-1, Sweden, by default) before `ai.provider.bedrock` turns on. Z.ai is not listed: it has no
+access to requests (section 1a). To add: context.dev (row 8, when signed). To confirm:
 whether Anthropic's web search passes the query to a search partner (row 7). Phase 5 adds a video
 provider and a GPU provider under its own assessment.
 
@@ -161,7 +178,8 @@ phase 5); no face recognition; an Apache-licensed detector unless an Ultralytics
 
 Decision made by the owner (2026-11-12): every AI feature is on from day 1 for every academy, UAE
 included, once this addendum is signed. AI processing may run in the United States (Claude API) or
-in eu-west-1 (Bedrock, only while its flag is on), as a recorded exception to the all-data-in-UAE
+in the EU (Bedrock with GLM-5, eu-north-1 Stockholm by default, operator-set region, in-region only,
+only while its flag is on), as a recorded exception to the all-data-in-UAE
 rule; storage stays in the UAE (section 1a).
 
 ## 6. Out of scope here

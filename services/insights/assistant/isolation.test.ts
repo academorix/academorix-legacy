@@ -11,6 +11,8 @@ import {
   AssistantMessageRow,
   AssistantRequestRow,
   AssistantThreadRow,
+  AssistantWorkflowOptInRow,
+  AssistantWorkflowRunRow,
 } from "./entities";
 import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
@@ -415,5 +417,110 @@ describe("saved conversations: isolation, retention, erasure (ai.threads)", () =
     expect(await mine(E.coach.userID)).toEqual({ threads: 0, messages: 0 });
     expect(await mine(E.owner.userID)).toEqual({ threads: 1, messages: 2 });
     expect((await onAccountErased({ version: 1, userId: E.coach.userID })).threads).toBe(0);
+  });
+});
+
+describe("scheduled workflow opt-ins and runs: isolation (ai.workflows.*)", () => {
+  const operator: AuthData = {
+    ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+    secondFactor: "totp",
+  };
+  const briefOn = (tenantId: string) =>
+    config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        tenantId,
+        key: "ai.workflows.coachBrief",
+        value: true,
+        reason: "test",
+      },
+      { authData: operator },
+    );
+  const setBrief = (who: AuthData, optedIn: boolean) =>
+    assistant.setAssistantWorkflow(
+      { idempotencyKey: idem(), kind: "coach_brief", optedIn },
+      { authData: who },
+    );
+  const brief = async (who: AuthData) =>
+    (await assistant.assistantWorkflows({ authData: who })).workflows.find(
+      (x) => x.kind === "coach_brief",
+    );
+  /** A run row written as the runner writes it (the runner has no endpoint that lists runs). */
+  async function run(tenantId: string, subjectId: string): Promise<string> {
+    return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+      const now = new Date();
+      const row = em.create(AssistantWorkflowRunRow, {
+        id: newPublicId("aiWorkflowRun"),
+        tenantId,
+        kind: "coach_brief",
+        subjectId,
+        periodKey: `iso-${newPublicId("aiWorkflowRun").slice(-6)}`,
+        status: "skipped",
+        reason: "not_member",
+        createdAt: now,
+        updatedAt: now,
+      });
+      await em.flush();
+      return row.id;
+    });
+  }
+  const optInsOf = async (tenantId: string, userId: string) =>
+    withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      em.count(AssistantWorkflowOptInRow, { userId }),
+    );
+
+  beforeAll(async () => {
+    await briefOn(A.tenantId);
+    await briefOn(B.tenantId);
+  });
+
+  it("another academy cannot list or delete A's opt-in (same person, other tenant)", async () => {
+    expect(await setBrief(A.coach, true)).toMatchObject({ optedIn: true });
+    const other = authAs({
+      tenantID: B.tenantId,
+      userID: A.coach.userID,
+      grants: [grant("coach", B.rootPath)],
+    });
+    expect(await brief(other)).toMatchObject({ optedIn: false });
+    // Opting out from B touches B's rows only.
+    expect(await setBrief(other, false)).toMatchObject({ optedIn: false });
+    expect(await optInsOf(A.tenantId, A.coach.userID)).toBe(1);
+    expect(await brief(A.coach)).toMatchObject({ optedIn: true });
+    // Nor another member of A.
+    expect(await brief(A.owner)).toMatchObject({ optedIn: false });
+  });
+
+  it("another academy cannot read or delete A's run rows", async () => {
+    const id = await run(A.tenantId, A.coach.userID);
+    const orm = await getOrm();
+    const fromB = await withTenant(orm, { tenantID: B.tenantId }, async (em) => ({
+      seen: await em.count(AssistantWorkflowRunRow, { id }),
+      deleted: await em.nativeDelete(AssistantWorkflowRunRow, { id }),
+    }));
+    expect(fromB).toEqual({ seen: 0, deleted: 0 });
+    const inA = await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.count(AssistantWorkflowRunRow, { id }),
+    );
+    expect(inA).toBe(1);
+  });
+
+  it("RLS fails closed: without the tenant set, no opt-in or run rows", async () => {
+    await setBrief(A.coach, true);
+    await run(A.tenantId, A.coach.userID);
+    const orm = await getOrm();
+    for (const table of ["assistant_workflow_optins", "assistant_workflow_runs"]) {
+      const rows = await orm.em
+        .fork()
+        .getConnection()
+        .execute<{ n: string }[]>(`SELECT count(*)::text AS n FROM ${table}`);
+      expect(rows[0]!.n).toBe("0");
+    }
+    const inA = await withTenant(orm, { tenantID: A.tenantId }, async (em) => ({
+      optIns: await em.count(AssistantWorkflowOptInRow, {}),
+      runs: await em.count(AssistantWorkflowRunRow, {}),
+    }));
+    expect(inA.optIns).toBeGreaterThan(0);
+    expect(inA.runs).toBeGreaterThan(0);
   });
 });

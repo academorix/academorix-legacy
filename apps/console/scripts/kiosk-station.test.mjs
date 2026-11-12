@@ -273,7 +273,7 @@ test("N3: while a station is open on the device, every console route is the stat
   // Wiring: the console gate redirects; the station sets the flag and only its exits clear it.
   const rootPage = source("src/app/root.tsx");
   assert.match(rootPage, /stationRedirect\(\s*useLocation\(\)\.pathname,\s*deviceStationOpenFor\(/);
-  assert.match(rootPage, /<Navigate replace to=\{heldAtStation\} \/>/);
+  assert.match(rootPage, /<Navigate replace to=\{held\} \/>/);
   const view = source(`${dir}kiosk-view.tsx`);
   assert.match(view, /if \(storage && key && record !== null\) markStationOpen\(storage, key\)/);
   // Cleared by the PIN-checked exit here, and by the completed sign-out (lib/kiosk-signout.ts).
@@ -301,7 +301,7 @@ test("desktop: the app offers no check-in station entry (browser-only for launch
 
 test("N4: a scan checks in, a name search only records arrived, the staff PIN checks in", () => {
   const station = source(`${dir}kiosk-station.tsx`);
-  assert.match(station, /athleteId: plan\.row\.athleteId,\s*method: "code"/);
+  assert.match(station, /athleteId: plan\.row\.athleteId,\s*method,\s*\}\);/);
   assert.match(station, /run\(m, "staff"\)/);
   assert.match(station, /: void run\(m, "name"\)/);
   // The staff path asks for the PIN first; the name path never does.
@@ -322,7 +322,7 @@ test("N5 + N9: the station check-in is limited to today's board sessions, marked
   );
   assert.match(server, /source: "station"/);
   assert.match(server, /method: "POST", path: "\/front-desk\/station\/lookup"/);
-  assert.match(server, /await hit\(stationLookups, STATION_LOOKUP_RULE/);
+  assert.match(server, /hit\(stationLookups, rule, who/);
   assert.match(server, /max: 30,\s*windowMs: 60_000/);
   assert.match(
     source("../../packages/academorix/api/src/http/routes-engage.ts"),
@@ -388,8 +388,8 @@ test("N10: the station imports the pickup sheet from its own file, not from the 
 
 test("P1: 'Forgot the PIN' needs the cooldown; the sign-in page offers no automatic sign-in after a station sign-out", () => {
   const screen = source(`${dir}lock-screen.tsx`);
-  assert.match(screen, /\{record && forgotPinOffered\(failures\) \? \(/);
-  assert.match(screen, /onMiss=\{\(n\) => setFailures\(\(f\) => Math\.max\(f, n\)\)\}/);
+  assert.match(screen, /\{record && forgotPinOffered\(failures, lockedUntil, now\) \? \(/);
+  assert.match(screen, /onMiss=\{\(n, until\) => \{\s*setFailures\(\(f\) => Math\.max\(f, n\)\);/);
   // The note: set by every station sign-out, read once by the sign-in page, cleared by a manual sign-in.
   assert.match(source("src/lib/kiosk-signout.ts"), /markStationSignOut\(storage\)/);
   const signIn = source("src/routes/sign-in.tsx");
@@ -420,4 +420,102 @@ test("P2: the station refusal screens have a way out, for a role that can't and 
   // So does the view's own refusal (no permission, no storage).
   const view = source(`${dir}kiosk-view.tsx`);
   assert.match(view, /console\.kiosk\.refusal\.signOut/);
+});
+
+// --- P3 ------------------------------------------------------------------------------------------
+
+test("P3: the station hold sits at the root, above every gate, so the routes outside the console gate are held too", () => {
+  const rootPage = source("src/app/root.tsx");
+  const hold = /function StationHold\(\) \{([\s\S]*?)\n\}\n/.exec(rootPage)?.[1] ?? "";
+  assert.match(hold, /stationRedirect\(/);
+  assert.match(hold, /<Navigate replace to=\{held\} \/> : <Outlet \/>/);
+  // It wraps the whole route tree (inside the session provider), not one gate.
+  assert.match(rootPage, /<ConsoleSessionProvider>\s*<StationHold \/>/);
+  const consoleGate =
+    /export function ConsoleGate\(\) \{([\s\S]*?)\n\}\n/.exec(rootPage)?.[1] ?? "";
+  assert.doesNotMatch(consoleGate, /stationRedirect|deviceStationOpenFor/);
+  // The routes it must cover: only the station and sign-in pages stay reachable.
+  for (const p of [
+    "/onboarding/personal",
+    "/onboarding/academy",
+    "/invite/accept",
+    "/handoff",
+    "/custom-host",
+  ])
+    assert.equal(guard.stationRedirect(p, true), "/front-desk/kiosk", p);
+  assert.equal(guard.stationRedirect("/sign-in", true), null);
+  assert.match(source("README.md"), /another console host has none/);
+});
+
+// --- P4 ------------------------------------------------------------------------------------------
+
+test("P4: a printed display id only records arrived; a card and a QR token check in", () => {
+  const station = source(`${dir}kiosk-station.tsx`);
+  assert.match(station, /method: "code" \| "name" = "code"/);
+  assert.match(station, /checkInAthlete\(record\.publicId, target\.display \? "name" : "code"\)/);
+  // An `ath_` id from a card goes straight through with the default "code".
+  assert.match(station, /target\.kind === "athlete"\) return checkInAthlete\(target\.athleteId\)/);
+});
+
+// --- P5 ------------------------------------------------------------------------------------------
+
+test("P5: reception marks a station arrival; the wire carries the source", () => {
+  const reception = source("src/components/dashboard/front-desk/reception-view.tsx");
+  assert.match(reception, /a\.state === "arrived" && a\.source === "station"/);
+  assert.match(reception, /console\.rest\.reception\.arrivedAtStation/);
+  assert.match(source("../../services/academy/front-desk/wire.ts"), /source\?: string;/);
+  assert.match(
+    source("../../packages/academorix/api/src/front-desk.ts"),
+    /source\?: "desk" \| "station"/,
+  );
+  // The hold: the station asks safety to record the arrival without telling the guardian.
+  assert.match(
+    source("../../services/academy/front-desk/reception.ts"),
+    /holdNotice: req\.source === "station" && req\.stage === "arrived"/,
+  );
+});
+
+// --- P7 ------------------------------------------------------------------------------------------
+
+test("P7: the lookup counts both windows and refuses while the counter is down", () => {
+  const server = source("../../services/academy/front-desk/station.ts");
+  assert.match(server, /stationLookupRules = \[STATION_LOOKUP_RULE, STATION_LOOKUP_HOURLY_RULE\]/);
+  assert.match(server, /await hit\(stationLookups, rule, who, Date\.now\(\), true\)/);
+  assert.match(server, /max: 200,\s*windowMs: 3_600_000/);
+});
+
+// --- R1 + R3 + R4 --------------------------------------------------------------------------------
+
+test("R1: after a station sign-out the sign-in page offers no Google, Apple or UAE PASS button", () => {
+  const signIn = source("src/routes/sign-in.tsx");
+  assert.match(
+    signIn,
+    /const providers: readonly SocialProvider\[\] = afterStation \? \[\] : offeredProviders;/,
+  );
+});
+
+test("R3: the console gate also spends the sign-in note once the session is ready", () => {
+  const rootPage = source("src/app/root.tsx");
+  const consoleGate =
+    /export function ConsoleGate\(\) \{([\s\S]*?)\n\}\n/.exec(rootPage)?.[1] ?? "";
+  assert.match(consoleGate, /if \(status === "ready"\) clearDeviceStationSignOutNote\(\)/);
+});
+
+test("R4: the station's module-off refusal waits for the module config (or the grace period)", () => {
+  assert.equal(guard.refusalReady(false, false), false);
+  assert.equal(guard.refusalReady(true, false), true);
+  assert.equal(guard.refusalReady(false, true), true);
+  const refusal = source(`${dir}station-refusal.tsx`);
+  assert.match(
+    refusal,
+    /const ready = !moduleOff \|\| refusalReady\(liveModules\(\) !== null, graceElapsed\)/,
+  );
+  assert.match(refusal, /if \(!ready\) return <main aria-busy/);
+});
+
+test("R2: 'Forgot the PIN' exists only on the lock screen, and the refusal page's sign-out is for a member with no PIN", () => {
+  // The one 'Forgot' button is the lock screen's, gated by the cooldown rule.
+  assert.match(source(`${dir}lock-screen.tsx`), /forgotPinOffered\(failures, lockedUntil, now\)/);
+  assert.doesNotMatch(source(`${dir}station-refusal.tsx`), /forgot/i);
+  assert.doesNotMatch(source(`${dir}kiosk-view.tsx`), /console\.kiosk\.lock\.forgot/);
 });

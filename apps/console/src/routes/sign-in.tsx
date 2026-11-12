@@ -168,9 +168,12 @@ export default function SignInPage() {
   const [noAccount, setNoAccount] = useState(returned === "signup_disabled");
   const [appOnly, setAppOnly] = useState<string | null>(null);
   /** Social providers the server has configured (from the lookup). */
-  const [providers, setProviders] = useState<readonly SocialProvider[]>(
+  const [offeredProviders, setProviders] = useState<readonly SocialProvider[]>(
     quick ? ["google", "apple"] : [],
   );
+  // After a station sign-out no quick sign-in is offered at all (Google, Apple, UAE PASS): the
+  // station's browser must not turn "Forgot the PIN" into one click back into the console (R1).
+  const providers: readonly SocialProvider[] = afterStation ? [] : offeredProviders;
   /** Methods the server offers for the looked-up address (the same answer for any address). */
   const [methods, setMethods] = useState<readonly SignInMethod[]>([]);
   const emailRef = useRef<HTMLInputElement>(null);

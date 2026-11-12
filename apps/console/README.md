@@ -133,22 +133,26 @@ Owner, admin and front desk only, and only while the front-desk module is on.
   screen must run the browser in its kiosk mode (for example Chrome `--kiosk`). The page itself keeps
   the station inside itself: it opens with a replace navigation, a route guard refuses every other
   route, and while a station is open on the device (a flag in `localStorage`) the console's route gate
-  sends every route to the station, including a typed address or a new tab. Only a PIN-checked Exit or
+  sends every route to the station (it sits at the app root, so the onboarding, invite and handoff
+  routes are held too), including a typed address or a new tab. Only a PIN-checked Exit or
   a completed sign-out clears the flag.
 - **The station's browser profile is part of its security.** "Forgot the PIN" signs the member out, so
   whatever the browser can sign in with becomes the way back in. The profile must not save the staff
-  password, must not be signed in to Google (One Tap) and must not hold a UAE PASS session; the sign-in
-  page also turns off its automatic sign-ins (One Tap, passkey autofill) after a station sign-out until
-  someone signs in by hand, but it cannot stop a saved password or a live UAE PASS session being used
-  with one click. Run the station under a **front-desk account, never an owner or admin**, so that a
-  way in is at most the front desk's. "Forgot the PIN" appears only after five wrong tries.
+  password, must hold **no Google or Apple session at all** and no UAE PASS session. After a station
+  sign-out the sign-in page turns off its automatic sign-ins (One Tap, passkey autofill) and hides the
+  Google, Apple and UAE PASS buttons until someone signs in by hand, but it cannot stop a saved password
+  being used with one click. Run the station under a **front-desk account, never an owner or admin**, so
+  that a way in is at most the front desk's. "Forgot the PIN" appears only after five wrong tries and
+  once the first five-minute cooldown has run out.
+- **The station holds every console tab of that browser profile** (the flag is shared by the tabs of
+  one origin), so it needs its own device or its own browser profile.
 - **The "station open" flag is per member, academy and host.** It holds only the member who opened it;
   anyone else signing in on that browser is not sent to the station. A member who may not open the
   station (role, or the front-desk module switched off) sees a page with a Sign out button, so nobody
   is trapped. The flag is in this origin's storage: another console host has none.
 - **There is no Schedule window** and no link from the station into the rest of the console.
 - **Locked by a PIN.** The first PIN on a device is set by pressing "Check-in station" in the console
-  while signed in: that press leaves a 10-minute note, spent when the PIN is saved (4–8 digits, never a
+  while signed in: that press leaves a 10-minute note, spent when the station mounts (4–8 digits, never a
   repeat or a run). A station that finds no PIN and no note (site data cleared, a bookmark, a typed
   address) signs the member out instead of offering "Set a PIN". After that the station opens locked and
   locks again after 1–15 idle minutes (default 2) or on "Lock now". Five wrong tries lock it for 5

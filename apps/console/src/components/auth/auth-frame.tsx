@@ -1,7 +1,7 @@
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import { readTenantTheme } from "@academorix/theming";
 import { clsx } from "clsx";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
@@ -147,10 +147,6 @@ function BrandPanel({
   held: boolean;
 }) {
   const { t } = useI18n();
-  // Under Academy Context the stage is lit in the academy's colour instead of volt.
-  const glow = academy?.brandColor
-    ? ({ "--stage-glow": academy.brandColor } as CSSProperties)
-    : undefined;
   return (
     <aside
       aria-label={t("auth.frame.panel")}
@@ -158,10 +154,7 @@ function BrandPanel({
       data-testid="auth-brand-panel"
     >
       {/* The stage: inset, rounded, lit; the aside is sticky so a long form scrolls past it. */}
-      <div
-        className="auth-stage flex h-full overflow-hidden rounded-3xl text-foreground ring-1 ring-foreground/5"
-        style={glow}
-      >
+      <div className="auth-stage flex h-full overflow-hidden rounded-3xl text-foreground ring-1 ring-foreground/5">
         <div
           aria-hidden
           className="brand-pattern-slash-field pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(ellipse_60%_50%_at_88%_0%,black,transparent_80%)] rtl:[mask-image:radial-gradient(ellipse_60%_50%_at_12%_0%,black,transparent_80%)]"

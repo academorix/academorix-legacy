@@ -186,6 +186,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "comms/messaging",
   },
   {
+    name: "notifications-background-jobs",
+    title: "Background jobs: resume a queued import / export whose worker stopped, or fail it",
+    schedule: "every 1m",
+    service: "platform/notifications",
+  },
+  {
     name: "notifications-deliveries",
     title:
       "Send due / deferred notifications, retry failed deliveries, release scheduled announcements",

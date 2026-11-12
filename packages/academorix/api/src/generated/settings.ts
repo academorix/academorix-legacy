@@ -6,9 +6,10 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "b0qch1";
+export const SETTINGS_REGISTRY_FINGERPRINT = "12arws7";
 
 export type SettingKey =
+  | "ai.credits.memberCap"
   | "appearance.appIcon"
   | "appearance.density"
   | "appearance.digits"
@@ -223,6 +224,7 @@ export type SettingKey =
   | "units.system";
 
 export interface SettingValues {
+  "ai.credits.memberCap": number;
   "appearance.appIcon": "default" | "paper" | "night" | "mono";
   "appearance.density": "comfortable" | "compact" | "dense";
   "appearance.digits": "latn" | "arab";
@@ -467,6 +469,42 @@ export interface SettingFormMeta {
 }
 
 export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
+  "ai.credits.memberCap": {
+    "key": "ai.credits.memberCap",
+    "module": "ai",
+    "type": "integer",
+    "default": 150,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ai.credits.memberCap",
+    "description": "setting.ai.credits.memberCap.description",
+    "keywords": [
+      "ai",
+      "credits",
+      "cap",
+      "limit",
+      "member"
+    ],
+    "page": "billing",
+    "group": "credits",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 1000000,
+    "unit": "setting.unit.credits",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "appearance.appIcon": {
     "key": "appearance.appIcon",
     "module": "identity",
@@ -8678,7 +8716,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "billing.credits.ai.academyCap",
           "billing.credits.sms.academyCap",
-          "billing.credits.whatsapp.academyCap"
+          "billing.credits.whatsapp.academyCap",
+          "ai.credits.memberCap"
         ]
       }
     ]
@@ -9301,6 +9340,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.frequencyCap",
   "marketing.settings.quietHours",
   "marketing.settings.timezone",
+  "setting.ai.credits.memberCap",
+  "setting.ai.credits.memberCap.description",
   "setting.appearance.appIcon",
   "setting.appearance.appIcon.description",
   "setting.appearance.density",
@@ -9758,6 +9799,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.ui.onboardingChecklist.dismissed",
   "setting.ui.supportNotice.dismissed",
   "setting.unit.basisPoints",
+  "setting.unit.credits",
   "setting.unit.days",
   "setting.unit.hours",
   "setting.unit.minorUnits",

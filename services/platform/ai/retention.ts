@@ -41,6 +41,8 @@ async function foldTenant(tenantID: string, cutoff: Date): Promise<number> {
           row.calls += t.calls;
           row.inputTokens += t.inputTokens;
           row.outputTokens += t.outputTokens;
+          row.credits += t.credits;
+          row.costMicros += t.costMicros;
         } else em.create(AiUsageMonthlyRow, { id: randomUUID(), tenantId: tenantID, ...t });
       }
       await em.nativeDelete(AiUsageRow, { id: { $in: rows.map((r) => r.id) } });

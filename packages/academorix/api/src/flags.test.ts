@@ -223,7 +223,7 @@ describe("AI capability flags (plan 2026-11-11)", () => {
 describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope §§4–18, slice s1)", () => {
   /** Every key the later slices read, with whether an academy may turn it on for itself. */
   const BOOLEAN_FLAGS: Readonly<Record<string, "global" | "tenant">> = {
-    "ai.credits.tokenPriced": "global",
+    "ai.credits.tokenPriced": "tenant",
     "ai.sidekick.settings": "tenant",
     "ai.preferences": "tenant",
     "ai.hints": "tenant",

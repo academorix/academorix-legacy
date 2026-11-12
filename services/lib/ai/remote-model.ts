@@ -30,6 +30,7 @@ export interface RemoteStepRequest {
   tier?: string;
   cachedContext?: string | null;
   mode?: string;
+  conversationId?: string | null;
 }
 export interface RemoteStepFrame {
   t: string;
@@ -43,6 +44,8 @@ export interface RemoteStepFrame {
     cacheWriteTokens: number;
     serverToolUses: number;
   };
+  /** done: the credits the step was charged (ADR 0038). */
+  credits?: number;
   code?: string;
   message?: string;
 }
@@ -112,6 +115,8 @@ export interface RemoteModelOptions {
   cachedContext?: string | null;
   /** "web": the engine's no-record mode (item 11); the product sends only instructions + question. */
   mode?: "records" | "web";
+  /** The product's conversation (a UUID), stored on each step's usage row (ADR 0038). */
+  conversationId?: string | null;
   onStepDone?: (d: RemoteStepDone) => void;
 }
 
@@ -171,6 +176,7 @@ export function remoteModel(o: RemoteModelOptions): RemoteModel {
             ...(o.tier && o.tier !== "main" ? { tier: o.tier } : {}),
             ...(o.cachedContext ? { cachedContext: o.cachedContext } : {}),
             ...(o.mode === "web" ? { mode: "web" } : {}),
+            ...(o.conversationId ? { conversationId: o.conversationId } : {}),
           });
           let ended = false;
           for await (const f of sock) {

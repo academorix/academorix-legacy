@@ -800,6 +800,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "ocr_job.retried": a("Document scan retried", "settings", "ocr_job", "transition"),
   "ai.generated": a("AI draft generated", "settings", "ai_call", "create"),
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
+  // AI credits (ADR 0038): an owner set one member's monthly cap (ids and numbers only)
+  "ai_member_cap.changed": a("Member AI credit cap changed", "settings", "ai_settings", "update"),
+  // An operator read AI feedback with draft text inside a support session (ids and counts only)
+  "ai_feedback.reviewed": a(
+    "AI feedback reviewed in a support session",
+    "settings",
+    "ai_call",
+    "view",
+  ),
   // The assistant ran a write the person approved (book / cancel through MCP or the chat agent):
   // tool, channel and the record's id only, never text or arguments
   "assistant.tool_executed": a(

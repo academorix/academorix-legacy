@@ -3,7 +3,7 @@ import { config } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
-import { admit, gate, logFailure, meter, rememberModel } from "./api";
+import { admit, gate, logFailure, meterRow, rememberModel } from "./api";
 import { turnBudgets } from "./cache";
 import { isTestEnv } from "./config";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
@@ -78,6 +78,12 @@ export interface StepRequestFrame {
    * call carries only instructions and one question (no function tools, history or tool results).
    */
   mode?: string;
+  /**
+   * The product's conversation for this question, as a UUID (the assistant thread), when there
+   * is one: stored on the step's `ai_usage` row so credits can be shown per conversation (ADR
+   * 0038). Anything that is not a UUID is ignored.
+   */
+  conversationId?: string | null;
 }
 
 export interface StepFrame {
@@ -87,6 +93,8 @@ export interface StepFrame {
   id?: string;
   model?: string;
   usage?: StepUsage;
+  /** done: the credits this step was charged (ADR 0038; from the ledger). */
+  credits?: number;
   code?: string;
   message?: string;
 }
@@ -155,6 +163,7 @@ async function runStep(
       admit(a, {
         chargesCredit: n === 1,
         userLimit: n === 1,
+        turnId,
         // Web mode always runs on the main model (the web tools need it, C13).
         tier: mode === "web" ? "main" : tierOf(req.tier),
       }),
@@ -174,6 +183,9 @@ async function runStep(
       model: x.model,
     };
     const turn = { id: turnId, step: n };
+    const conversation = req.conversationId ?? null;
+    const meter = (u: StepUsage, outcome: "ok" | "error" | "aborted") =>
+      meterRow(metered, what, engine, u, outcome, turn, conversation);
     let usage: StepUsage = {
       inputTokens: 0,
       outputTokens: 0,
@@ -219,26 +231,26 @@ async function runStep(
       if (closed() || abort.signal.aborted) {
         await reader.cancel().catch(() => undefined);
         await spend(usage);
-        await meter(metered, what, engine, usage, "aborted", turn);
+        await meter(usage, "aborted");
         return;
       }
       if (finish?.finishReason.unified === "content-filter") throw new ModelRefusedError();
     } catch (e) {
       if (abort.signal.aborted) {
         await spend(usage);
-        await meter(metered, what, engine, usage, "aborted", turn);
+        await meter(usage, "aborted");
         return;
       }
       const err = logFailure(e, engine, req.capability);
       await spend(usage);
-      await meter(metered, what, engine, usage, "error", turn);
+      await meter(usage, "error");
       await send({ t: "error", code: err.code, message: err.message });
       return;
     }
     void rememberModel(engine.provider, engine.model, "callable", 200);
     await spend(usage);
-    const id = await meter(metered, what, engine, usage, "ok", turn);
-    await send({ t: "done", id, model: engine.model, usage });
+    const row = await meter(usage, "ok");
+    await send({ t: "done", id: row.id, model: engine.model, usage, credits: row.credits });
   } catch (e) {
     const err = asApiError(e);
     await send({ t: "error", code: err.code, message: err.message });

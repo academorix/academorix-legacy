@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
+import { AI_NOTICE_VERSION, aiCreditAllowance, aiTokenCreditAllowance } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
@@ -44,6 +44,18 @@ import { getOrm } from "./orm";
 import { redactPii } from "./redact";
 import { pickModel, smallModelFlag, tierOf, type ModelTier } from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
+import { paidFrom, rowCredits } from "./credits";
+import {
+  academyMemberCap,
+  capabilityOff,
+  creditsThisMonth,
+  holdCredit,
+  lockPeriod,
+  maybeAlert,
+  releaseHold,
+  tokenPricedOn,
+} from "./ledger";
+import { costMicros, isPriced, modelNotConfigured } from "./prices";
 
 /*
  * The engine's surface:
@@ -233,6 +245,8 @@ export interface GenerateResult {
   redactions: number;
   /** The model's tool calls when `tools` were sent; [] otherwise. */
   toolCalls: AiToolCall[];
+  /** Credits this call was charged (ADR 0038; from the ledger, never the model's text). */
+  credits: number;
 }
 
 interface Prepared extends Admitted {
@@ -285,6 +299,17 @@ export interface Admitted {
   model: string;
   inferenceGeo: InferenceGeo;
   fromTopUp: boolean;
+  /**
+   * Token-priced credits (ADR 0038, `ai.credits.tokenPriced`) were on when the call was admitted:
+   * the ledger paid from the plan then top-ups, sends the alerts, and released the turn's hold.
+   * Off (the default): the legacy one-credit-per-question count was the gate.
+   */
+  tokenPriced?: boolean;
+  /** The 1-credit hold this call (or its question) took at the gate; null when none. */
+  holdId?: string | null;
+  /** The plan's token-priced allowance and the academy's own cap, for paying and alerts. */
+  allowance?: number | null;
+  academyCap?: number | null;
 }
 
 /** First of all: a tenant, the platform kill switch, a known capability name. */
@@ -292,6 +317,8 @@ export async function gate(capability: string): Promise<AuthData & { tenantID: s
   const a = tenantCaller();
   if (!(await platformAiOn())) throw APIError.failedPrecondition(AI_PLATFORM_OFF);
   if (!CAPABILITY.test(capability ?? "")) throw APIError.invalidArgument("unknown capability");
+  // The operator's per-capability switch (`ai.capabilities.off`): the AI-off answer, nothing spent.
+  if (await capabilityOff(capability)) throw APIError.failedPrecondition(AI_PLATFORM_OFF);
   return a;
 }
 
@@ -303,11 +330,18 @@ export async function gate(capability: string): Promise<AuthData & { tenantID: s
  */
 export async function admit(
   a: AuthData & { tenantID: string },
-  opts: { chargesCredit: boolean; userLimit: boolean; tier?: ModelTier } = {
+  opts: {
+    chargesCredit: boolean;
+    userLimit: boolean;
+    tier?: ModelTier;
+    /** The product tool loop's question (ai.step); the hold is released on its first meter. */
+    turnId?: string | null;
+  } = {
     chargesCredit: true,
     userLimit: true,
   },
 ): Promise<Admitted> {
+  if (await tokenPricedOn()) return admitPriced(a, opts);
   const { settings, used } = await withTenant(await getOrm(), a, async (em) => ({
     settings: await em.findOne(AiSettingsRow, {}),
     // One credit per question: one-shot calls and the first step of a tool loop (C2).
@@ -336,6 +370,58 @@ export async function admit(
   if (opts.userLimit) await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
   await hit(callCounter, TENANT_RULE, a.tenantID);
   return { a, provider, model, inferenceGeo: geo, fromTopUp };
+}
+
+/**
+ * `admit` with token-priced credits on (ADR 0038 §6–§8): the same switches, provider and limits,
+ * plus a priced model (an unpriced one is "not configured"), then — for a question's first step
+ * or a one-shot call — the credit gate under the (tenant, month) lock: member cap → academy cap →
+ * plan allowance → top-ups, with a 1-credit hold until the step is metered. The limits run after
+ * the gate, so a paused member never spends their rate limit.
+ */
+async function admitPriced(
+  a: AuthData & { tenantID: string },
+  opts: { chargesCredit: boolean; userLimit: boolean; tier?: ModelTier; turnId?: string | null },
+): Promise<Admitted> {
+  const settings = await withTenant(await getOrm(), a, (em) => em.findOne(AiSettingsRow, {}));
+  if (!settings?.enabled) throw APIError.failedPrecondition(AI_OFF);
+  const provider = effectiveProvider(settings.provider, await bedrockAllowed());
+  const model = await routedModel(provider, opts.tier ?? "main");
+  const geo = await inferenceGeo();
+  if (!providerConfigured(provider))
+    throw APIError.failedPrecondition(
+      `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
+    );
+  if (!isPriced(model)) throw APIError.failedPrecondition(modelNotConfigured(model));
+  // A tenancy failure reads as the trial's allowance (never "no limit").
+  const allowance = aiTokenCreditAllowance(await currentPlan());
+  const academyCap = settings.monthlyCap ?? null;
+  let fromTopUp = false;
+  let holdId: string | null = null;
+  if (opts.chargesCredit) {
+    const hold = await holdCredit(a, {
+      academyCap,
+      allowance,
+      topUpsLeft: await topUpRemaining(),
+      academyMemberCap: await academyMemberCap(a.tenantID),
+      turnId: opts.turnId ?? null,
+    });
+    fromTopUp = hold.fromTopUp;
+    holdId = hold.id;
+  }
+  if (opts.userLimit) await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
+  await hit(callCounter, TENANT_RULE, a.tenantID);
+  return {
+    a,
+    provider,
+    model,
+    inferenceGeo: geo,
+    fromTopUp,
+    tokenPriced: true,
+    holdId,
+    allowance,
+    academyCap,
+  };
 }
 
 async function prepare(req: GenerateRequest): Promise<Prepared> {
@@ -369,15 +455,73 @@ export async function meter(
   outcome: "ok" | "error" | "aborted",
   /** A product tool loop's question and step (ai.step); absent for a one-shot call. */
   turn?: { id: string; step: number },
+  /** The assistant conversation (a UUID) the question belongs to, when there is one. */
+  conversationId?: string | null,
 ): Promise<string> {
+  return (await meterRow(x, req, e, usage, outcome, turn, conversationId)).id;
+}
+
+/** What one metered row cost and was charged (ADR 0038). */
+export interface MeteredRow {
+  id: string;
+  costMicros: number;
+  credits: number;
+}
+
+/**
+ * One ai_usage row + one audit record. Counts only — never the prompt or the output. The row's
+ * provider cost (prices.ts: the model the engine picked; the test fake is priced as that model)
+ * and its credits (credits.ts: its share of the question's rounded charge, `ok` rows only) are
+ * written whatever `ai.credits.tokenPriced` says; with it on, the row is also paid from the plan
+ * then top-ups under the (tenant, month) lock, the turn's hold is released and alerts may follow.
+ */
+export async function meterRow(
+  x: Admitted & { redactions: number },
+  req: Pick<GenerateRequest, "capability" | "contextRecords">,
+  e: { provider: string; model: string },
+  usage: EngineUsage,
+  outcome: "ok" | "error" | "aborted",
+  turn?: { id: string; step: number },
+  conversationId?: string | null,
+): Promise<MeteredRow> {
   const id = newPublicId("aiCall");
   const contextRecords = Math.max(0, Math.trunc(req.contextRecords ?? 0));
+  const priced = isPriced(e.model) ? e.model : x.model;
+  const cost = costMicros(priced, usage, { provider: x.provider, geo: x.inferenceGeo });
+  const conversation =
+    conversationId && /^[0-9a-f-]{36}$/i.test(conversationId) ? conversationId : null;
+  let charged = { credits: 0, fromTopUp: 0, source: "plan" as "plan" | "top_up" };
   await withTenant(await getOrm(), x.a, async (em) => {
     // The usage retention job (retention.ts) visits every academy that has usage rows.
     await em.execute(
       "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
       [fromPublicId("tenant", x.a.tenantID)],
     );
+    // The question's earlier answered rows: this row is charged its share of the rounded total.
+    const before = turn
+      ? (
+          await em.execute<{ cost: string | number; n: string | number }[]>(
+            `SELECT COALESCE(SUM(cost_micros), 0) AS cost, COUNT(*) AS n
+               FROM ai_usage WHERE turn_id = ? AND outcome = 'ok'`,
+            [turn.id],
+          )
+        )[0]
+      : undefined;
+    const credits = rowCredits(
+      { okCostMicros: Number(before?.cost ?? 0), answered: Number(before?.n ?? 0) > 0 },
+      { costMicros: cost.costMicros, outcome },
+    );
+    charged = { credits, fromTopUp: 0, source: "plan" };
+    if (x.tokenPriced) {
+      // Paid from the plan while any is left, then top-ups (decided under the period lock).
+      if (credits > 0 && x.allowance != null) {
+        await lockPeriod(em, x.a.tenantID);
+        const { academy } = await creditsThisMonth(em, null);
+        const p = paidFrom(academy, credits, x.allowance);
+        charged = { credits, fromTopUp: p.fromTopUp, source: p.source };
+      }
+      await releaseHold(em, { holdId: x.holdId ?? null, turnId: turn?.id ?? null });
+    }
     em.create(AiUsageRow, {
       id,
       tenantId: x.a.tenantID,
@@ -396,13 +540,28 @@ export async function meter(
       cacheReadTokens: usage.cacheReadTokens ?? 0,
       cacheWriteTokens: usage.cacheWriteTokens ?? 0,
       serverToolUses: usage.serverToolUses ?? 0,
+      costMicros: cost.costMicros,
+      credits: charged.credits,
+      priceVersion: cost.priceVersion,
+      conversationId: conversation,
+      source: charged.source,
     });
     await em.flush();
   });
-  // A question costs one credit, spent on its first answered step (C2).
-  if (outcome === "ok" && x.fromTopUp && countsAsCredit(turn?.step)) {
+  if (x.tokenPriced) {
+    // ADR 0038 §8: the part past the plan allowance comes out of top-ups, oldest-expiring first.
+    if (charged.fromTopUp > 0) {
+      const spent = await tenancy
+        .consumeAiTopUp({ count: charged.fromTopUp })
+        .catch(() => ({ consumed: false }));
+      if (!spent.consumed) warn("ai top-up credits not spent", { capability: req.capability });
+    }
+    if (charged.credits > 0)
+      await maybeAlert(x.a, { academyCap: x.academyCap ?? null, allowance: x.allowance ?? null });
+  } else if (outcome === "ok" && x.fromTopUp && countsAsCredit(turn?.step)) {
+    // Legacy (flag off): a question costs one credit, spent on its first answered step (C2).
     // A race may have spent the last credit meanwhile; the call already ran, so it is kept.
-    const spent = await tenancy.consumeAiTopUp().catch(() => ({ consumed: false }));
+    const spent = await tenancy.consumeAiTopUp({}).catch(() => ({ consumed: false }));
     if (!spent.consumed) warn("ai top-up credit not spent", { capability: req.capability });
   }
   await recordAudit(x.a, x.a.tenantID, {
@@ -423,9 +582,10 @@ export async function meter(
             { field: "step", after: turn.step, class: "internal" as const },
           ]
         : []),
+      { field: "credits", after: charged.credits, class: "internal" },
     ],
   });
-  return id;
+  return { id, costMicros: cost.costMicros, credits: charged.credits };
 }
 
 const PROVIDER_FAILED = "The AI provider didn't answer; try again in a moment";
@@ -480,9 +640,10 @@ export const generate = api(
         throw err;
       }
       void rememberModel(engine.provider, engine.model, "callable", 200);
-      const id = await meter(x, req, engine, res.usage, "ok");
+      const row = await meterRow(x, req, engine, res.usage, "ok");
       return {
-        id,
+        id: row.id,
+        credits: row.credits,
         text: res.text.trim(),
         aiGenerated: true,
         provider: engine.provider,

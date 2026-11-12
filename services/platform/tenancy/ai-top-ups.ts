@@ -234,24 +234,38 @@ export const aiTopUpBalance = api(
 );
 
 /**
- * Internal (ai): spend one purchased credit, from the pack that expires first. `consumed` is
- * false when none was left (a race with another call; the gate already let this one through).
+ * Internal (ai): spend `count` purchased credits (default 1; at most 10,000), from the packs that
+ * expire first (ADR 0038 §8: a step's credits past the plan allowance). `consumed` is true when
+ * all of them were spent; `spent` says how many were (fewer when a race used the last ones; the
+ * gate already let the call through, so it is kept).
  */
 export const consumeAiTopUp = api(
   { expose: false, auth: true, method: "POST", path: "/internal/tenancy/ai-top-up/consume" },
-  async (): Promise<{ consumed: boolean }> =>
+  async (req: { count?: number }): Promise<{ consumed: boolean; spent: number }> =>
     guard(async () => {
       const a = tenantCaller();
-      const rows = await withTenant(await getOrm(), a, (em) =>
-        em.execute<{ id: string }[]>(
-          `UPDATE ai_credit_top_ups SET used = used + 1
-            WHERE id = (SELECT id FROM ai_credit_top_ups
-                         WHERE used < credits AND expires_at > now()
-                         ORDER BY expires_at, purchased_at
-                         LIMIT 1 FOR UPDATE SKIP LOCKED)
-            RETURNING id`,
-        ),
-      );
-      return { consumed: rows.length > 0 };
+      const count = Math.min(10_000, Math.max(1, Math.trunc(req.count ?? 1)));
+      const spent = await withTenant(await getOrm(), a, async (em) => {
+        let left = count;
+        // Oldest-expiring pack first; each pack gives what it has, under a row lock.
+        while (left > 0) {
+          const rows = await em.execute<{ taken: number | string }[]>(
+            `WITH pack AS (
+               SELECT id, LEAST(credits - used, ?) AS take FROM ai_credit_top_ups
+                WHERE used < credits AND expires_at > now()
+                ORDER BY expires_at, purchased_at
+                LIMIT 1 FOR UPDATE SKIP LOCKED)
+             UPDATE ai_credit_top_ups t SET used = t.used + pack.take
+               FROM pack WHERE t.id = pack.id
+             RETURNING pack.take AS taken`,
+            [left],
+          );
+          const taken = Number(rows[0]?.taken ?? 0);
+          if (taken <= 0) break;
+          left -= taken;
+        }
+        return count - left;
+      });
+      return { consumed: spent === count, spent };
     }),
 );

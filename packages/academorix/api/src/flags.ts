@@ -654,8 +654,12 @@ export const CAPABILITY_FLAGS = {
    * to show an entry point; the rest are read by the owning service when its slice lands
    * (services/platform/config/catalog-coverage.test.ts reserves them until then).
    */
-  /** Credits priced from tokens × model price (ADR 0038, docs/plans/ai-credits-proposal.md) instead of one per answer. Global. */
-  "ai.credits.tokenPriced": offEverywhere("Academorix AI: credits priced from tokens", false),
+  /**
+   * Credits priced from tokens × model price (ADR 0038, docs/plans/ai-credits-proposal.md) instead
+   * of one per answer. An operator may turn it on for one academy first (tenant layer; only
+   * operators write overrides), then globally.
+   */
+  "ai.credits.tokenPriced": offEverywhere("Academorix AI: credits priced from tokens", true),
   /**
    * Capabilities switched off, a comma list of AI capability keys ("studio,webSearch"). The
    * operator's per-capability kill switch (§11); an academy can narrow it further. Empty = none.

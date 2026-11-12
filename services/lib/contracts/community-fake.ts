@@ -13,6 +13,8 @@ import {
  */
 export interface CommunityFake extends CommunityStoriesClient {
   calls: CreateStoryDraftRequest[];
+  /** The tenant each call carried (from its AuthData, never the body). */
+  tenants: (string | null)[];
   /** Make the next calls fail (community down). */
   failWith: Error | null;
   reset(): void;
@@ -23,14 +25,17 @@ export function communityFake(now: () => Date = () => new Date()): CommunityFake
   let n = 0;
   const fake: CommunityFake = {
     calls: [],
+    tenants: [],
     failWith: null,
     reset() {
       fake.calls.length = 0;
+      fake.tenants.length = 0;
       fake.failWith = null;
       byKey.clear();
     },
-    async createStoryDraft(req) {
+    async createStoryDraft(req, ctx) {
       fake.calls.push(structuredClone(req));
+      fake.tenants.push(ctx.authData.tenantID);
       if (fake.failWith) throw fake.failWith;
       const problem = createStoryDraftProblem(req);
       if (problem) throw new Error(`community contract: ${problem}`);

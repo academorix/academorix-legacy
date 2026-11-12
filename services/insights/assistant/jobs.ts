@@ -2,6 +2,7 @@ import { CronJob } from "encore.dev/cron";
 
 import { purgeOldDraftsDaily } from "./drafts";
 import { purgeOldPromptsDaily } from "./retention";
+import { purgeOldStoryDraftsDaily } from "./stories/retention";
 import { purgeOldThreadsDaily } from "./thread-retention";
 import { purgeOldWorkflowRunsDaily } from "./workflows/api";
 import { runCoachBriefDaily, runFamilyWeekly } from "./workflows/runner";
@@ -48,4 +49,11 @@ export const _workflowRunRetention = new CronJob("assistant-workflow-run-retenti
   title: "Purge AI workflow run records older than 90 days",
   schedule: "58 3 * * *",
   endpoint: purgeOldWorkflowRunsDaily,
+});
+
+/** Auto story drafts are kept 90 days after they were made (stories/retention.ts). */
+export const _storyDraftRetention = new CronJob("assistant-story-draft-retention", {
+  title: "Purge auto story drafts older than 90 days",
+  schedule: "59 3 * * *",
+  endpoint: purgeOldStoryDraftsDaily,
 });

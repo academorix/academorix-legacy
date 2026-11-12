@@ -18,6 +18,8 @@
  * failed_precondition and nothing auto-posts); tests install `community-fake.ts`.
  */
 
+import type { AuthData } from "../auth-data";
+
 export const COMMUNITY_STORY_CONTRACT_VERSION = 1 as const;
 /** Community stories expire after 24 hours (spec 055); "save to highlights" keeps them in the season. */
 export const COMMUNITY_STORY_EXPIRY_HOURS = 24 as const;
@@ -80,7 +82,10 @@ export interface CreateStoryDraftResponse {
 
 /** The community service's side, as the assistant calls it (the AuthData rides on the call). */
 export interface CommunityStoriesClient {
-  createStoryDraft(req: CreateStoryDraftRequest): Promise<CreateStoryDraftResponse>;
+  createStoryDraft(
+    req: CreateStoryDraftRequest,
+    ctx: { authData: AuthData },
+  ): Promise<CreateStoryDraftResponse>;
 }
 
 /** Why a request breaks the contract, or null. Both sides run it (the fake does, in every test). */

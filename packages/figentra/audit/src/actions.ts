@@ -1026,6 +1026,21 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   "match_report.discarded": a("Match report discarded", "development", "fixture", "transition"),
+  // Auto stories (plan ai-full-scope §17): ids, the trigger word and counts only; never a caption
+  "story_draft.approved": a(
+    "Story draft approved and posted",
+    "communication",
+    "team",
+    "transition",
+  ),
+  "story_draft.auto_posted": a(
+    "Score card story posted automatically",
+    "communication",
+    "team",
+    "transition",
+  ),
+  "story_draft.edited": a("Story draft edited", "communication", "team", "update"),
+  "story_draft.discarded": a("Story draft discarded", "communication", "team", "transition"),
   // reports & analytics
   "report.exported": a("Report exported (CSV)", "reports", "report", "export", "access"),
   "report.saved": a("Saved report changed", "reports", "report", "update"),

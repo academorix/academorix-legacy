@@ -225,7 +225,12 @@ describe("AI drafts", () => {
     });
 
     const orm = await getOrm();
-    for (const table of ["ai_drafts", "ai_feedback", "match_report_drafts"]) {
+    for (const table of [
+      "ai_drafts",
+      "ai_feedback",
+      "match_report_drafts",
+      "assistant_story_drafts",
+    ]) {
       const rows = await orm.em
         .fork()
         .getConnection()

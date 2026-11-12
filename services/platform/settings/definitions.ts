@@ -1,5 +1,6 @@
 import type { DefinitionsFile } from "@academorix/settings";
 
+import assistant from "../../insights/assistant/settings-definitions";
 import attendance from "../../academy/attendance/settings-definitions";
 import commerce from "../../money/commerce/settings-definitions";
 import config from "../config/settings";
@@ -36,4 +37,6 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   attendance,
   notifications,
   facilities,
+  // Auto stories (plan ai-full-scope §17): stories.autoPublishScoreCards.
+  assistant,
 ];

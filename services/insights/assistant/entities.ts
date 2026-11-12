@@ -1,6 +1,8 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
+import type { StoryCard, StoryConsentCheck, StoryMediaRef } from "@academorix/domain";
+
 import type { AssistantBlockWire } from "./blocks";
 import type { DraftChecks } from "./checks";
 
@@ -191,6 +193,54 @@ export const MatchReportRow = defineEntity({
   },
 });
 
+/** Auto stories (plan ai-full-scope §17): one branded story draft (21_story_drafts.up.sql). */
+export const StoryDraftRow = defineEntity({
+  name: "StoryDraftRow",
+  tableName: "assistant_story_drafts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("storyDraft"),
+    ...tenantColumns(),
+    triggerKind: p.text(),
+    dedupeKey: p.text().nullable(),
+    sourceRefs: p.json<StorySourceRefs>(),
+    fixtureId: publicIdRef("fixture").nullable(),
+    teamId: publicIdRef("team"),
+    teamName: p.text(),
+    scopePath: p.text(),
+    sportKey: p.text(),
+    template: p.text(),
+    frame: p.text(),
+    card: p.json<StoryCard>(),
+    mediaRefs: p.json<StoryMediaRef[]>(),
+    audience: p.text(),
+    captions: p.json<Record<string, string>>(),
+    captionSource: p.text(),
+    draftId: publicIdRef("aiDraft").nullable(),
+    taggedAthleteIds: p.array().columnType("text[]").defaultRaw("'{}'"),
+    consentCheck: p.json<StoryConsentCheck>(),
+    saveToHighlights: p.boolean(),
+    status: p.text(),
+    communityStoryId: p.text().nullable(),
+    createdBy: publicIdRef("user").nullable(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedAt: ts().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** Ids only: where a story draft came from. */
+export interface StorySourceRefs {
+  fixtureId?: string | null;
+  eventId?: string | null;
+  awardId?: string | null;
+  drillId?: string | null;
+  milestone?: string | null;
+  /** The athlete an athlete story is about (milestone, result, player of the match). */
+  athleteId?: string | null;
+}
+
 export const ENTITIES = [
   AssistantRequestRow,
   AssistantWaitlistRow,
@@ -201,6 +251,8 @@ export const ENTITIES = [
   AssistantWorkflowOptInRow,
   AssistantWorkflowRunRow,
   MatchReportRow,
+  StoryDraftRow,
 ];
 
 export type AssistantRequest = InferEntity<typeof AssistantRequestRow>;
+export type StoryDraft = InferEntity<typeof StoryDraftRow>;

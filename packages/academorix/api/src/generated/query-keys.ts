@@ -212,7 +212,7 @@ export const endpointSpecs = {
       resource: "athletes",
       op: "update",
       method: "PATCH",
-      params: ["id", "patch"],
+      params: ["id", "expectedVersion", "patch"],
       invalidates: [
         "athletes",
         "athlete",

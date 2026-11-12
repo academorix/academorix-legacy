@@ -3982,6 +3982,10 @@ export namespace people {
         status: string
         personId: string | null
         medicalNotes: string | null
+        /**
+         * Optimistic lock of the profile fields: pass it back to `updateAthlete` as `expectedVersion`.
+         */
+        version: number
     }
 
     /**
@@ -5309,6 +5313,11 @@ export namespace people {
             gender?: string
             medicalNotes?: string | null
         }
+        /**
+         * The athlete's `version` as the form loaded it. A different one is `aborted`: someone else
+         * saved first. Every client of ours sends it (the typed client requires it).
+         */
+        expectedVersion?: number
     }
 
     export interface UpdateDocumentRequest {
@@ -7143,7 +7152,9 @@ export namespace people {
         }
 
         /**
-         * Edit the profile. `athletes.edit` on the athlete.
+         * Edit the profile. `athletes.edit` on the athlete. Only the fields the patch names are
+         * written (an edit that does not touch the medical note never rewrites it), and a save from a
+         * form that loaded an older version is refused instead of reverting a colleague's change.
          */
         public async updateAthlete(id: string, params: UpdateAthleteRequest): Promise<AthleteWire> {
             // Convert our params into the objects we need for the request
@@ -7153,7 +7164,8 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                patch: params.patch,
+                expectedVersion: params.expectedVersion,
+                patch:           params.patch,
             }
 
             // Now make the actual call to the API

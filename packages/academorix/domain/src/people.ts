@@ -105,6 +105,11 @@ export interface Athlete {
   /** Optional link to the cross-academy Academorix ID — never PII from another tenant. */
   personId: Id<"person"> | null;
   medicalNotes: string | null;
+  /**
+   * Optimistic-lock version of the profile fields (name, date of birth, gender, medical note):
+   * an edit sends it back as `expectedVersion` and a stale one is refused.
+   */
+  version: number;
 }
 
 /**

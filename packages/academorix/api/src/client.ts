@@ -608,12 +608,18 @@ export interface CoreApi {
       guardian: { email: string; firstName?: string; lastName?: string; relationship?: string };
     },
   ): Promise<CreateAthleteResult>;
+  /**
+   * Edit the profile. Send only the fields that changed (a field left out is never written, the
+   * medical note included) and the `Athlete.version` the form loaded: if someone else saved
+   * since, the answer is `aborted` and nothing is written.
+   */
   updateAthlete(
     input: Idempotent & {
       athleteId: Id<"athlete">;
       patch: Partial<
         Pick<Athlete, "firstName" | "lastName" | "dateOfBirth" | "gender" | "medicalNotes">
       >;
+      expectedVersion: number;
     },
   ): Promise<Athlete>;
   /**

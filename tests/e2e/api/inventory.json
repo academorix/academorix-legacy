@@ -22141,7 +22141,7 @@
      "archived"
     ]
    },
-   "source": "services/money/commerce/pricing/price-book.ts:677"
+   "source": "services/money/commerce/pricing/price-book.ts:707"
   },
   {
    "service": "commerce",
@@ -22236,7 +22236,7 @@
      "rules"
     ]
    },
-   "source": "services/money/commerce/pricing/price-book.ts:589"
+   "source": "services/money/commerce/pricing/price-book.ts:613"
   },
   {
    "service": "commerce",
@@ -22397,7 +22397,7 @@
     ],
     "name": "CreditRuleVersionWire"
    },
-   "source": "services/money/commerce/pricing/price-book.ts:614"
+   "source": "services/money/commerce/pricing/price-book.ts:638"
   },
   {
    "service": "commerce",
@@ -22970,7 +22970,7 @@
     ],
     "name": "PolicyVersionWire"
    },
-   "source": "services/money/commerce/pricing/policies.ts:196"
+   "source": "services/money/commerce/pricing/policies.ts:202"
   },
   {
    "service": "commerce",
@@ -23540,7 +23540,7 @@
     ],
     "name": "PaygRateWire"
    },
-   "source": "services/money/commerce/pricing/price-book.ts:517"
+   "source": "services/money/commerce/pricing/price-book.ts:535"
   },
   {
    "service": "commerce",
@@ -23658,7 +23658,7 @@
     ],
     "name": "PaygRateWire"
    },
-   "source": "services/money/commerce/pricing/price-book.ts:474"
+   "source": "services/money/commerce/pricing/price-book.ts:486"
   },
   {
    "service": "commerce",
@@ -23857,7 +23857,7 @@
     ],
     "name": "PriceVersionWire"
    },
-   "source": "services/money/commerce/pricing/price-book.ts:402"
+   "source": "services/money/commerce/pricing/price-book.ts:408"
   },
   {
    "service": "commerce",

@@ -39,6 +39,12 @@ export interface WebsiteDraft {
   redo: () => void;
   /** Save now (after a refusal). */
   retry: () => void;
+  /**
+   * Stop saving before something replaces the draft on the server (Back to classic): cancels a
+   * waiting autosave, waits for one in flight, and sends nothing more (not on leaving either).
+   * Resolves with a function that resumes saving, for when the replacement is refused.
+   */
+  pauseSaves: () => Promise<() => void>;
 }
 
 export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void): WebsiteDraft {
@@ -59,6 +65,9 @@ export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void):
    * for another reload while the first is still loading.
    */
   const conflicted = useRef(false);
+  /** Saving is paused by the editor itself (a revert is about to replace the draft). */
+  const paused = useRef(false);
+  const flying = useRef<Promise<unknown> | null>(null);
   const conflict = useRef(onConflict);
   conflict.current = onConflict;
   const doc = history.present;
@@ -68,7 +77,9 @@ export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void):
       inFlight.current = true;
       setStatus({ kind: "saving" });
       try {
-        const v = await save.mutateAsync({ version: versionRef.current, draft });
+        const sending = save.mutateAsync({ version: versionRef.current, draft });
+        flying.current = sending.catch(() => undefined);
+        const v = await sending;
         versionRef.current = v.version;
         saved.current = draft;
         refused.current = null;
@@ -91,7 +102,7 @@ export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void):
   );
 
   useEffect(() => {
-    if (conflicted.current) return;
+    if (conflicted.current || paused.current) return;
     if (doc === saved.current) {
       if (!inFlight.current) setStatus({ kind: "saved" });
       return;
@@ -121,7 +132,7 @@ export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void):
   useEffect(
     () => () => {
       const d = latest.current;
-      if (conflicted.current) return;
+      if (conflicted.current || paused.current) return;
       if (d === saved.current || d === refused.current || inFlight.current) return;
       if (draftBytes(d) > SITE_V2_LIMITS.documentBytes || siteSafetyProblems(d).length) return;
       void save.mutateAsync({ version: versionRef.current, draft: d }).catch(() => undefined);
@@ -151,8 +162,18 @@ export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void):
     ),
     undo: useCallback(() => setHistory(undo), []),
     redo: useCallback(() => setHistory(redo), []),
+    pauseSaves: useCallback(async () => {
+      paused.current = true;
+      // Re-run the autosave effect: its cleanup clears the waiting timer.
+      setLanded((n) => n + 1);
+      if (inFlight.current) await flying.current;
+      return () => {
+        paused.current = false;
+        setLanded((n) => n + 1);
+      };
+    }, []),
     retry: useCallback(() => {
-      if (conflicted.current) return;
+      if (conflicted.current || paused.current) return;
       refused.current = null;
       if (!inFlight.current && doc !== saved.current) void flush(doc);
     }, [doc, flush]),

@@ -34,6 +34,7 @@ export function SettingsDrawer({
   edit,
   siteHost,
   onReverted,
+  onBeforeRevert,
   ...lp
 }: LangProps & {
   isOpen: boolean;
@@ -45,6 +46,8 @@ export function SettingsDrawer({
   siteHost: string | null;
   /** The classic site is back: the editor reloads its draft. */
   onReverted: () => void;
+  /** Before the classic site replaces the draft: stop autosaving; resolves with "resume". */
+  onBeforeRevert?: () => Promise<() => void>;
 }) {
   const t = useT();
   const [pageId, setPageId] = useState(doc.pages[0]?.id ?? null);
@@ -98,7 +101,7 @@ export function SettingsDrawer({
           </FieldGroup>
 
           <FieldGroup title={t("console.website.settings.danger")}>
-            <GoingBack view={view} onReverted={onReverted} />
+            <GoingBack view={view} onBeforeRevert={onBeforeRevert} onReverted={onReverted} />
           </FieldGroup>
         </div>
       </ResourceDrawer>
@@ -227,7 +230,15 @@ function Domains({ siteHost }: { siteHost: string | null }) {
 }
 
 /** Take the website offline; go back to the classic site. Both confirmed. */
-function GoingBack({ view, onReverted }: { view: SiteEditorV2View; onReverted: () => void }) {
+function GoingBack({
+  view,
+  onReverted,
+  onBeforeRevert,
+}: {
+  view: SiteEditorV2View;
+  onReverted: () => void;
+  onBeforeRevert?: () => Promise<() => void>;
+}) {
   const t = useT();
   const unpublish = useUnpublishSite();
   const revert = useRevertSiteV2();
@@ -242,11 +253,15 @@ function GoingBack({ view, onReverted }: { view: SiteEditorV2View; onReverted: (
     }
   };
   const classic = async () => {
+    // An edit still waiting to autosave must not follow the revert (it would carry the old
+    // version, be refused and raise a false "someone else saved" notice).
+    const resume = await onBeforeRevert?.();
     try {
       await revert.mutateAsync({});
       notify.success(t("console.website.settings.classicDone"));
       onReverted();
     } catch (e) {
+      resume?.();
       notify.apiError(e);
     }
   };

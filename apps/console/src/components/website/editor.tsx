@@ -396,6 +396,7 @@ export function WebsiteEditor({
           siteHost={siteOrigin ? new URL(siteOrigin).host : null}
           view={view}
           onOpenChange={setSettingsOpen}
+          onBeforeRevert={draft.pauseSaves}
           onReverted={onReverted}
         />
         <PublishDialog

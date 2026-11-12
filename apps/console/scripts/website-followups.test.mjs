@@ -59,4 +59,20 @@ test("Publish: Confirm is disabled with 'Saving brand…' while the staged brand
   hasKeys(["console.website.publish.savingBrand"]);
 });
 
+// --- 3. Back to classic cancels the waiting autosave --------------------------------------------
+
+test("Back to classic: saving is paused before the revert, resumed if it is refused", () => {
+  const draft = src("use-website-draft.ts");
+  const drawer = src("settings-drawer.tsx");
+  const editor = src("editor.tsx");
+  assert.match(draft, /pauseSaves/);
+  // Paused: the autosave effect, the leave-the-editor save and Try again all send nothing.
+  assert.equal((draft.match(/paused\.current/g) ?? []).length >= 5, true);
+  assert.match(draft, /if \(inFlight\.current\) await flying\.current/);
+  // The drawer pauses first, then reverts; a refusal resumes.
+  assert.ok(drawer.indexOf("await onBeforeRevert?.()") < drawer.indexOf("revert.mutateAsync"));
+  assert.match(drawer, /resume\?\.\(\)/);
+  assert.match(editor, /onBeforeRevert=\{draft\.pauseSaves\}/);
+});
+
 // (follow-up tests are added above this line)

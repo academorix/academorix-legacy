@@ -122,6 +122,27 @@ authHandler applies it to staff roles only, so families are unaffected) or `susp
 operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-hold`, via support's
 `PUT /support/operator/tenants/:id/dunning-hold`): hold until a date, or end the hold.
 
+## Brand import preview (plan 2026-11-11 item 12) — `brand-import.ts`
+
+`POST /tenancy/branding/import-preview` (`settings.tenant.edit`, `Idempotency-Key`,
+`{ website }`) answers a PROPOSAL of the brand on the academy's public website: `{ domain, name,
+logoUrl, logoDarkUrl, colors: { hex, role }[], fonts: { family, role }[] }`. Nothing is saved; the
+branding page applies what the owner keeps through `PATCH /tenancy/theme` (that UI belongs to the
+branding page's owner and is not built yet; hook `useBrandImportPreview`).
+
+- Off unless the operator's `branding.import.contextDev` is on (global, off everywhere): off, the
+  endpoint answers `not_found` before anything else and nothing is sent.
+- Only a public hostname passes (`brand-import-rule.ts` `brandDomain`); only the bare domain goes
+  to context.dev (`brand-context-dev.ts`). Academorix never opens the address itself.
+- Every answer field is re-checked (`brandProposal`): plain names, https logos, `#rrggbb` colours
+  (at most six), plain font names.
+- `secret("ContextDevApiKey")` through `readAppSecret` (`brand-provider.ts`); unset =
+  `failed_precondition` "isn't set up yet". Under `encore test` the only provider is
+  `fake-brand.ts`.
+- 10 previews per academy per hour; audited as `branding.import_previewed` with the domain only.
+- Not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` (DRAFT; not in
+  the public sub-processor list).
+
 ## Console structure (BE-2, 2026-09-30) — `console.ts`
 
 `GET /tenancy/structure` · `GET|POST /tenancy/seasons` · `GET /tenancy/seasons/:id` ·

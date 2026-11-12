@@ -1,3 +1,4 @@
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, assistant, people, safety } from "~encore/clients";
@@ -14,6 +15,10 @@ import { parseAttributeSuggestions } from "./capabilities";
  * AI capabilities (run.ts): context is read from the owning services as the caller and only
  * allow-listed fields reach the engine. The test engine echoes the prompt it was sent, so these
  * assert exactly what a provider would have seen.
+ *
+ * Nothing about an athlete is read for AI without their AI "yes" (C9): Tariq's guardian gives it
+ * in the Consent Centre (safety's read model gets Tariq and that guardian through its sync feed,
+ * as people's events would deliver them).
  */
 
 let A: OpsWorld;
@@ -270,11 +275,15 @@ describe("assistant run", () => {
 
   it("another academy cannot reach A's athlete through the assistant", async () => {
     await enable(B);
-    // B's consent lookup finds no "yes" for an athlete it cannot see (the same answer as for an
-    // id that doesn't exist), so the call stops before anything is read.
+    // B has no AI "yes" for A's athlete (C9 is checked first, in B's academy): refused exactly as
+    // an athlete that doesn't exist, so nothing is read and nothing tells A's athlete exists.
+    const refused = { code: "failed_precondition", message: AI_CONSENT_MISSING };
     await expect(
       run(B.owner, "coach.player-summary", { subjectId: athlete }),
-    ).rejects.toMatchObject({ code: "failed_precondition", message: AI_CONSENT_MISSING });
+    ).rejects.toMatchObject(refused);
+    await expect(
+      run(B.owner, "coach.player-summary", { subjectId: newPublicId("athlete") }),
+    ).rejects.toMatchObject(refused);
   });
 });
 

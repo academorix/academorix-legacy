@@ -673,7 +673,13 @@ export const ownLoginMinAge = (v: unknown): number =>
  * `failed_precondition`. Publishes `athlete-updated` so read models learn `selfUserId`.
  */
 export const linkAthleteLogin = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/people/athletes/link-login" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/people/athletes/link-login",
+    tags: ["writes-as-caller"],
+  },
   async (req: { athleteId: string; userId: string }): Promise<{ linked: boolean }> =>
     guard(async () => {
       const a = tenantCaller();

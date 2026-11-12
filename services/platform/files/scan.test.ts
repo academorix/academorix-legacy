@@ -295,7 +295,7 @@ describe("virus scan", () => {
 
   it("GuardDuty unconfigured: no scan, no clean; the file waits and the overdue alert fires", async () => {
     expect(scanTarget("test")).toBeNull();
-    expect(scanTarget("production")).toBeNull(); // no secrets in tests
+    expect(scanTarget("prod")).toBeNull(); // no secrets in tests
     const off = guardDutyProvider(() => null);
     await expect(off.scan("x/y")).rejects.toThrow(NOT_CONFIGURED);
     const f = await inFlight();

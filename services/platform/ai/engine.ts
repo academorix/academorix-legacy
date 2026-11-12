@@ -13,6 +13,12 @@ import {
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
 import { assertFakesAllowed } from "../../lib/provider-mode";
+import {
+  supportsFallbacks,
+  type StepCallOptions,
+  type StepModel,
+  type StepStreamPart,
+} from "./step-call";
 
 /*
  * The text engine: one call shape over the Vercel AI SDK core, whichever provider the academy
@@ -44,6 +50,10 @@ export interface EngineToolCall {
 export interface EngineUsage {
   inputTokens: number;
   outputTokens: number;
+  /** Prompt-cache reads / writes and server tool uses (ai.step); 0 when absent. */
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  serverToolUses?: number;
 }
 
 export interface TextEngine {
@@ -186,9 +196,16 @@ export function overrideEngine(impl: TextEngine | null) {
  * recommended fallback model; a refusal that survives that is still a refusal. Bedrock (the
  * operator-only path) has neither: its region is set by the endpoint.
  */
-function providerOptionsFor(p: AiProvider, geo: InferenceGeo) {
+function providerOptionsFor(p: AiProvider, geo: InferenceGeo, modelId: string) {
+  // A Haiku-class model (the small tier, item 8) has no server-side fallback (C8).
   return p === "anthropic"
-    ? { providerOptions: { anthropic: { fallbacks: "default" as const, inferenceGeo: geo } } }
+    ? {
+        providerOptions: {
+          anthropic: supportsFallbacks(modelId)
+            ? { fallbacks: "default" as const, inferenceGeo: geo }
+            : { inferenceGeo: geo },
+        },
+      }
     : {};
 }
 
@@ -244,7 +261,7 @@ export function providerEngine(
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
         ...(tools ? { tools, toolChoice: "auto" as const } : {}),
-        ...providerOptionsFor(p, geo),
+        ...providerOptionsFor(p, geo, modelId),
       });
       if (refused(res.finishReason)) throw new ModelRefusedError();
       return {
@@ -262,7 +279,7 @@ export function providerEngine(
         system: r.system,
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
-        ...providerOptionsFor(p, geo),
+        ...providerOptionsFor(p, geo, modelId),
       });
       const done = Promise.resolve(res.finishReason).then((f) => {
         if (refused(f)) throw new ModelRefusedError();
@@ -273,4 +290,95 @@ export function providerEngine(
       return { deltas: res.textStream, usage, done };
     },
   };
+}
+
+// --- ai.step: one model step for a product tool loop (step.ts) ---------------------------------
+
+export { stepProviderOptions, supportsFallbacks } from "./step-call";
+
+const stepParts = (parts: StepStreamPart[]): ReadableStream<StepStreamPart> =>
+  new ReadableStream({
+    start(c) {
+      for (const p of parts) c.enqueue(p);
+      c.close();
+    },
+  });
+
+const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+
+/** One finish part with word-count usage (the fakes' token counts). */
+export function fakeFinish(
+  reason: "stop" | "tool-calls" | "content-filter",
+  input: number,
+  output: number,
+): StepStreamPart {
+  return {
+    type: "finish",
+    finishReason: { unified: reason, raw: undefined },
+    usage: {
+      inputTokens: { total: input, noCache: input, cacheRead: 0, cacheWrite: 0 },
+      outputTokens: { total: output, text: output, reasoning: 0 },
+    },
+  };
+}
+
+/** The words the provider would read in a step call (system, user and tool text). */
+export function promptWords(o: StepCallOptions): number {
+  return words(JSON.stringify(o.prompt));
+}
+
+/**
+ * The default fake step model: answers `[test model] <the last user text>` with no tool call,
+ * like the one-shot fake engine. `fakeAi().scriptSteps()` replaces it with a scripted one.
+ */
+export function fakeStepModel(): StepModel {
+  return {
+    specificationVersion: "v4",
+    provider: "test",
+    modelId: "test-echo",
+    supportedUrls: {},
+    doGenerate: () => Promise.reject(new Error("the fake step model only streams")),
+    doStream: async (o) => {
+      const lastUser = [...o.prompt].reverse().find((m) => m.role === "user");
+      const asked =
+        lastUser?.role === "user"
+          ? lastUser.content.map((c) => (c.type === "text" ? c.text : "")).join(" ")
+          : "";
+      const answer = `${FAKE_PREFIX}${asked}`;
+      return {
+        stream: stepParts([
+          { type: "stream-start", warnings: [] },
+          { type: "text-start", id: "t0" },
+          { type: "text-delta", id: "t0", delta: answer },
+          { type: "text-end", id: "t0" },
+          fakeFinish("stop", promptWords(o), words(answer)),
+        ]),
+      };
+    },
+  };
+}
+
+export { stepParts as fakeStepStream };
+
+let stepOverride: StepModel | null = null;
+
+/** The test seam for steps (fake-ai.ts `scriptSteps`). Refuses outside `encore test` and previews. */
+export function overrideStepModel(impl: StepModel | null) {
+  if (impl) assertFakesAllowed("overrideStepModel");
+  stepOverride = impl;
+}
+
+/**
+ * The provider model a step runs on. Under `encore test` and in previews the fake (or a test's
+ * scripted model) answers; it is selected only by the environment, never by input.
+ */
+export function stepModelFor(p: AiProvider, modelId: string = MODEL_ID[p]): StepModel {
+  if (stepOverride) return stepOverride;
+  if (usesFakeEngine()) return fakeStepModel();
+  const apiKey = providerKey(p);
+  if (!apiKey)
+    throw APIError.failedPrecondition(
+      `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
+    );
+  return model(p, apiKey, modelId) as StepModel;
 }

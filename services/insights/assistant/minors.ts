@@ -2,7 +2,7 @@ import { APIError } from "encore.dev/api";
 import { people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { isMinorAthlete } from "./minors-rule";
+import { isMinorAthlete, MINOR_AI_OFF } from "./minors-rule";
 
 /*
  * Athletes under 18 get no Academorix AI (DPIA C10, owner decision pending confirmation: the launch
@@ -10,9 +10,7 @@ import { isMinorAthlete } from "./minors-rule";
  * of birth in `people`), never from the client. Adults, guardians and staff are unaffected. Every
  * AI entry point in this service checks it: capabilities, the chat, the MCP billing tools.
  */
-export const MINOR_AI_OFF = "Academorix AI is not available for athletes under 18";
-
-export { isMinorAthlete };
+export { isMinorAthlete, MINOR_AI_OFF };
 
 /** Whether the caller is an athlete under 18 (pass `authData` outside a request context). */
 export async function callerIsMinorAthlete(authData?: AuthData): Promise<boolean> {

@@ -91,10 +91,13 @@ describe("module flags", () => {
 });
 
 describe("AI platform kill switch", () => {
-  it("is on everywhere by default and only an operator can turn it off (globally)", () => {
-    for (const env of ["development", "staging", "production"] as const)
-      expect(defaultFlags(env)["ai.engine"]).toBe(true);
+  it("is off by default in staging and production, on only in development; an operator flips it globally", () => {
+    expect(defaultFlags("development")["ai.engine"]).toBe(true);
+    expect(defaultFlags("staging")["ai.engine"]).toBe(false);
+    expect(defaultFlags("production")["ai.engine"]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "global", true)).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "global", false)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "tenant", true)).toBe("not_overridable");
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "tenant", false)).toBe("not_overridable");
   });
 });
@@ -123,6 +126,67 @@ describe("Bedrock provider flag (the Claude API at launch)", () => {
   });
 });
 
+describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md items 7–9)", () => {
+  const OFF = ["ai.routing.smallModel", "ai.promptCaching"] as const;
+
+  it("each new capability is off by default in every environment", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      for (const key of [
+        ...OFF,
+        "ai.helpDocs",
+        "ai.workflows.coachBrief",
+        "ai.workflows.familyWeekly",
+      ] as const)
+        expect(defaultFlags(env)[key], `${key} in ${env}`).toBe(false);
+  });
+
+  it("help answers and each workflow can be piloted for one academy", () => {
+    for (const key of ["ai.helpDocs", "ai.workflows.coachBrief", "ai.workflows.familyWeekly"])
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+  });
+
+  it("routing and caching are global (an academy can't turn them on for itself)", () => {
+    for (const key of OFF) {
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "global", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBe("not_overridable");
+    }
+  });
+
+  it("names Haiku 5.5 as the Claude API small model and none on Bedrock", () => {
+    for (const env of ["development", "staging", "production"] as const) {
+      expect(defaultFlags(env)["ai.anthropic.smallModel"]).toBe("claude-haiku-5-5");
+      expect(defaultFlags(env)["ai.bedrock.smallModel"]).toBe("");
+    }
+  });
+});
+
+describe("assistant phase 3 flags (docs/plans/ai-assistant-phases-2026-11-11.md items 11–13)", () => {
+  it("web search is off everywhere, with no domains, and only an academy pilot can turn it on", () => {
+    for (const env of ["development", "staging", "production"] as const) {
+      expect(defaultFlags(env)["ai.webSearch"], env).toBe(false);
+      expect(defaultFlags(env)["ai.webSearch.allowedDomains"], env).toBe("");
+    }
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.webSearch", "tenant", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.webSearch.allowedDomains", "tenant", "x.com")).toBe(
+      "not_overridable",
+    );
+  });
+
+  it("Coach Studio proposals are off everywhere; an academy pilot can turn them on", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      expect(defaultFlags(env)["ai.studio.agent"], env).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.studio.agent", "tenant", true)).toBeNull();
+  });
+
+  it("brand import is off everywhere and global only", () => {
+    for (const env of ["development", "staging", "production"] as const)
+      expect(defaultFlags(env)["branding.import.contextDev"], env).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "branding.import.contextDev", "tenant", true)).toBe(
+      "not_overridable",
+    );
+  });
+});
+
 describe("verification provider kill switch", () => {
   it("is off in production until the launch gate, on elsewhere, and global only", () => {
     expect(defaultFlags("production")["verification.provider.didit"]).toBe(false);
@@ -145,6 +209,28 @@ describe("KYB before Academorix Pay (row 17.6)", () => {
     expect(defaultFlags("production")[key]).toBe(false);
     expect(overrideRefusal(FLAG_CATALOGUE, key, "global", true)).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", false)).toBe("not_overridable");
+  });
+});
+
+describe("AI capability flags (plan 2026-11-11)", () => {
+  it("every AI phase 1-3 capability is off in every environment until an operator turns it on", () => {
+    // The launch rule and the safety review: no academy gets agent tools, approved writes or
+    // stored conversations (or any later capability) without an operator's override.
+    const keys = [
+      "ai.agent",
+      "ai.agent.writeTools",
+      "ai.threads",
+      "ai.helpDocs",
+      "ai.workflows.coachBrief",
+      "ai.workflows.familyWeekly",
+      "ai.routing.smallModel",
+      "ai.promptCaching",
+      "ai.webSearch",
+      "ai.studio.agent",
+      "branding.import.contextDev",
+    ] as const;
+    for (const env of ["development", "staging", "production"] as const)
+      for (const k of keys) expect([env, k, defaultFlags(env)[k]]).toEqual([env, k, false]);
   });
 });
 

@@ -61,6 +61,10 @@ export type AuditTargetType =
   // AI engine (services/platform/ai): one generation, the academy's AI settings
   | "ai_call"
   | "ai_settings"
+  // a member's own opt-in to a scheduled AI workflow (id = the workflow kind)
+  | "ai_workflow"
+  // a member account (services/platform/identity): the id only, never the name or email
+  | "user"
   | "setting"
   | "medical_card"
   | "pickup_person"
@@ -220,6 +224,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   wallet_pass: "Wallet pass",
   ai_call: "AI draft",
   ai_settings: "AI settings",
+  ai_workflow: "AI workflow",
+  user: "Member",
   medical_card: "Medical card",
   pickup_person: "Pickup person",
   incident: "Incident report",
@@ -916,6 +922,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
+  // Settings → Branding: a brand proposal read from the academy's public website (nothing saved;
+  // the audit names the domain only). Plan 2026-11-11 item 12, `branding.import.contextDev`.
+  "branding.import_previewed": a(
+    "Brand imported from website (preview)",
+    "settings",
+    "settings",
+    "view",
+  ),
   // Settings → Domains: the workspace address (<slug>.) changed; the old one redirects 90 days
   "workspace.slug_changed": a("Workspace address changed", "settings", "settings", "update"),
   // Settings → Branding: the Reply-To address is proved by a mailed code (spec 057 V.7)
@@ -934,6 +948,28 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "ocr_job.retried": a("Document scan retried", "settings", "ocr_job", "transition"),
   "ai.generated": a("AI draft generated", "settings", "ai_call", "create"),
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
+  // The assistant ran a write the person approved (book / cancel through MCP or the chat agent):
+  // tool, channel and the record's id only, never text or arguments
+  "assistant.tool_executed": a(
+    "AI assistant action approved and run",
+    "settings",
+    "session_booking",
+    "create",
+  ),
+  // A member opted in to (or out of) a scheduled AI workflow for themself: the workflow kind and
+  // the optedIn flag only (services/insights/assistant/workflows/api.ts)
+  "assistant.workflow_opted_in": a(
+    "AI workflow turned on",
+    "settings",
+    "ai_workflow",
+    "transition",
+  ),
+  "assistant.workflow_opted_out": a(
+    "AI workflow turned off",
+    "settings",
+    "ai_workflow",
+    "transition",
+  ),
   // settings framework (spec 049): one key at one scope; values masked by sensitivity
   "setting.changed": a("Setting changed", "settings", "setting", "update"),
   "setting.reset": a("Setting reset to inherited", "settings", "setting", "update"),
@@ -1674,6 +1710,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "access",
     "desktop_session",
     "delete",
+    "security",
+  ),
+  // A scheduled AI workflow was handed a member's read-only AuthData (a system action,
+  // services/platform/identity/member-auth.ts): the member id and the purpose only.
+  "identity.member_auth_issued": a(
+    "Member access issued to an AI workflow",
+    "access",
+    "user",
+    "create",
     "security",
   ),
   "support_session.requested": a(

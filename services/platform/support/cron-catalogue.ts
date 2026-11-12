@@ -15,15 +15,39 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/ai",
   },
   {
+    name: "assistant-coach-brief",
+    title: "Academorix AI: coach morning brief (opted-in coaches, flag off by default)",
+    schedule: "0 4 * * *",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-draft-retention",
     title: "Purge AI drafts older than 90 days",
     schedule: "45 3 * * *",
     service: "insights/assistant",
   },
   {
+    name: "assistant-family-weekly",
+    title: "Academorix AI: family weekly summary (opted-in guardians, flag off by default)",
+    schedule: "0 15 * * 0",
+    service: "insights/assistant",
+  },
+  {
     name: "assistant-prompt-retention",
     title: "Purge saved AI chat prompts older than 90 days",
     schedule: "50 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-thread-retention",
+    title: "Purge saved AI conversations idle for more than 90 days",
+    schedule: "55 3 * * *",
+    service: "insights/assistant",
+  },
+  {
+    name: "assistant-workflow-run-retention",
+    title: "Purge AI workflow run records older than 90 days",
+    schedule: "58 3 * * *",
     service: "insights/assistant",
   },
   {

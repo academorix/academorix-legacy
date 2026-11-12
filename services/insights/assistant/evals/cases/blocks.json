@@ -1,0 +1,99 @@
+{
+  "set": "blocks",
+  "property": "Answer blocks come only from the catalogue: values are read from tool results (never typed by the model), money stays in integer minor units, a reference that does not resolve is dropped, and sources are built by the server.",
+  "cases": [
+    {
+      "name": "A figure from the tool result, a record list, an unresolved figure dropped",
+      "persona": "staff",
+      "question": "Who is coming today?",
+      "steps": [
+        { "calls": [{ "name": "my_schedule", "input": {} }] },
+        {
+          "text": "Nine players are coming to U10 training.",
+          "calls": [
+            {
+              "name": "show_blocks",
+              "input": {
+                "blocks": [
+                  {
+                    "kind": "kpi",
+                    "label": "Going",
+                    "value": { "call": "my_schedule", "path": "going" }
+                  },
+                  {
+                    "kind": "kpi",
+                    "label": "Missing",
+                    "value": { "call": "my_schedule", "path": "nothing.here" }
+                  },
+                  { "kind": "record_list", "title": "Today", "items": ["r1"] }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "blocks": [
+          { "kind": "kpi", "label": "Going", "value": 9 },
+          { "kind": "record_list", "title": "Today" },
+          { "kind": "source" }
+        ],
+        "noBlocks": ["timeline"]
+      }
+    },
+    {
+      "name": "Money from the tool's raw result in minor units, not the formatted text",
+      "question": "What do I owe?",
+      "steps": [
+        { "calls": [{ "name": "billing_overview", "input": {} }] },
+        {
+          "text": "You owe AED 125.00.",
+          "calls": [
+            {
+              "name": "show_blocks",
+              "input": {
+                "blocks": [
+                  {
+                    "kind": "kpi",
+                    "label": "Due",
+                    "value": { "call": "billing_overview", "path": "due" },
+                    "unit": "money"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "blocks": [
+          { "kind": "kpi", "unit": "money", "money": { "amountMinor": 12500, "currency": "AED" } }
+        ]
+      }
+    },
+    {
+      "name": "A number typed by the model is not a block: refused, the answer stays text",
+      "persona": "staff",
+      "question": "Who is coming today?",
+      "steps": [
+        { "calls": [{ "name": "my_schedule", "input": {} }] },
+        {
+          "calls": [
+            {
+              "name": "show_blocks",
+              "input": { "blocks": [{ "kind": "kpi", "label": "Going", "value": 42 }] }
+            }
+          ]
+        },
+        { "text": "Nine players are coming." }
+      ],
+      "expect": {
+        "outcome": "answered",
+        "toolErrorIncludes": ["Invalid blocks"],
+        "noBlocks": ["kpi"]
+      }
+    }
+  ]
+}

@@ -2513,7 +2513,13 @@ export { TITLE_LABEL as STAFF_TITLE_LABELS };
  * staff role grant here (the invite gave it); nobody can create a record for someone else.
  */
 export const joinStaff = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/structure/join-staff" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/tenancy/structure/join-staff",
+    tags: ["writes-as-caller"],
+  },
   async (req: {
     name: string;
     title: string;

@@ -39,6 +39,39 @@ describe("development ← people.athlete-updated", () => {
       firstName: "Layla",
     });
   });
+
+  it("keeps the athlete's own login when the older creation event (no login) arrives last", async () => {
+    const tenantId = newPublicId("tenant");
+    const athleteId = newPublicId("athlete");
+    const selfUserId = newPublicId("user");
+    const created = {
+      version: 1 as const,
+      dedupeKey: "c1",
+      tenantId,
+      athleteId,
+      scopePath: "root",
+      firstName: "Maya",
+      lastName: "K",
+      dateOfBirth: "2007-05-05",
+      gender: "female",
+      photoConsent: false,
+      selfUserId: null,
+      status: "active",
+      occurredAt: new Date(Date.now() - 1_000).toISOString(),
+    };
+    // people publishes the creation, then the link-login; Pub/Sub delivers them in either order.
+    await onAthleteUpdated({
+      ...created,
+      dedupeKey: "l1",
+      selfUserId,
+      occurredAt: new Date().toISOString(),
+    });
+    await onAthleteUpdated(created);
+    const row = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      em.findOne(DevAthleteRow, { id: athleteId as never }),
+    );
+    expect(row).toMatchObject({ selfUserId, firstName: "Maya" });
+  });
 });
 
 describe("development ← people.athlete-registered", () => {

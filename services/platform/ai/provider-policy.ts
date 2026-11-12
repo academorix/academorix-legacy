@@ -27,8 +27,9 @@ export function selectableProviders(
 /**
  * An operator flag that lets AI do something (`ai.engine`, `ai.provider.bedrock`) counts as on
  * only when it says on AND was read from the flag store. When the store can't be read the config
- * service serves the catalogue default (`ai.engine` defaults to on), which must never switch AI
- * back on after an operator turned it off: the kill switch fails closed (review F2).
+ * service serves the catalogue default (`ai.engine` is on in development, off in staging and
+ * production), which must never switch AI back on after an operator turned it off: the kill
+ * switch fails closed (review F2).
  */
 export function flagOnFromStore(f: { on: boolean; source?: string }): boolean {
   return f.on && f.source === "store";

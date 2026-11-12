@@ -57,3 +57,16 @@ export function foldUsage(rows: readonly UsageDetail[]): UsageTotal[] {
 /** The same key, for matching an existing monthly row. */
 export const totalKey = (t: Pick<UsageTotal, "month" | "capability" | "provider" | "outcome">) =>
   [t.month, t.capability, t.provider, t.outcome].join("\u0000");
+
+/**
+ * Whether a usage row is one AI credit (docs/plans/ai-assistant-phases-2026-11-11.md, C2): a
+ * one-shot call (`step` null) or the first step of a product tool loop's question. The later
+ * steps of the same question are metered (their tokens are real) but cost nothing more.
+ */
+export const countsAsCredit = (step: number | null | undefined): boolean =>
+  step === null || step === undefined || step === 1;
+
+/** The ORM filter for credit rows (same rule as `countsAsCredit`). */
+export const CREDIT_ROWS: { $or: { step: number | null }[] } = {
+  $or: [{ step: null }, { step: 1 }],
+};

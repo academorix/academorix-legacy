@@ -72,6 +72,17 @@ second Figentra product could use it verbatim, and keeps coaches, athletes and f
   output text, and `ai` never stores an output; each draft carries its check results.
   The family summary is generated on demand for the guardian who asks, from their own children's data.
 
+## Amendment 2026-11-12: the step primitive (`ai.step`)
+
+The assistant's tool-calling agent (docs/plans/ai-assistant-phases-2026-11-11.md, C1) runs its
+loop in the product service, as the caller, because its tools are the product's reads and writes.
+`ai` gains `ai.step` (internal streamInOut): ONE model step per request, with every per-step rule
+still here — kill switch, academy switch, provider + model, `inference_geo`, the allow-list and
+redaction of everything sent (tool results included), the question's budget (≤ 6 steps in order,
+tokens ≤ `ai.agent.turnTokenCap`), limits, the credit (one per question) and one `ai_usage` row per
+step. The product drives the loop over `services/lib/ai/remote-model.ts`. `ai` still never calls a
+product service back and never executes a tool; the model's tool calls go back as stream parts.
+
 ## Revival trigger
 
 Revisit placement if a second product needs capabilities that are not product-specific (move them

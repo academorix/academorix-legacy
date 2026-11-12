@@ -27,6 +27,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "CalendarTokenEncryptionKey",
   "CloudflareApiToken",
   "CloudflareStream",
+  "ContextDevApiKey",
   "DemoAccountPassword",
   "DiditApiKey",
   "DiditKycWorkflowId",

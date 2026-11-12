@@ -432,15 +432,20 @@ export const CAPABILITY_FLAGS = {
   /**
    * Platform-wide kill switch for Academorix AI (docs/AI.md §2.12, AI phase 0): with it off, the
    * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
-   * every academy, whatever its own Settings → AI switch says. On by default everywhere, so
-   * nothing changes until a Platform Operator flips it globally, without a deploy. An academy
-   * cannot override it (its own switch is `ai_settings.enabled`).
+   * every academy, whatever its own Settings → AI switch says. Off by default in staging and
+   * production (owner rule 2026-11-12: AI is for US-region academies only, and every academy is
+   * UAE at launch), which covers `staging-aws`, `prod-aws` and previews too: the server picks the
+   * catalogue environment by Encore environment type (`flagEnvFor`, `selectEnvName`). On only in
+   * development (local, `encore test`). Turning it on is an explicit Platform Operator action: a
+   * global override (operator app → Flags, `PUT /support/operator/flags` → config
+   * `setFlagOverride`; operator with a second factor, reason required, audited), no deploy.
+   * An academy cannot override it (its own switch is `ai_settings.enabled`).
    */
   "ai.engine": {
     label: "Academorix AI (platform)",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: true },
+    default: { development: true, staging: false, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -498,6 +503,216 @@ export const CAPABILITY_FLAGS = {
       staging: "claude-sonnet-5-5",
       production: "claude-sonnet-5-5",
     },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The assistant's tool-calling agent (docs/plans/ai-assistant-phases-2026-11-11.md, item 1): the
+   * console / mobile chat answers through read tools as the caller, the question picker
+   * (`ask_user`), answer blocks and approved writes, over chat protocol v2. Off: the chat keeps
+   * its single-answer path (v1). Tenant-overridable so an operator can pilot one academy.
+   */
+  "ai.agent": {
+    label: "Academorix AI: assistant agent (tools, questions, answer blocks)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * The most tokens (input + output, every step) one assistant question may use (ai.step's
+   * question budget, C17). A number as text; invalid or unset means 60000. Global only.
+   */
+  "ai.agent.turnTokenCap": {
+    label: "Academorix AI: tokens per assistant question",
+    kind: "capability",
+    type: "string",
+    default: { development: "60000", staging: "60000", production: "60000" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The agent's write tools (book a session, cancel a booking): each needs the person's press on
+   * a server-built approval card (single-use token, 15 minutes). Off: the agent only reads.
+   */
+  "ai.agent.writeTools": {
+    label: "Academorix AI: assistant actions with approval",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Saved assistant conversations (docs/plans/ai-assistant-phases-2026-11-11.md, item 6): the
+   * chat agent (protocol v2) keeps each conversation as the person's own thread (question,
+   * checked answer, blocks, the question picker's asks and answers), 90 days after its last
+   * message; the console / mobile list them ("+ New chat", rename, delete). Off: nothing is
+   * stored, the thread list is empty and the chat keeps its history on the client as before.
+   */
+  "ai.threads": {
+    label: "Academorix AI: saved conversations",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Help answers (docs/plans/ai-assistant-phases-2026-11-11.md item 7): a how-to question to the
+   * assistant agent carries the public in-product help (en / ar / ru) as a reference block the
+   * engine marks for the prompt cache. Off: nothing is added. Tenant-overridable for a pilot.
+   */
+  "ai.helpDocs": {
+    label: "Academorix AI: answers from the help",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Scheduled AI workflows (docs/plans/ai-assistant-phases-2026-11-11.md item 9): the coach
+   * morning brief (04:00 UTC) for staff who opted in. Off: nothing is read and no model is called
+   * for the academy; opting in is refused. Needs the security review of identity's member
+   * AuthData (C10) before it is turned on anywhere.
+   */
+  "ai.workflows.coachBrief": {
+    label: "Academorix AI: coach morning brief",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * The family weekly summary (Sundays 15:00 UTC) for guardians who opted in: AI-consented
+   * children only; the push never names a child. Off: nothing runs. Same review as above.
+   */
+  "ai.workflows.familyWeekly": {
+    label: "Academorix AI: family weekly summary",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Model routing (docs/plans/ai-assistant-phases-2026-11-11.md item 8): short tasks a product
+   * marks `tier: "small"` (a saved conversation's title) run on the small model below. Off: every
+   * call runs on the main model exactly as before, and the assistant makes no title call at all.
+   * Global only.
+   */
+  "ai.routing.smallModel": {
+    label: "Academorix AI: small model for short tasks",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The Claude API model id for the small tier (used only while `ai.routing.smallModel` is on).
+   * Haiku-class models take no server-side fallback, so a refusal there is final and every
+   * small task keeps a non-AI default. Global only.
+   */
+  "ai.anthropic.smallModel": {
+    label: "Academorix AI: Anthropic API small model id",
+    kind: "capability",
+    type: "string",
+    default: {
+      development: "claude-haiku-5-5",
+      staging: "claude-haiku-5-5",
+      production: "claude-haiku-5-5",
+    },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The Bedrock model id for the small tier; empty = the main model (set it only once the small
+   * model is confirmed on the EU profile). Global only.
+   */
+  "ai.bedrock.smallModel": {
+    label: "Academorix AI: Bedrock small model id",
+    kind: "capability",
+    type: "string",
+    default: { development: "", staging: "", production: "" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Prompt caching on the assistant's model steps (item 8): the engine marks the stable prefix
+   * (tool definitions, instructions, the help block, the conversation so far) for the provider's
+   * cache; cache reads count at a tenth in a question's token budget. Off: nothing is marked and
+   * the request bytes are exactly as before. Global only.
+   */
+  "ai.promptCaching": {
+    label: "Academorix AI: prompt caching",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Web search in the assistant (docs/plans/ai-assistant-phases-2026-11-11.md item 11): a person
+   * can ask a question "on the web". That question runs in the no-record mode: only the question
+   * goes to the model (no academy records, no earlier messages, no tools that read or change
+   * anything), the Claude API's web search / fetch open only the domains below, and the answer
+   * shows its sources. Off: the web choice is ignored (the question is answered as usual) and the
+   * engine refuses a web step. Tenant-overridable for a pilot. Claude API only (not Bedrock).
+   */
+  "ai.webSearch": {
+    label: "Academorix AI: web search (no academy records)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * The public domains web search may open, a comma list ("fifa.com, uefa.com"). Empty = web
+   * search stays off even with `ai.webSearch` on. Plain hostnames only (no scheme, path, IP or
+   * localhost; anything else is ignored), at most 20. Global only.
+   */
+  "ai.webSearch.allowedDomains": {
+    label: "Academorix AI: web search domains (comma list)",
+    kind: "capability",
+    type: "string",
+    default: { development: "", staging: "", production: "" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Coach Studio proposals from the assistant (docs/plans/ai-assistant-phases-2026-11-11.md item
+   * 13): a coach can ask the assistant to change a board; it finds the board (`my_boards`, as the
+   * coach) and answers with an "Open in Coach Studio" action carrying the instruction. The editor
+   * then runs the existing Studio AI proposal on the board on screen, and the coach applies or
+   * rejects it there. The assistant never calls the proposal endpoint and nothing auto-applies.
+   * Off: no `my_boards` tool, no studio action, no instruction line (answers as before).
+   * Tenant-overridable for a pilot.
+   */
+  "ai.studio.agent": {
+    label: "Academorix AI: Coach Studio proposals from the assistant",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
+   * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
+   * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint
+   * answers `not_found` and nothing is sent to the provider. Not live until the owner signs the
+   * DPIA in `docs/policies/dpia-brand-import-context-dev.md` and sets `ContextDevApiKey`. Global only.
+   */
+  "branding.import.contextDev": {
+    label: "Branding: import from the academy's website (context.dev)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

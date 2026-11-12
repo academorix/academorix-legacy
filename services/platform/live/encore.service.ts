@@ -1,6 +1,11 @@
 import { Service } from "encore.dev/service";
 
-import { humanOnly, suspendedGuard } from "../../lib/read-only";
+import {
+  humanOnly,
+  readOnlyAuthExposed,
+  readOnlyAuthInternal,
+  suspendedGuard,
+} from "../../lib/read-only";
 
 /**
  * live — "this list changed, refetch it" for the apps' tables. Owners publish `record-changed`
@@ -9,4 +14,6 @@ import { humanOnly, suspendedGuard } from "../../lib/read-only";
  * caller's granted paths. Fan-out across instances reuses presence's relay (shared cache log).
  * No database: a change notice is ephemeral, and the client refetches through the owner's API.
  */
-export default new Service("live", { middlewares: [humanOnly, suspendedGuard] });
+export default new Service("live", {
+  middlewares: [readOnlyAuthExposed, readOnlyAuthInternal, humanOnly, suspendedGuard],
+});

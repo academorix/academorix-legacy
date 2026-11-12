@@ -1,5 +1,6 @@
 import type { StudioBoardView } from "@academorix/api";
 import {
+  useFlag,
   usePresenceRoom,
   useSaveStudioBoard,
   useStudioBoard,
@@ -20,7 +21,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
@@ -29,6 +30,11 @@ import { boardSaveMode } from "@/components/studio/live-board-state";
 import { useLiveBoard } from "@/components/studio/use-live-board";
 import { SequenceView, SwimSetView } from "@/components/studio/set-view";
 import { StudioAiPanel } from "@/components/studio/studio-ai";
+import {
+  clearStudioHandOff,
+  peekStudioHandOff,
+  studioPrefill,
+} from "@/components/studio/studio-handoff";
 import { PresenceAvatars } from "@/components/presence/presence-avatars";
 import { useIsWide } from "@/components/ui/adaptive";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -50,8 +56,21 @@ export default function StudioBoardScreen() {
 
 function BoardScreen({ board }: { board: StudioBoardView }) {
   // `?renderer=svg` shows the SVG fallback (QA / comparison); Skia is the native default.
-  const renderer =
-    useLocalSearchParams<{ renderer?: string }>().renderer === "svg" ? "svg" : undefined;
+  const params = useLocalSearchParams<{ renderer?: string; ai?: string }>();
+  const renderer = params.renderer === "svg" ? "svg" : undefined;
+  // Item 13: the assistant's "Try in Coach Studio" hands its instruction over in memory (labelled
+  // "from the assistant"); a link's `ai` param fills the panel only while ai.studio.agent is on and
+  // is never labelled (studio-handoff.ts). The coach sends it, previews and applies.
+  const studioAgentOn = useFlag("ai.studio.agent");
+  const [prefill] = useState(() =>
+    studioPrefill({
+      handedOff: peekStudioHandOff(board.id),
+      linked: typeof params.ai === "string" ? params.ai : null,
+      agentOn: studioAgentOn,
+    }),
+  );
+  useEffect(() => clearStudioHandOff(), []);
+  const aiSuggestion = prefill.instruction;
   const { width, height } = useWindowDimensions();
   // Spec 047: presence for Studio documents (board, lineup, plan).
   const presence = usePresenceRoom(`board:${board.id}` as const);
@@ -72,7 +91,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   const content = history.present;
   // Studio AI: while a proposal is previewed the field draws it (read-only); history, save and
   // live sync keep the real board until the coach applies it.
-  const [aiOpen, setAiOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(() => !!aiSuggestion && board.canEdit);
   const [aiPreview, setAiPreview] = useState<BoardContent | null>(null);
   const view = aiPreview ?? content;
   // Spec 047 Phase 2: with Live Boards on, the server persists the shared document — no Save.
@@ -235,6 +254,9 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
     aiOpen && board.canEdit && content.mode === "field" ? (
       <StudioAiPanel
         content={content}
+        {...(aiSuggestion
+          ? { initialInstruction: aiSuggestion, fromAssistant: prefill.fromAssistant }
+          : {})}
         onPreview={setAiPreview}
         onApply={(ops) =>
           setHistory((h) =>

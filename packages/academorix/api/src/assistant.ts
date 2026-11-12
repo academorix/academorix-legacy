@@ -15,6 +15,7 @@
  */
 import {
   isDeniedAssistantKind,
+  type Id,
   type Iso,
   type Money,
   type StructureDraft,
@@ -227,6 +228,21 @@ export function assistantLocale(locale: string): AssistantLocale {
 export interface AssistantAvailability {
   available: boolean;
   reason: "minor_athlete" | "platform_off" | "academy_off" | null;
+  /**
+   * Optional assistant features the academy turned on; absent when none is. Show an entry point
+   * only for a feature that is true here (the server still checks on every use).
+   */
+  features?: AssistantFeatures;
+}
+
+export interface AssistantFeatures {
+  /** "Search the web": a question in the no-record web mode (`mode: "web"` on a v2 ask). */
+  webSearch?: boolean;
+  /**
+   * Coach Studio proposals (item 13, staff only): answers may carry a `studio_proposal` action
+   * that opens a board in Coach Studio with the instruction in the Studio AI box.
+   */
+  studio?: boolean;
 }
 
 export interface AssistantApi {
@@ -247,7 +263,283 @@ export interface AssistantApi {
    * else's, and never a "notify me" with no prompt.
    */
   assistantRequests(q?: { limit?: number }): Promise<readonly AssistantSavedRequest[]>;
+  /**
+   * The caller's own saved conversations, most recent first (`ai.threads`; empty while it is
+   * off). `before` is the previous page's `nextCursor`.
+   */
+  assistantThreads(q?: { limit?: number; before?: string }): Promise<AssistantThreadPage>;
+  /** One of the caller's conversations with its messages, oldest first (anyone else's: not_found). */
+  assistantThread(id: string): Promise<AssistantThreadDetail>;
+  /** Rename the caller's conversation (1–80 characters, no health or safeguarding details). */
+  renameAssistantThread(input: RenameAssistantThreadInput): Promise<AssistantThread>;
+  /** Delete the caller's conversation and its messages (works whatever `ai.threads` says). */
+  deleteAssistantThread(input: DeleteAssistantThreadInput): Promise<{ deleted: boolean }>;
+  /**
+   * The asker's verdict on one of their AI drafts (a chat answer's `draftId`, a card's draft);
+   * a second verdict replaces the first. Anyone else's draft: not_found.
+   */
+  assistantDraftFeedback(
+    input: AssistantDraftFeedbackInput,
+  ): Promise<{ id: string; verdict: string }>;
+  /**
+   * The scheduled AI workflows (coach morning brief, family weekly summary): whether each is
+   * available to the caller here (the academy's flag and their own eligibility, decided by the
+   * server) and whether they opted in. Off by default: every workflow `available: false`.
+   */
+  assistantWorkflows(): Promise<{ workflows: readonly AssistantWorkflow[] }>;
+  /** Opt in (only while available) or out (always) of one workflow: the caller's own choice. */
+  setAssistantWorkflow(input: SetAssistantWorkflowInput): Promise<AssistantWorkflow>;
 }
+
+export type AssistantWorkflowKind = "coach_brief" | "family_weekly";
+
+export interface AssistantWorkflow {
+  kind: AssistantWorkflowKind | (string & {});
+  /** The server says the caller may receive it here (flag on, eligible); never decided client-side. */
+  available: boolean;
+  optedIn: boolean;
+  /** en | ar | ru — the language it is written in (null when not opted in). */
+  locale: string | null;
+}
+
+export interface SetAssistantWorkflowInput {
+  idempotencyKey: string;
+  kind: AssistantWorkflowKind;
+  optedIn: boolean;
+  locale?: "en" | "ar" | "ru";
+}
+
+/** Thumbs up = `useful`, thumbs down = `wrong` (optionally `not_needed` / `tone`). */
+export type AssistantFeedbackVerdict = "useful" | "wrong" | "not_needed" | "tone";
+
+export interface AssistantDraftFeedbackInput {
+  idempotencyKey: string;
+  /** The draft (`aid_…`). */
+  id: string;
+  verdict: AssistantFeedbackVerdict;
+  /** Optional, at most 500 characters; never health or safeguarding details. */
+  note?: string | null;
+}
+
+// --- saved conversations (docs/plans/ai-assistant-phases-2026-11-11.md item 6, §2.7) -------------
+
+/** One saved conversation in the caller's list. */
+export interface AssistantThreadSummary {
+  id: Id<"aiThread">;
+  title: string;
+  updatedAt: Iso;
+  lastMessageAt: Iso;
+  messageCount: number;
+}
+
+export interface AssistantThreadPage {
+  threads: readonly AssistantThreadSummary[];
+  /** Pass as `before` for the next page; null on the last page. */
+  nextCursor: string | null;
+}
+
+export interface AssistantThread {
+  id: Id<"aiThread">;
+  title: string;
+  /** The first question's words, a model title (later), or the owner's own name. */
+  titleSource: "question" | "model" | "user";
+  createdAt: Iso;
+  updatedAt: Iso;
+}
+
+/**
+ * One message of a saved conversation. Only a `done` message has text: a refused question (it
+ * held health or safeguarding words) and a held / failed / cancelled answer are empty; the apps
+ * show their own line for those.
+ */
+export interface AssistantThreadMessage {
+  id: Id<"aiMessage">;
+  role: "user" | "assistant";
+  /** message, or the question picker's question (ask) and the person's answer (answer). */
+  kind: "message" | "ask" | "answer";
+  text: string;
+  blocks: readonly AssistantBlock[] | null;
+  status: "done" | "held" | "refused" | "failed" | "cancelled";
+  /** Tool names only (for the "Worked for" line and sources), never arguments or results. */
+  toolNames: readonly string[];
+  /** The answer's AI draft: thumbs up / down go to the drafts feedback endpoint. */
+  draftId: string | null;
+  /** The caller's own verdict on that draft. */
+  feedback: string | null;
+  createdAt: Iso;
+}
+
+export interface AssistantThreadDetail {
+  thread: AssistantThread;
+  messages: readonly AssistantThreadMessage[];
+}
+
+export interface RenameAssistantThreadInput {
+  idempotencyKey: string;
+  id: string;
+  title: string;
+}
+
+export interface DeleteAssistantThreadInput {
+  idempotencyKey: string;
+  id: string;
+}
+
+// --- the chat agent (protocol v2, docs/plans/ai-assistant-phases-2026-11-11.md §2.3–2.6) ----------
+
+/** The question picker and the answer block catalogue (zod schemas live in the domain). */
+export {
+  ASK_LIMIT_PER_TURN,
+  ASK_MAX_OPTIONS,
+  ASK_MODES,
+  ASK_RECORD_KINDS,
+  ASK_TEXT_MAX,
+  AskUserInput,
+  BLOCK_ACTIONS,
+  BLOCK_CHARTS,
+  BLOCK_KINDS,
+  BLOCK_UNITS,
+  BLOCK_WIRE_KINDS,
+  BlockInput,
+  MAX_BLOCKS,
+  MAX_BLOCK_ITEMS,
+  ShowBlocksInput,
+  type AskMode,
+  type AskRecordKind,
+  type BlockAction,
+  type BlockKind,
+} from "@academorix/domain";
+
+/** One record in an answer block; clients build the link from `{ kind, id }` through their routes. */
+export interface AssistantBlockItem {
+  /**
+   * team | athlete | session | invoice | booking | board | event | tool (source blocks: a tool's
+   * name) | web (web sources)
+   */
+  kind: string;
+  id: string;
+  label: string;
+  sub?: string | null;
+  at?: Iso | null;
+}
+
+/** A next step an answer block offers; the app runs it through its own hook and screen. */
+export type AssistantBlockAction =
+  | { kind: "pay_invoice"; invoiceId: string; number: string; amountDue: Money }
+  | { kind: "open_record"; record: AssistantBlockItem }
+  /**
+   * Open the board (`record.kind` "board") in Coach Studio with `instruction` (≤ 500 characters)
+   * in the Studio AI box. The editor runs the proposal on the board on screen; the coach previews
+   * and applies or rejects it there. Never send it automatically.
+   */
+  | { kind: "studio_proposal"; record: AssistantBlockItem; instruction: string };
+
+/**
+ * A resolved answer block. Every number was read on the server from a tool result (never typed
+ * by the model); `money` is integer minor units (show it with `formatMoney`); a trend chip
+ * carries an arrow and a sign, never colour alone.
+ */
+export interface AssistantBlock {
+  kind: "kpi" | "trend" | "record_list" | "timeline" | "action" | "source";
+  label?: string;
+  title?: string;
+  value?: number;
+  money?: Money;
+  unit?: "count" | "percent" | "minutes" | "money";
+  delta?: number;
+  chart?: "line" | "area" | "bar";
+  series?: readonly { x: string; y: number }[];
+  items?: readonly AssistantBlockItem[];
+  action?: AssistantBlockAction;
+}
+
+/** The server-built approval card for a write (book, cancel); never written by the model. */
+export interface AssistantApprovalPreview {
+  title: string;
+  lines: readonly string[];
+  amount?: Money | null;
+}
+
+/** Server → client frames of a v2 chat turn (`/assistant/chat`, `ask` with `v: 2`). */
+export type AssistantChatFrame =
+  /** `ai.threads` on: the saved conversation this question belongs to (sent first). */
+  | { t: "thread"; turnId: string; threadId: string; title: string }
+  | {
+      t: "step";
+      turnId: string;
+      step: number;
+      phase: "start" | "end";
+      tools: readonly string[];
+      ms?: number;
+    }
+  | {
+      t: "ask";
+      turnId: string;
+      askId: string;
+      question: string;
+      mode: "single" | "multiple" | "yes_no" | "text";
+      /** Record options: `id` is a per-question handle the server re-checks on answer. */
+      options: readonly { id: string; label: string }[];
+      defaultValues?: readonly string[];
+      maxLength?: number;
+    }
+  | {
+      t: "approval";
+      turnId: string;
+      /** Send back only from the person's press on the card (`approve` / `deny`). */
+      token: string;
+      tool: string;
+      preview: AssistantApprovalPreview;
+      expiresAt: Iso;
+    }
+  | { t: "delta"; turnId?: string; text: string }
+  | { t: "blocks"; turnId: string; blocks: readonly AssistantBlock[] }
+  | {
+      t: "done";
+      turnId?: string;
+      id: string;
+      model: string;
+      draftId?: string;
+      /** `ai.threads` on: the conversation and this answer's message. */
+      threadId?: string;
+      messageId?: string;
+    }
+  /** `cancelled` after Stop; `invalid_argument` leaves an ask / approval open. */
+  | { t: "error"; turnId?: string; code: string; message: string };
+
+/** Client → server frames of a v2 turn. */
+export type AssistantChatRequest =
+  | {
+      t: "ask" | "regenerate";
+      v: 2;
+      question: string;
+      history: readonly { role: "user" | "assistant"; text: string }[];
+      context: { route: string; kind: string | null; recordId: string | null };
+      locale: AssistantLocale;
+      /**
+       * `ai.threads` on: the conversation to continue (null or absent starts a new one). A
+       * `regenerate` with it re-runs that conversation's last question (question / history are
+       * then ignored).
+       */
+      threadId?: string | null;
+      /**
+       * "web" (an `ask` only, `features.webSearch` true): the question alone goes to the model in
+       * the no-record web mode (no page record, no history, no tools); the answer carries a
+       * `source` block of web links (items of kind "web", the id is the URL) and is not saved in
+       * a conversation. Don't send a web answer back as `history`: the server drops it anyway.
+       */
+      mode?: "web";
+    }
+  | {
+      t: "answer";
+      turnId: string;
+      askId: string;
+      values?: readonly string[];
+      text?: string;
+      skip?: boolean;
+    }
+  | { t: "approve" | "deny"; turnId: string; token: string }
+  | { t: "cancel"; turnId: string };
 
 // --- the context registry (shared by every client) ---------------------------------------
 

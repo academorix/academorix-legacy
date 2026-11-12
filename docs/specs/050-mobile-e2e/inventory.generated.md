@@ -168,7 +168,7 @@
 | `/staff` | AdminIncidents, DeskBranch, LogoUrl, NotificationCounts, OwnerSnapshot, ReceptionBoard | — | — |
 | `/staff` | Flag | — | — |
 | `/story/[id]` | NotificationPreferences | — | RegisterPushDevice |
-| `/studio/board/[id]` | LiveBoardsEnabled, LiveDoc, PresenceRoom, ProposeStudioBoardChanges, StudioBoard, StudioSquad | studio | SaveStudioBoard |
+| `/studio/board/[id]` | Flag, LiveBoardsEnabled, LiveDoc, PresenceRoom, ProposeStudioBoardChanges, StudioBoard, StudioSquad | studio | SaveStudioBoard |
 | `/studio/event-map/[eventId]` | StudioSquad, StudioTeams, TagMapEvent, TeamEventMap, VoidMapEvent | studio | — |
 | `/studio/lineup/[id]` | PresenceRoom, StudioLineup, StudioSquad | studio | — |
 | `/studio/plan/[id]` | PresenceRoom, StudioPlan | studio | — |

@@ -3,6 +3,8 @@ import { api, APIError } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
+import { agentFlag, agentSession } from "./chat-agent";
+import { CHAT_HELD, dispatchChat, type ChatInFrame, type ChatOutFrame } from "./chat-dispatch";
 import { checkDraft } from "./checks";
 import { assertNotMinorAthlete } from "./minors";
 import { guard } from "../../lib/errors";
@@ -25,33 +27,17 @@ import type { BuiltContext } from "./context";
  *
  * The page's record (athlete / session) is added through the same allow-listed
  * builders as the cards; safeguarding and medical kinds are refused.
+ *
+ * Protocol v2 (`ask` with `v: 2` and the agent frames, chat-dispatch.ts / chat-agent.ts) runs
+ * the tool-calling agent while `ai.agent` is on; with it off — and for every client that sends
+ * no `v` — this v1 path answers exactly as before.
  */
 
-export interface ChatInFrame {
-  t: string;
-  question?: string;
-  history?: { role: string; text: string }[];
-  context?: { route?: string; kind?: string | null; recordId?: string | null };
-  locale?: string;
-}
-
-export interface ChatOutFrame {
-  /** delta | done | error */
-  t: string;
-  text?: string;
-  id?: string;
-  model?: string;
-  code?: string;
-  message?: string;
-}
+export { CHAT_HELD, type ChatInFrame, type ChatOutFrame };
 
 const MAX_TURNS = 12;
 /** The engine's prompt limit (platform/ai MAX_PROMPT): the chat prompt never passes it. */
 export const ENGINE_MAX_PROMPT = 24_000;
-
-/** The answer failed the output checks twice: nothing of it is shown. */
-export const CHAT_HELD =
-  "Academorix AI couldn't answer that safely. Try asking another way, or look it up in the app";
 
 /** One generation from the engine: the full text, then its `done` frame, or an `error` frame. */
 export type ChatAttempt = { text: string; done: ChatOutFrame } | { error: ChatOutFrame };
@@ -220,11 +206,14 @@ export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
       }
     };
     try {
-      tenantCaller();
-      for await (const f of stream) {
-        if (f.t !== "ask") continue;
-        for (const frame of await answerAsk(f)) await send(frame);
-      }
+      const a = tenantCaller() as ReturnType<typeof tenantCaller> & { userID: string };
+      const agent = agentSession(a, send);
+      await dispatchChat(stream, send, {
+        // Read per frame: an operator can turn the agent off mid-session.
+        agentOn: () => agentFlag(a).catch(() => false),
+        v1: (f) => answerAsk(f),
+        ...agent,
+      });
     } catch {
       // dropped connection / no tenant
     }

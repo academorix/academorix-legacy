@@ -1,0 +1,103 @@
+import { createHash } from "node:crypto";
+
+/*
+ * The pure rules of write confirmations (confirmations.ts): what a token is bound to, when a
+ * stored confirmation matches, and the check every write runs before it calls the owning
+ * service. No Encore import, so it is unit-tested directly.
+ */
+
+export const CONFIRM_MS = 15 * 60_000;
+
+export type ConfirmChannel = "mcp" | "chat";
+
+export interface ConfirmBinding {
+  channel: ConfirmChannel;
+  tool: string;
+  /** The exact arguments that were previewed (`canonicalArgs`). */
+  args: string;
+  /**
+   * What the write will do, resolved to record ids (`canonicalArgs` of the write's own input,
+   * e.g. `BookingArgs`): the write path re-checks it before it runs (`assertConfirmed`).
+   */
+  subject: string;
+  /** chat: the question and the model's tool call the approval card belongs to. */
+  turnId?: string | null;
+  toolCallId?: string | null;
+}
+
+/** A pending confirmation as stored (cache.ts `Confirmation`). */
+export interface StoredConfirmation {
+  channel: string;
+  tool: string;
+  args: string;
+  subject: string;
+  turnId: string | null;
+  toolCallId: string | null;
+  expiresAt: number;
+}
+
+/** The arguments a confirmation is bound to: everything but the token, keys sorted. */
+export const canonicalArgs = (args: Record<string, unknown>): string =>
+  JSON.stringify(
+    Object.keys(args)
+      .filter((k) => k !== "confirmationToken" && args[k] !== undefined)
+      .sort()
+      .map((k) => [k, args[k]]),
+  );
+
+/** The write's Idempotency-Key, derived from the single-use token: a retried call replays. */
+export const writeKey = (token: string, channel: ConfirmChannel = "mcp"): string =>
+  `${channel}-${createHash("sha256").update(token).digest("hex").slice(0, 40)}`;
+
+/** Whether a stored confirmation is this binding's, unexpired. */
+export function confirmationMatches(
+  found: StoredConfirmation | undefined,
+  b: ConfirmBinding,
+  now: number,
+): boolean {
+  if (!found || found.expiresAt < now) return false;
+  return (
+    found.channel === b.channel &&
+    found.tool === b.tool &&
+    found.args === b.args &&
+    found.subject === b.subject &&
+    (found.turnId ?? null) === (b.turnId ?? null) &&
+    (found.toolCallId ?? null) === (b.toolCallId ?? null)
+  );
+}
+
+declare const confirmed: unique symbol;
+
+/**
+ * A write the person confirmed: only `consumeConfirmation` (confirmations.ts) makes one, and the
+ * write functions (agent/tools/billing.ts) take nothing else, so no code path reaches a write
+ * without a valid, unused token for exactly these arguments.
+ */
+export interface ConfirmedWrite {
+  readonly token: string;
+  readonly binding: ConfirmBinding;
+  readonly [confirmed]: true;
+}
+
+/** Made only by `consumeConfirmation` after the stored token matched and was deleted. */
+export const confirmedWrite = (token: string, b: ConfirmBinding): ConfirmedWrite =>
+  Object.freeze({ token, binding: Object.freeze({ ...b }) }) as ConfirmedWrite;
+
+/** Thrown by a write that was handed no confirmation, or one for something else. */
+export const NOT_CONFIRMED = "This change needs the person's confirmation first";
+
+/**
+ * Inside every write: the confirmation is for this tool and exactly this resolved write. A
+ * mismatch throws (the write never runs), whatever the caller passed. Returns the token (for
+ * the Idempotency-Key).
+ */
+export function assertConfirmed(
+  c: ConfirmedWrite | null | undefined,
+  tool: string,
+  subject: Record<string, unknown>,
+): string {
+  if (!c || typeof c.token !== "string" || !c.token || c.binding?.tool !== tool)
+    throw new Error(NOT_CONFIRMED);
+  if (c.binding.subject !== canonicalArgs(subject)) throw new Error(NOT_CONFIRMED);
+  return c.token;
+}

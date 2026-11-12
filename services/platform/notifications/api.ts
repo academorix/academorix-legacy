@@ -1298,7 +1298,13 @@ export interface IntentWire {
  * is the caller's (AuthData), never a field of the intent.
  */
 export const emitIntents = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/intents" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/intents",
+    tags: ["writes-as-caller"],
+  },
   async (req: { intents: IntentWire[] }): Promise<{ delivered: number; duplicates: number }> =>
     guard(async () => {
       const a = me();

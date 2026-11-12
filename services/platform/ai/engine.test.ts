@@ -34,6 +34,19 @@ describe("providerFailure", () => {
     });
   });
 
+  it("reads the provider's error type from its JSON body; a body that isn't JSON gives none", () => {
+    const e = (responseBody: string) =>
+      Object.assign(new Error("Your credit balance is too low."), {
+        name: "AI_APICallError",
+        statusCode: 400,
+        responseBody,
+      });
+    expect(
+      providerFailure(e(JSON.stringify({ error: { type: "billing_error", message: "x" } }))).type,
+    ).toBe("billing_error");
+    expect(providerFailure(e("<html>bad gateway</html>")).type).toBeNull();
+  });
+
   it("reports 0 without a status, redacts and caps the message", () => {
     const f = providerFailure(new Error(`fetch failed for sara.h@example.ae ${"x".repeat(400)}`));
     expect(f.status).toBe(0);

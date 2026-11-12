@@ -38,6 +38,7 @@ const fits = <T extends true>(v: T) => v;
 
 type Suggestions = Wire<"development", "wearableSuggestions">["suggestions"];
 type Roster = Wire<"people", "teamRosterEntries">["entries"][number]["enrollment"];
+type ThreadWire = Wire<"assistant", "assistantThread">;
 
 export const OPS2_ROUTE_SERVES = {
   tenantContext: fits<Serves<Wire<"tenancy", "tenantContext">, Out<"tenantContext">>>(true),
@@ -118,4 +119,30 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"assistant", "assistantRequests">["requests"], Out<"assistantRequests">>>(
       true,
     ),
+  assistantThreads:
+    fits<Serves<Wire<"assistant", "assistantThreads">, Out<"assistantThreads">>>(true),
+  // Blocks are the chat `blocks` frame's flat wire (resolved by blocks.ts; the contract narrows
+  // `action` to a union), so the rest of the message is checked here.
+  assistantThread: fits<
+    Serves<
+      {
+        thread: ThreadWire["thread"];
+        messages: readonly Omit<ThreadWire["messages"][number], "blocks">[];
+      },
+      {
+        thread: Out<"assistantThread">["thread"];
+        messages: readonly Omit<Out<"assistantThread">["messages"][number], "blocks">[];
+      }
+    >
+  >(true),
+  renameAssistantThread:
+    fits<Serves<Wire<"assistant", "renameAssistantThread">, Out<"renameAssistantThread">>>(true),
+  deleteAssistantThread:
+    fits<Serves<Wire<"assistant", "deleteAssistantThread">, Out<"deleteAssistantThread">>>(true),
+  assistantDraftFeedback:
+    fits<Serves<Wire<"assistant", "assistantDraftFeedback">, Out<"assistantDraftFeedback">>>(true),
+  assistantWorkflows:
+    fits<Serves<Wire<"assistant", "assistantWorkflows">, Out<"assistantWorkflows">>>(true),
+  setAssistantWorkflow:
+    fits<Serves<Wire<"assistant", "setAssistantWorkflow">, Out<"setAssistantWorkflow">>>(true),
 } as const;

@@ -554,6 +554,22 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /**
+   * Website co-editing (plan sites-builder-2026-11-12 §18, Stage 3b): several members edit one
+   * shared live draft of the website at once (`/website/sync`, a Yjs document stored by
+   * marketing), instead of the Website editor's autosave with its version guard. Needs
+   * `sites.builder` too; both are checked on the server. Off everywhere until the owner signs it
+   * off; a Platform Operator turns it on for one academy. With it off the Website editor behaves
+   * exactly as in 3a.
+   */
+  "sites.coedit": {
+    label: "Website: edit together",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

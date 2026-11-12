@@ -16,6 +16,7 @@ import { Link } from "react-router";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
+import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { SummariseChip, useAssistantContext } from "./assistant";
 import { EventRow } from "./event-row";
 import { formatShortDate, formatWeekday } from "./format";
@@ -127,6 +128,7 @@ export function CoachDashboard() {
         widgets={widgets}
       >
         <OnboardingResumeCard />
+        <GetAppsCard />
       </DashboardStudio>
       <AttendanceRegisterDrawer session={register} onClose={() => setRegister(null)} />
       {moduleOn("raiseConcern") ? (

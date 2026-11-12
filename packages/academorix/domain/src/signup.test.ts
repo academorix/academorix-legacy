@@ -63,6 +63,13 @@ describe("workspace slugs", () => {
     }
   });
 
+  it("keeps our own hosts: nobody can take the download or media host as a workspace", () => {
+    // downloads.academorix.com serves the desktop installers and the updater's feed.
+    for (const s of ["downloads", "download", "media"])
+      expect(workspaceSlugProblem(s)).toBe("reserved");
+    expect(workspaceSlugProblem("downloads-fc")).toBe(null);
+  });
+
   it("suggests a slug from a name", () => {
     expect(suggestWorkspaceSlug("Al Noor FC")).toBe("al-noor-fc");
     expect(suggestWorkspaceSlug("  Élite Sports!! ")).toBe("elite-sports");

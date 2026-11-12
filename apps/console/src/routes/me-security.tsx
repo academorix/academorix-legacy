@@ -20,7 +20,7 @@ import {
 import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { BackupCodes } from "@/components/auth/backup-codes";
@@ -39,6 +39,7 @@ import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
 import { PasswordField } from "@/components/password-field";
 import { useConsoleSession } from "@/lib/console-session";
+import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { Notice } from "@/components/platform";
@@ -149,6 +150,9 @@ function Section({
   );
 }
 
+// Desktop app only: its words load with it.
+const DesktopPasskeyNote = lazy(() => import("@/components/auth/desktop-passkey-note"));
+
 const fmtDate = (iso: string | null, locale: string) =>
   iso ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso)) : "";
 
@@ -168,6 +172,9 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   const [confirming, setConfirming] = useState<PasskeySummary | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  // The desktop app's window is not a web page, so a passkey can't be made in it (the prompt
+  // fails with NotAllowedError): the action is not offered there, with a line saying where it is.
+  const inApp = isDesktop();
 
   async function add(e: FormEvent) {
     e.preventDefault();
@@ -202,7 +209,7 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   return (
     <Section
       action={
-        adding || (once && (list.data?.length ?? 0) > 0) ? null : (
+        inApp || adding || (once && (list.data?.length ?? 0) > 0) ? null : (
           <Button size="sm" variant="secondary" onPress={() => setAdding(true)}>
             {t(
               (list.data?.length ?? 0) > 0
@@ -216,7 +223,12 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
       icon={<Fingerprint aria-hidden className="size-5" />}
       title={t("auth.security.passkeys")}
     >
-      {adding ? (
+      {inApp ? (
+        <Suspense fallback={null}>
+          <DesktopPasskeyNote />
+        </Suspense>
+      ) : null}
+      {adding && !inApp ? (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => void add(e)}>
           <TextField className="min-w-0 flex-1" value={name} onChange={setName}>
             <Label>{t("auth.security.passkeyName")}</Label>

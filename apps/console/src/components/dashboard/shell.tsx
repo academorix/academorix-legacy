@@ -18,7 +18,6 @@ import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import { WorkspaceHintSwitch } from "@/lib/workspace-hint-switch";
-import { listenMenu } from "@/lib/desktop";
 import { TenantLabels, useI18n, useLabel, useT } from "@/lib/i18n";
 import { physicalSide } from "@academorix/i18n";
 import { useTenant } from "@academorix/tenancy";
@@ -64,6 +63,9 @@ import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { SandboxBanner } from "./sandbox/sandbox-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
+import { AppBanner } from "./apps/get-apps";
+import { OpenInApp } from "./apps/open-in-app";
+import { DesktopMenuSync } from "./desktop-menu-lazy";
 import { InstallNudge } from "./install-nudge";
 
 import { useAssistant } from "./assistant";
@@ -145,11 +147,14 @@ function NavPanel({ rail = false }: { rail?: boolean }) {
     <>
       <Sidebar.Header>
         {rail ? (
-          <div className="flex justify-center pt-2 pb-2">
+          <div className="titlebar-pad-top flex justify-center pt-2 pb-2" data-tauri-drag-region>
             <AcademyHeader compact />
           </div>
         ) : (
-          <div className="flex flex-col gap-4 px-2 pt-2 pb-2">
+          <div
+            className="titlebar-pad-top flex flex-col gap-4 px-2 pt-2 pb-2"
+            data-tauri-drag-region
+          >
             <Wordmark className="h-5 type-h3" />
             <AcademyHeader />
           </div>
@@ -402,9 +407,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(OPEN_PALETTE_EVENT, open);
   }, []);
 
-  // Desktop app: native menu items (⌘N, ⌘K …) arrive as events; a no-op in a browser.
-  useEffect(() => listenMenu((to) => void navigate(to)), [navigate]);
-
   useEffect(() => {
     const open = () => setShortcutsOpen(true);
     window.addEventListener(OPEN_SHORTCUTS_EVENT, open);
@@ -474,7 +476,10 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     it stays on screen on every page while a support session is active. */}
                   <ImpersonationBanner />
                   <WorkspaceHintSwitch />
-                  <div className="flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 sm:gap-1.5 sm:px-4">
+                  <div
+                    className="titlebar-nav flex min-h-14 items-center gap-1 border-b border-separator ps-1.5 pe-1.5 sm:gap-1.5 sm:px-4"
+                    data-tauri-drag-region
+                  >
                     <Button
                       isIconOnly
                       aria-expanded={wide ? !railed : sheetOpen}
@@ -598,6 +603,13 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 <FactorBanner />
                 <SampleBanner />
                 <AcademyNotice />
+                <AppBanner />
+                <OpenInApp />
+                {/* Desktop app: the native menus follow this session, and their items (⌘N, ⌘K …)
+                    arrive as events; nothing in a browser. */}
+                <DesktopMenuSync
+                  actions={{ assistant: toggleAssistant, "toggle-sidebar": toggleSidebar }}
+                />
                 {inSettings ? (
                   // The settings shell brings its own secondary sidebar and centred column.
                   <SuspendedGate>

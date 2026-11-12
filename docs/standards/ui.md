@@ -49,6 +49,11 @@ decision 2026-11-11), never a browser `<input type="time">` or two loose date fi
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
 inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
 token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
+Inviting people to the apps → `AppLinks` (store buttons with QR codes + the desktop download),
+`GetAppsCard` (dashboard, dismissed per person) and `AppBanner` (a phone's browser, 30 days) from
+`components/dashboard/apps/get-apps`; links only from `lib/landing` (`phoneAppUrl`,
+`desktopDownloadUrl`), never a hand-written store or installer URL. The installer links themselves
+have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
 
 ## 4. Visual rules
 
@@ -195,9 +200,71 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
   - Teams (`TeamAvatar`) and live collaborators (`PresenceAvatars`) keep their own tiles.
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
+- **First-run welcome (desktop app only).** `components/onboarding/desktop-welcome` is the one welcome
+  pattern, shown once per install before sign-in, in the app's own default window (sized from the screen: 1050 × 656 on a small laptop up to
+  1440 × 900; the pages compose at both), never on the web.
+  - **Opening:** under five seconds: the sport pictograms cut quickly, then gather into the
+    Academorix mark. Any key or click skips it; under reduced motion it is the mark alone, faded. CSS /
+    SVG / `motion` only, never a video file.
+  - **Every page:** two columns. Start side: a small `Chip`, a two-line `type-display` heading, one or
+    two `text-muted` sentences. End side: a bento of cards that show the real thing with small samples
+    built from console components and the brand illustrations (a sample is `inert` and `aria-hidden`,
+    carries no real name, and prints numbers through `formatMoney`).
+  - **Chrome:** Back is a round icon button at the top start from page two; Skip is quiet text at the top
+    end; progress is short dashes at the bottom centre, the active one longer; the primary action sits at
+    the bottom end with a Return hint (`ShortcutKbd`), a secondary action to its start side.
+  - **Timing:** a page that only tells may move on by itself after six seconds while the active dash
+    fills; hover or focus pauses it and reduced motion turns it off. A page that asks for a decision
+    never moves by itself.
+  - **Motion:** restrained and purposeful, transform and opacity only, 200 to 400 ms, staggered,
+    interruptible, none under reduced motion. A page slides in the reading direction (mirrored in RTL);
+    its start column and its cards enter in sequence; each sample does the one thing it shows (a figure
+    counts up, an alert arrives, a badge appears, a preview follows its switch).
+  - **Samples look like the platform:** an alert is drawn as that system draws one (macOS: rounded
+    translucent card, app icon, app name, time; Windows: a toast), never with a name.
+  - **Live state:** a page that shows a system permission reads it on entry and whenever the window
+    regains the focus, and shows what the system says now (on / not decided / refused), never what it
+    remembers having asked.
+  - **Hand-over:** the app boots under the welcome (inert, its dialogs and toasts hidden), so the next
+    screen is there when the welcome ends: no loader in between.
+  - **Sound:** with the opening, on the first run only, at a modest level: a quiet tick on each
+    pictogram cut and one strike the instant the mark lands, scheduled on the same timeline as the
+    picture (Web Audio), so they cannot drift. It follows the computer's volume, never plays under reduced motion, and
+    "Play sounds" in Preferences (on by default) turns it off. No other screen makes a sound.
+  - **Asking:** a permission is asked only by a button on a page that explains why, with "Not now"
+    beside it; when the OS will not show its prompt the page says so (and offers the OS's settings only
+    where the app is listed there). A consent choice is two selectable cards of equal weight, none
+    preselected, and Continue is disabled until one is chosen. Camera, microphone and location are never
+    asked up front: a feature asks at the moment it first needs one.
 - **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback
   focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
   `docs/audits/console-ui-polish.md`); screens never re-implement it.
+
+### Desktop shell feel
+
+Inside the desktop app the console behaves like an app, not a web page. All of it hangs off
+`html[data-desktop]` (set by `lib/desktop-feel.ts` in the app only), so the web console is untouched;
+a screen never re-implements any of it.
+
+- No rubber-band overscroll of the page, no pinch-zoom (View → Zoom in / out / Actual size stay).
+- Chrome (navigation, buttons, tabs, table headers, menus) cannot be selected or dragged; content text
+  and fields stay selectable. Images and links are not dragged out of the window.
+- A right-click shows the system's Cut / Copy / Paste only on a field or on selected text, the page's
+  own `ContextMenu` where there is one, and nothing elsewhere (Inspect in development builds only).
+- Cursors are the console's own: the hand on buttons, switches, tabs, menu rows and every other
+  clickable control, as on the web. Focus rings for keyboard focus only (the console's baseline).
+- The window: minimum size enforced, size and position remembered, and its own background is the
+  theme's ground (Night / Paper) before the page paints, so there is no white flash.
+- Any link that is not the console's opens in the system browser; the window only ever shows console
+  routes (the shell's navigation guard, not each screen).
+- macOS title bar: an overlay, so the console's header sits level with the window buttons. They stay
+  on the left in every language and are hidden in native full screen, so the inset is physical and
+  conditional; a screen never writes it itself. Whatever is in the window's top-left corner takes one
+  class from `styles.css`: `titlebar-pad-top` (a block starts below the buttons: the sidebar header),
+  `titlebar-pad-lights` (a top row starts beside them: the welcome's header) or `titlebar-nav` (the top
+  bar, when it reaches the corner). `data-tauri-drag-region` marks what drags the window (the top bar,
+  the sidebar header, a `titlebar-strip` on sign-in and onboarding); controls inside are not part of
+  it. One switch turns it off: `OVERLAY_TITLE_BAR` in `apps/console/src-tauri/src/shell.rs`.
 
 ## 5. Behaviour every screen has
 

@@ -28006,6 +28006,49 @@ export namespace identity {
         accounts: DemoAccountWire[]
     }
 
+    export interface DesktopAuthorizeRequest {
+        /**
+         * The app's state; it comes back in the callback link and is checked again at the exchange.
+         */
+        state: string
+
+        /**
+         * PKCE S256 challenge made by the app.
+         */
+        codeChallenge: string
+    }
+
+    export interface DesktopAuthorizeResponse {
+        /**
+         * One-time code for `academorix://auth/callback`; valid 60 s, once.
+         */
+        code: string
+
+        expiresAt: string
+    }
+
+    export interface DesktopExchangeRequest {
+        code: string
+        /**
+         * The PKCE verifier the challenge was made from.
+         */
+        codeVerifier: string
+
+        /**
+         * The state the app started with.
+         */
+        state: string
+    }
+
+    export interface DesktopExchangeResponse {
+        /**
+         * The app's own session token, for the OS keychain.
+         */
+        token: string
+
+        expiresAt: string
+    }
+
     export interface DevSignInRequest {
         email: string
     }
@@ -28544,6 +28587,7 @@ export namespace identity {
             this.baseClient = baseClient
             this.academySignIns = this.academySignIns.bind(this)
             this.authorizeCustomHost = this.authorizeCustomHost.bind(this)
+            this.authorizeDesktop = this.authorizeDesktop.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.createConsoleHandoff = this.createConsoleHandoff.bind(this)
@@ -28551,6 +28595,7 @@ export namespace identity {
             this.demoAccounts = this.demoAccounts.bind(this)
             this.devSignIn = this.devSignIn.bind(this)
             this.exchangeCustomHostCode = this.exchangeCustomHostCode.bind(this)
+            this.exchangeDesktop = this.exchangeDesktop.bind(this)
             this.forgotPassword = this.forgotPassword.bind(this)
             this.listApiKeys = this.listApiKeys.bind(this)
             this.lookup = this.lookup.bind(this)
@@ -28573,6 +28618,7 @@ export namespace identity {
             this.saveMyAppearance = this.saveMyAppearance.bind(this)
             this.saveMyAvatar = this.saveMyAvatar.bind(this)
             this.saveMyProfile = this.saveMyProfile.bind(this)
+            this.signOutDesktop = this.signOutDesktop.bind(this)
             this.signupAvailability = this.signupAvailability.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
@@ -28605,6 +28651,21 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/custom-host/authorize`, JSON.stringify(params))
             return await resp.json() as AuthorizeResponse
+        }
+
+        /**
+         * `POST /identity/desktop/authorize` — a one-time code for the desktop app, from the browser.
+         * 
+         * Only a person's own browser sign-in can ask (see the file comment: decided from the session
+         * rows). The sign-in must be recent (`sign_in_required` otherwise) and, where the account has
+         * two-step verification, the session must also have proved a second factor in that time
+         * (`step_up_required` otherwise: the page asks for a code with `POST /identity/me/step-up` and
+         * tries again).
+         */
+        public async authorizeDesktop(params: DesktopAuthorizeRequest): Promise<DesktopAuthorizeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/desktop/authorize`, JSON.stringify(params))
+            return await resp.json() as DesktopAuthorizeResponse
         }
 
         /**
@@ -28681,6 +28742,16 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/custom-host/exchange`, JSON.stringify(params))
             return await resp.json() as ExchangeResponse
+        }
+
+        /**
+         * `POST /identity/desktop/exchange` — public on purpose: the app has no session yet. Limited
+         * per network; the code is burnt on the first attempt.
+         */
+        public async exchangeDesktop(params: DesktopExchangeRequest): Promise<DesktopExchangeResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/desktop/exchange`, JSON.stringify(params))
+            return await resp.json() as DesktopExchangeResponse
         }
 
         public async forgotPassword(params: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
@@ -28977,6 +29048,22 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/profile`, JSON.stringify(body), {headers})
             return await resp.json() as MyProfileResponse
+        }
+
+        /**
+         * `POST /identity/desktop/sign-out` — the app ends its own session: the row is deleted (the
+         * token stops working at once) and the academy's audit log records it. Only the desktop app's
+         * own session (the one this service created, `client = 'desktop'` on the row): the browser and
+         * the mobile app sign out through Better Auth as before.
+         */
+        public async signOutDesktop(): Promise<{
+    ok: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/desktop/sign-out`)
+            return await resp.json() as {
+    ok: true
+}
         }
 
         public async signupAvailability(): Promise<SignupAvailabilityResponse> {

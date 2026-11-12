@@ -3,7 +3,8 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { useLocation } from "react-router";
 
-import { isDesktop } from "@/lib/desktop";
+import { isPhoneBrowser } from "@/lib/app-promo";
+import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import {
   dismissNudge,
@@ -18,7 +19,8 @@ import {
  * A quiet "install the console" card (launch feedback #32): from the second dashboard visit,
  * never during onboarding, never in the desktop app or an installed copy. Chromium offers the
  * browser's install dialog; iPhone / iPad Safari shows the Share → Add to Home Screen steps.
- * Dismissed, it stays away for 30 days (this browser only).
+ * Dismissed, it stays away for 30 days (this browser only). A phone's browser gets the native
+ * app's banner instead (`AppBanner`), never both.
  */
 export function InstallNudge() {
   const { t } = useI18n();
@@ -26,7 +28,13 @@ export function InstallNudge() {
   const canInstall = useCanInstall();
   const [due, setDue] = useState(() => nudgeDue(readNudge(), Date.now()));
   const [ios] = useState(() => iosAddToHomeScreen());
-  if (!due || isDesktop() || pathname.startsWith("/onboarding") || (!canInstall && !ios))
+  if (
+    !due ||
+    isDesktop() ||
+    isPhoneBrowser() ||
+    pathname.startsWith("/onboarding") ||
+    (!canInstall && !ios)
+  )
     return null;
   const close = () => {
     dismissNudge();

@@ -88,10 +88,38 @@ export const TESTING_URLS = {
   googlePlay: storeUrl(process.env.NEXT_PUBLIC_PLAY_TESTING_URL),
 } as const;
 
-/** Where each store button (and `/app`) sends people today: the listing, else the public beta. */
+/**
+ * Where the desktop installers and the updater's feed are hosted: our own download host (the R2
+ * bucket `academorix-downloads`). `.github/workflows/desktop-release.yml` uploads there, the
+ * desktop app's updater reads `/updates/latest.json` (`apps/console/src-tauri/tauri.conf.json`),
+ * and `/download` reads `/release.json`. The installer addresses never change between versions.
+ */
+export const DOWNLOADS_URL = "https://downloads.academorix.com";
+export const DESKTOP_DOWNLOADS = {
+  /** The universal Mac disk image. */
+  mac: `${DOWNLOADS_URL}/mac/Academorix.dmg`,
+  /** The Windows x64 setup program (it also runs on Arm). */
+  windows: `${DOWNLOADS_URL}/windows/Academorix-setup.exe`,
+  /** What the newest production release holds: version, files, SHA-256 (`desktop-publish.mjs`). */
+  manifest: `${DOWNLOADS_URL}/release.json`,
+} as const;
+
+/**
+ * The one source of every download link (owner decision 2026-11-11: desktop apps are direct
+ * downloads from our own site, the phone apps come from the stores). Each store button (and
+ * `/app`) uses the listing, else the public beta. A desktop button uses a fixed installer URL
+ * from the build (`NEXT_PUBLIC_DESKTOP_MAC_URL`, `NEXT_PUBLIC_DESKTOP_WINDOWS_URL`), else the
+ * stable address on `DOWNLOADS_URL` once a production release is published there
+ * (`getDownloadLinks` in `./desktop-release` reads its manifest), else it says "Coming soon" and
+ * offers an email. Never a dead link.
+ */
 export const APP_LINKS = {
   appStore: STORE_URLS.appStore ?? TESTING_URLS.appStore,
   googlePlay: STORE_URLS.googlePlay ?? TESTING_URLS.googlePlay,
+  desktop: {
+    mac: storeUrl(process.env.NEXT_PUBLIC_DESKTOP_MAC_URL),
+    windows: storeUrl(process.env.NEXT_PUBLIC_DESKTOP_WINDOWS_URL),
+  },
 } as const;
 export const DOWNLOAD_HREF = "/download";
 export const DEMO_HREF = "/demo";

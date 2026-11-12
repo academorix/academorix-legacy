@@ -1,26 +1,41 @@
-# desktop-release — builds the Tauri console app on macOS (universal) and Windows (x64 + arm64) and
+# desktop-release — builds the Tauri desktop app on macOS (universal) and Windows (x64 + arm64)
 # (owner decision 3D.1, ADR-0013: direct download only, no app stores; Linux later — its signing
-# steps below stay ready but no matrix entry builds it) publishes the installers + the updater manifest (latest.json) to GitHub Releases (R2/S3 not allowed).
+# steps below stay ready but no matrix entry builds it) and publishes the installers and the
+# updater's feed to our own download host: the Cloudflare R2 bucket `academorix-downloads`, served
+# at https://downloads.academorix.com (owner decision 2026-11-11; not GitHub Releases).
 #
 #   production: push a tag `desktop-v<version>` (or dispatch with channel=production) →
-#               release `desktop-v<version>`; the app's updater reads releases/latest/download/latest.json.
-#   staging:    dispatch with channel=staging → rolling prerelease `desktop-staging`;
+#               /releases/<version>/…, the stable addresses (/mac/Academorix.dmg,
+#               /windows/Academorix-setup.exe), /updates/latest.json and /release.json.
+#   staging:    dispatch with channel=staging → the same shape under /staging/;
 #               built with tauri.staging.conf.json (updater endpoint) and VITE_APP_ENV=staging.
 #
-# Version = the console release: apps/console/package.json, copied into tauri.conf.json and Cargo.toml
-# at build time (nothing is committed). Staging builds append `-staging.<run number>`.
+# Two jobs. `build` (one per OS) builds, signs and hands its files to the run as an artifact;
+# nothing is uploaded there. `publish` runs only when EVERY build succeeded: it lays the release out
+# (apps/console/scripts/desktop-publish.mjs) and copies it to the bucket in three passes — the
+# versioned files, then the stable addresses, then the feed and the manifest — so an interrupted
+# upload never changes what people download or what the app updates to.
 #
-# Secrets by NAME only, from the Infisical vault /ci via OIDC (3D.11 — a human sets the values):
-#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD  (updater signing; the matching public
-#   key is the repository variable ACADEMORIX_UPDATER_PUBKEY, compiled in by src-tauri/src/lib.rs).
-# OS code signing (apps/console/scripts/desktop-signing.mjs lists the names per OS):
-#   macOS   APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID,
-#           APPLE_PASSWORD, APPLE_TEAM_ID (Developer ID + notarytool, run by the Tauri CLI)
-#   Windows AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TENANT_ID + variables AZURE_TRUSTED_SIGNING_
-#           ENDPOINT / _ACCOUNT / _PROFILE (Azure Trusted Signing via trusted-signing-cli)
-#   Linux   LINUX_GPG_PRIVATE_KEY, LINUX_GPG_PASSPHRASE + variable LINUX_GPG_KEY_ID (AppImage signature)
-# While TAURI_SIGNING_PRIVATE_KEY is absent every build step is skipped. A production build missing any
-# OS signing value fails; staging builds unsigned with a warning.
+# Version = the console release: apps/console/package.json, copied into tauri.conf.json and Cargo.toml
+# at build time (nothing is committed). Staging builds append `-<run number>`.
+#
+# Secrets by NAME only; a human sets every value, none is ever written in a file.
+#   Infisical vault /ci via OIDC (3D.11):
+#     TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD  (updater signing; the matching
+#     public key is the repository variable ACADEMORIX_UPDATER_PUBKEY, compiled in by src-tauri/src/lib.rs)
+#     macOS   APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY, APPLE_ID,
+#             APPLE_PASSWORD, APPLE_TEAM_ID (Developer ID + notarytool, run by the Tauri CLI)
+#     Windows AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TENANT_ID + variables AZURE_TRUSTED_SIGNING_
+#             ENDPOINT / _ACCOUNT / _PROFILE (optional: Windows ships unsigned at launch)
+#     Linux   LINUX_GPG_PRIVATE_KEY, LINUX_GPG_PASSPHRASE + variable LINUX_GPG_KEY_ID (AppImage signature)
+#   GitHub secrets of the `desktop-production` / `desktop-staging` environments (the R2 API token):
+#     R2_DOWNLOADS_ACCESS_KEY_ID, R2_DOWNLOADS_SECRET_ACCESS_KEY  (Object Read & Write on the
+#     `academorix-downloads` bucket only) + the repository variable R2_ACCOUNT_ID (not a secret).
+#
+# While TAURI_SIGNING_PRIVATE_KEY is absent every build step is skipped and nothing is published.
+# PRODUCTION NEVER SHIPS AN UNSIGNED MAC BUILD: without the Developer ID values the Mac job fails
+# (scripts/desktop-signing.mjs), a built app that is not Developer ID signed and notarised fails
+# the verify step, and `publish` does not run. Windows is unsigned by the owner's decision.
 name: desktop-release
 
 on:
@@ -67,8 +82,11 @@ jobs:
     timeout-minutes: 90
     environment: ${{ (inputs.channel || 'production') == 'production' && 'desktop-production' || 'desktop-staging' }}
     permissions:
-      contents: write # create / update the GitHub Release
+      contents: read
       id-token: write # vault OIDC
+    outputs:
+      built: ${{ steps.guard.outputs.ok }}
+      version: ${{ steps.ver.outputs.version }}
     env:
       CHANNEL: ${{ inputs.channel || 'production' }}
       # Repository variables, not secrets (public key, signing account names).
@@ -113,10 +131,9 @@ jobs:
               [ "$v" = "$base" ] || { echo "::error::tag $GITHUB_REF_NAME does not match console version $base"; exit 1; }
             fi
             echo "version=$base" >> "$GITHUB_OUTPUT"
-            echo "tag=desktop-v$base" >> "$GITHUB_OUTPUT"
           else
-            echo "version=$base-staging.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
-            echo "tag=desktop-staging" >> "$GITHUB_OUTPUT"
+            # Numeric only: the Windows MSI rejects other pre-release identifiers.
+            echo "version=$base-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.guard.outputs.ok == 'true'
         name: Stamp version into tauri.conf.json and Cargo.toml
@@ -155,41 +172,129 @@ jobs:
         run: |
           printf '%s' "$LINUX_GPG_PRIVATE_KEY" | gpg --batch --import
           { echo "SIGN=1"; echo "SIGN_KEY=$LINUX_GPG_KEY_ID"; echo "APPIMAGETOOL_SIGN_PASSPHRASE=$LINUX_GPG_PASSPHRASE"; } >> "$GITHUB_ENV"
+      # The app's content security policy allows this build's API and nothing else (the same
+      # overlay `pnpm tauri:build` applies locally; without it the app could not reach the API).
+      - if: steps.guard.outputs.ok == 'true'
+        name: Write the CSP overlay
+        shell: bash
+        working-directory: apps/console
+        env:
+          VITE_APP_ENV: ${{ env.CHANNEL }}
+          VITE_API_URL: ${{ env.CHANNEL == 'production' && 'https://api.academorix.com' || 'https://staging.api.academorix.com' }}
+        run: node scripts/tauri-config.mjs > src-tauri/tauri.csp.conf.json
+      # No tagName / releaseName: the action only builds (and signs); nothing goes to GitHub Releases.
       - if: steps.guard.outputs.ok == 'true'
         id: tauri
         uses: tauri-apps/tauri-action@v0
         env:
-          GITHUB_TOKEN: ${{ github.token }}
           VITE_APP_ENV: ${{ env.CHANNEL }}
+          VITE_API_URL: ${{ env.CHANNEL == 'production' && 'https://api.academorix.com' || 'https://staging.api.academorix.com' }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ env.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/console
           tauriScript: pnpm tauri
-          tagName: ${{ steps.ver.outputs.tag }}
-          releaseName: Academorix Console ${{ steps.ver.outputs.version }}
-          releaseBody: Desktop installers for the Academorix console.
-          releaseDraft: false
-          prerelease: ${{ env.CHANNEL == 'staging' }}
-          uploadUpdaterJson: true
-          # tauri.release.conf.json turns on the updater artifacts (.sig + latest.json).
-          args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }} ${{ steps.sign.outputs.args }}
-      # 3D.13: SHA-256 of this build's installers as SHA256SUMS-<os[-arch]>.txt on the release; the landing's
-      # /download shows them. Names use "." for spaces, as GitHub stores the uploaded assets.
-      - if: steps.guard.outputs.ok == 'true'
-        name: Publish SHA-256 checksums
+          # tauri.release.conf.json turns on the updater artifacts (the bundles and their .sig).
+          args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json --config src-tauri/tauri.csp.conf.json ${{ env.CHANNEL == 'staging' && '--config src-tauri/tauri.staging.conf.json' || '' }} ${{ steps.sign.outputs.args }}
+      # A production Mac build is Developer ID signed, notarised and stapled, or the run stops here.
+      - if: steps.guard.outputs.ok == 'true' && matrix.sign-os == 'macos' && env.CHANNEL == 'production'
+        name: Verify the Mac build is signed and notarised
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
           ARTIFACTS: ${{ steps.tauri.outputs.artifactPaths }}
-          SUMS: SHA256SUMS-${{ matrix.sums }}.txt
-          TAG: ${{ steps.ver.outputs.tag }}
         run: |
+          app=$(node -p 'JSON.parse(process.env.ARTIFACTS).find((p) => p.endsWith(".app")) || ""')
+          dmg=$(node -p 'JSON.parse(process.env.ARTIFACTS).find((p) => p.endsWith(".dmg")) || ""')
+          [ -n "$app" ] && [ -n "$dmg" ] || { echo "::error::the Mac build produced no .app or .dmg"; exit 1; }
+          codesign --verify --deep --strict "$app"
+          codesign -dv "$app" 2>&1 | grep -q "Authority=Developer ID Application" \
+            || { echo "::error::the Mac app is not signed with a Developer ID certificate; a production Mac build is never shipped unsigned."; exit 1; }
+          xcrun stapler validate "$app" \
+            || { echo "::error::the Mac app is not notarised (no stapled ticket)."; exit 1; }
+          spctl --assess --type open --context context:primary-signature -v "$dmg" \
+            || { echo "::error::Gatekeeper rejects the disk image."; exit 1; }
+      - if: steps.guard.outputs.ok == 'true'
+        name: Collect this OS's files
+        shell: bash
+        env:
+          ARTIFACTS: ${{ steps.tauri.outputs.artifactPaths }}
+        run: |
+          mkdir -p desktop-out
           node -e '
-            const fs = require("fs"), path = require("path"), crypto = require("crypto");
-            const lines = JSON.parse(process.env.ARTIFACTS || "[]")
-              .filter((p) => fs.existsSync(p) && fs.statSync(p).isFile() && !p.endsWith(".sig"))
-              .map((p) => crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex") + "  " + path.basename(p).replace(/ /g, "."));
-            fs.writeFileSync(process.env.SUMS, lines.join("\n") + "\n");
+            const fs = require("fs"), path = require("path");
+            for (const p of JSON.parse(process.env.ARTIFACTS || "[]"))
+              if (fs.existsSync(p) && fs.statSync(p).isFile())
+                fs.copyFileSync(p, path.join("desktop-out", path.basename(p)));
           '
-          gh release upload "$TAG" "$SUMS" --clobber --repo "$GITHUB_REPOSITORY"
+          ls -la desktop-out
+      - if: steps.guard.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.sums }}
+          path: desktop-out
+          if-no-files-found: error
+          retention-days: 7
+
+  # Runs only when every OS built (and, for production, the Mac build passed its signature check).
+  publish:
+    needs: build
+    if: needs.build.outputs.built == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ (inputs.channel || 'production') == 'production' && 'desktop-production' || 'desktop-staging' }}
+    permissions:
+      contents: read
+    env:
+      CHANNEL: ${{ inputs.channel || 'production' }}
+      VERSION: ${{ needs.build.outputs.version }}
+      BUCKET: academorix-downloads
+      R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+      # The R2 API token, by name; the values live in the environment's secrets.
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_DOWNLOADS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_DOWNLOADS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_EC2_METADATA_DISABLED: "true"
+      # R2 speaks the S3 API without the newer default checksums.
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The download host's credentials are set
+        shell: bash
+        run: |
+          missing=""
+          [ -n "$R2_ACCOUNT_ID" ] || missing="$missing R2_ACCOUNT_ID(variable)"
+          [ -n "$AWS_ACCESS_KEY_ID" ] || missing="$missing R2_DOWNLOADS_ACCESS_KEY_ID"
+          [ -n "$AWS_SECRET_ACCESS_KEY" ] || missing="$missing R2_DOWNLOADS_SECRET_ACCESS_KEY"
+          [ -z "$missing" ] || { echo "::error::desktop release cannot be published; missing:$missing (a human sets them)."; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: artifacts
+      - name: Lay the release out
+        run: node apps/console/scripts/desktop-publish.mjs artifacts publish "$VERSION" "$CHANNEL"
+      - name: Upload to the download host
+        shell: bash
+        run: |
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          up() { aws s3 cp "publish/$1" "s3://$BUCKET/" --recursive --endpoint-url "$endpoint" --cache-control "$2" --no-progress; }
+          # A published version is immutable: refuse to overwrite it.
+          prefix=$([ "$CHANNEL" = "production" ] && echo "" || echo "staging/")
+          if [ "$CHANNEL" = "production" ] && aws s3 ls "s3://$BUCKET/${prefix}releases/$VERSION/" --endpoint-url "$endpoint" | grep -q .; then
+            echo "::error::desktop $VERSION is already published; bump the console version."; exit 1
+          fi
+          up 1-versioned "public, max-age=31536000, immutable"
+          up 2-stable "public, max-age=300"
+          up 3-manifests "public, max-age=60"
+      - name: Check what is now served
+        shell: bash
+        run: |
+          base="https://downloads.academorix.com/$([ "$CHANNEL" = "production" ] && echo "" || echo "staging/")"
+          for path in updates/latest.json release.json; do
+            got=$(curl -fsSL "${base}${path}?v=${GITHUB_RUN_ID}" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
+            [ "$got" = "$VERSION" ] || { echo "::error::${base}${path} serves version $got, expected $VERSION"; exit 1; }
+          done
+          echo "::notice::Academorix desktop $VERSION ($CHANNEL) is live on downloads.academorix.com"

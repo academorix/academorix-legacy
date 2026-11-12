@@ -58,6 +58,7 @@ describe("finance wire types cover the client contract", () => {
       fits<Fits<StaffBenefitView, F.StaffBenefitWire>>(true),
       fits<Fits<StaffAchievementView, F.StaffAchievementWire>>(true),
       fits<Fits<BudgetView, BudgetWire>>(true),
-    ]).toHaveLength(17);
+      // PayrollExportFile left the client when the pay run export became a queued job (#811).
+    ]).toHaveLength(16);
   });
 });

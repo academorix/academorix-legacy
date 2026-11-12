@@ -1,4 +1,4 @@
-import { uuidv7, withTenant } from "@academorix/db";
+import { fromPublicId, uuidv7, withTenant } from "@academorix/db";
 import { FOUNDING_OFFERS } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
@@ -212,6 +212,19 @@ describe("the operator's place release (confirming read 4)", () => {
     expect(await held()).toBe(before - 1);
     // Idempotent: nothing left to free.
     expect(await releaseOrphanGrant(a.invite.id)).toBe(false);
+  });
+
+  it("never frees the place of an academy being erased: ten academies ever (H review)", async () => {
+    const E = await academy("cferased");
+    const a = await issue();
+    await redeemAcademyInvite(a.code, "usr_founder_e2", "e2@example.test");
+    await attachGrantToTenant(a.invite.id, E.tenantId);
+    // Erasure deletes the plan row; the academy row says erasing.
+    await db.exec`
+      UPDATE tenants SET status = 'erasing' WHERE id = ${fromPublicId("tenant", E.tenantId)}::uuid`;
+    const before = await held();
+    expect(await releaseOrphanGrant(a.invite.id)).toBe(false);
+    expect(await held()).toBe(before);
   });
 
   it("still frees a grant that names no academy", async () => {

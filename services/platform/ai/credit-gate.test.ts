@@ -2,7 +2,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION, aiCreditResetsAt } from "@academorix/domain";
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ai, config, tenancy } from "~encore/clients";
+import { ai, config, support, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -330,7 +330,8 @@ describe("per-capability switch (ai.capabilities.off)", () => {
       message: AI_PLATFORM_OFF,
     });
     const step = await ai.stepOnce(
-      { t: "step", capability: "coach.chat", turnId: randomUUID(), step: 1 } as never,
+      // The switch is checked first: the call body is never read.
+      { t: "step", capability: "coach.chat", turnId: randomUUID(), step: 1, call: "{}" } as never,
       { authData: S.coach },
     );
     expect(step.frames).toEqual([
@@ -346,14 +347,19 @@ describe("operator spend (operators only)", () => {
   it("refuses members and answers operators with credits and provider cost per academy", async () => {
     const O = await academy("aicgo");
     await gen(O.coach);
+    // Served by support (a tenant service answers an operator not_found outside a session).
+    await expect(support.operatorAiSpend({}, { authData: O.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    const noFactor = authAs({ tenantID: null, name: "Op", operator: true });
+    await expect(support.operatorAiSpend({}, { authData: noFactor })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    // The internal endpoint re-checks: a member is refused there too.
     await expect(ai.aiOperatorSpend({}, { authData: O.owner })).rejects.toMatchObject({
       code: "permission_denied",
     });
-    const noFactor = authAs({ tenantID: null, name: "Op", operator: true });
-    await expect(ai.aiOperatorSpend({}, { authData: noFactor })).rejects.toMatchObject({
-      code: "permission_denied",
-    });
-    const spend = await ai.aiOperatorSpend({ months: 1 }, { authData: operator });
+    const spend = await support.operatorAiSpend({ months: 1 }, { authData: operator });
     const mine = spend.rows.find((r) => r.tenantId === O.tenantId);
     expect(mine).toMatchObject({ credits: 1, calls: 1 });
     expect(mine!.costMicros).toBeGreaterThan(0);

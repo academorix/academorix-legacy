@@ -44,7 +44,9 @@
 - Per-capability switch: `ai.capabilities.off` (comma list, parents cover children) is read in
   `gate()` for every generate / stream / step; a listed capability answers `AI_PLATFORM_OFF` before
   anything is spent.
-- Operator views (`GET /ai/operator/spend`) need the roster flag and a second factor and are never
+- Operator views (`ai.aiOperatorSpend`, internal; the operator app reads it through support as
+  `GET /support/operator/ai/spend`, because this service answers an operator `not_found` outside a
+  session) need the roster flag and a second factor and are never
   served inside a support session. Counts and money only.
 - Web mode (`mode: "web"` on a step, plan item 11): the engine, never the product, adds the
   provider's web search + fetch (`webTools`, server tools the provider runs) limited to the

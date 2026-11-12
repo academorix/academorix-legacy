@@ -25,7 +25,10 @@ import { idempotencyStore } from "./cache";
 import { AiMemberCapRow, AiSettingsRow, AiUsageRow } from "./entities";
 import { academyMemberCap, creditsThisMonth, memberCapOf, tokenPricedOn } from "./ledger";
 import { getOrm } from "./orm";
+import type { AiSpendRowWire, AiSpendWire } from "./credits-wire";
 import { CREDIT_ROWS } from "./usage-fold";
+
+export type { AiSpendRowWire, AiSpendWire } from "./credits-wire";
 
 /*
  * Credits views and the member caps (ADR 0038 §4, §6, §11). Every figure is derived from the
@@ -36,7 +39,9 @@ import { CREDIT_ROWS } from "./usage-fold";
  *   GET  /ai/credits/academy                owners / admins: by capability, by member, limits
  *   PUT  /ai/credits/member-caps/:userId    an owner sets one member's cap (idempotent, audited)
  *   ai.turnCredits                          internal: a question's credits for the reply line
- *   GET  /ai/operator/spend                 operators: credits + provider cost per academy/month
+ *   ai.aiOperatorSpend                      internal, operators only (support serves it as
+ *                                           GET /support/operator/ai/spend): credits + provider
+ *                                           cost per academy per month
  *   ai.callPriceVersions                    internal: the price table each call was charged with
  *
  * With `ai.credits.tokenPriced` off the views answer in the legacy unit (one credit per
@@ -396,25 +401,6 @@ export const setMemberAiCap = api(
 
 // --- GET /ai/operator/spend ------------------------------------------------------------------
 
-export interface AiSpendRowWire {
-  tenantId: string;
-  /** The academy's name (tenancy, read per request). */
-  name: string;
-  /** YYYY-MM (UTC). */
-  month: string;
-  /** Credits charged to the academy (ok rows). */
-  credits: number;
-  /** Provider cost in micro-US$, every outcome (errors and stops included). */
-  costMicros: number;
-  /** Model calls / steps. */
-  calls: number;
-}
-
-export interface AiSpendWire {
-  months: string[];
-  rows: AiSpendRowWire[];
-}
-
 function operatorOnly(): void {
   const a = getAuthData() as AuthData | null;
   if (!a?.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
@@ -427,12 +413,14 @@ const monthsBack = (n: number, now = new Date()) =>
   );
 
 /**
- * Operators only (spec 046 roster flag + a second factor; never inside a support session):
+ * Internal; operators only (spec 046 roster flag + a second factor; never inside a support
+ * session). Exposed to the operator app by support (`GET /support/operator/ai/spend`), because a
+ * tenant-data service answers an operator `not_found` (impersonationGuard, criterion 3.5):
  * credits and provider cost per academy per month, from the detail rows and the folded monthly
  * totals. Counts and money only: no member, question or name of a person.
  */
 export const aiOperatorSpend = api(
-  { expose: true, auth: true, method: "GET", path: "/ai/operator/spend" },
+  { expose: false, auth: true, method: "POST", path: "/internal/ai/operator-spend" },
   async (req: { months?: number }): Promise<AiSpendWire> =>
     guard(async () => {
       operatorOnly();

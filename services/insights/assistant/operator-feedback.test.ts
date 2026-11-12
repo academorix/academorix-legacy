@@ -1,12 +1,12 @@
 import { newPublicId } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ai, assistant } from "~encore/clients";
+import { ai, assistant, support } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
-import { groupFeedback } from "./operator-feedback";
+import { groupFeedback, sessionFeedback } from "./operator-feedback";
 
 /*
  * Operator feedback review (`GET /assistant/operator/feedback`, plan ai-full-scope §11): members
@@ -49,17 +49,24 @@ beforeAll(async () => {
 
 describe("operator feedback review", () => {
   it("refuses members and operators without a second factor", async () => {
+    await expect(support.operatorAiFeedback({}, { authData: W.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    const noFactor = authAs({ tenantID: null, name: "Op", operator: true });
+    await expect(support.operatorAiFeedback({}, { authData: noFactor })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    await expect(assistant.operatorFeedback({}, { authData: W.owner })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    // The session view is for support sessions only.
     await expect(
       assistant.assistantOperatorFeedback({}, { authData: W.owner }),
-    ).rejects.toMatchObject({ code: "permission_denied" });
-    const noFactor = authAs({ tenantID: null, name: "Op", operator: true });
-    await expect(
-      assistant.assistantOperatorFeedback({}, { authData: noFactor }),
     ).rejects.toMatchObject({ code: "permission_denied" });
   });
 
   it("an operator sees counts per capability / model / price version, never text or notes", async () => {
-    const r = await assistant.assistantOperatorFeedback({ days: 7 }, { authData: operator });
+    const r = await support.operatorAiFeedback({ days: 7 }, { authData: operator });
     expect(r).toMatchObject({ view: "operator", days: 7, samples: [] });
     const brief = r.groups.filter((g) => g.capability === "coach.brief");
     expect(brief.reduce((n, g) => n + g.reasons.wrong, 0)).toBeGreaterThanOrEqual(1);
@@ -71,6 +78,7 @@ describe("operator feedback review", () => {
   });
 
   it("inside a support session: that academy's rated-down drafts with text and note", async () => {
+    // The exposed route records each request with support (a real session); the view itself:
     const acting: AuthData = {
       ...W.owner,
       actingFor: {
@@ -83,7 +91,7 @@ describe("operator feedback review", () => {
         expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
       },
     };
-    const r = await assistant.assistantOperatorFeedback({}, { authData: acting });
+    const r = await sessionFeedback(acting, 30);
     expect(r.view).toBe("session");
     expect(r.samples).toContainEqual(
       expect.objectContaining({ draftId, verdict: "wrong", note: NOTE, capability: "coach.brief" }),

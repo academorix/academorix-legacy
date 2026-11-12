@@ -8,13 +8,21 @@ import type { AuthData } from "../../lib/auth-data";
 import { guard } from "../../lib/errors";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { recordAudit } from "./audit-publish";
-import { FEEDBACK_VERDICTS } from "./drafts";
+import type { FeedbackGroupWire, OperatorFeedbackWire } from "./operator-feedback-wire";
 import { AiDraftRow, AiFeedbackRow } from "./entities";
 import { getOrm } from "./orm";
 
+export type {
+  FeedbackGroupWire,
+  FeedbackSampleWire,
+  FeedbackVerdict,
+  OperatorFeedbackWire,
+} from "./operator-feedback-wire";
+
 /*
  * Operator feedback review (plan ai-full-scope §11, runbook docs/runbooks/ai-operator.md):
- * `GET /assistant/operator/feedback`.
+ * `ai.operatorFeedback` (internal, served to the operator app by support as
+ * `GET /support/operator/ai/feedback`) and `GET /assistant/operator/feedback` (support sessions).
  *
  * A platform operator (roster flag + a second factor, outside a support session) sees counts only,
  * across every academy: per capability, model and price version, how many answers were rated
@@ -25,47 +33,6 @@ import { getOrm } from "./orm";
  * returns the most recent rated-down drafts with their text and the asker's note, so the operator
  * can see what went wrong. Each such read is audited (`ai_feedback.reviewed`, counts only).
  */
-
-export type FeedbackVerdict = (typeof FEEDBACK_VERDICTS)[number];
-
-export interface FeedbackGroupWire {
-  capability: string;
-  model: string;
-  /** The price table the answer was charged with (null for answers before ADR 0038). */
-  priceVersion: string | null;
-  /** Answers saved as drafts in the window. */
-  drafts: number;
-  /** Drafts the output checks held (no text kept). */
-  held: number;
-  /** Thumbs up (`useful`). */
-  up: number;
-  /** Thumbs down, any reason. */
-  down: number;
-  /** The reasons given with a thumbs down. */
-  reasons: { wrong: number; notNeeded: number; tone: number };
-}
-
-export interface FeedbackSampleWire {
-  draftId: string;
-  capability: string;
-  model: string;
-  verdict: string;
-  /** The asker's note (≤ 500 characters). */
-  note: string;
-  /** The draft text ('' when it was held). */
-  text: string;
-  createdAt: string;
-}
-
-export interface OperatorFeedbackWire {
-  /** Days covered (drafts are kept 90 days). */
-  days: number;
-  /** "operator" = counts across academies; "session" = one academy inside a support session. */
-  view: "operator" | "session";
-  groups: FeedbackGroupWire[];
-  /** Rated-down drafts with text: inside a support session only; [] otherwise. */
-  samples: FeedbackSampleWire[];
-}
 
 const MAX_SAMPLES = 50;
 
@@ -160,74 +127,94 @@ async function academyFeedback(tenantID: string, since: Date) {
   return { drafts, feedback, versions };
 }
 
+/** Inside an active support session: the academy's groups and rated-down samples, audited. */
+export async function sessionFeedback(a: AuthData, days: number): Promise<OperatorFeedbackWire> {
+  const tenantID = a.tenantID!;
+  const since = new Date(Date.now() - days * 86_400_000);
+  const { drafts, feedback, versions } = await academyFeedback(tenantID, since);
+  const byId = new Map(drafts.map((d) => [d.id, d]));
+  const samples = feedback
+    .filter((f) => f.verdict !== "useful" && byId.has(f.draftId))
+    .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime())
+    .slice(0, MAX_SAMPLES)
+    .map((f) => {
+      const d = byId.get(f.draftId)!;
+      return {
+        draftId: d.id,
+        capability: d.capability,
+        model: d.model,
+        verdict: f.verdict,
+        note: f.note,
+        text: d.content,
+        createdAt: f.createdAt.toISOString(),
+      };
+    });
+  await recordAudit(a, tenantID, {
+    action: "ai_feedback.reviewed",
+    scopePath: a.grantedPaths[0]?.split(".")[0] ?? "academy",
+    target: { type: "ai_call", id: tenantID, label: "AI feedback" },
+    changes: [
+      { field: "samples", after: samples.length, class: "internal" },
+      { field: "days", after: days, class: "internal" },
+    ],
+  });
+  return { days, view: "session", groups: groupFeedback(drafts, feedback, versions), samples };
+}
+
+/** Across academies: counts only (operators, through support). */
+export async function operatorFeedbackCounts(days: number): Promise<OperatorFeedbackWire> {
+  const since = new Date(Date.now() - days * 86_400_000);
+  const orm = await getOrm();
+  const tenants = await orm.em
+    .fork()
+    .getConnection()
+    .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
+  const all: FeedbackGroupWire[] = [];
+  for (const t of tenants) {
+    const tenantID = toPublicId("tenant", t.tenant_id);
+    try {
+      const { drafts, feedback, versions } = await academyFeedback(tenantID, since);
+      all.push(...groupFeedback(drafts, feedback, versions));
+    } catch (e) {
+      logError("AI feedback review failed for a tenant", {
+        tenant: tenantID,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+    }
+  }
+  return { days, view: "operator", groups: mergeGroups(all), samples: [] };
+}
+
+const daysOf = (v: unknown) => Math.min(90, Math.max(1, Math.trunc(Number(v ?? 30)) || 30));
+
+/**
+ * `GET /assistant/operator/feedback` — inside a spec-046 support session only (the session's
+ * academy; the impersonation middleware records the request). An operator outside a session gets
+ * `not_found` from the middleware; anyone else `permission_denied`.
+ */
 export const assistantOperatorFeedback = api(
   { expose: true, auth: true, method: "GET", path: "/assistant/operator/feedback" },
   async (req: { days?: number }): Promise<OperatorFeedbackWire> =>
     guard(async () => {
       const a = getAuthData() as AuthData | null;
-      if (!a) throw APIError.unauthenticated("sign in");
-      const days = Math.min(90, Math.max(1, Math.trunc(Number(req.days ?? 30)) || 30));
-      const since = new Date(Date.now() - days * 86_400_000);
       const inSession =
-        !!a.actingFor && !!a.tenantID && new Date(a.actingFor.expiresAt).getTime() > Date.now();
+        !!a?.actingFor && !!a.tenantID && new Date(a.actingFor.expiresAt).getTime() > Date.now();
+      if (!a || !inSession) throw APIError.permissionDenied("support sessions only");
+      return sessionFeedback(a, daysOf(req.days));
+    }),
+);
 
-      if (inSession) {
-        const tenantID = a.tenantID!;
-        const { drafts, feedback, versions } = await academyFeedback(tenantID, since);
-        const byId = new Map(drafts.map((d) => [d.id, d]));
-        const samples = feedback
-          .filter((f) => f.verdict !== "useful" && byId.has(f.draftId))
-          .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime())
-          .slice(0, MAX_SAMPLES)
-          .map((f) => {
-            const d = byId.get(f.draftId)!;
-            return {
-              draftId: d.id,
-              capability: d.capability,
-              model: d.model,
-              verdict: f.verdict,
-              note: f.note,
-              text: d.content,
-              createdAt: f.createdAt.toISOString(),
-            };
-          });
-        await recordAudit(a, tenantID, {
-          action: "ai_feedback.reviewed",
-          scopePath: a.grantedPaths[0]?.split(".")[0] ?? "academy",
-          target: { type: "ai_call", id: tenantID, label: "AI feedback" },
-          changes: [
-            { field: "samples", after: samples.length, class: "internal" },
-            { field: "days", after: days, class: "internal" },
-          ],
-        });
-        return {
-          days,
-          view: "session",
-          groups: groupFeedback(drafts, feedback, versions),
-          samples,
-        };
-      }
-
-      if (!a.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
+/**
+ * Internal (support's `GET /support/operator/ai/feedback`): counts across academies for a platform
+ * operator (roster flag + a second factor, outside a session). Never text, a note or a person.
+ */
+export const operatorFeedback = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/assistant/operator-feedback" },
+  async (req: { days?: number }): Promise<OperatorFeedbackWire> =>
+    guard(async () => {
+      const a = getAuthData() as AuthData | null;
+      if (!a?.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
       if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
-      const orm = await getOrm();
-      const tenants = await orm.em
-        .fork()
-        .getConnection()
-        .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
-      const all: FeedbackGroupWire[] = [];
-      for (const t of tenants) {
-        const tenantID = toPublicId("tenant", t.tenant_id);
-        try {
-          const { drafts, feedback, versions } = await academyFeedback(tenantID, since);
-          all.push(...groupFeedback(drafts, feedback, versions));
-        } catch (e) {
-          logError("AI feedback review failed for a tenant", {
-            tenant: tenantID,
-            error: e instanceof Error ? e.message : "unknown",
-          });
-        }
-      }
-      return { days, view: "operator", groups: mergeGroups(all), samples: [] };
+      return operatorFeedbackCounts(daysOf(req.days));
     }),
 );

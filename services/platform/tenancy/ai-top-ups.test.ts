@@ -154,7 +154,7 @@ describe("AI top-up packs", () => {
     });
     expect(await sessionEvent(session)).toMatchObject({ status: 200, outcome: "applied" });
     expect(await sessionEvent(session)).toMatchObject({ status: 200, outcome: "ignored" });
-    expect(await balance(A.owner)).toBe(600);
+    expect(await balance(A.owner)).toBe(500); // the 100 left were spent by the count test above
     // Metadata naming B never grants on A's customer.
     expect(
       await sessionEvent({

@@ -365,8 +365,15 @@ describe("engagement stats", () => {
     expect(e.messageReadTime.value).toBeNull();
     expect(e.announcementReadRate.value).toBeNull();
     expect(e.waitingForReply).toBe(0);
-    expect(e.notificationDelivery.overall.rate.value).toBeNull();
-    expect(e.notificationDelivery.channels).toEqual([]);
+    // Setting up the world now sends account and staff notices (notification gaps), so deliveries
+    // may exist: the rate is null only with none, otherwise a 0-1 rate, never a made-up zero.
+    const rate = e.notificationDelivery.overall.rate.value;
+    if (e.notificationDelivery.channels.length === 0) expect(rate).toBeNull();
+    else {
+      expect(rate).not.toBeNull();
+      expect(rate!).toBeGreaterThanOrEqual(0);
+      expect(rate!).toBeLessThanOrEqual(1);
+    }
     for (const m of [e.responseTime, e.messageReadTime, e.announcementReadRate])
       expect(m).toHaveProperty("previous");
   });

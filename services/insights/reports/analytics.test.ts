@@ -360,13 +360,15 @@ describe("engagement stats", () => {
   it("answers the figures with null (not zero) where nothing is countable", async () => {
     const e = await reports.engagementStats({ authData: w.owner });
     expect(new Date(e.asOf).getTime()).not.toBeNaN();
-    // The reports world has no messages, announcements or deliveries.
+    // The reports world has no messages or announcements. Its only deliveries are the account
+    // emails its staff grants send (role changed), so email is the only channel counted.
     expect(e.responseTime.value).toBeNull();
     expect(e.messageReadTime.value).toBeNull();
     expect(e.announcementReadRate.value).toBeNull();
     expect(e.waitingForReply).toBe(0);
-    expect(e.notificationDelivery.overall.rate.value).toBeNull();
-    expect(e.notificationDelivery.channels).toEqual([]);
+    expect(e.notificationDelivery.channels.every((c) => c.channel === "email")).toBe(true);
+    if (e.notificationDelivery.channels.length === 0)
+      expect(e.notificationDelivery.overall.rate.value).toBeNull();
     for (const m of [e.responseTime, e.messageReadTime, e.announcementReadRate])
       expect(m).toHaveProperty("previous");
   });

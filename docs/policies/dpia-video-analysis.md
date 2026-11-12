@@ -241,3 +241,29 @@ Work starts on the recommended default in brackets.
 16. Which AWS services run in me-central-1 (ingest, GPU) [verify first; no move out of the UAE without
     sign-off].
 17. Under-18 athletes seeing their own numbers directly [no; through the guardian, as for AI].
+
+## 12. Player highlight reels (DRAFT, AI scope wave 2, flag `video.highlights`)
+
+Status: **draft section for the owner and the privacy contact.** Built behind `video.highlights`
+(off in development, staging and production) on the local fake clip runner only; the batch clip step
+(`workers/video-analysis/worker/clips.py`, ffmpeg via subprocess) refuses to run until this DPIA is
+signed. As built: `services/coaching/video-analysis/highlights*.ts`, migration `30_highlights`.
+
+| Item | Answer |
+| --- | --- |
+| Data | Short clips (a window of a few seconds around a player's moment: shot, on the ball, run; goal and save once the events stage emits them) cut from the private raw match video, joined into one reel per player; per clip the window, how many people were blurred, and the reel's file ids (private `highlight_clip` / `highlight_reel` slots in `services/platform/files`); who is featured and who was left visible in each reel (athlete ids, `video_highlight_people`). No audio (the clip step removes it), no frames, faces, crops or embeddings in any table, no athlete id or name sent to the clip step |
+| Purpose | A guardian (or an adult athlete) watches their own child's moments from a match the coach analysed and approved |
+| Who sees it | The team's coaches (the approval queue and previews); the featured child's guardians, or the adult athlete themself, after a coach approves. Never another family: a reel shows one child, and its read answers `not_found` to anyone else. Other players left visible are counted, never named |
+| Consent rule (fail closed) | A reel is cut only for a player of our side a coach confirmed AND with a current video consent (`safety.videoConsents`: the guardian's `video` and `video_analysis`; an adult's own `video_analysis`). In every clip, everyone who is not a coach-confirmed player with that consent is blurred (body box blur over the tracked box, padded, joined over one-second buckets): the other team, referees, unconfirmed tracks, people the tracker matched to no track; a moment with no box data is blurred as a whole picture. A result that left anyone visible who was not on the keep list is refused whole (`checkHighlightResult`, mirrored in the worker), nothing of it is stored. Consent of the featured child and everyone left visible is re-checked at the coach's approval and at every family read |
+| Human review | A coach of the team approves each reel with a single-use token bound to them, the reel and its version (15 minutes); nothing reaches a family before that |
+| Delivery | A five-minute signed link per "Watch" press through video-analysis (the generic file download refuses highlight slots, even for their uploader); families stream, no download link is kept |
+| Notifications | "A new highlight reel is ready" to the featured child's guardians (an adult athlete themself): no child's name, no detail, nothing from the reel |
+| Retention | An approved reel is kept until the end of the competition's season (its end date), or a year after kick-off when the season has none, then deleted with its files (`video-highlights-retention` cron). Rejected reels lose their files at once; failed or rejected rows (no files) go after 30 days. A video consent withdrawal (of the featured child or of anyone left visible) deletes every reel they are in, with its files, at once (the stylised-avatar withdrawal pattern). Deleting the match analysis deletes its reels |
+| Region / processors | Clips are cut from the raw video in the UAE (me-central-1) by our own clip step (ffmpeg, LGPL build, as a subprocess; encoders libopenh264 / NVENC / mpeg4, never GPL x264). No outside AI provider sees a frame. GPU seconds are metered as credits (`video.highlights`) |
+| Other services | Match Day reads a fixture's reels through `matchDayHighlights` (same persona and consent rules). Auto stories get a contract only (`highlightStoryCandidates`: reel ids with every athlete featured or visible, for the team's coach); the community service must apply its own photo / marketing consent before a story points at a reel, and signs it through video-analysis |
+| Flag | `video.highlights` (tenant-overridable, off everywhere) on top of `video.analysis`; off → every highlight endpoint `not_found`, nothing cut |
+
+Open for the owner: (a) whether an academy may set its own reel retention instead of the season end
+[season end, as built]; (b) whether reels may ever be downloaded by families [no]; (c) whether the
+featured child's own `photo` consent is also required [no: `video` + `video_analysis` decide, as for
+the numbers]; (d) the GPU price for the clip step [the planning figure, 2 GPU seconds per clip second].

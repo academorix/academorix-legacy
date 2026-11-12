@@ -31,6 +31,20 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   `video.analysis`, ref = the job id) and shown as credits per match minute.
 - Tenant and scope come from the session; the coach check is competition's answer
   (`competition.fixture` as the caller → `canEnterResult`). Never recompute it here.
+- **Player highlight reels** (`highlights*.ts`, `highlight-*.ts`, migration `30_highlights`; flag
+  `video.highlights`, off everywhere, on top of `video.analysis`; DPIA §12). Rules: cut only after
+  `approveMatch`, only while the raw video is kept, only for a coach-confirmed, video-consented
+  player of our side; the clip step gets windows + `keepTrackIds` (never an athlete id) and blurs
+  everyone else; `checkHighlightResult` refuses a result that left anyone visible who was not kept
+  (nothing stored). A coach approves each reel with a single-use token (`highlight-cache.ts`,
+  `getAndDelete`, bound to coach + reel + version) and the status moves only from
+  `pending_approval`. Families read their own child's approved reel; consent of the featured child
+  and everyone visible is re-checked on approval and every read; playback is a 5-minute signed link
+  through `files.ownedFileUrl` (the generic download refuses highlight slots). A `video` /
+  `video_analysis` withdrawal deletes every reel the athlete is in (`video-highlights-consent`); the
+  `video-highlights-retention` cron deletes approved reels at the season's end. Only
+  `LocalFakeClipRunner` runs; `BatchClipRunner` refuses until the DPIA is signed. Notifications
+  name no child.
 
 ## PII
 
@@ -42,3 +56,6 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |
 | Job record (stage, runner, attempts, GPU seconds, credits, error code) | `video_jobs` | internal | the team's coaches | no frames, no logs with content |
 | Known tenants | `known_tenants` | internal | the retention cron | global by design: tenant uuid only |
+| Highlight reels (featured athlete id, confirmed track, status, reel file id, clip count, length, blur count, retention date) | `video_highlight_reels` | pii | the team's coaches; after approval the featured child's guardians / the adult athlete | deleted at the season's end, on rejection (files), on any featured / visible athlete's consent withdrawal, and with the match |
+| Highlight clips (window, kind, clip file id, blur counts) | `video_highlight_clips` | internal | as the reel | the files are private `highlight_clip` slots; no frame, face or URL stored |
+| Who is in a reel (athlete id, featured / visible) | `video_highlight_people` | pii | the team's coaches; families see a count of others visible, never who | drives the consent re-check and the withdrawal |

@@ -25,7 +25,18 @@ Everything is behind `video.analysis` (off everywhere) and only the local fake r
 | `GET /video/fixtures/:fixtureId/summary` | guardian (own child), adult athlete (self), coach | approved, confident numbers |
 | `POST /internal/video/jobs/:id/result` | internal | a job's `VideoResultV1` (validated against the shared schema) |
 | `POST /internal/video/match-stats` | internal | the assistant's `video.match_summary` read (same persona rules) |
+| `POST /video/matches/:id/highlights` | coach | cut highlight reels of an approved match (`video.highlights`) |
+| `GET /video/highlights/queue` | coach | reels waiting for approval (the teams they coach) |
+| `GET /video/highlights/:id` | coach | a reel with a fresh single-use approval token |
+| `POST /video/highlights/:id/approve` | coach | share with the family (the token, once; consent re-checked) |
+| `POST /video/highlights/:id/reject` | coach | not for the family: the files are deleted |
+| `POST /video/highlights/:id/play` | coach, the featured child's family | a five-minute signed link |
+| `GET /video/fixtures/:fixtureId/highlights` | guardian (own child), adult athlete (self), coach | approved reels |
+| `POST /internal/video/match-day-highlights` | internal | Match Day's read (same rules) |
+| `POST /internal/video/highlight-story-candidates` | internal | the auto stories contract (ids only; the community service applies its own consent) |
 
+Cron `video-highlights-retention` (daily) deletes approved reels at the season's end; subscriber
+`video-highlights-consent` deletes the reels of an athlete whose video consent ends.
 Cron `video-raw-retention` (daily) purges raw video 30 days after upload. Subscriber
 `video-analysis-consent` (on `safety.consent-changed`) unlinks and deletes on a withdrawal.
 

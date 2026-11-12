@@ -17,7 +17,8 @@
     "./card-frames": "./card-frames.ts",
     "./theme-definitions": "./theme-definitions.ts",
     "./ai-mark": "./ai-mark.ts",
-    "./ai.css": "./ai.css"
+    "./ai.css": "./ai.css",
+    "./ai-states": "./ai-states.ts"
   },
   "main": "./pictograms.ts",
   "types": "./pictograms.ts",

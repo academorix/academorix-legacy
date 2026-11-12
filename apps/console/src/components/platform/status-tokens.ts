@@ -41,3 +41,12 @@ export function noticePair(kind: "tip" | "info" | "success" | "warning" | "dange
   const tone = kind === "tip" ? "accent" : kind;
   return { fg: `${tone}-soft-foreground`, bg: `${tone}-soft`, min: 4.5 };
 }
+
+/**
+ * The colour pair an AI status chip paints (components/platform/ai-status.tsx; mobile
+ * components/ui/ai-status.tsx): the status chip's soft pair of the state's tone
+ * (`AI_STATE_SPEC` in `@academorix/brand/ai-states`). Words and an icon carry the state too.
+ */
+export function aiStatusPair(tone: "default" | "success" | "warning" | "danger"): TokenPair {
+  return dimensionPair("status", tone);
+}

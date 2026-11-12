@@ -1,8 +1,10 @@
 import { AI_TOKENS } from "@academorix/brand/ai-mark";
+import { AI_STATE_SPEC, AI_STATES } from "@academorix/brand/ai-states";
 import { describe, expect, it } from "vitest";
 
 import { baselineTokens, contrastRatio, mixOklab, toOklch, type ColorMode } from "../src";
 import {
+  aiStatusPair,
   dimensionPair,
   noticePair,
   toastPair,
@@ -77,6 +79,23 @@ describe("spec 056 §9: status, eligibility, attention and toasts meet WCAG AA i
       ).toBeGreaterThanOrEqual(4.5);
       // The AI ink is the brand's readable accent (--mark) in this mode.
       expect(contrastRatio(v(ai.ink.value), c("mark"))).toBeLessThan(1.05);
+    });
+
+    // AI status chips (docs/standards/ui.md, "Academorix AI", point 6): each state's words on its
+    // soft chip, and the AI mark (working) as a graphic on the neutral chip.
+    for (const state of AI_STATES) {
+      it(`${mode}: AI status / ${state}`, () => {
+        const p = aiStatusPair(AI_STATE_SPEC[state].tone);
+        expect(ratio(p.fg, p.bg)).toBeGreaterThanOrEqual(p.min);
+      });
+    }
+    it(`${mode}: the AI mark reads on the working chip and the AI draft label on the card`, () => {
+      const ink = toOklch(AI_TOKENS[mode].ink.value);
+      const working = aiStatusPair(AI_STATE_SPEC.working.tone);
+      expect(contrastRatio(ink, c(working.bg), c("background"))).toBeGreaterThanOrEqual(3);
+      // The draft label: muted words beside the AI ink mark, on the page and the card.
+      for (const bg of ["background", "surface"])
+        expect(ratio("muted", bg)).toBeGreaterThanOrEqual(4.5);
     });
 
     // Mirrors --surface-hover / --surface-selected in apps/console/src/styles.css.

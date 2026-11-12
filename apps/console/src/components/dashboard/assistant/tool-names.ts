@@ -19,6 +19,21 @@ const TOOL_KEY: Readonly<Record<string, AcademorixMessageKey>> = {
   my_teams: "assistant.tool.my_teams",
   session_details: "assistant.tool.session_details",
   show_blocks: "assistant.tool.show_blocks",
+  // Phase 4 persona additions.
+  academy_trends: "assistant.tool.academy_trends",
+  child_progress: "assistant.tool.child_progress",
+  draft_report_writeup: "assistant.tool.draft_report_writeup",
+  draft_session_plan: "assistant.tool.draft_session_plan",
+  goal_checkin: "assistant.tool.goal_checkin",
+  missed_sessions: "assistant.tool.missed_sessions",
+  my_goals: "assistant.tool.my_goals",
+  my_tasks: "assistant.tool.my_tasks",
+  next_session_prep: "assistant.tool.next_session_prep",
+  overdue_invoices: "assistant.tool.overdue_invoices",
+  send_guardian_note: "assistant.tool.send_guardian_note",
+  send_payment_reminder: "assistant.tool.send_payment_reminder",
+  team_goals: "assistant.tool.team_goals",
+  unusual_invoices: "assistant.tool.unusual_invoices",
 };
 
 export const toolKey = (name: string): AcademorixMessageKey =>

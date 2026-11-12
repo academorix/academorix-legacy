@@ -12847,7 +12847,7 @@
   "mobile.checklist.itemTodo": "{item}, не выполнено",
   "mobile.checklist.notifications": "Включите уведомления",
   "mobile.checklist.progress": "Выполнено {done} из {total}",
-  "mobile.checklist.setup": "Завершите настройку",
+  "mobile.checklist.setup": "Завершите настройку аккаунта",
   "mobile.checklist.title": "С чего начать",
   "mobile.checklist.verifyEmail": "Подтвердите почту",
   "mobile.coach.assess.apply": "{attribute}: {value}",

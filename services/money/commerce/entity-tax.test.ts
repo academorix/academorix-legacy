@@ -109,9 +109,62 @@ describe("an incomplete invoicing entity cannot issue", () => {
       message: expect.stringMatching(/needs address/),
     });
     // Not just a refusal: staff see an alert saying what is missing (review item 4).
-    const alerts = (await commerce.financeAlerts({ authData: W.finance })).alerts;
+    // (written just after the refusal, not inside the caller's transaction: wait for it)
+    let found = false;
+    for (let n = 0; n < 30 && !found; n++) {
+      const alerts = (await commerce.financeAlerts({ authData: W.finance })).alerts;
+      found = alerts.some(
+        (x) => x.kind === "issuing_blocked" && x.detail.includes("Addressless LLC"),
+      );
+      if (!found) await new Promise((r) => setTimeout(r, 200));
+    }
+    expect(found).toBe(true);
+  });
+
+  it("the daily run always raises the alert for a blocked academy, awaited (no timer needed)", async () => {
+    const X = await makeWorld("etaxd");
+    // The daily run visits academies commerce has seen: one commerce write makes this one known.
+    await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "Known tenant",
+        description: "x",
+        priceMinor: 1_000,
+        currency: "AED",
+        returnWindowDays: null,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: X.owner },
+    );
+    const ents = await tenancy.businessEntities({ authData: X.owner });
+    for (const old of ents.entities.filter((e) => e.assignedScopeIds.includes(X.rootScopeId)))
+      await tenancy.updateBusinessEntity(
+        { idempotencyKey: idem(), id: old.id, patch: { assignedScopeIds: [] } },
+        { authData: X.owner },
+      );
+    const e = await tenancy.createBusinessEntity(
+      {
+        idempotencyKey: idem(),
+        legalName: "Daily Blocked LLC",
+        country: "AE",
+        type: "company",
+        vatNumber: null,
+        crNumber: null,
+        address: "",
+      },
+      { authData: X.owner },
+    );
+    await tenancy.updateBusinessEntity(
+      { idempotencyKey: idem(), id: e.id, patch: { assignedScopeIds: [X.rootScopeId] } },
+      { authData: X.owner },
+    );
+    await commerce.runDunning({ day: new Date().toISOString().slice(0, 10) });
+    const alerts = (await commerce.financeAlerts({ authData: X.finance })).alerts;
     expect(
-      alerts.some((x) => x.kind === "issuing_blocked" && x.detail.includes("Addressless LLC")),
+      alerts.some((a) => a.kind === "issuing_blocked" && a.detail.includes("Daily Blocked LLC")),
     ).toBe(true);
   });
 });

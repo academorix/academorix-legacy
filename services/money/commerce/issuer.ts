@@ -160,9 +160,33 @@ export function issueBlockers(i: Issuer): string[] {
 
 /**
  * Refuse issuing like `assertCanIssue`, but first leave a finance alert staff can see (the renewal
- * cron, late fees and every other issue path), in a transaction of its own so the refusal rolling
- * the caller back does not take the alert with it. One alert per entity per day.
+ * cron, late fees and every other issue path), written after the refusal has rolled the caller back
+ * (so it is not lost with it, and no second connection is taken while the caller holds its locks). One
+ * alert per entity per day.
  */
+/**
+ * Write the `issuing_blocked` alert for an entity that cannot issue (one per entity per day), in its
+ * own short transaction. Awaited by the daily run (the guaranteed path) and fired a moment after a
+ * refusal (the fast path). No-op when the entity can issue.
+ */
+export async function raiseIssuingBlockedAlert(
+  tenantID: string,
+  i: Issuer,
+  day: string,
+): Promise<void> {
+  const missing = issueBlockers(i);
+  if (!missing.length || !i.entity) return;
+  const entityId = i.entity.id;
+  const detail = `Invoices cannot be issued: the invoicing entity "${i.entity.legalName || "(no name)"}" still needs ${missing.join(", ")} (Settings → Business entities). Renewals and fees wait until it is complete.`;
+  await withTenant(await getOrm(), { tenantID }, (em) =>
+    raiseFinanceAlert(em, {
+      kind: "issuing_blocked",
+      detail,
+      dedupeKey: `issuing_blocked:${entityId}:${day}`,
+    }),
+  );
+}
+
 export async function assertCanIssueOrAlert(
   tenantID: string,
   i: Issuer,
@@ -171,15 +195,13 @@ export async function assertCanIssueOrAlert(
   const missing = issueBlockers(i);
   if (missing.length && i.entity) {
     const entityId = i.entity.id;
-    // A plain tenant transaction (not writeOp): the caller is already inside one that holds the
-    // tenant's known-tenant row, so a nested writeOp would wait for it forever.
-    await withTenant(await getOrm(), { tenantID }, (em) =>
-      raiseFinanceAlert(em, {
-        kind: "issuing_blocked",
-        detail: `Invoices cannot be issued: the invoicing entity "${i.entity!.legalName || "(no name)"}" still needs ${missing.join(", ")} (Settings → Business entities). Renewals and fees wait until it is complete.`,
-        dedupeKey: `issuing_blocked:${entityId}:${day}`,
-      }),
-    ).catch(() => undefined); // an alert that cannot be written must not hide the refusal itself
+    // After the caller's transaction, not inside it: the refusal rolls the caller back, and the alert is
+    // written on its own connection a moment later without the caller waiting for it (a second
+    // connection taken while the caller holds the academy's row lock could stall the pool under a
+    // burst). Best effort: an alert that cannot be written never hides the refusal.
+    setTimeout(() => {
+      void raiseIssuingBlockedAlert(tenantID, i, day).catch(() => undefined);
+    }, 200);
   }
   assertCanIssue(i);
 }

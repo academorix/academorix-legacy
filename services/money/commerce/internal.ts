@@ -9,7 +9,7 @@ import {
   type LedgerAccount,
   type LedgerTxnKind,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
@@ -35,11 +35,11 @@ import {
   type Membership,
 } from "./entities";
 import { backfillFxFor } from "./fx-backfill";
-import { resolveIssuer } from "./issuer";
+import { raiseIssuingBlockedAlert, resolveIssuer } from "./issuer";
 import { runLateFeesFor } from "./late-fee";
 import { RESIDENT_PRICE_LABEL, residentPriceFor } from "./resident-pricing";
 import { lockInvoice, post, transactions, type LedgerTxnRow } from "./ledger";
-import { systemActor, userActor, writeOp, type Actor, type Tx } from "./op";
+import { systemActor, tenantRoot, userActor, writeOp, type Actor, type Tx } from "./op";
 import { getOrm } from "./orm";
 import { recordMembershipRedemption, registrationPromo } from "./orders";
 import { walkInPayerOf } from "./walk-in";
@@ -343,6 +343,46 @@ async function forEachTenant(
       });
     }
   return n;
+}
+
+/**
+ * The daily guarantee for the `issuing_blocked` alert: the academy's root entity and the entity of
+ * every branch with a membership due today are checked, and each one that cannot issue gets its alert
+ * (awaited, one per entity per day). Independent of the fast path that fires after a refusal.
+ */
+export async function alertBlockedIssuers(tenantId: string, day: string): Promise<void> {
+  const actor = systemActor(tenantId, "Membership billing");
+  try {
+    const { scopeIds, root } = await withTenant(
+      await getOrm(),
+      { tenantID: tenantId },
+      async (em) => ({
+        scopeIds: (
+          await em.execute<{ s: string }[]>(
+            `SELECT DISTINCT scope_id::text AS s FROM memberships
+            WHERE status IN ('active', 'past_due') AND next_bill_on <= ?::date`,
+            [day],
+          )
+        ).map((r) => toPublicId("scope", r.s)),
+        root: await tenantRoot({ em, actor }),
+      }),
+    );
+    const settingsCurrency = (
+      await withTenant(await getOrm(), { tenantID: tenantId }, (em) => loadSettings(em))
+    ).currency;
+    const seen = new Set<string>();
+    for (const target of [{ path: root }, ...scopeIds]) {
+      const issuer = await resolveIssuer(actor, target, settingsCurrency);
+      if (!issuer.entity || seen.has(issuer.entity.id)) continue;
+      seen.add(issuer.entity.id);
+      await raiseIssuingBlockedAlert(tenantId, issuer, day);
+    }
+  } catch (e) {
+    warn("issuing check failed", {
+      tenant: tenantId,
+      error: e instanceof Error ? e.message : "unknown",
+    });
+  }
 }
 
 /**
@@ -740,9 +780,12 @@ export const runDunning = api(
     const day = req.day ?? new Date().toISOString().slice(0, 10);
     // A suspended, read-only or unpaid academy is never stopped from RECEIVING money (reminders,
     // retries, payments, refunds go on); only NEW invoicing is paused: renewals and late fees.
-    const invoicesBilled = await forEachTenant("membership billing", async (t) =>
-      (await mayIssueNewInvoices(t)) ? billMemberships(t, day) : 0,
-    );
+    const invoicesBilled = await forEachTenant("membership billing", async (t) => {
+      if (!(await mayIssueNewInvoices(t))) return 0;
+      // A blocked academy always gets its alert at least once a day, whether or not anything was due.
+      await alertBlockedIssuers(t, day);
+      return billMemberships(t, day);
+    });
     const stepsTaken = await forEachTenant("dunning", (t) => runDunningFor(t, day));
     const lateFees = await forEachTenant("late fees", async (t) =>
       (await mayIssueNewInvoices(t)) ? runLateFeesFor(t, day) : 0,

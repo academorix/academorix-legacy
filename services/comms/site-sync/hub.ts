@@ -54,6 +54,14 @@ export const READMIT_MS = 60_000;
 export const MAX_EDITORS = 20;
 /** How often an open copy refreshes the "live session" mark (its TTL is 90 s). */
 export const LIVE_MARK_MS = 20_000;
+/** Connections of one member on one academy's draft, per instance (several tabs and devices). */
+export const MAX_CONNS_PER_USER = 5;
+/**
+ * `sync1` per connection: 2 in 10 s. One join is one `sync1` (it returns up to 512 KiB, so it has
+ * its own small budget apart from the 60/s of updates); a second covers one client-side resync.
+ */
+export const SYNC1_MAX = 2;
+export const SYNC1_WINDOW_MS = 10_000;
 
 export interface SiteConn {
   key: string;
@@ -94,6 +102,8 @@ export interface SiteLoad {
   state: string;
   version: number;
   sv: string;
+  /** The academy is read-only now (absent: not). */
+  readOnly?: boolean;
 }
 
 export interface SiteSave {
@@ -112,8 +122,8 @@ export interface SiteStore {
   load(compact: boolean): Promise<SiteLoad>;
   /** The snapshot: merge the full state (base64) and write the draft when it passes. */
   save(state: string): Promise<SiteSave>;
-  /** Re-admission. */
-  access(): Promise<boolean>;
+  /** Re-admission: still admitted, and whether the academy is read-only now. */
+  access(): Promise<{ readable: boolean; readOnly?: boolean }>;
 }
 
 /** The cross-instance "a live session holds this draft" mark (cache). */
@@ -125,6 +135,8 @@ export interface LiveMarks {
 interface Member {
   conn: SiteConn;
   admittedAt: number;
+  /** The academy is read-only (as of the open or the last re-admission): no edits. */
+  readOnly: boolean;
 }
 
 interface LiveDoc {
@@ -143,11 +155,14 @@ interface LiveDoc {
   refused: { code: string; problem: string | null } | null;
   /** The highest relay sequence seen here (a lower one published later means it restarted). */
   high: number;
+  /** Refreshes the live mark while the copy is open, even when no frame arrives (L9). */
+  timer: ReturnType<typeof setInterval> | null;
 }
 
 interface ConnLimits {
   updates: WindowLimiter;
   aware: WindowLimiter;
+  sync1: WindowLimiter;
 }
 
 const REMOTE = "remote";
@@ -172,10 +187,6 @@ export class SiteHub {
   async open(conn: SiteConn): Promise<boolean> {
     const key = conn.tenantId;
     const open = this.docs.get(key);
-    if (open && open.conns.size >= MAX_EDITORS) {
-      conn.send({ t: "error", code: "unavailable" });
-      return false;
-    }
     // Compaction only when no copy is open here or anywhere (a held copy would merge its old
     // history back). A cache failure counts as held.
     const compact =
@@ -210,14 +221,24 @@ export class SiteHub {
       }
       if (loaded.version > d.saved.version) d.saved = { version: loaded.version, sv: loaded.sv };
     }
+    // The caps are checked only now, after the store admitted this member: a non-member is
+    // refused as `not_found` above and never learns that the room is full (L11).
+    let mine = 0;
+    for (const m of d.conns.values()) if (m.conn.userId === conn.userId) mine++;
+    if (d.conns.size >= MAX_EDITORS || mine >= MAX_CONNS_PER_USER) {
+      conn.send({ t: "error", code: "unavailable" });
+      return false;
+    }
     const now = this.now();
-    d.conns.set(conn.key, { conn, admittedAt: now });
+    const readOnly = loaded.readOnly === true;
+    d.conns.set(conn.key, { conn, admittedAt: now, readOnly });
     this.limits.set(conn.key, {
       updates: new WindowLimiter(MAX_UPDATES_PER_SECOND),
       aware: new WindowLimiter(MAX_AWARENESS_PER_SECOND),
+      sync1: new WindowLimiter(SYNC1_MAX, SYNC1_WINDOW_MS),
     });
     await this.mark(d, true);
-    conn.send({ t: "hello", self: conn.key, canEdit: true, colour: colourFor(conn.userId) });
+    conn.send({ t: "hello", self: conn.key, canEdit: !readOnly, colour: colourFor(conn.userId) });
     conn.send({ t: "saved", version: d.saved.version, sv: d.saved.sv });
     // A joiner never sees "saved" over a draft whose last snapshot was refused.
     if (d.refused) conn.send({ t: "refused", code: d.refused.code, problem: d.refused.problem });
@@ -233,8 +254,8 @@ export class SiteHub {
     if (!(await this.readmit(d, c))) return;
     switch (m.t) {
       case "sync1": {
-        // One join is one sync1: more than the update rate allows is refused like an update.
-        if (!lim.updates.take(this.now())) return this.refuse(conn, "rate_limited");
+        // One join is one sync1, and each answer can be 512 KiB: its own small limiter (M3).
+        if (!lim.sync1.take(this.now())) return this.refuse(conn, "rate_limited");
         try {
           const sv = fromBase64(m.sv);
           conn.send({
@@ -252,6 +273,8 @@ export class SiteHub {
       }
       case "sync2":
       case "update":
+        // A read-only academy co-edits nothing, not even in memory (M2).
+        if (c.readOnly) return this.refuse(conn, "read_only");
         return this.update(d, c, lim, m.update);
       case "aware": {
         if (!lim.aware.take(this.now())) return;
@@ -291,11 +314,7 @@ export class SiteHub {
     d.conns.delete(conn.key);
     d.peers.delete(conn.key);
     await this.publish(d, { t: "peer_left", key: conn.key }).catch(() => undefined);
-    if (!d.conns.size) {
-      this.relay.unwatch(key);
-      this.docs.delete(key);
-      d.doc.destroy();
-    }
+    if (!d.conns.size) this.destroy(d);
   }
 
   /** The relay's delivery callback (own and other instances' events, in seq order). */
@@ -374,7 +393,12 @@ export class SiteHub {
       saved: { version: loaded.version, sv: loaded.sv },
       refused: null,
       high: 0,
+      timer: null,
     };
+    // L9: the mark (90 s TTL) is refreshed on a timer, so a quiet but open copy is still "held"
+    // and no other instance compacts the history underneath it.
+    d.timer = setInterval(() => void this.mark(d, true).catch(() => undefined), LIVE_MARK_MS);
+    d.timer.unref?.();
     this.docs.set(key, d);
     return d;
   }
@@ -396,12 +420,18 @@ export class SiteHub {
     d.conns.delete(c.conn.key);
     d.peers.delete(c.conn.key);
     if (!d.conns.size) {
-      this.relay.unwatch(d.key);
-      this.docs.delete(d.key);
-      d.doc.destroy();
+      this.destroy(d);
       return;
     }
     void this.publish(d, { t: "peer_left", key: c.conn.key }).catch(() => undefined);
+  }
+
+  private destroy(d: LiveDoc): void {
+    if (d.timer) clearInterval(d.timer);
+    d.timer = null;
+    this.relay.unwatch(d.key);
+    this.docs.delete(d.key);
+    d.doc.destroy();
   }
 
   private sweep(d: LiveDoc): void {
@@ -418,13 +448,19 @@ export class SiteHub {
     if (now - c.admittedAt < READMIT_MS) return true;
     if (!d.conns.has(c.conn.key)) return false;
     let ok = false;
+    let readOnly = false;
     try {
-      ok = await this.store.access();
+      const r = await this.store.access();
+      ok = r.readable;
+      readOnly = r.readOnly === true;
     } catch {
       ok = false;
     }
     if (ok) {
       c.admittedAt = now;
+      // The academy's status moves with the minute: a stream that became read-only stops editing
+      // (and one that was lifted can edit again) without a reconnect.
+      c.readOnly = readOnly;
       return true;
     }
     this.evict(d, c);

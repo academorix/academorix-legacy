@@ -28,6 +28,7 @@ import { config, iam, tenancy } from "~encore/clients";
 import { can } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { readOnlyError } from "../../lib/read-only";
+import { holdsStaffRole } from "../../lib/staff-role";
 import { recordAudit } from "./audit-publish";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { SESSION_GAP_MS, recheckChoices } from "./site-v2";
@@ -58,30 +59,54 @@ export const COMPACT_MIN_BYTES = 64 * 1024;
 const json = (d: unknown) => JSON.stringify(d);
 const jsonBytes = (d: unknown) => Buffer.byteLength(json(d), "utf8");
 
-/** Admission: the member's own academy, `site.content.edit` now (not at connect), both flags. */
-async function admitted(a: Caller): Promise<boolean> {
-  const now = await iam.resolve({ userID: a.userID, tenantID: a.tenantID });
+/**
+ * Admission: the member's own academy, `site.content.edit` now (not at connect), both flags, and
+ * the academy's status now (not at connect): suspended refuses (as `suspendedGuard` would), and
+ * read-only is reported fresh, from the same tenancy plan record the authHandler reads
+ * (`planState`, with the staff-only dunning stage applied to staff grants). The handshake's
+ * `tenantReadOnly` is never used: a stream outlives the status it opened with.
+ * A session check is not added here: no cheap one exists (the stream's AuthData is fixed at the
+ * handshake and identity has no internal "is this session live" call), so a revoked session ends
+ * at the next reconnect, as for every other stream.
+ */
+async function admission(a: Caller): Promise<{ readOnly: boolean } | null> {
+  const [now, plan] = await Promise.all([
+    iam.resolve({ userID: a.userID, tenantID: a.tenantID }),
+    tenancy.planState({ tenantId: a.tenantID }),
+  ]);
+  if (plan.suspended) return null;
   const fresh = { ...a, grants: now.grants, grantedPaths: now.grantedPaths, permissions: [] };
-  if (!can(fresh, "site.content.edit", null)) return false;
+  if (!can(fresh, "site.content.edit", null)) return null;
   const [builder, coedit] = await Promise.all([
     config.capabilityFlag({ key: "sites.builder" }),
     config.capabilityFlag({ key: "sites.coedit" }),
   ]);
-  return builder.on && coedit.on;
+  if (!(builder.on && coedit.on)) return null;
+  return {
+    readOnly: plan.readOnly || (plan.staffReadOnly === true && holdsStaffRole(now.grants)),
+  };
 }
 
-async function admit(): Promise<Caller> {
+async function admit(): Promise<{ a: Caller; readOnly: boolean }> {
   const a = me();
-  // One answer for every refusal: no hint whether the site, the permission or a flag is missing.
-  if (!(await admitted(a))) throw APIError.notFound("site not found");
-  return a;
+  const ok = await admission(a);
+  // One answer for every refusal: no hint whether the site, the permission, a flag or the
+  // academy's status is the reason.
+  if (!ok) throw APIError.notFound("site not found");
+  return { a, readOnly: ok.readOnly };
 }
 
-/** `{ readable }` for site-sync's open and its re-admission every minute (§18.3). */
+/**
+ * `{ readable, readOnly }` for site-sync's re-admission every minute (§18.3): the member's access
+ * and the academy's read-only state now, so a stream that became read-only stops editing.
+ */
 export const siteLiveAccess = api(
   { expose: false, auth: true, method: "POST", path: "/internal/marketing/site-live/access" },
-  async (): Promise<{ readable: boolean }> =>
-    guard(async () => ({ readable: await admitted(me()) })),
+  async (): Promise<{ readable: boolean; readOnly: boolean }> =>
+    guard(async () => {
+      const ok = await admission(me());
+      return { readable: !!ok, readOnly: ok?.readOnly ?? false };
+    }),
 );
 
 // --- storage -------------------------------------------------------------------------------------
@@ -217,6 +242,8 @@ export interface SiteLiveDocumentWire {
   version: number;
   /** base64 state vector of `state`: every edit in it is in the stored draft at `version`. */
   sv: string;
+  /** The academy is read-only now: the member sees the draft but cannot edit it. */
+  readOnly: boolean;
 }
 
 /**
@@ -228,11 +255,11 @@ export const siteLiveDocument = api(
   { expose: false, auth: true, method: "POST", path: "/internal/marketing/site-live/document" },
   async (req: { compact?: boolean }): Promise<SiteLiveDocumentWire> =>
     guard(async () => {
-      const a = await admit();
+      const { a, readOnly } = await admit();
       const exists = await inTenant(a, async (em) => !!(await readDraft(em)));
       let fallback: SiteDocumentV2 | null = null;
       // A read-only academy cannot seed its first draft (that is a write).
-      if (!exists && a.tenantReadOnly === true) throw readOnlyError();
+      if (!exists && readOnly) throw readOnlyError();
       if (!exists) {
         const { academy } = await tenancy.academyProfile({ tenantId: a.tenantID });
         const locale =
@@ -255,13 +282,16 @@ export const siteLiveDocument = api(
         const s = liveState(draft, row.version, asLive(await readLive(em)), {
           compact: req.compact === true,
         });
-        if (s.changed) await writeLive(em, a, s, row.version);
+        // A read-only academy writes nothing, a fold included: the member gets the folded state
+        // in memory and the next writable open stores it.
+        if (s.changed && !readOnly) await writeLive(em, a, s, row.version);
         if (s.compacted)
           warn("site live document compacted", { tenant: a.tenantID, bytes: s.state.length });
         return {
           state: toBase64(s.state),
           version: row.version,
           sv: toBase64(Y.encodeStateVectorFromUpdate(s.state)),
+          readOnly,
         };
       });
     }),
@@ -330,8 +360,8 @@ export const saveSiteLiveDocument = api(
   { expose: false, auth: true, method: "POST", path: "/internal/marketing/site-live/save" },
   async (req: { update: string }): Promise<SiteLiveSaveWire> =>
     guard(async () => {
-      const a = await admit();
-      if (a.tenantReadOnly === true) return readOnlySave(a);
+      const { a, readOnly } = await admit();
+      if (readOnly) return readOnlySave(a);
       if (base64Bytes(req.update) > MAX_DOC_BYTES + MAX_UPDATE_BYTES)
         throw APIError.resourceExhausted("The shared draft is too large");
       let incoming: Uint8Array;

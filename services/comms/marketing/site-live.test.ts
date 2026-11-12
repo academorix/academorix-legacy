@@ -8,7 +8,7 @@ import {
 } from "@academorix/collaboration";
 import type { SiteDocumentV2 } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { config, iam, identity, marketing } from "~encore/clients";
+import { config, iam, identity, marketing, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -92,7 +92,7 @@ async function open(a: AuthData) {
   const r = await marketing.siteLiveDocument({ compact: false }, { authData: a });
   const doc = new Y.Doc();
   Y.applyUpdate(doc, fromBase64(r.state));
-  return { doc, version: r.version };
+  return { doc, version: r.version, readOnly: r.readOnly };
 }
 
 /** Edit the copy; the update holds only this edit (what the hub would merge). */
@@ -126,13 +126,19 @@ beforeAll(async () => {
 
 describe("admission (§18.3)", () => {
   it("lets in a member with site.content.edit while both flags are on", async () => {
-    expect(await marketing.siteLiveAccess({ authData: A.admin })).toEqual({ readable: true });
+    expect(await marketing.siteLiveAccess({ authData: A.admin })).toEqual({
+      readable: true,
+      readOnly: false,
+    });
     const { version } = await open(A.admin);
     expect(version).toBeGreaterThanOrEqual(1);
   });
 
   it("refuses a member without site.content.edit, with the same not_found", async () => {
-    expect(await marketing.siteLiveAccess({ authData: A.coach })).toEqual({ readable: false });
+    expect(await marketing.siteLiveAccess({ authData: A.coach })).toEqual({
+      readable: false,
+      readOnly: false,
+    });
     expect(await code(marketing.siteLiveDocument({ compact: false }, { authData: A.coach }))).toBe(
       "not_found",
     );
@@ -143,7 +149,10 @@ describe("admission (§18.3)", () => {
 
   it("flag off: refused, and the 3a save behaves as before", async () => {
     const E = await world("sle", false);
-    expect(await marketing.siteLiveAccess({ authData: E.admin })).toEqual({ readable: false });
+    expect(await marketing.siteLiveAccess({ authData: E.admin })).toEqual({
+      readable: false,
+      readOnly: false,
+    });
     expect(await code(marketing.siteLiveDocument({ compact: false }, { authData: E.admin }))).toBe(
       "not_found",
     );
@@ -159,9 +168,15 @@ describe("admission (§18.3)", () => {
     expect(saved.version).toBe(v.version + 1);
     // sites.builder off closes it too, even with sites.coedit on.
     await flag(E.tenantId, "sites.coedit", true);
-    expect(await marketing.siteLiveAccess({ authData: E.admin })).toEqual({ readable: true });
+    expect(await marketing.siteLiveAccess({ authData: E.admin })).toEqual({
+      readable: true,
+      readOnly: false,
+    });
     await flag(E.tenantId, "sites.builder", false);
-    expect(await marketing.siteLiveAccess({ authData: E.admin })).toEqual({ readable: false });
+    expect(await marketing.siteLiveAccess({ authData: E.admin })).toEqual({
+      readable: false,
+      readOnly: false,
+    });
   });
 
   it("a removed grant drops the member at the next re-admission", async () => {
@@ -196,9 +211,15 @@ describe("admission (§18.3)", () => {
       name: "Omar Admin",
       grants: [grant("admin", C.rootPath)],
     });
-    expect(await marketing.siteLiveAccess({ authData: stale })).toEqual({ readable: true });
+    expect(await marketing.siteLiveAccess({ authData: stale })).toEqual({
+      readable: true,
+      readOnly: false,
+    });
     await iam.revokeGrant({ id: g.id }, { authData: C.owner });
-    expect(await marketing.siteLiveAccess({ authData: stale })).toEqual({ readable: false });
+    expect(await marketing.siteLiveAccess({ authData: stale })).toEqual({
+      readable: false,
+      readOnly: false,
+    });
   });
 });
 
@@ -327,20 +348,73 @@ describe("the snapshot (§18.4)", () => {
     expect(fromBase64(r2.lack).length).toBeLessThanOrEqual(2);
   });
 
-  it("a read-only academy cannot write the draft through co-editing", async () => {
-    const one = await open(A.admin);
-    const before = await draftOf(A.admin);
-    const ro = { ...A.admin, tenantReadOnly: true };
+  it("a read-only academy cannot write the draft through co-editing, and the status is read fresh", async () => {
+    // The status comes from tenancy's plan record now, not from the stream's AuthData: the
+    // academy turns read-only while the member's session (the same AuthData) stays open.
+    const C = await world("slro");
+    await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, { authData: C.owner });
+    const one = await open(C.admin);
+    expect(one.readOnly).toBe(false);
+    const before = await draftOf(C.admin);
+    // Writable: the snapshot saves.
+    const ok = await marketing.saveSiteLiveDocument(
+      { update: edit(one.doc, addText("rw-1", "Writable")) },
+      { authData: C.admin },
+    );
+    expect(ok.saved).toBe(true);
+
+    await tenancy.devExpireTrial({ authData: C.owner });
+    expect(await marketing.siteLiveAccess({ authData: C.admin })).toEqual({
+      readable: true,
+      readOnly: true,
+    });
+    const afterOk = await draftOf(C.admin);
+    expect(afterOk).not.toEqual(before);
     const r = await marketing.saveSiteLiveDocument(
       { update: edit(one.doc, addText("ro-1", "Read only")) },
-      { authData: ro },
+      { authData: C.admin },
     );
-    expect(r).toMatchObject({ saved: false, current: false, version: one.version });
+    expect(r).toMatchObject({ saved: false, current: false });
     expect(r.problem?.code).toBe("failed_precondition");
-    expect(await draftOf(A.admin)).toEqual(before);
-    // Not kept either: a later open does not carry the edit.
-    const again = await open(A.admin);
+    expect(await draftOf(C.admin)).toEqual(afterOk);
+    // Not kept either: a later open does not carry the edit, and says read-only.
+    const again = await open(C.admin);
+    expect(again.readOnly).toBe(true);
     expect(JSON.stringify(readSite(again.doc))).not.toContain("ro-1");
+
+    // A plan chosen: writes resume without the member reconnecting.
+    await tenancy.choosePlan({ idempotencyKey: idem(), plan: "pro" }, { authData: C.owner });
+    const back = await marketing.saveSiteLiveDocument(
+      { update: edit(one.doc, addText("rw-2", "Writable again")) },
+      { authData: C.admin },
+    );
+    expect(back.saved).toBe(true);
+  });
+
+  it("a suspended academy is refused at admission and by the snapshot, read fresh (M1)", async () => {
+    const C = await world("slsus");
+    const one = await open(C.admin);
+    expect(await marketing.siteLiveAccess({ authData: C.admin })).toEqual({
+      readable: true,
+      readOnly: false,
+    });
+    await tenancy.opsSuspendTenant({ id: C.tenantId, reason: "Fraud review" });
+    // The stream's AuthData still says nothing is wrong: the status is re-read.
+    expect(await marketing.siteLiveAccess({ authData: C.admin })).toEqual({
+      readable: false,
+      readOnly: false,
+    });
+    expect(
+      await code(
+        marketing.saveSiteLiveDocument(
+          { update: edit(one.doc, addText("sus-1", "Suspended")) },
+          { authData: C.admin },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(await code(marketing.siteLiveDocument({ compact: false }, { authData: C.admin }))).toBe(
+      "not_found",
+    );
   });
 
   it("a choice the member may not make is refused as in a v2 save", async () => {
@@ -415,7 +489,10 @@ describe("tenant isolation (§18.3)", () => {
     expect(JSON.stringify(await draftOf(A.admin))).not.toContain("B only");
     expect((await marketing.siteEditorV2({ authData: B.admin })).version).toBe(bVersion + 1);
     // A member of A is not admitted to B's document by any request field: there is none.
-    expect(await marketing.siteLiveAccess({ authData: A.coach })).toEqual({ readable: false });
+    expect(await marketing.siteLiveAccess({ authData: A.coach })).toEqual({
+      readable: false,
+      readOnly: false,
+    });
   });
 });
 

@@ -15,6 +15,8 @@ import { RoomRelay, type RelayMessage } from "../../lib/realtime/relay";
 import { relayLog, relaySeq } from "./cache";
 import {
   LIVE_MARK_MS,
+  MAX_CONNS_PER_USER,
+  MAX_EDITORS,
   PERSIST_EVERY_MS,
   READMIT_MS,
   SiteHub,
@@ -76,6 +78,7 @@ function marketing() {
   const versions = new Map<string, number>();
   const editors = new Set<string>();
   let flagOn = true;
+  let readOnly = false;
   let who = { tenant: "", user: "" };
   let refuse: string | null = null;
   const saves: string[] = [];
@@ -92,6 +95,8 @@ function marketing() {
     as: (tenant: string, user: string) => (who = { tenant, user }),
     allow: (tenant: string, user: string) => editors.add(`${tenant}/${user}`),
     flag: (on: boolean) => (flagOn = on),
+    /** The academy's status now (read fresh by marketing on every load and re-admission). */
+    readOnly: (on: boolean) => (readOnly = on),
     revoke: (tenant: string, user: string) => editors.delete(`${tenant}/${user}`),
     refuseNext: (problem: string) => (refuse = problem),
     saves,
@@ -108,6 +113,7 @@ function marketing() {
           state: toBase64(s),
           version: versions.get(who.tenant)!,
           sv: toBase64(Y.encodeStateVectorFromUpdate(s)),
+          readOnly,
         };
       },
       save: async (state: string): Promise<SiteSave> => {
@@ -136,7 +142,7 @@ function marketing() {
         versions.set(t, versions.get(t)! + 1);
         return { version: versions.get(t)!, saved: true, current: true, problem: null, sv, lack };
       },
-      access: async () => admitted(),
+      access: async () => ({ readable: admitted(), readOnly }),
     },
   };
 }
@@ -679,5 +685,136 @@ describe("site-sync hub, relay, leaves and joins", () => {
     expect(sara.frames.filter((f) => f.t === "update")).toEqual([]);
     await leave(A, sara);
     await leave(A, nour);
+  });
+});
+
+describe("site-sync hub, read-only academy (M2)", () => {
+  it("hello says canEdit false, and update and sync2 are refused with read_only and not applied", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 14_000_000 };
+    mk.allow(T, "usr_sara");
+    mk.allow(T, "usr_nour");
+    mk.readOnly(true);
+    const A = instance(mk, clock);
+    const sara = member(mk, T, "usr_sara");
+    const nour = member(mk, T, "usr_nour");
+    await join(A, sara);
+    await join(A, nour);
+    expect(sara.frames[0]).toMatchObject({ t: "hello", canEdit: false });
+    await send(A, sara, addSection("ro", "Typed while read-only"));
+    expect(sara.frames.at(-1)).toEqual({ t: "error", code: "read_only" });
+    expect(sara.closed).toBe(true);
+    const sv = Y.encodeStateVector(sara.doc);
+    sara.as();
+    await A.hub.handle(sara.conn, {
+      t: "sync2",
+      update: toBase64(Y.encodeStateAsUpdate(sara.doc, sv)),
+    });
+    expect(sara.frames.at(-1)).toEqual({ t: "error", code: "read_only" });
+    expect(nour.frames.filter((f) => f.t === "update")).toEqual([]);
+    clock.now += PERSIST_EVERY_MS;
+    await heartbeat(A, nour);
+    expect(mk.saves).toEqual([]);
+    await leave(A, sara);
+    await leave(A, nour);
+  });
+
+  it("an academy that turns read-only mid-session stops writes at the next re-admission, no reconnect", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 14_500_000 };
+    mk.allow(T, "usr_sara");
+    const A = instance(mk, clock);
+    const sara = member(mk, T, "usr_sara");
+    await join(A, sara);
+    expect(sara.frames[0]).toMatchObject({ t: "hello", canEdit: true });
+    await send(A, sara, addSection("before", "Allowed"));
+    expect(sara.frames.some((f) => f.t === "error")).toBe(false);
+    mk.readOnly(true);
+    clock.now += READMIT_MS;
+    await send(A, sara, addSection("after", "Refused"));
+    expect(sara.frames.at(-1)).toEqual({ t: "error", code: "read_only" });
+    // Lifted again (a plan chosen): the next connection edits, the status is read fresh.
+    mk.readOnly(false);
+    const again = member(mk, T, "usr_sara");
+    await join(A, again);
+    expect(again.frames[0]).toMatchObject({ t: "hello", canEdit: true });
+    await leave(A, sara);
+    await leave(A, again);
+  });
+});
+
+describe("site-sync hub, limits (M3, L9, L11)", () => {
+  it("sync1 has its own limiter: 2 per 10 s per connection, apart from the update limiter", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 15_000_000 };
+    mk.allow(T, "usr_sara");
+    const A = instance(mk, clock);
+    const sara = member(mk, T, "usr_sara");
+    await join(A, sara); // the join's sync1 is the first
+    const sv = toBase64(Y.encodeStateVector(sara.doc));
+    sara.as();
+    await A.hub.handle(sara.conn, { t: "sync1", sv }); // the second
+    expect(sara.frames.some((f) => f.t === "error")).toBe(false);
+    await A.hub.handle(sara.conn, { t: "sync1", sv }); // the third in the window
+    expect(sara.frames.at(-1)).toEqual({ t: "error", code: "rate_limited" });
+    expect(sara.closed).toBe(true);
+    // Updates were never spent by it: a fresh connection edits at once, and sync1 recovers
+    // after the window.
+    const b = member(mk, T, "usr_sara");
+    await join(A, b);
+    await send(A, b, addSection("fine", "x"));
+    expect(b.frames.some((f) => f.t === "error")).toBe(false);
+    clock.now += 10_000;
+    await A.hub.handle(b.conn, { t: "sync1", sv });
+    expect(b.frames.some((f) => f.t === "error")).toBe(false);
+    await leave(A, sara);
+    await leave(A, b);
+  });
+
+  it("a non-member is told not_found, never that the room is full; a member is told unavailable", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 16_000_000 };
+    const A = instance(mk, clock);
+    const crowd: Member[] = [];
+    for (let i = 0; i < MAX_EDITORS; i++) {
+      mk.allow(T, `usr_m${i}`);
+      const m = member(mk, T, `usr_m${i}`);
+      expect(await join(A, m)).toBe(true);
+      crowd.push(m);
+    }
+    const outsider = member(mk, T, "usr_outsider");
+    expect(await join(A, outsider)).toBe(false);
+    expect(outsider.frames).toEqual([{ t: "error", code: "not_found" }]);
+    mk.allow(T, "usr_late");
+    const late = member(mk, T, "usr_late");
+    expect(await join(A, late)).toBe(false);
+    expect(late.frames).toEqual([{ t: "error", code: "unavailable" }]);
+    for (const m of crowd) await leave(A, m);
+  });
+
+  it("caps one member's connections on an academy's draft per instance", async () => {
+    const T = tenant();
+    const mk = marketing();
+    const clock = { now: 17_000_000 };
+    mk.allow(T, "usr_sara");
+    mk.allow(T, "usr_nour");
+    const A = instance(mk, clock);
+    const tabs: Member[] = [];
+    for (let i = 0; i < MAX_CONNS_PER_USER; i++) {
+      const m = member(mk, T, "usr_sara");
+      expect(await join(A, m)).toBe(true);
+      tabs.push(m);
+    }
+    const extra = member(mk, T, "usr_sara");
+    expect(await join(A, extra)).toBe(false);
+    expect(extra.frames).toEqual([{ t: "error", code: "unavailable" }]);
+    // Someone else is not affected; a closed tab frees a place.
+    expect(await join(A, member(mk, T, "usr_nour"))).toBe(true);
+    await leave(A, tabs[0]!);
+    expect(await join(A, member(mk, T, "usr_sara"))).toBe(true);
   });
 });

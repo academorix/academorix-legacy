@@ -25,7 +25,7 @@ export const hub = new SiteHub(
   {
     load: (compact) => marketing.siteLiveDocument({ compact }),
     save: (state) => marketing.saveSiteLiveDocument({ update: state }),
-    access: async () => (await marketing.siteLiveAccess()).readable,
+    access: () => marketing.siteLiveAccess(),
   },
   {
     held: async (tenant) => (await liveMarks.get({ tenant })) !== undefined,

@@ -75,4 +75,36 @@ test("Back to classic: saving is paused before the revert, resumed if it is refu
   assert.match(editor, /onBeforeRevert=\{draft\.pauseSaves\}/);
 });
 
+// --- 4. the preview address -----------------------------------------------------------------------
+
+test("the home page preview address has no trailing slash, and the sites route accepts it", async () => {
+  const { previewUrl } = await import("../src/components/website/website-model.ts");
+  const o = "https://elite.sites.academorix.com";
+  assert.equal(previewUrl(o, "tok", "en", "en", "/"), `${o}/~preview/tok`);
+  assert.equal(previewUrl(o, "tok", "ar", "en", "/"), `${o}/ar/~preview/tok`);
+  assert.equal(previewUrl(o, "tok", "en", "en", "/camps/"), `${o}/~preview/tok/camps`);
+  // apps/sites rewrites `/~preview/:token` (no path) as well as `/~preview/:token/:path`.
+  const next = read("../../sites/next.config.mjs");
+  assert.match(next, /source: "\/_\/~preview\/:token",/);
+  assert.match(next, /source: "\/:locale\(en\|ar\|ru\)\/~preview\/:token",/);
+});
+
+// --- 5. a preview that can't be framed ------------------------------------------------------------
+
+test("no 'ready' in time (or a failed mint): the console's own state with Reload preview", () => {
+  const frame = src("preview-frame.tsx");
+  assert.match(frame, /READY_WITHIN_MS/);
+  assert.match(frame, /setTimeout\(\(\) => setTimedOut\(true\), READY_WITHIN_MS\)/);
+  assert.match(frame, /const notFramed = timedOut && !ready/);
+  assert.match(frame, /console\.website\.preview\.reload/);
+  // A fresh token first (the old one may be why), then a fresh frame; a failed mint retries too.
+  assert.match(frame, /preview\.renew\(\);\s+setReloads/);
+  assert.match(frame, /<ErrorState compact error=\{preview\.error\} onRetry=\{reloadPreview\}/);
+  hasKeys([
+    "console.website.preview.failed",
+    "console.website.preview.failedWhy",
+    "console.website.preview.reload",
+  ]);
+});
+
 // (follow-up tests are added above this line)

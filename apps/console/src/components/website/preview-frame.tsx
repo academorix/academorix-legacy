@@ -1,6 +1,6 @@
 import type { SitePreviewState } from "@academorix/api/react";
 import type { SiteLocale } from "@academorix/domain";
-import { Spinner } from "@heroui/react";
+import { Button, Spinner } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 
 import { EmptyState, ErrorState } from "@/components/platform";
@@ -21,6 +21,13 @@ import {
  * only and are checked against the one site origin, both ways (the bridge on the page checks the
  * console's origin the same way).
  */
+
+/**
+ * How long the page has to say "ready" before it counts as not framed. A missing page or an
+ * expired token answers without the frame-allowing header (it applies to 200 only), so the
+ * browser blocks the frame and no bridge ever speaks.
+ */
+export const READY_WITHIN_MS = 8000;
 
 export function PreviewFrame({
   origin,
@@ -90,6 +97,21 @@ export function PreviewFrame({
   // A new address (page, language, token) loads afresh; the bridge says ready again.
   useEffect(() => setReady(false), [src, reloads]);
 
+  // No "ready" in time: the page was refused (missing, or the token ran out) and can't be framed.
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    setTimedOut(false);
+    if (!src) return;
+    const id = setTimeout(() => setTimedOut(true), READY_WITHIN_MS);
+    return () => clearTimeout(id);
+  }, [src, reloads]);
+  const notFramed = timedOut && !ready;
+  // A fresh token (the old one may be the reason), then a fresh frame.
+  const reloadPreview = () => {
+    preview.renew();
+    setReloads((n) => n + 1);
+  };
+
   // The selection follows the editor.
   useEffect(() => {
     send({ source: "academorix-editor", type: "select", sectionId: selectedSectionId });
@@ -110,7 +132,7 @@ export function PreviewFrame({
   const scale = width && boxSize.w && boxSize.w < width ? boxSize.w / width : 1;
 
   // The iframe is what is drawn (not a placeholder state).
-  const framed = !!origin && !preview.error && !!src;
+  const framed = !!origin && !preview.error && !!src && !notFramed;
   let body;
   if (!origin)
     body = (
@@ -120,7 +142,21 @@ export function PreviewFrame({
         why={t("console.website.preview.notSetUpWhy")}
       />
     );
-  else if (preview.error) body = <ErrorState compact error={preview.error} />;
+  else if (preview.error)
+    body = <ErrorState compact error={preview.error} onRetry={reloadPreview} />;
+  else if (notFramed)
+    body = (
+      <EmptyState
+        action={
+          <Button size="sm" variant="secondary" onPress={reloadPreview}>
+            {t("console.website.preview.reload")}
+          </Button>
+        }
+        pictogram="venue"
+        title={t("console.website.preview.failed")}
+        why={t("console.website.preview.failedWhy")}
+      />
+    );
   else if (!src)
     body = (
       <div className="flex h-full items-center justify-center">

@@ -114,7 +114,18 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
       { mode: "light", preset: PRESET_IDS[0]!, textSize: "md" },
       defs,
     );
-    const kv = memoryKv();
+    const base = memoryKv();
+    const keys = new Set<string>();
+    // An enumerable store (localStorage): every academy's record goes.
+    const kv = {
+      ...base,
+      setItem: (k: string, v: string) => (keys.add(k), base.setItem(k, v)),
+      removeItem: (k: string) => (keys.delete(k), base.removeItem(k)),
+      key: (i: number) => [...keys][i] ?? null,
+      get length() {
+        return keys.size;
+      },
+    };
     const store = createThemeStorage("test", kv);
     for (const id of ["ten_a", "ten_b"]) store.write(id, prePaintRecord(out));
     store.setActive("ten_a");
@@ -125,6 +136,21 @@ describe("Property 7: pre-paint equals computed (5.1–5.3, 5.7)", () => {
     expect(store.read("ten_b")).toBeNull();
     expect(kv.getItem("test.legacy")).toBe("light");
     expect(runPrePaint(script, kv, false).props.size).toBe(0);
+  });
+
+  it("clearAll on a store that cannot enumerate still drops the active academy", () => {
+    const out = computeTheme(
+      randomInput(rng(4)),
+      { mode: "light", preset: PRESET_IDS[0]!, textSize: "md" },
+      defs,
+    );
+    const kv = memoryKv();
+    const store = createThemeStorage("test", kv);
+    store.write("ten_a", prePaintRecord(out));
+    store.setActive("ten_a");
+    store.clearAll();
+    expect(store.active()).toBeNull();
+    expect(store.read("ten_a")).toBeNull();
   });
 
   it("the console's index.html inlines exactly this script", () => {

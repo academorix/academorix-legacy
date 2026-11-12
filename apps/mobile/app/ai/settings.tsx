@@ -1,6 +1,7 @@
 import { useTrack } from "@academorix/analytics/native";
 import type { AiLength, AiReplyLanguage, AiTone, SidekickSettings } from "@academorix/api";
 import {
+  useAssistantAvailability,
   useAssistantThreads,
   useConsentCenter,
   useFamilySafety,
@@ -12,7 +13,13 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { router } from "expo-router";
 import { Button, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
-import { ChartNoAxesColumn, MessageSquare, ShieldCheck } from "lucide-react-native";
+import {
+  ChartNoAxesColumn,
+  MessageSquare,
+  PlugZap,
+  ShieldCheck,
+  SlidersHorizontal,
+} from "lucide-react-native";
 import { ScrollView, Text, View } from "react-native";
 
 import { AiMark } from "@/components/ui/ai-mark";
@@ -65,6 +72,8 @@ function Body({ settings }: { settings: SidekickSettings }) {
   const { toast } = useToast();
   const set = useSetAiPreferences();
   const reset = useResetAiHints();
+  // Outside assistants: a guardian's Connected apps, only from the server's features answer.
+  const connectors = !!useAssistantAvailability(settings.guardian).data?.features?.connectors;
   const p = settings.preferences;
   const failed = (e: unknown) => {
     const description = errorMessage(e);
@@ -179,12 +188,27 @@ function Body({ settings }: { settings: SidekickSettings }) {
       <View className="gap-2">
         <Eyebrow>{t("mobile.ai.settings.more")}</Eyebrow>
         <RowGroup>
+          {settings.tabs.includes("permissions") ? (
+            <LinkRow
+              first
+              icon={SlidersHorizontal}
+              title={t("mobile.ai.permissions.row")}
+              onPress={() => router.push("/ai/permissions")}
+            />
+          ) : null}
           <LinkRow
-            first
+            first={!settings.tabs.includes("permissions")}
             icon={ChartNoAxesColumn}
             title={t("mobile.ai.settings.usage")}
             onPress={() => router.push("/ai/usage")}
           />
+          {settings.guardian && connectors ? (
+            <LinkRow
+              icon={PlugZap}
+              title={t("mobile.ai.connectors.row")}
+              onPress={() => router.push("/ai/connected-apps")}
+            />
+          ) : null}
           <LinkRow
             icon={ShieldCheck}
             title={t("mobile.ai.settings.privacy")}

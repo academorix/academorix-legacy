@@ -869,6 +869,37 @@ function RootStack() {
               headerShown: false,
             }}
           />
+          {/* AI permissions and outside assistants (plan ai-full-scope §14). */}
+          <Stack.Screen
+            name="ai/permissions"
+            options={{
+              title: t("mobile.ai.permissions.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="ai/connect"
+            options={{
+              title: t("mobile.ai.connectors.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="ai/connected-apps"
+            options={{
+              title: t("mobile.ai.connectors.appsTitle"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
           {/* Native consent sheet for analytics (PostHog) — nothing leaves the phone before a choice. */}
           <Stack.Screen
             name="consent"

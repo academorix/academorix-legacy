@@ -50,6 +50,12 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatShortDate, formatTimeRange } from "../format";
 import { PageShell, useUrlView, ViewSegment } from "../layout";
 import { ToneChip, type ChipTone } from "../tone-chip";
+import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
+import { useTrialLabels } from "./labels";
+import { TrialStageBoard } from "./trial-board";
+import { fieldHelp } from "../help/registry";
+import { useEnrollmentLabels } from "../enrollment/kit";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 // Trial chips: tone + icon + word, never colour alone (S7).
 type ChipStyle = { tone: ChipTone; icon: typeof CircleInfo };
@@ -66,12 +72,6 @@ const STAGE_STYLE: Record<TrialStage, ChipStyle> = {
   waitlist: { tone: "default", icon: Clock },
   decline: { tone: "danger", icon: CircleXmark },
 };
-import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
-import { useTrialLabels } from "./labels";
-import { TrialStageBoard } from "./trial-board";
-import { fieldHelp } from "../help/registry";
-import { useEnrollmentLabels } from "../enrollment/kit";
-import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /teams/trials — the trial board (canvas): invite → attend → outcome (offer / waitlist /

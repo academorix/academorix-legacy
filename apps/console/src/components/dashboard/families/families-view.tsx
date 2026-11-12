@@ -252,25 +252,28 @@ export function FamiliesView() {
         value: (h) => h.consents.status,
         cell: (h) => {
           const c = h.consents;
-          // Tone + icon + word, so a missing consent never reads by colour alone (S7).
+          // Tone + icon + word, so a missing consent never reads by colour alone (S7). Kept on
+          // one line ("2 missing" never breaks inside the chip).
           return (
-            <StatusChip
-              icon={
-                c.status === "complete"
-                  ? CircleCheck
-                  : c.status === "none"
-                    ? CircleXmark
-                    : CircleExclamation
-              }
-              label={
-                c.status === "complete"
-                  ? t("console.athletes.families.allGiven")
-                  : t("console.athletes.families.nMissing", { count: c.total - c.granted })
-              }
-              tone={
-                c.status === "complete" ? "success" : c.status === "none" ? "danger" : "warning"
-              }
-            />
+            <span className="inline-flex whitespace-nowrap">
+              <StatusChip
+                icon={
+                  c.status === "complete"
+                    ? CircleCheck
+                    : c.status === "none"
+                      ? CircleXmark
+                      : CircleExclamation
+                }
+                label={
+                  c.status === "complete"
+                    ? t("console.athletes.families.allGiven")
+                    : t("console.athletes.families.nMissing", { count: c.total - c.granted })
+                }
+                tone={
+                  c.status === "complete" ? "success" : c.status === "none" ? "danger" : "warning"
+                }
+              />
+            </span>
           );
         },
       },

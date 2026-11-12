@@ -126,7 +126,6 @@ export function InlineHelp({
   );
 }
 
-/** A label or section title with its help button right after the text, on the same line. */
 /**
  * "Why is this locked?" (docs/standards/ui.md, "Inline help"; backlog S13): the lock beside a row
  * or value the person can't change. Same button and card as `InlineHelp`; the card's title says
@@ -180,6 +179,7 @@ export function LockedReason({
   );
 }
 
+/** A label or section title with its help button right after the text, on the same line. */
 export function LabelWithHelp({
   label,
   as: Tag = "span",

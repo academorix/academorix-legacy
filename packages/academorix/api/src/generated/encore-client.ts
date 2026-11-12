@@ -14351,6 +14351,99 @@ export namespace studio_sync {
  * athletes to development. Every endpoint is behind `video.analysis` (off everywhere).
  */
 export namespace video_analysis {
+    export interface FixtureHighlightsWire {
+        fixtureId: string
+        reels: HighlightReelWire[]
+    }
+
+    export interface HighlightClipWire {
+        id: string
+        ord: number
+        /**
+         * goal | save | shot | touch | run
+         */
+        kind: string
+
+        eventTMs: number
+        startMs: number
+        endMs: number
+        /**
+         * People blurred in this clip (tracks the coach didn't confirm to a consented athlete).
+         */
+        blurredTracks: number
+
+        untrackedBlurred: number
+        wholeBlurs: number
+    }
+
+    export interface HighlightCutWire {
+        matchId: string
+        /**
+         * Reels cut now and waiting for the coach.
+         */
+        created: number
+
+        /**
+         * Consented, confirmed players without a confident moment of a clip kind.
+         */
+        withoutMoments: number
+
+        /**
+         * Reels the clip step's result was refused for (nothing of them is kept).
+         */
+        failed: number
+    }
+
+    export interface HighlightPlayWire {
+        /**
+         * A signed link to the reel in the private bucket, valid for five minutes.
+         */
+        url: string
+
+        expiresAt: string
+    }
+
+    export interface HighlightReelWire {
+        id: string
+        matchId: string
+        fixtureId: string
+        sportKey: string
+        startsAt: string
+        athleteId: string
+        /**
+         * The featured player's first name (the coach's roster, or the family's own child).
+         */
+        firstName: string
+
+        /**
+         * cutting | pending_approval | approved | rejected | withdrawn | failed
+         */
+        status: string
+
+        clipCount: number
+        durationMs: number
+        blurredTracks: number
+        /**
+         * Other consented, confirmed players left visible (a count: never who).
+         */
+        othersVisible: number
+
+        createdAt: string
+        decidedAt: string | null
+        retentionUntil: string | null
+        clips: HighlightClipWire[]
+    }
+
+    export interface HighlightReviewWire {
+        reel: HighlightReelWire
+        /**
+         * Single use, bound to the coach, the reel and its version; 15 minutes. Null once decided.
+         */
+        approvalToken: string | null
+
+        approvalExpiresAt: string | null
+    }
+
     export interface VideoIdentitiesWire {
         matchId: string
         teamSide: string
@@ -14510,16 +14603,45 @@ export namespace video_analysis {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.approveHighlight = this.approveHighlight.bind(this)
             this.approveMatch = this.approveMatch.bind(this)
             this.createVideoMatch = this.createVideoMatch.bind(this)
+            this.cutMatchHighlights = this.cutMatchHighlights.bind(this)
             this.deleteVideoMatch = this.deleteVideoMatch.bind(this)
+            this.fixtureHighlightReels = this.fixtureHighlightReels.bind(this)
+            this.highlightQueue = this.highlightQueue.bind(this)
+            this.highlightReview = this.highlightReview.bind(this)
             this.matchIdentities = this.matchIdentities.bind(this)
             this.matchUploaded = this.matchUploaded.bind(this)
+            this.playHighlight = this.playHighlight.bind(this)
+            this.rejectHighlight = this.rejectHighlight.bind(this)
             this.requestMatchUpload = this.requestMatchUpload.bind(this)
             this.setTrackIdentity = this.setTrackIdentity.bind(this)
             this.videoMatch = this.videoMatch.bind(this)
             this.videoMatches = this.videoMatches.bind(this)
             this.videoSummary = this.videoSummary.bind(this)
+        }
+
+        /**
+         * Share the reel with the player's family (the token from this coach's review, once).
+         */
+        public async approveHighlight(id: string, params: {
+    idempotencyKey: string
+    approvalToken: string
+}): Promise<HighlightReelWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                approvalToken: params.approvalToken,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/highlights/${encodeURIComponent(id)}/approve`, JSON.stringify(body), {headers})
+            return await resp.json() as HighlightReelWire
         }
 
         /**
@@ -14562,6 +14684,22 @@ export namespace video_analysis {
         }
 
         /**
+         * Cut (or cut again, for players without a live reel) the reels of an approved match.
+         */
+        public async cutMatchHighlights(id: string, params: {
+    idempotencyKey: string
+}): Promise<HighlightCutWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/highlights`, undefined, {headers})
+            return await resp.json() as HighlightCutWire
+        }
+
+        /**
          * Delete the analysis and its raw video (approved readings stay in development).
          */
         public async deleteVideoMatch(id: string, params: {
@@ -14579,6 +14717,37 @@ export namespace video_analysis {
             return await resp.json() as {
     ok: boolean
 }
+        }
+
+        /**
+         * The approved reels of a fixture for the caller's persona (Match Day and the family app).
+         */
+        public async fixtureHighlightReels(fixtureId: string): Promise<FixtureHighlightsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/fixtures/${encodeURIComponent(fixtureId)}/highlights`)
+            return await resp.json() as FixtureHighlightsWire
+        }
+
+        /**
+         * Reels waiting for the caller's approval (pending reels of the teams they coach).
+         */
+        public async highlightQueue(): Promise<{
+    reels: HighlightReelWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/highlights/queue`)
+            return await resp.json() as {
+    reels: HighlightReelWire[]
+}
+        }
+
+        /**
+         * The coach's review of one reel; a fresh single-use approval token while it waits.
+         */
+        public async highlightReview(id: string): Promise<HighlightReviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/highlights/${encodeURIComponent(id)}`)
+            return await resp.json() as HighlightReviewWire
         }
 
         public async matchIdentities(id: string): Promise<VideoIdentitiesWire> {
@@ -14601,6 +14770,31 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/uploaded`, undefined, {headers})
             return await resp.json() as VideoMatchWire
+        }
+
+        /**
+         * A five-minute signed link to watch the reel (the coach, or the player's own family).
+         */
+        public async playHighlight(id: string): Promise<HighlightPlayWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/highlights/${encodeURIComponent(id)}/play`)
+            return await resp.json() as HighlightPlayWire
+        }
+
+        /**
+         * Not for the family: the reel's files are deleted.
+         */
+        public async rejectHighlight(id: string, params: {
+    idempotencyKey: string
+}): Promise<HighlightReelWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/highlights/${encodeURIComponent(id)}/reject`, undefined, {headers})
+            return await resp.json() as HighlightReelWire
         }
 
         /**

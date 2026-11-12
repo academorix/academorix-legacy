@@ -455,6 +455,8 @@ export * from "./wearables";
 
 // --- video analysis (phase 5a: coach review, signed upload, family summary) -----------------
 export * from "./video";
+// --- player highlight reels (video.highlights: coach approval queue, the family's reels) ------
+export * from "./highlights";
 
 // --- gate check-in credentials (bands / cards / QR at a gate, row 2.42) ---------------
 export * from "./gate-credentials";

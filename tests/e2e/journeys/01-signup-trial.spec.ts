@@ -2,6 +2,7 @@ import { asArray, asNumber, asString, dig, expectOk, LiveApi } from "../support/
 import { signUpAcademy } from "../support/live/signup";
 import { expect, test } from "../support/live/test";
 import { openConsole, pick } from "../support/live/ui";
+import { picker, pickMany } from "../support/ui";
 
 /*
  * J1 — a founder signs up and gets going (real backend, no fixtures):
@@ -37,7 +38,10 @@ test("sign up → trial banner → add a team → invite a coach", async ({ page
     const flow = page.getByRole("dialog", { name: "New team" });
     await flow.getByRole("textbox", { name: /Team name/ }).fill("U10 Falcons");
     await flow.getByRole("textbox", { name: /Age group/ }).fill("U10");
-    await pick(page, flow.getByRole("button", { name: /Branch/ }), /Main branch/);
+    // One branch (named after the academy, sign-up M15): the form puts the team there and
+    // shows no Branch field; with more than one, the founder picks it.
+    const branch = flow.getByRole("button", { name: /Branch/ });
+    if (await branch.count()) await pick(page, branch, founder.academy);
     await flow.getByRole("button", { name: "Create team" }).click();
     await expect(flow).toBeHidden();
     await openConsole(page, "/teams");
@@ -56,9 +60,10 @@ test("sign up → trial banner → add a team → invite a coach", async ({ page
     const coachEmail = `coach.${founder.run}@falcon.example`;
     await openConsole(page, "/people/coaches/invite");
     const flow = page.getByRole("dialog", { name: "Invite a coach" });
-    await flow.getByRole("textbox", { name: /Full name/ }).fill("Karim Coach");
-    await flow.getByRole("textbox", { name: /Email/ }).fill(coachEmail);
-    await pick(page, flow.getByRole("button", { name: /Teams/ }), "U10 Falcons");
+    // Backlog E18: one or more addresses, then role (Coach here) and teams; the name is optional.
+    await flow.getByRole("textbox", { name: /Email addresses/ }).fill(coachEmail);
+    await flow.getByRole("textbox", { name: /^Name/ }).fill("Karim Coach");
+    await pickMany(page, picker(flow, /Teams\*?$/), [/^U10 Falcons/]);
     await flow.getByRole("button", { name: "Send invite" }).click();
     await expect(flow).toBeHidden();
 

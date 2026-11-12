@@ -218,6 +218,11 @@ export default defineConfig(({ mode }) => {
     build: {
       target: "es2022",
       sourcemap: true,
+      // Fonts are never inlined. The @fontsource faces are split by unicode-range so a browser
+      // fetches only the subsets a page uses; the small ones (Greek extended, each weight, woff
+      // and woff2) fell under Vite's 4 KiB limit and sat in the first-load stylesheet as ~59 KiB
+      // gzip of base64 every load paid for (bundle budget, row 3.8).
+      assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
       rollupOptions: {
         output: {
           // Long-lived vendor chunks, so a console deploy doesn't re-download the UI kit.

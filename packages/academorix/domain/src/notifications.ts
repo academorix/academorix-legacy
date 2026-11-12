@@ -262,6 +262,11 @@ export interface NotificationPayloads {
     match_injury_flag: { fixtureId: string; athleteId: string; audience: "medical" | "guardian" };
     /** Match Day: the coach approved a match report; the push names no child. */
     match_report_ready: { fixtureId: string; reportId: string };
+    /**
+     * Auto stories: a full-time story (the team's families, no child named) or a milestone story
+     * (the child's own guardians) went up in the community feed.
+     */
+    story_posted: { draftId: string; fixtureId: string | null; athleteId: string | null };
     assessment_published: { assessmentId: string; athleteId: string };
     goal_updated: { goalId: string; athleteId: string };
     /** Development: a coach shared a note with the family. */
@@ -1058,6 +1063,15 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/match/${s(d.fixtureId)}/summary`,
     console: `/competition/match-reports`,
   }),
+  "progress.story_posted": (d) =>
+    d.athleteId
+      ? { mobile: `/players/${s(d.athleteId)}`, console: `/people/athletes/${s(d.athleteId)}` }
+      : d.fixtureId
+        ? {
+            mobile: `/match/${s(d.fixtureId)}/live`,
+            console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+          }
+        : null,
   "schedule.fixture_moved": (d) => ({
     mobile: `/competition/${s(d.fixtureId)}`,
     console: `/competition/fixtures/${s(d.fixtureId)}`,

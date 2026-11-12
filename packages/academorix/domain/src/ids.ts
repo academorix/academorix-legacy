@@ -116,6 +116,9 @@ export const ID_PREFIX = {
   matchReportDraft: "mrp",
   /** Development: a match milestone (first goal, 10 appearances, hat-trick) awarded once. */
   milestoneAward: "mms",
+  // --- Auto stories (plan ai-full-scope §17) ---
+  /** Assistant: an auto story draft (score card, milestone …) waiting for (or past) approval. */
+  storyDraft: "sdr",
   /** IAM: an access grant (a role or one permission on a scope path). */
   grant: "grt",
   /** IAM: an academy-defined role (ADR 0032). */

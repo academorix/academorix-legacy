@@ -5,7 +5,14 @@
  * own terms (a PIN-checked exit, a sign-out) by saying so first.
  */
 import { isKioskPath, KIOSK_PATH } from "./desktop";
-import { clearStationSignOutNote, hasStationSignOutNote, isStationOpenFor } from "./kiosk-lock";
+import {
+  clearStationSignOutNote,
+  hasStationSignOutNote,
+  isStationOpenFor,
+  openStationOwner,
+  ownerUserId,
+  pinStorageKey as pinOwnerKey,
+} from "./kiosk-lock";
 
 const AUTH_PATHS = /^\/(sign-in|signed-out)(\/|$)/;
 
@@ -46,6 +53,29 @@ export function deviceStationOpenFor(owner: string | null): boolean {
   } catch {
     return false;
   }
+}
+
+/** Whoever the device's "station open" flag names, or null (no flag, or storage blocked). */
+export function deviceStationOwner(): string | null {
+  try {
+    return openStationOwner(window.localStorage);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the page must be held at the station, given the flag's owner and who is signed in. With a
+ * member loaded both the member and the academy must match; where no member is loaded (sign-up,
+ * invite, custom-host) the session's user id is matched against the owner's (review S5).
+ */
+export function heldFor(
+  owner: string | null,
+  who: { me: { userId: string; tenantId: string } | null; sessionUserId: string | null },
+): boolean {
+  if (!owner) return false;
+  if (who.me) return pinOwnerKey(who.me.userId, who.me.tenantId) === owner;
+  return who.sessionUserId !== null && ownerUserId(owner) === who.sessionUserId;
 }
 
 /** The sign-in page follows a station sign-out: no automatic sign-in until someone signs in by hand. */

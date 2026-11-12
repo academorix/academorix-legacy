@@ -1,4 +1,4 @@
-import { createContext, Suspense, useContext, useEffect, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
 import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
@@ -34,11 +34,12 @@ import { useConsoleActivityBeacon } from "@/lib/desk-idle";
 import { reportError } from "@/lib/error-reporting";
 import {
   clearDeviceStationSignOutNote,
-  deviceStationOpenFor,
+  deviceStationOwner,
+  heldFor,
   routeErrorEscape,
   stationRedirect,
 } from "@/lib/kiosk-guard";
-import { pinStorageKey } from "@/lib/kiosk-lock";
+import { identity } from "@/lib/identity";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
@@ -85,15 +86,34 @@ export function AppRoot() {
  * While a check-in station is open on this device for the signed-in member and academy, every route
  * but the station and the sign-in pages is the station (review N3, P3). It sits at the root, so the
  * routes outside the console gate (`onboarding/*`, `invite/accept`, `handoff`, `custom-host`) are
- * held too. The flag is in this origin's storage, so another console host has none; and the session
- * provider loads no member on the sign-up and invite pages, so those can't be matched to one.
+ * held too. Where the session provider loads no member (sign-up, invite) the hold asks identity
+ * who is signed in and matches the member alone, and renders nothing until it knows. The flag is
+ * in this origin's storage, so another console host has none.
  */
 function StationHold() {
   const { me } = useConsoleSession();
-  const held = stationRedirect(
-    useLocation().pathname,
-    deviceStationOpenFor(me?.activeTenantId ? pinStorageKey(me.user.id, me.activeTenantId) : null),
-  );
+  const pathname = useLocation().pathname;
+  const owner = deviceStationOwner();
+  const loaded = me?.activeTenantId ? { userId: me.user.id, tenantId: me.activeTenantId } : null;
+  // Where no member is loaded (sign-up, invite, custom-host) ask identity who is signed in, once;
+  // nothing renders until that is known, so a page can't start its work while held (review S5).
+  const [sessionUserId, setSessionUserId] = useState<string | null | undefined>(undefined);
+  const needSession = owner !== null && loaded === null;
+  useEffect(() => {
+    if (!needSession) return;
+    let live = true;
+    void identity
+      .session()
+      .then((s) => live && setSessionUserId(s?.userId ?? null))
+      .catch(() => live && setSessionUserId(null));
+    return () => {
+      live = false;
+    };
+  }, [needSession]);
+  if (needSession && sessionUserId === undefined) return <FullScreenSpinner />;
+  const held = heldFor(owner, { me: loaded, sessionUserId: sessionUserId ?? null })
+    ? stationRedirect(pathname, true)
+    : null;
   return held ? <Navigate replace to={held} /> : <Outlet />;
 }
 

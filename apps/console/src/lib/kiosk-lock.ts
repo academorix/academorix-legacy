@@ -287,6 +287,17 @@ export function isStationOpenFor(storage: LockStorage, owner: string): boolean {
   return storage.getItem(OPEN_KEY) === owner;
 }
 
+/** The member id inside an owner key (`pinStorageKey`: `…:<userId>:<tenantId>`), or null. */
+export function ownerUserId(owner: string): string | null {
+  const parts = owner.split(":");
+  return parts.length >= 3 ? (parts[parts.length - 2] ?? null) : null;
+}
+
+/** Whoever the flag names (the owner key), or null when no station is open on this device. */
+export function openStationOwner(storage: LockStorage): string | null {
+  return storage.getItem(OPEN_KEY);
+}
+
 export function clearStationOpen(storage: LockStorage): void {
   storage.removeItem(OPEN_KEY);
 }

@@ -272,7 +272,7 @@ test("N3: while a station is open on the device, every console route is the stat
   assert.equal(guard.stationRedirect("/front-desk", false), null);
   // Wiring: the console gate redirects; the station sets the flag and only its exits clear it.
   const rootPage = source("src/app/root.tsx");
-  assert.match(rootPage, /stationRedirect\(\s*useLocation\(\)\.pathname,\s*deviceStationOpenFor\(/);
+  assert.match(rootPage, /heldFor\(owner, \{ me: loaded/);
   assert.match(rootPage, /<Navigate replace to=\{held\} \/>/);
   const view = source(`${dir}kiosk-view.tsx`);
   assert.match(view, /if \(storage && key && record !== null\) markStationOpen\(storage, key\)/);
@@ -427,7 +427,7 @@ test("P2: the station refusal screens have a way out, for a role that can't and 
 test("P3: the station hold sits at the root, above every gate, so the routes outside the console gate are held too", () => {
   const rootPage = source("src/app/root.tsx");
   const hold = /function StationHold\(\) \{([\s\S]*?)\n\}\n/.exec(rootPage)?.[1] ?? "";
-  assert.match(hold, /stationRedirect\(/);
+  assert.match(hold, /stationRedirect\(pathname, true\)/);
   assert.match(hold, /<Navigate replace to=\{held\} \/> : <Outlet \/>/);
   // It wraps the whole route tree (inside the session provider), not one gate.
   assert.match(rootPage, /<ConsoleSessionProvider>\s*<StationHold \/>/);
@@ -537,4 +537,32 @@ test("S2: a record with ten misses signs the station out on mount and never show
   // The view decides "orphaned" (sign out + "Try again", no pad) from exactly this.
   assert.equal(lock.lockRecordMissing(storage, key, Date.now()), true);
   assert.match(source(`${dir}kiosk-view.tsx`), /lockRecordMissing\(storage, key, Date\.now\(\)\)/);
+});
+
+// --- S5 ------------------------------------------------------------------------------------------
+
+test("S5: the hold matches by session user where no member is loaded, and waits for it", () => {
+  const owner = lock.pinStorageKey("usr_1", "ten_1");
+  assert.equal(lock.ownerUserId(owner), "usr_1");
+  const me = (userId, tenantId) => ({ me: { userId, tenantId }, sessionUserId: null });
+  // A member is loaded: member AND academy must match.
+  assert.equal(guard.heldFor(owner, me("usr_1", "ten_1")), true);
+  assert.equal(guard.heldFor(owner, me("usr_2", "ten_1")), false);
+  assert.equal(guard.heldFor(owner, me("usr_1", "ten_2")), false);
+  // No member loaded (sign-up, invite, custom-host): the signed-in user id decides.
+  const bare = (sessionUserId) => ({ me: null, sessionUserId });
+  assert.equal(guard.heldFor(owner, bare("usr_1")), true);
+  assert.equal(guard.heldFor(owner, bare("usr_2")), false);
+  assert.equal(guard.heldFor(owner, bare(null)), false);
+  assert.equal(guard.heldFor(null, bare("usr_1")), false);
+  const rootPage = source("src/app/root.tsx");
+  assert.match(
+    rootPage,
+    /if \(needSession && sessionUserId === undefined\) return <FullScreenSpinner \/>;/,
+  );
+  // custom-host: the exchange can't finish after the page was left.
+  assert.match(
+    source("src/routes/auth-status.tsx"),
+    /if \(!mounted\.current\) return;\s*window\.location\.replace/,
+  );
 });

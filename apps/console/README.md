@@ -133,8 +133,9 @@ Owner, admin and front desk only, and only while the front-desk module is on.
   screen must run the browser in its kiosk mode (for example Chrome `--kiosk`). The page itself keeps
   the station inside itself: it opens with a replace navigation, a route guard refuses every other
   route, and while a station is open on the device (a flag in `localStorage`) the console's route gate
-  sends every route to the station (it sits at the app root, so the onboarding, invite and handoff
-  routes are held too), including a typed address or a new tab. Only a PIN-checked Exit or
+  sends every route to the station (it sits at the app root, and renders nothing until it knows who
+  is signed in, so the sign-up, invite, onboarding, handoff and custom-host routes are held too, matched
+  by the signed-in member where no academy is loaded), including a typed address or a new tab. Only a PIN-checked Exit or
   a completed sign-out clears the flag.
 - **The station's browser profile is part of its security.** "Forgot the PIN" signs the member out, so
   whatever the browser can sign in with becomes the way back in. The profile must not save the staff

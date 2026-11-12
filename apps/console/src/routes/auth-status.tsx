@@ -202,6 +202,15 @@ export function CustomHostPage() {
   const back = `/custom-host?${new URLSearchParams({ return: host, state, code_challenge: challenge })}`;
   const [failed, setFailed] = useState(false);
   const started = useRef(false);
+  // The exchange ends in a redirect to the academy's own address: it must not finish after this
+  // page was left (a station hold sends the page away), review S5.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (started.current) return;
@@ -216,6 +225,7 @@ export function CustomHostPage() {
       }
       try {
         const { code } = await identity.authorizeCustomHost({ host, codeChallenge: challenge });
+        if (!mounted.current) return;
         window.location.replace(
           `https://${host}/auth/callback?${new URLSearchParams({ code, state })}`,
         );

@@ -18,6 +18,8 @@ export interface V2Labels {
   scheduleNone: string;
   noTrials: string;
   directions: string;
+  /** Said (visually hidden) after a link that opens a new tab. */
+  newTab: string;
   /** The list of sports a branch offers (names from the sport registry). */
   sports: string;
   visit: string;
@@ -41,6 +43,7 @@ export const V2_LABELS: Record<SiteLocale, V2Labels> = {
     scheduleNone: "Ask us for this term's training times.",
     noTrials: "No upcoming dates right now. Check back soon.",
     directions: "Get directions",
+    newTab: "(opens in a new tab)",
     sports: "Sports",
     visit: "Visit",
     contact: "Contact",
@@ -61,6 +64,7 @@ export const V2_LABELS: Record<SiteLocale, V2Labels> = {
     scheduleNone: "اسألونا عن مواعيد التدريب لهذا الفصل.",
     noTrials: "لا توجد مواعيد قادمة حاليًا. تابعونا قريبًا.",
     directions: "احصل على الاتجاهات",
+    newTab: "(يفتح في علامة تبويب جديدة)",
     sports: "الرياضات",
     visit: "زورونا",
     contact: "تواصل معنا",
@@ -81,6 +85,7 @@ export const V2_LABELS: Record<SiteLocale, V2Labels> = {
     scheduleNone: "Уточните у нас расписание тренировок на этот сезон.",
     noTrials: "Ближайших дат пока нет. Загляните позже.",
     directions: "Как добраться",
+    newTab: "(откроется в новой вкладке)",
     sports: "Виды спорта",
     visit: "Адрес",
     contact: "Контакты",

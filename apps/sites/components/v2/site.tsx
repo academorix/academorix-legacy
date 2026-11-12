@@ -78,6 +78,7 @@ export function V2Link({
   return external(href) ? (
     <a className={className} href={href} rel={OUTBOUND_REL} target="_blank">
       {label}
+      <span className="v2-visually-hidden"> {ctx.v2.newTab}</span>
     </a>
   ) : (
     <a aria-current={current ? "page" : undefined} className={className} href={href}>
@@ -482,6 +483,7 @@ export function V2Section({ s, ctx, first }: { s: PublicSiteSection; ctx: V2Ctx;
                         {" · "}
                         <a href={directions} rel={OUTBOUND_REL} target="_blank">
                           {ctx.v2.directions}
+                          <span className="v2-visually-hidden"> {ctx.v2.newTab}</span>
                         </a>
                       </>
                     ) : null}
@@ -515,6 +517,7 @@ export function V2Section({ s, ctx, first }: { s: PublicSiteSection; ctx: V2Ctx;
                         {i ? " · " : ""}
                         <a dir="ltr" href={u} rel={`${OUTBOUND_REL} me`} target="_blank">
                           {u.replace(/^https:\/\/(www\.)?/i, "").replace(/\/$/, "")}
+                          <span className="v2-visually-hidden"> {ctx.v2.newTab}</span>
                         </a>
                       </span>
                     ))}
@@ -719,6 +722,7 @@ export function V2Section({ s, ctx, first }: { s: PublicSiteSection; ctx: V2Ctx;
                             target="_blank"
                           >
                             {ctx.v2.directions}
+                            <span className="v2-visually-hidden"> {ctx.v2.newTab}</span>
                           </a>
                         ) : null}
                       </div>

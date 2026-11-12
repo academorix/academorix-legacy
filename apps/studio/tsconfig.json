@@ -4,6 +4,7 @@
     "lib": ["dom", "dom.iterable", "esnext"],
     "module": "Preserve",
     "moduleResolution": "bundler",
+    "customConditions": ["academorix-source"],
     "jsx": "preserve",
     "strict": true,
     "noEmit": true,

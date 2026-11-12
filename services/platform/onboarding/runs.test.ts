@@ -307,6 +307,7 @@ describe("journey analytics (row 12.14)", () => {
       "notifications",
       "preferences",
       "security",
+      "tour",
     ]);
     expect(JSON.stringify(f)).not.toContain("usr_");
 

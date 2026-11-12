@@ -3,6 +3,7 @@ import {
   useOperatorFlags,
   useOperatorGrowth,
   useOperatorHealth,
+  useOperatorHealthHistory,
   useOperatorLeads,
   useOperatorSubscriptions,
   useOperatorTenants,
@@ -28,6 +29,7 @@ import { GrowthChart } from "@/components/growth-chart";
 import { SegmentChart } from "@/components/segment-chart";
 import {
   academyAttention,
+  healthDays,
   healthSignals,
   inviteCounts,
   leadCounts,
@@ -432,6 +434,7 @@ function HealthBlock() {
             </div>
           ))}
         </dl>
+        <HealthHistory />
       </>
     );
   }
@@ -446,6 +449,68 @@ function HealthBlock() {
     >
       {body}
     </Section>
+  );
+}
+
+/*
+ * Backlog I3: seven days of the hourly health checks, one square per UTC day. The state is in
+ * the icon and the label too, never the colour alone.
+ */
+function HealthHistory() {
+  const { t, format } = useI18n();
+  const history = useOperatorHealthHistory(7);
+  const now = useNow(history.dataUpdatedAt);
+  if (history.isPending) return <Skeleton className="h-10 w-full rounded-md" />;
+  if (history.isError || !history.data) return null;
+  const days = healthDays(history.data.samples, now, 7);
+  if (days.every((d) => d.state === "none"))
+    return <p className="pt-2 text-xs text-muted">{t("ops.dash.history.empty")}</p>;
+  const bad = days.filter((d) => d.state === "trouble").length;
+  return (
+    <div className="space-y-1.5 pt-3">
+      <p className="flex items-center justify-between gap-2 text-xs text-muted">
+        <span>{t("ops.dash.history.title")}</span>
+        <span>{t("ops.dash.history.summary", { count: bad })}</span>
+      </p>
+      <ol aria-label={t("ops.dash.history.list")} className="grid grid-cols-7 gap-1">
+        {days.map((d) => {
+          const day = format.date(`${d.day}T00:00:00Z`, { weekday: "short", timeZone: "UTC" });
+          const label =
+            d.state === "ok"
+              ? t("ops.dash.history.ok", { day })
+              : d.state === "trouble"
+                ? t("ops.dash.history.trouble", { day, count: d.troubleHours, hours: d.hours })
+                : t("ops.dash.history.none", { day });
+          return (
+            <li
+              key={d.day}
+              aria-label={label}
+              className="flex flex-col items-center gap-1"
+              title={label}
+            >
+              <span
+                className={`flex h-6 w-full items-center justify-center rounded-sm ${
+                  d.state === "ok"
+                    ? "bg-success-soft text-success-soft-foreground"
+                    : d.state === "trouble"
+                      ? "bg-warning-soft text-warning-soft-foreground"
+                      : "bg-surface-secondary text-muted"
+                }`}
+              >
+                {d.state === "ok" ? (
+                  <CircleCheck aria-hidden className="size-3.5" />
+                ) : d.state === "trouble" ? (
+                  <TriangleExclamation aria-hidden className="size-3.5" />
+                ) : null}
+              </span>
+              <span aria-hidden className="text-[10px] text-muted">
+                {day}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 

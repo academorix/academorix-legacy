@@ -5,7 +5,19 @@
  * (`error.code.<code>` in the i18n catalogue) whatever the English wording. Codes are
  * snake_case, never renamed, and added here before a service throws them (`services/lib/errors.ts`).
  */
-export const ERROR_CODE_FIELD = "code";
+import { ACADEMY_CARE_ERROR_CODES } from "./error-codes-academy-care";
+import { PLATFORM_ERROR_CODES } from "./error-codes-platform";
+import { SERVICE_ERROR_CODES } from "./error-codes-services";
+import { stableCodeIn } from "./error-code-shape";
+
+// The shape, the pseudo field and the by-shape reader live apart from the catalogue, so a client
+// can import them without shipping every code (error-code-shape.ts).
+export {
+  ERROR_CODE_FIELD,
+  ERROR_CODE_SHAPE,
+  hasErrorCodeShape,
+  stableCodeIn,
+} from "./error-code-shape";
 
 export const ERROR_CODES = [
   // shared (services/lib)
@@ -22,6 +34,9 @@ export const ERROR_CODES = [
   "step_up_required",
   "api_key_not_allowed",
   "api_key_read_only",
+  // background jobs (services/lib/queued-jobs.ts, V3): `details` also carries the running job's id
+  "job_already_running",
+  "job_scope_locked",
   "read_only_auth",
   // audit
   "audit_action_unknown",
@@ -47,6 +62,12 @@ export const ERROR_CODES = [
   "wallet_athlete_not_found",
   "wallet_pass_id_invalid",
   "wallet_pass_not_found",
+  // academy and care services (error-codes-academy-care.ts)
+  ...ACADEMY_CARE_ERROR_CODES,
+  // money, comms, coaching and insights services (error-codes-services.ts)
+  ...SERVICE_ERROR_CODES,
+  // platform services and the shared guards (error-codes-platform.ts)
+  ...PLATFORM_ERROR_CODES,
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -55,18 +76,8 @@ export function isErrorCode(v: unknown): v is ErrorCode {
   return typeof v === "string" && (ERROR_CODES as readonly string[]).includes(v);
 }
 
-/** The stable code carried in an error's `details`, if any. */
+/** The stable code carried in an error's `details`, if any, and only when the catalogue lists it. */
 export function errorCodeOf(details: unknown): ErrorCode | undefined {
-  const list = Array.isArray(details)
-    ? details
-    : details &&
-        typeof details === "object" &&
-        Array.isArray((details as { fields?: unknown }).fields)
-      ? (details as { fields: unknown[] }).fields
-      : [];
-  for (const d of list) {
-    const f = d as { field?: unknown; message?: unknown };
-    if (f && f.field === ERROR_CODE_FIELD && isErrorCode(f.message)) return f.message;
-  }
-  return undefined;
+  const code = stableCodeIn(details);
+  return isErrorCode(code) ? code : undefined;
 }

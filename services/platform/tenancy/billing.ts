@@ -17,14 +17,14 @@ import {
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import type { IncomingMessage } from "node:http";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
 import { auditRecorded } from "../audit/events";
 import type { AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { verifyStripeSignature } from "@academorix/backend-kit/stripe-signature";
 import { systemAuditMessage } from "../../lib/system-audit";
@@ -122,7 +122,8 @@ function subscriptionWire(r: Row | null): SubscriptionWire | null {
 function provider(): BillingProvider {
   const p = billingProvider();
   if (!p)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "tenancy_subscription_billing_is_not_configured",
       "Subscription billing is not configured for this environment",
     );
   return p;
@@ -244,11 +245,15 @@ export const subscribeAcademyPlan = api(
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", null);
       if (!isSelfServePlan(req.plan))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "tenancy_choose_starter_pro_or_business_enterprise",
           "Choose Starter, Pro or Business (Enterprise is arranged with sales)",
         );
       if (!isBillingInterval(req.interval))
-        throw APIError.invalidArgument("interval is month or year");
+        throw coded.invalidArgument(
+          "tenancy_interval_is_month_or_year",
+          "interval is month or year",
+        );
       const plan = req.plan;
       const interval = req.interval;
       const successUrl = checkUrl(req.successUrl, "successUrl");
@@ -296,7 +301,10 @@ export const subscribeAcademyPlan = api(
           const offered = offer ? offeredPeriodMinor(offer.offer, plan, interval, quote) : null;
           const amountMinor = offered ?? quotedPeriodMinor(quote, plan, interval);
           if (amountMinor === null)
-            throw APIError.failedPrecondition("This plan has no price in your market yet");
+            throw coded.failedPrecondition(
+              "tenancy_this_plan_has_no_price",
+              "This plan has no price in your market yet",
+            );
           const priceRef = await p.price({
             plan,
             planName: ACADEMY_PLANS[plan].name,
@@ -340,7 +348,10 @@ export const subscribeAcademyPlan = api(
           if (row?.subscription_ref && row.item_ref && row.status && LIVE.has(row.status)) {
             switched = true;
             if (row.plan === plan && row.billing_interval === interval)
-              throw APIError.failedPrecondition("The academy is already on this plan");
+              throw coded.failedPrecondition(
+                "tenancy_academy_is_already_on_this_plan",
+                "The academy is already on this plan",
+              );
             const sub = await p.changePrice({
               subscriptionRef: row.subscription_ref,
               itemRef: row.item_ref,
@@ -402,7 +413,8 @@ export const subscribeAcademyPlan = api(
               return o && offerActive(o, granted, new Date()) ? rows[0]!.offer : null;
             });
             if ((now ?? null) !== (offer?.key ?? null))
-              throw APIError.aborted(
+              throw coded.aborted(
+                "tenancy_academy_founding_offer_changed_while_this_checkout",
                 "The academy's founding offer changed while this checkout was being prepared. Reload and try again.",
               );
             // L13 confirming read: stamp when this checkout opens, only once the re-check above has
@@ -520,7 +532,7 @@ export const billingPortal = api(
       const returnUrl = checkUrl(req.returnUrl, "returnUrl");
       const p = provider();
       const row = await withTenant(await getOrm(), a, subscriptionRow);
-      if (!row) throw APIError.failedPrecondition("Choose a plan first");
+      if (!row) throw coded.failedPrecondition("tenancy_choose_plan_first", "Choose a plan first");
       return { url: await p.portal({ customerRef: row.customer_ref, returnUrl }) };
     }),
 );

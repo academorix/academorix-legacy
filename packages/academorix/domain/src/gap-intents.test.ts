@@ -9,8 +9,12 @@ import {
   disputeOpenedIntents,
   documentUpdateIntents,
   expenseIntent,
+  INJURY_STATUS_WORDS,
+  ORDER_NOTICE_STATUSES,
+  RETURN_NOTICE_STATUSES,
   injuryStatusIntents,
   inviteAcceptedIntent,
+  inviteExpiringIntent,
   invoiceVoidedIntent,
   membershipPausedIntent,
   operatorActionIntent,
@@ -85,6 +89,14 @@ const all = (): NotificationIntent[] => [
     inviteId: "sinv_1",
     inviteeName: "Dana Haddad",
     role: "coach",
+    at: AT,
+  }),
+  inviteExpiringIntent({
+    recipientUserId: U1,
+    inviteId: "sinv_1",
+    inviteeName: "Dana Haddad",
+    role: "coach",
+    expiresAt: "2026-11-13T10:00:00.000Z",
     at: AT,
   }),
   approvalDecidedIntent({ recipientUserId: U1, approvalId: "apr_1", outcome: "approved", at: AT }),
@@ -313,6 +325,7 @@ const ADDED_KINDS = [
   "account.closure_update",
   "account.role_changed",
   "account.invite_accepted",
+  "account.invite_expiring",
   "account.organization_member_changed",
 ];
 
@@ -422,13 +435,8 @@ describe("channel policy per kind", () => {
     expect(sent(bare("payments.payment_due"), p, on)).toContain("sms");
     expect(sent(bare("payments.payment_due"), p, on)).not.toContain("whatsapp");
     expect(sent(bare("schedule.session_changed"), p, on)).toContain("whatsapp");
-    expect(sent(bare("safeguarding.emergency_alert"), p, on)).toEqual([
-      "email",
-      "in_app",
-      "push",
-      "sms",
-      "whatsapp",
-    ]);
+    // FOLLOWUP-G: an urgent kind texts only when push can't reach the person, never on WhatsApp.
+    expect(sent(bare("safeguarding.emergency_alert"), p, on)).toEqual(["email", "in_app", "push"]);
     // Not set up by the academy, or not turned on by the member: nothing goes.
     expect(sent(bare("payments.payment_due"), p, { sms: false })).not.toContain("sms");
     expect(sent(bare("payments.payment_due"), defaultPreference(U1), on)).not.toContain("sms");
@@ -553,5 +561,58 @@ describe("channel policy per kind", () => {
     const i = trialEndedIntent({ recipientUserId: U1, tenantKey: "t", endedAt: AT });
     const narrowed = { ...i, channels: ["in_app"] as NotificationChannel[] };
     expect(channelsFor(narrowed)).toEqual(["in_app"]);
+  });
+});
+
+describe("staff invite expiry reminder", () => {
+  it("tells the inviter once per invite, in-app, with the date and no address", () => {
+    const i = inviteExpiringIntent({
+      recipientUserId: U1,
+      inviteId: "sinv_9",
+      inviteeName: "Dana Haddad",
+      role: "coach",
+      expiresAt: "2026-11-13T10:00:00.000Z",
+      at: AT,
+    });
+    expect(i.dedupeKey).toBe("invite-expiring:sinv_9");
+    expect(i.recipientUserId).toBe(U1);
+    expect(i.body).toContain("2026-11-13");
+    expect(i.body.length).toBeLessThanOrEqual(90);
+    expect(JSON.stringify(i)).not.toMatch(/@/);
+    expect(kindChannels(i)).toEqual(["in_app"]);
+  });
+});
+
+describe("availability status words (NL8, special category)", () => {
+  it("every word reads the same: no diagnosis, label, restriction or name, in-app + push only", () => {
+    const out = INJURY_STATUS_WORDS.flatMap((status) =>
+      injuryStatusIntents({
+        recordId: "inj_1",
+        athleteId: ATH,
+        status,
+        recipientUserIds: [U1, U1, U2],
+        at: AT,
+      }),
+    );
+    expect(out).toHaveLength(INJURY_STATUS_WORDS.length * 2);
+    for (const i of out) {
+      expect(i.title).toBe("Availability update");
+      expect(i.body).toBe("An athlete's availability status changed. Open the app for the status.");
+      expect(Object.keys(i.data).sort()).toEqual(["athleteId", "status"]);
+      expect(kindChannels(i)).toEqual(["in_app", "push"]);
+      expect(DETAIL_FREE_KINDS).toContain(kindKeyOf(i));
+    }
+    expect(new Set(out.map((i) => i.dedupeKey)).size).toBe(out.length);
+  });
+});
+
+describe("shop order and return notices (NL6)", () => {
+  it("only staff-moved statuses a family acts on; payment and refund statuses have their own", () => {
+    expect([...ORDER_NOTICE_STATUSES]).toEqual(["fulfilled", "completed", "cancelled"]);
+    expect([...RETURN_NOTICE_STATUSES]).toEqual(["approved", "rejected", "received", "exchanged"]);
+    for (const s of ["pending_payment", "paid", "refunded"] as const) {
+      expect(ORDER_NOTICE_STATUSES as readonly string[]).not.toContain(s);
+      expect(RETURN_NOTICE_STATUSES as readonly string[]).not.toContain(s);
+    }
   });
 });

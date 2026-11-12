@@ -9,6 +9,7 @@ import {
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { APIError } from "encore.dev/api";
+import { withCode } from "../../lib/errors";
 import { tenancy } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
@@ -224,7 +225,10 @@ export async function assertCanIssueOrAlert(
 export function assertCanIssue(i: Issuer): void {
   const missing = issueBlockers(i);
   if (missing.length)
-    throw APIError.failedPrecondition(
-      `Complete the invoicing entity before issuing invoices: it still needs ${missing.join(", ")} (Settings → Business entities).`,
-    ).withDetails({ code: "invoicing_entity_incomplete", missing: issueBlockerIds(i) });
+    throw withCode(
+      APIError.failedPrecondition(
+        `Complete the invoicing entity before issuing invoices: it still needs ${missing.join(", ")} (Settings → Business entities).`,
+      ).withDetails({ code: "invoicing_entity_incomplete", missing: issueBlockerIds(i) }),
+      "commerce_invoicing_entity_incomplete",
+    );
 }

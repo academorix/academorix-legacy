@@ -11,6 +11,7 @@ import {
   validateRatioRules,
   type AutonomyPolicy,
   type CredentialKind,
+  type NotificationIntent,
   type RatioRule,
 } from "@academorix/domain";
 import {
@@ -23,11 +24,11 @@ import {
   toPublicId,
   withTenant,
 } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { files, identity, scheduling } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -58,6 +59,7 @@ import {
   type Em,
   type Session,
 } from "./core";
+import { caseUpdateNotices } from "./case-notices";
 import { notifyRtp } from "./rtp-notices";
 import {
   AthleteRow,
@@ -158,7 +160,8 @@ export const safeguardingCases = api(
         await enrolInRota(em, a);
         const mine = await withCases(em, () => readableCases(em, a));
         if (!holdsDsl(a) && mine.length === 0)
-          throw APIError.permissionDenied(
+          throw coded.permissionDenied(
+            "safety_restricted_only_designated_safeguarding_lead",
             "Restricted: only the Designated Safeguarding Lead and people they add can open the case log",
           );
         const kids = await athletesById(
@@ -193,7 +196,7 @@ export const safeguardingCases = api(
 async function caseOr404(em: Em, a: Caller, id: string): Promise<Case> {
   fromPublicId("safeguardingCase", id);
   const c = await withCases(em, () => em.findOne(CaseRow, { id: id as never }));
-  if (!c || !canRead(a, c)) throw APIError.notFound("case not found");
+  if (!c || !canRead(a, c)) throw coded.notFound("safety_case_not_found", "case not found");
   return c;
 }
 
@@ -279,7 +282,7 @@ export const caseEvidenceUrl = api(
         await enrolInRota(em, a);
         const c = await caseOr404(em, a, caseId);
         if (!(c.evidenceFileIds ?? []).includes(fileId))
-          throw APIError.notFound("evidence not found");
+          throw coded.notFound("safety_evidence_not_found", "evidence not found");
         const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
         if (x)
           await recordAccess(
@@ -312,10 +315,15 @@ export const updateSafeguardingCase = api(
     guard(async () => {
       const a = tenantCaller();
       const evidence = await ownUploads(a, req.addEvidence, "safeguarding_evidence");
-      return write(a, "updateSafeguardingCase", req.idempotencyKey, async (em) => {
+      // NL7: the case's readers hear "a case was updated", nothing else (case-notices.ts).
+      let notices: NotificationIntent[] = [];
+      const out = await write(a, "updateSafeguardingCase", req.idempotencyKey, async (em) => {
         const c = await caseOr404(em, a, req.caseId);
         if (!can(a, "safeguarding.cases.manage", null) && !canRead(a, c))
-          throw APIError.permissionDenied("missing permission safeguarding.cases.manage");
+          throw coded.permissionDenied(
+            "safety_missing_permission_safeguarding_cases_manage",
+            "missing permission safeguarding.cases.manage",
+          );
         const before = {
           status: c.status,
           assignedTo: c.assignedTo ?? null,
@@ -325,18 +333,24 @@ export const updateSafeguardingCase = api(
         const status = req.status && req.status !== c.status ? req.status : null;
         if (status) {
           const why = checkSafeguardingTransition(c.status as never, status as never, note);
-          if (why) throw APIError.failedPrecondition(why);
+          if (why) throw coded.failedPrecondition("safety_failed_precondition", why);
         } else if (!note && req.assignTo === undefined && !req.addReader && !evidence.length)
-          throw APIError.invalidArgument("Add a note");
+          throw coded.invalidArgument("safety_add_note", "Add a note");
         // Assigning / adding readers widens the case: DSL rota only.
         if ((req.assignTo !== undefined || req.addReader) && !holdsDsl(a))
-          throw APIError.permissionDenied("Only the DSL rota can share a case");
+          throw coded.permissionDenied(
+            "safety_only_dsl_rota_can_share",
+            "Only the DSL rota can share a case",
+          );
         if (req.assignTo !== undefined) {
           if (req.assignTo) {
             fromPublicId("user", req.assignTo);
             const n = (await userNames(em, [req.assignTo])).get(req.assignTo);
             if (!n)
-              throw APIError.invalidArgument("Cases are assigned to the DSL rota or academy staff");
+              throw coded.invalidArgument(
+                "safety_cases_are_assigned_to_dsl",
+                "Cases are assigned to the DSL rota or academy staff",
+              );
             c.assignedTo = req.assignTo as never;
             c.assignedToName = n;
           } else {
@@ -403,8 +417,23 @@ export const updateSafeguardingCase = api(
           idempotencyKey: req.idempotencyKey,
         });
         await em.flush();
+        notices = caseUpdateNotices(
+          {
+            caseId: c.id as string,
+            version: c.version,
+            raisedBy: c.raisedBy as string,
+            assignedTo: (c.assignedTo as string | null) ?? null,
+            readers: [...c.restrictedTo],
+          },
+          (await dslRota(em)).map((r) => r.userId),
+          a.userID,
+          new Date().toISOString(),
+        );
         return detail(em, c);
       });
+      // After the commit, so a rollback never leaves a phantom notice; best effort.
+      await notify(notices);
+      return out;
     }),
 );
 
@@ -454,16 +483,23 @@ export const saveCredential = api(
       return write(a, "saveCredential", req.idempotencyKey, async (em) => {
         fromPublicId("staff", req.staffId);
         const s = await em.findOne(StaffRow, { id: req.staffId as never });
-        if (!s) throw APIError.notFound("staff member not found");
+        if (!s) throw coded.notFound("safety_staff_member_not_found", "staff member not found");
         if (!(req.kind in CREDENTIAL_LABELS))
-          throw APIError.invalidArgument("Choose the credential");
+          throw coded.invalidArgument("safety_choose_credential", "Choose the credential");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(req.issuedOn) || !/^\d{4}-\d{2}-\d{2}$/.test(req.expiresOn))
-          throw APIError.invalidArgument("Enter both dates");
+          throw coded.invalidArgument("safety_enter_both_dates", "Enter both dates");
         if (req.expiresOn <= req.issuedOn)
-          throw APIError.invalidArgument("The expiry must be after the issue date");
+          throw coded.invalidArgument(
+            "safety_expiry_must_be_after",
+            "The expiry must be after the issue date",
+          );
         if (req.referenceLast4 !== null && !/^[A-Za-z0-9]{4}$/.test(req.referenceLast4))
-          throw APIError.invalidArgument("Enter only the last 4 characters of the reference");
-        if (!req.issuer.trim()) throw APIError.invalidArgument("Who issued it?");
+          throw coded.invalidArgument(
+            "safety_enter_only_last_4_characters",
+            "Enter only the last 4 characters of the reference",
+          );
+        if (!req.issuer.trim())
+          throw coded.invalidArgument("safety_who_issued_it", "Who issued it?");
         const row = em.create(CredentialRow, {
           id: newPublicId("credential") as never,
           tenantId: a.tenantID as never,
@@ -548,7 +584,7 @@ export const saveRatioRules = api(
         label: r.label.trim(),
       }));
       const why = validateRatioRules(rules);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("safety_invalid_argument", why);
       const out = await write(a, "saveRatioRules", req.idempotencyKey, async (em) => {
         const cur = await loadSettings(em, a.tenantID);
         await saveSettings(a.tenantID, cur, { ...cur, ratioRules: rules }, a.userID);
@@ -583,12 +619,15 @@ export const savePickupPolicy = api(
         p.codeTtlMinutes < 15 ||
         p.codeTtlMinutes > 24 * 60
       )
-        throw APIError.invalidArgument("A code lives between 15 minutes and 24 hours");
+        throw coded.invalidArgument(
+          "safety_code_lives_between_15_minutes",
+          "A code lives between 15 minutes and 24 hours",
+        );
       return write(a, "savePickupPolicy", req.idempotencyKey, async (em) => {
         if (p.alertUserId) {
           fromPublicId("user", p.alertUserId);
           if (!(await userNames(em, [p.alertUserId])).has(p.alertUserId))
-            throw APIError.invalidArgument("Choose a pickup lead");
+            throw coded.invalidArgument("safety_choose_pickup_lead", "Choose a pickup lead");
         }
         const cur = await loadSettings(em, a.tenantID);
         await saveSettings(a.tenantID, cur, { ...cur, pickupPolicy: { ...p } as never }, a.userID);
@@ -618,7 +657,7 @@ export const saveAutonomyPolicy = api(
       requirePermission(a, "safety.manage", null);
       const policy = req.policy as AutonomyPolicy;
       const why = validateAutonomyPolicy(policy);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("safety_invalid_argument", why);
       return write(a, "saveAutonomyPolicy", req.idempotencyKey, async (em) => {
         const cur = await loadSettings(em, a.tenantID);
         await saveSettings(
@@ -663,14 +702,14 @@ export const adminPickupEvents = api(
       try {
         cursor = decodeCursor(req.cursor);
       } catch {
-        throw APIError.invalidArgument("invalid cursor");
+        throw coded.invalidArgument("safety_invalid_cursor", "invalid cursor");
       }
       if (cursor) {
         try {
           if (Number.isNaN(Date.parse(String(cursor.k)))) throw new Error("bad k");
           fromPublicId("pickupEvent", cursor.id);
         } catch {
-          throw APIError.invalidArgument("invalid cursor");
+          throw coded.invalidArgument("safety_invalid_cursor", "invalid cursor");
         }
       }
       const from = req.from ? parseIsoDate(req.from, "from") : null;
@@ -893,9 +932,16 @@ export const recordRtpClearance = api(
       let cleared: { recordId: string; athleteId: string } | null = null;
       const out = await write(a, "recordRtpClearance", req.idempotencyKey, async (em) => {
         const { i, x } = await incidentOr404(em, a, req.incidentId);
-        if (!i.rtp) throw APIError.failedPrecondition("This incident has no return-to-play plan");
+        if (!i.rtp)
+          throw coded.failedPrecondition(
+            "safety_this_incident_has_no_return",
+            "This incident has no return-to-play plan",
+          );
         if (req.clinician.trim().length < 3 || req.reference.trim().length < 3)
-          throw APIError.invalidArgument("Record the clinician and the clearance reference");
+          throw coded.invalidArgument(
+            "safety_record_clinician_and_clearance",
+            "Record the clinician and the clearance reference",
+          );
         i.rtp = {
           ...i.rtp,
           medicalClearance: {
@@ -1015,7 +1061,7 @@ export const sendEmergencyBroadcast = api(
       const a = tenantCaller();
       requirePermission(a, "safety.manage", null);
       if (!["weather", "lightning", "facility", "security", "other"].includes(req.kind))
-        throw APIError.invalidArgument("Choose the kind of alert");
+        throw coded.invalidArgument("safety_choose_kind_of_alert", "Choose the kind of alert");
       const sessions: Session[] = [];
       for (const id of req.eventIds) sessions.push(await sessionOr404(id));
       const recipientIds: string[] = [];
@@ -1027,7 +1073,7 @@ export const sendEmergencyBroadcast = api(
           message: req.message,
           recipientCount: recipients.length,
         });
-        if (why) throw APIError.invalidArgument(why);
+        if (why) throw coded.invalidArgument("safety_invalid_argument", why);
         const b = em.create(BroadcastRow, {
           id: newPublicId("emergencyBroadcast") as never,
           tenantId: a.tenantID as never,
@@ -1110,7 +1156,7 @@ export const closeEmergencyBroadcast = api(
       return write(a, "closeEmergencyBroadcast", req.idempotencyKey, async (em) => {
         fromPublicId("emergencyBroadcast", req.id);
         const b = await em.findOne(BroadcastRow, { id: req.id as never });
-        if (!b) throw APIError.notFound("alert not found");
+        if (!b) throw coded.notFound("safety_alert_not_found", "alert not found");
         if (!b.closedAt) {
           b.closedAt = new Date();
           await recordAudit(a, a.tenantID, {

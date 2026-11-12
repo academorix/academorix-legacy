@@ -1,10 +1,10 @@
 import { withGlobal, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { iam, settings } from "~encore/clients";
 
 import type { AuditInput } from "../../lib/audit";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { auditRecorded } from "../audit/events";
@@ -152,16 +152,24 @@ export const opsDunningHold = api(
     reason: string;
   }): Promise<{ holdUntil: string | null; stage: string | null }> =>
     guard(async () => {
-      if (!req.reason?.trim()) throw APIError.invalidArgument("a reason is required");
+      if (!req.reason?.trim())
+        throw coded.invalidArgument("tenancy_reason_is_required", "a reason is required");
       const until = req.until ? new Date(req.until) : null;
       if (until && (Number.isNaN(until.getTime()) || until.getTime() <= Date.now()))
-        throw APIError.invalidArgument("until must be a future time");
+        throw coded.invalidArgument(
+          "tenancy_until_must_be_future_time",
+          "until must be a future time",
+        );
       const orm = await getOrm();
       const exists = await withGlobal(orm, (em) => em.count(TenantRow, { id: req.id as never }));
-      if (!exists) throw APIError.notFound("academy not found");
+      if (!exists) throw coded.notFound("tenancy_academy_not_found", "academy not found");
       return withTenant(orm, { tenantID: req.id }, async (em) => {
         const sub = await subscriptionRow(em);
-        if (!sub) throw APIError.failedPrecondition("this academy has no subscription");
+        if (!sub)
+          throw coded.failedPrecondition(
+            "tenancy_this_academy_has_no_subscription",
+            "this academy has no subscription",
+          );
         await em.execute(
           `UPDATE tenant_subscriptions
               SET dunning_hold_until = ?, dunning_stage = CASE WHEN ? THEN NULL ELSE dunning_stage END,

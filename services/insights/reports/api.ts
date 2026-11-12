@@ -12,16 +12,25 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { resolvePermissions } from "@academorix/iam";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { iam, identity, reports } from "~encore/clients";
 
 import { consoleRoleOf } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller, toIamGrants } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
-import { queueJob, runQueuedJob, storeExportFile, type JobOutcome } from "../../lib/queued-jobs";
+import {
+  contentKey,
+  queueJob,
+  resumeQueuedJob,
+  runQueuedJob,
+  storeExportFile,
+  type JobOutcome,
+  type JobProgress,
+} from "../../lib/queued-jobs";
+import { backgroundJobResume } from "../../platform/notifications/events";
 import { exportFiles, jobs } from "./job-ports";
 import { coversPath } from "../../lib/relations";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
@@ -75,14 +84,21 @@ export const rootOf = (a: Caller) =>
   [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? "";
 
 export function needView(a: Caller) {
-  if (!can(a, "reports.view", null)) throw APIError.permissionDenied("Your role can't see reports");
+  if (!can(a, "reports.view", null))
+    throw coded.permissionDenied(
+      "reports_your_role_cannot_see_reports",
+      "Your role can't see reports",
+    );
 }
 
 function needReport(a: Caller, key: string) {
   needView(a);
-  if (!isReportKey(key)) throw APIError.invalidArgument("Unknown report");
+  if (!isReportKey(key)) throw coded.invalidArgument("reports_unknown_report", "Unknown report");
   if (reportDefinition(key as ReportKey).financeSensitive && !can(a, "reports.finance", null))
-    throw APIError.permissionDenied("Finance reports are for owners, admins and finance");
+    throw coded.permissionDenied(
+      "reports_finance_reports_are_for_owners_admins",
+      "Finance reports are for owners, admins and finance",
+    );
 }
 
 export async function storeFor(em: Em, a: Pick<AuthData, "grantedPaths">): Promise<Store> {
@@ -243,7 +259,10 @@ export const runReport = api(
 function needExport(a: Caller, key: string) {
   needReport(a, key);
   if (!can(a, "reports.export", null))
-    throw APIError.permissionDenied("Your role can't export reports");
+    throw coded.permissionDenied(
+      "reports_your_role_cannot_export_reports",
+      "Your role can't export reports",
+    );
 }
 
 /**
@@ -274,6 +293,9 @@ export const exportReport = api(
             label: `${reportDefinition(req.key as ReportKey).title} export`,
             total: null,
             link: null,
+            service: "reports",
+            // V3: the same report and filters for the same member is one job at a time.
+            dedupeKey: `exportReport:${contentKey(a.userID, req.key, req.filters, req.groupBy)}`,
             op: "exportReport",
             input: {
               key: req.key,
@@ -293,6 +315,7 @@ async function runReportExport(
   a: Caller,
   jobId: string,
   input: RunReportRequest & { idempotencyKey: string },
+  progress: JobProgress,
 ): Promise<JobOutcome> {
   // Checked again: the member's role may have changed since the request.
   needExport(a, input.key);
@@ -301,11 +324,13 @@ async function runReportExport(
     const report = run(s, input, new Date());
     return { r: report, out: exportOf(s, report) };
   });
-  const fileId = await storeExportFile(exportFiles, jobId, {
-    filename: out.filename,
-    contentType: "text/csv",
-    content: out.csv,
-  });
+  // V2: a resumed export finishes with the file an earlier attempt already stored.
+  const fileId = await storeExportFile(
+    exportFiles,
+    jobId,
+    { filename: out.filename, contentType: "text/csv", content: out.csv },
+    progress,
+  );
   await recordAudit(a, a.tenantID, {
     action: "report.exported",
     scopePath: rootOf(a),
@@ -326,7 +351,7 @@ async function runReportExport(
 /** Run one queued reports job as its starter. Internal: only reports' own worker calls it. */
 export const runReportsJob = api(
   { expose: false, auth: true, method: "POST", path: "/internal/reports/jobs/run" },
-  async (req: { jobId: string }): Promise<void> =>
+  async (req: { jobId: string; attempt?: number }): Promise<void> =>
     guard(async () => {
       const a = tenantCaller();
       await runQueuedJob({
@@ -334,8 +359,10 @@ export const runReportsJob = api(
         store: jobInputs,
         actor: a,
         jobId: req.jobId,
+        attempt: req.attempt,
         handlers: {
-          exportReport: (body) => runReportExport(a, req.jobId, JSON.parse(body)),
+          exportReport: (body, progress) =>
+            runReportExport(a, req.jobId, JSON.parse(body), progress),
         },
       });
     }),
@@ -345,8 +372,21 @@ export const _jobWorker = new Subscription(reportsJobRequested, "reports-jobs", 
   handler: async (msg) => {
     await reports.runReportsJob({ jobId: msg.jobId }, { authData: msg.actor });
   },
-  // Never retried blindly: a redelivery finds the input claimed and returns; a lost worker
-  // shows as a failed (stale) job and the member exports again.
+  // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
+  // worker is resumed below (V2).
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
+
+/** V2: the next attempt of one of reports' jobs (a resume or a member's retry). */
+export const _jobResume = new Subscription(backgroundJobResume, "reports-job-resume", {
+  handler: (msg) =>
+    resumeQueuedJob({
+      service: "reports",
+      store: jobInputs,
+      msg,
+      run: (actor, req) => reports.runReportsJob(req, { authData: actor }),
+    }),
   ackDeadline: "10m",
   retryPolicy: { maxRetries: 0 },
 });
@@ -372,7 +412,8 @@ const canSeeSaved = (a: AuthData, x: SavedReportRec) =>
 
 async function savedOr404(em: Em, a: AuthData, id: string) {
   const x = await em.findOne(SavedReportRow, { id: id as never });
-  if (!x || !canSeeSaved(a, x)) throw APIError.notFound("saved report not found");
+  if (!x || !canSeeSaved(a, x))
+    throw coded.notFound("reports_saved_report_not_found", "saved report not found");
   return x;
 }
 
@@ -431,8 +472,13 @@ export const saveReport = api(
         async () => {
           needReport(a, req.key);
           const name = req.name.trim();
-          if (!name) throw APIError.invalidArgument("Give the report a name");
-          if (name.length > 80) throw APIError.invalidArgument("Keep the name under 80 characters");
+          if (!name)
+            throw coded.invalidArgument("reports_give_report_name", "Give the report a name");
+          if (name.length > 80)
+            throw coded.invalidArgument(
+              "reports_keep_name_under_80_characters",
+              "Keep the name under 80 characters",
+            );
           const orm = await getOrm();
           const view = await withTenant(orm, a, async (em) => {
             cleanFilters(await storeFor(em, a), req.filters);
@@ -441,7 +487,10 @@ export const saveReport = api(
             if (req.id) {
               x = await savedOr404(em, a, req.id);
               if (x.ownerUserId !== a.userID && !can(a, "structure.edit", null))
-                throw APIError.permissionDenied("Only the person who saved it can change it");
+                throw coded.permissionDenied(
+                  "reports_only_person_who_saved_it_can",
+                  "Only the person who saved it can change it",
+                );
               Object.assign(x, {
                 name,
                 reportKey: req.key,
@@ -495,7 +544,10 @@ export const removeSavedReport = api(
           const name = await withTenant(orm, a, async (em) => {
             const x = await savedOr404(em, a, req.id);
             if (x.ownerUserId !== a.userID && !can(a, "structure.edit", null))
-              throw APIError.permissionDenied("Only the person who saved it can remove it");
+              throw coded.permissionDenied(
+                "reports_only_person_who_saved_it_can_2",
+                "Only the person who saved it can remove it",
+              );
             const schedules = await em.find(ScheduleRow, { savedReportId: x.id as never });
             for (const s of schedules) {
               const idx = await em.findOne(ScheduleIndexRow, { scheduleId: s.id as never });
@@ -543,7 +595,10 @@ export const reportRecipients = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "reports.export", null))
-        throw APIError.permissionDenied("Your role can't schedule reports");
+        throw coded.permissionDenied(
+          "reports_your_role_cannot_schedule_reports",
+          "Your role can't schedule reports",
+        );
       const orm = await getOrm();
       const people = await withTenant(orm, a, (em) =>
         em.find(RptPersonRow, {}, { orderBy: { name: "asc" } }),
@@ -640,11 +695,17 @@ export const saveReportSchedule = api(
         { tenant: a.tenantID, op: "saveReportSchedule", key: req.idempotencyKey },
         async () => {
           if (!can(a, "reports.export", null))
-            throw APIError.permissionDenied("Your role can't schedule reports");
+            throw coded.permissionDenied(
+              "reports_your_role_cannot_schedule_reports",
+              "Your role can't schedule reports",
+            );
           if (req.cadence !== "weekly" && req.cadence !== "monthly")
-            throw APIError.invalidArgument("cadence is weekly | monthly");
+            throw coded.invalidArgument(
+              "reports_cadence_is_weekly_monthly",
+              "cadence is weekly | monthly",
+            );
           const why = checkReportSchedule(req as never);
-          if (why) throw APIError.invalidArgument(why);
+          if (why) throw coded.invalidArgument("reports_api_invalid_input", why);
           const orm = await getOrm();
           const rep = await withTenant(orm, a, (em) => savedOr404(em, a, req.savedReportId));
           const tz = await withTenant(
@@ -655,11 +716,13 @@ export const saveReportSchedule = api(
           for (const id of req.recipientUserIds) {
             const acc = await recipientAccess(id, a.tenantID);
             if (!mayReceive(acc, rep.reportKey))
-              throw APIError.invalidArgument(
+              throw coded.invalidArgument(
+                "reports_recipient_cannot_open_this_report",
                 "A recipient can't open this report, so they can't be sent it",
               );
             if (req.attachCsv && !acc.export)
-              throw APIError.invalidArgument(
+              throw coded.invalidArgument(
+                "reports_recipient_cannot_export_so",
                 "A recipient can't export, so the CSV can't be attached for them",
               );
           }
@@ -678,7 +741,7 @@ export const saveReportSchedule = api(
             let s: ScheduleRec;
             if (req.id) {
               const found = await em.findOne(ScheduleRow, { id: req.id as never });
-              if (!found) throw APIError.notFound("schedule not found");
+              if (!found) throw coded.notFound("reports_schedule_not_found", "schedule not found");
               s = Object.assign(found, fields);
             } else
               s = em.create(ScheduleRow, {
@@ -753,7 +816,8 @@ export async function buildDigest(
 ): Promise<ReportDigestWire & { recipient: { name: string; email: string } }> {
   const acc = await recipientAccess(recipientUserId, tenantId);
   if (!mayReceive(acc, rep.reportKey))
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "reports_this_recipient_can_no_longer_open_this",
       "This recipient can no longer open this report — it won't be sent to them",
     );
   const store = await loadStore(em, (path) => coversPath({ grantedPaths: acc.grantedPaths }, path));
@@ -801,10 +865,14 @@ export const previewReportDigest = api(
       return withTenant(orm, a, async (em) => {
         const s = await em.findOne(ScheduleRow, { id: q.scheduleId as never });
         const rep = s ? await em.findOne(SavedReportRow, { id: s.savedReportId as never }) : null;
-        if (!s || !rep || !canSeeSaved(a, rep)) throw APIError.notFound("schedule not found");
+        if (!s || !rep || !canSeeSaved(a, rep))
+          throw coded.notFound("reports_schedule_not_found", "schedule not found");
         const recipient = q.recipientUserId ?? s.recipientUserIds[0]!;
         if (!s.recipientUserIds.includes(recipient))
-          throw APIError.invalidArgument("Not a recipient of this schedule");
+          throw coded.invalidArgument(
+            "reports_not_recipient_of_this_schedule",
+            "Not a recipient of this schedule",
+          );
         const { recipient: _r, ...digest } = await buildDigest(
           em,
           a.tenantID,

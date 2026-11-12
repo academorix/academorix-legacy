@@ -14,7 +14,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { can, requirePermission, tenantCaller } from "../../../lib/authz";
-import { guard } from "../../../lib/errors";
+import { coded, guard, withCode } from "../../../lib/errors";
 import { idempotent } from "../../../lib/idempotency";
 import { loadViewer, type Caller } from "../access";
 import { recordAudit } from "../audit-publish";
@@ -72,20 +72,20 @@ const HOUR = 3_600_000;
 async function offerOr404(em: EntityManager, id: string) {
   fromPublicId("offer", id);
   const o = await em.findOne(OfferRow, { id: id as never }, { filters: { scope: false } });
-  if (!o) throw APIError.notFound("offer not found");
+  if (!o) throw coded.notFound("people_offer_not_found", "offer not found");
   return o;
 }
 
 async function entryOr404(em: EntityManager, id: string) {
   fromPublicId("waitlistEntry", id);
   const e = await em.findOne(WaitlistEntryRow, { id: id as never }, { filters: { scope: false } });
-  if (!e) throw APIError.notFound("waitlist entry not found");
+  if (!e) throw coded.notFound("people_waitlist_entry_not_found", "waitlist entry not found");
   return e;
 }
 
 async function teamOf(em: EntityManager, id: string) {
   const t = await em.findOne(TeamRefRow, { id: id as never }, { filters: { scope: false } });
-  if (!t) throw APIError.notFound("team not found");
+  if (!t) throw coded.notFound("people_team_not_found", "team not found");
   return t;
 }
 
@@ -204,15 +204,19 @@ export const joinWaitlist = api(
       fromPublicId("team", req.teamId);
       fromPublicId("user", req.guardianUserId);
       if (req.priority && !["sibling", "returning", "standard"].includes(req.priority))
-        throw APIError.invalidArgument("unknown priority");
-      if (!req.athleteId && !req.child) throw APIError.invalidArgument("name the child");
+        throw coded.invalidArgument("people_unknown_priority", "unknown priority");
+      if (!req.athleteId && !req.child)
+        throw coded.invalidArgument("people_name_child", "name the child");
       if (
         req.child &&
         (!req.child.firstName?.trim() ||
           !req.child.lastName?.trim() ||
           !isIsoDate(req.child.dateOfBirth))
       )
-        throw APIError.invalidArgument("the child needs a name and a date of birth (YYYY-MM-DD)");
+        throw coded.invalidArgument(
+          "people_child_needs_name",
+          "the child needs a name and a date of birth (YYYY-MM-DD)",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "joinWaitlist", key: req.idempotencyKey },
@@ -222,7 +226,7 @@ export const joinWaitlist = api(
             const team = await teamOf(em, req.teamId);
             requirePermission(a, "waitlist.manage", team.scopePath);
             const g = await em.findOne(GuardianRow, { userId: req.guardianUserId as never });
-            if (!g) throw APIError.notFound("guardian not found");
+            if (!g) throw coded.notFound("people_guardian_not_found", "guardian not found");
             let child = req.child ?? null;
             let onTeam = false;
             if (req.athleteId) {
@@ -231,7 +235,7 @@ export const joinWaitlist = api(
                 { id: req.athleteId as never },
                 { filters: { scope: false } },
               );
-              if (!x) throw APIError.notFound("athlete not found");
+              if (!x) throw coded.notFound("people_athlete_not_found", "athlete not found");
               child = { firstName: x.firstName, lastName: x.lastName, dateOfBirth: x.dateOfBirth };
               onTeam =
                 (
@@ -256,7 +260,7 @@ export const joinWaitlist = api(
               { teamId: team.id, child: child!, athleteId: req.athleteId ?? null },
               onTeam,
             );
-            if (clash) throw APIError.failedPrecondition(clash);
+            if (clash) throw coded.failedPrecondition("people_failed_precondition", clash);
             const now = new Date();
             const e = em.create(WaitlistEntryRow, {
               id: newPublicId("waitlistEntry"),
@@ -316,7 +320,7 @@ export const removeFromWaitlist = api(
   async (req: RemoveEntryRequest): Promise<WaitlistEntryViewWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!req.reason?.trim()) throw APIError.invalidArgument("give a reason");
+      if (!req.reason?.trim()) throw coded.invalidArgument("people_give_reason", "give a reason");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "removeFromWaitlist", key: req.idempotencyKey },
@@ -327,7 +331,10 @@ export const removeFromWaitlist = api(
             const e = await entryOr404(em, req.entryId);
             requirePermission(a, "waitlist.manage", e.scopePath);
             if (e.status !== "waiting" && e.status !== "offered")
-              throw APIError.failedPrecondition("this child is no longer waiting");
+              throw coded.failedPrecondition(
+                "people_this_child_is_no_longer_waiting",
+                "this child is no longer waiting",
+              );
             const now = new Date();
             if (e.offerId) {
               const o = await em.findOne(
@@ -394,10 +401,16 @@ export const sendOffer = api(
             requirePermission(a, "waitlist.manage", e.scopePath);
             await sweepOffers(em, fx, a.tenantID, e.teamId, new Date(), { autoOffer: false });
             if (e.status !== "waiting")
-              throw APIError.failedPrecondition("only a waiting child can be offered a place");
+              throw coded.failedPrecondition(
+                "people_only_waiting_child_can_be",
+                "only a waiting child can be offered a place",
+              );
             const team = await teamOf(em, e.teamId);
             if ((await placesOf(em, team)).free === 0)
-              throw APIError.failedPrecondition(`${team.name} has no free place to offer`);
+              throw coded.failedPrecondition(
+                "people_has_no_free_place_to_offer",
+                `${team.name} has no free place to offer`,
+              );
             const queue = await em.find(
               WaitlistEntryRow,
               { teamId: team.id as never },
@@ -405,7 +418,8 @@ export const sendOffer = api(
             );
             const pos = positionIn(queue, e.id);
             if (pos !== 1 && !req.reason?.trim())
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "people_is_in_line_give_reason",
                 `${e.child.firstName} is #${pos} in line — give a reason to offer out of turn`,
               );
             const now = new Date();
@@ -414,9 +428,12 @@ export const sendOffer = api(
               new Date(now.getTime() + DEFAULT_OFFER_TTL_HOURS * HOUR).toISOString();
             const why = validateOfferDeadline(expiresAt, now);
             if (why)
-              throw APIError.invalidArgument(why).withDetails({
-                fields: [{ field: "expiresAt", message: why }],
-              });
+              throw withCode(
+                APIError.invalidArgument(why).withDetails({
+                  fields: [{ field: "expiresAt", message: why }],
+                }),
+                "people_invalid_argument",
+              );
             const o = createOffer(
               em,
               fx,
@@ -530,7 +547,7 @@ export const withdrawOffer = api(
   async (req: WithdrawOfferRequest): Promise<OfferViewWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!req.reason?.trim()) throw APIError.invalidArgument("give a reason");
+      if (!req.reason?.trim()) throw coded.invalidArgument("people_give_reason", "give a reason");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "withdrawOffer", key: req.idempotencyKey },
@@ -544,7 +561,7 @@ export const withdrawOffer = api(
               { status: o.status as OfferStatus, expiresAt: o.expiresAt.toISOString() },
               new Date(),
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             await closeOffer(em, o, "withdrawn", actorOf(a), req.reason.trim());
             const team = await teamOf(em, o.teamId);
             fx.offer(o, "withdrawn", team.name);
@@ -583,9 +600,12 @@ export const extendOffer = api(
       const a = tenantCaller();
       const why = validateOfferDeadline(req.expiresAt, new Date());
       if (why)
-        throw APIError.invalidArgument(why).withDetails({
-          fields: [{ field: "expiresAt", message: why }],
-        });
+        throw withCode(
+          APIError.invalidArgument(why).withDetails({
+            fields: [{ field: "expiresAt", message: why }],
+          }),
+          "people_invalid_argument",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "extendOffer", key: req.idempotencyKey },
@@ -599,7 +619,7 @@ export const extendOffer = api(
               { status: o.status as OfferStatus, expiresAt: o.expiresAt.toISOString() },
               new Date(),
             );
-            if (closed) throw APIError.failedPrecondition(closed);
+            if (closed) throw coded.failedPrecondition("people_failed_precondition", closed);
             const before = o.expiresAt.toISOString();
             o.expiresAt = new Date(req.expiresAt);
             await markSweepDue(em, a.tenantID, o.expiresAt);
@@ -646,7 +666,10 @@ export const respondOffer = api(
     guard(async () => {
       const a = tenantCaller();
       if ((req.reason?.length ?? 0) > 500)
-        throw APIError.invalidArgument("keep the reason under 500 characters");
+        throw coded.invalidArgument(
+          "people_keep_reason_under_500_characters",
+          "keep the reason under 500 characters",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "respondOffer", key: req.idempotencyKey },
@@ -661,13 +684,14 @@ export const respondOffer = api(
               o.guardianUserId === a.userID || (!!o.athleteId && v.childIds.has(o.athleteId));
             const onBehalf = !family && can(a, "waitlist.manage", o.scopePath);
             // Never confirm that another family's offer exists.
-            if (!family && !onBehalf) throw APIError.notFound("offer not found");
+            if (!family && !onBehalf)
+              throw coded.notFound("people_offer_not_found", "offer not found");
             await sweepOffers(em, fx, a.tenantID, o.teamId, new Date(), { autoOffer: false });
             const why = checkOfferResponse(
               { status: o.status as OfferStatus, expiresAt: o.expiresAt.toISOString() },
               new Date(),
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             const reason =
               [
                 req.reason?.trim(),

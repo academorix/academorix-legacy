@@ -22,7 +22,7 @@ import {
 import { newPublicId, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import log from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { commerce, iam, notifications, people, scheduling, tenancy } from "~encore/clients";
@@ -38,7 +38,7 @@ import {
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { announce, recordChange } from "../../lib/realtime/changes";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import {
   documentChanged,
@@ -128,7 +128,10 @@ const hasInbox = (a: AuthData) => can(a, "approvals.view", null);
 const isHeadCoach = (a: AuthData) => a.grants.some((g) => g.role === HEAD_COACH);
 function requireInbox(a: AuthData) {
   if (!hasInbox(a) && !isHeadCoach(a))
-    throw APIError.permissionDenied("missing permission approvals.view");
+    throw coded.permissionDenied(
+      "front_desk_missing_permission_approvals_view",
+      "missing permission approvals.view",
+    );
 }
 
 /** A coach clash reaches staff of the other session's branch and of the requesting one. */
@@ -260,9 +263,12 @@ export const raiseApprovalRequest = api(
     guard(async () => {
       const a = tenantCaller();
       if (!a.grants.some((g) => g.role !== "guardian" && g.role !== "athlete"))
-        throw APIError.permissionDenied("only academy staff raise requests");
+        throw coded.permissionDenied(
+          "front_desk_only_academy_staff_raise_requests",
+          "only academy staff raise requests",
+        );
       const reason = req.reason?.trim();
-      if (!reason) throw APIError.invalidArgument("say why");
+      if (!reason) throw coded.invalidArgument("front_desk_say_why", "say why");
       const base = {
         title: "",
         summary: reason,
@@ -274,7 +280,10 @@ export const raiseApprovalRequest = api(
       };
       if (req.kind === "playing_up") {
         if (!req.athleteId || !req.teamId)
-          throw APIError.invalidArgument("choose the athlete and the older team");
+          throw coded.invalidArgument(
+            "front_desk_choose_athlete_and_older",
+            "choose the athlete and the older team",
+          );
         Object.assign(base, {
           title: `Play up · ${req.athleteName ?? "Athlete"}`,
           summary: `→ ${req.teamName ?? "older team"} · ${reason}`,
@@ -288,13 +297,20 @@ export const raiseApprovalRequest = api(
         });
       } else if (req.kind === "discount") {
         if (!req.payerUserId || !req.amountMinor || req.amountMinor < 1 || !req.currency)
-          throw APIError.invalidArgument("give the family and the amount off");
+          throw coded.invalidArgument(
+            "front_desk_give_family_and_amount",
+            "give the family and the amount off",
+          );
         const amount = { amountMinor: req.amountMinor, currency: req.currency };
         // The approver reads the title, and approving credits payerUserId: name it from people
         // (this tenant's guardians), never from the client's payerName.
         const { users } = await people.billingNames({ athleteIds: [], userIds: [req.payerUserId] });
         const payer = users.find((u) => u.userId === req.payerUserId);
-        if (!payer) throw APIError.notFound("that family isn't a payer in this academy");
+        if (!payer)
+          throw coded.notFound(
+            "front_desk_that_family_is_not_payer",
+            "that family isn't a payer in this academy",
+          );
         Object.assign(base, {
           title: `Discount ${formatMoney(amount)} · ${payer.name || "Family"}`,
           amount,
@@ -303,7 +319,7 @@ export const raiseApprovalRequest = api(
         });
       } else if (req.kind === "leave") {
         if (!req.from || !req.until || req.until < req.from)
-          throw APIError.invalidArgument("give the leave dates");
+          throw coded.invalidArgument("front_desk_give_leave_dates", "give the leave dates");
         Object.assign(base, {
           title: `Leave · ${req.staffName ?? a.displayName}`,
           summary: `${req.from} → ${req.until} · ${reason}`,
@@ -315,12 +331,21 @@ export const raiseApprovalRequest = api(
         // branch agrees to move or cancel its session. The session is read from scheduling,
         // never from the client, and its branch's staff decide.
         if (!req.eventId || !req.scopePath)
-          throw APIError.invalidArgument("choose the session holding the coach and your team");
+          throw coded.invalidArgument(
+            "front_desk_choose_session_holding_coach",
+            "choose the session holding the coach and your team",
+          );
         if (!inGrants(a, req.scopePath))
-          throw APIError.permissionDenied("that team isn't in your grants");
+          throw coded.permissionDenied(
+            "front_desk_that_team_is_not_in_your",
+            "that team isn't in your grants",
+          );
         const info = await scheduling.sessionInfo({ eventId: req.eventId });
         if (info.event.status !== "scheduled")
-          throw APIError.failedPrecondition("that session is no longer scheduled");
+          throw coded.failedPrecondition(
+            "front_desk_that_session_is_no_longer_scheduled",
+            "that session is no longer scheduled",
+          );
         const why = checkScheduleConflictDraft({
           requesterScopePath: req.scopePath,
           otherScopePath: info.scopePath,
@@ -328,9 +353,12 @@ export const raiseApprovalRequest = api(
           start: req.start ?? null,
           end: req.end ?? null,
         });
-        if (why) throw APIError.invalidArgument(why);
+        if (why) throw coded.invalidArgument("front_desk_invalid_argument", why);
         if (can(a, "events.manage", info.scopePath))
-          throw APIError.failedPrecondition("you can move that session from the schedule");
+          throw coded.failedPrecondition(
+            "front_desk_you_can_move_that_session",
+            "you can move that session from the schedule",
+          );
         const move = req.resolution === "move";
         const publicSummary = move
           ? `Move to ${formatRange(req.start!, req.end!, info.timeZone)}`
@@ -351,7 +379,10 @@ export const raiseApprovalRequest = api(
           scopePath: info.scopePath,
         });
       } else
-        throw APIError.invalidArgument("kind is playing_up | discount | leave | schedule_conflict");
+        throw coded.invalidArgument(
+          "front_desk_kind_is_playing_up_discount_leave",
+          "kind is playing_up | discount | leave | schedule_conflict",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "raiseApprovalRequest", key: req.idempotencyKey },
@@ -457,17 +488,23 @@ async function decideOne(
   outcome: "approved" | "declined";
 }> {
   const parsed = parseApprovalId(id);
-  if (!parsed) throw APIError.invalidArgument("unknown approval");
+  if (!parsed) throw coded.invalidArgument("front_desk_unknown_approval", "unknown approval");
   const orm = await getOrm();
   const row = await withTenant(orm, a, async (em) => {
     const r = await em.findOne(ApprovalRow, { id, status: "pending" });
     if (!r || !seesKind(a, parsed.kind) || !rowVisible(a, r))
-      throw APIError.notFound("this request was already decided or withdrawn");
+      throw coded.notFound(
+        "front_desk_this_request_was_already_decided",
+        "this request was already decided or withdrawn",
+      );
     return r;
   });
   const view = approvalView(a, row, new Date());
   const why = checkApprovalDecision(view, approve, note);
-  if (why) throw view.can.decide ? APIError.invalidArgument(why) : APIError.permissionDenied(why);
+  if (why)
+    throw view.can.decide
+      ? coded.invalidArgument("front_desk_invalid_argument", why)
+      : coded.permissionDenied("front_desk_permission_denied", why);
   const k = `${key}:${id}`;
   const src = parsed.sourceId;
   switch (parsed.kind) {
@@ -478,7 +515,8 @@ async function decideOne(
         approve,
         note,
       });
-      if (r.failed.length) throw APIError.failedPrecondition(r.failed[0]!.message);
+      if (r.failed.length)
+        throw coded.failedPrecondition("front_desk_failed_precondition", r.failed[0]!.message);
       break;
     }
     case "transfer":
@@ -513,7 +551,10 @@ async function decideOne(
       // credit to their invoices and checks `wallet.adjust` + audits on its side.
       if (approve) {
         if (!row.amount || !row.payload.payerUserId)
-          throw APIError.failedPrecondition("this request has no family or amount to credit");
+          throw coded.failedPrecondition(
+            "front_desk_this_request_has_no_family",
+            "this request has no family or amount to credit",
+          );
         await commerce.adjustWallet({
           idempotencyKey: k,
           payerUserId: String(row.payload.payerUserId),
@@ -527,7 +568,11 @@ async function decideOne(
     case "leave":
       // Leave blocks the requester's staff calendar in scheduling for the whole days asked.
       if (approve) {
-        if (!row.requestedBy) throw APIError.failedPrecondition("this request has no requester");
+        if (!row.requestedBy)
+          throw coded.failedPrecondition(
+            "front_desk_this_request_has_no_requester",
+            "this request has no requester",
+          );
         await scheduling.recordStaffLeave({
           userId: row.requestedBy,
           from: String(row.payload.from),
@@ -608,8 +653,13 @@ export const decideApprovals = api(
     guard(async () => {
       const a = tenantCaller();
       requireInbox(a);
-      if (!req.approvalIds.length) throw APIError.invalidArgument("select at least one request");
-      if (req.approvalIds.length > 50) throw APIError.invalidArgument("at most 50 at a time");
+      if (!req.approvalIds.length)
+        throw coded.invalidArgument(
+          "front_desk_select_at_least_one_request",
+          "select at least one request",
+        );
+      if (req.approvalIds.length > 50)
+        throw coded.invalidArgument("front_desk_most_50_at_time", "at most 50 at a time");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "decideApprovals", key: req.idempotencyKey },

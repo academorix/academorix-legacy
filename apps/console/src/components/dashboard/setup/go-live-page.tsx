@@ -9,12 +9,14 @@ import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
 import { ErrorNote, FormSkeleton } from "../ui";
+import { HeldInvitesCard } from "./held-invites-card";
 import { useStepCopy } from "./step-copy";
 
 /*
  * /setup/go-live (feedback #49): every setup step with its state and where to finish it, and the
  * Go live button. The server computes all of it (`GET /tenancy/readiness`) and refuses Go live
  * while a required step is open (`POST /tenancy/go-live`); the button is disabled with the reason.
+ * Family invites held while not live are counted here and can be sent early (V6).
  */
 
 export const StepIcon = ({ step }: { step: ReadinessStep }) =>
@@ -58,6 +60,9 @@ export function GoLivePage() {
           {r.live ? t("console.setup.page.live") : t("console.setup.page.description")}
         </p>
       </header>
+
+      {/* V6: family invites held until go-live, with "Send invites now". */}
+      <HeldInvitesCard />
 
       <Card className="p-0">
         <ul className="divide-y divide-separator">

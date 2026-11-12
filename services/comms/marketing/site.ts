@@ -7,7 +7,7 @@ import { files, tenancy } from "~encore/clients";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { can, requirePermission } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hitIp } from "../../lib/rate-limit";
 import { isFormerSiteHost } from "../../lib/site-hosts";
@@ -119,9 +119,10 @@ export const saveSite = api(
       const a = editor();
       const problems = validateSite(req.draft);
       if (problems.length)
-        throw APIError.invalidArgument(problems[0]!).withDetails({
-          problems: problems.slice(0, 20),
-        });
+        throw withCode(
+          APIError.invalidArgument(problems[0]!).withDetails({ problems: problems.slice(0, 20) }),
+          "marketing_site_invalid_input",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveSite", key: req.idempotencyKey },
@@ -146,7 +147,11 @@ export const saveSite = api(
                      RETURNING ${COLUMNS}`,
                     [JSON.stringify(req.draft), user, t, req.version],
                   );
-            if (!rows[0]) throw APIError.aborted("The website changed — reload and try again");
+            if (!rows[0])
+              throw coded.aborted(
+                "marketing_website_changed_reload_and_try_again",
+                "The website changed — reload and try again",
+              );
             await recordAudit(a, a.tenantID, {
               action: "site.draft_saved",
               scopePath: rootOf(a),
@@ -171,12 +176,20 @@ export const publishSite = api(
         () =>
           inTenant(a, async (em) => {
             const cur = await readRow(em);
-            if (!cur) throw APIError.failedPrecondition("Save the website before publishing it");
+            if (!cur)
+              throw coded.failedPrecondition(
+                "marketing_save_website_before_publishing_it",
+                "Save the website before publishing it",
+              );
             if (cur.version !== req.version)
-              throw APIError.aborted("The website changed — reload and try again");
+              throw coded.aborted(
+                "marketing_website_changed_reload_and_try_again",
+                "The website changed — reload and try again",
+              );
             // Re-checked: a draft saved before a rule tightened must not go live unchecked.
             const problems = validateSite(cur.draft);
-            if (problems.length) throw APIError.failedPrecondition(problems[0]!);
+            if (problems.length)
+              throw coded.failedPrecondition("marketing_site_not_allowed_now", problems[0]!);
             if (same(cur.draft, cur.published)) return editorView(cur, cur.draft, a);
             const [r] = await em.execute<SiteRow[]>(
               `UPDATE site_documents SET published = draft, published_by = ?, published_at = now()
@@ -184,7 +197,11 @@ export const publishSite = api(
                RETURNING ${COLUMNS}`,
               [fromPublicId("user", a.userID), tid(em), req.version],
             );
-            if (!r) throw APIError.aborted("The website changed — reload and try again");
+            if (!r)
+              throw coded.aborted(
+                "marketing_website_changed_reload_and_try_again",
+                "The website changed — reload and try again",
+              );
             await recordAudit(a, a.tenantID, {
               action: "site.published",
               scopePath: rootOf(a),
@@ -307,7 +324,7 @@ export const resolveSite = api(
       await hitIp(sendLimits, RESOLVE_IP);
       const host = (req.host ?? "").slice(0, 253);
       const site = host ? await publicSite(host) : null;
-      if (!site) throw APIError.notFound("site not found");
+      if (!site) throw coded.notFound("marketing_site_not_found", "site not found");
       return site;
     }),
 );

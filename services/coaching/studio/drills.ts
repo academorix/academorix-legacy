@@ -1,9 +1,9 @@
 import { filterDrills, forkDrill, validateDrillDraft, type DrillQuery } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -62,7 +62,10 @@ export const saveStudioDrill = api(
       requireStaff(a);
       const v = validateDrillDraft(req);
       if (!v.ok)
-        throw APIError.invalidArgument(Object.values(v.errors)[0] ?? "the drill isn't valid");
+        throw coded.invalidArgument(
+          "studio_drills_invalid_input",
+          Object.values(v.errors)[0] ?? "the drill isn't valid",
+        );
       const { title, category, ...rest } = v.draft;
       return idempotent(
         idempotencyStore,
@@ -75,20 +78,26 @@ export const saveStudioDrill = api(
               req.boardId &&
               !(await em.findOne(BoardRow, { id: req.boardId as never, archivedAt: null }))
             )
-              throw APIError.notFound("board not found");
+              throw coded.notFound("studio_board_not_found", "board not found");
             if (req.id) {
               const drill = await em.findOne(DrillRow, { id: req.id as never, archivedAt: null });
-              if (!drill || !canReadDrill(a, drill)) throw APIError.notFound("drill not found");
+              if (!drill || !canReadDrill(a, drill))
+                throw coded.notFound("studio_drill_not_found", "drill not found");
               if (!canEditDrill(a, drill))
-                throw APIError.permissionDenied(
+                throw coded.permissionDenied(
+                  "studio_drills_permission_denied",
                   drill.source === "template"
                     ? "templates are read-only — make a copy"
                     : "you can't edit this drill",
                 );
               if (req.version === undefined)
-                throw APIError.invalidArgument("a drill update needs its version");
+                throw coded.invalidArgument(
+                  "studio_drill_update_needs_its_version",
+                  "a drill update needs its version",
+                );
               if (req.version !== drill.version)
-                throw APIError.aborted(
+                throw coded.aborted(
+                  "studio_this_drill_was_changed_by_someone_else",
                   "this drill was changed by someone else — reload to see their changes",
                 );
               Object.assign(drill, {
@@ -105,9 +114,15 @@ export const saveStudioDrill = api(
             }
             const source = req.source ?? "own";
             if (source !== "own" && source !== "academy")
-              throw APIError.invalidArgument("source is own | academy");
+              throw coded.invalidArgument(
+                "studio_source_is_own_academy",
+                "source is own | academy",
+              );
             if (source === "academy" && !isAcademyEditor(a))
-              throw APIError.permissionDenied("only owners and admins edit the academy library");
+              throw coded.permissionDenied(
+                "studio_only_owners_and_admins_edit_academy",
+                "only owners and admins edit the academy library",
+              );
             const newDrill = em.create(DrillRow, {
               id: newPublicId("drill"),
               tenantId: a.tenantID as never,
@@ -158,7 +173,8 @@ export const forkStudioDrill = api(
           const orm = await getOrm();
           const drill = await withTenant(orm, a, async (em) => {
             const src = await em.findOne(DrillRow, { id: req.id as never, archivedAt: null });
-            if (!src || !canReadDrill(a, src)) throw APIError.notFound("drill not found");
+            if (!src || !canReadDrill(a, src))
+              throw coded.notFound("studio_drill_not_found", "drill not found");
             const now = new Date();
             const copy = forkDrill(
               drillOf(src),

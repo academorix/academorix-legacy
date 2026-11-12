@@ -20,13 +20,13 @@ import {
 import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/core";
 import { LockMode } from "@mikro-orm/core";
-import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { JourneyRunRow, type JourneyRun } from "./entities";
 import { getOrm } from "./orm";
+import { coded } from "../../lib/errors";
 
 /*
  * Journey runs: load-or-create, access, the domain reducer applied under a row lock, and the
@@ -72,23 +72,33 @@ const SECRETISH = /(password|passcode|secret|token|otp|backupcodes?|cardnumber|i
 const MAX_ANSWER_BYTES = 16_384;
 export function assertSafeAnswers(answers: AnswersWire): void {
   const keys = Object.keys(answers);
-  if (keys.length > 50) throw APIError.invalidArgument("Too many answers for one step");
+  if (keys.length > 50)
+    throw coded.invalidArgument(
+      "onboarding_too_many_answers_for_one_step",
+      "Too many answers for one step",
+    );
   for (const k of keys) {
     if (!/^[A-Za-z][A-Za-z0-9_.]{0,63}$/.test(k))
-      throw APIError.invalidArgument("Invalid answer key");
+      throw coded.invalidArgument("onboarding_invalid_answer_key", "Invalid answer key");
     if (SECRETISH.test(k))
-      throw APIError.invalidArgument("Onboarding never stores credentials or payment details");
+      throw coded.invalidArgument(
+        "onboarding_never_stores_credentials_or_payment_details",
+        "Onboarding never stores credentials or payment details",
+      );
     const v = answers[k];
     if (Array.isArray(v) && (v.length > 100 || v.some((x) => typeof x !== "string")))
-      throw APIError.invalidArgument("Invalid answer list");
+      throw coded.invalidArgument("onboarding_invalid_answer_list", "Invalid answer list");
   }
   if (JSON.stringify(answers).length > MAX_ANSWER_BYTES)
-    throw APIError.invalidArgument("Answers are too large");
+    throw coded.invalidArgument("onboarding_answers_are_too_large", "Answers are too large");
 }
 
 export function stepIdOf(journey: JourneyId, step: string): StepId {
   if (!isStepOf(journey, step))
-    throw APIError.invalidArgument("That step isn't part of this journey");
+    throw coded.invalidArgument(
+      "onboarding_that_step_is_not_part",
+      "That step isn't part of this journey",
+    );
   return step;
 }
 
@@ -140,12 +150,15 @@ export const arrivalStepsOf = (a: Pick<AuthData, "grants" | "permissions">): Arr
 
 function assertAccess(a: AuthData, row: JourneyRun): void {
   const ok = perUser(row.journey) ? row.userId === a.userID : can(a, "settings.tenant.edit", null);
-  if (!ok) throw APIError.notFound("journey run not found");
+  if (!ok) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
 }
 
 export function assertMayStart(a: AuthData, journey: JourneyId): void {
   if (journey === "academy" && !can(a, "settings.tenant.edit", null))
-    throw APIError.permissionDenied("Only the academy's owner or an admin sets the academy up");
+    throw coded.permissionDenied(
+      "onboarding_only_academy_owner_or_admin_sets",
+      "Only the academy's owner or an admin sets the academy up",
+    );
 }
 
 const ownerFilter = (a: { userID: string }, journey: JourneyId) =>
@@ -196,7 +209,7 @@ export async function startRun(a: AuthData & { tenantID: string }, journey: Jour
 export async function readRun(a: AuthData & { tenantID: string }, runId: string) {
   return withTenant(await getOrm(), a, async (em) => {
     const row = await em.findOne(JourneyRunRow, { id: runId });
-    if (!row) throw APIError.notFound("journey run not found");
+    if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
     assertAccess(a, row);
     return toWire(row);
   });
@@ -217,7 +230,7 @@ export async function savePosition(
       { id: runId },
       { lockMode: LockMode.PESSIMISTIC_WRITE },
     );
-    if (!row) throw APIError.notFound("journey run not found");
+    if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
     assertAccess(a, row);
     const stepId = stepIdOf(row.journey as JourneyId, step);
     if (row.status !== "complete" && row.lastStep !== stepId) {
@@ -240,7 +253,7 @@ export async function mutateRun(
       { id: runId },
       { lockMode: LockMode.PESSIMISTIC_WRITE },
     );
-    if (!row) throw APIError.notFound("journey run not found");
+    if (!row) throw coded.notFound("onboarding_journey_run_not_found", "journey run not found");
     assertAccess(a, row);
     const before = row.status as RunStatus;
     const next = change(row, em);
@@ -266,7 +279,8 @@ export function applyAction(row: JourneyRun, action: RunAction): RunState {
   try {
     return reduceRun(toState(row), action);
   } catch (e) {
-    if (e instanceof RunTransitionError) throw APIError.invalidArgument(e.message);
+    if (e instanceof RunTransitionError)
+      throw coded.invalidArgument("onboarding_invalid_argument", e.message);
     throw e;
   }
 }

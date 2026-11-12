@@ -2,12 +2,15 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { declineConsent, pick } from "./ui";
+import { markWhatsNewSeen, setToursAutoplay } from "../tours";
+import { API_URL } from "./env";
+import { declineConsent, pick, shell } from "./ui";
 
 /*
  * Self-serve sign-up through the real UI (apps/console/src/routes/sign-up.tsx). Needs a LOCAL
- * backend: the verification "email" is read from its dev outbox through the console's
- * "Open the verification link (demo)" shortcut. Each call creates a throw-away academy with a
+ * backend: the verification "email" is read from its dev outbox (`GET /dev/signup-outbox`, the
+ * one the console's "Open the verification link (demo)" shortcut reads) and opened in a tab of
+ * its own. Each call creates a throw-away academy with a
  * unique address, so journeys never collide and never touch the demo world.
  */
 
@@ -46,8 +49,22 @@ export async function signUpAcademy(page: Page, prefix = "Falcon Swim"): Promise
     await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
     const open = page.getByRole("button", { name: "Open the verification link (demo)" });
     await expect(open).toBeEnabled(); // enabled once the backend's outbox holds the link
-    await open.click();
-    await expect(page.getByRole("heading", { name: "Tell us about your academy" })).toBeVisible();
+    // The link is opened the way a person opens it from their mail: in a tab of its own. The
+    // tab that started sees the address verified and continues by itself (verify-step.tsx).
+    // Opening it in place would need the link's API host (Encore's 127.0.0.1) to be the one
+    // the console calls (localhost): its session cookie would land on the other host.
+    const outbox = await page.request.get(`${API_URL}/dev/signup-outbox`, {
+      params: { email: created.email },
+    });
+    expect(outbox.ok(), `GET /dev/signup-outbox: ${outbox.status()}`).toBe(true);
+    const link = ((await outbox.json()) as { entry: { url: string } | null }).entry?.url;
+    expect(link, "the outbox holds the verification link").toMatch(/^https?:\/\//);
+    const mail = await page.context().newPage();
+    await mail.goto(link!);
+    await expect(page.getByRole("heading", { name: "Tell us about your academy" })).toBeVisible({
+      timeout: 30_000,
+    });
+    await mail.close();
   });
 
   await test.step("sign up · academy details", async () => {
@@ -57,8 +74,32 @@ export async function signUpAcademy(page: Page, prefix = "Falcon Swim"): Promise
     await page.getByRole("button", { name: "Swimming", exact: true }).click();
     await pick(page, page.getByRole("button", { name: /Country/ }), "United Arab Emirates");
     await page.getByRole("button", { name: "Create academy" }).click();
-    await page.waitForURL(/\/\?welcome=1$/);
+    // The founder lands in the academy journey (sign-up's Done step); "Finish later" puts it off
+    // server-side and opens the console. `/?welcome=1` is the fallback when starting it fails.
+    await page.waitForURL(/\/onboarding\/academy$|\/\?welcome=1$/, { timeout: 30_000 });
+    if (new URL(page.url()).pathname.startsWith("/onboarding")) {
+      await page.getByRole("button", { name: "Finish later" }).click();
+      await page.waitForURL((u) => !u.pathname.startsWith("/onboarding"));
+    }
+    await expect(shell(page)).toBeVisible();
     await declineConsent(page);
+  });
+
+  await test.step("sign up · put off the tours, as the console suite does for its personas", async () => {
+    // A new founder's console opens "What's new" and the section's walkthrough over the page;
+    // both hide it from role locators. Recorded through the founder's own settings, then a fresh
+    // load reads them. The walkthrough opens 900 ms after a page settles, so the check waits past
+    // that; a write the page raced (it records what it showed) is simply made again.
+    await expect(async () => {
+      await setToursAutoplay(page.context().request, false);
+      await markWhatsNewSeen(page.context().request);
+      const read = page.waitForResponse((r) => r.url().includes("/settings/effective?scope=user"));
+      await page.reload();
+      await read;
+      await expect(shell(page)).toBeVisible();
+      await page.waitForTimeout(1_500);
+      await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 45_000 });
   });
 
   return created;

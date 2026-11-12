@@ -32,6 +32,7 @@ import {
   resolveSidebarShown,
   SHORTCUTS,
   ShortcutKbd,
+  singleKeyShortcutsOn,
   LogoHandover,
   StoryProvider,
   type ShortcutBinding,
@@ -450,6 +451,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     let armedAt = 0;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+      // "G then a letter" is a single-key shortcut: off with the others (WCAG 2.1.4).
+      if (!singleKeyShortcutsOn()) return;
       if (e.code === "KeyG") {
         armedAt = Date.now();
         return;

@@ -2,13 +2,13 @@ import { FLAG_CATALOGUE, type AppEnv, type FlagCatalogue, type FlagLayer } from 
 import { maskAccount } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { commerce, config, iam, identity, notifications, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
@@ -56,17 +56,19 @@ export async function operatorFor(write: boolean): Promise<AuthData> {
   requireOperatorFlag(a);
   if (write) {
     const roster = await rosterOf(a.userID);
-    if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
+    if (!roster?.capabilities.includes("support"))
+      throw coded.notFound("support_not_found", "not found");
   }
   return a;
 }
 
 /** The academy, or `not_found` (also for a malformed id). */
 async function academyOf(id: string) {
-  if (!tryFromPublicId("tenant", id)) throw APIError.notFound("academy not found");
+  if (!tryFromPublicId("tenant", id))
+    throw coded.notFound("support_academy_not_found", "academy not found");
   const { tenants } = await tenancy.operatorDirectory({ ids: [id], limit: 1 });
   const t = tenants[0];
-  if (!t) throw APIError.notFound("academy not found");
+  if (!t) throw coded.notFound("support_academy_not_found", "academy not found");
   return t;
 }
 
@@ -281,7 +283,10 @@ export const addOperatorNote = api(
       const a = await operatorFor(true);
       const body = (req.body ?? "").trim();
       if (!body || body.length > 2000)
-        throw APIError.invalidArgument("a note is 1–2000 characters");
+        throw coded.invalidArgument(
+          "support_note_is_1_2000_characters",
+          "a note is 1–2000 characters",
+        );
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -415,7 +420,10 @@ export const setTenantFoundingOffer = api(
       const a = await operatorFor(true);
       const reason = reasonOf(req.reason);
       if (req.offer !== null && typeof req.offer !== "string")
-        throw APIError.invalidArgument("offer is a founding offer key, or null to clear it");
+        throw coded.invalidArgument(
+          "support_offer_is_founding_offer_key_or_null",
+          "offer is a founding offer key, or null to clear it",
+        );
       const t = await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -498,7 +506,8 @@ export const resendOwnerEmail = api(
       const reason = reasonOf(req.reason);
       await academyOf(req.id);
       const owners = await ownersOf(req.id);
-      if (!owners.some((o) => o.userId === req.userId)) throw APIError.notFound("owner not found");
+      if (!owners.some((o) => o.userId === req.userId))
+        throw coded.notFound("support_owner_not_found", "owner not found");
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `ownerEmail:${a.userID}:${req.id}`, key: req.idempotencyKey },
@@ -780,7 +789,10 @@ export const setAnnouncement = api(
       const a = await operatorFor(true);
       const message = req.message?.trim() || null;
       if (message && message.length > 280)
-        throw APIError.invalidArgument("keep the banner under 280 characters");
+        throw coded.invalidArgument(
+          "support_keep_banner_under_280_characters",
+          "keep the banner under 280 characters",
+        );
       const r = await config.setPlatformStatus({
         idempotencyKey: req.idempotencyKey,
         state: req.state,
@@ -800,20 +812,30 @@ export const setAnnouncement = api(
 
 // --- System health --------------------------------------------------------------------------------
 
+/** The counts the health check reads now (shared by the endpoint and the hourly sample, I3). */
+export async function currentHealth(): Promise<
+  Pick<OperatorHealthWire, "deliveries" | "platform" | "openTickets">
+> {
+  const [deliveries, state, tickets] = await Promise.all([
+    notifications.opsDeliveryHealth().catch(() => null),
+    config.opsConfigState().catch(() => null),
+    withPrivileged((em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM support_tickets WHERE status IN ('open', 'waiting_on_member')`,
+      ),
+    ).catch(() => null),
+  ]);
+  return { deliveries, platform: state?.status ?? null, openTickets: tickets?.[0]?.n ?? null };
+}
+
 export const operatorHealth = api(
   { expose: true, auth: true, method: "GET", path: "/support/operator/health" },
   async (): Promise<OperatorHealthWire> =>
     guard(async () => {
       await operatorFor(false);
       const meta = appMeta();
-      const [deliveries, state, tickets, review] = await Promise.all([
-        notifications.opsDeliveryHealth().catch(() => null),
-        config.opsConfigState().catch(() => null),
-        withPrivileged((em) =>
-          em.execute<{ n: number }[]>(
-            `SELECT count(*)::int AS n FROM support_tickets WHERE status IN ('open', 'waiting_on_member')`,
-          ),
-        ).catch(() => null),
+      const [now, review] = await Promise.all([
+        currentHealth(),
         tenancy.latestReviewRun().catch(() => null),
       ]);
       return {
@@ -821,9 +843,7 @@ export const operatorHealth = api(
         deployId: meta.deploy.id,
         revision: meta.build.revision,
         checkedAt: new Date().toISOString(),
-        deliveries,
-        platform: state?.status ?? null,
-        openTickets: tickets?.[0]?.n ?? null,
+        ...now,
         reviewSeed: review?.run ?? null,
       };
     }),

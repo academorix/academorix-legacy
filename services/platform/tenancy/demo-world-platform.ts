@@ -12,8 +12,7 @@ import {
 } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
-import { buildDemoWorld } from "../../lib/seed/demo-world";
-import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
+import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
 
 /*
  * Demo world — platform area (tenancy/demo-run.ts runs it for Elite first of the areas, after
@@ -67,17 +66,9 @@ const REGIONS = [
   },
 ] as const;
 
+/** The first half of the platform area: plan … structure mirror (the tenancy-shaped writes). */
 export const seedPlatform: DemoAreaSeed = async (ctx) => {
-  const failures: string[] = [];
-  const done: string[] = [];
-  const block = async (name: string, fn: () => Promise<string | null>) => {
-    try {
-      const r = await fn();
-      if (r) done.push(r);
-    } catch (e) {
-      failures.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  };
+  const { block, done, failures } = blockRunner(ctx, "platform");
 
   await block("plan", () => seedPlan(ctx));
   await block("structure", () => seedTenancyStructure(ctx));
@@ -85,6 +76,18 @@ export const seedPlatform: DemoAreaSeed = async (ctx) => {
   await block("entities", () => seedEntities(ctx));
   await block("season rules", () => seedSeasonRules(ctx));
   await block("structure mirror", () => seedStructureMirror(ctx));
+
+  if (failures.length) throw new Error(failures.join("; "));
+  return done.join(", ") || "nothing new";
+};
+
+/**
+ * The second half (its own chain step, so one step stays well inside the instance's memory and
+ * the heartbeat): reports … app sessions.
+ */
+export const seedPlatformExtras: DemoAreaSeed = async (ctx) => {
+  const { block, done, failures } = blockRunner(ctx, "platform-extras");
+
   await block("reports", () => seedReports(ctx));
   await block("notifications", () => seedNotifications(ctx));
   await block("staff invite", () => seedInvite(ctx));
@@ -115,7 +118,7 @@ async function seedPlan(ctx: DemoSeedContext): Promise<string | null> {
 
 /** Commercial regions, then each branch's profile (address, sports, region) from demo-world.ts. */
 async function seedTenancyStructure(ctx: DemoSeedContext): Promise<string | null> {
-  const world = buildDemoWorld(ctx.now);
+  const world = ctx.world;
   const { regions, created } = await tenancy.seedDemoRegions({
     tenantId: ctx.tenantId,
     regions: REGIONS.map(({ key: _k, ...r }) => ({ ...r, countries: [...r.countries] })),
@@ -212,7 +215,7 @@ async function seedEntities(ctx: DemoSeedContext): Promise<string | null> {
 
 /** Registration windows and age rules (demo-world.ts) for every season still open to change. */
 async function seedSeasonRules(ctx: DemoSeedContext): Promise<string | null> {
-  const world = buildDemoWorld(ctx.now);
+  const world = ctx.world;
   const { seasons } = await tenancy.adminSeasons(ctx.owner);
   const { teams } = await tenancy.adminTeams(ctx.owner);
   let windows = 0;

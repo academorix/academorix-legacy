@@ -38,6 +38,7 @@ export default function DesktopShortcuts() {
           <dt className="type-small">{dt("console.desktop.menu.fullScreen")}</dt>
           <dd className="bidi-ltr shrink-0">
             <ShortcutKbd
+              always
               shortcut={isMac() ? { ctrl: true, mod: true, key: "F" } : { key: "F11" }}
             />
           </dd>

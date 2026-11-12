@@ -1,5 +1,6 @@
 import { fromPublicId } from "@academorix/db";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../lib/errors";
+
 import { files } from "~encore/clients";
 
 /*
@@ -20,7 +21,8 @@ export async function nextDocuments(
 ): Promise<{ ids: string[]; added: string[] }> {
   if (requested === undefined) return { ids: [...current], added: [] };
   const ids = [...new Set(requested)];
-  if (ids.length > MAX_DOCUMENTS) throw APIError.invalidArgument("Attach up to 10 documents");
+  if (ids.length > MAX_DOCUMENTS)
+    throw coded.invalidArgument("finance_attach_up_to_10_documents", "Attach up to 10 documents");
   const added = ids.filter((id) => !current.includes(id));
   for (const id of added) fromPublicId("file", id);
   if (added.length) {
@@ -29,7 +31,10 @@ export async function nextDocuments(
       found.length !== added.length ||
       found.some((f) => f.purpose !== "finance_document" || f.uploadedBy !== userId)
     )
-      throw APIError.invalidArgument("Attach documents you uploaded for this record");
+      throw coded.invalidArgument(
+        "finance_attach_documents_you_uploaded_for_this_record",
+        "Attach documents you uploaded for this record",
+      );
   }
   return { ids, added };
 }

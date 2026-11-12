@@ -262,6 +262,60 @@ export default defineSettings("notifications", {
     ui: { min: 0, max: 365, unit: "setting.unit.days" },
     surfaces: ["console"],
   },
+  // FOLLOWUP-B (launch session, 2026-11-11): governs ONLY the mandatory account / billing kinds in
+  // `QUIET_HOURS_GOVERNED_KINDS` (domain notification-policy.ts). Off: they wait for the member's
+  // quiet hours to end (deferred, never dropped). Safeguarding, emergency, pickup, medical-alert
+  // and security kinds are never held by any setting. Read by core.ts `deliverIntent`.
+  "notifications.urgentAccountIgnoresQuietHours": {
+    type: "boolean",
+    default: true,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.notifications.urgentAccountIgnoresQuietHours",
+      description: "setting.notifications.urgentAccountIgnoresQuietHours.description",
+    },
+    keywords: ["quiet hours", "night", "failed payment", "billing", "account", "urgent"],
+    page: "notifications",
+    group: "urgentNotices",
+    order: 1,
+    surfaces: ["console"],
+  },
+  // NS11: family invites also go by SMS / WhatsApp, each only once the academy turns it on and the
+  // channel is set up here (SMS: the academy's verified provider; WhatsApp: Academorix's number).
+  "notifications.familyInvites.sms": {
+    type: "boolean",
+    default: false,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.notifications.familyInvites.sms",
+      description: "setting.notifications.familyInvites.sms.description",
+    },
+    keywords: ["invite", "family", "guardian", "sms", "text"],
+    page: "notifications",
+    group: "familyInvites",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "notifications.familyInvites.whatsapp": {
+    type: "boolean",
+    default: false,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.notifications.familyInvites.whatsapp",
+      description: "setting.notifications.familyInvites.whatsapp.description",
+    },
+    keywords: ["invite", "family", "guardian", "whatsapp"],
+    page: "notifications",
+    group: "familyInvites",
+    order: 2,
+    surfaces: ["console"],
+  },
   "notifications.providers.sms.unifonic.credentials": {
     type: "string",
     default: null,

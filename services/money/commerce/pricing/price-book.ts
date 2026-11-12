@@ -7,9 +7,9 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
-import { guard } from "../../../lib/errors";
+import { guard, coded } from "../../../lib/errors";
 import { actorUserId, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { me, read, staff, today, type Caller } from "../shared";
 
@@ -89,11 +89,17 @@ const selectorOut = (r: SelectorRow): SelectorWire => ({
 /** A scope path the caller may price: well-formed and inside their `pricing.manage` grant. */
 function ownPath(a: Caller, path: string, field: string): string {
   if (!LTREE.test(path) || path.length > 500)
-    throw APIError.invalidArgument(`${field} is not a scope path`);
+    throw coded.invalidArgument(
+      "commerce_price_book_invalid_input",
+      `${field} is not a scope path`,
+    );
   try {
     staff(a, "pricing.manage", path);
   } catch {
-    throw APIError.invalidArgument(`${field} is outside your academy`);
+    throw coded.invalidArgument(
+      "commerce_price_book_invalid_input",
+      `${field} is outside your academy`,
+    );
   }
   return path;
 }
@@ -101,7 +107,8 @@ function ownPath(a: Caller, path: string, field: string): string {
 /** The checked selector as stored (uuids for venue / coach). */
 function selectorIn(a: Caller, s: Partial<SelectorWire> | undefined) {
   const kind = s?.kind?.trim() || null;
-  if (kind && kind.length > 60) throw APIError.invalidArgument("kind is too long");
+  if (kind && kind.length > 60)
+    throw coded.invalidArgument("commerce_kind_is_too_long", "kind is too long");
   return {
     kind,
     scopePath: s?.scopePath ? ownPath(a, s.scopePath, "scopePath") : null,
@@ -125,10 +132,20 @@ function dates(from: string, until: string | null | undefined): void {
     ["effectiveUntil", until],
   ] as const)
     if (v != null && (!DATE.test(v) || Number.isNaN(Date.parse(v))))
-      throw APIError.invalidArgument(`${k} must be a date (YYYY-MM-DD)`);
-  if (from < today()) throw APIError.invalidArgument("effectiveFrom cannot be in the past");
+      throw coded.invalidArgument(
+        "commerce_price_book_invalid_input",
+        `${k} must be a date (YYYY-MM-DD)`,
+      );
+  if (from < today())
+    throw coded.invalidArgument(
+      "commerce_effectivefrom_cannot_be_in_past",
+      "effectiveFrom cannot be in the past",
+    );
   if (until != null && until <= from)
-    throw APIError.invalidArgument("effectiveUntil must be after effectiveFrom");
+    throw coded.invalidArgument(
+      "commerce_effectiveuntil_must_be_after_effectivefrom",
+      "effectiveUntil must be after effectiveFrom",
+    );
 }
 
 /** Serialises version numbering per key inside the write transaction. */
@@ -200,7 +217,10 @@ function offerRef(id: string): { kind: OfferKind; uuid: string } {
     const uuid = tryFromPublicId(OFFER_ID_KIND[kind], id);
     if (uuid) return { kind, uuid };
   }
-  throw APIError.invalidArgument("offerId must be a plan, pack or PAYG rate id");
+  throw coded.invalidArgument(
+    "commerce_offerid_must_be_plan_pack",
+    "offerId must be a plan, pack or PAYG rate id",
+  );
 }
 
 interface OfferHead {
@@ -335,9 +355,15 @@ export const publishPriceVersion = api(
       const ref = offerRef(req.offerId);
       dates(req.effectiveFrom, req.effectiveUntil);
       if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0)
-        throw APIError.invalidArgument("priceMinor must be whole minor units ≥ 0");
+        throw coded.invalidArgument(
+          "commerce_priceminor_must_be_whole_minor_units_0",
+          "priceMinor must be whole minor units ≥ 0",
+        );
       if (!/^[A-Z]{3}$/.test(req.currency))
-        throw APIError.invalidArgument("currency is an ISO 4217 code");
+        throw coded.invalidArgument(
+          "commerce_currency_is_iso_4217_code_2",
+          "currency is an ISO 4217 code",
+        );
       const terms = offerTerms(ref.kind, { ...req.terms });
       const eligibility = eligibilityIn(a, req.eligibility);
 
@@ -346,10 +372,12 @@ export const publishPriceVersion = api(
         { op: "publishPriceVersion", key: req.idempotencyKey, request: req },
         async (tx) => {
           const head = await offerHead(tx.em, ref);
-          if (!head) throw APIError.notFound("offer not found");
-          if (!head.active) throw APIError.failedPrecondition("offer is archived");
+          if (!head) throw coded.notFound("commerce_offer_not_found", "offer not found");
+          if (!head.active)
+            throw coded.failedPrecondition("commerce_offer_is_archived", "offer is archived");
           if (head.currency && head.currency !== req.currency)
-            throw APIError.invalidArgument(
+            throw coded.invalidArgument(
+              "commerce_currency_must_be_offer_s_currency",
               `currency must be the offer's currency (${head.currency})`,
             );
           await lockFor(tx, `price_versions|${ref.uuid}`);
@@ -425,7 +453,8 @@ export const archivePriceVersion = api(
           const get = async () =>
             (await tx.em.execute<VersionRow[]>(`${VERSIONS} AND id = ?`, [uuid]))[0] ?? null;
           const row = await get();
-          if (!row) throw APIError.notFound("price version not found");
+          if (!row)
+            throw coded.notFound("commerce_price_version_not_found", "price version not found");
           if (row.archived_at) return versionOut(row);
           await tx.em.execute(
             `UPDATE price_versions SET archived_at = ?
@@ -497,7 +526,7 @@ export const createPaygRate = api(
       staff(a, "pricing.manage");
       const name = req.name?.trim();
       if (!name || name.length > 120)
-        throw APIError.invalidArgument("Give the rate a name (≤ 120)");
+        throw coded.invalidArgument("commerce_give_rate_name_120", "Give the rate a name (≤ 120)");
       const s = selectorIn(a, req.selector);
       return writeOp(
         userActor(a),
@@ -552,7 +581,7 @@ export const archivePaygRate = api(
           const get = async () =>
             (await tx.em.execute<RateRow[]>(`${RATES} AND id = ?`, [uuid]))[0] ?? null;
           const row = await get();
-          if (!row) throw APIError.notFound("rate not found");
+          if (!row) throw coded.notFound("commerce_rate_not_found", "rate not found");
           if (!row.active) return rateOut(row);
           await tx.em.execute(
             `UPDATE payg_rates SET active = false, updated_at = ? WHERE tenant_id = ${TENANT} AND id = ?`,
@@ -648,7 +677,10 @@ export const publishCreditRule = api(
       const a = me();
       staff(a, "pricing.manage");
       if (!Number.isSafeInteger(req.units) || req.units < 1 || req.units > 100)
-        throw APIError.invalidArgument("units must be a whole number from 1 to 100");
+        throw coded.invalidArgument(
+          "commerce_units_must_be_whole_number",
+          "units must be a whole number from 1 to 100",
+        );
       dates(req.effectiveFrom, req.effectiveUntil);
       const s = selectorIn(a, req.selector);
       const existing = req.ruleId ? fromPublicId("creditRule", req.ruleId) : null;
@@ -664,7 +696,8 @@ export const publishCreditRule = api(
             [ruleId],
           );
           const version = Number(next[0]?.next ?? 1);
-          if (existing && version === 1) throw APIError.notFound("credit rule not found");
+          if (existing && version === 1)
+            throw coded.notFound("commerce_credit_rule_not_found", "credit rule not found");
           await tx.em.execute(
             `INSERT INTO credit_rules (id, tenant_id, rule_id, version, effective_from, effective_until,
                kind, scope_path, resource_id, coach_id, units, created_by, created_at)
@@ -724,7 +757,8 @@ export const archiveCreditRule = api(
             `SELECT COUNT(*)::int AS n FROM credit_rules WHERE tenant_id = ${TENANT} AND rule_id = ?`,
             [ruleId],
           );
-          if (!known[0]?.n) throw APIError.notFound("credit rule not found");
+          if (!known[0]?.n)
+            throw coded.notFound("commerce_credit_rule_not_found", "credit rule not found");
           const done = await tx.em.execute<{ id: string }[]>(
             `UPDATE credit_rules SET archived_at = ?
               WHERE tenant_id = ${TENANT} AND rule_id = ? AND archived_at IS NULL RETURNING id`,

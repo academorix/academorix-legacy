@@ -261,6 +261,11 @@ export default defineConfig(({ mode }) => {
     build: {
       target: "es2022",
       sourcemap: true,
+      // Images stay files, never base64 in a script: an inlined PNG grows by a third, does not
+      // compress, and downloads with the chunk that imports it even when it is never shown (the
+      // appearance editor's ten colour swatches, ~32 KiB gzip, rode in the entry chunk). As files
+      // they load when an <img> shows them and the service worker precaches them.
+      assetsInlineLimit: (file) => (/\.(png|jpe?g|webp|avif|gif)$/i.test(file) ? false : undefined),
       rollupOptions: {
         output: {
           // Long-lived vendor chunks, so a console deploy doesn't re-download the UI kit.

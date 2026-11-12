@@ -26,6 +26,7 @@ import { HISTORY_IMPORT_ROUTES } from "./routes-history-import";
 import { FILES_ROUTES } from "./routes-files";
 import { SEARCH_ROUTES } from "./routes-search";
 import { OPS_ROUTES } from "./routes-ops";
+import { HELD_INVITES_ROUTES } from "./routes-held-invites";
 import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
 import { SETTINGS_ROUTES } from "./routes-settings";
@@ -1635,6 +1636,8 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Operations (BE-2): notifications, safety, medical status, documents + files.
   ...OPS_ROUTES,
+  // Held family invites (V6): the count and "Send invites now".
+  ...HELD_INVITES_ROUTES,
   ...FAMILY_INVITE_ROUTES,
   ...FILES_ROUTES,
   ...SEARCH_ROUTES,

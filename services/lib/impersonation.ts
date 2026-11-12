@@ -2,6 +2,7 @@ import { APIError, middleware } from "encore.dev/api";
 import { error } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 
+import { coded } from "./errors";
 import { FINANCIAL_REFUSAL, guardDecision } from "./support-access";
 
 /*
@@ -77,7 +78,7 @@ export function impersonationGuard(rec: ImpersonationRecorder) {
       tags: meta.api.tags,
     });
     if (decision.kind === "pass") return next(req);
-    if (decision.kind === "not_found") throw APIError.notFound("not found");
+    if (decision.kind === "not_found") throw coded.notFound("operator_not_in_session", "not found");
     const route: ImpersonatedRoute = {
       service: meta.api.service,
       endpoint: meta.api.endpoint,
@@ -87,7 +88,7 @@ export function impersonationGuard(rec: ImpersonationRecorder) {
     const requestId = await begin(rec, route);
     if (decision.kind === "financial") {
       await end(rec, requestId, "refused:financial");
-      throw APIError.failedPrecondition(FINANCIAL_REFUSAL);
+      throw coded.failedPrecondition("support_session_financial_refused", FINANCIAL_REFUSAL);
     }
     let resp;
     try {

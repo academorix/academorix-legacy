@@ -1,5 +1,5 @@
 import { parseId } from "@academorix/domain";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../lib/errors";
 
 /*
  * Academy regional pricing (row 20.17/20.18, owner asks 2026-10-17 §3): a membership plan may
@@ -21,20 +21,31 @@ export function checkRegionPrices(
   input: readonly RegionPriceJson[] | undefined,
 ): RegionPriceJson[] {
   const list = input ?? [];
-  if (list.length > MAX_REGION_PRICES) throw APIError.invalidArgument("Too many regional prices");
+  if (list.length > MAX_REGION_PRICES)
+    throw coded.invalidArgument("commerce_too_many_regional_prices", "Too many regional prices");
   const seen = new Set<string>();
   return list.map((r) => {
     try {
       parseId("region", r.regionId);
     } catch {
-      throw APIError.invalidArgument("regionId must be a region id (reg_…)");
+      throw coded.invalidArgument(
+        "commerce_regionid_must_be_region_id_reg",
+        "regionId must be a region id (reg_…)",
+      );
     }
-    if (seen.has(r.regionId)) throw APIError.invalidArgument("One price per region");
+    if (seen.has(r.regionId))
+      throw coded.invalidArgument("commerce_one_price_per_region", "One price per region");
     seen.add(r.regionId);
     if (!Number.isSafeInteger(r.priceMinor) || r.priceMinor < 0)
-      throw APIError.invalidArgument("Price must be whole minor units");
+      throw coded.invalidArgument(
+        "commerce_price_must_be_whole_minor_units",
+        "Price must be whole minor units",
+      );
     if (!/^[A-Z]{3}$/.test(r.currency))
-      throw APIError.invalidArgument("Currency is an ISO 4217 code");
+      throw coded.invalidArgument(
+        "commerce_currency_is_iso_4217_code",
+        "Currency is an ISO 4217 code",
+      );
     return { regionId: r.regionId, priceMinor: r.priceMinor, currency: r.currency };
   });
 }

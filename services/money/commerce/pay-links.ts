@@ -3,11 +3,11 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { providerAmountProblem } from "@academorix/domain";
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { invoiceWire, PAYABLE } from "./billing";
 import { methodBlocker } from "./refund-cancel-rules";
 import { refundCancelPolicyAt } from "./tax-policy";
@@ -69,7 +69,11 @@ function sameHash(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-const gone = () => APIError.notFound("This payment link is no longer valid");
+const gone = () =>
+  coded.notFound(
+    "commerce_this_payment_link_is_no_longer_valid",
+    "This payment link is no longer valid",
+  );
 
 interface LinkRow {
   token_hash: string;
@@ -172,7 +176,10 @@ export const createInvoicePaymentLink = api(
     guard(async () => {
       const a = me();
       if (!holds(a, "finance.manage") && !holds(a, "payments.record_desk"))
-        throw APIError.permissionDenied("Your role can't send payment links");
+        throw coded.permissionDenied(
+          "commerce_your_role_cannot_send_payment_links",
+          "Your role can't send payment links",
+        );
       fromPublicId("invoice", req.id);
       let minted: PaymentLinkWire | null = null;
       await writeOp(
@@ -185,9 +192,12 @@ export const createInvoicePaymentLink = api(
             (!holds(a, "finance.manage", inv.scopePath) &&
               !holds(a, "payments.record_desk", inv.scopePath))
           )
-            throw APIError.notFound("invoice not found");
+            throw coded.notFound("commerce_invoice_not_found", "invoice not found");
           if (!PAYABLE.has(inv.status))
-            throw APIError.failedPrecondition("This invoice is not payable");
+            throw coded.failedPrecondition(
+              "commerce_this_invoice_is_not_payable",
+              "This invoice is not payable",
+            );
           await tx.em.execute(
             `UPDATE invoice_pay_links SET revoked_at = now()
               WHERE tenant_id = ? AND invoice_id = ? AND revoked_at IS NULL`,
@@ -216,7 +226,8 @@ export const createInvoicePaymentLink = api(
         },
       );
       if (!minted)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_this_link_was_already_created_create",
           "This link was already created — create a new one to get its address",
         );
       return minted;
@@ -262,18 +273,27 @@ export const createMyInvoicePayLink = api(
             { id: req.id as never, payerUserId: a.userID as never },
             { filters: { scope: false } },
           );
-          if (!inv) throw APIError.notFound("invoice not found");
+          if (!inv) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
           if (!PAYABLE.has(inv.status))
-            throw APIError.failedPrecondition("This invoice is not payable");
+            throw coded.failedPrecondition(
+              "commerce_this_invoice_is_not_payable",
+              "This invoice is not payable",
+            );
           if (inv.orderId) {
             const order = await tx.em.findOne(OrderRow, { id: inv.orderId as never });
             if (order?.status === "cancelled")
-              throw APIError.failedPrecondition("This invoice is not payable");
+              throw coded.failedPrecondition(
+                "commerce_this_invoice_is_not_payable",
+                "This invoice is not payable",
+              );
           }
           if ((await invoiceWire(tx.em, inv)).amountDue.amountMinor <= 0)
-            throw APIError.failedPrecondition("This invoice is not payable");
+            throw coded.failedPrecondition(
+              "commerce_this_invoice_is_not_payable",
+              "This invoice is not payable",
+            );
           const off = methodBlocker(await refundCancelPolicyAt(tx.actor, inv.scopeId), "payLink");
-          if (off) throw APIError.failedPrecondition(off);
+          if (off) throw coded.failedPrecondition("commerce_pay_links_not_allowed_now", off);
           const tenantUuid = fromPublicId("tenant", tx.tenantID);
           const userUuid = fromPublicId("user", a.userID);
           const counts = await tx.em.execute<{ by_user: string; by_invoice: string }[]>(
@@ -287,7 +307,8 @@ export const createMyInvoicePayLink = api(
             Number(counts[0]?.by_user ?? 0) >= PAYER_LINKS_PER_USER_HOUR ||
             Number(counts[0]?.by_invoice ?? 0) >= PAYER_LINKS_PER_INVOICE_HOUR
           )
-            throw APIError.resourceExhausted(
+            throw coded.resourceExhausted(
+              "commerce_you_asked_for_several_payment_links_in",
               "You asked for several payment links in the last hour. Use the last one, or try again later.",
             );
           // Only this payer's own earlier link: a link staff sent keeps working.
@@ -323,7 +344,8 @@ export const createMyInvoicePayLink = api(
         },
       );
       if (!minted)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_this_link_was_already_created_ask_for",
           "This link was already created — ask for a new one to get its address",
         );
       return minted;
@@ -452,9 +474,10 @@ export const payLinkIntent = api(
           const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
           if (due <= 0) throw gone();
           const off = methodBlocker(await refundCancelPolicyAt(tx.actor, inv.scopeId), "payLink");
-          if (off) throw APIError.failedPrecondition(off);
+          if (off) throw coded.failedPrecondition("commerce_pay_links_not_allowed_now", off);
           const cardProblem = providerAmountProblem(due, inv.currency);
-          if (cardProblem) throw APIError.invalidArgument(cardProblem);
+          if (cardProblem)
+            throw coded.invalidArgument("commerce_card_amount_not_accepted", cardProblem);
           const onAccount = await chargeAccount(em, tx.tenantID, due, inv.currency);
           const accountRef = onAccount?.accountRef ?? null;
           const open = (
@@ -510,7 +533,8 @@ export const payLinkIntent = api(
       if (phase1.ready) return phase1.ready;
       const out = await chargeIntent(link.tenantID, phase1.charge);
       if (!out.clientSecret)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_card_could_not_be_started_try_again",
           `The card could not be started (${out.failureCode ?? out.status}). Try again in a moment.`,
         );
       return {

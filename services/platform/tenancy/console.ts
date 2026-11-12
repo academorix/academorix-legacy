@@ -24,13 +24,13 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { files, iam, identity, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
 import { holdsStaffRole } from "../../lib/staff-role";
@@ -266,10 +266,10 @@ const nearest = (nodes: readonly Scope[], path: string, type: string): Scope | n
 
 export async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy> {
   const t = await em.findOne(TenantRow, { id: tenantId as never });
-  if (!t) throw APIError.notFound("academy not found");
+  if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
   const nodes = await em.find(ScopeRow, {}, { orderBy: { createdAt: "asc" } });
   const root = nodes.find((n) => n.parentId == null);
-  if (!root) throw APIError.notFound("academy not found");
+  if (!root) throw coded.notFound("tenancy_academy_not_found", "academy not found");
   const cfg = await em.findOne(ScopeConfigRow, {});
   const profiles = new Map(
     (
@@ -664,7 +664,7 @@ export const adminSeason = api(
       fromPublicId("season", id);
       const x = await read(a, (_em, x) => x);
       const s = x.seasons.find((z) => z.id === id);
-      if (!s) throw APIError.notFound("season not found");
+      if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");
       const counts = await enrollmentCounts(
         a.tenantID,
         x.teams.map((t) => t.id),
@@ -744,7 +744,7 @@ async function createSeasonAs(
   const x = await read(a, (_em, x) => x);
   const org = req.organizationScopeId ?? x.organizations.find((o) => o.isDefault)!.scopeId;
   if (!x.organizations.some((o) => o.scopeId === org))
-    throw APIError.notFound("organization not found");
+    throw coded.notFound("tenancy_organization_not_found", "organization not found");
   const draft = {
     organizationScopeId: org,
     name: req.name.trim(),
@@ -753,7 +753,7 @@ async function createSeasonAs(
     ageCutoff: req.ageCutoff,
   };
   const why = validateSeason(draft as never, x.seasons as never);
-  if (why) throw APIError.invalidArgument(why);
+  if (why) throw coded.invalidArgument("tenancy_invalid_argument", why);
   const saved = await tenancy.saveSeason({
     name: draft.name,
     status: "upcoming",
@@ -813,13 +813,13 @@ export const updateSeasonStatus = api(
         async () => {
           const x = await read(a, (_em, x) => x);
           const s = x.seasons.find((z) => z.id === req.seasonId);
-          if (!s) throw APIError.notFound("season not found");
+          if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");
           const why = checkSeasonTransition(
             s as never,
             req.status as SeasonStatus,
             x.seasons as never,
           );
-          if (why) throw APIError.failedPrecondition(why);
+          if (why) throw coded.failedPrecondition("tenancy_failed_precondition", why);
           await tenancy.saveSeason({
             id: s.id,
             name: s.name,
@@ -938,7 +938,10 @@ export const setSportEnabled = api(
       const a = tenantCaller();
       requirePermission(a, "structure.edit", null);
       if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
-        throw APIError.invalidArgument(`"${req.sportKey}" is not a registry sport`);
+        throw coded.invalidArgument(
+          "tenancy_is_not_registry_sport",
+          `"${req.sportKey}" is not a registry sport`,
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "setSportEnabled", key: req.idempotencyKey },
@@ -950,7 +953,7 @@ export const setSportEnabled = api(
             const counts = await enrollmentCounts(a.tenantID, teams);
             const active = teams.reduce((n, id) => n + (counts[id] ?? 0), 0);
             const why = checkSportDisable(req.sportKey as SportKey, active);
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("tenancy_failed_precondition", why);
           }
           const out = await setOverlay(a, {
             ...current,
@@ -992,9 +995,12 @@ export const setSportTerminology = api(
       const a = tenantCaller();
       requirePermission(a, "structure.edit", null);
       if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
-        throw APIError.invalidArgument(`"${req.sportKey}" is not a registry sport`);
+        throw coded.invalidArgument(
+          "tenancy_is_not_registry_sport",
+          `"${req.sportKey}" is not a registry sport`,
+        );
       const why = validateTerminologyOverrides(req.terminology as Partial<Terminology>);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("tenancy_invalid_argument", why);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "setSportTerminology", key: req.idempotencyKey },
@@ -1044,10 +1050,13 @@ export const setSportAttributes = api(
       const a = tenantCaller();
       requirePermission(a, "structure.edit", null);
       if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
-        throw APIError.invalidArgument(`"${req.sportKey}" is not a registry sport`);
+        throw coded.invalidArgument(
+          "tenancy_is_not_registry_sport",
+          `"${req.sportKey}" is not a registry sport`,
+        );
       const key = req.sportKey as SportKey;
       const why = validateActiveAttributeKeys(key, req.activeAttributeKeys);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("tenancy_invalid_argument", why);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "setSportAttributes", key: req.idempotencyKey },
@@ -1122,7 +1131,8 @@ async function saveBranchAs(
   const out = await withTenant(orm, a, async (em) => {
     const x = await loadAcademy(em, a.tenantID);
     const existing = req.scopeId ? x.branches.find((b) => b.scopeId === req.scopeId) : undefined;
-    if (req.scopeId && !existing) throw APIError.notFound("branch not found");
+    if (req.scopeId && !existing)
+      throw coded.notFound("tenancy_branch_not_found", "branch not found");
     const draft = {
       organizationScopeId: req.organizationScopeId,
       regionId: req.regionId,
@@ -1141,7 +1151,7 @@ async function saveBranchAs(
       } as never,
       { organizations: x.organizations, regions: x.regions, branches: x.branches } as never,
     );
-    if (why) throw APIError.invalidArgument(why);
+    if (why) throw coded.invalidArgument("tenancy_invalid_argument", why);
     // Another organization: the branch moves under it with its whole subtree (teams);
     // saveNode rewrites every path below and `moved` tells each service that denormalises
     // `scope_path` (iam grants, people, scheduling, reports …) to rewrite theirs.
@@ -1154,7 +1164,8 @@ async function saveBranchAs(
           !draft.sports.includes(t.sportKey),
       );
       if (orphaned)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "tenancy_still_plays_here_keep_sport",
           `${orphaned.name} still plays ${sport(orphaned.sportKey).name} here — keep the sport or move the team first`,
         );
     }
@@ -1400,11 +1411,12 @@ export const moveBranchToRegion = api(
           const moved = await withTenant(await getOrm(), a, async (em) => {
             const nodes = await em.find(ScopeRow, {});
             const b = nodes.find((n) => n.id === req.branchId && n.type === "branch");
-            if (!b) throw APIError.notFound("branch not found");
+            if (!b) throw coded.notFound("tenancy_branch_not_found", "branch not found");
             let parentId: string | null;
             if (req.regionId) {
               const r = nodes.find((n) => n.id === req.regionId && n.type === "region");
-              if (!r || r.status === "archived") throw APIError.notFound("region not found");
+              if (!r || r.status === "archived")
+                throw coded.notFound("tenancy_region_not_found", "region not found");
               parentId = r.id;
             } else {
               const cur = nodes.find((n) => n.id === b.parentId);
@@ -1449,19 +1461,31 @@ export const updateRegion = api(
       requirePermission(a, "structure.edit", null);
       fromPublicId("scope", req.regionId);
       if (req.country !== undefined && !/^[A-Z]{2}$/.test(req.country))
-        throw APIError.invalidArgument("Country is a two-letter ISO code, e.g. AE");
+        throw coded.invalidArgument(
+          "tenancy_country_is_two_letter_iso_code",
+          "Country is a two-letter ISO code, e.g. AE",
+        );
       if (req.currency !== undefined && !/^[A-Z]{3}$/.test(req.currency))
-        throw APIError.invalidArgument("Currency is a three-letter ISO code, e.g. AED");
+        throw coded.invalidArgument(
+          "tenancy_currency_is_three_letter_iso_code",
+          "Currency is a three-letter ISO code, e.g. AED",
+        );
       if (
         req.taxBps !== undefined &&
         !(Number.isInteger(req.taxBps) && req.taxBps >= 0 && req.taxBps <= 10_000)
       )
-        throw APIError.invalidArgument("Tax is a whole number of basis points, 0 to 10000");
+        throw coded.invalidArgument(
+          "tenancy_tax_is_whole_number_of_basis",
+          "Tax is a whole number of basis points, 0 to 10000",
+        );
       if (req.timezone !== undefined) {
         try {
           Intl.DateTimeFormat("en", { timeZone: req.timezone });
         } catch {
-          throw APIError.invalidArgument("Time zone is an IANA name, e.g. Asia/Dubai");
+          throw coded.invalidArgument(
+            "tenancy_time_zone_is_iana_name",
+            "Time zone is an IANA name, e.g. Asia/Dubai",
+          );
         }
       }
       if (
@@ -1471,14 +1495,15 @@ export const updateRegion = api(
         req.taxBps === undefined &&
         req.timezone === undefined
       )
-        throw APIError.invalidArgument("Nothing to change");
+        throw coded.invalidArgument("tenancy_nothing_to_change", "Nothing to change");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateRegion", key: req.idempotencyKey },
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const r = await em.findOne(ScopeRow, { id: req.regionId as never, type: "region" });
-            if (!r || r.status === "archived") throw APIError.notFound("region not found");
+            if (!r || r.status === "archived")
+              throw coded.notFound("tenancy_region_not_found", "region not found");
             const x = await loadAcademy(em, a.tenantID);
             const before = regionProfile(x, (await regionProfiles(em, a.tenantID)).get(r.id));
             const after: RegionProfile = {
@@ -1488,7 +1513,8 @@ export const updateRegion = api(
               timezone: req.timezone ?? before.timezone,
             };
             if (after.currency !== before.currency && (await regionHasInvoices(a, r.id)))
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "tenancy_this_region_already_has_invoices",
                 "This region already has invoices, so its currency can't change",
               );
             const renamed = req.name !== undefined && req.name.trim() !== r.name;
@@ -1527,7 +1553,7 @@ export const updateRegion = api(
             idempotencyKey: req.idempotencyKey,
           });
           const row = (await regionsBoard(a)).regions.find((z) => z.node.id === out.node.id);
-          if (!row) throw APIError.notFound("region not found");
+          if (!row) throw coded.notFound("tenancy_region_not_found", "region not found");
           return row;
         },
       );
@@ -1548,14 +1574,15 @@ export const archiveRegion = api(
         async () => {
           const node = await withTenant(await getOrm(), a, async (em) => {
             const r = await em.findOne(ScopeRow, { id: req.regionId as never, type: "region" });
-            if (!r) throw APIError.notFound("region not found");
+            if (!r) throw coded.notFound("tenancy_region_not_found", "region not found");
             const counted = await em.execute<{ n: number }[]>(
               `SELECT count(*)::int AS n FROM scopes
                 WHERE tenant_id = ?::uuid AND type = 'branch' AND status <> 'archived' AND path <@ ?::ltree AND path <> ?::ltree`,
               [fromPublicId("tenant", a.tenantID), r.path, r.path],
             );
             if ((counted[0]?.n ?? 0) > 0)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "tenancy_move_its_branches_out_first_region",
                 "Move its branches out first — a region with active branches can't be archived",
               );
             r.status = "archived";
@@ -1622,12 +1649,13 @@ export const saveBillingRegion = api(
           const saved = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
             const before = req.id ? x.regions.find((r) => r.id === req.id) : undefined;
-            if (req.id && !before) throw APIError.notFound("billing region not found");
+            if (req.id && !before)
+              throw coded.notFound("tenancy_billing_region_not_found", "billing region not found");
             const why = validateBillingRegion(draft, x.regions, req.id);
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("tenancy_invalid_argument", why);
             for (const b of branchIds)
               if (!x.branches.some((z) => z.scopeId === b))
-                throw APIError.notFound("branch not found");
+                throw coded.notFound("tenancy_branch_not_found", "branch not found");
             const upsert = (id: string, profile: Omit<RegionWire, "id">) =>
               em.execute(
                 `INSERT INTO structure_regions (tenant_id, region_id, profile, updated_at)
@@ -1773,17 +1801,28 @@ export function checkTeamInput(req: TeamSaveInput): void {
   if (req.teamId) fromPublicId("team", req.teamId);
   if (req.seasonId) fromPublicId("season", req.seasonId);
   if (!(REGISTRY_SPORTS as readonly string[]).includes(req.sportKey))
-    throw APIError.invalidArgument(`"${req.sportKey}" is not a registry sport`);
+    throw coded.invalidArgument(
+      "tenancy_is_not_registry_sport",
+      `"${req.sportKey}" is not a registry sport`,
+    );
   if (!["foundation", "development", "advanced", "elite"].includes(req.level))
-    throw APIError.invalidArgument("level is foundation, development, advanced or elite");
-  if (!req.ageGroup.trim()) throw APIError.invalidArgument("a team needs an age group");
+    throw coded.invalidArgument(
+      "tenancy_level_is_foundation_development_advanced",
+      "level is foundation, development, advanced or elite",
+    );
+  if (!req.ageGroup.trim())
+    throw coded.invalidArgument("tenancy_team_needs_age_group", "a team needs an age group");
   // Before the scope node is written: saveTeam refusing these later left a live, empty team
   // under the branch (and the branch could no longer be archived).
-  if (!req.name.trim()) throw APIError.invalidArgument("a team needs a name");
+  if (!req.name.trim())
+    throw coded.invalidArgument("tenancy_team_needs_name", "a team needs a name");
   if (!Number.isInteger(req.capacity) || req.capacity < 0)
-    throw APIError.invalidArgument("capacity must be a whole number");
+    throw coded.invalidArgument(
+      "tenancy_capacity_must_be_whole_number",
+      "capacity must be a whole number",
+    );
   if (req.coaches.filter((c) => c.role === "head_coach").length > 1)
-    throw APIError.invalidArgument("one head coach per team");
+    throw coded.invalidArgument("tenancy_one_head_coach_per_team", "one head coach per team");
 }
 
 /**
@@ -1800,16 +1839,22 @@ export async function saveTeamAs(
   const prep = await withTenant(orm, a, async (em) => {
     const x = await loadAcademy(em, a.tenantID);
     const branch = x.branches.find((b) => b.scopeId === req.branchScopeId);
-    if (!branch) throw APIError.notFound("branch not found");
+    if (!branch) throw coded.notFound("tenancy_branch_not_found", "branch not found");
     if (!can(a, "teams.create", branch.path) && !can(a, "structure.edit", branch.path))
-      throw APIError.permissionDenied("missing permission teams.create");
+      throw coded.permissionDenied(
+        "tenancy_missing_permission_teams_create",
+        "missing permission teams.create",
+      );
     if (req.seasonId && !x.seasons.some((s) => s.id === req.seasonId))
-      throw APIError.notFound("season not found");
+      throw coded.notFound("tenancy_season_not_found", "season not found");
     for (const c of req.coaches)
       if (!x.staff.some((s) => s.staffId === c.staffId && s.status === "active"))
-        throw APIError.invalidArgument("a coach isn't on the staff list");
+        throw coded.invalidArgument(
+          "tenancy_coach_is_not_on_staff_list",
+          "a coach isn't on the staff list",
+        );
     const existing = req.teamId ? x.teams.find((t) => t.id === req.teamId) : undefined;
-    if (req.teamId && !existing) throw APIError.notFound("team not found");
+    if (req.teamId && !existing) throw coded.notFound("tenancy_team_not_found", "team not found");
     // Only coaches newly put on the team pass the vetting gate (§14.6).
     await requireStaffCleared(
       req.coaches
@@ -1944,15 +1989,18 @@ export const applyOnboardingStructure = api(
         { tenant: a.tenantID, op: "applyOnboardingStructure", key: req.idempotencyKey },
         async () => {
           const key = req.idempotencyKey;
-          if (req.branches.length === 0) throw APIError.invalidArgument("a branch is needed");
+          if (req.branches.length === 0)
+            throw coded.invalidArgument("tenancy_branch_is_needed", "a branch is needed");
           for (const b of req.branches) {
             if (b.scopeId) fromPublicId("scope", b.scopeId);
-            if (!b.name.trim()) throw APIError.invalidArgument("a branch needs a name");
-            if (!b.city.trim()) throw APIError.invalidArgument("a branch needs a city");
+            if (!b.name.trim())
+              throw coded.invalidArgument("tenancy_branch_needs_name", "a branch needs a name");
+            if (!b.city.trim())
+              throw coded.invalidArgument("tenancy_branch_needs_city", "a branch needs a city");
           }
           const x = await read(a, (_em, x) => x);
           if (!x.organizations.some((o) => o.scopeId === req.organizationScopeId))
-            throw APIError.notFound("organization not found");
+            throw coded.notFound("tenancy_organization_not_found", "organization not found");
           const live = x.seasons.find(
             (s) =>
               s.organizationScopeId === req.organizationScopeId &&
@@ -1966,7 +2014,7 @@ export const applyOnboardingStructure = api(
           };
           if (!live) {
             const why = validateSeason(draftSeason as never, x.seasons as never);
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("tenancy_invalid_argument", why);
           }
           // Existing team names are skipped (a retry or a re-run of the step).
           const have = new Set(x.teams.map((t) => t.name));
@@ -1989,7 +2037,8 @@ export const applyOnboardingStructure = api(
                     e.organizationScopeId === req.organizationScopeId &&
                     e.name.trim().toLowerCase() === b.name.trim().toLowerCase(),
                 );
-            if (b.scopeId && !existing) throw APIError.notFound("branch not found");
+            if (b.scopeId && !existing)
+              throw coded.notFound("tenancy_branch_not_found", "branch not found");
             const saved = await saveBranchAs(
               a,
               {
@@ -2135,7 +2184,7 @@ export const searchStaff = api(
     guard(async () => {
       const a = tenantCaller();
       const parsed = parseSearchRequest(req.q, req.limit);
-      if ("error" in parsed) throw APIError.invalidArgument(parsed.error);
+      if ("error" in parsed) throw coded.invalidArgument("tenancy_invalid_argument", parsed.error);
       if (!can(a, "structure.view", null)) return { items: [] };
       const like = likePattern(parsed.term);
       // Matches on the trigram-indexed expressions of migration 25; RLS keeps it to the tenant.
@@ -2207,7 +2256,7 @@ export const branchStaff = api(
         notes: await branchNotes(em, a.tenantID, req.branchId),
       }));
       const branch = x.branches.find((b) => b.scopeId === req.branchId);
-      if (!branch) throw APIError.notFound("branch not found");
+      if (!branch) throw coded.notFound("tenancy_branch_not_found", "branch not found");
       const { holders } = await iam.pathHolders({ scopePath: branch.path });
       const teams = x.teams.filter(
         (t) => t.branchScopeId === branch.scopeId && t.status === "active",
@@ -2243,7 +2292,11 @@ export const saveBranchNotes = api(
       requirePermission(a, "structure.edit", null);
       fromPublicId("scope", req.branchId);
       const notes = req.notes.trim();
-      if (notes.length > 4000) throw APIError.invalidArgument("Notes are 4000 characters at most");
+      if (notes.length > 4000)
+        throw coded.invalidArgument(
+          "tenancy_notes_are_4000_characters_at_most",
+          "Notes are 4000 characters at most",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveBranchNotes", key: req.idempotencyKey },
@@ -2251,7 +2304,7 @@ export const saveBranchNotes = api(
           const out = await withTenant(await getOrm(), a, async (em) => {
             const x = await loadAcademy(em, a.tenantID);
             const branch = x.branches.find((b) => b.scopeId === req.branchId);
-            if (!branch) throw APIError.notFound("branch not found");
+            if (!branch) throw coded.notFound("tenancy_branch_not_found", "branch not found");
             const had = (await branchNotes(em, a.tenantID, req.branchId)).notes !== "";
             const saved: BranchNotesWire = {
               notes,
@@ -2302,15 +2355,19 @@ export const setStaffPhoto = api(
         async () => {
           const x = await read(a, (_em, x) => x);
           const s = x.staff.find((z) => z.staffId === req.staffId && z.status === "active");
-          if (!s) throw APIError.notFound("staff member not found");
+          if (!s) throw coded.notFound("tenancy_staff_member_not_found", "staff member not found");
           const before = s.photoFileId ?? null;
           if (before === req.fileId) return { staffId: s.staffId, photoFileId: before };
           if (req.fileId !== null) {
             // Check the purpose before attaching: attaching is what makes it academy-readable.
             const [f] = (await files.fileInfo({ fileIds: [req.fileId] })).files;
-            if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+            if (!f || f.uploadedBy !== a.userID)
+              throw coded.notFound("tenancy_file_not_found", "file not found");
             if (f.purpose !== "profile_photo" || !f.mime.startsWith("image/"))
-              throw APIError.invalidArgument("Choose a photo uploaded as a profile photo");
+              throw coded.invalidArgument(
+                "tenancy_choose_photo_uploaded_as_profile_photo",
+                "Choose a photo uploaded as a profile photo",
+              );
             await files.attachFiles({ fileIds: [req.fileId], ownerId: s.staffId, readers: [] });
           }
           await withTenant(await getOrm(), a, async (em) => {
@@ -2356,10 +2413,15 @@ export const updateStaff = api(
       requirePermission(a, "structure.edit", null);
       fromPublicId("staff", req.staffId);
       const name = req.name.trim();
-      if (!name) throw APIError.invalidArgument("staff need a name");
-      if (name.length > 120) throw APIError.invalidArgument("a name is at most 120 characters");
+      if (!name) throw coded.invalidArgument("tenancy_staff_need_name", "staff need a name");
+      if (name.length > 120)
+        throw coded.invalidArgument(
+          "tenancy_name_is_at_most_120_characters",
+          "a name is at most 120 characters",
+        );
       if (!(req.title in TITLE_LABEL))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "tenancy_title_is_head_coach_coach_assistant",
           "title is head_coach, coach, assistant_coach, front_desk or admin",
         );
       return idempotent(
@@ -2368,7 +2430,7 @@ export const updateStaff = api(
         async () => {
           const x = await read(a, (_em, x) => x);
           const s = x.staff.find((z) => z.staffId === req.staffId && z.status === "active");
-          if (!s) throw APIError.notFound("staff member not found");
+          if (!s) throw coded.notFound("tenancy_staff_member_not_found", "staff member not found");
           const before = { name: s.name, title: staffTitle(s.title) };
           if (before.name === name && before.title === req.title) return staffWire(s, x);
           await withTenant(await getOrm(), a, async (em) => {
@@ -2489,7 +2551,7 @@ export const teamDetail = api(
                 (t.scopePath === g.scopePath || t.scopePath.startsWith(`${g.scopePath}.`)),
             ),
           ));
-      if (!t || !reach) throw APIError.notFound("team not found");
+      if (!t || !reach) throw coded.notFound("tenancy_team_not_found", "team not found");
       return {
         team: stripTeam(t),
         branchName: x.branches.find((b) => b.scopeId === t.branchScopeId)?.name ?? "",
@@ -2531,7 +2593,11 @@ export const joinStaff = api(
       const staffRole = a.grants.some(
         (g) => g.role && !["guardian", "parent_guardian", "athlete"].includes(g.role),
       );
-      if (!staffRole) throw APIError.permissionDenied("no staff role in this academy");
+      if (!staffRole)
+        throw coded.permissionDenied(
+          "tenancy_no_staff_role_in_this_academy",
+          "no staff role in this academy",
+        );
       return withTenant(await getOrm(), a, async (em) => {
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         const rows = await em.execute<{ staff_id: string }[]>(

@@ -17,7 +17,7 @@ import { getAuthData } from "~encore/auth";
 
 import { can, tenantCaller } from "../../lib/authz";
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
@@ -259,24 +259,37 @@ export function parseTools(
   tools: readonly AiToolDefinition[] | undefined,
 ): EngineTool[] | undefined {
   if (!tools?.length) return undefined;
-  if (tools.length > MAX_TOOLS) throw APIError.invalidArgument(`at most ${MAX_TOOLS} tools`);
+  if (tools.length > MAX_TOOLS)
+    throw coded.invalidArgument("ai_at_most_tools", `at most ${MAX_TOOLS} tools`);
   const seen = new Set<string>();
   return tools.map((t) => {
     if (!TOOL_NAME.test(t.name ?? "") || seen.has(t.name))
-      throw APIError.invalidArgument("tool names are unique lower snake case");
+      throw coded.invalidArgument(
+        "ai_tool_names_are_unique_lower_snake",
+        "tool names are unique lower snake case",
+      );
     seen.add(t.name);
     if (typeof t.description !== "string" || !t.description.trim() || t.description.length > 2_000)
-      throw APIError.invalidArgument("a tool needs a description of at most 2000 characters");
+      throw coded.invalidArgument(
+        "ai_tool_needs_description_of_at_most",
+        "a tool needs a description of at most 2000 characters",
+      );
     if (typeof t.inputSchema !== "string" || t.inputSchema.length > MAX_TOOL_SCHEMA)
-      throw APIError.invalidArgument(`a tool schema is at most ${MAX_TOOL_SCHEMA} characters`);
+      throw coded.invalidArgument(
+        "ai_tool_schema_is_at_most_characters",
+        `a tool schema is at most ${MAX_TOOL_SCHEMA} characters`,
+      );
     let schema: unknown;
     try {
       schema = JSON.parse(t.inputSchema);
     } catch {
-      throw APIError.invalidArgument("a tool schema must be JSON");
+      throw coded.invalidArgument("ai_tool_schema_must_be_json", "a tool schema must be JSON");
     }
     if (!schema || typeof schema !== "object" || Array.isArray(schema))
-      throw APIError.invalidArgument("a tool schema must be a JSON Schema object");
+      throw coded.invalidArgument(
+        "ai_tool_schema_must_be_json_schema",
+        "a tool schema must be a JSON Schema object",
+      );
     return {
       name: t.name,
       description: t.description,
@@ -303,8 +316,9 @@ export interface Admitted {
 /** First of all: a tenant, the platform kill switch, a known capability name. */
 export async function gate(capability: string): Promise<AuthData & { tenantID: string }> {
   const a = tenantCaller();
-  if (!(await platformAiOn())) throw APIError.failedPrecondition(AI_PLATFORM_OFF);
-  if (!CAPABILITY.test(capability ?? "")) throw APIError.invalidArgument("unknown capability");
+  if (!(await platformAiOn())) throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
+  if (!CAPABILITY.test(capability ?? ""))
+    throw coded.invalidArgument("ai_unknown_capability", "unknown capability");
   return a;
 }
 
@@ -332,20 +346,21 @@ export async function admit(
   }));
   const cfg = await aiConfig(a.tenantID, legacy);
   // The switch on and the current notice accepted (a switch saved any other way reads as off).
-  if (!aiRuns(cfg)) throw APIError.failedPrecondition(AI_OFF);
+  if (!aiRuns(cfg)) throw coded.failedPrecondition("ai_off", AI_OFF);
   // An academy stored as "bedrock" runs on the Claude API while Bedrock is not allowed.
   const provider = effectiveProvider(cfg.provider, await bedrockAllowed());
   const model = await routedModel(provider, opts.tier ?? "main");
   const geo = await inferenceGeo();
   if (!providerConfigured(provider))
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "ai_provider_is_not_configured_set_secret",
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
   let fromTopUp = false;
   if (opts.chargesCredit) {
     const source = creditSource(await currentPlan(), cfg.monthlyCap, used);
     if (source === "stop" || (source === "top_up" && (await topUpRemaining()) <= 0))
-      throw APIError.resourceExhausted(AI_CAP_REACHED);
+      throw coded.resourceExhausted("ai_cap_reached", AI_CAP_REACHED);
     fromTopUp = source === "top_up";
   }
   if (opts.userLimit) await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
@@ -357,9 +372,15 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
   const a = await gate(req.capability);
   const tools = parseTools(req.tools);
   if (typeof req.system !== "string" || req.system.length > MAX_SYSTEM)
-    throw APIError.invalidArgument(`system must be at most ${MAX_SYSTEM} characters`);
+    throw coded.invalidArgument(
+      "ai_system_must_be_at_most_characters",
+      `system must be at most ${MAX_SYSTEM} characters`,
+    );
   if (typeof req.prompt !== "string" || !req.prompt.trim() || req.prompt.length > MAX_PROMPT)
-    throw APIError.invalidArgument(`prompt must be 1–${MAX_PROMPT} characters`);
+    throw coded.invalidArgument(
+      "ai_prompt_must_be_1_characters",
+      `prompt must be 1–${MAX_PROMPT} characters`,
+    );
   const maxOutputTokens = Math.min(Math.max(64, Math.trunc(req.maxOutputTokens ?? 800)), 2000);
   const x = await admit(a, { chargesCredit: true, userLimit: true, tier: tierOf(req.tier) });
 
@@ -467,14 +488,14 @@ export const logFailure = (
     type: f.type,
   });
   // The model declined (stop_reason "refusal"): one stable code the apps show as "can't help".
-  if (e instanceof ModelRefusedError) return APIError.failedPrecondition(AI_REFUSED);
+  if (e instanceof ModelRefusedError) return coded.failedPrecondition("ai_refused", AI_REFUSED);
   // A rejected key, no credit, or a model this account can't use: one stable code and message,
   // never the provider's text, so the apps show a localised "AI isn't available right now";
   // Settings → AI says which (from the remembered status).
   const lasting = statusAfter(kind);
   if (lasting) {
     void rememberModel(engine.provider, engine.model, lasting, f.status);
-    return APIError.failedPrecondition(AI_MODEL_UNAVAILABLE);
+    return coded.failedPrecondition("ai_model_unavailable", AI_MODEL_UNAVAILABLE);
   }
   // Rate limit, overload, a rejected request, a network error: the same sentence every time.
   return APIError.unavailable(PROVIDER_FAILED);
@@ -556,7 +577,11 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
     for await (const req of s) {
       if (req.t !== "generate") continue;
       try {
-        if (req.tools?.length) throw APIError.invalidArgument("tools are for ai.generate only");
+        if (req.tools?.length)
+          throw coded.invalidArgument(
+            "ai_tools_are_for_ai_generate_only",
+            "tools are for ai.generate only",
+          );
         const x = await guard(() => prepare(req));
         const engine = engineFor(x.provider, x.model, x.inferenceGeo);
         const out = engine.stream(x);
@@ -701,15 +726,25 @@ export const updateAiSettings = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "settings.tenant.edit", rootOf(a)))
-        throw APIError.permissionDenied("missing permission settings.tenant.edit");
+        throw coded.permissionDenied(
+          "ai_missing_permission_settings_tenant_edit",
+          "missing permission settings.tenant.edit",
+        );
       if (!AI_PROVIDERS.some((p) => p === req.provider))
-        throw APIError.invalidArgument("provider must be bedrock or anthropic");
+        throw coded.invalidArgument(
+          "ai_provider_must_be_bedrock_or_anthropic",
+          "provider must be bedrock or anthropic",
+        );
       if (req.provider === "bedrock" && !(await bedrockAllowed()))
-        throw APIError.failedPrecondition(BEDROCK_OFF);
+        throw coded.failedPrecondition("ai_bedrock_off", BEDROCK_OFF);
       const cap = req.monthlyCap;
       if (cap !== null && (!Number.isInteger(cap) || cap < 0 || cap > 1_000_000))
-        throw APIError.invalidArgument("monthlyCap must be a whole number from 0 to 1000000");
-      if (typeof req.enabled !== "boolean") throw APIError.invalidArgument("enabled is required");
+        throw coded.invalidArgument(
+          "ai_monthlycap_must_be_whole_number",
+          "monthlyCap must be a whole number from 0 to 1000000",
+        );
+      if (typeof req.enabled !== "boolean")
+        throw coded.invalidArgument("ai_enabled_is_required", "enabled is required");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateAiSettings", key: req.idempotencyKey },
@@ -726,7 +761,7 @@ export const updateAiSettings = api(
           const wasOn = aiRuns(prev);
           if (req.enabled && !wasOn) {
             if (req.acceptedNotice !== AI_NOTICE_VERSION)
-              throw APIError.failedPrecondition(AI_NOTICE_REQUIRED);
+              throw coded.failedPrecondition("ai_notice_required", AI_NOTICE_REQUIRED);
             accepted = AI_NOTICE_VERSION;
           }
           await saveAiConfig(a.tenantID, a.userID, {
@@ -822,11 +857,18 @@ export const checkModels = api(
   async (): Promise<ModelCheckWire> =>
     guard(async () => {
       const a = getAuthData() as AuthData | null;
-      if (!a?.operator || a.actingFor) throw APIError.permissionDenied("platform operators only");
-      if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+      if (!a?.operator || a.actingFor)
+        throw coded.permissionDenied("ai_platform_operators_only", "platform operators only");
+      if (!operatorFactorSatisfied(a))
+        throw coded.permissionDenied("ai_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
       // The kill switch holds here too: with ai.engine off no provider is called at all.
-      if (!(await platformAiOn())) throw APIError.failedPrecondition(AI_PLATFORM_OFF);
-      if (isTestEnv()) throw APIError.failedPrecondition("the model check never runs in tests");
+      if (!(await platformAiOn()))
+        throw coded.failedPrecondition("ai_platform_off", AI_PLATFORM_OFF);
+      if (isTestEnv())
+        throw coded.failedPrecondition(
+          "ai_model_check_never_runs_in_tests",
+          "the model check never runs in tests",
+        );
       const results: ModelCheckWire["results"] = [];
       // Bedrock is checked (called) only while its operator flag allows it.
       for (const provider of selectableProviders(AI_PROVIDERS, await bedrockAllowed())) {

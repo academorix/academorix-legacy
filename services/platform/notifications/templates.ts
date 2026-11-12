@@ -337,6 +337,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "account.invite_expiring",
+    category: "account",
+    name: "Invite expiring",
+    description: "The person who invited: a staff invite expires soon and wasn't accepted",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
     key: "account.organization_member_changed",
     category: "account",
     name: "Organization membership",
@@ -457,6 +465,22 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     description: "The payer: staff paused a membership",
     channels: ["in_app", "email"],
     emailTemplate: "event-notice",
+  },
+  {
+    key: "payments.order_updated",
+    category: "payments",
+    name: "Order update",
+    description: "The payer: a shop order was fulfilled, completed or cancelled",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "payments.return_updated",
+    category: "payments",
+    name: "Return update",
+    description: "The payer: a return was approved, declined, received or exchanged",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
   },
   {
     key: "progress.return_to_play_update",

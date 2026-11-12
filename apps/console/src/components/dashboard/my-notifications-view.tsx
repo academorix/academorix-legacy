@@ -5,6 +5,7 @@ import {
 } from "@academorix/api/react";
 import {
   channelEnabled,
+  textCellOffered,
   type NotificationCategory,
   type NotificationChannel,
 } from "@academorix/domain";
@@ -90,8 +91,18 @@ export function MyNotificationsPanel({
                     ) : null}
                   </th>
                   {channels.map((ch) => {
-                    const locked = cat.locked.includes(ch.channel);
                     const label = `${cat.label} · ${ch.label}`;
+                    // FOLLOWUP-G: SMS / WhatsApp only where a kind of the category may use them.
+                    if (!textCellOffered(cat.category, ch.channel))
+                      return (
+                        <td key={ch.channel} className="px-3 py-2 text-center text-muted">
+                          <span aria-hidden>–</span>
+                          <span className="sr-only">
+                            {t("console.me.notifications.notOffered", { label })}
+                          </span>
+                        </td>
+                      );
+                    const locked = cat.locked.includes(ch.channel);
                     return (
                       <td key={ch.channel} className="px-3 py-2 text-center">
                         <span className="inline-flex items-center gap-1">

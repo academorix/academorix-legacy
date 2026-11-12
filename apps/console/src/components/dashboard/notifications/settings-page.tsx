@@ -6,6 +6,7 @@ import { isApiError, type AdminNotificationSettings, type FallbackChannel } from
 import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
 import {
   parseClock,
+  textCellOffered,
   type DeliveryMode,
   type NotificationCategory,
   type NotificationChannel,
@@ -16,6 +17,7 @@ import { Link } from "react-router";
 
 import { useI18n, useT } from "@/lib/i18n";
 
+import { FrameworkCards } from "../settings/framework/framework-page";
 import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useCategoryOffered, useNotificationLabels } from "./labels";
@@ -201,6 +203,19 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                       </span>
                     </th>
                     {channels.map((c) => {
+                      // FOLLOWUP-G: SMS / WhatsApp only where a kind of the category may use them.
+                      if (!textCellOffered(cat.category, c.channel))
+                        return (
+                          <td key={c.channel} className="px-2 py-2.5 text-center text-muted">
+                            <span aria-hidden>–</span>
+                            <span className="sr-only">
+                              {t("console.ops.notifications.settings.notOffered", {
+                                category: labels.category(cat.category),
+                                channel: labels.channel(c.channel),
+                              })}
+                            </span>
+                          </td>
+                        );
                       const locked = cat.locked.includes(c.channel);
                       const on = locked || draft.defaults[cat.category][c.channel];
                       return (
@@ -327,6 +342,13 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
           </div>
         </div>
       </SettingsCard>
+
+      {/* FOLLOWUP-B and NS11: academy switches kept in the settings framework. */}
+      <FrameworkCards
+        groups={["urgentNotices", "familyInvites"]}
+        page="notifications"
+        scope="tenant"
+      />
 
       <SettingsCard
         helper={t("console.ops.notifications.settings.fallbackHint")}

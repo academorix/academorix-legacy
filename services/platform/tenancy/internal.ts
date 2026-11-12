@@ -8,7 +8,7 @@ import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@
 import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { brandColorOf } from "./brand-color";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
@@ -44,7 +44,8 @@ export const resolveScope = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const n = await em.findOne(ScopeRow, { id: req.scopeId as never });
-        if (!n || n.status === "archived") throw APIError.notFound("scope not found");
+        if (!n || n.status === "archived")
+          throw coded.notFound("tenancy_scope_not_found", "scope not found");
         return { id: n.id, type: n.type, path: n.path, status: n.status };
       });
     }),
@@ -63,7 +64,7 @@ export const rootScope = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const n = await em.findOne(ScopeRow, { parentId: null });
-        if (!n) throw APIError.notFound("tenant root not found");
+        if (!n) throw coded.notFound("tenancy_tenant_root_not_found", "tenant root not found");
         return { id: n.id, type: n.type, path: n.path, status: n.status };
       });
     }),
@@ -322,15 +323,16 @@ export const provisionTenant = api(
   async (req: ProvisionTenantRequest): Promise<ProvisionedTenant> =>
     guard(async () => {
       if (!BUSINESS_TYPES[req.businessType as BusinessType])
-        throw APIError.invalidArgument("unknown business type");
+        throw coded.invalidArgument("tenancy_unknown_business_type", "unknown business type");
       if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(req.slug))
-        throw APIError.invalidArgument("invalid slug");
+        throw coded.invalidArgument("tenancy_invalid_slug", "invalid slug");
       if (req.dataRegion !== undefined && !DATA_REGIONS.includes(req.dataRegion))
-        throw APIError.invalidArgument("unknown data region");
+        throw coded.invalidArgument("tenancy_unknown_data_region", "unknown data region");
       const orm = await getOrm();
       const now = new Date();
       const { accountId, tenantId } = await withGlobal(orm, async (em) => {
-        if (await slugHeld(em, req.slug)) throw APIError.alreadyExists("slug taken");
+        if (await slugHeld(em, req.slug))
+          throw coded.alreadyExists("tenancy_slug_taken", "slug taken");
         let accountId = req.accountId;
         if (!accountId) {
           const acc = em.create(AccountRow, {
@@ -341,7 +343,7 @@ export const provisionTenant = api(
           accountId = acc.id;
           await em.flush();
         } else if (!(await em.findOne(AccountRow, { id: accountId as never })))
-          throw APIError.notFound("account not found");
+          throw coded.notFound("tenancy_account_not_found", "account not found");
         const t = em.create(TenantRow, {
           id: newPublicId("tenant"),
           accountId: accountId as never,

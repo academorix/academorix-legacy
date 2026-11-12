@@ -8,10 +8,10 @@ import {
   suggestInjuryPause,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { medical, scheduling } from "~encore/clients";
 
-import { guard } from "../../../lib/errors";
+import { guard, coded } from "../../../lib/errors";
 import { MembershipRow } from "../entities";
 import { me, readScoped, staff } from "../shared";
 
@@ -180,24 +180,35 @@ export const adminPauseMembership = api(
       fromPublicId("membership", req.id);
       parseIsoDate(req.from, "from");
       parseIsoDate(req.until, "until");
-      if (req.until < req.from) throw APIError.invalidArgument("The pause ends before it starts");
+      if (req.until < req.from)
+        throw coded.invalidArgument(
+          "commerce_pause_ends_before_it_starts",
+          "The pause ends before it starts",
+        );
       if (req.kind !== "freeze" && req.kind !== "injury")
-        throw APIError.invalidArgument("kind must be freeze or injury");
+        throw coded.invalidArgument(
+          "commerce_kind_must_be_freeze_or_injury",
+          "kind must be freeze or injury",
+        );
       const reason = req.reason?.trim();
-      if (!reason) throw APIError.invalidArgument("Give a reason");
-      if (reason.length > 500) throw APIError.invalidArgument("Keep the reason short");
+      if (!reason) throw coded.invalidArgument("commerce_give_reason", "Give a reason");
+      if (reason.length > 500)
+        throw coded.invalidArgument("commerce_keep_reason_short", "Keep the reason short");
       // Scope check: the membership must sit inside the caller's grants.
       const seen = await readScoped(a, (em) => em.findOne(MembershipRow, { id: req.id as never }));
-      if (!seen) throw APIError.notFound("membership not found");
+      if (!seen) throw coded.notFound("commerce_membership_not_found", "membership not found");
       staff(a, "orders.manage", seen.scopePath);
       const out = await writeOp(
         userActor(a),
         { op: "adminPauseMembership", key: req.idempotencyKey, request: req },
         async (tx) => {
           const m = await tx.em.findOne(MembershipRow, { id: req.id as never });
-          if (!m) throw APIError.notFound("membership not found");
+          if (!m) throw coded.notFound("commerce_membership_not_found", "membership not found");
           if (m.status !== "active" && m.status !== "past_due")
-            throw APIError.failedPrecondition("Only a running membership can be paused");
+            throw coded.failedPrecondition(
+              "commerce_only_running_membership_can_be_paused",
+              "Only a running membership can be paused",
+            );
           const days = freezeDays({ from: req.from, until: req.until });
           const next = extendForFreeze(m.currentPeriodEnd, m.nextBillOn ?? null, days);
           const before = { periodEnd: m.currentPeriodEnd, nextBillOn: m.nextBillOn ?? null };
@@ -286,7 +297,7 @@ export const membershipPauseSuggestion = api(
       staff(a, "orders.manage");
       fromPublicId("membership", req.id);
       const m = await readScoped(a, (em) => em.findOne(MembershipRow, { id: req.id as never }));
-      if (!m) throw APIError.notFound("membership not found");
+      if (!m) throw coded.notFound("commerce_membership_not_found", "membership not found");
       if (m.status !== "active" && m.status !== "past_due") return { suggestInjuryPause: false };
       const { athletes } = await medical.statusFor({ athleteIds: [m.athleteId] });
       // The status word only (available | injured | cleared); the note is never read here.

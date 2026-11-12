@@ -293,6 +293,8 @@ export interface SafetyRosterRowWire {
   stage: string | null;
   pickedUpBy: string | null;
   hasMedicalAlert: boolean;
+  /** The only arrival is one typed in at the check-in station; no member of staff has seen the child. */
+  notSeenByStaff?: boolean;
   mediaConsent: boolean;
   declined: boolean;
   pickupList: SafetyPickupOptionWire[];

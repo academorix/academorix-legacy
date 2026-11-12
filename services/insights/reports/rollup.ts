@@ -1,8 +1,8 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { RptSettingsRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -47,7 +47,10 @@ export const academyRollupFigures = api(
     guard(async () => {
       const a = tenantCaller();
       if (!/^[A-Z]{3}$/.test(req.currency))
-        throw APIError.invalidArgument("currency must be ISO 4217");
+        throw coded.invalidArgument(
+          "reports_currency_must_be_iso_4217",
+          "currency must be ISO 4217",
+        );
       const tenantUuid = fromPublicId("tenant", a.tenantID);
       const now = new Date();
       return withTenant(await getOrm(), a, async (em) => {

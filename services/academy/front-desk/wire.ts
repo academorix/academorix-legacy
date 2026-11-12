@@ -21,6 +21,8 @@ export interface ArrivalRowWire {
   name: string;
   photoUrl: string | null;
   state: string;
+  /** "station" when the only arrival recorded was a name search at the check-in station (no member of staff saw the child). */
+  source?: string;
   pickedUpBy: string | null;
   hasMedicalAlert: boolean;
   pickupList: {
@@ -288,4 +290,50 @@ export interface TillDayWire {
 export interface TillReceiptWire extends TillMovementWire {
   receiptNumber: string;
   academyName: string;
+}
+
+// --- the check-in station (review H3 / M2) ---------------------------------------------------------
+
+/**
+ * What the check-in station may know of a session: counts, and who is expected as ids with a
+ * state. No name, photo, medical flag or pickup person: the screen is family-facing.
+ */
+export interface StationSessionWire {
+  eventId: string;
+  title: string;
+  teamName: string;
+  startsAt: string;
+  endsAt: string;
+  phase: string;
+  cancelled: boolean;
+  counts: ArrivalCountsWire;
+  athletes: { athleteId: string; state: string }[];
+  canCheckIn: boolean;
+}
+
+export interface StationBoardWire {
+  date: string;
+  sessions: StationSessionWire[];
+  can: { checkIn: boolean };
+}
+
+/** One child found by first name + last initial, today's session only. */
+export interface StationMatchWire {
+  athleteId: string;
+  /** "Sam K." — never the full name. */
+  label: string;
+  eventId: string;
+  sessionTitle: string;
+  state: string;
+  /** The caller may check this child in right now. */
+  canCheckIn: boolean;
+}
+
+/** The outcome of a check-in at the station: a short label and the session's new counts. */
+export interface StationCheckInWire {
+  label: string;
+  eventId: string;
+  counts: ArrivalCountsWire;
+  /** The child's state after this: "arrived" (a name search) or "checked_in". */
+  state: string;
 }

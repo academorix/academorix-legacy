@@ -13,12 +13,12 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { files } from "~encore/clients";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { warn } from "encore.dev/log";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { consentChanged } from "./events";
@@ -212,7 +212,10 @@ async function attachPhoto(em: Em, athleteId: string, ownerId: string, photoRef:
   if (!photoRef || !tryFromPublicId("file", photoRef)) return;
   const { files: found } = await files.fileInfo({ fileIds: [photoRef] });
   if (found[0]?.purpose !== "pickup_photo")
-    throw APIError.invalidArgument("A pickup photo must be uploaded as a pickup photo");
+    throw coded.invalidArgument(
+      "safety_pickup_photo_must_be_uploaded",
+      "A pickup photo must be uploaded as a pickup photo",
+    );
   const readers = (await guardiansOf(em, [athleteId])).get(athleteId) ?? [];
   await files.attachFiles({ fileIds: [photoRef], ownerId, readers });
 }
@@ -234,9 +237,12 @@ export const savePickupPerson = api(
           days: req.days as never,
         };
         const why = validatePickupAuthorisation(draft);
-        if (why) throw APIError.invalidArgument(why);
+        if (why) throw coded.invalidArgument("safety_invalid_argument", why);
         if (req.photoRef && /^https?:/i.test(req.photoRef))
-          throw APIError.invalidArgument("A pickup photo is an uploaded file, never a link");
+          throw coded.invalidArgument(
+            "safety_pickup_photo_is_uploaded",
+            "A pickup photo is an uploaded file, never a link",
+          );
         if (req.id) {
           fromPublicId("pickupAuthorisation", req.id);
           const cur = await em.findOne(AuthorisationRow, {
@@ -244,9 +250,13 @@ export const savePickupPerson = api(
             athleteId: req.athleteId as never,
             revokedAt: null,
           });
-          if (!cur) throw APIError.notFound("pickup person not found");
+          if (!cur)
+            throw coded.notFound("safety_pickup_person_not_found", "pickup person not found");
           if (cur.isGuardian)
-            throw APIError.failedPrecondition("Guardians are managed on the family record");
+            throw coded.failedPrecondition(
+              "safety_guardians_are_managed_on_family",
+              "Guardians are managed on the family record",
+            );
           const before = {
             name: cur.name,
             relationship: cur.relationship,
@@ -282,7 +292,10 @@ export const savePickupPerson = api(
           revokedAt: null,
         });
         if (count >= MAX_PICKUP_PEOPLE)
-          throw APIError.failedPrecondition("Up to 10 people can be on a pickup list");
+          throw coded.failedPrecondition(
+            "safety_up_to_10_people_can_be",
+            "Up to 10 people can be on a pickup list",
+          );
         const newId = newPublicId("pickupAuthorisation");
         await attachPhoto(em, x.id, newId, req.photoRef);
         const row = em.create(AuthorisationRow, {
@@ -324,10 +337,13 @@ export const revokePickupPerson = api(
       return write(a, "revokePickupPerson", req.idempotencyKey, async (em) => {
         fromPublicId("pickupAuthorisation", req.id);
         const row = await em.findOne(AuthorisationRow, { id: req.id as never });
-        if (!row) throw APIError.notFound("pickup person not found");
+        if (!row) throw coded.notFound("safety_pickup_person_not_found", "pickup person not found");
         const x = await requireGuardian(em, a, row.athleteId);
         if (row.isGuardian)
-          throw APIError.failedPrecondition("Guardians are managed on the family record");
+          throw coded.failedPrecondition(
+            "safety_guardians_are_managed_on_family",
+            "Guardians are managed on the family record",
+          );
         if (!row.revokedAt) {
           row.revokedAt = new Date();
           for (const c of await em.find(CodeRow, { authorisationId: row.id as never }))
@@ -367,10 +383,11 @@ export const issuePickupCode = api(
             id: req.authorisationId as never,
             athleteId: req.athleteId as never,
           });
-          if (!p) throw APIError.notFound("pickup person not found");
+          if (!p) throw coded.notFound("safety_pickup_person_not_found", "pickup person not found");
           const state = personView(p).state;
           if (state !== "active")
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "safety_s_authorisation_is_today",
               `${p.name}'s authorisation is ${state.replace("_", " ")} today`,
             );
           forName = p.name;
@@ -443,7 +460,8 @@ export const cancelPickupCode = api(
             (x) => kids.has(x.athleteId),
           );
         }
-        if (!c || !kids.has(c.athleteId)) throw APIError.notFound("code not found");
+        if (!c || !kids.has(c.athleteId))
+          throw coded.notFound("safety_code_not_found", "code not found");
         if (pickupCodeState(toDomainCode(c, null), new Date()) === "live") {
           c.cancelledAt = new Date();
           const x = await athleteOr404(em, c.athleteId);
@@ -472,7 +490,7 @@ export const sessionTracker = api(
         const mine =
           (await isGuardianOf(em, a.userID, athleteId)) ||
           (await selfAthleteOf(em, a.userID)) === athleteId;
-        if (!mine) throw APIError.notFound("athlete not found");
+        if (!mine) throw coded.notFound("safety_athlete_not_found", "athlete not found");
         const x = await athleteOr404(em, athleteId);
         return trackerView(em, athleteId, fullName(x), sessions);
       });
@@ -505,7 +523,7 @@ export const setConsent = api(
       const a = tenantCaller();
       const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
-          throw APIError.invalidArgument("Unknown consent");
+          throw coded.invalidArgument("safety_unknown_consent", "Unknown consent");
         // A guardian decides every kind; an adult athlete only their own "ai" decision (C9).
         const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
         // From 18 only the athlete's own "ai" decision counts, so their first "yes" is recorded
@@ -625,7 +643,7 @@ export const accessLog = api(
 export async function incidentOr404(em: Em, a: Caller, id: string) {
   fromPublicId("incident", id);
   const i = await em.findOne(IncidentRow, { id: id as never });
-  if (!i) throw APIError.notFound("incident not found");
+  if (!i) throw coded.notFound("safety_incident_not_found", "incident not found");
   const guardian = await isGuardianOf(em, a.userID, i.athleteId);
   const x = await athleteOr404(em, i.athleteId);
   const ok =
@@ -633,7 +651,7 @@ export async function incidentOr404(em: Em, a: Caller, id: string) {
     (await selfAthleteOf(em, a.userID)) === i.athleteId ||
     (await coachesAthlete(em, a, i.athleteId)) ||
     isConsole(a);
-  if (!ok) throw APIError.notFound("incident not found");
+  if (!ok) throw coded.notFound("safety_incident_not_found", "incident not found");
   return { i, x, guardian };
 }
 
@@ -727,7 +745,7 @@ export const incidentAttachmentUrl = api(
       await read(a, async (em) => {
         const { i, x, guardian } = await incidentOr404(em, a, incidentId);
         if (!(i.attachmentFileIds ?? []).includes(fileId))
-          throw APIError.notFound("attachment not found");
+          throw coded.notFound("safety_attachment_not_found", "attachment not found");
         if (!guardian)
           await recordAccess(
             em,
@@ -764,7 +782,10 @@ export const signOffIncident = api(
             comment: req.comment,
           },
         );
-        if (why) throw guardian ? APIError.failedPrecondition(why) : APIError.permissionDenied(why);
+        if (why)
+          throw guardian
+            ? coded.failedPrecondition("safety_failed_precondition", why)
+            : coded.permissionDenied("safety_permission_denied", why);
         i.status = req.agreed ? "signed_off" : "disputed";
         i.signOff = {
           by: a.userID,
@@ -828,9 +849,12 @@ export const acknowledgeEmergency = api(
           userId: a.userID as never,
         });
         const b = r ? await em.findOne(BroadcastRow, { id: req.broadcastId as never }) : null;
-        if (!r || !b) throw APIError.notFound("alert not found");
+        if (!r || !b) throw coded.notFound("safety_alert_not_found", "alert not found");
         if (req.status !== "safe" && req.status !== "need_help")
-          throw APIError.invalidArgument("Choose safe or need help");
+          throw coded.invalidArgument(
+            "safety_choose_safe_or_need_help",
+            "Choose safe or need help",
+          );
         const dom: EmergencyBroadcast = {
           id: b.id,
           kind: b.kind as never,
@@ -863,7 +887,7 @@ export const acknowledgeEmergency = api(
             req.note?.trim() || null,
           );
         } catch (e) {
-          throw APIError.failedPrecondition((e as Error).message);
+          throw coded.failedPrecondition("safety_failed_precondition", (e as Error).message);
         }
         const ack = next.recipients[0]!.ack!;
         r.ackAt = new Date(ack.at);

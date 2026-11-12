@@ -207,6 +207,11 @@ export interface AcademyPlanView {
     currency: string;
   };
   /**
+   * Whether the caller may manage billing (`settings.billing.manage`), answered by
+   * `GET /tenancy/plan` (backlog S18). Absent on plan views returned by other calls.
+   */
+  canManageBilling?: boolean;
+  /**
    * Backlog L13: the founding offer the academy holds, or null. Amounts are integer minor units for
    * the academy's own market; show them with `formatMoney`, never compute them (`yearly` is the
    * server's figure). Show the offer only when `applies`; `notApplicable` says why not

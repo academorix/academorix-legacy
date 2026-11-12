@@ -8,6 +8,7 @@ import { getAuth } from "./better-auth";
 import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";
 import { db } from "./db";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
+import { coded } from "../../lib/errors";
 
 /*
  * `POST /dev/sign-in` — a Better Auth session for a seeded account without its password, for
@@ -61,11 +62,12 @@ export const devSignIn = api(
   { expose: true, auth: false, method: "POST", path: "/dev/sign-in", sensitive: true },
   async (req: DevSignInRequest): Promise<DevSignInResult> => {
     const env = appMeta().environment;
-    if (!devSignInAllowed(env)) throw APIError.notFound("not found");
+    if (!devSignInAllowed(env)) throw coded.notFound("identity_not_found", "not found");
     const email = normalizeEmail(req.email ?? "");
     const user = await db.queryRow<{ id: string }>`
       SELECT id FROM "user" WHERE lower(email) = ${email}`;
-    if (!user) throw APIError.notFound("no account with that email");
+    if (!user)
+      throw coded.notFound("identity_no_account_with_that_email", "no account with that email");
     const ctx = await getAuth().$context;
     const session = await ctx.internalAdapter.createSession(user.id);
     if (!session) throw APIError.internal("could not create a session");
@@ -102,7 +104,8 @@ export const demoAccounts = api(
   // Public on purpose: the sign-in screen reads it before anyone is signed in. Outside local it is a 404.
   { expose: true, auth: false, method: "GET", path: "/dev/demo-accounts" },
   async (): Promise<DemoAccountsResponse> => {
-    if (!devSignInAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (!devSignInAllowed(appMeta().environment))
+      throw coded.notFound("identity_not_found", "not found");
     const seeded = DEMO_ACCOUNTS;
     const emails = seeded.map((a) => normalizeEmail(a.email));
     const rows = await db.rawQueryAll<{ email: string }>(

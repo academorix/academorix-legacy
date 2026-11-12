@@ -1,5 +1,6 @@
 import { appMeta } from "encore.dev";
-import { APIError } from "encore.dev/api";
+
+import { coded } from "../errors";
 
 import { reviewSeedAllowed, seedAllowed } from "./policy";
 
@@ -22,5 +23,5 @@ export async function assertDemoSeedAllowedFor(
     const review = await reviewTenant();
     if (review.tenantId !== null && review.tenantId === tenantId) return;
   }
-  throw APIError.notFound("not found");
+  throw coded.notFound("seed_not_available", "not found");
 }

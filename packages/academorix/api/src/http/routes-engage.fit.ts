@@ -106,6 +106,10 @@ export const ENGAGE_ROUTE_SERVES = {
   redeemDayPass: fits<Serves<Wire<"frontdesk", "redeemDayPass">, Out<"redeemDayPass">>>(true),
   walkInLookup:
     fits<Serves<Wire<"frontdesk", "walkInLookupEndpoint">["matches"], Out<"walkInLookup">>>(true),
+  stationBoard: fits<Serves<Wire<"frontdesk", "stationBoard">, Out<"stationBoard">>>(true),
+  stationLookup:
+    fits<Serves<Wire<"frontdesk", "stationLookup">["matches"], Out<"stationLookup">>>(true),
+  stationCheckIn: fits<Serves<Wire<"frontdesk", "stationCheckIn">, Out<"stationCheckIn">>>(true),
   dayPassVenues:
     fits<Serves<Wire<"frontdesk", "dayPassVenues">["venues"], Out<"dayPassVenues">>>(true),
   dayPasses: fits<Serves<Wire<"frontdesk", "dayPasses">["passes"], Out<"dayPasses">>>(true),

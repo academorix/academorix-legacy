@@ -123,7 +123,12 @@ export async function commitFlow(flow: Locator) {
   await expect(hint).toBeVisible();
   const label = /press “(.+?)”/.exec((await hint.textContent()) ?? "")?.[1];
   expect(label, "commit label on the review step").toBeTruthy();
-  const button = flow.getByRole("button", { name: label!, exact: true });
+  // The button's name may end in its shortcut hint ("Issue invoice Ctrl+Enter", "… ⌘↩"), so
+  // match the label at the start and allow only key words and symbols after it (never "Save
+  // and next" for "Save").
+  const escaped = label!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const keyHint = String.raw`(?:\s|\+|Ctrl|Control|Shift|Command|Cmd|Enter|Return|[⌘⇧↩↵⏎])*`;
+  const button = flow.getByRole("button", { name: new RegExp(`^${escaped}${keyHint}$`) });
   await expect(button).toBeEnabled();
   await button.click();
 }

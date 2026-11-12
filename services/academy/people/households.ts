@@ -1,11 +1,11 @@
 import type { CommunicationChannel, ConsentKind, Relationship } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { householdReach, visibleAthletes } from "./access";
 import { buildHouseholds, pageHouseholds, type HouseholdMember } from "./household-grouping";
 import { getOrm } from "./orm";
@@ -40,7 +40,7 @@ export const households = api(
         req.limit !== undefined &&
         (!Number.isInteger(req.limit) || req.limit < 1 || req.limit > 100)
       )
-        throw APIError.invalidArgument("limit is 1–100");
+        throw coded.invalidArgument("people_limit_is_1_100", "limit is 1–100");
       const orm = await getOrm();
       const members = await withTenant(orm, a, async (em) => {
         const athletes = await visibleAthletes(em, a, reach, {});
@@ -95,7 +95,8 @@ export const households = api(
         });
         return page as unknown as AdminHouseholdPageWire;
       } catch (e) {
-        if (e instanceof RangeError) throw APIError.invalidArgument(e.message);
+        if (e instanceof RangeError)
+          throw coded.invalidArgument("people_invalid_argument", e.message);
         throw e;
       }
     }),

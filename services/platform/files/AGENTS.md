@@ -24,6 +24,11 @@
   `LocalFakeVideoStorage` (the S3 seam refuses until the video DPIA is signed). It ends `stored`, never
   `clean`: `downloadUrl` refuses it for everyone, its uploader included; only the worker reads it by
   object key. Its owner purges it after 30 days (`removeOwnedFiles` removes every part).
+- Highlight clips and reels (`highlight_clip`, `highlight_reel`, video.highlights): `storeGenerated` by
+  `coaching/video-analysis` only (MP4, 40 MB at most), owned by the reel. `downloadUrl` refuses them
+  for everyone (sealed, like `match_video`); they are signed only through `ownedFileUrl` after
+  video-analysis has checked the coach / family and the consent of everyone left visible. Removed with
+  `removeOwnedFiles` on rejection, consent withdrawal and the season's end.
 
 ## PII
 
@@ -32,4 +37,5 @@
 | File names, uploader | `files` | pii      | the bytes (scans, photos, attachments) are in the bucket and may be special category |
 | Readers (user ids)   | `files` | internal |                                                                                      |
 | Match video (raw, children on the pitch) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
+| Highlight clips / reels (blurred, no audio) | `files` (`highlight_clip`, `highlight_reel`) | special-category risk | one featured child; everyone else blurred; signed only through video-analysis; deleted on withdrawal and at the season's end |
 | Scan queue           | `scan_queue` | internal | global by design: tenant / file uuids + object key only; no name, uploader or content |

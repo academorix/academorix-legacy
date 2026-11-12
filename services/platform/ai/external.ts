@@ -21,7 +21,11 @@ import { gpuCostMicros } from "./prices";
  */
 
 /** Capabilities that may be metered here (a closed list). */
-export const EXTERNAL_CAPABILITIES = ["video.analysis"] as const;
+export const EXTERNAL_CAPABILITIES = [
+  "video.analysis",
+  // Player highlight reels (video.highlights): the clip step's GPU seconds, ref = the cut's id.
+  "video.highlights",
+] as const;
 /** The local fake runner's GPU seconds are metered like real ones, under their own provider. */
 export const EXTERNAL_PROVIDERS = ["gpu-fake", "gpu-batch"] as const;
 export const GPU_NOT_PRICED = "GPU work is not priced yet: it can't run until a GPU price is set";

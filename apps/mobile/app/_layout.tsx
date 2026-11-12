@@ -760,6 +760,11 @@ function RootStack() {
             name="match/[fixtureId]/video-summary"
             options={{ title: t("mobile.video.title") }}
           />
+          {/* Player stats from the match video (behind `video.analysis.playerStats`): the coach's view. */}
+          <Stack.Screen
+            name="match/[fixtureId]/video-results"
+            options={{ title: t("mobile.video.stats.title") }}
+          />
           {/* Guardian safety & compliance (family + coach). */}
           <Stack.Screen name="safety/index" options={{ title: t("mobile.header.safety") }} />
           <Stack.Screen

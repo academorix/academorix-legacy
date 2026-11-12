@@ -40,6 +40,8 @@ import { useT } from "@/lib/i18n";
 import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers/select-field";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
+import { CalibrationPanel } from "./calibration";
+import { PlayerStatsPanel } from "./player-stats";
 
 /*
  * /competition/video/:fixtureId — the coach's match video review (phase 5a, ADR 0041; artboard
@@ -125,6 +127,7 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
         </Panel>
       ) : (
         <>
+          <CalibrationPanel match={m} />
           {m.status === "awaiting_upload" ? <UploadPanel match={m} /> : null}
           <StagesPanel match={m} />
           {m.status === "review" || m.status === "approved" ? <ReviewPanels match={m} /> : null}
@@ -290,6 +293,7 @@ function ReviewPanels({ match: m }: { match: VideoMatchView }) {
           ))}
         </ul>
       </Panel>
+      <PlayerStatsPanel data={d} />
       <PlanVsActualCard data={d} match={m} />
       <Panel
         action={

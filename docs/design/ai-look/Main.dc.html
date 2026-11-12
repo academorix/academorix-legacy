@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Academorix AI mark and action</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:oklch(0.5 0.14 136)}a:hover{color:oklch(0.33 0.09 138)}
+.paper{--ring:0 0 0 1px oklch(0.135 0.006 125 / 0.06),0 1px 2px 0 oklch(0.135 0.006 125 / 0.06);--bg:oklch(0.985 0.008 120);--surface:oklch(1 0 0);--surface2:oklch(0.955 0.008 120);--fg:oklch(0.2 0.012 120);--muted:oklch(0.46 0.012 120);--border:oklch(0.87 0.008 120);--mark:oklch(0.5 0.14 136);--glint:oklch(0.62 0.17 133);--volt:oklch(0.92 0.209 130);--onvolt:oklch(0.2 0.012 120);--keyline:oklch(0.2 0.012 120);--amber:oklch(0.55 0.13 70);--amberbg:oklch(0.96 0.05 85)}
+.night{--ring:0 0 0 1px oklch(0.26 0.006 125);--bg:oklch(0.145 0.006 125);--surface:oklch(0.19 0.006 125);--surface2:oklch(0.23 0.006 125);--fg:oklch(0.97 0.002 125);--muted:oklch(0.745 0.005 125);--border:oklch(0.34 0.006 125);--mark:oklch(0.92 0.209 130);--glint:oklch(0.975 0.058 128);--volt:oklch(0.92 0.209 130);--onvolt:oklch(0.2 0.012 120);--keyline:oklch(0.92 0.209 130);--amber:oklch(0.83 0.15 82);--amberbg:oklch(0.28 0.05 80)}
+.ai-edge{border-radius:6px;padding:1.5px;background:linear-gradient(100deg,var(--border) 0%,var(--border) 36%,var(--mark) 46%,var(--glint) 50%,var(--mark) 54%,var(--border) 64%,var(--border) 100%);background-size:320% 100%;background-position:100% 0;animation:ai-sweep 3.4s cubic-bezier(0.16,1,0.3,1) infinite}
+.ai-edge.rest{animation:none;background:color-mix(in oklch,var(--mark) 45%,var(--border))}
+.ai-edge.still{animation:none;background:var(--mark)}
+@keyframes ai-sweep{0%{background-position:100% 0}42%{background-position:0% 0}100%{background-position:0% 0}}
+.bars rect{transform-box:fill-box;transform-origin:right center}
+.thinking rect{animation:ai-bar 900ms cubic-bezier(0.16,1,0.3,1) infinite}
+.thinking rect:nth-child(2){animation-delay:80ms}
+.thinking rect:nth-child(3){animation-delay:160ms}
+@keyframes ai-bar{0%{transform:scaleX(.3);opacity:.5}40%{transform:scaleX(1);opacity:1}100%{transform:scaleX(.3);opacity:.5}}
+@media (prefers-reduced-motion: reduce){.ai-edge{animation:none;background:var(--mark)}.thinking rect{animation:none}}
+.lbl{margin:0;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+</style>
+</helmet>
+<div style="width:1280px;height:900px;box-sizing:border-box;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font-family:Barlow,ui-sans-serif,system-ui,sans-serif">
+
+<section class="paper" style="background:var(--bg);color:var(--fg);padding:44px 48px;display:flex;flex-direction:column;gap:26px" aria-label="Paper theme">
+<header style="display:flex;align-items:center;gap:18px">
+<svg class="bars" viewBox="0 0 24 24" width="56" height="56" role="img" aria-label="Academorix AI" style="color:var(--mark);flex-shrink:0"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>
+<div style="display:flex;flex-direction:column;gap:4px"><p class="lbl">Paper · light</p><h1 style="margin:0;font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;font-size:40px;line-height:1">Academorix AI</h1><p style="margin:0;font-size:14.5px;color:var(--muted)">Speed bars trailing the ball: the brand motif as a mark. Grass-volt on Paper.</p></div>
+</header>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<p class="lbl">Mark</p>
+<div style="display:flex;align-items:flex-end;gap:22px">
+<span style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg class="bars" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg><span style="font-size:11.5px;color:var(--muted)">40</span></span>
+<span style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg class="bars" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg><span style="font-size:11.5px;color:var(--muted)">24</span></span>
+<span style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg class="bars" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg><span style="font-size:11.5px;color:var(--muted)">16 min</span></span>
+<span style="width:1px;height:40px;background:var(--border)"></span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px 0 7px;border-radius:6px;background:var(--surface2);font-size:12.5px;font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>AI draft</span>
+<span style="display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)"><svg class="bars thinking" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Reading attendance…</span>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<p class="lbl">AI action beside the one Volt action</p>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<button type="button" style="height:44px;padding:0 20px;border-radius:4px;border:1.5px solid var(--keyline);background:var(--volt);color:var(--onvolt);font:600 15px Barlow,sans-serif;cursor:pointer">Save register</button>
+<div class="ai-edge"><button type="button" aria-label="Draft session notes with Academorix AI" style="height:41px;padding:0 14px 0 12px;border-radius:4px;border:0;background:var(--surface);color:var(--fg);font:600 15px Barlow,sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Draft session notes<span style="font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:2px 5px;border-radius:4px;background:var(--surface2);color:var(--mark)">AI</span></button></div>
+</div>
+<div style="display:flex;gap:14px;align-items:center;font-size:12.5px;color:var(--muted)">
+<div class="ai-edge rest"><span style="display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;background:var(--surface);color:var(--fg);font-size:13px;font-weight:600">Rested after use</span></div>
+<div class="ai-edge still"><span style="display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;background:var(--surface);color:var(--fg);font-size:13px;font-weight:600">Reduced motion</span></div>
+<span>Sweeps once on appear and on hover, then rests.</span>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<p class="lbl">States</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;background:var(--surface2);font-size:13px;font-weight:600"><svg class="bars thinking" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Working · 6s</span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;background:var(--surface2);font-size:13px;font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true" style="color:var(--mark)"><path d="M20 6L9 17l-5-5"></path></svg>Done</span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;border:1.5px solid var(--keyline);font-size:13px;font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"></path></svg>Needs your approval</span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;background:var(--amberbg);color:var(--fg);font-size:13px;font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="color:var(--amber)"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>Paused · credits used</span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;border:1px dashed var(--border);color:var(--muted);font-size:13px;font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Not allowed for this child</span>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;gap:8px"><strong style="font-size:14.5px">3 players missed two sessions</strong><span style="font-size:12.5px;color:var(--muted)">U12</span></div>
+<a href="#" style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--mark);text-decoration:none"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Let AI draft a note</a>
+<button type="button" style="align-self:flex-start;border:0;background:none;padding:0;font:500 12.5px Barlow,sans-serif;color:var(--muted);cursor:pointer">Don't suggest this</button>
+</article>
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:13.5px;line-height:1.45">Omar kept possession well under pressure and is ready for the U13 rondo.</p>
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)"><span style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>AI draft · check before sending</span><span>2 credits</span></div>
+</article>
+</div>
+</section>
+
+<section class="night" style="background:var(--bg);color:var(--fg);padding:44px 48px;display:flex;flex-direction:column;gap:26px" aria-label="Night theme">
+<header style="display:flex;align-items:center;gap:18px">
+<svg class="bars" viewBox="0 0 24 24" width="56" height="56" role="img" aria-label="Academorix AI" style="color:var(--mark);flex-shrink:0"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>
+<div style="display:flex;flex-direction:column;gap:4px"><p class="lbl">Night · dark</p><h1 style="margin:0;font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:700;font-size:40px;line-height:1">Academorix AI</h1><p style="margin:0;font-size:14.5px;color:var(--muted)">Volt on Night. Stays Academorix lime inside an academy, like the logo.</p></div>
+</header>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<p class="lbl">Mark</p>
+<div style="display:flex;align-items:flex-end;gap:22px">
+<span style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg class="bars" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg><span style="font-size:11.5px;color:var(--muted)">40</span></span>
+<span style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg class="bars" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg><span style="font-size:11.5px;color:var(--muted)">24</span></span>
+<span style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg class="bars" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg><span style="font-size:11.5px;color:var(--muted)">16 min</span></span>
+<span style="width:1px;height:40px;background:var(--border)"></span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px 0 7px;border-radius:6px;background:var(--surface2);font-size:12.5px;font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>AI draft</span>
+<span style="display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)"><svg class="bars thinking" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Reading invoices…</span>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<p class="lbl">AI action beside the one Volt action</p>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<button type="button" style="height:44px;padding:0 20px;border-radius:4px;border:0;background:var(--volt);color:var(--onvolt);font:600 15px Barlow,sans-serif;cursor:pointer">Pay AED 450</button>
+<div class="ai-edge"><button type="button" aria-label="Explain this invoice with Academorix AI" style="height:41px;padding:0 14px 0 12px;border-radius:4px;border:0;background:var(--surface);color:var(--fg);font:600 15px Barlow,sans-serif;display:flex;align-items:center;gap:8px;cursor:pointer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Explain this invoice<span style="font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:2px 5px;border-radius:4px;background:var(--surface2);color:var(--mark)">AI</span></button></div>
+</div>
+<div style="display:flex;gap:14px;align-items:center;font-size:12.5px;color:var(--muted)">
+<div class="ai-edge rest"><span style="display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;background:var(--surface);color:var(--fg);font-size:13px;font-weight:600">Rested after use</span></div>
+<div class="ai-edge still"><span style="display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;background:var(--surface);color:var(--fg);font-size:13px;font-weight:600">Reduced motion</span></div>
+<span>Never a filled button.</span>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<p class="lbl">States</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;background:var(--surface2);font-size:13px;font-weight:600"><svg class="bars thinking" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Working · 6s</span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;background:var(--surface2);font-size:13px;font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true" style="color:var(--mark)"><path d="M20 6L9 17l-5-5"></path></svg>Done</span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;border:1.5px solid var(--keyline);font-size:13px;font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"></path></svg>Needs your approval</span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;background:var(--amberbg);color:var(--fg);font-size:13px;font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="color:var(--amber)"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>Paused · credits used</span>
+<span style="display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:6px;border:1px dashed var(--border);color:var(--muted);font-size:13px;font-weight:600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Not allowed for this child</span>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;gap:8px"><strong style="font-size:14.5px">INV-2041 is overdue</strong><span style="font-size:12.5px;color:var(--muted)">4 Nov</span></div>
+<a href="#" style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:var(--mark);text-decoration:none"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Let AI explain it</a>
+<button type="button" style="align-self:flex-start;border:0;background:none;padding:0;font:500 12.5px Barlow,sans-serif;color:var(--muted);cursor:pointer">Don't suggest this</button>
+</article>
+<article style="background:var(--surface);box-shadow:var(--ring);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font-size:13.5px;line-height:1.45">This invoice is for 8 sessions in November; 2 are already used.</p>
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)"><span style="display:inline-flex;align-items:center;gap:5px"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="color:var(--mark)"><g transform="skewX(-12) translate(3 0)" fill="currentColor"><rect x="3" y="6.4" width="9" height="2.4" rx="1.2"></rect><rect x="0.5" y="10.8" width="12" height="2.4" rx="1.2"></rect><rect x="5" y="15.2" width="7" height="2.4" rx="1.2"></rect></g><circle cx="18.5" cy="12" r="4.2" fill="currentColor"></circle></svg>Academorix AI · from your invoices</span><span>1 credit</span></div>
+</article>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -12,6 +12,7 @@ import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { assertNotMinorAthlete } from "./minors";
+import { assertCapabilityPermitted } from "./permissions";
 import { checkDraft } from "./checks";
 import type { AssistantActionWire } from "./context";
 import { saveDraft } from "./drafts";
@@ -116,6 +117,8 @@ export const assistantRun = api(
       if (!isCapability(req.capability)) throw APIError.invalidArgument("unknown capability");
       await assertNotMinorAthlete(); // DPIA C10: no AI for athletes under 18
       const capability = req.capability;
+      // AI permissions (plan §14; `ai.permissions` off = unchanged): ceiling ∩ role ∩ choice.
+      await assertCapabilityPermitted(a, capability);
       const locale = asLocale(req.locale, "locale");
       const target =
         capability === "family.translate" && req.targetLocale

@@ -13,6 +13,7 @@ import { saveDraft } from "../drafts";
 import { AssistantWorkflowOptInRow, AssistantWorkflowRunRow } from "../entities";
 import { callerIsMinorAthlete } from "../minors";
 import { getOrm } from "../orm";
+import { aiPermits } from "../permissions";
 import {
   eligible,
   hasSomethingToSay,
@@ -159,6 +160,8 @@ export async function runForMember(
     if (!authData?.tenantID) return await skip("not_member");
     const a = authData as Caller;
     if (!eligible(kind, profileOf(a))) return await skip("not_eligible");
+    // AI permissions (plan §14; flag off = allowed): the same check as every other AI surface.
+    if (!(await aiPermits(a, "briefs.scheduled"))) return await skip("not_permitted");
     if (await callerIsMinorAthlete(a)) return await skip("minor");
     if (!(await ai.availability({ authData: a })).on) return await skip("ai_off");
     const ctx = await BUILD[kind](now, a);

@@ -51,6 +51,7 @@ import { checkDraft, specialTerms } from "./checks";
 import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./confirmations";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
+import { aiPermissionsFor, aiPermits } from "./permissions";
 import { instructionPreferences, readPreferences, replyLocale } from "./preferences";
 import {
   answerMessage,
@@ -207,7 +208,8 @@ export async function webSearchOn(a: Caller): Promise<boolean> {
   const text = (
     await config.capabilityText({ key: "ai.webSearch.allowedDomains" }, { authData: a })
   ).value;
-  return parseAllowedDomains(text).length > 0;
+  // AI permissions (plan §14; flag off = allowed): the academy's ceiling and the person's choice.
+  return parseAllowedDomains(text).length > 0 && (await aiPermits(a, "web.search"));
 }
 
 /** Coach Studio proposals from the assistant (item 13). */
@@ -218,7 +220,22 @@ export const STUDIO_FLAG = "ai.studio.agent";
  * is staff-only). Off: no `my_boards` tool, no instruction line, every studio action dropped.
  */
 export async function studioOn(a: Caller): Promise<boolean> {
-  return profileOf(a).staff && (await flagOn(a, STUDIO_FLAG));
+  return (
+    profileOf(a).staff && (await flagOn(a, STUDIO_FLAG)) && (await aiPermits(a, "studio.drafts"))
+  );
+}
+
+/**
+ * Writes on the person's behalf (book / cancel behind the approval card): a family member,
+ * `ai.agent.writeTools` on, and their AI permissions allow it (Read only removes it; flag off =
+ * allowed). The approval itself always stays server-side.
+ */
+async function agentWrites(a: Caller, profile: ReturnType<typeof profileOf>): Promise<boolean> {
+  return (
+    profile.family &&
+    (await flagOn(a, "ai.agent.writeTools")) &&
+    (await aiPermits(a, "billing.book"))
+  );
 }
 
 const webKey = (a: Caller) => ({ tenant: a.tenantID, user: a.userID });
@@ -374,8 +391,10 @@ export function agentSession(
   const threadsFor = async (meta: TurnMeta) => (meta.threadId ? threads() : null);
 
   async function deps(s: TurnState, meta: TurnMeta, signal: AbortSignal) {
-    const writes = profile.family && (await flagOn(a, "ai.agent.writeTools"));
+    const writes = await agentWrites(a, profile);
     const studio = await studioOn(a);
+    // AI permissions (plan §14): null while `ai.permissions` is off (the tool list is unchanged).
+    const allowed = (await aiPermissionsFor(a))?.allowed ?? null;
     let last = { id: "", model: "" };
     const model = remoteModel({
       open: () => openStep(a),
@@ -391,7 +410,7 @@ export function agentSession(
     });
     const d: TurnDeps = {
       model,
-      tools: toolsFor(a, profile, writes, { studio }),
+      tools: toolsFor(a, profile, writes, { studio, allowed }),
       send,
       signal,
       issueConfirmation: (b) => issueConfirmation(a, b),
@@ -711,7 +730,7 @@ export function agentSession(
           system: agentInstructions({
             locale,
             profile,
-            writes: profile.family && (await flagOn(a, "ai.agent.writeTools")),
+            writes: await agentWrites(a, profile),
             help,
             studio: await studioOn(a),
             ...(prefs ? { preferences: instructionPreferences(prefs) } : {}),

@@ -1,3 +1,5 @@
+import { AI_TOOL_PERMISSION, aiAllows, type AiPermissionId } from "@academorix/domain";
+
 import type { AuthData } from "../../../lib/auth-data";
 import { holdsStaffRole } from "../../../lib/staff-role";
 
@@ -33,3 +35,18 @@ export type ToolAudience = keyof AgentProfile;
 /** Whether a tool for these audiences is offered to this profile. */
 export const offered = (p: AgentProfile, audiences: readonly ToolAudience[]): boolean =>
   audiences.some((x) => p[x]);
+
+/**
+ * Layer 3 of AI permissions (plan ai-full-scope §14, permissions.ts): keep only the tools the
+ * person's AI permissions allow, before the model sees a tool. `allowed` is the resolved set
+ * (academy ceiling ∩ the caller's role ∩ their choice); null while `ai.permissions` is off, when
+ * the list stays exactly as it was. Applied after the grants filter, so it only ever narrows: a
+ * tool the caller's grants lack never comes back. Pure.
+ */
+export function permittedTools<T extends { name: string }>(
+  tools: readonly T[],
+  allowed: ReadonlySet<AiPermissionId> | null,
+): T[] {
+  if (!allowed) return [...tools];
+  return tools.filter((t) => aiAllows(allowed, AI_TOOL_PERMISSION, t.name));
+}

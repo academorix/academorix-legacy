@@ -41,6 +41,18 @@
   (`confirmations.ts`) makes one from the person's single-use token, and the write re-checks the
   tool + resolved arguments before it calls scheduling (`confirm-rule.ts`). Never add a write
   that takes a bare token or a boolean "approved".
+- AI permissions (`permissions.ts`, `ai.permissions`, off): `aiPermissionsFor` is the one check —
+  the academy's ceiling (`ai.academy.features`) ∩ the caller's grants (their server profile) ∩ their
+  own choice (`ai.permissions`). The chat agent's tools (`agent/profile.ts` `permittedTools`), card
+  capabilities (`run.ts`), scheduled briefs (`workflows/runner.ts`), web search and Studio proposals
+  (`chat-agent.ts`) all ask it; null (flag off) changes nothing. A new tool, capability, answer action
+  or UI action gets a permission in `@academorix/domain` `ai-permissions.ts` first (the map tests fail
+  otherwise). Never add a permission that pays, deletes, sends for the person or changes
+  permissions (`AI_NEVER`), and never an "act without asking": approvals stay server-side.
+- Outside assistants (`connectors.ts`, `ai.connectors.consent`, off): with the flag on the billing
+  MCP server needs the connector token of a live, unexpired, unrevoked grant
+  (`assistant_connector_grants`) whose scopes cover the tool. Paying is never a scope. The token is
+  shown once and stored only as its SHA-256; never log, audit or return it again.
 
 ## PII
 
@@ -70,4 +82,7 @@
 | Web questions (`ai.webSearch`, off): the question text, sent alone to the model and the Claude API's web search / fetch (operator's domains only) | memory only; the answer in `ai_drafts` (`assistant.web`, no subject) | personal | no page record, no history, no tool (no record reader, write, ask or blocks): `agent/web-turn.ts` + the engine's `checkWebCall`; health / safeguarding questions answered locally, never searched; never kept in a saved conversation |
 | Coach Studio board facts (`ai.studio.agent`, off; staff only): board title, team name, mode, last update | memory only (the `my_boards` tool result); a `studio_proposal` block (board id + title, the instruction) is kept with a saved conversation's answer while `ai.threads` is on | internal | read from studio as the coach (Studio's own read rules); never tokens, notes or players; a title with health / safeguarding words is left out; the instruction is ≤ 500 characters and passes `specialTerms`; the assistant never calls the proposal endpoint |
 | Web answer fingerprints (sha-256 of the text, never the text) | cache `assistant/web-answers/:tenant/:user` | internal | the person's own key, 24 hours, at most 20; used only to drop a web answer from a later question's client-kept history |
+| AI permissions (`ai.permissions`, off): preset (read_only / ask_first / custom) and Custom switches (permission ids → on / off) | settings service, user scope `ai.permissions` (`permissions.ts`, written as the caller) | internal | the member only; read on every use; changes audited `assistant.permissions_changed` with the preset, counts and the ids switched off (never free text) |
+| Academy AI ceiling (`ai.permissions`): feature switches (chat, family billing, Studio, briefs, web search, UI tools, guides) | settings service, tenant scope `ai.academy.features` | internal | owners / admins write (`settings.tenant.edit`, re-checked by settings); audited `assistant.academy_features_changed` (feature, before, after) |
+| Outside assistant consents (`ai.connectors.consent`, off): member id, the app's id and display name, scopes, created / expires (90 days) / last used / revoked times, SHA-256 of the connector token | `assistant_connector_grants` (`connectors.ts`, `6_connector_grants.up.sql`; RLS ENABLE + FORCE) | personal | the member only (anyone else, in this academy or another: `not_found`); the academy's owners see grants, uses and revokes in the audit log (`assistant.connector_granted` / `_used` / `_revoked`: grant id, app name, scopes or tool name; never a token or arguments); the token is shown once and never stored; purged 30 days after expiry or revocation; erased with the member and the academy |
 | Tenant ids the retention job visits           | `known_tenants`      | internal | global by design (ids only)                                 |

@@ -1,4 +1,11 @@
-import { EMPTY_AI_HINT_STATE, validateAiHintState } from "@academorix/domain";
+import {
+  DEFAULT_AI_ACADEMY_FEATURES,
+  DEFAULT_AI_PERMISSIONS,
+  EMPTY_AI_HINT_STATE,
+  validateAiAcademyFeatures,
+  validateAiHintState,
+  validateAiPermissions,
+} from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
 /*
@@ -15,6 +22,13 @@ import { defineSettings } from "@academorix/settings";
  *   ai.dictation             mobile composer mic         (shown while `ai.dictation` is on)
  *   ai.hints.suggest         "Suggest AI on tasks"        (hints shown while `ai.hints` is on)
  *   ai.hints.state           per-kind hint counters (validated, coded kinds and counts only)
+ *   ai.permissions           what Academorix AI may do for me: preset + custom switches (§14;
+ *                            read per turn while `ai.permissions` is on)
+ *
+ * And one academy setting (tenant scope, owners / admins through `PUT /assistant/academy-features`):
+ *
+ *   ai.academy.features      the academy's AI ceiling: chat & page drafts, family billing help,
+ *                            Studio drafts, scheduled briefs, web search, UI tools, guides (§14)
  */
 
 // Explicit unions (not `(typeof X)[number]`): the Encore parser reads these wire types.
@@ -32,7 +46,11 @@ export const PREFERENCE_KEYS = {
   dictation: "ai.dictation",
   suggest: "ai.hints.suggest",
   hints: "ai.hints.state",
+  permissions: "ai.permissions",
 } as const;
+
+/** The academy's AI ceiling (tenant scope). */
+export const ACADEMY_FEATURES_KEY = "ai.academy.features";
 
 const oneOf =
   (allowed: readonly string[], what: string) =>
@@ -151,6 +169,39 @@ export default defineSettings("assistant", {
     i18n: { label: "setting.ai.hints.state" },
     keywords: ["ai", "hints"],
     order: 6,
+    ui: { customPage: "sidekick" },
+  },
+  [PREFERENCE_KEYS.permissions]: {
+    ...common,
+    scopes: ["user"],
+    surfaces: ["console", "mobile"],
+    type: "json",
+    default: DEFAULT_AI_PERMISSIONS,
+    validate: validateAiPermissions,
+    i18n: {
+      label: "setting.ai.permissions",
+      description: "setting.ai.permissions.description",
+    },
+    keywords: ["ai", "permissions", "read only", "ask before acting"],
+    order: 7,
+    ui: { customPage: "sidekick" },
+  },
+  [ACADEMY_FEATURES_KEY]: {
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    page: "assistant",
+    group: "academy",
+    scopes: ["tenant"],
+    surfaces: ["console"],
+    type: "json",
+    default: DEFAULT_AI_ACADEMY_FEATURES,
+    validate: validateAiAcademyFeatures,
+    i18n: {
+      label: "setting.ai.academy.features",
+      description: "setting.ai.academy.features.description",
+    },
+    keywords: ["ai", "academy", "features", "web search", "studio", "briefs"],
+    order: 8,
     ui: { customPage: "sidekick" },
   },
 });

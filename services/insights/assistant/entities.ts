@@ -7,7 +7,7 @@ import type { DraftChecks } from "./checks";
 /*
  * assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback
  * (2_ai_drafts.up.sql), saved conversations (3_assistant_threads.up.sql), scheduled workflow
- * opt-ins and runs (4_workflow_runs.up.sql).
+ * opt-ins and runs (4_workflow_runs.up.sql), outside assistant consents (6_connector_grants.up.sql).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -166,6 +166,28 @@ export const AssistantWorkflowRunRow = defineEntity({
   },
 });
 
+/** A member's consent for one outside assistant (6_connector_grants.up.sql; token stored hashed). */
+export const AssistantConnectorGrantRow = defineEntity({
+  name: "AssistantConnectorGrantRow",
+  tableName: "assistant_connector_grants",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiConnectorGrant"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    clientId: p.text(),
+    clientName: p.text(),
+    /** ⊂ billing.read | bookings.with_confirmation */
+    scopes: p.array().columnType("text[]"),
+    /** SHA-256 hex of the connector token (the token itself is shown once, never stored). */
+    tokenHash: p.text(),
+    createdAt: ts(),
+    expiresAt: ts(),
+    lastUsedAt: ts().nullable(),
+    revokedAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
   AssistantRequestRow,
   AssistantWaitlistRow,
@@ -175,6 +197,7 @@ export const ENTITIES = [
   AssistantMessageRow,
   AssistantWorkflowOptInRow,
   AssistantWorkflowRunRow,
+  AssistantConnectorGrantRow,
 ];
 
 export type AssistantRequest = InferEntity<typeof AssistantRequestRow>;

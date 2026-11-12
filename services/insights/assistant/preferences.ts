@@ -20,8 +20,8 @@ import {
 /*
  * The Sidekick settings drawer and the person's answer preferences (plan ai-full-scope §4).
  *
- *   GET /assistant/sidekick      the drawer's answer: which tabs this person gets (Me, Academy,
- *                                Usage, History) and their own preferences; `ai.sidekick.settings`
+ *   GET /assistant/sidekick      the drawer's answer: which tabs this person gets (Me,
+ *                                Permissions, Academy, Usage, History) and their own preferences; `ai.sidekick.settings`
  *                                off = not_found. Tabs are decided here, never by a client role
  *                                check.
  *   PUT /assistant/preferences   set tone / length / reply language (`ai.preferences`), dictation
@@ -39,7 +39,7 @@ export interface AiPreferencesWire {
   language: AiReplyLanguage;
 }
 
-export type SidekickTab = "me" | "academy" | "usage" | "history";
+export type SidekickTab = "me" | "permissions" | "academy" | "usage" | "history";
 
 export interface SidekickSettingsWire {
   /** The tabs this person gets, in order (the server's answer). */
@@ -57,7 +57,14 @@ export interface SidekickSettingsWire {
 const FAMILY = new Set(["guardian", "parent_guardian"]);
 
 const flags = async (authData?: AuthData) => {
-  const keys = ["ai.sidekick.settings", "ai.preferences", "ai.dictation", "ai.hints", "ai.threads"];
+  const keys = [
+    "ai.sidekick.settings",
+    "ai.preferences",
+    "ai.dictation",
+    "ai.hints",
+    "ai.threads",
+    "ai.permissions",
+  ];
   const { on } = authData
     ? await config.capabilityFlags({ keys }, { authData })
     : await config.capabilityFlags({ keys });
@@ -128,6 +135,8 @@ async function sidekickAnswer(
   // Academy: whoever may edit the academy's AI settings (the engine's own answer).
   const academy = (await ai.aiSettings()).canManage;
   const tabs: SidekickTab[] = ["me"];
+  // What Academorix AI may do for me (`ai.permissions`, plan §14).
+  if (on["ai.permissions"]) tabs.push("permissions");
   if (academy) tabs.push("academy");
   tabs.push("usage");
   if (on["ai.threads"]) tabs.push("history");

@@ -136,7 +136,12 @@ beforeAll(async () => {
 });
 
 afterEach(() => llm.restore());
-afterAll(() => setStepOpenerForTests(null));
+afterAll(async () => {
+  setStepOpenerForTests(null);
+  // Global overrides: leave none behind for the other files (availability-features.test.ts).
+  await flag("ai.agent", null);
+  await flag("ai.agent.writeTools", null);
+});
 
 describe("chat agent (protocol v2)", () => {
   it("ai.agent is read per caller; off means the v1 path (chat-dispatch)", async () => {

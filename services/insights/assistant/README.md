@@ -18,6 +18,13 @@ what each AI entry point may know, and the console chat. Model calls go to `serv
 | `DELETE /assistant/threads/:id` | `deleteAssistantThread` | the owner (works whatever the flag says) |
 | `GET /assistant/workflows` | `assistantWorkflows` | the caller (each workflow: available here for them, opted in) |
 | `PUT /assistant/workflows/:kind` | `setAssistantWorkflow` | the caller (opt in only while available; opt out always) |
+| `GET /assistant/permissions` | `aiPermissions` | the caller (`ai.permissions`; the effective view: groups by role, counts, rows the academy locked) |
+| `PUT /assistant/permissions` | `setAiPermissions` | the caller (preset + Custom switches; `Idempotency-Key`; audited, ids + counts) |
+| `GET` / `PUT /assistant/academy-features` | `academyAiFeatures` / `setAcademyAiFeatures` | owners / admins (`ai.permissions`; the academy's AI ceiling; audited) |
+| `GET /assistant/connectors/consent?client=&name=` | `connectorConsent` | the caller (`ai.connectors.consent`; the consent screen's scopes and expiry) |
+| `POST /assistant/connectors/grants` | `createConnectorGrant` | a guardian (scopes ⊂ billing.read, bookings.with_confirmation; returns the token once) |
+| `GET /assistant/connectors/grants` | `connectorGrants` | the caller (own live grants) |
+| `DELETE /assistant/connectors/grants/:id` | `revokeConnectorGrant` | the grant's owner (anyone else: `not_found`) |
 
 Capabilities (`capabilities.ts`): `coach.brief`, `coach.player-summary`, `coach.session-notes`,
 `coach.assessment-wording`, `athlete.progress`, `athlete.drill`, `family.week`,
@@ -106,3 +113,23 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
 ```bash
 encore test ./assistant/...
 ```
+
+## AI permissions and outside assistants (plan ai-full-scope §14)
+
+- `ai.permissions` (off everywhere): three layers, each only narrowing — the academy's ceiling
+  (tenant setting `ai.academy.features`: chat and page drafts, family billing help, Studio drafts,
+  scheduled briefs, web search, UI tools, guides), the caller's grants (the AI runs as them), and
+  their own choice (user setting `ai.permissions`: Read only, Ask before acting (default), Custom).
+  The catalogue and the tool / capability / action / UI-action map live in `@academorix/domain`
+  `ai-permissions.ts`. `aiPermissionsFor` (permissions.ts) filters the chat agent's tools before
+  the model sees one, refuses a card capability (`permission_denied`), skips a scheduled brief
+  (`not_permitted`), and turns web search and Studio proposals off. Paying, deleting, sending for
+  the person and changing permissions are never a permission. Off: the tool list and every answer
+  are exactly as before.
+- `ai.connectors.consent` (off everywhere): a guardian allows an outside assistant (an MCP client)
+  with scopes (billing.read, bookings.with_confirmation; paying is never a scope) for 90 days; the
+  connector token is returned once and stored as its SHA-256. With the flag on the MCP server
+  (`POST /assistant/mcp`) needs that token in `X-Academorix-Connector` for every message but
+  `ping`, lists only the tools the scopes cover and refuses the rest; each grant, use and revoke is
+  audited. Grants are deleted 30 days after expiry or revocation (cron
+  `assistant-connector-expiry`), with the member (`identity.account-erased`) and with the academy.

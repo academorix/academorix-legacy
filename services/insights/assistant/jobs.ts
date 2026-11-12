@@ -1,5 +1,6 @@
 import { CronJob } from "encore.dev/cron";
 
+import { purgeConnectorGrantsDaily } from "./connectors";
 import { purgeOldDraftsDaily } from "./drafts";
 import { purgeOldPromptsDaily } from "./retention";
 import { purgeOldThreadsDaily } from "./thread-retention";
@@ -48,4 +49,14 @@ export const _workflowRunRetention = new CronJob("assistant-workflow-run-retenti
   title: "Purge AI workflow run records older than 90 days",
   schedule: "58 3 * * *",
   endpoint: purgeOldWorkflowRunsDaily,
+});
+
+/**
+ * Outside assistant consents (connectors.ts): a grant stops working at its expiry (90 days) or
+ * revocation; the row is deleted 30 days later.
+ */
+export const _connectorGrantExpiry = new CronJob("assistant-connector-expiry", {
+  title: "Purge outside assistant consents 30 days after they expired or were revoked",
+  schedule: "40 3 * * *",
+  endpoint: purgeConnectorGrantsDaily,
 });

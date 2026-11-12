@@ -70,6 +70,8 @@ export const SKIP_REASONS = [
   "not_eligible",
   "nothing_to_say",
   "held",
+  // The member's AI permissions or the academy's ceiling turned scheduled briefs off (§14).
+  "not_permitted",
 ] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];
 

@@ -19,7 +19,9 @@ const RSVP = { required: false, opensDaysBefore: 7, closesHoursBefore: 2, remind
 
 describe.skipIf(!DUMP)("demo site for screenshots", () => {
   it("publishes a demo academy and dumps its public answers", async () => {
-    const w = await opsWorld("demo");
+    const w = // A properly cased name for the screenshots; the slug ("falcons" + random suffix) keeps the
+      // academy unique per run.
+      await opsWorld("falcons", { name: "Falcons Football Academy" });
     const { academy } = await tenancy.academyProfile({ tenantId: w.tenantId });
     const host = `${academy!.slug}.sites.academorix.test`;
     const plan = async (name: string, minor: number) =>

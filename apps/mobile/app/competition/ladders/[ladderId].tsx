@@ -196,12 +196,14 @@ function OpenChallenge({ c }: { c: LadderChallengeView }) {
                         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                         toast.show({ variant: "success", label: t("mobile.ladders.withdrawn") });
                       },
-                      onError: (e) =>
+                      onError: (e) => {
+                        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                         toast.show({
                           variant: "danger",
                           label: t("mobile.ladders.failed"),
                           description: isApiError(e) ? e.message : t("mobile.ladders.tryAgain"),
-                        }),
+                        });
+                      },
                     },
                   ),
               },

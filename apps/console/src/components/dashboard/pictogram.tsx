@@ -1,4 +1,10 @@
-import { PICTOGRAMS, strokeForSize, type PictogramName } from "@academorix/brand/pictograms";
+import {
+  PICTOGRAMS,
+  UI_PICTOGRAMS,
+  strokeForSize,
+  type PictogramName,
+  type UiPictogramName,
+} from "@academorix/brand/pictograms";
 import { createElement } from "react";
 
 /**
@@ -12,13 +18,15 @@ export function Pictogram({
   className,
   label,
 }: {
-  name: PictogramName;
+  /** A pictogram, or one of the brand's `ui-*` status / navigation marks (e.g. `ui-info`). */
+  name: PictogramName | UiPictogramName;
   size?: number;
   className?: string;
   /** Accessible name; omit when the pictogram sits next to its own text. */
   label?: string;
 }) {
-  const shapes = PICTOGRAMS[name];
+  const shapes: readonly { tag: string }[] =
+    name in PICTOGRAMS ? PICTOGRAMS[name as PictogramName] : UI_PICTOGRAMS[name as UiPictogramName];
   // The symbol is a filled mark on a 64 canvas; every other pictogram is stroke-only.
   const isSymbol = name === "symbol";
   const viewBox = isSymbol ? "0 0 64 64" : "0 0 24 24";

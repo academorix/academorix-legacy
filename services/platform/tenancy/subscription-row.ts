@@ -28,6 +28,8 @@ export type SubscriptionRow = {
   review_note: string | null;
   /** When the billing record was opened (checkout started); not a payment date. */
   created_at: Date;
+  /** L13: when the last subscription checkout was opened (a session lives 24 hours). */
+  checkout_opened_at: Date | null;
 };
 
 export async function subscriptionRow(em: EntityManager): Promise<SubscriptionRow | null> {
@@ -36,7 +38,7 @@ export async function subscriptionRow(em: EntityManager): Promise<SubscriptionRo
             current_period_end, cancel_at_period_end, trial_end, last_payment_failed_at,
             provider_event_at, billing_country, price_book, price_book_version, currency,
             unpaid_since, dunning_stage, dunning_hold_until,
-            review_flag, review_note, created_at
+            review_flag, review_note, created_at, checkout_opened_at
        FROM tenant_subscriptions
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );

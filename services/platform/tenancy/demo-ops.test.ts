@@ -125,19 +125,22 @@ describe("POST /ops/seed-demo, /ops/reset-demo, GET /ops/seed-demo/runs/:runId",
 describe("review run resume (a rerun continues an interrupted run at its checkpoint)", () => {
   const names = reviewStepNames();
   it("the review steps: purge, world, history, finish, then the passwords one by one, last", () => {
-    expect(names.slice(0, 4)).toEqual([
+    expect(names.slice(0, 7)).toEqual([
       "review.purge",
       "review.tenancy",
+      "review.people",
+      "review.sessions",
+      "review.today",
       "review.history",
       "review.finish",
     ]);
-    expect(names.slice(4)).toEqual(["review.password.1", "review.password.2"]);
+    expect(names.slice(7)).toEqual(["review.password.1", "review.password.2"]);
   });
   it("resumes a run interrupted before the world was built", () => {
     expect(resumable(["review.purge"], undefined, undefined)).toBe(true);
   });
   it("resumes after the world build only while its academy is still the live one", () => {
-    const done = names.slice(0, 4);
+    const done = names.slice(0, 7);
     expect(resumable(done, "ten_a", "ten_a")).toBe(true);
     expect(resumable(done, "ten_a", "ten_b")).toBe(false);
     expect(resumable(done, "ten_a", undefined)).toBe(false);

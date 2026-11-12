@@ -877,6 +877,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // A subscription checkout was opened (L13 review): plan, interval and the amount Stripe will
+  // charge, with the founding offer that priced it. The webhook's plan.changed follows on payment.
+  "plan.checkout_started": a("Subscription checkout started", "settings", "settings", "create"),
   // setup mode (feedback #37 / #49): the owner pressed Go live
   "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
   // AI top-up pack paid (row 20.32): pack, credits and amount only

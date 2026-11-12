@@ -900,7 +900,13 @@ function PriceInput({
         label={t("console.settings.website.event.currency")}
         value={price.currency}
         onChange={(v) =>
-          onChange({ ...price, currency: v.replace(/[^a-z]/gi, "").slice(0, 3).toUpperCase() })
+          onChange({
+            ...price,
+            currency: v
+              .replace(/[^a-z]/gi, "")
+              .slice(0, 3)
+              .toUpperCase(),
+          })
         }
       />
     </div>

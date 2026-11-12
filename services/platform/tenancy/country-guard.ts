@@ -7,6 +7,7 @@ import {
   ACADEMY_PLANS,
   type AcademyPlanId,
   type PriceBookId,
+  offeredPeriodMinor,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { warn } from "encore.dev/log";
@@ -15,7 +16,7 @@ import { auditRecorded } from "../audit/events";
 import { systemAuditMessage } from "../../lib/system-audit";
 import type { BillingProvider } from "./billing-provider";
 import { getOrm } from "./orm";
-import { pricingQuoteOf } from "./plans";
+import { activeOfferOf, pricingQuoteOf } from "./plans";
 import { subscriptionRow } from "./subscription-row";
 
 /*
@@ -52,7 +53,13 @@ export async function applyCountryGuard(
       `SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND nlevel(path) = 1 LIMIT 1`,
       [fromPublicId("tenant", tenantId)],
     );
-    return { row, quote: await pricingQuoteOf(em, row), root: root[0]?.path ?? "root" };
+    return {
+      row,
+      quote: await pricingQuoteOf(em, row),
+      root: root[0]?.path ?? "root",
+      // L13 review: an academy inside its founding lock keeps the founding price of the new book.
+      offer: await activeOfferOf(em),
+    };
   });
   // The academy has no live subscription line yet: customer.subscription.created runs the guard again.
   if (!state?.row.item_ref || !state.row.subscription_ref) return "none";
@@ -86,7 +93,10 @@ export async function applyCountryGuard(
   const plan: AcademyPlanId = row.plan;
   const interval = row.billing_interval;
   const to = quoteOnBook(target, pinned);
-  const amountMinor = to ? quotedPeriodMinor(to, plan, interval) : null;
+  const amountMinor = to
+    ? ((state.offer ? offeredPeriodMinor(state.offer, plan, interval, to) : null) ??
+      quotedPeriodMinor(to, plan, interval))
+    : null;
   let moved = false;
   let failure: string | null = null;
   if (!to || amountMinor === null) failure = `the ${target} book has no price for ${plan}`;

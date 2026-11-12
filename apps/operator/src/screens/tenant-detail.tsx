@@ -30,6 +30,7 @@ import { useState } from "react";
 import { useParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
+import { FoundingOfferSection } from "@/components/founding-offer";
 import { liveNoticeKey, reasonOk as reasonValid, type LiveResult } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import { accountActions, billingOf, lifecycleOf, liveLine } from "@/lib/lifecycle";
@@ -255,6 +256,8 @@ export function TenantDetailScreen() {
           )}
         </Section>
       </div>
+
+      <FoundingOfferSection detail={d} />
 
       <LiveMoney detail={d} />
 

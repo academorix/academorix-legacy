@@ -17,7 +17,9 @@ import {
 } from "@academorix/domain";
 import { toPublicId, tryFromPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { APIError } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
+import { settings } from "~encore/clients";
 
 import {
   attendanceCorrected,
@@ -307,6 +309,12 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
     [session, athlete],
   );
   if (!ids[0]) {
+    // Launch batch G: an academy whose `booking.funding` is not "entitlements" (the default is
+    // "off") never funds a seat, so a chargeable mark with no booking draws no units and makes no
+    // extra. A mark that is not chargeable still runs below: it only takes back what an earlier
+    // mark drew or made (while the academy had funding on), and never creates anything.
+    if (CHARGEABLE_MARKS.has(msg.status) && !(await fundsBookings(msg.tenantId)))
+      return "no_booking";
     // E.16: nothing reserved the seat. Units the athlete still has cover a chargeable mark first
     // (`consume_direct`); only what they can't cover is an extra. A corrected mark takes both back.
     if ((await applyDirectDraw(tx, msg, athlete, session)) === "covered") return "consumed";
@@ -399,6 +407,20 @@ export async function applyAttendance(tx: Tx, msg: AttendanceMessage): Promise<A
 }
 
 const CHARGEABLE_MARKS = new Set(["present", "late"]);
+
+/**
+ * `booking.funding` (commerce's setting, read the way scheduling's `fundsBookings` reads it):
+ * true only for "entitlements". Unreadable settings fail the message so it retries; units and
+ * extras are never moved on a guess.
+ */
+async function fundsBookings(tenantId: string): Promise<boolean> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "booking." });
+    return entries.find((x) => x.key === "booking.funding")?.value === "entitlements";
+  } catch {
+    throw APIError.unavailable("Booking funding settings are unavailable; try again");
+  }
+}
 
 /**
  * An unreserved present / late mark first draws on the athlete's own units (allowance of the cycle,

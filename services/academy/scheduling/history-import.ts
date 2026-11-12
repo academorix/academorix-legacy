@@ -109,7 +109,7 @@ export const importSessionHistory = api(
         const orm = await getOrm();
         const now = new Date();
         const prepared = await withTenant(orm, a, async (em) => {
-          const cal = await loadCalendar(em, a.tenantID);
+          const cal = await loadCalendar(a.tenantID);
           const teams = (await em.find(TeamRow, { status: "active" })).filter(
             (t) => can(a, "events.manage", t.scopePath) && isOwnerOrAdminOn(a, t.scopePath),
           );

@@ -642,7 +642,7 @@ function GoalCheckInForm({ goal }: { goal: GoalDetail }) {
         submit();
       }}
     >
-      <p className="text-sm font-medium">{t("console.goals.checkIn.title")}</p>
+      <p className="type-small font-medium">{t("console.goals.checkIn.title")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field
           field={{

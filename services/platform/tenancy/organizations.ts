@@ -272,7 +272,7 @@ export const renameOrganization = api(
               await recordAudit(actingIn(a, t.id as string), t.id as string, {
                 action: "settings.updated",
                 scopePath: await rootPathOf(t.id as string),
-                target: { type: "settings", id: req.id, label: "Organization name" },
+                target: { type: "settings", id: req.id, label: "Organisation name" },
                 changes: [{ field: "name", before, after: name, class: "public" }],
                 idempotencyKey: `${req.idempotencyKey}:${t.id}`,
               });

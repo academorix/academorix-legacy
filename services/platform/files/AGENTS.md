@@ -17,6 +17,13 @@
   removing a file removes its variants. HEIC is decoded to raw pixels first (`heic-decode`, a libheif
   WASM — the prebuilt sharp has no HEVC decoder), so its variants carry no metadata by construction
   and Android / web get WebP.
+- SVG (backlog V10, flag `branding.svgLogo`, OFF everywhere): accepted for `brand_logo` only. The
+  upload PUT stores the output of `sanitizeSvg` (`svg-sanitize.ts`: strict parse, rebuilt from an
+  allow-list), never the bytes sent; `completeUpload` and `deriveFile` both re-check
+  `isSanitizedSvg` before the file is scanned or rendered. Never render, publish or serve an SVG
+  that fails that check, never add an element or attribute to the allow-lists without a security
+  review, and never publish the vector itself to `brand-assets` (only its PNG / WebP copies go
+  public). Do not turn the flag on before the review in `README.md` "SVG logos" is signed off.
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).
 
 ## PII

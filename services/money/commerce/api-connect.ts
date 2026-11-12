@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 
 import { config, identity, tenancy, verification } from "~encore/clients";
 import { envConfig } from "../../lib/env-config";
@@ -243,8 +244,12 @@ export const connectStatus = api(
               return connectRow(em);
             }),
           );
-      } catch {
-        // Stripe unreachable: show what we last knew.
+      } catch (e) {
+        // Stripe unreachable: show what we last knew (the reason is logged, backlog E8).
+        warn("commerce: connect account refresh failed", {
+          code: e instanceof APIError ? e.code : "error",
+          reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
+        });
       }
       return statusWire(row);
     }),
@@ -599,7 +604,19 @@ export const connectPayouts = api(
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const row = await read(a, connectRow);
       if (!row) return { payouts: [], status: statusWire(null) };
-      const list = await (await paymentProviderFor(a.tenantID)).listPayouts(row.account_ref, 50);
+      // Backlog E8: a refused read answers `unavailable`, which is never logged, so the cause
+      // stayed invisible on staging. Log Stripe's error code (no account ref, no amounts).
+      const list = await (
+        await paymentProviderFor(a.tenantID)
+      )
+        .listPayouts(row.account_ref, 50)
+        .catch((e: unknown) => {
+          warn("commerce: payouts read failed", {
+            code: e instanceof APIError ? e.code : "error",
+            reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
+          });
+          throw e;
+        });
       return {
         payouts: list.map((p) => ({
           id: p.id,

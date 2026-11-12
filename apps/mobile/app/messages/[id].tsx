@@ -641,6 +641,8 @@ function Bubble({
       onLongPress={onLongPress}
       delayLongPress={350}
       accessible={false}
+      accessibilityRole="none"
+      accessibilityLabel={hint}
       className={`max-w-[85%] gap-1.5 rounded-lg px-3.5 py-2.5 ${m.mine ? "self-end bg-surface-secondary" : "self-start border border-border bg-surface"}`}
     >
       <View

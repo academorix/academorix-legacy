@@ -366,6 +366,8 @@ export const useOperatorHealth = () => {
 export type OperatorTenantAction =
   | { kind: "trial"; id: string; reason: string; days: number }
   | { kind: "plan"; id: string; reason: string; plan: string }
+  /** L13: set (a catalogue key) or clear (null) the founding offer before the first checkout. */
+  | { kind: "foundingOffer"; id: string; reason: string; offer: string | null }
   | { kind: "credit"; id: string; reason: string; amountMinor: number }
   | { kind: "ownerEmail"; id: string; reason: string; userId: string }
   | { kind: "accessRequest"; id: string; reason: string }
@@ -391,6 +393,13 @@ export const useOperatorTenantAction = () => {
             id: a.id,
             reason: a.reason,
             days: a.days,
+          });
+        case "foundingOffer":
+          return api.setAcademyFoundingOffer({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            offer: a.offer,
           });
         case "plan":
           return api.changeAcademyPlan({

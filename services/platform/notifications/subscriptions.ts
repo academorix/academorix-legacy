@@ -70,6 +70,13 @@ import { getOrm } from "./orm";
 
 const money = (m: { amountMinor: number; currency: string }) => formatMoney(m);
 
+/**
+ * U3: raw values the built-in family copy (family-copy.ts) formats per recipient — an invoice
+ * number, a phase, a destination, an audience mark. A spread, so the shared payload types
+ * (packages/domain) need no change; the producer's own English text below stays the fallback.
+ */
+const more = (extra: Record<string, string | number>) => extra;
+
 export async function guardiansOf(
   tenantId: string,
   athleteIds: string[],
@@ -142,7 +149,7 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
       dedupeKey: `invoice_issued:${m.invoiceId}`,
       title: `Invoice ${m.number}`,
       body: `${money(m.total)} — due ${m.dueOn}.`,
-      data,
+      data: { ...data, ...more({ number: m.number, totalMinor: m.total.amountMinor }) },
     });
   else if (m.kind === "paid")
     intent = notificationIntent("payments", "payment_received", {
@@ -172,6 +179,7 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         invoiceId: m.invoiceId,
         amountMinor: m.amountDue.amountMinor,
         currency: m.amountDue.currency,
+        ...more({ number: m.number }),
       },
     });
   else if (m.kind === "reminder" && m.autopayOn)
@@ -181,7 +189,7 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
       dedupeKey: m.dedupeKey,
       title: `${m.number}: card payment on ${m.autopayOn}`,
       body: `We'll charge ${money(m.amountDue)} to your saved card on ${m.autopayOn}. Pay before then or change your card in the app.`,
-      data: { ...data, autopayOn: m.autopayOn },
+      data: { ...data, autopayOn: m.autopayOn, ...more({ number: m.number }) },
     });
   else if (m.kind === "reminder" || m.kind === "overdue")
     intent = notificationIntent("payments", "payment_due", {
@@ -192,7 +200,18 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
           ? `${m.number} is overdue`
           : `${m.number} is due ${m.dayOffset === 0 ? "today" : "soon"}`,
       body: `${money(m.amountDue)} due on ${m.dueOn}.`,
-      data,
+      data: {
+        ...data,
+        ...more({
+          number: m.number,
+          phase:
+            m.dayOffset > 0 || m.kind === "overdue"
+              ? "overdue"
+              : m.dayOffset === 0
+                ? "today"
+                : "soon",
+        }),
+      },
     });
   else if (m.kind === "voided" && m.amountDue.amountMinor > 0)
     // An unpaid invoice was voided: nothing is owed on it any more (one notice per invoice).
@@ -246,7 +265,13 @@ export async function onRefunds(m: RefundChangedV1): Promise<void> {
               m.kind === "processed"
                 ? `${money(m.amount)} is on its way ${m.destination === "card" ? "to your card (5–10 days)" : "to your wallet"}.`
                 : "Your refund request was declined. Open the order for details.",
-            data: { ...data, approved: m.kind === "processed" },
+            data: {
+              ...data,
+              approved: m.kind === "processed",
+              ...(m.kind === "processed"
+                ? more({ destination: m.destination === "card" ? "card" : "wallet" })
+                : {}),
+            },
           });
   await deliverIntent(m.tenantId, intent);
 }
@@ -546,7 +571,7 @@ export async function onAbsenceStreak(m: ConsecutiveAbsenceDetectedV1): Promise<
         dedupeKey: `${m.dedupeKey}:${userId}`,
         title: `Missed ${m.count} sessions in a row`,
         body: `Your child has missed ${m.count} ${m.teamName} sessions in a row. Let the coach know if anything's wrong.`,
-        data,
+        data: { ...data, ...more({ audience: "guardian" }) },
       }),
     );
   for (const userId of m.coachUserIds)

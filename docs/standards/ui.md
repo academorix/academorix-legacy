@@ -303,7 +303,9 @@ A guided journey (onboarding) shows each step as one of four states, decided by 
 off, or finished with nothing done), **current** (`aria-current="step"`), and **upcoming**. Colour is
 never the only signal. "Skip for now" and "I'll do it later" both record a skip; nothing that was not
 done is recorded as complete. The progress bar, the resume card ("3 done, 2 to finish") and the
-finish pages read the same function. The journey frame wears the theme runtime's colours (Academorix's
+finish pages read the same function. The named steps are `StepProgress` (HeroUI Pro `Stepper`,
+`components/platform/step-progress`), fed each step's state; its "to finish" step shows a ring glyph and
+the words under the name. The journey frame wears the theme runtime's colours (Academorix's
 until the academy has saved its branding). Quiet-hours style times use the HeroUI `TimeField`
 (the installed HeroUI Pro has none), never a browser `<input type="time">`.
 

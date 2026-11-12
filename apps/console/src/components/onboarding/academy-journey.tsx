@@ -74,7 +74,6 @@ import {
   TagGroup,
   TextField,
 } from "@heroui/react";
-import { clsx } from "clsx";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -87,6 +86,7 @@ import {
   BrandSample,
   BrandStatusNote,
   MultiChoiceCards,
+  SwatchPicker,
 } from "@/components/platform";
 import { InlineHelp } from "@/components/platform/inline-help";
 import { useI18n } from "@/lib/i18n";
@@ -863,26 +863,12 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
             whatItIs={t("console.onb.branding.colourInfo")}
           />
         </h2>
-        <div
-          aria-label={t("console.onb.branding.swatches")}
-          className="flex flex-wrap gap-2"
-          role="group"
-        >
-          {BRAND_SWATCHES.map((c) => (
-            <button
-              key={c}
-              aria-label={c}
-              aria-pressed={color.toUpperCase() === c}
-              className={clsx(
-                "size-9 rounded-full border-2 outline-none focus-visible:ring-2 focus-visible:ring-focus",
-                color.toUpperCase() === c ? "border-foreground" : "border-transparent",
-              )}
-              style={{ backgroundColor: c }}
-              type="button"
-              onClick={() => pickHex(c)}
-            />
-          ))}
-        </div>
+        <SwatchPicker
+          ariaLabel={t("console.onb.branding.swatches")}
+          colours={BRAND_SWATCHES}
+          value={color}
+          onChange={pickHex}
+        />
         <div className="flex flex-wrap items-end gap-3">
           <ColorPicker
             value={picked ?? parseColor("#7f7f7f")}

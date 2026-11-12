@@ -56,6 +56,7 @@ export {
   type ChoiceCardOption,
 } from "./choice-cards";
 export { MultiChoiceCards, type MultiChoiceOption } from "./multi-choice-cards";
+export { SwatchPicker } from "./swatch-picker";
 export {
   AttentionChip,
   EligibilityChip,

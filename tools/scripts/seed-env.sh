@@ -132,7 +132,7 @@ while ((SECONDS < deadline)); do
   resp="${out%$'\n'*}"
   [[ "$code" == "200" ]] || { echo "status check failed ($code), retrying"; continue; }
   status="$(printf '%s' "$resp" | json 'v=>v.status')"
-  echo "  $(date -u +%H:%M:%S)  $status$(printf '%s' "$resp" | json 'v=>v.stepsTotal?`  ${v.stepsDone}/${v.stepsTotal} steps, at ${v.currentStep??"-"}`:""')"
+  echo "  $(date -u +%H:%M:%S) UTC  $status$(printf '%s' "$resp" | json 'v=>v.stepsTotal?`  ${v.stepsDone}/${v.stepsTotal} steps, at ${v.currentStep??"-"}`:""')"
   case "$status" in
     succeeded)
       printf '%s' "$resp" | json 'v=>{const r=v.result,c=r.coverage;

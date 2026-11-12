@@ -35,6 +35,7 @@ import {
   tokenRadius,
   wavyPoints,
   ZONE_PAINT,
+  AI_CURSOR_PAINT,
 } from "./palette";
 
 /** Eased sample of a keyframe track at time t (runs on the UI thread). */
@@ -254,6 +255,8 @@ export function BoardView({
   squad,
   accessibilityLabel,
   renderer = DEFAULT_BOARD_RENDERER,
+  realistic = false,
+  aiCursors,
 }: {
   content: BoardContent;
   width: number;
@@ -265,6 +268,10 @@ export function BoardView({
   squad?: ReadonlyMap<string, StudioPlayer>;
   accessibilityLabel: string;
   renderer?: BoardRenderer;
+  /** Coach Studio v2 (`studio.layout.v2`): the realistic pitch paint (Skia renderer). */
+  realistic?: boolean;
+  /** Academorix AI on a Live Board (ADR 0039): lime cursors with "Academorix AI for <name>". */
+  aiCursors?: readonly AiCursorView[];
 }) {
   const s = surfaceOf(content.surfaceId);
   const vb = s.viewBox;
@@ -322,6 +329,7 @@ export function BoardView({
           arrows={arrows}
           radius={r}
           animateArrows={playing}
+          realistic={realistic}
         />
       ) : (
         <Svg height={height} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} width={width}>
@@ -467,6 +475,59 @@ export function BoardView({
             onMove={onMoveToken}
           />
         ))}
+      {(aiCursors ?? []).map((ai) =>
+        ai.cursor ? (
+          <AiCursorMark
+            key={ai.key}
+            label={ai.label}
+            left={(ai.cursor.x - vb.x) * scale}
+            top={(ai.cursor.y - vb.y) * scale}
+          />
+        ) : null,
+      )}
+    </View>
+  );
+}
+
+/** One member's AI on the board (ADR 0039), as the phone draws it. */
+export interface AiCursorView {
+  key: string;
+  /** "Academorix AI for Sara" — already translated. */
+  label: string;
+  cursor: { x: number; y: number } | null;
+}
+
+/** The lime AI pointer with its label; the label carries the meaning, not the colour. */
+function AiCursorMark({ label, left, top }: { label: string; left: number; top: number }) {
+  return (
+    <View
+      accessibilityLabel={label}
+      accessible
+      pointerEvents="none"
+      style={{ position: "absolute", left, top, flexDirection: "row", alignItems: "flex-start" }}
+    >
+      <Svg height={18} viewBox="0 0 12 18" width={12}>
+        <Polygon
+          fill={AI_CURSOR_PAINT.fill}
+          points="0,0 0,16 4.5,12 11,12"
+          stroke={AI_CURSOR_PAINT.outline}
+          strokeWidth={1}
+        />
+      </Svg>
+      <Text
+        className="font-body-semibold text-xs"
+        style={{
+          marginTop: 14,
+          backgroundColor: AI_CURSOR_PAINT.fill,
+          color: AI_CURSOR_PAINT.labelText,
+          borderRadius: 4,
+          paddingHorizontal: 4,
+          paddingVertical: 1,
+          overflow: "hidden",
+        }}
+      >
+        {label}
+      </Text>
     </View>
   );
 }

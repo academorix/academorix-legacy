@@ -381,6 +381,8 @@ const Fixtures = named(competition, "FixturesView");
 const FixtureDetail = named(competition, "FixtureDetailRoute");
 const Standings = named(competition, "StandingsView");
 const CompetitionHistory = named(competition, "CompetitionHistoryView");
+const MatchLive = named(competition, "MatchLiveView");
+const MatchReports = named(competition, "MatchReportsView");
 const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
@@ -791,6 +793,15 @@ export const routes: RouteObject[] = [
           {
             path: "competition/history",
             element: page("nav.item.competition-history", <CompetitionHistory />),
+          },
+          // Match Day (plan ai-full-scope §16): the match centre and the report approval queue.
+          {
+            path: "competition/match-live",
+            element: page("console.match.live.title", <MatchLive />),
+          },
+          {
+            path: "competition/match-reports",
+            element: page("console.match.reports.title", <MatchReports />),
           },
           {
             path: "people/coaches",

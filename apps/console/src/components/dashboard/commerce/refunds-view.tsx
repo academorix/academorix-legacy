@@ -1,4 +1,4 @@
-import { notify, ResourceKpis } from "@/components/platform";
+import { AttentionChip, LifecycleChip, notify, ResourceKpis } from "@/components/platform";
 import { useLinkedRecord } from "@/components/platform/records/use-linked-record";
 import { invoicePdfBytes, invoicePdfLang, type RefundView } from "@academorix/api";
 import {
@@ -185,22 +185,19 @@ function useRefundColumns() {
       {
         id: "destination",
         header: t("console.commerce.refunds.col.to"),
-        value: (r) => t(DESTINATION_KEY[r.destination] ?? DESTINATION_KEY.card),
+        value: (r) => t(DESTINATION_KEY[r.destination] ?? "console.money.refund.dest.other"),
         cell: (r) => (
           <span className="inline-flex flex-wrap items-center gap-1.5">
-            {t(DESTINATION_KEY[r.destination] ?? DESTINATION_KEY.card)}
+            {t(DESTINATION_KEY[r.destination] ?? "console.money.refund.dest.other")}
             {r.payout ? (
-              <Chip
-                color={r.payout.status === "pending" ? "warning" : "success"}
-                size="sm"
-                variant="soft"
-              >
-                <Chip.Label>
-                  {r.payout.status === "pending"
-                    ? t("console.money.refund.payout.pending")
-                    : t("console.money.refund.payout.paid")}
-                </Chip.Label>
-              </Chip>
+              r.payout.status === "pending" ? (
+                <AttentionChip
+                  label={t("console.money.refund.payout.pending")}
+                  status="action_required"
+                />
+              ) : (
+                <LifecycleChip label={t("console.money.refund.payout.paid")} status="active" />
+              )
             ) : null}
           </span>
         ),
@@ -385,10 +382,9 @@ export function RefundsView() {
           {
             id: "paidOut",
             label: t("console.money.refund.markPaidOut"),
-            onAction: (r: RefundView) => {
-              if (payoutDue(r)) setPayingOut(r);
-              else notify.info(t("console.money.refund.notDue"));
-            },
+            // Only a cash / transfer / terminal refund still to hand back.
+            isAvailable: payoutDue,
+            onAction: (r: RefundView) => setPayingOut(r),
           },
         ]
       : []),
@@ -516,7 +512,7 @@ export function RefundsView() {
             ? t("console.money.refund.paidOutDescription", {
                 amount: formatMoney(payingOut.amount),
                 payer: payingOut.payer.name,
-                way: t(DESTINATION_KEY[payingOut.destination] ?? DESTINATION_KEY.card),
+                way: t(DESTINATION_KEY[payingOut.destination] ?? "console.money.refund.dest.other"),
               })
             : undefined
         }

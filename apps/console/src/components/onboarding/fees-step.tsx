@@ -22,7 +22,6 @@ import {
 } from "@academorix/domain";
 import { ArrowRightArrowLeft, Check, CreditCard, LogoApple, Wallet } from "@gravity-ui/icons";
 import {
-  Alert,
   Button,
   Checkbox,
   Chip,
@@ -46,7 +45,7 @@ import {
   VatAnswerFields,
   type VatAnswerValue,
 } from "@/components/dashboard/settings/vat-status";
-import { notify } from "@/components/platform";
+import { notify, Notice } from "@/components/platform";
 import { InlineHelp } from "@/components/platform/inline-help";
 import { isSecondFactorRequired } from "@/components/platform/errors";
 import { openSecurityPrompt } from "@/components/platform/security-prompt";
@@ -350,23 +349,18 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
           </Switch>
         </div>
         {usedMethods.length === 0 ? (
-          <Alert status="warning">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>{t("console.onb.fees.noMethod")}</Alert.Title>
-            </Alert.Content>
-          </Alert>
+          <Notice kind="warning" title={t("console.onb.fees.noMethod")} />
         ) : null}
       </section>
 
       {wantsCard && cardsOff ? (
-        <Alert data-testid="fees-cards-unavailable" status="default">
-          <Alert.Indicator />
-          <Alert.Content>
-            <Alert.Title>{t("console.money.cardsUnavailable.title")}</Alert.Title>
-            <Alert.Description>{t("console.money.cardsUnavailable.body")}</Alert.Description>
-          </Alert.Content>
-        </Alert>
+        <Notice
+          data-testid="fees-cards-unavailable"
+          kind="info"
+          title={t("console.money.cardsUnavailable.title")}
+        >
+          {t("console.money.cardsUnavailable.body")}
+        </Notice>
       ) : null}
       {wantsCard && !cardsOff ? (
         <section
@@ -521,12 +515,7 @@ export function FeesStep({ ctx }: { ctx: StepContext }) {
               ) : null}
             </dl>
             {!complete ? (
-              <Alert status="warning">
-                <Alert.Indicator />
-                <Alert.Content>
-                  <Alert.Title>{t("console.onb.fees.entityIncomplete")}</Alert.Title>
-                </Alert.Content>
-              </Alert>
+              <Notice kind="warning" title={t("console.onb.fees.entityIncomplete")} />
             ) : null}
             <Button
               aria-label={t("console.onb.fees.entityEditLabel")}

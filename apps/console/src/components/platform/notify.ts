@@ -106,6 +106,19 @@ export function moneyErrorSentence(e: unknown): string | null {
 /** Where the business details are completed (Settings, Invoicing, business entities). */
 export const ENTITY_SETTINGS_PATH = "/settings/invoicing";
 
+/*
+ * In-app navigation for toast actions (outside React). `NotifyNavigateBridge`, mounted inside the
+ * router, hands over react-router's navigate; before it mounts, a full page load is the fallback.
+ */
+let navigateTo: (path: string) => void = (path) => window.location.assign(path);
+
+export function setNotifyNavigator(fn: (path: string) => void): void {
+  navigateTo = fn;
+}
+
+/** Go to a console path from a toast action. */
+export const goTo = (path: string): void => navigateTo(path);
+
 /** One sentence for a failed request: the service's own copy, the error's, or the category's. */
 function sentence(e: unknown, category: ErrorCategory): string {
   const money = moneyErrorSentence(e);
@@ -140,7 +153,7 @@ export const notify = {
       (moneyErrorCode(e) === "invoicing_entity_incomplete"
         ? {
             label: translate("console.money.error.completeEntity", "Complete business details"),
-            onPress: () => window.location.assign(ENTITY_SETTINGS_PATH),
+            onPress: () => goTo(ENTITY_SETTINGS_PATH),
           }
         : undefined) ??
       (category === "conflict"

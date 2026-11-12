@@ -5,10 +5,10 @@ import {
   useReverseInvoicePayment,
 } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
-import { Button, Chip } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { notify, SummaryTable } from "@/components/platform";
+import { LifecycleChip, notify, SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { formatDateTime } from "../format";
@@ -78,9 +78,7 @@ export function InvoicePaymentsSection({
             align: "end",
             cell: (p) =>
               p.reversed ? (
-                <Chip size="sm" variant="soft">
-                  <Chip.Label>{t("console.money.payments.reversed")}</Chip.Label>
-                </Chip>
+                <LifecycleChip label={t("console.money.payments.reversed")} status="archived" />
               ) : canReverse ? (
                 <Button
                   aria-label={t("console.money.payments.reverseLabel", {
@@ -154,7 +152,8 @@ export function CreditBalanceDialog({
       isOpen={isOpen}
       reasonHint={t("console.money.payments.reasonHint")}
       title={t("console.money.creditBalance.title", { number: invoice.number })}
-      tone="default"
+      // A credit note can't be taken back.
+      tone="danger"
       onConfirm={async (reason) => {
         const r = await credit.mutateAsync({ invoiceId: invoice.id, reason });
         notify.success(t("console.money.creditBalance.toast", { amount: formatMoney(r.balance) }));

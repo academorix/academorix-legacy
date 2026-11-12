@@ -2,7 +2,7 @@ import { formatDateTime } from "@/components/dashboard/format";
 import { isApiError, type CommerceBulkResult } from "@academorix/api";
 import { notify, Notice } from "@/components/platform";
 import { isSecondFactorRequired, moneyErrorCode } from "@/components/platform/errors";
-import { ENTITY_SETTINGS_PATH, moneyErrorSentence } from "@/components/platform/notify";
+import { ENTITY_SETTINGS_PATH, goTo, moneyErrorSentence } from "@/components/platform/notify";
 import {
   CASE_CATEGORY_LABELS,
   DISPUTE_REASON_LABELS,
@@ -278,7 +278,7 @@ export function useCommerceToasts() {
           ? {
               action: {
                 label: t("console.money.error.completeEntity"),
-                onPress: () => window.location.assign(ENTITY_SETTINGS_PATH),
+                onPress: () => goTo(ENTITY_SETTINGS_PATH),
               },
             }
           : {}),

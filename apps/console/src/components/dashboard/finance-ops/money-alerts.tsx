@@ -5,10 +5,10 @@ import {
   useResolveFinanceAlert,
 } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
-import { Button, Chip } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { notify, SummaryTable } from "@/components/platform";
+import { LifecycleChip, notify, SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 import { saveFile } from "@/lib/save-file";
 
@@ -34,6 +34,19 @@ const KIND_KEY = {
   dispute_funds: "console.money.alerts.kind.disputeFunds",
   refund_payout_due: "console.money.alerts.kind.refundPayoutDue",
   issuing_blocked: "console.money.alerts.kind.issuingBlocked",
+} as const;
+
+/**
+ * What each kind means and what to do, in the reader's language (the row's `detail` is the server's
+ * English sentence for the audit trail; the amount has its own column).
+ */
+const BODY_KEY = {
+  unmatched_payment: "console.money.alerts.body.unmatchedPayment",
+  overpayment_credited: "console.money.alerts.body.overpaymentCredited",
+  reconciliation_drift: "console.money.alerts.body.reconciliationDrift",
+  dispute_funds: "console.money.alerts.body.disputeFunds",
+  refund_payout_due: "console.money.alerts.body.refundPayoutDue",
+  issuing_blocked: "console.money.alerts.body.issuingBlocked",
 } as const;
 
 export function FinanceAlertsPanel() {
@@ -78,7 +91,7 @@ export function FinanceAlertsPanel() {
               cell: (a) => (
                 <span className="flex flex-col gap-0.5">
                   <span className="font-medium">{t(KIND_KEY[a.kind])}</span>
-                  <span className="type-small text-muted">{a.detail}</span>
+                  <span className="type-small text-muted">{t(BODY_KEY[a.kind])}</span>
                 </span>
               ),
             },
@@ -106,9 +119,7 @@ export function FinanceAlertsPanel() {
               align: "end",
               cell: (a) =>
                 a.resolvedAt ? (
-                  <Chip color="success" size="sm" variant="soft">
-                    <Chip.Label>{t("console.money.alerts.resolved")}</Chip.Label>
-                  </Chip>
+                  <LifecycleChip label={t("console.money.alerts.resolved")} status="active" />
                 ) : (
                   <Button
                     aria-label={t("console.money.alerts.resolveLabel", {
@@ -131,7 +142,7 @@ export function FinanceAlertsPanel() {
       <NotePrompt
         required
         confirmLabel={t("console.money.alerts.resolve")}
-        description={target ? target.detail : undefined}
+        description={target ? t(BODY_KEY[target.kind]) : undefined}
         isOpen={target !== null}
         label={t("console.money.alerts.resolutionLabel")}
         title={t("console.money.alerts.resolveTitle")}

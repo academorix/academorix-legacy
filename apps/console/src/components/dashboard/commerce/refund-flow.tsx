@@ -63,12 +63,14 @@ export const refundableOrders = (rows: readonly AdminOrderRow[]) =>
 function RefundableNote({
   orderId,
   current,
+  destination,
   set,
 }: {
   orderId: string | null;
   current: number | null;
+  destination: string | null;
   set: (
-    name: "refundableMinor" | "currency" | "paidCardMinor" | "paidDeskMinor",
+    name: "refundableMinor" | "currency" | "paidCardMinor" | "paidDeskMinor" | "destination",
     v: number | string | null,
   ) => void;
 }) {
@@ -88,6 +90,10 @@ function RefundableNote({
   useEffect(() => {
     set("paidCardMinor", card);
     set("paidDeskMinor", desk);
+    // A destination the new order can't take (another order picked) goes back to "the way it
+    // was paid", so the server never gets a choice the dialog no longer offers.
+    if (destination && !refundDestinationOptions(card, desk).includes(destination as never))
+      set("destination", "original");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card, desk]);
   if (!orderId) return null;
@@ -222,6 +228,7 @@ function useRefundFlow() {
             render: ({ values, set }) => (
               <RefundableNote
                 current={values.refundableMinor}
+                destination={values.destination}
                 orderId={values.orderId}
                 set={(n, v) => set(n, v as never)}
               />

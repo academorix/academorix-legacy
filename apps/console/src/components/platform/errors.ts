@@ -193,8 +193,8 @@ export function moneyErrorCode(e: unknown): MoneyErrorCode | null {
 }
 
 /**
- * What an `invoicing_entity_incomplete` refusal says is missing, as stable ids. The server names
- * them in English ("legal name", "address", "a valid tax number for its country").
+ * What an `invoicing_entity_incomplete` refusal says is missing, as stable ids. The server sends
+ * the ids (`legalName`, `address`, `taxNumber`); older servers sent English words, still read.
  */
 export function entityMissing(e: unknown): ("legalName" | "address" | "taxNumber")[] {
   const extra = (e as { extra?: unknown } | null)?.extra;
@@ -203,7 +203,8 @@ export function entityMissing(e: unknown): ("legalName" | "address" | "taxNumber
   const out: ("legalName" | "address" | "taxNumber")[] = [];
   for (const m of list) {
     if (typeof m !== "string") continue;
-    if (m.includes("legal name")) out.push("legalName");
+    if (m === "legalName" || m === "address" || m === "taxNumber") out.push(m);
+    else if (m.includes("legal name")) out.push("legalName");
     else if (m.includes("address")) out.push("address");
     else if (m.includes("tax number")) out.push("taxNumber");
   }

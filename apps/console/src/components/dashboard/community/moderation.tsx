@@ -19,6 +19,7 @@ import {
   EscalatedChip,
   StateChip,
   useCommunity,
+  useCommunityOn,
   useHoldText,
   type ModerateTarget,
 } from "./kit";
@@ -208,6 +209,7 @@ function ModerationBody({ target, onClose }: { target: ModerateTarget; onClose: 
   // A post opened from the feed has no queue row yet: read the post itself.
   const fetched = useCommunityPost(
     target.targetType === "post" && !item?.post ? (target.targetId as Id<"communityPost">) : null,
+    useCommunityOn(),
   );
   const post = item?.post ?? fetched.data ?? null;
   const [asking, setAsking] = useState<"remove" | "escalate" | null>(null);

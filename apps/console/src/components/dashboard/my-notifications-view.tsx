@@ -15,6 +15,7 @@ import { notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { PageShell } from "./layout";
+import { useCategoryOffered } from "./notifications/labels";
 import { ErrorNote, Panel, RowsSkeleton } from "./ui";
 
 /*
@@ -24,6 +25,7 @@ import { ErrorNote, Panel, RowsSkeleton } from "./ui";
  */
 export function MyNotificationsView() {
   const t = useT();
+  const offered = useCategoryOffered();
   const prefs = useNotificationPreferences();
   const save = useUpdateNotificationPreferences();
   const title = t("console.me.notifications.title");
@@ -66,44 +68,46 @@ export function MyNotificationsView() {
             </tr>
           </thead>
           <tbody>
-            {v.categories.map((cat) => (
-              <tr key={cat.category} className="border-b border-separator last:border-0">
-                <th className="px-3 py-2 text-start font-normal" scope="row">
-                  <span className="block font-medium">{cat.label}</span>
-                  {cat.mandatoryReason ? (
-                    <span className="type-caption block text-muted">{cat.mandatoryReason}</span>
-                  ) : null}
-                </th>
-                {channels.map((ch) => {
-                  const locked = cat.locked.includes(ch.channel);
-                  const label = `${cat.label} · ${ch.label}`;
-                  return (
-                    <td key={ch.channel} className="px-3 py-2 text-center">
-                      <span className="inline-flex items-center gap-1">
-                        <Switch
-                          aria-label={
-                            locked ? `${label} — ${t("console.onb.notifications.locked")}` : label
-                          }
-                          isDisabled={locked || save.isPending}
-                          isSelected={
-                            locked || channelEnabled(v.preference, cat.category, ch.channel)
-                          }
-                          size="sm"
-                          onChange={(on) => void toggle(cat.category, ch.channel, on)}
-                        >
-                          <Switch.Content>
-                            <Switch.Control>
-                              <Switch.Thumb />
-                            </Switch.Control>
-                          </Switch.Content>
-                        </Switch>
-                        {locked ? <Lock aria-hidden className="size-3 text-muted" /> : null}
-                      </span>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+            {v.categories
+              .filter((cat) => offered(cat.category))
+              .map((cat) => (
+                <tr key={cat.category} className="border-b border-separator last:border-0">
+                  <th className="px-3 py-2 text-start font-normal" scope="row">
+                    <span className="block font-medium">{cat.label}</span>
+                    {cat.mandatoryReason ? (
+                      <span className="type-caption block text-muted">{cat.mandatoryReason}</span>
+                    ) : null}
+                  </th>
+                  {channels.map((ch) => {
+                    const locked = cat.locked.includes(ch.channel);
+                    const label = `${cat.label} · ${ch.label}`;
+                    return (
+                      <td key={ch.channel} className="px-3 py-2 text-center">
+                        <span className="inline-flex items-center gap-1">
+                          <Switch
+                            aria-label={
+                              locked ? `${label} — ${t("console.onb.notifications.locked")}` : label
+                            }
+                            isDisabled={locked || save.isPending}
+                            isSelected={
+                              locked || channelEnabled(v.preference, cat.category, ch.channel)
+                            }
+                            size="sm"
+                            onChange={(on) => void toggle(cat.category, ch.channel, on)}
+                          >
+                            <Switch.Content>
+                              <Switch.Control>
+                                <Switch.Thumb />
+                              </Switch.Control>
+                            </Switch.Content>
+                          </Switch>
+                          {locked ? <Lock aria-hidden className="size-3 text-muted" /> : null}
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
           </tbody>
         </table>
       </div>

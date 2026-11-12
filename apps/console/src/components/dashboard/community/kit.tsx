@@ -12,7 +12,9 @@ import { createContext, useCallback, useContext, useMemo, type ReactNode } from 
 
 import type { ContextMenuAction } from "@/components/platform";
 import { AttentionChip, LifecycleChip } from "@/components/platform";
+import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
+import { useLiveModulesVersion } from "@/lib/remote-config";
 
 import { RoleAvatar } from "../role-avatar";
 
@@ -58,6 +60,15 @@ export function useCommunity(): CommunityActions {
   const v = useContext(Ctx);
   if (!v) throw new Error("useCommunity needs <CommunityActionsProvider>");
   return v;
+}
+
+/**
+ * Whether the academy's `community` module is on (the Member Config's answer, live). Every hook
+ * that follows the community stream takes it: while off, no socket is opened.
+ */
+export function useCommunityOn(): boolean {
+  useLiveModulesVersion();
+  return moduleOn("community");
 }
 
 /** Name and level word ("Team", "Branch") of an audience path, from the academy's scope tree. */

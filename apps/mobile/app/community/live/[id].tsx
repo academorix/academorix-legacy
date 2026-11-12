@@ -14,6 +14,7 @@ import { RoleAvatar } from "@/components/ui/role-avatar";
 import { ClipPlayer } from "@/components/community/clip-player";
 import { CommentComposer, usePendingComments } from "@/components/community/comments";
 import { myReaction } from "@/components/community/hooks";
+import { useCommunityOn } from "@/components/community/on";
 import { ReactButton, ReactionSummary, useFloaters } from "@/components/community/reaction-ui";
 import { errorText } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
@@ -66,10 +67,11 @@ export default function LiveSession() {
   const track = useTrack();
   const { id } = useLocalSearchParams<{ id: string }>();
   const liveId = id as Id<"communityLive">;
-  const session = useLiveSession(liveId);
+  const on = useCommunityOn();
+  const session = useLiveSession(liveId, on);
   const comments = useCommunityComments(
     session.data ? { targetType: "live", targetId: liveId } : null,
-    { live: session.data?.state === "live" },
+    { live: session.data?.state === "live", enabled: on },
   );
   const end = useEndLiveSession();
   const joined = useRef(false);

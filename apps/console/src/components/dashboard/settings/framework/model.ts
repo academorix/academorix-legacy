@@ -24,6 +24,8 @@ export function pageGroups(
   page: string,
   kind: ScopeKind,
   only?: readonly string[],
+  /** Leaves out keys of a module that is off (`settingOffered`, ./module-gate.ts). */
+  offered: (key: string) => boolean = () => true,
 ): { id: string; keys: SettingFormMeta[] }[] {
   const p = SETTINGS_PAGES.find((x) => x.id === page);
   if (!p) return [];
@@ -34,7 +36,10 @@ export function pageGroups(
       keys: g.keys
         .map((k) => SETTINGS_FORM[k])
         .filter(
-          (m) => m.surfaces.includes("console") && (m.scopes as readonly string[]).includes(kind),
+          (m) =>
+            m.surfaces.includes("console") &&
+            (m.scopes as readonly string[]).includes(kind) &&
+            offered(m.key),
         ),
     }))
     .filter((g) => g.keys.length > 0);
@@ -71,18 +76,21 @@ export interface SearchHit {
 
 /**
  * Settings search (8.6): every console key whose label, description or keywords (in the
- * current language, plus the English keywords) contain the query.
+ * current language, plus the English keywords) contain the query. `offered` leaves out the keys
+ * of a module that is switched off (`settingOffered`, ./module-gate.ts).
  */
 export function searchSettings(
   query: string,
   translate: (key: string) => string,
   routable: ReadonlySet<string>,
+  offered: (key: string) => boolean = () => true,
 ): SearchHit[] {
   const q = query.trim().toLocaleLowerCase();
   if (!q) return [];
   const hits: SearchHit[] = [];
   for (const m of Object.values(SETTINGS_FORM)) {
     if (!m.surfaces.includes("console") || m.operatorOnly || !routable.has(m.page)) continue;
+    if (!offered(m.key)) continue;
     const label = translate(m.label);
     const haystack = [label, m.description ? translate(m.description) : "", ...m.keywords, m.key];
     if (haystack.some((s) => s.toLocaleLowerCase().includes(q)))

@@ -1,3 +1,4 @@
+import { useCommunityOn } from "@/components/community/on";
 import type { Id } from "@academorix/domain";
 import { useCommunityPost } from "@academorix/api/react";
 import { Stack, useLocalSearchParams } from "expo-router";
@@ -13,7 +14,7 @@ import { useI18n } from "@/lib/i18n";
 export default function CommunityPostScreen() {
   const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const post = useCommunityPost(id as Id<"communityPost">);
+  const post = useCommunityPost(id as Id<"communityPost">, useCommunityOn());
   const menu = usePostMenu();
   return (
     <Screen onRefresh={() => post.refetch()} keyboardShouldPersistTaps="handled">

@@ -30,6 +30,7 @@ import {
   AudienceLabel,
   useAudienceInfo,
   useCommunity,
+  useCommunityOn,
   useReachableAudiences,
   type ReportTarget,
 } from "./kit";
@@ -58,7 +59,7 @@ export function LiveStateChip({ state }: { state: CommunityLive["state"] }) {
 export function LiveTab() {
   const t = useT();
   const { home } = useCommunity();
-  const q = useLiveSessions();
+  const q = useLiveSessions(useCommunityOn());
   const [openId, setOpenId] = useState<Id<"communityLive"> | null>(null);
   const [going, setGoing] = useState(false);
   const resource = useResource<CommunityLive>({
@@ -318,7 +319,7 @@ function GoLiveBody({ onClose }: { onClose: () => void }) {
 
 function SessionBody({ id }: { id: Id<"communityLive"> }) {
   const t = useT();
-  const q = useLiveSession(id);
+  const q = useLiveSession(id, useCommunityOn());
   const end = useEndLiveSession();
   const [ending, setEnding] = useState(false);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);

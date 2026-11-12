@@ -33,6 +33,28 @@ export const NOTIFICATION_CATEGORIES = [
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
+/**
+ * A category that belongs to one module. Where that module is off for the academy the category is
+ * not offered anywhere it is listed: preferences, inbox filters, the academy's defaults, the
+ * template matrix, the delivery-log filter (review 2026-11-12, F5). Nothing is sent in it then.
+ */
+export const NOTIFICATION_CATEGORY_MODULES = {
+  community: "community",
+} as const satisfies Partial<Record<NotificationCategory, string>>;
+export type NotificationCategoryModule =
+  (typeof NOTIFICATION_CATEGORY_MODULES)[keyof typeof NOTIFICATION_CATEGORY_MODULES];
+
+/** Whether a category is listed, given which modules are on (`moduleOn` in each app). */
+export function notificationCategoryOffered(
+  category: string,
+  moduleOn: (module: NotificationCategoryModule) => boolean,
+): boolean {
+  const module = (NOTIFICATION_CATEGORY_MODULES as Record<string, NotificationCategoryModule>)[
+    category
+  ];
+  return module === undefined || moduleOn(module);
+}
+
 export const NOTIFICATION_CHANNELS = ["in_app", "push", "email", "sms", "whatsapp"] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 

@@ -1,3 +1,4 @@
+import { useCommunityOn } from "@/components/community/on";
 import type { CommunityLive } from "@academorix/api";
 import { useCommunityHome, useLiveSessions } from "@academorix/api/react";
 import { router } from "expo-router";
@@ -34,7 +35,7 @@ function LivePill({ label }: { label: string }) {
 export default function LiveList() {
   const { t } = useI18n();
   const home = useCommunityHome();
-  const live = useLiveSessions();
+  const live = useLiveSessions(useCommunityOn());
   const [audience, setAudience] = useState<string | null>(null);
   const canGoLive = (home.data?.livePaths.length ?? 0) > 0;
 

@@ -1,3 +1,4 @@
+import { useCommunityOn } from "@/components/community/on";
 import type { Id } from "@academorix/domain";
 import { useCommunityPost } from "@academorix/api/react";
 import { useLocalSearchParams } from "expo-router";
@@ -16,7 +17,7 @@ import { verticalScrollProps } from "@/lib/scroll";
 export default function CommentsSheet() {
   const { t } = useI18n();
   const { postId } = useLocalSearchParams<{ postId: string }>();
-  const post = useCommunityPost(postId as Id<"communityPost">);
+  const post = useCommunityPost(postId as Id<"communityPost">, useCommunityOn());
   return (
     <ScrollView
       {...verticalScrollProps()}

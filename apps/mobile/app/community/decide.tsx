@@ -1,3 +1,4 @@
+import { useCommunityOn } from "@/components/community/on";
 import type { Id } from "@academorix/domain";
 import { useCommunityPost } from "@academorix/api/react";
 import { router, useLocalSearchParams } from "expo-router";
@@ -16,7 +17,10 @@ export default function DecideSheet() {
     targetType: "post" | "comment" | "live";
     targetId: string;
   }>();
-  const post = useCommunityPost(targetType === "post" ? (targetId as Id<"communityPost">) : null);
+  const post = useCommunityPost(
+    targetType === "post" ? (targetId as Id<"communityPost">) : null,
+    useCommunityOn(),
+  );
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-4 px-5 pb-10 pt-6">
       <Title>{t("mobile.community.moderation.decide")}</Title>

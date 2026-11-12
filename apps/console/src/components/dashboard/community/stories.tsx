@@ -9,7 +9,7 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { formatDateTime } from "../format";
 import { MediaGrid } from "./media";
-import { Author, useAudienceInfo } from "./kit";
+import { Author, useAudienceInfo, useCommunityOn } from "./kit";
 
 /*
  * The story strip: one tile per audience with unseen stories first. A click opens a simple viewer
@@ -19,7 +19,7 @@ import { Author, useAudienceInfo } from "./kit";
 
 export function StoryStrip() {
   const t = useT();
-  const q = useCommunityStories();
+  const q = useCommunityStories(useCommunityOn());
   const info = useAudienceInfo();
   const [open, setOpen] = useState<CommunityStoryGroup | null>(null);
   const groups = q.data ?? [];

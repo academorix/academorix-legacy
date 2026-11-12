@@ -1,4 +1,5 @@
 import type { ModuleKey } from "@academorix/api";
+import { notificationCategoryOffered } from "@academorix/domain";
 
 import { moduleOn } from "./config";
 import { moduleForPath } from "./route-modules";
@@ -31,6 +32,15 @@ export const routeOn = (path: string): boolean => hiddenModuleAt(path) === null;
 export function useModuleOn(key: ModuleKey): boolean {
   useLiveModulesVersion();
   return moduleOn(key);
+}
+
+/**
+ * Whether a notification category is listed for this academy: a module's own category (the
+ * community's) is left out of preferences and inbox filters while that module is off.
+ */
+export function useNotificationCategoryOffered(): (category: string) => boolean {
+  useLiveModulesVersion();
+  return (category) => notificationCategoryOffered(category, moduleOn);
 }
 
 /** `useModuleOn` for a link target: `useRouteOn("/wallet")`. */

@@ -16,6 +16,7 @@ import {
   Author,
   HoldChip,
   useCommunity,
+  useCommunityOn,
   type ModerateTarget,
   type ReportTarget,
 } from "./kit";
@@ -44,7 +45,7 @@ export function CommentsPanel({
 }) {
   const t = useT();
   const { home, guard } = useCommunity();
-  const q = useCommunityComments(target, { live });
+  const q = useCommunityComments(target, { live, enabled: useCommunityOn() });
   const add = useAddComment();
   const del = useDeleteComment();
   const [body, setBody] = useState("");

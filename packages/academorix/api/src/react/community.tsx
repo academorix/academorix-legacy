@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { AcademorixClient } from "../client";
 import type { CommunityEvent } from "../http/community-stream";
+import type { Realtime } from "../http/realtime";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 import { useRealtime } from "./collaboration";
@@ -32,11 +33,34 @@ const LIVE_SESSION_POLL_MS = 15_000;
 const LIVE_LIST_POLL_MS = 30_000;
 
 /**
- * Follow the community stream while mounted: `onEvent` per frame, and once more (with null) on
- * every (re)connect, since frames sent while the socket was down were missed. Returns whether
- * the socket is open; callers poll while it isn't.
+ * Open the community stream and return how to leave it. With `enabled` false (the academy's
+ * `community` module is off, or the caller has nothing to follow) nothing is opened: the server
+ * refuses the stream while the module is off, and a refused socket is retried forever.
  */
-export function useCommunityStream(onEvent: (e: CommunityEvent | null) => void): boolean {
+export function followCommunityStream(
+  realtime: Pick<Realtime, "community"> | null,
+  enabled: boolean,
+  handlers: { event: (e: CommunityEvent) => void; live: (open: boolean) => void },
+): () => void {
+  if (!realtime || !enabled) return () => undefined;
+  try {
+    return realtime.community().subscribe(handlers);
+  } catch {
+    // no stream on this build: the hooks poll
+    return () => undefined;
+  }
+}
+
+/**
+ * Follow the community stream while mounted and `enabled`: `onEvent` per frame, and once more
+ * (with null) on every (re)connect, since frames sent while the socket was down were missed.
+ * Returns whether the socket is open; callers poll while it isn't. `enabled` is the module's
+ * answer (`moduleOn("community")` in the apps): pass false and no socket is opened.
+ */
+export function useCommunityStream(
+  onEvent: (e: CommunityEvent | null) => void,
+  enabled: boolean,
+): boolean {
   const realtime = useRealtime();
   const [live, setLive] = useState(false);
   const handler = useRef(onEvent);
@@ -44,24 +68,18 @@ export function useCommunityStream(onEvent: (e: CommunityEvent | null) => void):
     handler.current = onEvent;
   });
   useEffect(() => {
-    if (!realtime) return;
-    let off: () => void = () => undefined;
-    try {
-      off = realtime.community().subscribe({
-        event: (e) => handler.current(e),
-        live: (open) => {
-          setLive(open);
-          if (open) handler.current(null);
-        },
-      });
-    } catch {
-      // no stream on this build: the hooks poll
-    }
+    const off = followCommunityStream(realtime, enabled, {
+      event: (e) => handler.current(e),
+      live: (open) => {
+        setLive(open);
+        if (open) handler.current(null);
+      },
+    });
     return () => {
       off();
       setLive(false);
     };
-  }, [realtime]);
+  }, [realtime, enabled]);
   return live;
 }
 
@@ -154,9 +172,8 @@ export const useCommunityFeed = (
   const qc = useQueryClient();
   // A post or story published, edited, held or removed somewhere the caller can see.
   useCommunityStream((e) => {
-    if (enabled && (!e || e.kind === "post"))
-      void qc.invalidateQueries({ queryKey: communityKeys.feedRoot() });
-  });
+    if (!e || e.kind === "post") void qc.invalidateQueries({ queryKey: communityKeys.feedRoot() });
+  }, enabled);
   return useInfiniteQuery({
     queryKey: communityKeys.feed(filter, scopePath ?? ""),
     queryFn: ({ pageParam }) =>
@@ -172,19 +189,20 @@ export const useCommunityFeed = (
   });
 };
 
-export const useCommunityPost = (id: Id<"communityPost"> | null | undefined) => {
+export const useCommunityPost = (id: Id<"communityPost"> | null | undefined, enabled = true) => {
   const api = useApi();
   const qc = useQueryClient();
+  const on = enabled && !!id;
   useCommunityStream((e) => {
     if (id && (!e || (e.targetType === "post" && e.targetId === id)))
       void qc.invalidateQueries({ queryKey: communityKeys.post(id) });
-  });
+  }, on);
   // Removed, or hidden from this member by their own report: the earlier copy goes too.
   return withoutGone(
     useQuery({
       queryKey: communityKeys.post(id ?? ""),
       queryFn: () => api.communityPost(id!),
-      enabled: !!id,
+      enabled: on,
       staleTime: MEDIA_STALE_MS,
     }),
   );
@@ -195,9 +213,8 @@ export const useCommunityStories = (enabled = true) => {
   const api = useApi();
   const qc = useQueryClient();
   useCommunityStream((e) => {
-    if (enabled && (!e || e.kind === "post"))
-      void qc.invalidateQueries({ queryKey: communityKeys.stories() });
-  });
+    if (!e || e.kind === "post") void qc.invalidateQueries({ queryKey: communityKeys.stories() });
+  }, enabled);
   return useQuery({
     queryKey: communityKeys.stories(),
     queryFn: () => api.communityStories(),
@@ -223,11 +240,12 @@ export const useCommunityTaggable = (scopePath: string | null | undefined) => {
  */
 export const useCommunityComments = (
   target: { targetType: "post" | "live"; targetId: string } | null | undefined,
-  opts: { live?: boolean } = {},
+  opts: { live?: boolean; enabled?: boolean } = {},
 ) => {
   const api = useApi();
   const qc = useQueryClient();
   const key = communityKeys.comments(target?.targetType ?? "", target?.targetId ?? "");
+  const on = (opts.enabled ?? true) && !!target;
   const streaming = useCommunityStream((e) => {
     if (
       target &&
@@ -235,11 +253,11 @@ export const useCommunityComments = (
         (e.kind !== "post" && e.targetType === target.targetType && e.targetId === target.targetId))
     )
       void qc.invalidateQueries({ queryKey: key });
-  });
+  }, on);
   return useQuery({
     queryKey: key,
     queryFn: () => api.communityComments(target!),
-    enabled: !!target,
+    enabled: on,
     placeholderData: keepPreviousData,
     refetchInterval: opts.live && !streaming ? LIVE_POLL_MS : false,
   });
@@ -350,9 +368,9 @@ export const useLiveSessions = (enabled = true) => {
   const api = useApi();
   const qc = useQueryClient();
   const streaming = useCommunityStream((e) => {
-    if (enabled && (!e || e.kind === "live" || (e.kind === "reaction" && e.targetType === "live")))
+    if (!e || e.kind === "live" || (e.kind === "reaction" && e.targetType === "live"))
       void qc.invalidateQueries({ queryKey: communityKeys.live() });
-  });
+  }, enabled);
   return useQuery({
     queryKey: communityKeys.live(),
     queryFn: () => api.liveSessions(),
@@ -362,21 +380,22 @@ export const useLiveSessions = (enabled = true) => {
 };
 
 /** One session with this member's playback token; refreshed while it is live. */
-export const useLiveSession = (id: Id<"communityLive"> | null | undefined) => {
+export const useLiveSession = (id: Id<"communityLive"> | null | undefined, enabled = true) => {
   const api = useApi();
   const qc = useQueryClient();
+  const on = enabled && !!id;
   // The session changing (started, ended, removed) or its reactions moving refetches it.
   const streaming = useCommunityStream((e) => {
     if (id && (!e || (e.targetType === "live" && e.targetId === id && e.kind !== "comment")))
       void qc.invalidateQueries({ queryKey: communityKeys.liveSession(id) });
-  });
+  }, on);
   // Removed, or hidden from this member by their own report: the earlier copy (and its playback
   // URL, which would keep the video running) goes too.
   return withoutGone(
     useQuery({
       queryKey: communityKeys.liveSession(id ?? ""),
       queryFn: () => api.liveSession(id!),
-      enabled: !!id,
+      enabled: on,
       // The playback token is refreshed while live even with a stream: it expires.
       refetchInterval: (q) =>
         q.state.data?.state === "live" ? (streaming ? 10 * 60_000 : LIVE_SESSION_POLL_MS) : false,

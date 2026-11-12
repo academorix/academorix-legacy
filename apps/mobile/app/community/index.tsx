@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useActionMenu } from "@/components/community/action-menu";
 import { asQuery, useRulesGate } from "@/components/community/hooks";
+import { useCommunityOn } from "@/components/community/on";
 import { ImmersiveItem } from "@/components/community/immersive-item";
 import { CommunityPausedNotice } from "@/components/community/paused-notice";
 import { PostCard } from "@/components/community/post-card";
@@ -45,15 +46,16 @@ const TABS = ["forYou", "following", "teams"] as const;
  */
 export default function CommunityFeed() {
   const { t } = useI18n();
+  const on = useCommunityOn();
   const home = useCommunityHome();
   // "My teams" is the same query as "Following" for now: the server has no separate team feed.
   const [tab, setTab] = useState<(typeof TABS)[number]>("forYou");
   const filter = tab === "forYou" ? "all" : "following";
-  const sessions = useLiveSessions();
+  const sessions = useLiveSessions(on);
   const anyLive = sessions.data?.sessions.some((x) => x.state === "live") ?? false;
   const [mode, setMode] = useState<"immersive" | "list">("immersive");
-  const feed = useCommunityFeed({ filter });
-  const stories = useCommunityStories();
+  const feed = useCommunityFeed({ filter, enabled: on });
+  const stories = useCommunityStories(on);
   const postMenu = usePostMenu();
   const moreMenu = useActionMenu();
   const guard = useRulesGate();

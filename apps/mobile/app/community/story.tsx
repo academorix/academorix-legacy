@@ -1,3 +1,4 @@
+import { useCommunityOn } from "@/components/community/on";
 import { useTrack } from "@academorix/analytics/native";
 import { useCommunityStories, useViewStory } from "@academorix/api/react";
 import { router, useLocalSearchParams } from "expo-router";
@@ -25,7 +26,7 @@ export default function StoryViewer() {
   const insets = useSafeAreaInsets();
   const track = useTrack();
   const { scope } = useLocalSearchParams<{ scope: string }>();
-  const stories = useCommunityStories();
+  const stories = useCommunityStories(useCommunityOn());
   const view = useViewStory();
   const menu = usePostMenu();
   const group = stories.data?.find((g) => g.audience.scopePath === scope);

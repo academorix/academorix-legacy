@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../crud";
 import { ViewSegment } from "../layout";
-import { useCommunity, type ModerateTarget, type ReportTarget } from "./kit";
+import { useCommunity, useCommunityOn, type ModerateTarget, type ReportTarget } from "./kit";
 import { ModerationSheet } from "./moderation";
 import { ExternalShareSheet } from "./external";
 import { PostCard, usePostActions } from "./post-card";
@@ -51,7 +51,7 @@ export function FeedTab() {
   const t = useT();
   const { home, guard, compose } = useCommunity();
   const [filter, setFilter] = useState<"all" | "following">("all");
-  const q = useCommunityFeed({ filter });
+  const q = useCommunityFeed({ filter, enabled: useCommunityOn() });
   const del = useDeletePost();
   const actionsOf = usePostActions();
   const [deleting, setDeleting] = useState<CommunityPostView | null>(null);

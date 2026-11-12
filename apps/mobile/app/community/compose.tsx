@@ -18,6 +18,7 @@ import { pickClip } from "@/components/community/pick-clip";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { AudiencePicker } from "@/components/community/audience-picker";
 import { useReachableAudiences, useRulesGate } from "@/components/community/hooks";
+import { useCommunityOn } from "@/components/community/on";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -73,7 +74,7 @@ export default function Compose() {
   const params = useLocalSearchParams<{ kind?: string; editId?: string }>();
   const editId = params.editId as Id<"communityPost"> | undefined;
   const home = useCommunityHome();
-  const existing = useCommunityPost(editId);
+  const existing = useCommunityPost(editId, useCommunityOn());
   const create = useCreatePost();
   const update = useUpdatePost();
 

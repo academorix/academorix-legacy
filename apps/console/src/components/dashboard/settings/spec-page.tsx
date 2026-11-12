@@ -2,10 +2,11 @@ import { useCan, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo } from "react";
 import { Outlet, useParams } from "react-router";
 
-import { APP_ENV } from "@/lib/config";
+import { APP_ENV, moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
+import { useLiveModulesVersion } from "@/lib/remote-config";
 
 import { hasCapability, type SettingsValues } from "@academorix/api";
 import { useLoadedMemberConfig } from "@academorix/api/react";
@@ -45,6 +46,8 @@ export function SpecSettingsPage() {
   const { structure: loaded, ready, scope } = useSettingsScope();
   const structure = loaded ?? null;
   const member = useLoadedMemberConfig();
+  useLiveModulesVersion();
+  const communityOn = moduleOn("community");
   const key = useScopeKey(page, level);
   const can = useCan({ resource: "scope-settings", action: "edit" });
   const tenantRead = useCan({
@@ -148,13 +151,14 @@ export function SpecSettingsPage() {
         );
       })}
       {/*
-       * Academy community (spec 055): what the academy must name before it can be switched on, and
-       * the registry's own rows. Both show while the module is off, so an owner can prepare first
-       * (the moderation contact is one of these rows).
+       * Academy community (spec 055): what the academy must name before it can be switched on
+       * (the readiness card and the moderation contact). These two show while the module is off,
+       * so an owner can prepare first; every other community setting, external sharing and the
+       * Buffer key included, is offered only once the community is on (`settingOffered`, F2).
        */}
       {page === "privacy" ? <CommunityReadinessCard /> : null}
-      {/* Sharing to social channels (CD-22): shows only while the community is on. */}
-      {page === "privacy" ? <CommunityExternalCard /> : null}
+      {/* Sharing to social channels (CD-22): only while the community is on (never asked while off). */}
+      {page === "privacy" && communityOn ? <CommunityExternalCard /> : null}
       {page === "privacy" ? (
         <FrameworkCards groups={["community"]} page="privacy" scope="tenant" />
       ) : null}

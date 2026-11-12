@@ -35,6 +35,7 @@ import { memberText } from "@/lib/member-text";
 
 import { useActionMenu } from "./action-menu";
 import { useRulesGate } from "./hooks";
+import { useCommunityOn } from "./on";
 import { HOLD_TEXT } from "./labels";
 import { AuthorAvatar } from "./post-card";
 import { useBlockMember } from "./post-menu";
@@ -321,7 +322,7 @@ export function CommentsPanel({
   void bare;
   const { t } = useI18n();
   const { toast } = useToast();
-  const q = useCommunityComments(target, { live });
+  const q = useCommunityComments(target, { live, enabled: useCommunityOn() });
   const del = useDeleteComment();
   const menu = useActionMenu();
   const block = useBlockMember();

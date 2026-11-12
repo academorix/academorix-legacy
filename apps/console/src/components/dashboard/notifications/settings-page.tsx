@@ -16,7 +16,7 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
-import { useNotificationLabels } from "./labels";
+import { useCategoryOffered, useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
 import { ChannelsCard } from "./channels-card";
 import { EmailBrandingCard } from "./email-branding-card";
@@ -97,6 +97,7 @@ export function NotificationSettingsPage() {
 function Editor({ settings }: { settings: AdminNotificationSettings }) {
   const { t, format } = useI18n();
   const labels = useNotificationLabels();
+  const offered = useCategoryOffered();
   const save = useUpdateNotificationDefaults();
   const initial = useMemo(() => toDraft(settings), [settings]);
   const [draft, setDraft] = useState<Draft>(initial);
@@ -166,82 +167,87 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
               </tr>
             </thead>
             <tbody>
-              {settings.categories.map((cat) => (
-                <tr key={cat.category} className="border-b border-separator last:border-b-0">
-                  <th className="px-4 py-2.5 text-start font-normal sm:px-5" scope="row">
-                    <span className="flex items-center gap-1.5 font-medium">
-                      {t(`notifications.category.${cat.category}`)}
-                      {cat.mandatory ? (
-                        <Lock
-                          aria-label={t("console.ops.notifications.settings.alwaysOn")}
-                          className="size-3.5 text-muted"
-                        />
-                      ) : null}
-                    </span>
-                    <span className="type-small block text-muted">
-                      {cat.mandatoryReason ??
-                        t(`notifications.category.${cat.category}.description`)}
-                    </span>
-                  </th>
-                  {channels.map((c) => {
-                    const locked = cat.locked.includes(c.channel);
-                    const on = locked || draft.defaults[cat.category][c.channel];
-                    return (
-                      <td key={c.channel} className="px-2 py-2.5 text-center">
-                        <Checkbox
-                          aria-label={t(
-                            locked
-                              ? "console.ops.notifications.settings.cellLocked"
-                              : "console.ops.notifications.settings.cell",
-                            {
-                              category: labels.category(cat.category),
-                              channel: labels.channel(c.channel),
-                            },
-                          )}
-                          className="inline-flex"
-                          isDisabled={locked || readOnly}
-                          isSelected={on}
-                          onChange={(v) => setCell(cat.category, c.channel, v)}
-                        >
-                          <Checkbox.Content>
-                            <Checkbox.Control>
-                              <Checkbox.Indicator />
-                            </Checkbox.Control>
-                          </Checkbox.Content>
-                        </Checkbox>
-                      </td>
-                    );
-                  })}
-                  <td className="px-4 py-2.5">
-                    {cat.mandatory ? (
-                      <span className="text-xs text-muted">
-                        {t("console.ops.notifications.settings.instant")}
+              {settings.categories
+                .filter((cat) => offered(cat.category))
+                .map((cat) => (
+                  <tr key={cat.category} className="border-b border-separator last:border-b-0">
+                    <th className="px-4 py-2.5 text-start font-normal sm:px-5" scope="row">
+                      <span className="flex items-center gap-1.5 font-medium">
+                        {t(`notifications.category.${cat.category}`)}
+                        {cat.mandatory ? (
+                          <Lock
+                            aria-label={t("console.ops.notifications.settings.alwaysOn")}
+                            className="size-3.5 text-muted"
+                          />
+                        ) : null}
                       </span>
-                    ) : (
-                      <EnumCombobox
-                        className="w-36"
-                        hideLabel
-                        isDisabled={readOnly}
-                        label={t("console.ops.notifications.settings.deliveryOf", {
-                          category: labels.category(cat.category),
-                        })}
-                        options={[
-                          { id: "instant", label: t("console.ops.notifications.settings.instant") },
-                          { id: "digest", label: t("console.ops.notifications.settings.digest") },
-                        ]}
-                        value={draft.modes[cat.category]}
-                        onChange={(k) =>
-                          k &&
-                          setDraft((d) => ({
-                            ...d,
-                            modes: { ...d.modes, [cat.category]: k as DeliveryMode },
-                          }))
-                        }
-                      />
-                    )}
-                  </td>
-                </tr>
-              ))}
+                      <span className="type-small block text-muted">
+                        {cat.mandatoryReason ??
+                          t(`notifications.category.${cat.category}.description`)}
+                      </span>
+                    </th>
+                    {channels.map((c) => {
+                      const locked = cat.locked.includes(c.channel);
+                      const on = locked || draft.defaults[cat.category][c.channel];
+                      return (
+                        <td key={c.channel} className="px-2 py-2.5 text-center">
+                          <Checkbox
+                            aria-label={t(
+                              locked
+                                ? "console.ops.notifications.settings.cellLocked"
+                                : "console.ops.notifications.settings.cell",
+                              {
+                                category: labels.category(cat.category),
+                                channel: labels.channel(c.channel),
+                              },
+                            )}
+                            className="inline-flex"
+                            isDisabled={locked || readOnly}
+                            isSelected={on}
+                            onChange={(v) => setCell(cat.category, c.channel, v)}
+                          >
+                            <Checkbox.Content>
+                              <Checkbox.Control>
+                                <Checkbox.Indicator />
+                              </Checkbox.Control>
+                            </Checkbox.Content>
+                          </Checkbox>
+                        </td>
+                      );
+                    })}
+                    <td className="px-4 py-2.5">
+                      {cat.mandatory ? (
+                        <span className="text-xs text-muted">
+                          {t("console.ops.notifications.settings.instant")}
+                        </span>
+                      ) : (
+                        <EnumCombobox
+                          className="w-36"
+                          hideLabel
+                          isDisabled={readOnly}
+                          label={t("console.ops.notifications.settings.deliveryOf", {
+                            category: labels.category(cat.category),
+                          })}
+                          options={[
+                            {
+                              id: "instant",
+                              label: t("console.ops.notifications.settings.instant"),
+                            },
+                            { id: "digest", label: t("console.ops.notifications.settings.digest") },
+                          ]}
+                          value={draft.modes[cat.category]}
+                          onChange={(k) =>
+                            k &&
+                            setDraft((d) => ({
+                              ...d,
+                              modes: { ...d.modes, [cat.category]: k as DeliveryMode },
+                            }))
+                          }
+                        />
+                      )}
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>

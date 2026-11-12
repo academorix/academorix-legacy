@@ -255,6 +255,9 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<boolean> {
     [tenant],
   );
   if (row?.synced) return true;
+  // The facts lock (L1 / F7), held to the end of this request's transaction: the switch-off
+  // purge waits for this copy and deletes it, or runs first and this read below answers off.
+  await lockFacts(em, a.tenantID);
   // The academy's own answer, read afresh: a member's cached (or own override's) "on" must not
   // copy the children of an academy that is off; their facts were deleted at switch-off. A
   // failed read copies nothing and the next request asks again.
@@ -327,6 +330,16 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<boolean> {
     tenant,
   ]);
   return true;
+}
+
+/**
+ * One academy's athlete facts copy, locked for the rest of the transaction (review 2026-11-12,
+ * L1 / F7). Taken by every path that may create a facts row (the first request's copy, an
+ * athlete event for a new athlete) and by the switch-off purge, so a copy made from a stale
+ * "on" can never land after the purge.
+ */
+export async function lockFacts(em: Em, tenantId: string): Promise<void> {
+  await em.execute("select pg_advisory_xact_lock(hashtext(?))", [`community-facts:${tenantId}`]);
 }
 
 /** Take the Consent Centre's answer per kind when it is newer than the one kept. */

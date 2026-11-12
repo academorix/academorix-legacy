@@ -39,6 +39,7 @@ import {
   sendTakeDownNotices,
 } from "./external-records";
 import { hub } from "./fanout";
+import { lockFacts } from "./context";
 import { communityOnForAcademy, forgetTenant } from "./gate";
 import { sendNotices } from "./notify";
 import { getOrm } from "./orm";
@@ -77,13 +78,14 @@ export async function dropMedia(tenantId: string, p: Pick<Post, "id" | "media">)
  */
 export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<{ held: number }> {
   if (msg.version !== 1) return { held: 0 };
-  const on = await communityOnForAcademy(msg.tenantId);
-  // Off and never used: no copy of any child's facts (PR 874 review, finding 10). Off but used
-  // before: the facts were deleted when it was switched off (`onFlagOverrideChanged`) and are not
-  // copied again, but a withdrawal still holds the academy's posts so they stay held when it
-  // comes back on.
-  if (!on && !(await isKnownTenant(msg.tenantId))) return { held: 0 };
-  return applyAthleteFacts(msg, on);
+  // Never used here: no copy of any child's facts (PR 874 review, finding 10), and no flag lookup
+  // either (review 2026-11-12, F8): one local read is all an academy without the community pays.
+  // Its first request copies every athlete from people (`syncFactsOnce`), and before that request
+  // there is no post, stream or shared post a withdrawal could hold. Used before and switched off:
+  // the facts were deleted (`onFlagOverrideChanged`) and are not copied again, but a withdrawal
+  // still holds the academy's posts so they stay held when it comes back on.
+  if (!(await isKnownTenant(msg.tenantId))) return { held: 0 };
+  return applyAthleteFacts(msg);
 }
 
 /** What `people.athlete-updated` and the periodic re-read of `people.athleteFacts` both carry. */
@@ -103,7 +105,7 @@ type AthleteFactsUpdate = Pick<
 >;
 
 /** One athlete's facts from people applied: the copy, and the holds when consent is gone. */
-async function applyAthleteFacts(msg: AthleteFactsUpdate, on: boolean): Promise<{ held: number }> {
+async function applyAthleteFacts(msg: AthleteFactsUpdate): Promise<{ held: number }> {
   const posters: { postId: string; userId: string }[] = [];
   let withdrawnFor: { scopePath: string; teamPaths: readonly string[] } | null = null;
   // Set once the message is known not to be older than what is on file: nothing after the
@@ -112,20 +114,23 @@ async function applyAthleteFacts(msg: AthleteFactsUpdate, on: boolean): Promise<
   let noFacts = false;
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const tenant = fromPublicId("tenant", msg.tenantId);
-    if (on)
-      await em.execute(
-        "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
-        [tenant],
-      );
     const at = new Date(msg.occurredAt);
     const cur = await em.findOne(AthleteFactRow, { athleteId: msg.athleteId as never });
     // An older message redelivered after a newer one changes nothing.
     if (cur && cur.updatedAt > at) return;
     applied = true;
     noFacts = cur === null;
+    // A new copy (review 2026-11-12, L1 / F7): only while the academy's own answer, read afresh
+    // under the facts lock, is on. A 30-second cached "on" (another instance's, cleared on one
+    // instance only) could otherwise put a child's name and date of birth back right after the
+    // switch-off purge; the purge takes the same lock, so it runs wholly before or after this.
+    let copy = cur !== null;
+    if (!copy) {
+      await lockFacts(em, msg.tenantId);
+      copy = await communityOnForAcademy(msg.tenantId, { fresh: true });
+    }
     // Off and not on file (new, or deleted at switch-off): not copied; the first request after
     // it is back on copies the academy's athletes again.
-    const copy = on || cur !== null;
     if (!copy)
       await em.execute("UPDATE known_tenants SET facts_synced_at = NULL WHERE tenant_id = ?", [
         tenant,
@@ -167,12 +172,11 @@ async function applyAthleteFacts(msg: AthleteFactsUpdate, on: boolean): Promise<
   await inTurn([
     async () => {
       if (!withdrawnFor) return;
-      // Switched off and no facts on file (deleted at switch-off): the athlete's teams are
+      // No facts on file (deleted at switch-off, or not copied yet): the athlete's teams are
       // people's to say, or a team's replay would outlive the withdrawal (CD-19).
-      const audience =
-        noFacts && !on
-          ? await audienceFromPeople(msg.tenantId, msg.athleteId, msg.scopePath)
-          : withdrawnFor;
+      const audience = noFacts
+        ? await audienceFromPeople(msg.tenantId, msg.athleteId, msg.scopePath)
+        : withdrawnFor;
       if (audience) await dropReplaysSafely(msg.tenantId, audience);
     },
     async () => {
@@ -357,8 +361,8 @@ export const _athleteFacts = new Subscription(athleteUpdated, "community-athlete
  */
 export async function onEnrollmentChanged(msg: EnrollmentChangedV1): Promise<void> {
   if (msg.version !== 1) return;
-  const on = await communityOnForAcademy(msg.tenantId);
-  if (!on && !(await isKnownTenant(msg.tenantId))) return;
+  // F8: only the facts on file change here, so the flag is never asked.
+  if (!(await isKnownTenant(msg.tenantId))) return;
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const cur = await em.findOne(AthleteFactRow, { athleteId: msg.athleteId as never });
     if (!cur) {
@@ -402,8 +406,8 @@ export const _enrolments = new Subscription(enrollmentChanged, "community-athlet
  */
 export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ held: number }> {
   if (msg.version !== 1 || !CENTRE_KINDS.has(msg.kind)) return { held: 0 };
-  const on = await communityOnForAcademy(msg.tenantId);
-  if (!on && !(await isKnownTenant(msg.tenantId))) return { held: 0 };
+  // F8: only the facts on file and the academy's own posts change here: the flag is never asked.
+  if (!(await isKnownTenant(msg.tenantId))) return { held: 0 };
   return applyConsentDecision(msg);
 }
 
@@ -425,6 +429,14 @@ async function applyConsentDecision(msg: {
   let scopePath = "";
   let applied = false;
   let noFacts = false;
+  // A Photo "no" holds every post tagging the athlete; a Video "no" those with a clip.
+  const holdTagged = (tagged: readonly Post[]) => {
+    for (const p of tagged) {
+      if (msg.kind === "video" && !p.media.some((m) => m.kind === "video")) continue;
+      holdForConsent(p);
+      posters.push({ postId: p.id, userId: p.authorUserId as string });
+    }
+  };
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const cur = await em.findOne(AthleteFactRow, { athleteId: msg.athleteId as never });
     if (!cur) {
@@ -434,6 +446,17 @@ async function applyConsentDecision(msg: {
         fromPublicId("tenant", msg.tenantId),
       ]);
       noFacts = true;
+      // A Photo or Video "no" still holds the child's published posts (review 2026-11-12, L1),
+      // as people's withdrawal does: no copy of the facts is needed to know who is tagged.
+      if (!msg.granted && msg.kind !== "marketing") {
+        holdTagged(
+          await em.find(PostRow, {
+            state: "published",
+            taggedAthleteIds: { $overlap: [msg.athleteId] },
+          }),
+        );
+        await em.flush();
+      }
       return;
     }
     scopePath = cur.scopePath;
@@ -453,15 +476,12 @@ async function applyConsentDecision(msg: {
     }
     applied = true;
     if (!msg.granted && msg.kind !== "marketing") {
-      const tagged = await em.find(PostRow, {
-        state: "published",
-        taggedAthleteIds: { $overlap: [msg.athleteId] },
-      });
-      for (const p of tagged) {
-        if (msg.kind === "video" && !p.media.some((m) => m.kind === "video")) continue;
-        holdForConsent(p);
-        posters.push({ postId: p.id, userId: p.authorUserId as string });
-      }
+      holdTagged(
+        await em.find(PostRow, {
+          state: "published",
+          taggedAthleteIds: { $overlap: [msg.athleteId] },
+        }),
+      );
       withdrawnFor = { scopePath: cur.scopePath, teamPaths: [...cur.teamPaths] };
     }
     await em.flush();
@@ -573,28 +593,24 @@ export async function reconcileAthleteFacts(
   const by = new Map(facts.map((f) => [f.athleteId as string, f]));
   const readAt = new Date();
   const { athletes } = await people.athleteFacts(system(tenantId));
-  const on = await communityOnForAcademy(tenantId);
   for (const x of athletes) {
     const f = by.get(x.athleteId);
     if (!f || (f.photoConsent === x.photoConsent && f.status === x.status)) continue;
     if (f.updatedAt > readAt) continue;
-    const r = await applyAthleteFacts(
-      {
-        dedupeKey: `reconcile:athlete:${x.athleteId}:${x.photoConsent}:${x.status}:${readAt.getTime()}`,
-        tenantId,
-        athleteId: x.athleteId,
-        scopePath: x.scopePath,
-        firstName: x.firstName,
-        lastName: x.lastName,
-        dateOfBirth: x.dateOfBirth,
-        photoConsent: x.photoConsent,
-        selfUserId: x.selfUserId,
-        status: x.status,
-        // The read's own time: an event published after it is newer and is kept.
-        occurredAt: readAt.toISOString(),
-      },
-      on,
-    );
+    const r = await applyAthleteFacts({
+      dedupeKey: `reconcile:athlete:${x.athleteId}:${x.photoConsent}:${x.status}:${readAt.getTime()}`,
+      tenantId,
+      athleteId: x.athleteId,
+      scopePath: x.scopePath,
+      firstName: x.firstName,
+      lastName: x.lastName,
+      dateOfBirth: x.dateOfBirth,
+      photoConsent: x.photoConsent,
+      selfUserId: x.selfUserId,
+      status: x.status,
+      // The read's own time: an event published after it is newer and is kept.
+      occurredAt: readAt.toISOString(),
+    });
     out.applied++;
     out.held += r.held;
   }
@@ -679,11 +695,13 @@ export async function onFlagOverrideChanged(
   const liveEnded = await endLiveSessions(tenantId, running);
   await hub.closeTenant(tenantId);
   const purged = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
-    const n = await em.nativeDelete(AthleteFactRow, {});
+    // The facts lock first (L1 / F7): a copy being made right now finishes before the delete
+    // (and is deleted with the rest); one that starts after it reads the flag afresh: off.
+    await lockFacts(em, tenantId);
     await em.execute("UPDATE known_tenants SET facts_synced_at = NULL WHERE tenant_id = ?", [
       fromPublicId("tenant", tenantId),
     ]);
-    return n;
+    return em.nativeDelete(AthleteFactRow, {});
   });
   if (purged || liveEnded)
     await recordSystemAudit(tenantId, "Community switched off", {

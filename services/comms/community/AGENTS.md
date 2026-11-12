@@ -74,8 +74,12 @@
   value off or removed, and `communityOnForAcademy(…, { fresh: true })` now off; a failed flag
   read throws, never purges). Posts and evidence stay; `facts_synced_at = NULL` makes the next
   request after it is back on copy them again (`syncFactsOnce` copies only when the academy's own
-  answer, read afresh, is on). While off, a withdrawal still holds posts without copying facts.
-  Never make a facts copy for an academy that is off.
+  answer, read afresh, is on). While off, a withdrawal still holds posts without copying facts:
+  people's photo consent and a Consent Centre Photo or Video "no" alike (`applyConsentDecision`).
+  Never make a facts copy for an academy that is off: a new facts row is made only under
+  `lockFacts` with the academy's answer read afresh (an athlete event, the first request's copy),
+  and the switch-off purge takes the same lock (review 2026-11-12, L1 / F7). An academy not in
+  `known_tenants` costs a facts event one local read and no flag lookup (F8).
 - Lost events: the 15-minute `reconcileConsents` re-reads people's photo consent and status
   (`reconcileAthleteFacts`, `people.athleteFacts`) and the Consent Centre (`safety.mediaConsents`)
   and applies what differs through the same code as the events (`applyAthleteFacts`,

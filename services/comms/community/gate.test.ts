@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { community, config, people } from "~encore/clients";
 
@@ -9,8 +9,13 @@ import { careWorld, code, type CareWorld } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { AthleteFactRow, LiveRow, PostRow } from "./entities";
-import { gateKey, resetGateCache } from "./gate";
-import { onConsentChanged, onFlagOverrideChanged, onGrantChanged } from "./lifecycle";
+import { communityOnForAcademy, gateKey, resetGateCache } from "./gate";
+import {
+  onAthleteUpdated,
+  onConsentChanged,
+  onFlagOverrideChanged,
+  onGrantChanged,
+} from "./lifecycle";
 import { getOrm } from "./orm";
 import { communityWorld, feedIds, post, setFacts, type CommunityWorld } from "./test-world";
 import { fakeVideo } from "./video/registry";
@@ -264,6 +269,20 @@ describe("community gate: subscriptions for an academy that never had it on", ()
     expect(known[0]?.n).toBe(0);
   });
 
+  it("asks no flag for an academy that never used the community (F8)", async () => {
+    const flag = vi.spyOn(config, "moduleFlag");
+    try {
+      await setFacts(C, C.u10.athletes[1]!, { photoConsent: false });
+      const forC = flag.mock.calls.filter(
+        ([, opts]) =>
+          (opts as { authData?: AuthData } | undefined)?.authData?.tenantID === C.tenantId,
+      );
+      expect(forC).toHaveLength(0);
+    } finally {
+      flag.mockRestore();
+    }
+  });
+
   it("a leaver with nothing posted costs nothing", async () => {
     const r = await onGrantChanged({
       version: 1,
@@ -422,6 +441,60 @@ describe("community gate: switched off, the athlete facts copy goes", () => {
 });
 
 /*
+ * Review 2026-11-12, L1 / F7: a 30-second cached "on" (cleared at switch-off on one instance
+ * only) must not let an athlete event put a child's facts back after the purge. A new facts row
+ * is made only when the academy's own answer, read afresh under the facts lock, is on.
+ */
+describe("community gate: a stale cached 'on' copies no facts", () => {
+  let W: CommunityWorld;
+
+  beforeAll(async () => {
+    W = await communityWorld("cmstale");
+  });
+
+  it("an athlete event after the switch-off makes no facts row, whatever the cache says", async () => {
+    // This instance holds the academy's "on" for 30 seconds ...
+    expect(await communityOnForAcademy(W.tenantId)).toBe(true);
+    // ... and the operator has switched it off (the purge has not reached this instance yet).
+    const flag = vi
+      .spyOn(config, "moduleFlag")
+      .mockImplementation((async () => ({ on: false })) as never);
+    const newcomer = newPublicId("athlete");
+    try {
+      await onAthleteUpdated({
+        version: 1,
+        dedupeKey: `athlete.updated:${newcomer}:stale-on`,
+        tenantId: W.tenantId,
+        athleteId: newcomer,
+        scopePath: W.branch.path,
+        firstName: "New",
+        lastName: "Child",
+        dateOfBirth: `${new Date().getUTCFullYear() - 8}-01-15`,
+        gender: "female",
+        photoConsent: true,
+        selfUserId: null,
+        status: "active",
+        occurredAt: new Date().toISOString(),
+      });
+      expect(flag).toHaveBeenCalled();
+    } finally {
+      flag.mockRestore();
+      resetGateCache();
+    }
+    const row = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOne(AthleteFactRow, { athleteId: newcomer as never }),
+    );
+    expect(row).toBeNull();
+    // The facts already on file are untouched; the next request copies the academy again.
+    expect(
+      await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.count(AthleteFactRow, {}),
+      ),
+    ).toBeGreaterThan(0);
+  });
+});
+
+/*
  * Review of b4a748550 (2026-11-12): with the facts copy deleted at switch-off, "no facts" must
  * never be read as "consent withdrawn", and a real withdrawal made while off must still delete
  * the child's team replays.
@@ -528,6 +601,10 @@ describe("community gate: while the facts copy is gone", () => {
         em.findOneOrFail(LiveRow, { id: live.id as never }),
       );
     const streamRef = (await liveRow()).streamRef;
+    const tagged = await post(W.headCoach, W.u10.path, {
+      taggedAthleteIds: [W.adam],
+      body: "Tagged before the switch-off",
+    });
 
     await setCommunity(W.tenantId, false);
     await vi.waitFor(async () => expect(await factCount()).toBe(0), { timeout: 8000 });
@@ -555,6 +632,11 @@ describe("community gate: while the facts copy is gone", () => {
       );
       // No facts copy was made for an academy that is off.
       expect(await factCount()).toBe(0);
+      // L1: the child's published post is held too, as people's withdrawal does while off.
+      expect(await postRow(tagged.id)).toMatchObject({
+        state: "held",
+        holdReason: "consent_withdrawn",
+      });
 
       // Switched back on inside the replay window: the replay is not playable.
       await setCommunity(W.tenantId, true);

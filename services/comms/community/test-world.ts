@@ -95,6 +95,10 @@ export async function setFacts(
 export async function communityWorld(label: string): Promise<CommunityWorld> {
   const w = await careWorld(label);
   await makeReady(w);
+  // The academy's first request, as in production: the academy becomes known here and its
+  // athletes are copied from people (the care world's have no people record). Facts events for an
+  // academy that never used the community copy nothing (review 2026-11-12, F8).
+  await acceptRules(w.owner);
   const adam = w.u10.athletes[0]!;
   const kid1 = w.u10.athletes[1]!;
   const girl = w.u12.athletes[0]!;

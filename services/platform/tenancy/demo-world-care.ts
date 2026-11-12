@@ -903,6 +903,23 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
     return "1 edited message, 1 reaction";
   });
 
+  // Khalid opens the coach's thread (read marks: the first time he read each message).
+  await block("messaging (read marks)", async () => {
+    const rows = new Map(
+      (await messaging.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
+        t.table,
+        t.rows,
+      ]),
+    );
+    if (rows.get("message_reads")) return null;
+    const thread = (await messaging.messageInbox({}, khalid)).threads.find(
+      (t) => t.subject === "Adam — passport photo for the tournament",
+    );
+    if (!thread) throw new Error("the coach ↔ guardians thread is missing");
+    await messaging.messageThread({ threadId: thread.id }, khalid);
+    return "read marks";
+  });
+
   if (failures.length) throw new Error(failures.join("; "));
   return `care: ${done.join(", ") || "already seeded"}`;
 };

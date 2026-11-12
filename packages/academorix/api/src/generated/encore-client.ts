@@ -17952,6 +17952,7 @@ export namespace assistant {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.approveMatchReport = this.approveMatchReport.bind(this)
+            this.approveStoryDraft = this.approveStoryDraft.bind(this)
             this.assistantAvailability = this.assistantAvailability.bind(this)
             this.assistantChat = this.assistantChat.bind(this)
             this.assistantDraft = this.assistantDraft.bind(this)
@@ -17963,13 +17964,17 @@ export namespace assistant {
             this.assistantThreads = this.assistantThreads.bind(this)
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
             this.assistantWorkflows = this.assistantWorkflows.bind(this)
+            this.createStoryDraft = this.createStoryDraft.bind(this)
             this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
             this.discardMatchReport = this.discardMatchReport.bind(this)
+            this.discardStoryDraft = this.discardStoryDraft.bind(this)
+            this.editStoryDraft = this.editStoryDraft.bind(this)
             this.generateMatchReports = this.generateMatchReports.bind(this)
             this.matchReports = this.matchReports.bind(this)
             this.mcp = this.mcp.bind(this)
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
             this.setAssistantWorkflow = this.setAssistantWorkflow.bind(this)
+            this.storyDrafts = this.storyDrafts.bind(this)
         }
 
         public async approveMatchReport(id: string, params: {
@@ -17992,6 +17997,19 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/match-reports/${encodeURIComponent(id)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as MatchReportWire
+        }
+
+        public async approveStoryDraft(id: string, params: {
+    idempotencyKey: string
+}): Promise<stories.StoryDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/stories/drafts/${encodeURIComponent(id)}/approve`, undefined, {headers})
+            return await resp.json() as stories.StoryDraftWire
         }
 
         public async assistantAvailability(): Promise<AssistantAvailabilityWire> {
@@ -18156,6 +18174,31 @@ export namespace assistant {
 }
         }
 
+        public async createStoryDraft(params: stories.CreateStoryRequest): Promise<stories.StoryDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteIds:       params.athleteIds,
+                audience:         params.audience,
+                drillId:          params.drillId,
+                fixtureId:        params.fixtureId,
+                label:            params.label,
+                media:            params.media,
+                result:           params.result,
+                saveToHighlights: params.saveToHighlights,
+                teamId:           params.teamId,
+                trigger:          params.trigger,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/stories/drafts`, JSON.stringify(body), {headers})
+            return await resp.json() as stories.StoryDraftWire
+        }
+
         /**
          * DELETE /assistant/threads/:id — the owner deletes their thread and its messages.
          */
@@ -18187,6 +18230,46 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/assistant/match-reports/${encodeURIComponent(id)}/discard`, undefined, {headers})
             return await resp.json() as MatchReportWire
+        }
+
+        public async discardStoryDraft(id: string, params: {
+    idempotencyKey: string
+}): Promise<stories.StoryDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/stories/drafts/${encodeURIComponent(id)}/discard`, undefined, {headers})
+            return await resp.json() as stories.StoryDraftWire
+        }
+
+        public async editStoryDraft(id: string, params: {
+    idempotencyKey: string
+    captions?: {
+        en?: string | null
+        ar?: string | null
+        ru?: string | null
+    }
+    audience?: string | null
+    saveToHighlights?: boolean | null
+}): Promise<stories.StoryDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audience:         params.audience,
+                captions:         params.captions,
+                saveToHighlights: params.saveToHighlights,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/assistant/stories/drafts/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as stories.StoryDraftWire
         }
 
         public async generateMatchReports(params: GenerateRequest): Promise<MatchReportsWire> {
@@ -18261,6 +18344,25 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/workflows/${encodeURIComponent(kind)}`, JSON.stringify(body), {headers})
             return await resp.json() as workflows.AssistantWorkflowWire
+        }
+
+        public async storyDrafts(params: {
+    /**
+     * open (default) | decided | all
+     */
+    status?: string
+
+    fixtureId?: string
+}): Promise<stories.StoryDraftsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                fixtureId: params.fixtureId,
+                status:    params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/stories/drafts`, undefined, {query})
+            return await resp.json() as stories.StoryDraftsWire
         }
     }
 }
@@ -38480,6 +38582,160 @@ export namespace src {
         campaign: string
 
         content?: string
+    }
+}
+
+export namespace stories {
+    export interface CreateStoryRequest {
+        idempotencyKey: string
+        /**
+         * player_of_match | swimming_pb | athletics_time | belt_grading | gymnastics_medal | tournament_win | training_highlight | drill_of_week
+         */
+        trigger: string
+
+        teamId: string
+        /**
+         * The children the story is about (the team's own; consent decides what is shown).
+         */
+        athleteIds?: string[]
+
+        /**
+         * The coach's own photos / clips: file slots and who is in each (at most 4).
+         */
+        media?: StoryMediaWire[]
+
+        /**
+         * The result in its own words ("1:02.45", "Yellow belt", "Gold").
+         */
+        result?: string | null
+
+        /**
+         * A tournament's name.
+         */
+        label?: string | null
+
+        /**
+         * drill_of_week: a Studio drill the caller can see.
+         */
+        drillId?: string | null
+
+        /**
+         * player_of_match: the fixture (its score joins the card).
+         */
+        fixtureId?: string | null
+
+        audience?: string | null
+        saveToHighlights?: boolean
+    }
+
+    export interface StoryCaptionsWire {
+        en: string
+        ar: string
+        ru: string
+    }
+
+    export interface StoryCardWire {
+        template: string
+        frame: string
+        frameBrand: string
+        illustration: string
+        layout: string
+        colors: {
+            background: string
+            ink: string
+            accent: string
+        }
+        teamName: string
+        score: {
+            ours: number
+            theirs: number
+        } | null
+        /**
+         * First names the consent check allowed.
+         */
+        names: string[]
+
+        result: string | null
+        label: string | null
+    }
+
+    export interface StoryDraftWire {
+        id: string
+        /**
+         * lineup_confirmed | goal | half_time | full_time | player_of_match | milestone | …
+         */
+        trigger: string
+
+        /**
+         * lineup | moment | score_card | spotlight | milestone | result | highlight | drill
+         */
+        kind: string
+
+        /**
+         * draft | needs_approval | approved | auto_posted | discarded
+         */
+        status: string
+
+        teamId: string
+        teamName: string
+        fixtureId: string | null
+        card: StoryCardWire
+        captions: StoryCaptionsWire
+        /**
+         * ai | template | edited
+         */
+        captionSource: string
+
+        /**
+         * team | academy
+         */
+        audience: string
+
+        taggedAthleteIds: string[]
+        media: StoryMediaWire[]
+        /**
+         * Counts only: who was kept, left out for want of photo consent, and photos dropped.
+         */
+        consentCheck: {
+            tagged: number
+            leftOut: number
+            droppedMedia: number
+            checkedAt: string
+        }
+
+        saveToHighlights: boolean
+        expiresInHours: number
+        communityStoryId: string | null
+        /**
+         * The captions were written by Academorix AI (the apps show the AI draft label).
+         */
+        aiGenerated: boolean
+
+        createdAt: string
+        decidedAt: string | null
+    }
+
+    export interface StoryDraftsWire {
+        drafts: StoryDraftWire[]
+        /**
+         * The caller decides drafts somewhere (team coach or media admin).
+         */
+        canApprove: boolean
+
+        /**
+         * The academy's `stories.autoPublishScoreCards`.
+         */
+        autoPublishScoreCards: boolean
+
+        /**
+         * Community stories exist (approving hands the story over); false until that service is live.
+         */
+        communityReady: boolean
+    }
+
+    export interface StoryMediaWire {
+        fileId: string
+        athleteIds: string[]
     }
 }
 

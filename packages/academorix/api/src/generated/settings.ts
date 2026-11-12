@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "8gtrs9";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1q1xrlw";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -203,6 +203,7 @@ export type SettingKey =
   | "security.password.minLength"
   | "security.session.maxAgeHours"
   | "security.staff.requireVerifiedIdentity"
+  | "stories.autoPublishScoreCards"
   | "support.chat.consent"
   | "support.chat.enabled"
   | "support.chat.mobile"
@@ -418,6 +419,7 @@ export interface SettingValues {
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "stories.autoPublishScoreCards": boolean;
   "support.chat.consent": boolean;
   "support.chat.enabled": boolean;
   "support.chat.mobile": boolean;
@@ -7935,6 +7937,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "stories.autoPublishScoreCards": {
+    "key": "stories.autoPublishScoreCards",
+    "module": "assistant",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.stories.autoPublishScoreCards",
+    "description": "setting.stories.autoPublishScoreCards.description",
+    "keywords": [
+      "stories",
+      "score card",
+      "community",
+      "auto",
+      "publish",
+      "full time"
+    ],
+    "page": "general",
+    "group": "stories",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "support.chat.consent": {
     "key": "support.chat.consent",
     "module": "support",
@@ -8890,6 +8929,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "stories",
+        "keys": [
+          "stories.autoPublishScoreCards"
+        ]
+      },
+      {
         "id": "units",
         "keys": [
           "units.system"
@@ -9777,6 +9822,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.session.maxAgeHours.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.stories.autoPublishScoreCards",
+  "setting.stories.autoPublishScoreCards.description",
   "setting.support.chat.consent",
   "setting.support.chat.consent.description",
   "setting.support.chat.enabled",

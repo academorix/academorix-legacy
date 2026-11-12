@@ -65,6 +65,23 @@ describe("stable error codes on every platform 4xx (K1)", () => {
     expect(unknown).toEqual([]);
   });
 
+  it("every error.code.* translation names a catalogued code and is in en, ar and ru", () => {
+    const locale = (l: string) =>
+      JSON.parse(
+        readFileSync(join(ROOT, "..", "packages/figentra/i18n/locales", `${l}.json`), "utf8"),
+      ) as Record<string, string>;
+    const [en, ar, ru] = ["en", "ar", "ru"].map(locale) as [
+      Record<string, string>,
+      Record<string, string>,
+      Record<string, string>,
+    ];
+    const known = new Set<string>(ERROR_CODES);
+    const keys = Object.keys(en).filter((k) => k.startsWith("error.code."));
+    expect(keys.length).toBeGreaterThan(90);
+    expect(keys.filter((k) => !known.has(k.slice("error.code.".length)))).toEqual([]);
+    expect(keys.filter((k) => !ar[k]?.trim() || !ru[k]?.trim())).toEqual([]);
+  });
+
   it("the catalogue (platform codes included) has no repeats and is snake_case", () => {
     expect(new Set(ERROR_CODES).size).toBe(ERROR_CODES.length);
     for (const c of ERROR_CODES) expect(c).toMatch(/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/);

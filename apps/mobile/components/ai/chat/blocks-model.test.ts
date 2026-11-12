@@ -24,14 +24,10 @@ describe("blockRoute", () => {
 });
 
 describe("studioProposalRoute (item 13)", () => {
-  it("opens the board in Coach Studio with the instruction for the Studio AI panel", () => {
+  it("opens the board in Coach Studio; the instruction never rides in the route", () => {
     expect(studioProposalRoute({ kind: "board", id: "brd_1" }, "  Add a 4v4 rondo ")).toEqual({
       pathname: "/studio/board/[id]",
-      params: { id: "brd_1", ai: "Add a 4v4 rondo" },
-    });
-    expect(studioProposalRoute({ kind: "board", id: "brd_1" }, "x".repeat(900))?.params).toEqual({
-      id: "brd_1",
-      ai: "x".repeat(500),
+      params: { id: "brd_1" },
     });
   });
 

@@ -22,6 +22,7 @@ import { useI18n, useT } from "@/lib/i18n";
 export function StudioAiBar({
   content,
   initialInstruction,
+  fromAssistant = false,
   onPreview,
   onApply,
   onClose,
@@ -29,10 +30,13 @@ export function StudioAiBar({
   /** The board on screen (unsaved edits included). */
   content: BoardContent;
   /**
-   * What the assistant suggested (item 13, `?ai=`): the box starts with it and says where it came
-   * from. It is never sent on its own: the coach reads it and presses Send.
+   * What the box starts with (item 13): the assistant's hand-off, or a link's `?ai=` while
+   * ai.studio.agent is on (studio-handoff.ts). It is never sent on its own: the coach reads it
+   * and presses Send.
    */
   initialInstruction?: string;
+  /** Only an instruction the assistant handed over in the app says it came from the assistant. */
+  fromAssistant?: boolean;
   /** Show this board instead of the real one (null = stop previewing). */
   onPreview: (preview: BoardContent | null) => void;
   onApply: (ops: readonly StudioAiOp[]) => void;
@@ -120,7 +124,7 @@ export function StudioAiBar({
           )}
         </div>
       ) : null}
-      {suggested && !proposal && draft === suggested ? (
+      {fromAssistant && suggested && !proposal && draft === suggested ? (
         <p className="type-small text-muted">{tr("console.studio.ai.fromAssistant")}</p>
       ) : null}
       <PromptInput

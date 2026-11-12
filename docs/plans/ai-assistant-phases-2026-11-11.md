@@ -706,10 +706,12 @@ no test reads the secret.
 ### Item 13 — Coach Studio proposals from the assistant (Phase 3) — built 2026-11-12
 
 Files: `agent/tools/studio.ts` (read tool `my_boards`: the caller's boards from the studio service
-as the caller, handles only); `blocks.ts` (`studio_proposal` action, C11); console: the action opens
-`/studio/boards/:id?ai=<instruction>`; mobile: `apps/mobile/components/studio/studio-ai.tsx` reads
-the instruction param and pre-fills its sheet; the existing `POST /studio/ai/proposals` runs from
-the editor; the coach applies or rejects (undoable edit, normal save).
+as the caller, handles only); `blocks.ts` (`studio_proposal` action, C11); console and mobile: the
+action opens the board and hands the instruction to the Studio AI box in memory
+(`studio-handoff.ts`), never in the URL, so only that hand-off is labelled "from the assistant"
+(safety review 2026-11-12). A link's `?ai=` / `ai` param still pre-fills the box, but only while
+`ai.studio.agent` is on, and never with that label. The existing `POST /studio/ai/proposals` runs
+from the editor on the coach's press; the coach applies or rejects (undoable edit, normal save).
 
 Flags: `ai.studio.agent` (boolean; false everywhere; tenant-overridable).
 

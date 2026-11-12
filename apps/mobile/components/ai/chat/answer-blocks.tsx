@@ -23,6 +23,7 @@ import { useCSSVariable } from "uniwind";
 
 import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
+import { handOffStudioInstruction } from "@/components/studio/studio-handoff";
 import { DataNum, Eyebrow } from "@/components/ui/typography";
 import { dayLabel, formatNumber, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -418,6 +419,8 @@ function ActionBlock({
     // previews and applies there. Nothing is sent from here.
     const route = studioProposalRoute(a.record, a.instruction);
     if (!route) return null;
+    const board = a.record.id;
+    const instruction = a.instruction;
     const label = t("mobile.ai.studio.open", { label: a.record.label });
     return (
       <Button
@@ -426,7 +429,11 @@ function ActionBlock({
         accessibilityLabel={label}
         accessibilityHint={t("mobile.ai.studio.openHint")}
         className="self-start"
-        onPress={() => onOpen(route)}
+        onPress={() => {
+          // In memory, never in the route: only this hand-off is labelled "from the assistant".
+          handOffStudioInstruction(board, instruction);
+          onOpen(route);
+        }}
       >
         <Icon as={Sparkles} size={16} />
         <Button.Label className="font-body-semibold">{label}</Button.Label>

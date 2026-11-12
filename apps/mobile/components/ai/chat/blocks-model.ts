@@ -15,7 +15,7 @@ export type BlockRoute =
   | { pathname: "/teams/[id]"; params: { id: string } }
   | { pathname: "/events/[id]"; params: { id: string } }
   | { pathname: "/invoices/[id]"; params: { id: string } }
-  | { pathname: "/studio/board/[id]"; params: { id: string; ai?: string } };
+  | { pathname: "/studio/board/[id]"; params: { id: string } };
 
 const ROUTE: Readonly<Record<string, BlockRoute["pathname"]>> = {
   athlete: "/players/[id]",
@@ -40,8 +40,9 @@ export function blockRoute(item: Pick<AssistantBlockItem, "kind" | "id">): Block
 const STUDIO_INSTRUCTION_MAX = 500;
 
 /**
- * Where a studio proposal opens (item 13): the board in Coach Studio with `ai` holding the
- * instruction the Studio AI panel starts with. Null for anything but a board.
+ * Where a studio proposal opens (item 13): the board in Coach Studio. The instruction goes with
+ * it in memory (studio-handoff.ts), never as a route param, so a crafted link can't pass as the
+ * assistant's. Null for anything but a board, a bad id or an empty instruction.
  */
 export function studioProposalRoute(
   record: Pick<AssistantBlockItem, "kind" | "id">,
@@ -49,7 +50,7 @@ export function studioProposalRoute(
 ): BlockRoute | null {
   const ai = instruction.trim().slice(0, STUDIO_INSTRUCTION_MAX);
   if (record.kind !== "board" || !SAFE_ID.test(record.id) || !ai) return null;
-  return { pathname: "/studio/board/[id]", params: { id: record.id, ai } };
+  return { pathname: "/studio/board/[id]", params: { id: record.id } };
 }
 
 /** Consecutive figures share one group; everything else keeps its order; sources go apart. */

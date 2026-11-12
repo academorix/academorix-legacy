@@ -147,6 +147,7 @@ import { useStudioCommands } from "./use-studio-commands";
 import { ShareMenu } from "./share-menu";
 import { exportGif, exportVideo, type AnimationSource } from "./video-export";
 import { StudioAiBar } from "./studio-ai";
+import { clearStudioHandOff, peekStudioHandOff, studioPrefill } from "./studio-handoff";
 
 /** Route: /studio/boards/:id — lazy chunk; the only place Konva is loaded. */
 export function BoardEditorRoute() {
@@ -297,10 +298,20 @@ function BoardEditor({
   const [mode, setMode] = useStudioMode();
   // Studio AI: while a proposal is previewed the canvas draws it (read-only); the document,
   // history and live sync keep the real board until the coach applies it.
-  // Item 13: the assistant's "Try in Coach Studio" opens here with `?ai=<instruction>`: the Studio
-  // AI box opens with it filled in; the coach sends it, previews and applies (nothing automatic).
+  // Item 13: the assistant's "Try in Coach Studio" hands its instruction over in memory (labelled
+  // "from the assistant"); a link's `?ai=` fills the box only while ai.studio.agent is on and is
+  // never labelled (studio-handoff.ts). The coach sends it, previews and applies (nothing automatic).
   const [searchParams] = useSearchParams();
-  const [aiSuggestion] = useState(() => searchParams.get("ai")?.trim().slice(0, 500) ?? "");
+  const studioAgentOn = useFlag("ai.studio.agent");
+  const [prefill] = useState(() =>
+    studioPrefill({
+      handedOff: peekStudioHandOff(board.id),
+      linked: searchParams.get("ai"),
+      agentOn: studioAgentOn,
+    }),
+  );
+  useEffect(() => clearStudioHandOff(), []);
+  const aiSuggestion = prefill.instruction;
   const [aiOpen, setAiOpen] = useState(() => !!aiSuggestion && !readOnly);
   const [aiPreview, setAiPreview] = useState<BoardContent | null>(null);
 
@@ -2005,7 +2016,9 @@ function BoardEditor({
           {aiOpen && !readOnly ? (
             <StudioAiBar
               content={content}
-              {...(aiSuggestion ? { initialInstruction: aiSuggestion } : {})}
+              {...(aiSuggestion
+                ? { initialInstruction: aiSuggestion, fromAssistant: prefill.fromAssistant }
+                : {})}
               onApply={(ops) => {
                 // An applied proposal is one batch with source "ai" (its audit event says so).
                 gesture.current = null;

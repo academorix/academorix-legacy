@@ -25,6 +25,7 @@ import { useToast } from "@/lib/toast";
 export function StudioAiPanel({
   content,
   initialInstruction,
+  fromAssistant = false,
   onPreview,
   onApply,
   onClose,
@@ -32,10 +33,13 @@ export function StudioAiPanel({
   /** The board on screen (unsaved edits included). */
   content: BoardContent;
   /**
-   * What the assistant suggested (item 13, the `ai` route param): the field starts with it and
-   * says where it came from. It is never sent on its own: the coach reads it and presses Send.
+   * What the field starts with (item 13): the assistant's hand-off, or a link's `ai` param while
+   * ai.studio.agent is on (studio-handoff.ts). It is never sent on its own: the coach reads it
+   * and presses Send.
    */
   initialInstruction?: string;
+  /** Only an instruction the assistant handed over in the app says it came from the assistant. */
+  fromAssistant?: boolean;
   /** Show this board instead of the real one (null = stop previewing). */
   onPreview: (preview: BoardContent | null) => void;
   onApply: (ops: readonly StudioAiOp[]) => void;
@@ -144,7 +148,7 @@ export function StudioAiPanel({
         </View>
       ) : null}
 
-      {suggested && !proposal && draft === suggested ? (
+      {fromAssistant && suggested && !proposal && draft === suggested ? (
         <Text className="font-body text-xs text-muted">{t("mobile.studio.ai.fromAssistant")}</Text>
       ) : null}
 

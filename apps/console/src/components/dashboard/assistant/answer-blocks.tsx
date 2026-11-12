@@ -24,6 +24,7 @@ import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
 import { formatDateTime } from "@/components/dashboard/datetime";
 import { ActivityTimeline } from "@/components/platform/activity-timeline";
 import { recordHref } from "@/components/platform/records/record-links";
+import { handOffStudioInstruction } from "@/components/studio/studio-handoff";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { toolKey } from "./tool-names";
@@ -297,6 +298,8 @@ function ActionBlock({ block, onOpen }: { block: AssistantBlock; onOpen: (href: 
     // proposal on the board on screen; the coach previews and applies there (never sent here).
     const href = studioProposalHref(a.record, a.instruction);
     if (!href) return null;
+    const board = a.record.id;
+    const instruction = a.instruction;
     return (
       <div className="flex flex-col gap-1">
         <Button
@@ -304,7 +307,11 @@ function ActionBlock({ block, onOpen }: { block: AssistantBlock; onOpen: (href: 
           className="min-h-11 w-fit gap-1.5 sm:min-h-9"
           size="sm"
           variant="secondary"
-          onPress={() => onOpen(href)}
+          onPress={() => {
+            // In memory, never in the URL: only this hand-off is labelled "from the assistant".
+            handOffStudioInstruction(board, instruction);
+            onOpen(href);
+          }}
         >
           <Sparkles aria-hidden className="size-4" />
           {t("console.assistant.studio.open", { label: a.record.label })}
@@ -334,16 +341,18 @@ function ActionBlock({ block, onOpen }: { block: AssistantBlock; onOpen: (href: 
 const STUDIO_INSTRUCTION_MAX = 500;
 
 /**
- * Where a studio proposal opens: the board in Coach Studio with `?ai=` holding the instruction
- * the Studio AI box starts with. Null for anything but a board.
+ * Where a studio proposal opens: the board in Coach Studio. The instruction goes with it in
+ * memory (studio-handoff.ts), never in the URL, so a crafted link can't pass as the assistant's.
+ * Null for anything but a board or without an instruction.
  */
 export function studioProposalHref(
   record: Pick<AssistantBlockItem, "kind" | "id">,
   instruction: string,
 ): string | null {
   if (record.kind !== "board" || !record.id) return null;
-  const ai = instruction.trim().slice(0, STUDIO_INSTRUCTION_MAX);
-  return ai ? `${recordHref("board", record.id)}?${new URLSearchParams({ ai })}` : null;
+  return instruction.trim().slice(0, STUDIO_INSTRUCTION_MAX)
+    ? recordHref("board", record.id)
+    : null;
 }
 
 /**

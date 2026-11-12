@@ -17,6 +17,7 @@ import {
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { VideoMatchRow, VideoPlayerMetricRow, VideoTrackIdentityRow } from "./entities";
+import { afterMatchApproved, removeMatchHighlights } from "./highlights";
 import { getOrm } from "./orm";
 import {
   identitiesWire,
@@ -397,6 +398,8 @@ export const approveMatch = api(
             idempotencyKey: req.idempotencyKey,
           });
         });
+        // Player highlight reels (video.highlights, off by default): cut for the coach to approve.
+        await afterMatchApproved(a, m.id, fixture);
         return view(a, m.id);
       });
     }),
@@ -414,6 +417,7 @@ export const deleteVideoMatch = api(
       const { m } = await coachedMatch(a, req.id);
       return once(a, "deleteVideoMatch", req.idempotencyKey, async () => {
         await files.purgeMatchVideo({ tenantId: a.tenantID, ownerId: m.id });
+        await removeMatchHighlights(a, m.id);
         await withTenant(await getOrm(), a, async (em) => {
           await em.nativeDelete(VideoMatchRow, { id: m.id as never });
           await recordAudit(a, a.tenantID, {

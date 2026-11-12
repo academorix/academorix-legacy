@@ -323,6 +323,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/verification",
   },
   {
+    name: "video-highlights-retention",
+    title: "Video highlights: delete reels after the season ends",
+    schedule: "45 3 * * *",
+    service: "coaching/video-analysis",
+  },
+  {
     name: "video-raw-retention",
     title: "Video analysis: purge raw match video 30 days after upload",
     schedule: "15 3 * * *",

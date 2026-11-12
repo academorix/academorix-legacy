@@ -21,12 +21,22 @@ import {
   routeFor,
   takePendingTap,
   type NotificationTarget,
+  type RouteTarget,
   type TapPlan,
 } from "./deep-link";
 import * as Haptics from "./haptics";
 import { hiddenModuleAt } from "./modules";
 import { PERSONAS } from "./persona";
 import { useSession, type Status } from "./session";
+
+/**
+ * A path from a push, a link or the pending-link store as an expo-router `Href`. It is only known at
+ * run time, so the generated typed routes (`.expo/types/router.d.ts`) can't name it; without them
+ * `Href` is any string and this is a no-op. The server re-checks every read behind the route.
+ */
+function hrefOf(target: RouteTarget): Href {
+  return target as Href;
+}
 
 /**
  * Notification taps (spec 050, 16.4; spec 054 10.2): opens the push's `data.deepLink`, or "Coming
@@ -106,7 +116,7 @@ function useOpenNotificationTarget() {
         router.push("/notifications");
         return;
       }
-      const href = routeFor(plan.path, hiddenModuleAt);
+      const href = hrefOf(routeFor(plan.path, hiddenModuleAt));
       if (!switching || !landed) {
         router.push(href);
         return;
@@ -138,7 +148,7 @@ export function useSettlePendingLink(signedIn: boolean): void {
 export function HomeRedirect({ home }: { home: Href }) {
   const [target] = useState<Href>(() => {
     const pending = peekPendingLink();
-    return pending ? routeFor(pending, hiddenModuleAt) : home;
+    return pending ? hrefOf(routeFor(pending, hiddenModuleAt)) : home;
   });
   useEffect(() => clearPendingLink(), []);
   return <Redirect href={target} />;

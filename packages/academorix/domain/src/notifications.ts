@@ -209,6 +209,27 @@ export interface NotificationPayloads {
     ai_brief_ready: { draftId: string; periodKey: string };
     /** Academorix AI (scheduled workflow, opt-in): a guardian's weekly summary is ready. */
     ai_weekly_ready: { draftId: string; periodKey: string };
+    // --- Match Day (plan ai-full-scope §16): live alerts, in-app + push only ---
+    /** A goal in a live match, to the team's families who turned on live match alerts. No child name, no opponent. */
+    match_goal: {
+      fixtureId: string;
+      teamName: string;
+      side: "ours" | "theirs";
+      ours: number;
+      theirs: number;
+      minute: number;
+    };
+    /** Our goal, to the scorer's own guardians only: the one match alert that names a child. */
+    match_goal_own_child: {
+      fixtureId: string;
+      athleteId: string;
+      teamName: string;
+      ours: number;
+      theirs: number;
+      minute: number;
+    };
+    /** The final whistle, to the team's families who turned on live match alerts. */
+    match_full_time: { fixtureId: string; teamName: string; ours: number; theirs: number };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };
@@ -234,6 +255,13 @@ export interface NotificationPayloads {
     session_update: { eventId: string; athleteId: string; stage: string; at: Iso };
   };
   progress: {
+    /**
+     * Match Day: a player was flagged as possibly hurt in a match. To medical staff covering the
+     * team and the child's guardians only, never broadcast; no child name and no detail.
+     */
+    match_injury_flag: { fixtureId: string; athleteId: string; audience: "medical" | "guardian" };
+    /** Match Day: the coach approved a match report; the push names no child. */
+    match_report_ready: { fixtureId: string; reportId: string };
     assessment_published: { assessmentId: string; athleteId: string };
     goal_updated: { goalId: string; athleteId: string };
     /** Development: a coach shared a note with the family. */
@@ -1009,6 +1037,26 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "schedule.fixture_result": (d) => ({
     mobile: `/competition/${s(d.fixtureId)}`,
     console: `/competition/fixtures/${s(d.fixtureId)}`,
+  }),
+  "schedule.match_goal": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "schedule.match_goal_own_child": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "schedule.match_full_time": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "progress.match_injury_flag": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/live`,
+    console: `/competition/match-live?fixture=${s(d.fixtureId)}`,
+  }),
+  "progress.match_report_ready": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/summary`,
+    console: `/competition/match-reports`,
   }),
   "schedule.fixture_moved": (d) => ({
     mobile: `/competition/${s(d.fixtureId)}`,

@@ -69,6 +69,15 @@ export interface VideoIdentityView {
   suggestedName: string | null;
   confirmed: boolean;
   metrics: readonly VideoMetricView[];
+  /** Where the track spent its time (player stats on): per-mille cells, row-major; else null. */
+  heatmap: VideoHeatmapView | null;
+}
+
+/** A `cols` x `rows` grid over the pitch (x along the length), each cell 0..1000 per mille. */
+export interface VideoHeatmapView {
+  cols: number;
+  rows: number;
+  cells: readonly number[];
 }
 
 export interface VideoIdentities {
@@ -83,6 +92,30 @@ export interface VideoIdentities {
     consented: boolean;
   }[];
   notConsented: number;
+  /** `video.analysis.playerStats` is on: minutes, involvements and heat maps are included. */
+  playerStats: boolean;
+}
+
+/** One marked landmark: where it sits in the video, as shares of the frame (0..1). */
+export interface VideoCalibrationPoint {
+  landmark: string;
+  u: number;
+  v: number;
+}
+
+/** A venue's pitch calibration (`video.analysis.calibration`), kept once per venue and sport. */
+export interface VideoCalibration {
+  matchId: Id<"videoMatch">;
+  venue: string;
+  sportKey: string;
+  pitch: { lengthM: number; widthM: number };
+  /** The landmarks a coach can mark for this sport, in metres on that pitch. */
+  landmarks: readonly { key: string; xM: number; yM: number }[];
+  calibration: {
+    points: readonly VideoCalibrationPoint[];
+    setAt: Iso;
+    setByMe: boolean;
+  } | null;
 }
 
 export interface VideoUploadStart {
@@ -131,4 +164,14 @@ export interface VideoAnalysisApi {
   deleteVideoMatch(input: Idempotent & { id: Id<"videoMatch"> }): Promise<{ ok: boolean }>;
   /** Approved numbers for the caller's persona (own child; adult athlete self; the coach's team). */
   videoSummary(fixtureId: Id<"fixture">): Promise<VideoSummary>;
+  /** The match venue's calibration and landmarks (not_found while `video.analysis.calibration` is off). */
+  matchCalibration(id: Id<"videoMatch">): Promise<VideoCalibration>;
+  /** Save the venue's calibration: four or more landmarks marked on the video (no frame is sent). */
+  setMatchCalibration(
+    input: Idempotent & {
+      id: Id<"videoMatch">;
+      points: readonly VideoCalibrationPoint[];
+      pitch?: { lengthM: number; widthM: number } | null;
+    },
+  ): Promise<VideoCalibration>;
 }

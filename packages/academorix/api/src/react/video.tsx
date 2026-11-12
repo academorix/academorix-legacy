@@ -17,6 +17,7 @@ export const videoKeys = {
   match: (id: string) => ["video", "match", id] as const,
   identities: (id: string) => ["video", "identities", id] as const,
   summary: (fixtureId: string) => ["video", "summary", fixtureId] as const,
+  calibration: (id: string) => ["video", "calibration", id] as const,
 };
 
 const refresh = (qc: QueryClient, ...roots: string[]) =>
@@ -64,12 +65,27 @@ export const useVideoSummary = (fixtureId: Id<"fixture"> | undefined, enabled = 
   });
 };
 
+/** The match venue's pitch calibration (screens behind `video.analysis.calibration`). */
+export const useMatchCalibration = (id: Id<"videoMatch"> | undefined, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.calibration(id ?? ""),
+    queryFn: () => api.matchCalibration(id!),
+    enabled: enabled && !!id,
+  });
+};
+
 // --- writes (idempotency key added here; reuse `idempotencyKey` to retry one intent) ---
 type Keyed<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 type Input<K extends keyof VideoAnalysisApi> = Parameters<VideoAnalysisApi[K]>[0];
 
 function useVideoWrite<
-  K extends "createVideoMatch" | "setTrackIdentity" | "approveMatch" | "deleteVideoMatch",
+  K extends
+    | "createVideoMatch"
+    | "setTrackIdentity"
+    | "approveMatch"
+    | "deleteVideoMatch"
+    | "setMatchCalibration",
 >(method: K, roots: readonly string[] = []) {
   const api = useApi();
   const qc = useQueryClient();
@@ -88,6 +104,8 @@ export const useSetTrackIdentity = () => useVideoWrite("setTrackIdentity");
 /** "Review and share": also refreshes development (readings, card suggestions). */
 export const useApproveMatch = () => useVideoWrite("approveMatch", ["athlete", "development"]);
 export const useDeleteVideoMatch = () => useVideoWrite("deleteVideoMatch");
+/** Save the venue's calibration (later analyses at that venue use it). */
+export const useSetMatchCalibration = () => useVideoWrite("setMatchCalibration");
 
 /**
  * Upload a recorded match: signed multipart upload (each part PUT straight to its single-use URL,

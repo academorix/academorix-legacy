@@ -22,6 +22,8 @@ function ctx() {
     approveMatch: vi.fn(async () => match),
     deleteVideoMatch: vi.fn(async () => ({ ok: true })),
     videoSummary: vi.fn(async () => ({ players: [] })),
+    matchCalibration: vi.fn(async () => ({ calibration: null })),
+    setMatchCalibration: vi.fn(async () => ({ calibration: null })),
   };
   return { v: video_analysis, c: { enc: { video_analysis } } as unknown as RouteContext };
 }
@@ -67,6 +69,16 @@ describe("video routes", () => {
 
     await VIDEO_ROUTES.videoSummary!.impl(c)("fix_1");
     expect(v.videoSummary).toHaveBeenCalledWith("fix_1");
+
+    await VIDEO_ROUTES.matchCalibration!.impl(c)("vma_1");
+    expect(v.matchCalibration).toHaveBeenCalledWith("vma_1");
+    const points = [{ landmark: "centre_spot", u: 0.5, v: 0.6 }];
+    await VIDEO_ROUTES.setMatchCalibration!.impl(c)({ idempotencyKey: "k6", id: "vma_1", points });
+    expect(v.setMatchCalibration).toHaveBeenCalledWith("vma_1", {
+      idempotencyKey: "k6",
+      points,
+      pitch: null,
+    });
   });
 
   it("every route belongs to video-analysis", () => {

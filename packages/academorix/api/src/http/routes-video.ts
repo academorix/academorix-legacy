@@ -4,6 +4,7 @@
  */
 import type { AcademorixClient } from "../client";
 import type {
+  VideoCalibration,
   VideoIdentities,
   VideoIdentityView,
   VideoMatchView,
@@ -95,5 +96,22 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
     service: "video-analysis",
     endpoint: "GET /video/fixtures/:fixtureId/summary",
     impl: (c) => (fixtureId) => wire<VideoSummary>(c.enc.video_analysis.videoSummary(fixtureId)),
+  },
+  matchCalibration: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/calibration",
+    impl: (c) => (id) => wire<VideoCalibration>(c.enc.video_analysis.matchCalibration(id)),
+  },
+  setMatchCalibration: {
+    service: "video-analysis",
+    endpoint: "PUT /video/matches/:id/calibration",
+    impl: (c) => (i) =>
+      wire<VideoCalibration>(
+        c.enc.video_analysis.setMatchCalibration(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          points: i.points.map((p) => ({ landmark: p.landmark, u: p.u, v: p.v })),
+          pitch: i.pitch ?? null,
+        }),
+      ),
   },
 };

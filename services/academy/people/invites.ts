@@ -40,6 +40,7 @@ import {
 } from "./entities";
 import { getOrm } from "./orm";
 import { holdWhileNotLive } from "./held-rule";
+import { sendInviteText } from "./invite-text";
 import { limitPublic } from "./rate-limit";
 
 /*
@@ -201,6 +202,12 @@ export async function deliver(
 ): Promise<void> {
   if (isLocal()) devTokens.set(invite.id, token);
   if (invite.channel !== "email") return;
+  // NS11: the same link by SMS / WhatsApp where the academy turned it on (notifications decides).
+  await sendInviteText(
+    tenantId,
+    invite,
+    `${envConfig().siteUrl}/join/${encodeURIComponent(token)}`,
+  );
   try {
     const academy = (await academyOf(tenantId)) ?? {
       name: "Academorix",

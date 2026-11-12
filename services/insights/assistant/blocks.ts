@@ -1,4 +1,5 @@
 import {
+  GuidePlanWire,
   MAX_BLOCK_ITEMS,
   MAX_SERIES_POINTS,
   ShowBlocksInput,
@@ -47,8 +48,26 @@ export interface AssistantBlockActionWire {
 }
 
 /** A resolved answer block (flat, for Encore's static types). */
+/** One step of an AI guide (guide-plan.ts `GuideStep`; flat for Encore's static types). */
+export interface GuideStepWire {
+  /** navigate | spotlight | wait_for_action */
+  kind: string;
+  route: string | null;
+  anchor?: string;
+  labelKey?: string;
+  drawer?: string;
+  tab?: string;
+  text?: string;
+}
+
+/** An AI guide the app's guide player runs (plan ai-full-scope §15). */
+export interface GuideWire {
+  title: string;
+  steps: GuideStepWire[];
+}
+
 export interface AssistantBlockWire {
-  /** kpi | trend | record_list | timeline | action | source */
+  /** kpi | trend | record_list | timeline | action | source | guide */
   kind: string;
   label?: string;
   title?: string;
@@ -61,6 +80,14 @@ export interface AssistantBlockWire {
   series?: { x: string; y: number }[];
   items?: AssistantBlockItemWire[];
   action?: AssistantBlockActionWire;
+  /** guide: the steps (manifest anchors and routes only, already filtered for this person). */
+  guide?: GuideWire;
+}
+
+/** A `guide` block from compose_guide's plan, or null when it isn't a valid plan. */
+export function guideBlock(raw: unknown): AssistantBlockWire | null {
+  const r = GuidePlanWire.safeParse(raw);
+  return r.success ? { kind: "guide", guide: r.data as GuideWire } : null;
 }
 
 /** What else decides whether a block resolves (server flags, read per question). */

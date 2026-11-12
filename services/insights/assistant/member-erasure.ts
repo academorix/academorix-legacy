@@ -7,6 +7,7 @@ import {
   AiDraftRow,
   AiFeedbackRow,
   AssistantConnectorGrantRow,
+  AssistantSavedGuideRow,
   AssistantMessageRow,
   AssistantRequestRow,
   AssistantThreadRow,
@@ -61,6 +62,12 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
         await em.nativeDelete(AssistantWorkflowRunRow, { subjectId: msg.userId });
         // Their outside assistant consents (no app keeps a working token).
         out.connectors += await em.nativeDelete(AssistantConnectorGrantRow, { userId: msg.userId });
+        // Guides they saved stay with the academy (no personal data in them); their name goes.
+        await em.nativeUpdate(
+          AssistantSavedGuideRow,
+          { createdBy: msg.userId },
+          { createdBy: null },
+        );
         // Their drafts go with the feedback on them (ON DELETE CASCADE).
         out.drafts += await em.nativeDelete(AiDraftRow, { askerId: msg.userId });
       });

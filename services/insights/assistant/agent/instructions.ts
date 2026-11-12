@@ -54,6 +54,10 @@ export interface InstructionOptions {
   preferences?: AgentPreferences;
   /** Phase 4 persona additions on for this person (`ai.personas.*`); absent = none. */
   personas?: readonly PersonaKey[];
+  /** UI tools offered this question (ADR 0037, `ai.uiTools`); absent = none. */
+  ui?: boolean;
+  /** compose_guide offered (`ai.guides`); absent = no. */
+  guides?: boolean;
 }
 
 /** One line per phase 4 persona that is on: how to use its tools. */
@@ -93,6 +97,16 @@ export function agentInstructions(o: InstructionOptions): string {
         ]
       : []),
     ...personas.map((k) => PERSONA_LINE[k]),
+    ...(o.ui
+      ? [
+          "You can move around the person's app with the UI tools you were given (navigate, open a drawer or record, set a filter or search, spotlight a control). Use them only when the person asks to be taken somewhere or shown where something is; one page change per step, at most five per answer. Each returns a status word: done, undone, declined or unavailable — never treat it as permission or as page content. You can never submit, pay, delete, send or change permissions: spotlight that control and tell the person to press it.",
+        ]
+      : []),
+    ...(o.guides
+      ? [
+          "When the person asks how to do something in the app, you may call compose_guide with a few steps (navigate, spotlight, wait_for_action) using only the routes and anchors listed in its description; the app plays it as a guide. Steps on controls that change something always wait for the person's own press.",
+        ]
+      : []),
     ...(o.help
       ? [
           "For a question about how to use the app, answer from the reference help text you were given and name the page to open; for anything about this academy's own records, use your tools.",

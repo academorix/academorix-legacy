@@ -757,6 +757,116 @@ describe("Coach Studio proposals (item 13, ai.studio.agent)", () => {
   });
 });
 
+describe("client UI tools (ADR 0037, ai.uiTools) and AI guides (plan §15, ai.guides)", () => {
+  const offeredNames = (i = 0) =>
+    ((llm.stepCalls()[i]?.tools ?? []) as { name?: string }[]).map((t) => t.name);
+  const onScreen = (question: string): ChatInFrame => ({
+    ...ask(question),
+    context: { route: "/finance/invoices", uiActions: ["navigate", "set_filter"], app: "console" },
+  });
+
+  afterAll(async () => {
+    await tenantFlag("ai.uiTools", null);
+    await tenantFlag("ai.guides", null);
+  });
+
+  it("ai.uiTools off (the default): no UI tool is offered and no ui frame is ever sent", async () => {
+    await tenantFlag("ai.uiTools", null);
+    llm.scriptSteps([
+      { toolCalls: [{ name: "navigate", input: { route: "finance.invoices" } }] },
+      { text: "Open Finance, then Invoices." },
+    ]);
+    const { s, frames, signal } = socket(w.owner);
+    await s.startTurn(onScreen("Take me to invoices"), signal);
+    expect(offeredNames()).not.toContain("navigate");
+    expect(frames.some((f) => f.t === "ui")).toBe(false);
+    expect(frames.at(-1)).toMatchObject({ t: "done" });
+  });
+
+  it("on: only the screen's actions are offered; navigate pauses on a ui frame, the status word resumes", async () => {
+    await tenantFlag("ai.uiTools", true);
+    llm.scriptSteps([
+      { toolCalls: [{ name: "navigate", input: { route: "finance.invoices" } }] },
+      { text: "Here are the invoices." },
+    ]);
+    const { s, frames, signal } = socket(w.owner);
+    await s.startTurn(onScreen("Take me to invoices"), signal);
+    const names = offeredNames();
+    expect(names).toContain("navigate");
+    expect(names).toContain("set_filter");
+    expect(names).not.toContain("set_colour_mode");
+    const ui = frames.find((f) => f.t === "ui")!;
+    expect(ui).toMatchObject({
+      action: "navigate",
+      tier: "automatic",
+      args: { route: "finance.invoices" },
+    });
+    await s.resume({ t: "uiResult", turnId: ui.turnId, uiId: ui.uiId, status: "done" }, signal);
+    expect(frames.at(-1)).toMatchObject({ t: "done" });
+  });
+
+  it("a web turn and a client with no screen list get no UI tools", async () => {
+    await tenantFlag("ai.uiTools", true);
+    llm.scriptSteps([{ text: "Invoices are under Finance." }]);
+    const { s, signal } = socket(w.owner);
+    await s.startTurn(ask("Where are invoices?"), signal);
+    expect(offeredNames()).not.toContain("navigate");
+  });
+
+  it("ai.guides off (the default): no compose_guide, and the saved guide endpoints answer not_found", async () => {
+    await tenantFlag("ai.guides", null);
+    llm.scriptSteps([{ text: "Open Finance." }]);
+    const { s, signal } = socket(w.owner);
+    await s.startTurn(onScreen("How do I send a reminder?"), signal);
+    expect(offeredNames()).not.toContain("compose_guide");
+    await expect(
+      assistant.savedGuides({ app: "console" }, { authData: w.owner }),
+    ).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(
+      assistant.saveGuide(
+        {
+          idempotencyKey: idem(),
+          app: "console",
+          guide: { title: "Go", steps: [{ kind: "navigate", route: "home" }] },
+        },
+        { authData: w.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("ai.guides on: compose_guide is offered and its plan comes back as a guide block", async () => {
+    await tenantFlag("ai.guides", true);
+    llm.scriptSteps([
+      {
+        toolCalls: [
+          {
+            name: "compose_guide",
+            input: {
+              title: "Find your invoices",
+              steps: [
+                { kind: "navigate", route: "finance.invoices" },
+                { kind: "spotlight", anchor: "invoices.notAnAnchor", text: "Not here" },
+              ],
+            },
+          },
+        ],
+      },
+      { text: "Follow the guide." },
+    ]);
+    const { s, frames, signal } = socket(w.owner);
+    await s.startTurn(onScreen("Where are invoices?"), signal);
+    expect(offeredNames()).toContain("compose_guide");
+    const blocks = frames.find((f) => f.t === "blocks")?.blocks ?? [];
+    const guide = blocks.find((b) => b.kind === "guide");
+    expect(guide?.guide).toEqual({
+      title: "Find your invoices",
+      steps: [{ kind: "navigate", route: "finance.invoices" }],
+    });
+  });
+});
+
 describe("credits on the done frame (ADR 0038, ai.credits.tokenPriced)", () => {
   afterAll(() => tenantFlag("ai.credits.tokenPriced", null));
 

@@ -255,6 +255,8 @@ export const ID_PREFIX = {
   aiWorkflowRun: "awr",
   /** Assistant (outside assistants): one member's consent for one connected app (scopes, 90 days). */
   aiConnectorGrant: "acg",
+  /** Assistant (AI guides): one curated walkthrough staff saved from an AI guide after review. */
+  aiSavedGuide: "agd",
   /** Onboarding (045): one member's (or one academy's) progress through a journey. */
   onboardingRun: "onr",
   /** Onboarding (045): one "start with sample data" load and its removal. */

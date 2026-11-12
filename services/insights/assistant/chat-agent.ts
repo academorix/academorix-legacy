@@ -8,6 +8,7 @@ import { warn as logWarn } from "encore.dev/log";
 import { ai, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { can } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { remoteModel, type RemoteStepSocket } from "../../lib/ai/remote-model";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
@@ -15,8 +16,10 @@ import { askOptionsFor } from "./agent/ask-options";
 import { CANT_HELP } from "./agent/local-answers";
 import { Handles, type HandleRecord } from "./agent/handles";
 import { agentInstructions } from "./agent/instructions";
-import { profileOf } from "./agent/profile";
+import { permittedTools, profileOf } from "./agent/profile";
 import { toolsFor } from "./agent/tools";
+import { anchorCatalogue, GUIDE_TOOL, guideTool } from "./agent/tools/guide";
+import { uiToolsFor } from "./agent/tools/ui";
 import {
   CLASSIFY_CAPABILITY,
   CLASSIFY_SYSTEM,
@@ -39,6 +42,7 @@ import {
   newTurn,
   sentText,
   TurnInputError,
+  uiResult,
   type TurnDeps,
   type TurnOutcome,
   type TurnState,
@@ -51,7 +55,7 @@ import {
   wantsWeb,
   webSourceBlock,
 } from "./agent/web-turn";
-import { blockWords, resolveBlocks } from "./blocks";
+import { blockWords, guideBlock, resolveBlocks } from "./blocks";
 import { agentTurns, webAnswers } from "./cache";
 import { ASSISTANT_LOCALES, chatContext, type AssistantLocale } from "./capabilities";
 import {
@@ -225,6 +229,27 @@ export async function webSearchOn(a: Caller): Promise<boolean> {
   // AI permissions (plan §14; flag off = allowed): the academy's ceiling and the person's choice.
   return parseAllowedDomains(text).length > 0 && (await aiPermits(a, "web.search"));
 }
+
+/** Client UI tools (ADR 0037): AI drives the interface through the catalogue. */
+export const UI_TOOLS_FLAG = "ai.uiTools";
+/** AI guides from guide anchors (plan §15). */
+export const GUIDES_FLAG = "ai.guides";
+
+/** `ai.uiTools` for the caller's academy (off everywhere by default). */
+export const uiToolsOn = (a: Caller) => flagOn(a, UI_TOOLS_FLAG).catch(() => false);
+
+/**
+ * AI guides for the caller: `ai.guides` on for the academy and their AI permissions allow guides
+ * (`app.guides`; flag off = allowed). Off: no compose_guide tool, no guide block, and the saved
+ * guide endpoints answer not_found (guides.ts).
+ */
+export async function guidesOn(a: Caller): Promise<boolean> {
+  return (await flagOn(a, GUIDES_FLAG).catch(() => false)) && (await aiPermits(a, "app.guides"));
+}
+
+/** The app a question comes from (guide anchors and routes): "console", "mobile" or unknown. */
+const appOf = (v: unknown): "console" | "mobile" | null =>
+  v === "console" || v === "mobile" ? v : null;
 
 /** Coach Studio proposals from the assistant (item 13). */
 export const STUDIO_FLAG = "ai.studio.agent";
@@ -462,6 +487,20 @@ export function agentSession(
     const studio = await studioOn(a);
     // AI permissions (plan §14): null while `ai.permissions` is off (the tool list is unchanged).
     const allowed = (await aiPermissionsFor(a))?.allowed ?? null;
+    // The caller's own IAM grants decide which guide anchors and spotlight targets they get.
+    const holds = (permission: string) => can(a, permission as Parameters<typeof can>[1], null);
+    const app = s.app ?? null;
+    // ADR 0037: catalogue ∩ the screen's list ∩ App control permissions, only with `ai.uiTools` on.
+    const ui = uiToolsFor({
+      on: await uiToolsOn(a),
+      web: false,
+      screen: s.screen ?? [],
+      allowed,
+      anchors: anchorCatalogue(app, holds),
+    });
+    const guide = (await guidesOn(a))
+      ? permittedTools([guideTool({ can: holds, app, specialTerms })], allowed)
+      : [];
     let last = { id: "", model: "" };
     const model = remoteModel({
       open: () => openStep(a),
@@ -477,7 +516,7 @@ export function agentSession(
     });
     const d: TurnDeps = {
       model,
-      tools: toolsFor(a, profile, writes, { studio, allowed, personas }),
+      tools: [...toolsFor(a, profile, writes, { studio, allowed, personas }), ...ui, ...guide],
       send,
       signal,
       issueConfirmation: (b) => issueConfirmation(a, b),
@@ -486,6 +525,7 @@ export function agentSession(
       askOptions: askOptionsFor(a, profile),
       specialTerms,
       check: (out, sent, attempt) => checkDraft(out, sent, s.locale, attempt).pass,
+      can: holds,
     };
     return { d, meta, last: () => last };
   }
@@ -594,6 +634,11 @@ export function agentSession(
       !!blocks?.some((b) => b.kind === "action" && b.action === "studio_proposal") &&
       (await studioOn(a));
     const resolved = resolveBlocks(blocks, s.raws, new Handles(s.handles), s.tools, { studio });
+    // Plan §15: the guide compose_guide built (only while `ai.guides` is still on for the caller).
+    if (Object.hasOwn(s.raws, GUIDE_TOOL) && (await guidesOn(a))) {
+      const g = guideBlock(s.raws[GUIDE_TOOL]);
+      if (g) resolved.blocks.push(g);
+    }
     const messageId = await record(
       store,
       meta.threadId,
@@ -788,10 +833,14 @@ export function agentSession(
         const kind = f.context?.kind?.trim() || null;
         const recordId = f.context?.recordId?.trim() || null;
         const ctx = await guard(() => chatContext(kind, recordId));
-        const screen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
+        const onScreen = ctx ? onScreenRecord(kind, recordId, ctx.facts) : null;
         // Item 7: a how-to question gets the public help (flag off: nothing changes).
         const help = await helpFor(a, question);
         const personas = await personaFlags(a, profile);
+        const uiOn = await uiToolsOn(a);
+        const screen = uiOn && Array.isArray(f.context?.uiActions) ? f.context.uiActions : [];
+        const app = appOf(f.context?.app);
+        const guides = await guidesOn(a);
         const s = newTurn({
           turnId,
           locale,
@@ -803,10 +852,14 @@ export function agentSession(
             help,
             studio: await studioOn(a),
             ...(prefs ? { preferences: instructionPreferences(prefs) } : {}),
+            ...(uiOn && screen.length ? { ui: true } : {}),
+            ...(guides ? { guides: true } : {}),
           }),
           history,
-          question: firstMessage(question, ctx, screen ? "r1" : null),
-          handles: screen ? [["r1", screen]] : [],
+          question: firstMessage(question, ctx, onScreen ? "r1" : null),
+          handles: onScreen ? [["r1", onScreen]] : [],
+          screen,
+          app,
         });
         s.records = ctx?.records ?? 0;
         const meta: TurnMeta = {
@@ -874,7 +927,14 @@ export function agentSession(
           o = await answer(x.d, s, reply); // throws (nothing stored) for a refused answer
           const kept = pending ? answerToAsk(pending, reply) : null;
           if (kept) await record(store, saved.meta.threadId, kept);
-        } else o = await approve(x.d, s, String(f.token ?? ""), f.t === "approve");
+        } else if (f.t === "uiResult")
+          // ADR 0037: the app's status word only; nothing else it sent enters the turn.
+          o = await uiResult(x.d, s, {
+            uiId: String(f.uiId ?? ""),
+            status: f.status,
+            ...(Array.isArray(f.uiActions) ? { uiActions: f.uiActions } : {}),
+          });
+        else o = await approve(x.d, s, String(f.token ?? ""), f.t === "approve");
         await finish(o, saved.meta, x.last, store);
       } catch (e) {
         // A refused answer or token leaves the question open as it was.

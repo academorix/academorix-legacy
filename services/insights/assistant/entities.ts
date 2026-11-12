@@ -1,13 +1,14 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
-import type { AssistantBlockWire } from "./blocks";
+import type { AssistantBlockWire, GuideWire } from "./blocks";
 import type { DraftChecks } from "./checks";
 
 /*
  * assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback
  * (2_ai_drafts.up.sql), saved conversations (3_assistant_threads.up.sql), scheduled workflow
- * opt-ins and runs (4_workflow_runs.up.sql), outside assistant consents (6_connector_grants.up.sql).
+ * opt-ins and runs (4_workflow_runs.up.sql), outside assistant consents (6_connector_grants.up.sql),
+ * saved AI guides (8_saved_guides.up.sql).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -188,6 +189,23 @@ export const AssistantConnectorGrantRow = defineEntity({
   },
 });
 
+export const AssistantSavedGuideRow = defineEntity({
+  name: "AssistantSavedGuideRow",
+  tableName: "assistant_saved_guides",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiSavedGuide"),
+    ...tenantColumns(),
+    /** console | mobile */
+    app: p.text(),
+    title: p.text(),
+    plan: p.json<GuideWire>(),
+    createdBy: publicIdRef("user").nullable(),
+    createdAt: ts(),
+    archivedAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
   AssistantRequestRow,
   AssistantWaitlistRow,
@@ -198,6 +216,7 @@ export const ENTITIES = [
   AssistantWorkflowOptInRow,
   AssistantWorkflowRunRow,
   AssistantConnectorGrantRow,
+  AssistantSavedGuideRow,
 ];
 
 export type AssistantRequest = InferEntity<typeof AssistantRequestRow>;

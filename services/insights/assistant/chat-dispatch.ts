@@ -6,7 +6,7 @@ import type { AgentOutFrame } from "./agent/types";
  *
  * - v1 (today's clients: an `ask` without `v`): one question, answered whole after the checks —
  *   unchanged.
- * - v2 (`ask` with `v: 2`, `regenerate`, `answer`, `approve`, `deny`, `cancel`): the tool-calling
+ * - v2 (`ask` with `v: 2`, `regenerate`, `answer`, `approve`, `deny`, `uiResult`, `cancel`): the tool-calling
  *   agent, only while `ai.agent` is on for the caller. With it off, a v2 `ask` runs the v1 path
  *   exactly as before and every other v2 frame is ignored (as v1 always ignored unknown frames),
  *   so no new endpoint behaviour and no model step happen.
@@ -16,13 +16,24 @@ import type { AgentOutFrame } from "./agent/types";
  */
 
 export interface ChatInFrame {
-  /** ask | regenerate | answer | approve | deny | cancel */
+  /** ask | regenerate | answer | approve | deny | uiResult | cancel */
   t: string;
   /** 2 = the agent protocol; absent = v1. */
   v?: number;
   question?: string;
   history?: { role: string; text: string }[];
-  context?: { route?: string; kind?: string | null; recordId?: string | null };
+  context?: {
+    route?: string;
+    kind?: string | null;
+    recordId?: string | null;
+    /**
+     * The UI actions this screen can run now (ADR 0037; catalogue names). Read only while
+     * `ai.uiTools` is on; old clients send none and get no UI tools.
+     */
+    uiActions?: string[];
+    /** "console" | "mobile": which app's routes and guide anchors apply. */
+    app?: string;
+  };
   locale?: string;
   /**
    * ask (v2): "web" asks the question in the no-record web mode (item 11), honoured only while
@@ -43,6 +54,11 @@ export interface ChatInFrame {
   skip?: boolean;
   /** approve / deny: the token on the approval card. */
   token?: string;
+  /** uiResult (ADR 0037): the `ui` frame it answers and what happened (a status word only). */
+  uiId?: string;
+  status?: string;
+  /** uiResult: the UI actions the screen registers now (after a navigate). */
+  uiActions?: string[];
 }
 
 export type ChatOutFrame = AgentOutFrame;
@@ -54,7 +70,7 @@ export interface ChatSession {
   v1(f: ChatInFrame): Promise<ChatOutFrame[]>;
   /** A v2 question (`ask` v2 or `regenerate`). */
   startTurn(f: ChatInFrame, signal: AbortSignal): Promise<void>;
-  /** An `answer`, `approve` or `deny` for a paused turn. */
+  /** An `answer`, `approve`, `deny` or `uiResult` for a paused turn. */
   resume(f: ChatInFrame, signal: AbortSignal): Promise<void>;
   /** Drop a paused turn (and its pending approval token). */
   cancel(turnId: string | undefined): Promise<void>;
@@ -67,7 +83,7 @@ export const CHAT_HELD =
 export const CHAT_BUSY = "Wait for this answer first, or stop it";
 export const STOPPED = "Stopped";
 
-const V2_RESUME = new Set(["answer", "approve", "deny"]);
+const V2_RESUME = new Set(["answer", "approve", "deny", "uiResult"]);
 
 /** Whether a frame starts a v2 turn (with the flag on). */
 export const isV2Start = (f: ChatInFrame): boolean =>

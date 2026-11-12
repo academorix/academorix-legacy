@@ -16,6 +16,8 @@
  * setting: "Ask before acting" is the most an act ever gets (there is no "act without asking").
  */
 
+import { UI_ACTION_NAMES, UI_ACTIONS } from "./ui-actions";
+
 /** Who a permission is for; a person sees the groups their server profile has. */
 export type AiAudience = "staff" | "family" | "athlete";
 
@@ -255,6 +257,8 @@ export const AI_TOOL_PERMISSION: Readonly<Record<string, AiPermissionId>> = {
   overdue_invoices: "finance.read",
   unusual_invoices: "finance.read",
   send_payment_reminder: "finance.remind",
+  // AI guides (plan §15), only with `ai.guides` on (agent/tools/guide.ts).
+  compose_guide: "app.guides",
 };
 
 /** Every capability the engine is called with (cards, chat, web, workflows) → its permission. */
@@ -315,23 +319,19 @@ const uiNever = (id: string, never: AiNeverAction): AiUiActionDef => ({
   never,
 });
 
-/** Every UI action the AI can be offered (the typed registry's ids), with its tier. */
+/**
+ * Every UI action the AI can be offered, with its tier: the catalogue (ui-actions.ts, ADR 0037)
+ * plus `compose_guide` (AI guides), then the never-list (not in the catalogue: the person presses).
+ */
 export const AI_UI_ACTIONS: readonly AiUiActionDef[] = [
-  ui("navigate", "automatic", "app.navigate"),
-  ui("open_drawer", "automatic", "app.navigate"),
-  ui("close_drawer", "automatic", "app.navigate"),
-  ui("open_record", "automatic", "app.navigate"),
-  ui("set_filter", "automatic", "app.navigate"),
-  ui("spotlight", "automatic", "app.navigate"),
-  ui("open_create_prefilled", "automatic", "app.navigate"),
-  ui("set_theme_mode", "undo", "app.appearance"),
-  ui("set_density", "undo", "app.appearance"),
-  ui("set_sidebar", "undo", "app.appearance"),
-  ui("set_language", "ask", "app.ask_first"),
-  ui("switch_academy", "ask", "app.ask_first"),
-  ui("switch_scope", "ask", "app.ask_first"),
-  ui("device_sign_in", "ask", "app.ask_first"),
-  ui("start_guide", "automatic", "app.guides"),
+  ...UI_ACTION_NAMES.map((n) =>
+    ui(
+      n,
+      UI_ACTIONS[n].tier === "ask_first" ? "ask" : UI_ACTIONS[n].tier,
+      UI_ACTIONS[n].permission,
+    ),
+  ),
+  ui("compose_guide", "automatic", "app.guides"),
   uiNever("submit_form", "send_for_you"),
   uiNever("pay", "pay"),
   uiNever("delete", "delete"),

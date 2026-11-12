@@ -101,3 +101,24 @@
 - A screen needs an action that does not fit a tier. Add it to the catalogue and to
   `docs/standards/ui.md` first, with its tier argued in a short amendment here.
 - If people often decline Ask-first actions, review which actions sit in that tier.
+
+## Addendum (2026-11-12): AI permissions and AI guides
+
+Two owner requests extend this decision; the AI scope (`docs/plans/ai-full-scope-2026-11-11.md`
+sections 14 and 15) has the detail.
+
+**AI permissions.** A Permissions tab in the Sidekick settings lets a person narrow what Academorix AI
+may do for them: Read only, Ask before acting (default) or Custom by area. It sits under the academy's
+ceiling and the person's own grants, and can never widen them. The UI-tool tiers above become one of its
+groups ("App control"). The "never" tier stays out of every preset. Outside assistants connected to the
+billing MCP get the same scopes on a consent screen, a Connected apps list with Revoke, an expiry and an
+audit row per grant. The server filters the agent's tool list by the person's permissions before the
+model sees a tool.
+
+**AI guides.** Guides are built from **guide anchors**, stable names the code puts on key elements
+(`guideId`, set in the shared wrappers) and a build-time manifest (route, label key, drawer / tab,
+required permission). A new tool, `compose_guide`, returns steps that use manifest anchors and registered
+routes only: navigate, spotlight, wait for the person's action. Unknown anchors and steps the person may
+not take are dropped, and write steps wait for the person's own press. The page's markup, text and
+screenshots are never sent. One guide player replaces the separate welcome tour, coach marks and story
+host. A CI check fails when a saved guide names an anchor that no longer exists.

@@ -268,7 +268,9 @@ export function providerEngine(
         if (refused(f)) throw new ModelRefusedError();
       });
       done.catch(() => undefined); // never an unhandled rejection when a caller stops early
-      return { deltas: res.textStream, usage: Promise.resolve(res.usage).then(usageOf), done };
+      const usage = Promise.resolve(res.usage).then(usageOf);
+      usage.catch(() => undefined); // a failed stream's usage is never awaited (api.ts meters 0)
+      return { deltas: res.textStream, usage, done };
     },
   };
 }

@@ -21,9 +21,9 @@ let adult: AuthData;
 
 const login = async (dateOfBirth: string, first: string): Promise<AuthData> => {
   const r = await people.createAthlete(
+    // An athlete under 18 needs a guardian (people); the draft's default guardian is kept.
     draft(null, {
       athlete: { firstName: first, lastName: "Test", dateOfBirth, gender: "male" },
-      guardians: [],
     }) as never,
     { authData: W.frontDesk },
   );

@@ -746,7 +746,15 @@ export interface ModelCheckWire {
  * refuses it.
  */
 export const checkModels = api(
-  { expose: true, auth: true, method: "POST", path: "/ai/operator/check-models" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/ai/operator/check-models",
+    // Operator-only (checked below): without this tag the support-access middleware answers an
+    // operator outside an impersonation session `not_found`, so the check was unreachable.
+    tags: ["operator-system"],
+  },
   async (): Promise<ModelCheckWire> =>
     guard(async () => {
       const a = getAuthData() as AuthData | null;

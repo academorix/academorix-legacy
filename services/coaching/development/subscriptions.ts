@@ -105,9 +105,7 @@ export const _registers = new Subscription(attendanceSubmitted, "development-att
         eventId: msg.eventId,
         teamId: msg.teamId,
         absentAthleteIds: msg.absentAthleteIds,
-        // The athlete's own data version when people sends it (order-safe); else the older wall clock.
-        at: new Date(msg.sourceUpdatedAt ?? msg.occurredAt),
-        versioned: msg.sourceUpdatedAt !== undefined,
+        at: new Date(msg.occurredAt),
       }),
     );
     // Attendance commitments settle at the end of their window (the daily job); a register

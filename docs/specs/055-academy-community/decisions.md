@@ -86,7 +86,7 @@ Still open after the 2026-11-12 review fixes (not blocking the merge; before the
    **Enforced in code (PR 874 release gate):** an academy also needs at least one person on the
    safeguarding lead rota (Settings → Safeguarding). The operator can't switch the community on
    for an academy until it has both (and never for every academy at once); if either goes later,
-   the community turns read-only for posting, comments, clips and live, owners and admins are told
+   the community turns read-only for posting, comments, clips and live, the academy's moderators (`community.moderate`: owners, admins and anyone else given it) are told
    once a day, and the console's privacy settings show what is missing with a link to each.
    Child-safety notices go to that rota; with nobody on it they fall back to the academy's
    moderators and the gap is logged as an error.

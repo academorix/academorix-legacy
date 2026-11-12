@@ -173,6 +173,10 @@ export async function verifyPin(
 ): Promise<VerifyResult> {
   const record = readPin(storage, key);
   if (!record) return { ok: false, reason: "none" };
+  // The tenth miss ended the lock's tries for good: no PIN is checked again, and only the sign-out
+  // (which clears the record) follows (review S2).
+  if (lockExhausted(record))
+    return { ok: false, reason: "wrong", failures: record.failures, retryAt: null, signOut: true };
   if (record.lockedUntil > now)
     return { ok: false, reason: "cooldown", retryAt: record.lockedUntil };
 
@@ -196,6 +200,10 @@ export async function verifyPin(
   write(storage, key, { ...record, failures, lockedUntil });
   return { ok: false, reason: "wrong", failures, retryAt: lockedUntil || null, signOut: false };
 }
+
+/** Ten misses were made: the record only waits for the sign-out to clear it. */
+export const lockExhausted = (record: Pick<PinRecord, "failures">): boolean =>
+  record.failures >= MAX_FAILURES;
 
 export type ChangePinResult = { ok: true; record: PinRecord } | Exclude<VerifyResult, { ok: true }>;
 
@@ -243,9 +251,14 @@ export function clearStationEntry(storage: LockStorage): void {
   storage.removeItem(ENTRY_KEY);
 }
 
-/** A station with no PIN record must be signed out, unless it was just opened on purpose. */
+/**
+ * A station with no PIN record must be signed out, unless it was just opened on purpose. A record
+ * that already made ten misses counts as gone too: it signs out and never shows the PIN pad (S2).
+ */
 export function lockRecordMissing(storage: LockStorage, key: string, now: number): boolean {
-  return readPin(storage, key) === null && !hasFreshStationEntry(storage, now);
+  const record = readPin(storage, key);
+  if (record !== null) return lockExhausted(record);
+  return !hasFreshStationEntry(storage, now);
 }
 
 /*

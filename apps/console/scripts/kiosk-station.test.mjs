@@ -519,3 +519,22 @@ test("R2: 'Forgot the PIN' exists only on the lock screen, and the refusal page'
   assert.doesNotMatch(source(`${dir}station-refusal.tsx`), /forgot/i);
   assert.doesNotMatch(source(`${dir}kiosk-view.tsx`), /console\.kiosk\.lock\.forgot/);
 });
+
+// --- S2 ------------------------------------------------------------------------------------------
+
+test("S2: a record with ten misses signs the station out on mount and never shows the PIN pad", async () => {
+  const mem = new Map();
+  const storage = {
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => void mem.set(k, v),
+    removeItem: (k) => void mem.delete(k),
+  };
+  const key = lock.pinStorageKey("usr_1", "ten_1");
+  await lock.savePin(storage, key, "4829", 2, 1000);
+  assert.equal(lock.lockRecordMissing(storage, key, Date.now()), false);
+  for (let i = 0; i < lock.MAX_FAILURES; i++)
+    await lock.verifyPin(storage, key, "0000", Date.now() + i * 600_000);
+  // The view decides "orphaned" (sign out + "Try again", no pad) from exactly this.
+  assert.equal(lock.lockRecordMissing(storage, key, Date.now()), true);
+  assert.match(source(`${dir}kiosk-view.tsx`), /lockRecordMissing\(storage, key, Date\.now\(\)\)/);
+});

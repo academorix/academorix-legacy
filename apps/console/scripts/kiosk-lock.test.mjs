@@ -137,8 +137,16 @@ test("P6: the last miss asks to sign out but leaves the record for the sign-out 
   assert.equal(last.signOut, true);
   // Still there (a failed server sign-out must not leave the station without its PIN) ...
   assert.equal(readPin(s, KEY).failures, MAX_FAILURES);
-  // ... and it hands out no more tries: even the right PIN waits out the cooldown.
-  assert.equal((await verifyPin(s, KEY, "4829", now + 1)).reason, "cooldown");
+  // ... and it hands out no more tries (S2): not even the right PIN is checked, however long we
+  // wait; it only says "sign out".
+  for (const later of [now + 1, now + 6 * 60_000, now + 24 * 3_600_000]) {
+    const again = await verifyPin(s, KEY, "4829", later);
+    assert.equal(again.ok, false);
+    assert.equal(again.signOut, true);
+  }
+  // A reload (a fresh mount) sees the same: the station signs out, no PIN pad.
+  assert.equal(lockRecordMissing(s, KEY, now + 1), true);
+  assert.equal(readPin(s, KEY).failures, MAX_FAILURES);
   // The sign-out (endStationSession) is what clears it.
   clearPin(s, KEY);
   assert.deepEqual(await verifyPin(s, KEY, "4829", now + 1), { ok: false, reason: "none" });

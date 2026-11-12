@@ -77,6 +77,7 @@ export function KioskView() {
   }, [queryClient]);
   // Review L2: no lock record, and nobody opened the station on purpose just now, means the record
   // was cleared (site data, a sign-out that didn't finish). A PIN set here would let anyone in.
+  // Review S2: a record that already made ten misses is the same: sign out, never the PIN pad.
   const [orphaned] = useState(
     () => storage !== null && key !== null && lockRecordMissing(storage, key, Date.now()),
   );

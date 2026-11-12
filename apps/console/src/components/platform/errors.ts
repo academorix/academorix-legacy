@@ -113,6 +113,65 @@ export function unavailableService(e: unknown): string | null {
   return classifyError(e) === "unavailable" && typeof s === "string" && s ? s : null;
 }
 
+/**
+ * The stable machine code of a failed request (backlog K1), or null: `HttpApiError.errorCode`,
+ * which @academorix/api reads from the error's details. A 429 that carries none is the shared rate
+ * limit (`rate_limited`): a typed endpoint's 429 body does not always survive to the client.
+ */
+export function stableCodeOf(e: unknown): string | null {
+  if (typeof e !== "object" || e === null) return null;
+  const x = e as { errorCode?: unknown; status?: unknown; statusCode?: unknown };
+  if (typeof x.errorCode === "string" && /^[a-z][a-z0-9_]*$/.test(x.errorCode)) return x.errorCode;
+  if (x.status === 429 || x.statusCode === 429) return "rate_limited";
+  return null;
+}
+
+/** Looks a catalogue key up; answers `fallback` when the current language has no entry. */
+export type ErrorTranslate = (key: string, fallback: string) => string;
+
+/**
+ * The catalogue sentence for the error's stable code (`error.code.<code>`), or null when the error
+ * has no code or the catalogue has no entry for it (the caller then uses the server's words).
+ */
+export function stableCodeSentence(e: unknown, translate: ErrorTranslate): string | null {
+  const code = stableCodeOf(e);
+  if (!code) return null;
+  const text = translate(`error.code.${code}`, "");
+  return text.trim() ? text : null;
+}
+
+/** English copy per category, for when the catalogue has no entry. */
+export const CATEGORY_FALLBACK: Readonly<Record<ErrorCategory, string>> = {
+  validation: "Check the highlighted details and try again.",
+  permission: "Your role can't make this change.",
+  network: "We couldn't reach the server. Check your connection and try again.",
+  conflict: "This record changed while you were working — reload and try again.",
+  server: "Something went wrong on our side. Try again in a moment.",
+  not_found: "This record no longer exists.",
+  expired: "Your session ended. Sign in again to continue.",
+  integration: "A connected service didn't respond. Check the integration's settings.",
+  unavailable: "This feature is switched off for your academy.",
+};
+
+/**
+ * One sentence for a failed request, in this order: the catalogue's text for its stable code
+ * (`error.code.<code>`), a switched-off service's copy, the server's own words (validation,
+ * permission, unavailable), else the category's copy.
+ */
+export function failureSentence(
+  e: unknown,
+  category: ErrorCategory,
+  translate: ErrorTranslate,
+): string {
+  const coded = stableCodeSentence(e, translate);
+  if (coded) return coded;
+  const own = serverMessage(e, category);
+  const service = unavailableService(e);
+  if (service)
+    return translate(`console.error.unavailable.${service}`, own ?? CATEGORY_FALLBACK.unavailable);
+  return own ?? translate(`console.error.${category}.body`, CATEGORY_FALLBACK[category]);
+}
+
 /** Passthrough for a single field detail (future server message codes will translate here). */
 export function fieldMessage(detail: { field: string; message: string }): string {
   return detail.message;

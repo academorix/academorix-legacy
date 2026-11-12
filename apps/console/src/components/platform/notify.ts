@@ -1,13 +1,7 @@
 import { toast } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import {
-  classifyError,
-  isSecondFactorRequired,
-  serverMessage,
-  unavailableService,
-  type ErrorCategory,
-} from "./errors";
+import { classifyError, failureSentence, isSecondFactorRequired } from "./errors";
 import { promptSecurityFor } from "./security-prompt";
 
 /*
@@ -52,33 +46,18 @@ const options = (kind: keyof typeof DURATION, o?: NotifyOptions) => ({
     : undefined,
 });
 
-const FALLBACK: Record<ErrorCategory, string> = {
-  validation: "Check the highlighted details and try again.",
-  permission: "Your role can't make this change.",
-  network: "We couldn't reach the server. Check your connection and try again.",
-  conflict: "This record changed while you were working — reload and try again.",
-  server: "Something went wrong on our side. Try again in a moment.",
-  not_found: "This record no longer exists.",
-  expired: "Your session ended. Sign in again to continue.",
-  integration: "A connected service didn't respond. Check the integration's settings.",
-  unavailable: "This feature is switched off for your academy.",
-};
-
-/** One sentence for a failed request: the service's own copy, the error's, or the category's. */
-function sentence(e: unknown, category: ErrorCategory): string {
-  const own = serverMessage(e, category);
-  const service = unavailableService(e);
-  if (service)
-    return translate(`console.error.unavailable.${service}`, own ?? FALLBACK.unavailable);
-  return own ?? translate(`console.error.${category}.body`, FALLBACK[category]);
-}
+/** One sentence for a failed request: its stable code's catalogue text, the server's, or the category's. */
+const sentence = (e: unknown) => failureSentence(e, classifyError(e), translate);
 
 export const notify = {
   success: (message: ReactNode, o?: NotifyOptions) => toast.success(message, options("success", o)),
   info: (message: ReactNode, o?: NotifyOptions) => toast.info(message, options("info", o)),
   warning: (message: ReactNode, o?: NotifyOptions) => toast.warning(message, options("warning", o)),
   danger: (message: ReactNode, o?: NotifyOptions) => toast.danger(message, options("danger", o)),
-  /** A failed request: the category's sentence (or the server's, for validation / permission). */
+  /**
+   * A failed request: the catalogue's text for its stable code (`error.code.<code>`), else the
+   * server's words (validation / permission), else the category's sentence.
+   */
   apiError: (e: unknown, o?: NotifyOptions) => {
     // Row 20.7: a money moment refused for want of a second factor opens the enrolment prompt.
     if (promptSecurityFor(e))
@@ -90,7 +69,7 @@ export const notify = {
         options("info"),
       );
     const category = classifyError(e);
-    const message = sentence(e, category);
+    const message = sentence(e);
     const action =
       o?.action ??
       (category === "conflict"
@@ -113,5 +92,5 @@ export function errorSentence(e: unknown): string {
       "console.error.secondFactor.body",
       "Connecting Stripe, payouts and exports need a passkey or two-step verification on your account. Set one up, then try again.",
     );
-  return sentence(e, classifyError(e));
+  return sentence(e);
 }

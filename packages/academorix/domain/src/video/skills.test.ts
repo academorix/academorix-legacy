@@ -48,12 +48,10 @@ describe("skills catalogue (sport-agnostic through sport())", () => {
 describe("SkillResultV1", () => {
   it("the worker's shared fixture is a valid keep-ups result", () => {
     const r = parseSkillResult(SKILL_RESULT_FIXTURE);
-    expect(r.ok).toBe(true);
-    if (r.ok) {
-      expect(r.result.counter).toBe("keepups");
-      expect(skillResultFits(SKILL_CHALLENGES.keepups, r.result)).toBe(true);
-      expect(skillResultFits(SKILL_CHALLENGES.cone_dribble, r.result)).toBe(false);
-    }
+    if (!r.ok) throw new Error(r.error);
+    expect(r.result.counter).toBe("keepups");
+    expect(skillResultFits(SKILL_CHALLENGES.keepups, r.result)).toBe(true);
+    expect(skillResultFits(SKILL_CHALLENGES.cone_dribble, r.result)).toBe(false);
   });
 
   it("refuses any field outside the schema (a frame, a face, an athlete id)", () => {

@@ -128,9 +128,15 @@ async function checkedAnswers(
  */
 export const MIN_PUBLIC_TEAM_CAPACITY = 6;
 
+/**
+ * `ageGroup` is free text typed by staff (it could name a child). Only the `U<number>` form a
+ * family can read as an age band is published to a caller who is not staff; anything else is "".
+ */
+export const publicAgeGroup = (ageGroup: string) => (/^U\d+$/.test(ageGroup) ? ageGroup : "");
+
 /** What an unauthenticated caller may learn about a team: age group and level, never the staff-typed name. */
 export const publicTeamLabel = (t: Pick<TeamRef, "ageGroup" | "level">, fallback: string) =>
-  [t.ageGroup, t.level]
+  [publicAgeGroup(t.ageGroup), t.level]
     .map((x) => x.trim())
     .filter(Boolean)
     .join(" · ") || fallback;
@@ -162,7 +168,7 @@ async function options(
       rows.push({
         id: t.id as string,
         name: staffSees(t) ? t.name : publicTeamLabel(t, sport(key as SportKey).name),
-        ageGroup: t.ageGroup,
+        ageGroup: staffSees(t) ? t.ageGroup : publicAgeGroup(t.ageGroup),
         branchName: t.branchName,
         full: (await placesOf(em, t)).free === 0,
       });
@@ -317,7 +323,11 @@ export async function submit(
     { status: { $in: OPEN }, sportKey: req.sportKey },
     { filters: { scope: false } },
   );
+  // The public link must not confirm that a named child already has a request (anyone holding a
+  // name and a date of birth could probe an academy): it answers as accepted, and staff see the
+  // duplicate in the request's detail. Only a signed-in guardian is told.
   if (
+    channel !== "public_link" &&
     open.some(
       (r) =>
         k(r.child.firstName) === k(child.firstName) &&
@@ -427,7 +437,17 @@ export const submittedAudit = (r: RegistrationEntity) => ({
   changes: [
     { field: "channel", after: r.channel, class: "public" },
     { field: "sportKey", after: r.sportKey, class: "public" },
-    { field: "child", after: r.child, class: "pii" },
+    // The medical note is special category and is never copied into the audit trail.
+    {
+      field: "child",
+      after: {
+        firstName: r.child.firstName,
+        lastName: r.child.lastName,
+        dateOfBirth: r.child.dateOfBirth,
+        gender: r.child.gender,
+      },
+      class: "pii",
+    },
     // The form answered (key + version only, never an answer).
     ...(r.formKey
       ? [{ field: "form", after: `${r.formKey} v${r.formVersion}`, class: "public" }]

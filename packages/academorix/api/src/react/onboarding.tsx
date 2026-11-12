@@ -631,6 +631,32 @@ export const useCreateBusinessEntity = () => {
 };
 
 /** Edit the academy's invoicing entity in place (the fees step); the server checks the VAT number. */
+/**
+ * The owner's VAT answer for a business entity (`PUT /account/entities/:id/vat-status`): "Not
+ * registered yet" or registered with a tax number and the day VAT applies from. Refreshes the
+ * entities and the console's VAT reminders.
+ */
+export const useSetEntityVatStatus = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: Omit<Parameters<AcademorixClient["setEntityVatStatus"]>[0], "idempotencyKey"> & {
+        idempotencyKey?: string;
+      },
+    ) =>
+      api.setEntityVatStatus({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin"] }),
+        qc.invalidateQueries({ queryKey: ["commerce"] }),
+      ]),
+  });
+};
+
 export const useUpdateBusinessEntity = () => {
   const api = useApi();
   const qc = useQueryClient();

@@ -1,6 +1,11 @@
+import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
-import { handleTenantErasure, type TenantErasureResult } from "../../lib/tenant-erasure";
+import {
+  handleTenantErasure,
+  type ErasureHandledPublisher,
+  type TenantErasureResult,
+} from "../../lib/tenant-erasure";
 import {
   tenantErasureHandled,
   tenantErasureRequested,
@@ -20,9 +25,22 @@ import { videoProvider } from "./video/registry";
  * are files' rows (purpose `community_media`) and go with files' own erasure handler; clips,
  * streams and replays are deleted at the video provider first (ADR 0034).
  * `requested` / `cancelled` change nothing. Idempotent: a redelivery deletes zero rows.
+ *
+ * A provider error other than "not found" (a revoked token, an outage) throws before any row is
+ * deleted, so the references survive for the retry; the subscription retries with backoff for
+ * about eight days and every failure is logged as an error naming the academy, the sign for ops
+ * that it is stuck in `erasing` (re-review 2026-11-12, 1b; docs/runbooks/cloudflare-stream-setup.md).
  */
 export async function onTenantErasure(
   msg: TenantErasureRequestedV1,
+): Promise<TenantErasureResult | null> {
+  return eraseCommunityTenant(msg, (m) => tenantErasureHandled.publish(m));
+}
+
+/** The handler with its receipt publisher passed in (the test captures the receipt). */
+export async function eraseCommunityTenant(
+  msg: TenantErasureRequestedV1,
+  publish: ErasureHandledPublisher,
 ): Promise<TenantErasureResult | null> {
   // Video lives at the provider, outside any database: delete it before the rows that name it
   // go. A redelivery finds no rows and deletes nothing.
@@ -36,26 +54,35 @@ export async function onTenantErasure(
       unposted: await em.find(ClipUploadRow, { usedAt: null }),
     }));
     if (provider) {
-      for (const p of refs.posts)
-        for (const m of p.media)
-          if (m.kind === "video" && m.assetRef) await provider.deleteAsset(m.assetRef);
-      for (const l of refs.lives) if (l.streamRef) await provider.deleteStream(l.streamRef);
-      for (const c of refs.unposted) await provider.deleteAsset(c.assetRef);
+      try {
+        for (const p of refs.posts)
+          for (const m of p.media)
+            if (m.kind === "video" && m.assetRef) await provider.deleteAsset(m.assetRef);
+        for (const l of refs.lives) if (l.streamRef) await provider.deleteStream(l.streamRef);
+        for (const c of refs.unposted) await provider.deleteAsset(c.assetRef);
+      } catch (e) {
+        error(
+          e,
+          "community erasure: a video provider delete failed; the academy stays erasing until a retry succeeds",
+          {
+            tenantId: msg.tenantId,
+            provider: provider.key,
+          },
+        );
+        throw e;
+      }
     }
   }
-  return handleTenantErasure(
-    (m) => tenantErasureHandled.publish(m),
-    "community",
-    await getOrm(),
-    msg,
-    {
-      globalTables: { known_tenants: "tenant_id" },
-      // post_versions refuses a read without it (review S4); the delete must see the rows.
-      restrictedSettings: ["app.community_oversight"],
-    },
-  );
+  return handleTenantErasure(publish, "community", await getOrm(), msg, {
+    globalTables: { known_tenants: "tenant_id" },
+    // post_versions refuses a read without it (review S4); the delete must see the rows.
+    restrictedSettings: ["app.community_oversight"],
+  });
 }
 
 export const _tenantErasure = new Subscription(tenantErasureRequested, "community-tenant-erasure", {
   handler: onTenantErasure,
+  // 1 min doubling to 6 h, 40 tries: about eight days for a revoked token to be replaced
+  // before the message dead-letters (then re-drive `due`; runbook).
+  retryPolicy: { minBackoff: "1m", maxBackoff: "6h", maxRetries: 40 },
 });

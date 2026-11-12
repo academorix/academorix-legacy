@@ -3,12 +3,16 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { community } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
+import type {
+  TenantErasureHandledV1,
+  TenantErasureRequestedV1,
+} from "../../platform/tenancy/events";
 import { TENANT_TABLES } from "./entities";
-import { onTenantErasure } from "./erasure";
+import { eraseCommunityTenant, onTenantErasure } from "./erasure";
 import { onAccountErased } from "./lifecycle";
 import { getOrm } from "./orm";
-import { communityWorld, post, setSetting, type CommunityWorld } from "./test-world";
+import { acceptRules, communityWorld, post, setSetting, type CommunityWorld } from "./test-world";
+import { fakeVideo } from "./video/registry";
 
 /*
  * Erasure. Academy erasure (`due`) hard-deletes this academy's rows and only them — the
@@ -30,13 +34,17 @@ const msg = (tenantId: string, kind: TenantErasureRequestedV1["kind"]) => ({
   occurredAt: new Date().toISOString(),
 });
 
-const rows = async (tenantId: string) =>
+/** Rows per tenant table. post_versions is read only under the oversight setting (S4). */
+const counts = async (tenantId: string) =>
   withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
-    let n = 0;
+    await em.execute("select set_config('app.community_oversight', 'on', true)");
+    const out: Record<string, number> = {};
     for (const t of TENANT_TABLES)
-      n += (await em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`))[0]!.n;
-    return n;
+      out[t] = (await em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`))[0]!.n;
+    return out;
   });
+const rows = async (tenantId: string) =>
+  Object.values(await counts(tenantId)).reduce((a, b) => a + b, 0);
 
 beforeAll(async () => {
   A = await communityWorld("cmerasea");
@@ -50,6 +58,11 @@ beforeAll(async () => {
     await community.setReaction(
       { idempotencyKey: idem(), targetType: "post", targetId: p.id, emoji: "👏" },
       { authData: w.guardian },
+    );
+    // An edit leaves a version (DSL-only, behind the oversight policy).
+    await community.updatePost(
+      { idempotencyKey: idem(), postId: p.id, body: "Kept until erased (edited)" },
+      { authData: w.headCoach },
     );
     // A removed post sits far inside its retention: only erasure may delete it.
     const gone = await post(w.headCoach, w.u10.path, { body: "Removed" });
@@ -201,6 +214,67 @@ describe("account erasure keeps evidence and minors' comments (B2)", () => {
     expect(await postRow(plain.id)).toBeUndefined();
     expect(await commentCount(plain.id)).toBe(0);
   });
+
+  // Re-review 2026-11-12, 1d: an adult's comment a moderator removed keeps its 2 years (and its
+  // moderation trail) after the report is closed, so the post above it is kept too.
+  it("a removed adult comment inside its retention keeps the post when its author is erased", async () => {
+    const p = await post(A.owner, A.rootPath, { body: "The owner's post" });
+    const c = await community.addComment(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, body: "Buy my boots" },
+      { authData: A.guardian },
+    );
+    await community.reportContent(
+      { idempotencyKey: idem(), targetType: "comment", targetId: c.id, reason: "spam" },
+      { authData: A.otherGuardian },
+    );
+    await community.decideModeration(
+      {
+        idempotencyKey: idem(),
+        targetType: "comment",
+        targetId: c.id,
+        action: "remove",
+        reason: "Off topic",
+      },
+      { authData: A.owner },
+    );
+    const commentId = fromPublicId("communityComment", c.id);
+    const facts = async () =>
+      (
+        await sql<{
+          state: string;
+          minor: boolean;
+          retained: boolean;
+          open_reports: number;
+          actions: number;
+        }>(
+          A.tenantId,
+          `SELECT cm.state, (cm.author_minor OR cm.involves_minor) AS minor,
+                  cm.retain_until > now() AS retained,
+                  (SELECT count(*)::int FROM reports WHERE target_type = 'comment'
+                     AND target_id = cm.id AND state = 'open') AS open_reports,
+                  (SELECT count(*)::int FROM moderation_actions WHERE target_type = 'comment'
+                     AND target_id = cm.id) AS actions
+             FROM comments cm WHERE cm.id = ?::uuid`,
+          [commentId],
+        )
+      )[0];
+    // Not evidence any more, not a minor's: only its retention date keeps it.
+    const before = await facts();
+    expect(before).toMatchObject({
+      state: "removed",
+      minor: false,
+      retained: true,
+      open_reports: 0,
+    });
+    expect(before!.actions).toBeGreaterThan(0);
+
+    expect((await onAccountErased({ version: 1, userId: A.owner.userID })).tenants).toBe(1);
+
+    const row = await postRow(p.id);
+    expect(row).toMatchObject({ state: "removed", author_name: "Deleted user" });
+    expect(row!.years).toBe(2);
+    expect(await facts()).toEqual(before);
+  });
 });
 
 /*
@@ -266,12 +340,56 @@ describe("community tenant erasure", () => {
     expect(before).toBeGreaterThan(0);
   });
 
-  it("due erases this academy only, and a redelivery is a no-op", async () => {
-    const other = await rows(B.tenantId);
-    await onTenantErasure(msg(A.tenantId, "due"));
+  // Re-review 2026-11-12, 1b: a provider error other than "not found" throws before any row
+  // goes, so the references survive for the subscription's retry.
+  it("a failed provider delete keeps every row for the retry", async () => {
+    await community.requestClipUpload({ idempotencyKey: idem() }, { authData: A.headCoach });
+    const before = await counts(A.tenantId);
+    const receipts: TenantErasureHandledV1[] = [];
+    fakeVideo.failDeletes = 1;
+    await expect(
+      eraseCommunityTenant(msg(A.tenantId, "due"), async (m) => receipts.push(m)),
+    ).rejects.toThrow();
+    fakeVideo.failDeletes = 0;
+    expect(await counts(A.tenantId)).toEqual(before);
+    expect(receipts).toEqual([]);
+  });
+
+  it("due erases this academy only, reports one receipt, and a redelivery is a no-op", async () => {
+    // A's earlier edit went with its author's erasure above: edit a fresh post here (the owner's
+    // erasure also dropped their rules acceptance).
+    await acceptRules(A.owner);
+    const fresh = await post(A.owner, A.rootPath, { body: "Edited before erasure" });
+    await community.updatePost(
+      { idempotencyKey: idem(), postId: fresh.id, body: "Edited before erasure (2)" },
+      { authData: A.owner },
+    );
+    const other = await counts(B.tenantId);
+    const before = await counts(A.tenantId);
+    // The edit's version is there, and is counted (it used to read as 0 without the setting).
+    expect(before.post_versions).toBeGreaterThan(0);
+    expect(other.post_versions).toBeGreaterThan(0);
+    const receipts: TenantErasureHandledV1[] = [];
+    const capture = async (m: TenantErasureHandledV1) => receipts.push(m);
+    await eraseCommunityTenant(msg(A.tenantId, "due"), capture);
     expect(await rows(A.tenantId)).toBe(0);
-    await onTenantErasure(msg(A.tenantId, "due"));
+    expect(receipts).toHaveLength(1);
+    expect(receipts[0]).toMatchObject({
+      version: 1,
+      tenantId: A.tenantId,
+      service: "community",
+      dedupeKey: `erasure-handled:${A.tenantId}:community`,
+      retained: [],
+    });
+    expect(receipts[0]!.deleted).toBeGreaterThanOrEqual(
+      Object.values(before).reduce((a, b) => a + b, 0),
+    );
+    // A redelivery deletes nothing and reports the same receipt again.
+    await eraseCommunityTenant(msg(A.tenantId, "due"), capture);
     expect(await rows(A.tenantId)).toBe(0);
-    expect(await rows(B.tenantId)).toBe(other);
+    expect(receipts).toHaveLength(2);
+    expect(receipts[1]).toMatchObject({ dedupeKey: receipts[0]!.dedupeKey, deleted: 0 });
+    await onTenantErasure(msg(A.tenantId, "due"));
+    expect(await counts(B.tenantId)).toEqual(other);
   });
 });

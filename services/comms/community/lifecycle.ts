@@ -1224,8 +1224,9 @@ export const _purge = new CronJob("community-purge", {
 
 /**
  * Account erasure: in every academy, the member's posts are deleted with their media (a post
- * under an open report, or with a comment under it that is evidence or a minor's, is kept,
- * anonymised, until its retention ends: review 2026-11-12, B2), their comments stay with
+ * under an open report, or with a comment under it that is evidence, a minor's or a removed
+ * one inside its retention, is kept, anonymised, until its retention ends: review 2026-11-12,
+ * B2 and 1d), their comments stay with
  * the author shown as "Deleted user", and their reactions, follows, blocks, story views and
  * rules acceptance are deleted. Their name also leaves the moderation trail, the live sessions
  * they started and the posts they shared outside (the rows stay). Idempotent: a redelivery
@@ -1246,7 +1247,10 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
     // and moderation trail. So a post is ALSO kept, anonymised, when a comment under it is
     //   - evidence: held, under an open report, or escalated (the post keeps its media: it is the
     //     context of the review, and the item stays in the safeguarding lead's queue); or
-    //   - a minor's, or involves a minor, and is still inside its 7 years (CD-19).
+    //   - a minor's, or involves a minor, and is still inside its 7 years (CD-19); or
+    //   - removed by a moderator (or its author) and still inside its retention date: the
+    //     removed text and its moderation trail stay for their 2 years even once the report is
+    //     closed (re-review 2026-11-12, 1d).
     // Such a post is taken out of sight (removed, as if its author deleted it: never restored)
     // and given a retention date, so the purge deletes it later and gives each comment its own
     // date (`c0` in `purgeTenant`). Only a post with none of these is deleted now.
@@ -1267,6 +1271,9 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
           WHERE cm.tenant_id = p.tenant_id AND cm.target_type = 'post' AND cm.target_id = p.id
             AND (cm.author_minor OR cm.involves_minor)
             AND COALESCE(cm.retain_until, cm.created_at + interval '7 years') > now())`;
+    const RETAINED_COMMENTS = `EXISTS (SELECT 1 FROM comments cm
+          WHERE cm.tenant_id = p.tenant_id AND cm.target_type = 'post' AND cm.target_id = p.id
+            AND cm.retain_until IS NOT NULL AND cm.retain_until > now())`;
     const mine = await withTenant(orm, { tenantID: tenantId }, (em) =>
       em.execute<
         {
@@ -1275,11 +1282,13 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
           in_retention: boolean;
           comment_evidence: boolean;
           minor_comments: boolean;
+          retained_comments: boolean;
         }[]
       >(
         `SELECT p.id::text AS id, ${KEEP} AS evidence,
                 (p.state = 'removed' AND COALESCE(p.retain_until > now(), false)) AS in_retention,
-                ${COMMENT_EVIDENCE} AS comment_evidence, ${MINOR_COMMENTS} AS minor_comments
+                ${COMMENT_EVIDENCE} AS comment_evidence, ${MINOR_COMMENTS} AS minor_comments,
+                ${RETAINED_COMMENTS} AS retained_comments
            FROM posts p WHERE p.tenant_id = ?::uuid AND p.author_user_id = ?::uuid`,
         [t, u],
       ),
@@ -1292,11 +1301,21 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{ tenants: 
     const pg = (ids: readonly string[]) => `{${ids.join(",")}}`;
     // Kept as a row; kept with its media; taken out of sight now; kept 7 years, not 2.
     const keepRows = mine.filter(
-      (m) => m.evidence || m.in_retention || m.comment_evidence || m.minor_comments,
+      (m) =>
+        m.evidence ||
+        m.in_retention ||
+        m.comment_evidence ||
+        m.minor_comments ||
+        m.retained_comments,
     );
     const keepMedia = mine.filter((m) => m.evidence || m.comment_evidence).map((m) => m.id);
     const hide = mine
-      .filter((m) => !m.evidence && !m.in_retention && (m.comment_evidence || m.minor_comments))
+      .filter(
+        (m) =>
+          !m.evidence &&
+          !m.in_retention &&
+          (m.comment_evidence || m.minor_comments || m.retained_comments),
+      )
       .map((m) => m.id);
     const minorYears = mine.filter((m) => m.minor_comments).map((m) => m.id);
     const evidence = new Set(keepMedia.map((id) => toPublicId("communityPost", id)));

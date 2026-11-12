@@ -40,6 +40,8 @@ export class FakeVideoProvider implements VideoProvider {
    * so the screens show moving video without a Cloudflare account. Never set under test.
    */
   sampleUrl: string | null = null;
+  /** Tests: the next N deletes throw, as a provider outage or a revoked token would. */
+  failDeletes = 0;
 
   async createUpload(): Promise<VideoUpload> {
     const assetRef = `fake_asset_${randomUUID()}`;
@@ -74,6 +76,10 @@ export class FakeVideoProvider implements VideoProvider {
 
   async deleteAsset(assetRef: string): Promise<void> {
     this.calls.push({ op: "deleteAsset", ref: assetRef });
+    if (this.failDeletes > 0) {
+      this.failDeletes--;
+      throw new Error("fake video provider: delete refused");
+    }
     this.deleted.add(assetRef);
     this.assets.delete(assetRef);
   }
@@ -120,5 +126,6 @@ export class FakeVideoProvider implements VideoProvider {
     this.deleted.clear();
     this.streams.clear();
     this.recordReplays = true;
+    this.failDeletes = 0;
   }
 }

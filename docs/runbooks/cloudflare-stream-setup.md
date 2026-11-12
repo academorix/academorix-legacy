@@ -204,6 +204,39 @@ Cloudflare account") and the DPIA can be updated.
 ## Turning video off again
 
 Set `CloudflareStream` to `off` in Infisical for that environment, sync it (section 5, with
-`env=staging-aws` or `env=prod-aws` for the UAE environments) and deploy. The clients hide clip upload and Go live. Existing clips stay at Cloudflare until the
-purges delete them. To stop everything at once, also revoke the API token (My Profile → API
-Tokens → the token → Delete).
+`env=staging-aws` or `env=prod-aws` for the UAE environments) and deploy. The clients hide clip upload and Go live.
+
+With the secret `off` the service can no longer reach Cloudflare. The purges and academy erasure
+then skip the video they would have deleted, and it stays in the account. So turning video off for
+good is two steps:
+
+1. Set the secret `off`, sync it and deploy.
+2. Delete what is left in the dashboard: Stream → Videos (select all → Delete) and Stream → Live
+   inputs (each → Delete).
+
+Then revoke the API token (My Profile → API Tokens → the token → Delete). Don't revoke it while the
+secret still holds it: every delete then fails (next section).
+
+## An academy stuck in `erasing`
+
+Community deletes an erased academy's video at Cloudflare before its rows (clips, replays, live
+inputs). A "not found" answer counts as deleted. Any other error (a revoked or expired token, an
+outage) stops the erasure before a row is deleted, so the references survive. The subscription
+`community-tenant-erasure` then retries with backoff (1 minute doubling to 6 hours, 40 tries,
+about eight days). Each failure logs the error
+`community erasure: a video provider delete failed; the academy stays erasing until a retry succeeds`
+with the academy's `tenantId`, and tenancy keeps the academy in `erasing` until community reports.
+
+1. Find the cause in the error: usually a 401 or 403, which means the token was revoked or lost
+   Stream: Edit.
+2. Fix the token (sections 3 to 5) and deploy. The next retry succeeds, and the academy flips to
+   `erased` within the hour.
+3. If the eight days have passed, the message is dead-lettered. There is no re-drive tool yet:
+   ask the launch session to publish tenancy's `tenant-erasure-requested` v1 with `kind: "due"`
+   for that academy again. Every service's handler is idempotent, so the ones already done change
+   nothing.
+
+Before community's first deploy in an environment, check that no academy is already erasing
+(`SELECT count(*) FROM tenants WHERE status = 'erasing'` on tenancy's database gives 0). An academy
+that started erasing before community existed never gets community's receipt unless `due` is
+published again (step 3).

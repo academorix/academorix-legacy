@@ -377,6 +377,33 @@ export const capabilityText = api(
     }),
 );
 
+/**
+ * A platform-wide capability flag (one no academy or user can override) as effective for the
+ * platform: the global layer over the catalogue default. For work with no member behind it, such
+ * as a public form or a cron (marketing's `marketing.crm.twenty`). A key that is not a boolean
+ * capability, or that an academy or user can override, is invalid_argument: a per-academy flag is
+ * never answered without its academy. `source` as for `capabilityFlag` (a gate trusts "store").
+ */
+export const platformCapabilityFlag = api(
+  { expose: false, method: "POST", path: "/internal/config/platform-capability" },
+  async (req: { key: string }): Promise<{ on: boolean; source: "store" | "defaults" }> =>
+    guard(async () => {
+      const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
+      if (
+        def?.kind !== "capability" ||
+        def.type !== "boolean" ||
+        def.tenantOverridable ||
+        def.userOverridable
+      )
+        throw coded.invalidArgument(
+          "config_is_not_capability_flag",
+          `${req.key} is not a platform-wide capability flag`,
+        );
+      const { source, values } = await effectiveFlags(null);
+      return { on: values[req.key as keyof typeof values] === true, source };
+    }),
+);
+
 /** The platform status (banner / maintenance) and flag environment, for the ops console (#62). */
 export const opsConfigState = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/ops-state" },

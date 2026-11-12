@@ -3,6 +3,11 @@
  * submission goes to the backend (`POST /public/marketing/website-leads`), which keeps it and
  * retries the email until the team inbox has it — so a visitor's request is never lost.
  *
+ * CRM hand-off (`handOffLead`): a lead the landing DID email goes to the same endpoint after the
+ * response, marked `emailed: true`, so the backend can pass it to the Twenty CRM (flag
+ * `marketing.crm.twenty`, off by default: the backend then stores and sends nothing). It is never
+ * emailed or acknowledged twice.
+ *
  * The API origin is `ACADEMORIX_API_URL` (as for share links). Only what the visitor typed, the
  * form kind, a reference, the page's language and their IP (for the backend's rate limit) leave
  * this server.
@@ -31,6 +36,8 @@ export async function persistLead<K extends FormKind>(
   clientIp: string,
   /** The page's language: the backend acknowledges the visitor in it (NL2). */
   locale: Locale,
+  /** True for the CRM hand-off of a lead the landing already emailed (`handOffLead`). */
+  emailed = false,
 ): Promise<boolean> {
   const ref = id.slice(0, 8);
   const mode = resolveApiMode(
@@ -39,7 +46,8 @@ export async function persistLead<K extends FormKind>(
     resolveAppEnv(process.env.ACADEMORIX_APP_ENV),
   );
   if (mode.mode !== "http") {
-    console.error(`[forms] ${kind} ${ref}: no API origin to keep the submission`);
+    // The hand-off is optional: without a backend (local dev) there is nothing to hand off to.
+    if (!emailed) console.error(`[forms] ${kind} ${ref}: no API origin to keep the submission`);
     return false;
   }
   try {
@@ -64,6 +72,7 @@ export async function persistLead<K extends FormKind>(
         email: values.email,
         locale,
         fields: leadFields(values as Record<string, unknown>),
+        ...(emailed ? { emailed: true } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -71,12 +80,30 @@ export async function persistLead<K extends FormKind>(
       console.error(`[forms] ${kind} ${ref}: backend answered ${res.status}`);
       return false;
     }
-    console.warn(`[forms] ${kind} ${ref}: kept by the backend for retry`);
+    if (!emailed) console.warn(`[forms] ${kind} ${ref}: kept by the backend for retry`);
     return true;
   } catch (error) {
     console.error(
       `[forms] ${kind} ${ref}: backend unreachable (${error instanceof Error ? error.name : "error"})`,
     );
     return false;
+  }
+}
+
+/**
+ * After a lead was emailed: hand it to the backend for the CRM (best effort, after the response;
+ * never throws, never delays or fails the visitor's submission).
+ */
+export async function handOffLead<K extends FormKind>(
+  kind: K,
+  values: FormValues<K>,
+  id: string,
+  clientIp: string,
+  locale: Locale,
+): Promise<void> {
+  try {
+    await persistLead(kind, values, id, clientIp, locale, true);
+  } catch {
+    // persistLead already catches network errors; nothing else may reach the visitor.
   }
 }

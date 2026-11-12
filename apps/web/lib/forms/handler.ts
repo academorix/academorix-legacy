@@ -12,6 +12,10 @@
  * NL2: once a lead is accepted the visitor gets one acknowledgement, in the page's language —
  * from here when the team email was sent, else from the backend that took the lead (never both).
  * It runs after the response (`after`), so it never delays or fails the submission.
+ *
+ * CRM: an emailed lead is also handed to the backend after the response (`handOffLead`,
+ * `emailed: true`), which passes it to the Twenty CRM only while `marketing.crm.twenty` is on.
+ * A lead the backend kept (the fallback above) reaches the CRM from there.
  */
 import { createHash, randomUUID } from "node:crypto";
 
@@ -19,7 +23,7 @@ import { after } from "next/server";
 
 import { PAGE_LOCALE_HEADER, pageLocale } from "./acknowledge";
 import { acknowledge, deliver } from "./deliver";
-import { persistLead } from "./persist";
+import { handOffLead, persistLead } from "./persist";
 import { EMAIL_RULE, edgeBinding, IP_RULE, limitBoth } from "./rate-limit";
 import { zodIssuesToFieldErrors } from "@academorix/forms";
 
@@ -127,7 +131,11 @@ export function formHandler(kind: FormKind) {
       if (result === "failed") return json({ ok: false, error: "delivery_failed" }, 502);
       return json({ ok: false, error: "unavailable" }, 503);
     }
-    if (result === "sent") afterResponse(() => acknowledge(kind, values, ref, locale));
+    if (result === "sent") {
+      afterResponse(() => acknowledge(kind, values, ref, locale));
+      const ip = clientIp(req);
+      afterResponse(() => handOffLead(kind, values, id, ip, locale));
+    }
     return json({ ok: true, delivered: result === "sent" });
   };
 }

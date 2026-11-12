@@ -9,6 +9,7 @@ import { notifications } from "~encore/clients";
 
 import { clientIp, hit, skipIp } from "../../lib/rate-limit";
 import { sendLimits } from "./cache";
+import { queueCrmLead } from "./crm-twenty";
 import { getOrm } from "./orm";
 
 /*
@@ -25,6 +26,11 @@ import { getOrm } from "./orm";
  * next, our reference, nothing they typed) in the landing page's language. The landing sends it
  * itself when its own email went out, and hands the lead here only when it did not, so a visitor
  * is acknowledged once. Best effort: no retry, and a failure never fails the lead.
+ *
+ * CRM (crm-twenty.ts, flag `marketing.crm.twenty`, off by default): every lead reaching this
+ * endpoint is also queued for the Twenty CRM while the flag is on and Twenty is configured. The
+ * landing hands over the leads it emailed itself too, marked `emailed: true`: those are not kept
+ * here or emailed again, and their visitor is not acknowledged again — only the CRM sees them.
  */
 
 /** The team inbox (same default as the landing's `LEADS_TO`). */
@@ -64,6 +70,11 @@ export interface WebsiteLeadRequest {
   locale?: LeadLocale;
   /** Honeypot: humans never fill it. A filled one is accepted and dropped. */
   website?: string;
+  /**
+   * The landing already emailed the team and acknowledged the visitor: nothing is kept for
+   * email or acknowledged here; the lead is only handed to the CRM (when it is on).
+   */
+  emailed?: boolean;
 }
 
 export interface WebsiteLeadResponse {
@@ -183,8 +194,8 @@ export async function acknowledgeVisitor(
 
 /**
  * `POST /public/marketing/website-leads` — PUBLIC (no sign-in by design): the landing's fallback
- * when its own email delivery fails. Validated at the boundary, rate-limited per IP and overall,
- * honeypot-guarded, idempotent on `ref`.
+ * when its own email delivery fails, and its CRM hand-off (`emailed: true`) when it did not.
+ * Validated at the boundary, rate-limited per IP and overall, honeypot-guarded, idempotent on `ref`.
  */
 export const submitWebsiteLead = api(
   {
@@ -200,6 +211,10 @@ export const submitWebsiteLead = api(
     await hit(sendLimits, ALL_LIMIT, "all");
     if ((req.website ?? "") !== "") return { ok: true, delivered: false };
     await hit(sendLimits, EMAIL_LIMIT, req.email.trim().toLowerCase());
+
+    // Never throws, stores nothing while the CRM is off; idempotent on ref.
+    await queueCrmLead({ kind: req.kind, ref: req.ref, email: req.email, fields: req.fields });
+    if (req.emailed === true) return { ok: true, delivered: true };
 
     const db = await conn();
     const rows = await db.execute<LeadRow[]>(

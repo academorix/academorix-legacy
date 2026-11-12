@@ -1006,6 +1006,7 @@ export const CONTRACT_METHODS = {
   submitPublicRegistration: { part: "EnrollmentApi", service: "people", endpoint: "POST /people/public/:tenantId/registrations", encore: ["people.submitPublicRegistration"], idempotent: true, resource: null, sensitive: false },
   submitRegistration: { part: "EnrollmentApi", service: "people", endpoint: "POST /people/registrations", encore: ["people.submitRegistration"], idempotent: true, resource: null, sensitive: false },
   subscribeAcademyPlan: { part: "SignupApi", service: "tenancy", endpoint: "POST /tenancy/billing/subscribe", encore: ["tenancy.subscribeAcademyPlan"], idempotent: true, resource: null, sensitive: false },
+  supportChatIdentity: { part: "SupportApi", service: "support", endpoint: "GET /support/chat/identity", encore: ["support.supportChatIdentity"], idempotent: false, resource: null, sensitive: false },
   supportGrantActivity: { part: "SupportApi", service: "support", endpoint: "GET /support/grants/:id/activity", encore: ["support.grantActivity"], idempotent: false, resource: null, sensitive: false },
   supportGrants: { part: "SupportApi", service: "support", endpoint: "GET /support/grants", encore: ["support.listGrants"], idempotent: false, resource: null, sensitive: false },
   supportSession: { part: "SupportApi", service: "support", endpoint: "GET /support/session", encore: ["support.supportSession"], idempotent: false, resource: null, sensitive: false },

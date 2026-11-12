@@ -266,6 +266,25 @@ export const WebsiteLeadRow = defineEntity({
   },
 });
 
+/** Website leads waiting for the Twenty CRM (crm-twenty.ts; global, no RLS). */
+export const CrmLeadRow = defineEntity({
+  name: "CrmLeadRow",
+  tableName: "crm_leads",
+  properties: {
+    id: p.uuid().primary(),
+    kind: p.text(),
+    ref: p.text().unique(),
+    email: p.text(),
+    fields: p.json<{ name: string; value: string }[]>(),
+    personId: p.text().nullable(),
+    opportunityId: p.text().nullable(),
+    attempts: p.integer().default(0),
+    lastError: p.text().nullable(),
+    nextAttemptAt: ts().defaultRaw("now()"),
+    createdAt: ts().defaultRaw("now()"),
+  },
+});
+
 /** Short links (short-links.ts). */
 export const ShortLinkRow = defineEntity({
   name: "ShortLinkRow",
@@ -340,6 +359,7 @@ export const ENTITIES = [
   ReferralRow,
   KnownTenantRow,
   WebsiteLeadRow,
+  CrmLeadRow,
   ShortLinkRow,
   ShortLinkScanRow,
   ShortLinkCodeRow,

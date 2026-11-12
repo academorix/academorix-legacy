@@ -341,6 +341,20 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Website leads to the CRM: the landing's demo / DPA / beta / waitlist leads are sent to the
+   * self-hosted Twenty CRM (crm.academorix.com, UAE) as a Person plus an Opportunity
+   * (`services/comms/marketing/crm-twenty.ts`). Server-side only, off everywhere; it also needs
+   * the secrets `TwentyApiKey` and `TwentyBaseUrl`. Global only: a lead has no academy.
+   */
+  "marketing.crm.twenty": {
+    label: "Website leads to the Twenty CRM",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * development, off in staging / production until the realtime path is proven; a Platform
    * Operator can turn it on for a pilot academy. With it off, boards open single-editor.

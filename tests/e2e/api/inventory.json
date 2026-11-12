@@ -70,8 +70,8 @@
       "type": "string",
       "enum": [
        "web",
-       "console",
-       "mobile"
+       "mobile",
+       "console"
       ]
      }
     }
@@ -12509,8 +12509,8 @@
      "kind": {
       "type": "string",
       "enum": [
-       "exception",
-       "adjust"
+       "adjust",
+       "exception"
       ]
      },
      "units": {
@@ -12674,8 +12674,8 @@
      "kind": {
       "type": "string",
       "enum": [
-       "exception",
-       "adjust"
+       "adjust",
+       "exception"
       ]
      },
      "units": {
@@ -12793,9 +12793,9 @@
             "allowance",
             "pack",
             "make_up",
+            "exception",
             "carryover",
-            "adjustment",
-            "exception"
+            "adjustment"
            ]
           },
           "units": {
@@ -12883,9 +12883,9 @@
             "payg",
             "pack",
             "make_up",
+            "exception",
             "carryover",
-            "adjustment",
-            "exception"
+            "adjustment"
            ]
           },
           "units": {
@@ -12943,6 +12943,7 @@
           "kind": {
            "type": "string",
            "enum": [
+            "adjust",
             "exception",
             "release",
             "forfeit",
@@ -12951,8 +12952,7 @@
             "consume",
             "consume_direct",
             "expire",
-            "reverse",
-            "adjust"
+            "reverse"
            ]
           },
           "at": {
@@ -29878,9 +29878,9 @@
              "allowance",
              "pack",
              "make_up",
+             "exception",
              "carryover",
-             "adjustment",
-             "exception"
+             "adjustment"
             ]
            },
            "units": {
@@ -29968,9 +29968,9 @@
              "payg",
              "pack",
              "make_up",
+             "exception",
              "carryover",
-             "adjustment",
-             "exception"
+             "adjustment"
             ]
            },
            "units": {
@@ -30028,6 +30028,7 @@
            "kind": {
             "type": "string",
             "enum": [
+             "adjust",
              "exception",
              "release",
              "forfeit",
@@ -30036,8 +30037,7 @@
              "consume",
              "consume_direct",
              "expire",
-             "reverse",
-             "adjust"
+             "reverse"
             ]
            },
            "at": {
@@ -150265,7 +150265,7 @@
      "announcements"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1291"
+   "source": "services/platform/notifications/api.ts:1324"
   },
   {
    "service": "notifications",
@@ -150587,7 +150587,7 @@
      "digests"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1336"
+   "source": "services/platform/notifications/api.ts:1369"
   },
   {
    "service": "notifications",
@@ -150830,7 +150830,7 @@
      "duplicates"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1267"
+   "source": "services/platform/notifications/api.ts:1300"
   },
   {
    "service": "notifications",
@@ -152398,7 +152398,7 @@
     ],
     "name": "NotificationWire"
    },
-   "source": "services/platform/notifications/api.ts:290"
+   "source": "services/platform/notifications/api.ts:293"
   },
   {
    "service": "notifications",
@@ -152560,7 +152560,7 @@
      "sendAt"
     ]
    },
-   "source": "services/platform/notifications/api.ts:942"
+   "source": "services/platform/notifications/api.ts:975"
   },
   {
    "service": "notifications",
@@ -152666,7 +152666,7 @@
     ],
     "name": "AudienceOptionsWire"
    },
-   "source": "services/platform/notifications/api.ts:788"
+   "source": "services/platform/notifications/api.ts:821"
   },
   {
    "service": "notifications",
@@ -152749,7 +152749,7 @@
      "sample"
     ]
    },
-   "source": "services/platform/notifications/api.ts:865"
+   "source": "services/platform/notifications/api.ts:898"
   },
   {
    "service": "notifications",
@@ -152880,7 +152880,7 @@
     ],
     "name": "DeliveryLogRowWire"
    },
-   "source": "services/platform/notifications/api.ts:1216"
+   "source": "services/platform/notifications/api.ts:1249"
   },
   {
    "service": "notifications",
@@ -153068,7 +153068,7 @@
      "totals"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1140"
+   "source": "services/platform/notifications/api.ts:1173"
   },
   {
    "service": "notifications",
@@ -154109,7 +154109,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:634"
+   "source": "services/platform/notifications/api.ts:665"
   },
   {
    "service": "notifications",
@@ -154468,7 +154468,7 @@
     ],
     "name": "AdminSettingsWire"
    },
-   "source": "services/platform/notifications/api.ts:654"
+   "source": "services/platform/notifications/api.ts:687"
   },
   {
    "service": "notifications",
@@ -155067,7 +155067,7 @@
      "items"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1054"
+   "source": "services/platform/notifications/api.ts:1087"
   },
   {
    "service": "notifications",
@@ -155111,7 +155111,7 @@
     ],
     "name": "NotificationCountsWire"
    },
-   "source": "services/platform/notifications/api.ts:224"
+   "source": "services/platform/notifications/api.ts:227"
   },
   {
    "service": "notifications",
@@ -155287,7 +155287,7 @@
      "updated"
     ]
    },
-   "source": "services/platform/notifications/api.ts:237"
+   "source": "services/platform/notifications/api.ts:240"
   },
   {
    "service": "notifications",
@@ -155477,7 +155477,7 @@
     ],
     "name": "PreferencesViewWire"
    },
-   "source": "services/platform/notifications/api.ts:375"
+   "source": "services/platform/notifications/api.ts:403"
   },
   {
    "service": "notifications",
@@ -155750,7 +155750,7 @@
     ],
     "name": "PreferencesViewWire"
    },
-   "source": "services/platform/notifications/api.ts:432"
+   "source": "services/platform/notifications/api.ts:461"
   },
   {
    "service": "notifications",
@@ -155790,7 +155790,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:530"
+   "source": "services/platform/notifications/api.ts:560"
   },
   {
    "service": "notifications",
@@ -155851,7 +155851,7 @@
      "devices"
     ]
    },
-   "source": "services/platform/notifications/api.ts:484"
+   "source": "services/platform/notifications/api.ts:514"
   },
   {
    "service": "notifications",
@@ -156668,7 +156668,7 @@
      "counts"
     ]
    },
-   "source": "services/platform/notifications/api.ts:176"
+   "source": "services/platform/notifications/api.ts:179"
   },
   {
    "service": "ocr",
@@ -157963,8 +157963,8 @@
      "schema": {
       "type": "string",
       "enum": [
-       "console",
-       "mobile"
+       "mobile",
+       "console"
       ]
      }
     },
@@ -158105,8 +158105,8 @@
        "device": {
         "type": "string",
         "enum": [
-         "console",
-         "mobile"
+         "mobile",
+         "console"
         ]
        }
       },
@@ -158322,8 +158322,8 @@
        "device": {
         "type": "string",
         "enum": [
-         "console",
-         "mobile"
+         "mobile",
+         "console"
         ]
        }
       },
@@ -158548,8 +158548,8 @@
        "device": {
         "type": "string",
         "enum": [
-         "console",
-         "mobile"
+         "mobile",
+         "console"
         ]
        }
       },
@@ -158813,8 +158813,8 @@
        "device": {
         "type": "string",
         "enum": [
-         "console",
-         "mobile"
+         "mobile",
+         "console"
         ]
        }
       },
@@ -159040,8 +159040,8 @@
        "device": {
         "type": "string",
         "enum": [
-         "console",
-         "mobile"
+         "mobile",
+         "console"
         ]
        }
       },
@@ -159248,8 +159248,8 @@
        "device": {
         "type": "string",
         "enum": [
-         "console",
-         "mobile"
+         "mobile",
+         "console"
         ]
        }
       },
@@ -159468,8 +159468,8 @@
        "device": {
         "type": "string",
         "enum": [
-         "console",
-         "mobile"
+         "mobile",
+         "console"
         ]
        }
       },

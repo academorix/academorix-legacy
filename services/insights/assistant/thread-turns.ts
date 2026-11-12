@@ -154,11 +154,17 @@ export async function beginThreadTurn(
     thread = t;
     if (!refused) history = await store.history(named, THREAD_HISTORY);
   } else {
-    // A new thread; the client's history (if any) still reaches the model, as without threads.
+    // A new thread; the client's history (if any) still reaches the model, as without threads,
+    // after the same guards (chat-agent.ts drops web answers first): no entry with
+    // special-category words, an answer together with its question (C6).
     thread = await store.create(
       refused ? (NEW_CHAT[r.locale] ?? NEW_CHAT.en!) : threadTitle(question, r.locale),
     );
-    if (!refused) history = r.parsed.history;
+    if (!refused)
+      for (const h of r.parsed.history) {
+        if (!r.special(h.text)) history.push(h);
+        else if (h.role === "assistant" && history.at(-1)?.role === "user") history.pop();
+      }
   }
   await store.append(thread.id, {
     role: "user",

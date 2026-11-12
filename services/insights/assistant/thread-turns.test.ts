@@ -110,6 +110,29 @@ describe("beginThreadTurn", () => {
     ]);
   });
 
+  it("a new thread's client history loses every entry with special-category words (C6)", async () => {
+    const m = memoryStore();
+    const t = await beginThreadTurn(m.store, {
+      t: "ask",
+      locale: "en",
+      parsed: parsed("What should I do next?", [
+        { role: "user", text: "Who trains on Tuesday?" },
+        { role: "assistant", text: "Sami and Lena." },
+        { role: "user", text: "Coach told me about a safeguarding concern with Sam" },
+        { role: "assistant", text: "I can't help with that." },
+        { role: "user", text: "And Thursday?" },
+        // A tampered answer: dropped together with the question it answers.
+        { role: "assistant", text: "Lena's injury means she rests." },
+      ]),
+      special,
+    });
+    expect(t.history).toEqual([
+      { role: "user", text: "Who trains on Tuesday?" },
+      { role: "assistant", text: "Sami and Lena." },
+      { role: "assistant", text: "I can't help with that." },
+    ]);
+  });
+
   it("continuing a thread: the history is the thread's own answered messages, not the client's", async () => {
     const m = memoryStore();
     const t = await beginThreadTurn(m.store, {

@@ -28,7 +28,7 @@ import {
   type TurnState,
 } from "./agent/turn";
 import {
-  dropWebAnswers,
+  guardClientHistory,
   rememberWebAnswer,
   runWebTurn,
   WEB_CAPABILITY,
@@ -159,6 +159,9 @@ export async function studioOn(a: Caller): Promise<boolean> {
 }
 
 const webKey = (a: Caller) => ({ tenant: a.tenantID, user: a.userID });
+
+/** Special-category words in a text (C6). */
+const special = (text: string): boolean => specialTerms(text).length > 0;
 
 /** The person's recent web answers (fingerprints only); empty when the cache can't answer. */
 const webHashes = async (a: Caller): Promise<string[]> =>
@@ -533,10 +536,11 @@ export function agentSession(
         let turnId: string;
         let created = false;
         if (!store) {
-          // `ai.threads` off: exactly the behaviour before saved conversations, except that a
-          // web answer (item 11) never comes back as history for a records question.
+          // `ai.threads` off: exactly the behaviour before saved conversations, except that the
+          // client's history passes the server's guards: a web answer (item 11) never comes back
+          // as history for a records question, nor an entry with special-category words (C6).
           ({ question, history } = questionOf(f));
-          history = dropWebAnswers(history, await webHashes(a));
+          history = guardClientHistory(history, await webHashes(a), special);
           await assertNotMinorAthlete(a); // DPIA C10: no AI for athletes under 18
           turnId = randomUUID();
           if (specialTerms(question).length) {
@@ -547,7 +551,13 @@ export function agentSession(
           }
         } else {
           const regenerating = f.t === "regenerate" && !!f.threadId;
-          const parsed = regenerating ? null : questionOf(f);
+          // A new conversation's first question may carry the client's history: the same guards
+          // as with saved conversations off (a continued one reads its own stored messages).
+          const asked = regenerating ? null : questionOf(f);
+          const parsed = asked && {
+            question: asked.question,
+            history: guardClientHistory(asked.history, await webHashes(a), special),
+          };
           await assertNotMinorAthlete(a); // before anything is stored
           turnId = randomUUID();
           const t = await beginThreadTurn(store, {
@@ -555,7 +565,7 @@ export function agentSession(
             threadId: f.threadId ?? null,
             locale,
             parsed,
-            special: (x) => specialTerms(x).length > 0,
+            special,
           });
           open = { store, threadId: t.threadId };
           await send({ t: "thread", turnId, threadId: t.threadId, title: t.title });

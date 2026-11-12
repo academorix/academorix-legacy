@@ -562,6 +562,48 @@ describe("web questions (item 11, ai.webSearch)", () => {
     }
   });
 
+  it("a client-kept history passes the same guards with saved conversations on (a new one) and off", async () => {
+    await tenantFlag("ai.webSearch", true);
+    await config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "global",
+        key: "ai.webSearch.allowedDomains",
+        value: "theifab.com",
+        reason: "test",
+      },
+      { authData: operator },
+    );
+    await tenantFlag("ai.threads", true);
+    try {
+      llm.scriptSteps([
+        { text: "Offside is judged at the moment the ball is played.", searches: 1 },
+      ]);
+      const { s, frames, signal } = socket(w.guardian);
+      await s.startTurn(webAsk("When is offside judged?"), signal);
+      const webText = frames.find((f) => f.t === "delta")!.text!;
+      const history: ChatInFrame["history"] = [
+        { role: "user", text: "When is offside judged?" },
+        { role: "assistant", text: webText },
+        { role: "user", text: "Coach told me about a safeguarding concern with Sam" },
+        { role: "user", text: "Who trains on Tuesday?" },
+        { role: "assistant", text: "Lena trains on Tuesday." },
+      ];
+      for (const threads of [true, false]) {
+        await tenantFlag("ai.threads", threads);
+        llm.restore();
+        llm.scriptSteps([{ text: "Book Tuesday's session next." }]);
+        await s.startTurn({ ...ask("What should I do next?"), history }, signal);
+        const sent = JSON.stringify(llm.stepCalls()[0]!.prompt);
+        expect(sent).not.toContain("moment the ball"); // the web answer
+        expect(sent).not.toContain("concern with Sam"); // C6 over history
+        expect(sent).toContain("Lena trains on Tuesday.");
+      }
+    } finally {
+      await tenantFlag("ai.threads", false);
+    }
+  });
+
   it("on: a health question asked on the web is answered locally, nothing searched", async () => {
     await tenantFlag("ai.webSearch", true);
     llm.scriptSteps([{ text: "should not run" }]);

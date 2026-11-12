@@ -202,3 +202,26 @@ export function dropWebAnswers<T extends { role: "user" | "assistant"; text: str
   }
   return out;
 }
+
+/**
+ * The guards every client-sent history passes before it reaches a model, with saved
+ * conversations off and for the first question of a new one alike: the web answers out
+ * (`dropWebAnswers`), then every entry holding special-category words out (C6, `special` is
+ * checks.ts `specialTerms`), an answer together with the question it answered. A refused or
+ * tampered entry never reaches the model as "history".
+ */
+export function guardClientHistory<T extends { role: "user" | "assistant"; text: string }>(
+  history: readonly T[],
+  hashes: readonly string[],
+  special: (text: string) => boolean,
+): T[] {
+  const out: T[] = [];
+  for (const h of dropWebAnswers(history, hashes)) {
+    if (special(h.text)) {
+      if (h.role === "assistant" && out.at(-1)?.role === "user") out.pop();
+      continue;
+    }
+    out.push(h);
+  }
+  return out;
+}

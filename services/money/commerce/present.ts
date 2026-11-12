@@ -1,3 +1,4 @@
+import { coded } from "../../lib/errors";
 import {
   caseSla,
   disputeDeadline,
@@ -17,7 +18,6 @@ import {
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { fromPublicId } from "@academorix/db";
-import { APIError } from "encore.dev/api";
 
 import { CaseRow, InvoiceRow, OrderRow, RefundRow, ReturnRow } from "./entities";
 import { issuerView, resolveIssuer } from "./issuer";
@@ -365,9 +365,10 @@ export async function orderDetail(a: Caller, id: string): Promise<OrderViewOutWi
   fromPublicId("order", id);
   const got = await read(a, async (em) => {
     const o = await em.findOne(OrderRow, { id: id as never }, { filters: { scope: false } });
-    if (!o) throw APIError.notFound("order not found");
+    if (!o) throw coded.notFound("commerce_order_not_found", "order not found");
     const isStaff = holds(a, "orders.manage", o.scopePath);
-    if (!isStaff && o.payerUserId !== a.userID) throw APIError.notFound("order not found");
+    if (!isStaff && o.payerUserId !== a.userID)
+      throw coded.notFound("commerce_order_not_found", "order not found");
     const v = await orderView(
       em,
       o,

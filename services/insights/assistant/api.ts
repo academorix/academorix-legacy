@@ -1,13 +1,14 @@
 import { ASSISTANT_KINDS, ASSISTANT_MAX_PROMPT, isDeniedAssistantKind } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { randomUUID } from "node:crypto";
 import { ai } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
+import { studioOn, webSearchOn } from "./chat-agent";
 import { AssistantRequestRow, AssistantWaitlistRow } from "./entities";
 import { callerIsMinorAthlete } from "./minors";
 import { getOrm } from "./orm";
@@ -47,20 +48,25 @@ export const assistantInterest = api(
       const a = tenantCaller();
       const kind = req.context.kind?.trim() || null;
       if (isDeniedAssistantKind(kind))
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "assistant_assistant_never_receives_safeguarding_or_medical",
           "The assistant never receives safeguarding or medical records",
         );
       const route = req.context.route?.split(/[?#]/)[0]?.trim() ?? "";
       if (!route.startsWith("/") || route.length > 300)
-        throw APIError.invalidArgument("route is required");
+        throw coded.invalidArgument("assistant_route_is_required", "route is required");
       const prompt = (req.prompt ?? "").trim();
       if (prompt.length > ASSISTANT_MAX_PROMPT)
-        throw APIError.invalidArgument(`Keep the request under ${ASSISTANT_MAX_PROMPT} characters`);
+        throw coded.invalidArgument(
+          "assistant_keep_request_under",
+          `Keep the request under ${ASSISTANT_MAX_PROMPT} characters`,
+        );
       const assistant = req.assistant ?? null;
       if (assistant !== null && !ASSISTANT_KINDS.some((k) => k === assistant))
-        throw APIError.invalidArgument("unknown assistant");
+        throw coded.invalidArgument("assistant_unknown_assistant", "unknown assistant");
       const recordId = req.context.recordId?.trim() || null;
-      if (recordId && recordId.length > 64) throw APIError.invalidArgument("recordId is too long");
+      if (recordId && recordId.length > 64)
+        throw coded.invalidArgument("assistant_recordid_is_too_long", "recordId is too long");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "assistantInterest", key: req.idempotencyKey },
@@ -154,15 +160,39 @@ export const assistantRequests = api(
 export interface AssistantAvailabilityWire {
   available: boolean;
   reason: "minor_athlete" | "platform_off" | "academy_off" | null;
+  /**
+   * Optional assistant features the academy turned on (plan items 11 and 13), so the apps show
+   * their entry points (the "Search the web" choice). Present only when at least one is on; with
+   * every such flag off the answer is exactly as before. The server still checks on every use.
+   */
+  features?: AssistantFeaturesWire;
+}
+
+export interface AssistantFeaturesWire {
+  /** Web questions in the no-record mode (`ai.webSearch` + the operator's domains). */
+  webSearch?: boolean;
+  /** Coach Studio proposals from the assistant (`ai.studio.agent`, staff only; item 13). */
+  studio?: boolean;
+}
+
+/** The optional features on for the caller, or null when none is (nothing added to the answer). */
+async function featuresFor(
+  a: ReturnType<typeof tenantCaller>,
+): Promise<AssistantFeaturesWire | null> {
+  const f: AssistantFeaturesWire = {};
+  if (await webSearchOn(a as Parameters<typeof webSearchOn>[0])) f.webSearch = true;
+  if (await studioOn(a as Parameters<typeof studioOn>[0])) f.studio = true;
+  return Object.keys(f).length ? f : null;
 }
 
 export const assistantAvailability = api(
   { expose: true, auth: true, method: "GET", path: "/assistant/availability" },
   async (): Promise<AssistantAvailabilityWire> =>
     guard(async () => {
-      tenantCaller();
+      const a = tenantCaller();
       if (await callerIsMinorAthlete()) return { available: false, reason: "minor_athlete" };
       const on = await ai.availability();
-      return { available: on.on, reason: on.reason };
+      const features = on.on && a.userID ? await featuresFor(a) : null;
+      return { available: on.on, reason: on.reason, ...(features ? { features } : {}) };
     }),
 );

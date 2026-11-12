@@ -6,7 +6,7 @@ import {
 } from "@academorix/domain";
 import { toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
+import { coded } from "../../lib/errors";
 
 import { ensureTenantSettingsMoved } from "./settings-move";
 import { dropTenantValues, tenantValues } from "./settings-read";
@@ -91,7 +91,11 @@ export async function loadSettings(em: EntityManager): Promise<Settings> {
   const [row] = await em.execute<{ t: string | null }[]>(
     `SELECT NULLIF(current_setting('app.tenant_id', true), '') AS t`,
   );
-  if (!row?.t) throw APIError.failedPrecondition("No academy is selected for this request");
+  if (!row?.t)
+    throw coded.failedPrecondition(
+      "commerce_no_academy_is_selected_for_this_request",
+      "No academy is selected for this request",
+    );
   return settingsFor(toPublicId("tenant", row.t));
 }
 

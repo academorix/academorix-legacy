@@ -1,8 +1,8 @@
 /*
  * How the command center groups its rows (pure, tested). A person scans by what a row IS, so the
  * sections are categories, each with its own icon in the dialog:
- *   Recent · Frequent · People · Teams · Documents · Records · Create · Pages · Settings ·
- *   Actions · Help · Assistant
+ *   Recent · Frequent · People · Teams · Documents · Records · Create · Import · Pages ·
+ *   Settings · Actions · Help · Assistant
  * Live search hits fold into a category by their kind; commands by their id prefix and group.
  */
 
@@ -17,6 +17,7 @@ export type PaletteCategory =
   | "records"
   | "branches"
   | "create"
+  | "import"
   | "pages"
   | "settings"
   | "actions"
@@ -35,6 +36,7 @@ export const CATEGORY_ORDER: readonly PaletteCategory[] = [
   "records",
   "branches",
   "create",
+  "import",
   "pages",
   "settings",
   "actions",
@@ -60,10 +62,11 @@ export function entityCategory(kind: string): PaletteCategory {
   return ENTITY_CATEGORY[kind] ?? "records";
 }
 
-/** Built-in command ids: `nav.*` pages, `create.*`, `settings.*`, `action.*`, `help.*`. */
+/** Built-in command ids: `nav.*` pages, `create.*`, `import.*`, `settings.*`, `action.*`, `help.*`. */
 export function commandCategory(c: { id: string; group: string }): PaletteCategory {
   if (c.id.startsWith("entity.")) return entityCategory(c.id.split(".")[1] ?? "");
   if (c.id.startsWith("nav.")) return "pages";
+  if (c.id.startsWith("import.")) return "import";
   switch (c.group) {
     case "create":
       return "create";

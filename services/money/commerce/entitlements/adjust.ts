@@ -7,9 +7,9 @@ import {
   type UnitEntry,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
-import { guard } from "../../../lib/errors";
+import { coded, guard } from "../../../lib/errors";
 import { InvoiceRow } from "../entities";
 import { tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { bookingPolicySettings } from "../settings-read";
@@ -114,7 +114,8 @@ async function addLot(
 ): Promise<string> {
   const payer = await payerOfAthlete(tx, athleteUuid);
   if (!payer)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "commerce_no_payer_is_known_for_this_athlete",
       "No payer is known for this athlete yet; link a guardian before giving sessions",
     );
   const r = await grantUnits(tx, {
@@ -157,12 +158,12 @@ export const adjustEntitlement = api(
             reason,
             availableUnits: sum(lots),
           });
-          if (problem) throw APIError.invalidArgument(problem);
+          if (problem) throw coded.invalidArgument("commerce_adjust_invalid_input", problem);
           let grantUuid: string | null = null;
           if (req.units > 0) {
             const days = await validDaysOf(tx, req.validDays);
             const valid = checkUnitException({ units: req.units, reason, validDays: days });
-            if (valid) throw APIError.invalidArgument(valid);
+            if (valid) throw coded.invalidArgument("commerce_adjust_invalid_input", valid);
             grantUuid = await addLot(tx, athlete, req.units, "adjustment", reason, days);
           } else {
             let left = -req.units;
@@ -225,13 +226,17 @@ export const grantException = api(
       const reason = req.reason?.trim() ?? "";
       const credit = req.creditMinor ?? null;
       if ((credit === null) !== !req.creditInvoiceId)
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "commerce_give_both_invoice_and_amount_to_credit",
           "Give both the invoice and the amount to credit, or neither",
         );
       if (credit !== null) {
         staff(a, "wallet.adjust");
         if (!Number.isSafeInteger(credit) || credit <= 0)
-          throw APIError.invalidArgument("The credit is whole minor units above zero");
+          throw coded.invalidArgument(
+            "commerce_credit_is_whole_minor_units_above_zero",
+            "The credit is whole minor units above zero",
+          );
       }
       if (req.creditInvoiceId) fromPublicId("invoice", req.creditInvoiceId);
       return writeOp(
@@ -241,7 +246,7 @@ export const grantException = api(
           await lockAthleteUnits(tx, athlete);
           const days = await validDaysOf(tx, req.validDays);
           const problem = checkUnitException({ units: req.units, reason, validDays: days });
-          if (problem) throw APIError.invalidArgument(problem);
+          if (problem) throw coded.invalidArgument("commerce_adjust_invalid_input", problem);
           let credited = 0;
           if (credit !== null && req.creditInvoiceId) {
             const inv = await tx.em.findOne(
@@ -249,11 +254,17 @@ export const grantException = api(
               { id: req.creditInvoiceId as never },
               { filters: { scope: false } },
             );
-            if (!inv) throw APIError.notFound("invoice not found");
+            if (!inv) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
             if (inv.status === "void")
-              throw APIError.failedPrecondition("This invoice is void; there is nothing to credit");
+              throw coded.failedPrecondition(
+                "commerce_this_invoice_is_void_there_is_nothing",
+                "This invoice is void; there is nothing to credit",
+              );
             if (credit > inv.totalMinor)
-              throw APIError.failedPrecondition("The credit is more than the invoice total");
+              throw coded.failedPrecondition(
+                "commerce_credit_is_more_than_invoice_total",
+                "The credit is more than the invoice total",
+              );
             await grantCredit(tx, {
               payerUserId: inv.payerUserId,
               amountMinor: credit,

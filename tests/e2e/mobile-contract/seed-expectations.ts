@@ -106,11 +106,13 @@ function athleteProgress(account: "zain" | "maya"): SeedExpectation[] {
     },
     {
       account,
-      needs: "at least 3 personal bests",
+      // One PB per test in the squad's battery, from the seed's two testing sessions: the tennis
+      // group is tested on the junior battery (sprint, spider drill), so Maya has two; Zain more.
+      needs: "at least 2 personal bests",
       check: async ({ client, me }) => {
         const p = await read(client, `/development/athletes/${athleteIdOf(me)}/performance`);
         const n = list(p.personalBests).length;
-        return n >= 3 ? null : `${n} personal bests`;
+        return n >= 2 ? null : `${n} personal bests`;
       },
     },
     {

@@ -1,9 +1,9 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -38,9 +38,13 @@ export const setTeamsSeason = api(
   async (req: SetTeamsSeasonRequest): Promise<SetTeamsSeasonResult> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!req.teamIds.length) throw APIError.invalidArgument("choose at least one team");
+      if (!req.teamIds.length)
+        throw coded.invalidArgument("tenancy_choose_at_least_one_team", "choose at least one team");
       if (req.teamIds.length > MAX_TEAMS)
-        throw APIError.invalidArgument(`at most ${MAX_TEAMS} teams at a time`);
+        throw coded.invalidArgument(
+          "tenancy_at_most_teams_at_time",
+          `at most ${MAX_TEAMS} teams at a time`,
+        );
       for (const id of req.teamIds) fromPublicId("team", id);
       if (req.seasonId) fromPublicId("season", req.seasonId);
       return idempotent(
@@ -50,16 +54,18 @@ export const setTeamsSeason = api(
           const orm = await getOrm();
           const x = await withTenant(orm, a, (em) => loadAcademy(em, a.tenantID));
           const season = req.seasonId ? x.seasons.find((s) => s.id === req.seasonId) : null;
-          if (req.seasonId && !season) throw APIError.notFound("season not found");
+          if (req.seasonId && !season)
+            throw coded.notFound("tenancy_season_not_found", "season not found");
           if (season && (season.status === "closed" || season.status === "archived"))
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "tenancy_is_pick_upcoming_or_active_season",
               `"${season.name}" is ${season.status}; pick an upcoming or active season`,
             );
           const teams = [...new Set(req.teamIds)].map((id) => {
             const t = x.teams.find((z) => z.id === id);
             // Same answer for "not there" and "not yours": no existence leak.
             if (!t || !can(a, "structure.edit", t.scopePath))
-              throw APIError.notFound("team not found");
+              throw coded.notFound("tenancy_team_not_found", "team not found");
             return t;
           });
           const updated: string[] = [];

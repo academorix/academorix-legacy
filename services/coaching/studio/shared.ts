@@ -1,3 +1,4 @@
+import { coded } from "../../lib/errors";
 import {
   BoardParseError,
   parseBoardContent,
@@ -7,7 +8,6 @@ import {
   type PlanContent,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { development, scheduling } from "~encore/clients";
 
@@ -45,7 +45,11 @@ export type TeamInfo = Awaited<ReturnType<typeof scheduling.teamsInfo>>["teams"]
 export const isStaff = (a: AuthData) => can(a, "studio.use", null);
 
 export function requireStaff(a: AuthData): void {
-  if (!isStaff(a)) throw APIError.permissionDenied("Coach Studio is for coaches and academy staff");
+  if (!isStaff(a))
+    throw coded.permissionDenied(
+      "studio_coach_studio_is_for_coaches_and_academy",
+      "Coach Studio is for coaches and academy staff",
+    );
 }
 
 export const canReadTeam = (a: AuthData, t: Pick<TeamInfo, "scopePath">) =>
@@ -70,7 +74,7 @@ export async function teams(): Promise<Map<string, TeamInfo>> {
 export async function teamOr404(a: AuthData, teamId: string): Promise<TeamInfo> {
   const { teams } = await scheduling.teamsInfo({ teamIds: [teamId] });
   const t = teams[0];
-  if (!t || !canReadTeam(a, t)) throw APIError.notFound("team not found");
+  if (!t || !canReadTeam(a, t)) throw coded.notFound("studio_team_not_found", "team not found");
   return t;
 }
 
@@ -107,9 +111,14 @@ export function checkVersion(
   sent: number | undefined,
   noun: string,
 ): void {
-  if (sent === undefined) throw APIError.invalidArgument(`a ${noun} update needs its version`);
+  if (sent === undefined)
+    throw coded.invalidArgument(
+      "studio_shared_invalid_input",
+      `a ${noun} update needs its version`,
+    );
   if (sent !== current.version)
-    throw APIError.aborted(
+    throw coded.aborted(
+      "studio_this",
       `this ${noun} was changed by someone else — reload to see their changes`,
     );
 }
@@ -119,7 +128,7 @@ export function validContent(input: unknown): BoardContent {
     return parseBoardContent(input);
   } catch (e) {
     if (e instanceof BoardParseError)
-      throw APIError.invalidArgument(`board isn't valid: ${e.message}`);
+      throw coded.invalidArgument("studio_board_is_not_valid", `board isn't valid: ${e.message}`);
     throw e;
   }
 }
@@ -322,7 +331,10 @@ export async function squadPlayers(
   if (eventId) {
     const s = await scheduling.sessionInfo({ eventId });
     if (s.team.id !== team.id)
-      throw APIError.failedPrecondition("that session belongs to another team");
+      throw coded.failedPrecondition(
+        "studio_that_session_belongs_to_another_team",
+        "that session belongs to another team",
+      );
     declined = new Set(s.declined);
     confirmed = new Set(s.confirmed);
   }

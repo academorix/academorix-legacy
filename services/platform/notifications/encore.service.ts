@@ -1,7 +1,7 @@
 import { Service } from "encore.dev/service";
 
 import { impersonationGuard } from "../../lib/impersonation";
-import { readOnlyGuard } from "../../lib/read-only";
+import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "../../lib/read-only";
 import { supportRecorder } from "./support-recorder";
 
 /**
@@ -12,5 +12,10 @@ import { supportRecorder } from "./support-recorder";
  * announcements with audiences; daily digests.
  */
 export default new Service("notifications", {
-  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+  middlewares: [
+    readOnlyAuthExposed,
+    readOnlyAuthInternal,
+    readOnlyGuard,
+    impersonationGuard(supportRecorder),
+  ],
 });

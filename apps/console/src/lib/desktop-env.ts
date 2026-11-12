@@ -33,3 +33,12 @@ export function desktopPlatform(): "mac" | "windows" | "linux" {
   const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
   return /Mac/i.test(ua) ? "mac" : /Win/i.test(ua) ? "windows" : "linux";
 }
+
+/*
+ * The check-in station's route (backlog 3D.7), here rather than in the bridge so the gates every
+ * page load carries (session replay, the consent card, the route gate) need not load the bridge.
+ */
+export const KIOSK_PATH = "/front-desk/kiosk";
+/** The station's route, for gates that switch things off on it (session replay, the consent card). */
+export const KIOSK_ROUTE = /^\/front-desk\/kiosk(\/|$)/;
+export const isKioskPath = (pathname: string): boolean => KIOSK_ROUTE.test(pathname);

@@ -122,6 +122,27 @@ authHandler applies it to staff roles only, so families are unaffected) or `susp
 operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-hold`, via support's
 `PUT /support/operator/tenants/:id/dunning-hold`): hold until a date, or end the hold.
 
+## Brand import preview (plan 2026-11-11 item 12) — `brand-import.ts`
+
+`POST /tenancy/branding/import-preview` (`settings.tenant.edit`, `Idempotency-Key`,
+`{ website }`) answers a PROPOSAL of the brand on the academy's public website: `{ domain, name,
+logoUrl, logoDarkUrl, colors: { hex, role }[], fonts: { family, role }[] }`. Nothing is saved; the
+branding page applies what the owner keeps through `PATCH /tenancy/theme` (that UI belongs to the
+branding page's owner and is not built yet; hook `useBrandImportPreview`).
+
+- Off unless the operator's `branding.import.contextDev` is on (global, off everywhere): off, the
+  endpoint answers `not_found` before anything else and nothing is sent.
+- Only a public hostname passes (`brand-import-rule.ts` `brandDomain`); only the bare domain goes
+  to context.dev (`brand-context-dev.ts`). Academorix never opens the address itself.
+- Every answer field is re-checked (`brandProposal`): plain names, https logos, `#rrggbb` colours
+  (at most six), plain font names.
+- `secret("ContextDevApiKey")` through `readAppSecret` (`brand-provider.ts`); unset =
+  `failed_precondition` "isn't set up yet". Under `encore test` the only provider is
+  `fake-brand.ts`.
+- 10 previews per academy per hour; audited as `branding.import_previewed` with the domain only.
+- Not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` (DRAFT; not in
+  the public sub-processor list).
+
 ## Console structure (BE-2, 2026-09-30) — `console.ts`
 
 `GET /tenancy/structure` · `GET|POST /tenancy/seasons` · `GET /tenancy/seasons/:id` ·
@@ -178,12 +199,17 @@ refused in code (`../../lib/seed/policy.ts`).
 | `GET /ops/seed-demo/runs/:runId` | same guards | status + result (steps, coverage) from the cache, 72 h |
 | `POST /dev/seed-world` | open, local / development only | the same run for a local backend (`pnpm seed:dev`) |
 | `runDemoSeed`, `demoTenantIds` | private | the run, synchronously (coverage test) |
+| `recoverDemoSeed` | private, cron `tenancy-demo-seed-recover` every 5 min | a running run with no heartbeat for 6 min lost its step with its instance: the step is republished (`attempt + 1`, one conditional UPDATE so two triggers cannot both), up to `STEP_RETRIES`; only then the run reads "interrupted" (10 min) |
 
 The run: `seedDemoTenancy` (`dev-seed.ts`), the per-service seeds (`development.seedGoalsDemo`,
 `commerce.seedCommerceDemo`, `notifications.seedOpsDemo` / `seedCompetitionDemo`), the areas
 (`demo-world-platform|operations|money|development|care.ts`, through `~encore/clients`), then every
 service's `demoCoverage` (rows per tenant-owned table; `../../lib/seed/tenant-data.ts`). Each service's
 `demo-data.ts` holds its private `demoCoverage` (and any demo writer it needs), `demo-purge.ts` its `purgeAll`.
+Every area block is timed, beats the heartbeat, is cut off after 120 s and followed by `breathe()`
+(`blockRunner`, `demo-world-context.ts`); the world is built once per step (`ctx.world`).
+The platform area is two chain steps (`area.platform`: plan … structure mirror; `area.platform-extras`:
+reports … app sessions), so one step stays well inside the instance's memory.
 Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
 `docs/DEMO-ACCOUNTS.md`.
 
@@ -206,3 +232,14 @@ The teams CSV (`POST /tenancy/teams/import`) takes an optional `season` column (
 name; an unknown, closed or archived season is a row error). `PUT /tenancy/teams/season`
 (`teams-season.ts`, `structure.edit` on each team) puts many existing teams into one season (or
 none) through the same internal `saveTeam`, so the team-changed snapshots go out once per team.
+
+## Bulk "change one field" for teams (backlog T19)
+
+`PUT /tenancy/teams/bulk-edit` (`teams-bulk.ts`) sets ONE field — head coach, age group, level or
+capacity — on up to 200 teams. Each team needs `structure.edit` on its own scope (the single edit's
+rule; the internal `saveTeam` checks it again). Everything is checked before the first write; the
+answer has one outcome per id: `updated`, `unchanged`, `not_found` (unknown, another academy's, or
+not the caller's to edit — one answer, no existence leak) or `refused` (archived, or the new head
+coach fails the vetting gate, whose blocked attempt is audited). A new head coach keeps the previous
+head on the team as assistant. Idempotent by key; one `team.updated` audit entry per batch (ids and
+the new value, never a name). A branch move is not offered: a team never changes branch by an edit.

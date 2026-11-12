@@ -11,9 +11,31 @@ import type { Idempotent } from "./idempotency";
  *   importAttendanceHistory  POST /attendance/history         (owner only; no alerts, no units used)
  *   sendHeldFamilyInvites    POST /people/invites/send-held   (releases invites an import held)
  *   setTeamsSeason           PUT  /tenancy/teams/season
+ *   bulkEditTeams            PUT  /tenancy/teams/bulk-edit    (T19: one field on many teams)
  *
  * Starting a membership without a first invoice is `startAthleteMembership` (memberships.ts).
  */
+
+/** The one team field a bulk edit changes (T19). */
+export type TeamBulkField = "headCoach" | "ageGroup" | "level" | "capacity";
+
+/** Per team: changed · already that value · not there / not yours · refused (archived, coach not cleared). */
+export type TeamBulkOutcome = "updated" | "unchanged" | "not_found" | "refused";
+
+export interface BulkEditTeamsInput {
+  teamIds: readonly Id<"team">[];
+  field: TeamBulkField;
+  /** `headCoach`: who becomes head coach (the previous head stays on as assistant). */
+  headCoachStaffId?: Id<"staff">;
+  ageGroup?: string;
+  level?: string;
+  capacity?: number;
+}
+
+export interface BulkEditTeamsResult {
+  results: readonly { teamId: string; outcome: TeamBulkOutcome; reason: string | null }[];
+  updated: number;
+}
 
 /** A JSON row of a history file: the same keys as the CSV header. */
 export type HistoryImportJsonRow = Readonly<Record<string, string | number | null>>;
@@ -90,4 +112,9 @@ export interface HistoryImportApi {
   setTeamsSeason(
     input: Idempotent & { teamIds: readonly Id<"team">[]; seasonId: Id<"season"> | null },
   ): Promise<{ updated: readonly string[]; unchanged: readonly string[] }>;
+  /**
+   * `PUT /tenancy/teams/bulk-edit` — set one field (head coach, age group, level or capacity) on
+   * many teams. `structure.edit` on each team; one answer per id; audited once.
+   */
+  bulkEditTeams(input: Idempotent & BulkEditTeamsInput): Promise<BulkEditTeamsResult>;
 }

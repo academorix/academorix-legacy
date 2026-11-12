@@ -1,3 +1,5 @@
+import { APIError } from "encore.dev/api";
+import { withCode } from "../../lib/errors";
 import {
   ageOn,
   cardProposalForPb,
@@ -14,7 +16,6 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { newPublicId } from "@academorix/db";
-import { APIError } from "encore.dev/api";
 
 import {
   CardRow,
@@ -27,6 +28,7 @@ import {
   type TestSession,
 } from "./entities";
 import { loadNormOverrides, nameOf, normOf, rosterOf, type Caller, type Em } from "./model";
+import type { NewSuggestion } from "./suggestion-notices";
 import type { RecordedPersonalBestWire } from "./wire";
 
 /**
@@ -45,7 +47,12 @@ export async function storeResults(
     recordedAt: Date;
     source: "test" | "gala";
   },
-): Promise<{ personalBests: RecordedPersonalBestWire[]; suggestions: number }> {
+): Promise<{
+  personalBests: RecordedPersonalBestWire[];
+  suggestions: number;
+  /** The suggestions this call queued (NL10: their coaches are told after the commit). */
+  created: NewSuggestion[];
+}> {
   const roster = await rosterOf(em, input.team.id);
   const norms = await loadNormOverrides(em);
   const onTeam = new Map(roster.map((r) => [r.athlete.id as string, r]));
@@ -62,9 +69,12 @@ export async function storeResults(
   });
   const errs = Object.entries(errors);
   if (errs.length)
-    throw APIError.invalidArgument(errs[0]![1]).withDetails({
-      fields: errs.map(([field, message]) => ({ field, message })),
-    });
+    throw withCode(
+      APIError.invalidArgument(errs[0]![1]).withDetails({
+        fields: errs.map(([field, message]) => ({ field, message })),
+      }),
+      "development_results_invalid_input",
+    );
 
   const byAthlete = new Map<string, { testKey: string; value: number }[]>();
   for (const r of input.rows)
@@ -77,6 +87,7 @@ export async function storeResults(
     athleteId: { $in: [...byAthlete.keys()] as never[] },
   });
   const out: RecordedPersonalBestWire[] = [];
+  const created: NewSuggestion[] = [];
   let queued = 0;
   for (const [athleteId, rows] of byAthlete) {
     const { athlete, enrollment } = onTeam.get(athleteId)!;
@@ -137,8 +148,14 @@ export async function storeResults(
       });
       if (!proposal) continue;
       await supersedePending(em, enrollment.id, proposal.attribute, input.recordedAt);
+      const suggestionId = newPublicId("suggestion");
+      created.push({
+        id: suggestionId,
+        athleteId: athlete.id as string,
+        teamId: input.team.id as string,
+      });
       em.create(SuggestionRow, {
-        id: newPublicId("suggestion"),
+        id: suggestionId,
         tenantId: a.tenantID as never,
         athleteId: athlete.id,
         enrollmentId: enrollment.id,
@@ -165,7 +182,7 @@ export async function storeResults(
   for (const r of input.rows) keys.add(r.testKey);
   input.session.testKeys = [...keys];
   await em.flush();
-  return { personalBests: out, suggestions: queued };
+  return { personalBests: out, suggestions: queued, created };
 }
 
 /** A newer proposal for the same attribute rejects the older pending one. */
@@ -262,6 +279,8 @@ export async function applyWearableSession(
     }[];
     occurredAt: string;
   },
+  /** Collects the suggestions this call queued (NL10: their coaches are told after the commit). */
+  created: NewSuggestion[] = [],
 ): Promise<number> {
   const athlete = await em.findOne(DevAthleteRow, { id: m.athleteId as never });
   if (!athlete) return 0;
@@ -310,8 +329,14 @@ export async function applyWearableSession(
     if (same) continue;
     await supersedePending(em, e.id, d.attribute, at);
     const ev = d.evidence[0];
+    const suggestionId = newPublicId("suggestion");
+    created.push({
+      id: suggestionId,
+      athleteId: e.athleteId as string,
+      teamId: e.teamId as string,
+    });
     em.create(SuggestionRow, {
-      id: newPublicId("suggestion"),
+      id: suggestionId,
       tenantId: m.tenantId as never,
       athleteId: e.athleteId,
       enrollmentId: e.id,

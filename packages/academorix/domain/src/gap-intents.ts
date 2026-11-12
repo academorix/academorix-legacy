@@ -183,6 +183,30 @@ export function inviteAcceptedIntent(input: {
   });
 }
 
+/**
+ * A staff invite will expire soon and nobody accepted it: the person who invited hears it once
+ * (in-app), so they can send a new one. The invitee's own email is sent by iam (event notice).
+ */
+export function inviteExpiringIntent(input: {
+  recipientUserId: string;
+  inviteId: string;
+  inviteeName: string;
+  role: string;
+  expiresAt: Iso;
+  at: Iso;
+}): NotificationIntent {
+  return notificationIntent("account", "invite_expiring", {
+    recipientUserId: input.recipientUserId,
+    dedupeKey: `invite-expiring:${input.inviteId}`,
+    createdAt: input.at,
+    title: "An invite is about to expire",
+    body: clip(
+      `${input.inviteeName.trim() || "Your invitee"} hasn't joined yet. The invite ends ${input.expiresAt.slice(0, 10)}.`,
+    ),
+    data: { role: input.role, expiresAt: input.expiresAt },
+  });
+}
+
 /** The requester hears the outcome of an approval request (in-app + push). */
 export function approvalDecidedIntent(input: {
   recipientUserId: string;
@@ -405,6 +429,17 @@ export function membershipPausedIntent(input: {
   });
 }
 
+/**
+ * Shop order statuses a family hears about when staff move an order (NL6; payment and refund
+ * notices are separate). Built with `orderUpdatedIntent` (commerce/notifications.ts).
+ */
+export const ORDER_NOTICE_STATUSES = ["fulfilled", "completed", "cancelled"] as const;
+export type OrderNoticeStatus = (typeof ORDER_NOTICE_STATUSES)[number];
+
+/** Return statuses a family hears about (NL6; a refund is told by its own refund notice). */
+export const RETURN_NOTICE_STATUSES = ["approved", "rejected", "received", "exchanged"] as const;
+export type ReturnNoticeStatus = (typeof RETURN_NOTICE_STATUSES)[number];
+
 /** An expense was decided (approved or rejected) or paid: the person who claimed it. */
 export function expenseIntent(input: {
   recipientUserId: string;
@@ -462,11 +497,18 @@ export function returnToPlayIntents(input: {
   );
 }
 
+/**
+ * The status words an availability notice may carry (the "Clearances + injuries" PII row): what a
+ * coach or the family may see, never a diagnosis, an injury label, a restriction or a reference.
+ */
+export const INJURY_STATUS_WORDS = ["injured", "available", "cleared", "clearance_valid"] as const;
+export type InjuryStatusWord = (typeof INJURY_STATUS_WORDS)[number];
+
 /** An injury or clearance status word changed: the word only. */
 export function injuryStatusIntents(input: {
   recordId: string;
   athleteId: string;
-  status: "injured" | "available";
+  status: InjuryStatusWord;
   recipientUserIds: readonly string[];
   at: Iso;
 }): NotificationIntent[] {
@@ -484,14 +526,23 @@ export function injuryStatusIntents(input: {
   );
 }
 
-/** A document was signed or uploaded: the status word only, never the label or file name. */
+/**
+ * A document was signed or uploaded: the status word only, never the label or file name. The
+ * document's type key (`passport`, `medical_form` …) may ride along in the data for the app to
+ * word; anything that isn't a plain key (a typed label) is dropped.
+ */
 export function documentUpdateIntents(input: {
   documentId: string;
   athleteId: string;
   change: "signed" | "uploaded";
+  documentType?: string | null;
   recipientUserIds: readonly string[];
   at: Iso;
 }): NotificationIntent[] {
+  const documentType =
+    input.documentType && /^[a-z][a-z0-9_]{0,39}$/.test(input.documentType)
+      ? input.documentType
+      : null;
   return unique(input.recipientUserIds).map((recipientUserId) =>
     notificationIntent("documents", "document_update", {
       recipientUserId,
@@ -504,7 +555,12 @@ export function documentUpdateIntents(input: {
         input.change === "signed"
           ? "A document was signed. Open the app to see it."
           : "A document was uploaded. Open the app to see it.",
-      data: { documentId: input.documentId, athleteId: input.athleteId, change: input.change },
+      data: {
+        documentId: input.documentId,
+        athleteId: input.athleteId,
+        change: input.change,
+        ...(documentType ? { documentType } : {}),
+      },
     }),
   );
 }

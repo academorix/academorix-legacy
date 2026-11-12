@@ -39,7 +39,7 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
-+ drawers (`sm md lg xl full`); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
++ drawers (`sm md lg xl full`); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
@@ -319,6 +319,46 @@ the in-app browser; my messages end with ticks and the word (one tick Sent, two 
 message waiting in the offline queue shows a clock and "Waiting to send", a refused one a danger icon,
 the reason, and Discard / Try again.
 
+### The last step: one success state
+
+The completion step of every drawer and wizard (an import, a bulk change, a stepped create) is
+`SuccessState` (`apps/console/src/components/platform/success-state.tsx`), never a hand-made "Done"
+line. Top to bottom: an icon with a heading that says what was done ("12 athletes imported"); the
+counts as a `KpiGroup` (created · updated · skipped · failed, only the ones the action has); what
+happens next in one or two plain sentences; links to the new records where there are a few; then the
+step's own actions or follow-ups (for example `HeldInvitesCard`). Failures stay on screen with their
+reasons and turn the heading's icon to warning (some failed) or danger (none done); the icon is never
+the only signal.
+
+Finish is the footer primary. When nothing failed, the step closes itself after a countdown
+(10 s by default): the remaining time is shown as text beside a "Keep open" button, a screen reader
+hears it once through a polite live region (never a per-second announcement), the countdown pauses
+while the tab is hidden and stops for good as soon as the person presses or types anywhere in the step.
+No animation carries meaning, so reduced motion changes nothing. A step with failures never closes
+itself.
+
+### Record drawers: previous and next
+
+A record drawer opened from a list (view or edit) steps through that list as it is filtered and sorted
+right now: `RecordPager` (`apps/console/src/components/dashboard/drawer/record-pager.tsx`) in the
+drawer header shows "5 of 7" with previous / next buttons (up and down chevrons, named, with their
+shortcut in the tooltip) and binds the list's own `K` / `J` while the drawer is open. A `ResourceTable`
+publishes its order under its `tableId`; a list built another way calls `usePublishListOrder`. Moving
+asks first when the drawer has unsaved changes (the drawer's own `InlineConfirm`). An edit drawer with
+a next record makes "Save and next" the primary and keeps Save beside it. Nothing shows when the
+record is not in the list's current view.
+
+### Sub-pages: the back header
+
+A page with no place in the sidebar, reached from a menu, a panel or a link (Apps, for example), opens
+with `SubPageHeader` (`apps/console/src/components/platform/sub-page-header.tsx`) instead of a
+`PageHeader`: one slim bar with a back arrow, the page title and, at the end, optional actions. The
+arrow is a named icon button ("Back") pointing to the start side, so it flips in right-to-left layouts.
+It returns to where the person came from: history back when the previous entry is a console page,
+otherwise the dashboard (or the page's own fallback), so a link opened in a new tab never leaves the
+console. One per page, at the very top; the content below keeps its own layout. Settings pages keep
+their own back link and drawers keep their own back control; neither uses this bar.
+
 ### Confirming (one rule)
 
 Ask by what the mistake costs, not by how the button looks.
@@ -389,6 +429,57 @@ finish pages read the same function. The named steps are `StepProgress` (HeroUI 
 the words under the name. The journey frame wears the theme runtime's colours (Academorix's
 until the academy has saved its branding). Quiet-hours style times use the HeroUI `TimeField`
 (the installed HeroUI Pro has none), never a browser `<input type="time">`.
+
+### Assistant answers (blocks, questions, approvals)
+
+The assistant panel (console `components/dashboard/assistant`, mobile `components/ai/chat`) shows what
+the server sends and never anything the model wrote as markup. One local wrapper per piece; a screen
+outside the assistant never renders these.
+
+- **Text** — `AnswerText`: plain paragraphs, bullet and numbered lists and bold only, built as React
+  elements (no HTML, no links or images from the model). It moves onto HeroUI Pro `Markdown` once its
+  peers (`react-markdown`, `remark-gfm`, `remark-breaks`, `streamdown`) are approved for the bundle.
+- **Steps** — `StepProgress`: HeroUI Pro `ChainOfThought`, trigger "Working…" (shimmer) then "Worked for
+  Ns"; one step per model step with the tools' localised names (`assistant.tool.<name>`), never arguments.
+- **Blocks** — `AnswerBlocks` maps the fixed catalogue: `kpi` → `KpiStrip` + `MetricKpi` (money through
+  the i18n money formatter, minor units; a change as a trend chip with an arrow and a sign, neutral
+  colour because the model does not know which way is good); `trend` → the analytics `TrendChart`
+  (line / area) or `BarsChart`, time left → right in every language; `record_list` → HeroUI Pro
+  `ItemCard`s, each a link through `recordHref` (an unknown kind shows without a link); `timeline` →
+  `ActivityTimeline`; `action` → a button that opens the app's own screen (pay an invoice opens the
+  invoice; a Coach Studio proposal opens the board with the instruction filled into the Studio AI
+  box, with a muted line saying the assistant suggested it, and is never sent until the coach
+  presses Send; nothing is written from the panel); `source` → HeroUI Pro `ChatSource` chips naming the
+  tools used. Numbers only ever come from the block, never from the answer text.
+- **Question** — `AskCard`: one question, `RadioGroup` (single), `CheckboxGroup` (multiple), two
+  labelled buttons (yes / no), or a `TextField` with the free-text guard line (text). Send and Skip;
+  keyboard first; the server's refusal shows under the field and the card stays open.
+- **Approval** — `ApprovalCard`: the server-built title, lines and amount (money formatter), the
+  expiry, Approve (primary) and Cancel. Only the person's press approves; nothing else in the panel
+  can. An `ApiError` from the server shows as a toast and under the card.
+- **Controls** — Stop on the prompt input while a turn runs; Copy, Regenerate and thumbs up / down
+  (pressed state, `aria-pressed`) under an answer that has a draft; saved conversations behind a
+  "Conversations" menu with "+ New chat", and a title menu (Rename inline, Delete with `ConfirmDialog`).
+- **Web search** (`WebToggle`, only while `GET /assistant/availability` says `features.webSearch`) —
+  console: a HeroUI `ToggleButton` ("Search the web", globe icon that becomes a tick when pressed,
+  `aria-pressed`) at the start of the prompt input's toolbar, with a line under the input saying only
+  the question goes to the web and nothing is saved; mobile: a `Button` with `accessibilityRole`
+  "switch" above the composer, same icon swap and line. A web question's bubble carries an "Asked on
+  the web" marker; its `source` items of kind `web` render as links (console `ChatSource`
+  `sourceType="url"`, own globe icon, no favicon fetch, new tab with `rel="noopener noreferrer"`;
+  mobile a pressable `Chip` opening the browser). A web answer is never sent back as history.
+- **Mobile** (`apps/mobile/components/ai/chat`, the same catalogue on heroui-native / Native Pro; one
+  file per piece): `AnswerText` (native Text from the shared parser in `@academorix/api`
+  assistant-turns); `StepProgress` on `Accordion` (spinner + "Working…", then "Worked for Ns");
+  `AnswerBlocks` — `kpi` → `Card` + `DataNum` with a neutral Pro `TrendChip` (arrow + printed sign),
+  `trend` → Pro `LineChart` / `AreaChart` / `BarChart` (no axes, a spoken summary, left → right),
+  `record_list` → pressable rows opening the app's own screen (`blocks-model.ts` `blockRoute`),
+  `timeline` → Pro `Timeline`, `action` → a `Button` that opens the screen, `source` → `Chip`s;
+  `AskCard` → `RadioGroup` / `ControlField` + `Checkbox` / two labelled buttons / `TextField` with the
+  guard line; `ApprovalCard` with an impact haptic on Approve. The sheet scrolls (snap 92%), Send
+  turns into Stop while a turn runs, and saved conversations open from a header button (a list with
+  "+ New chat"; the open conversation's title has Rename inline and Delete behind a native
+  destructive confirm). Only with `ai.agent` on; off, the sheet is unchanged.
 
 ## 5a. Inline help (the info icon)
 

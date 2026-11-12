@@ -322,7 +322,9 @@ test.describe("support grants", () => {
     const bad: [string, Record<string, unknown>][] = [
       ["2 hours", { hours: 2 }],
       ["0 hours", { hours: 0 }],
-      ["168 hours", { hours: 168 }],
+      // 1, 4, 24, 72 or 168 (7 days, owner decision P-11); nothing in between or beyond.
+      ["48 hours", { hours: 48 }],
+      ["336 hours", { hours: 336 }],
       ["fractional hours", { hours: 1.5 }],
       ["hours as a string", { hours: "4" }],
       ["a 9-character reason", { reason: "too short" }],
@@ -344,7 +346,7 @@ test.describe("support grants", () => {
       );
       await c.put(`/support/grants/${str(g.id)}/revoke`);
     }
-    for (const h of [1, 4, 24, 72]) {
+    for (const h of [1, 4, 24, 72, 168]) {
       const g = ok(await c.post("/support/grants", grant({ hours: h })), "owner", `${h} hours`);
       must(await c.get("/support/grants"), "owner", g.hours === h, `${h} hours is stored`);
       await c.put(`/support/grants/${str(g.id)}/revoke`);

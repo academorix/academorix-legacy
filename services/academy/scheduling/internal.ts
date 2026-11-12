@@ -6,14 +6,14 @@ import {
   type RatioRule,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { randomUUID } from "node:crypto";
 import { tenancy } from "~encore/clients";
 
 import { facilityOccupancyChanged } from "../facilities/events";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import { scopeChanged } from "../../platform/tenancy/events";
@@ -65,7 +65,11 @@ export const syncTeam = api(
       const a = tenantCaller();
       const scopeId = toPublicId("scope", fromPublicId("team", req.teamId));
       const node = await tenancy.resolveScope({ scopeId });
-      if (node.type !== "team") throw APIError.invalidArgument("that scope node isn't a team");
+      if (node.type !== "team")
+        throw coded.invalidArgument(
+          "scheduling_that_scope_node_is_not",
+          "that scope node isn't a team",
+        );
       const orm = await getOrm();
       // team-changed (subscriptions.ts) may insert the same row concurrently: a unique
       // violation means it won the race — run again and take the update path.
@@ -135,7 +139,7 @@ export const syncRoster = api(
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
         const team = await em.findOne(TeamRow, { id: req.teamId as never });
-        if (!team) throw APIError.notFound("team not found");
+        if (!team) throw coded.notFound("scheduling_team_not_found", "team not found");
         const now = new Date();
         const current = await em.find(RosterRow, { teamId: req.teamId as never });
         const next = new Map(req.members.map((m) => [m.athleteId, m]));
@@ -263,7 +267,7 @@ export const syncRatioRules = api(
     guard(async () => {
       const a = tenantCaller();
       const problem = validateRatioRules(req.rules);
-      if (problem) throw APIError.invalidArgument(problem);
+      if (problem) throw coded.invalidArgument("scheduling_invalid_argument", problem);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const row = await em.findOne(RatioRulesRow, { tenantId: a.tenantID as never });
@@ -300,7 +304,11 @@ export const replaceBusyBlocks = api(
       fromPublicId("staff", req.staffId);
       const from = new Date(req.from);
       const to = new Date(req.to);
-      if (!(from < to)) throw APIError.invalidArgument("a valid window is required");
+      if (!(from < to))
+        throw coded.invalidArgument(
+          "scheduling_valid_window_is_required",
+          "a valid window is required",
+        );
       const blocks = toFreeBusy(req.staffId as Id<"staff">, req.provider, req.blocks);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -335,13 +343,22 @@ const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date
  * booking route around them. Re-running with the same dates is a no-op.
  */
 export const recordStaffLeave = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/leave" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/scheduling/leave",
+    tags: ["writes-as-caller"],
+  },
   async (req: { userId: string; from: string; until: string }): Promise<{ staffIds: string[] }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("user", req.userId);
       if (!isDay(req.from) || !isDay(req.until) || req.until < req.from)
-        throw APIError.invalidArgument("leave needs a from and until day (YYYY-MM-DD)");
+        throw coded.invalidArgument(
+          "scheduling_leave_needs_from_and_until",
+          "leave needs a from and until day (YYYY-MM-DD)",
+        );
       // shortcut: whole UTC days, not branch-local midnight; upgrade when branches carry a time zone here.
       const startsAt = new Date(`${req.from}T00:00:00Z`);
       const endsAt = new Date(Date.parse(`${req.until}T00:00:00Z`) + DAY_MS);
@@ -352,7 +369,10 @@ export const recordStaffLeave = api(
           relation: "staff",
         });
         if (!links.length)
-          throw APIError.failedPrecondition("this person has no staff profile to put on leave");
+          throw coded.failedPrecondition(
+            "scheduling_this_person_has_no_staff_profile",
+            "this person has no staff profile to put on leave",
+          );
         const staffIds = links.map((l) => l.targetId);
         await em.nativeDelete(BusyRow, {
           staffId: { $in: staffIds as never[] },
@@ -399,7 +419,7 @@ export const sessionInfo = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const e = await em.findOne(EventRow, { id: req.eventId as never });
-        if (!e) throw APIError.notFound("session not found");
+        if (!e) throw coded.notFound("scheduling_session_not_found", "session not found");
         return (await sessionInfos(em, a.tenantID, [e]))[0]!;
       });
     }),
@@ -523,7 +543,7 @@ export const teamAudience = api(
           { id: req.teamId as never },
           { filters: { scope: false } },
         );
-        if (!t) throw APIError.notFound("team not found");
+        if (!t) throw coded.notFound("scheduling_team_not_found", "team not found");
         const athleteIds = (await em.find(RosterRow, { teamId: t.id as never })).map(
           (r) => r.athleteId as string,
         );
@@ -727,7 +747,13 @@ export const occupancy = api(
 
 /** Split a space into sub-resources (facilities' subdivide). */
 export const subdivideResource = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/subdivide" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/scheduling/subdivide",
+    tags: ["writes-as-caller"],
+  },
   async (req: {
     resourceId: string;
     plan: { kind: string; names: string[]; capacityEach: number | null };
@@ -740,12 +766,12 @@ export const subdivideResource = api(
           id: req.resourceId as never,
           archivedAt: null,
         });
-        if (!parent) throw APIError.notFound("resource not found");
+        if (!parent) throw coded.notFound("scheduling_resource_not_found", "resource not found");
         const siblings = (
           await em.find(ResourceRow, { parentId: parent.id as never, archivedAt: null })
         ).map(resourceOf);
         const plan = planSubdivision(resourceOf(parent), req.plan as never, siblings);
-        if (!plan.ok) throw APIError.invalidArgument(plan.reason);
+        if (!plan.ok) throw coded.invalidArgument("scheduling_invalid_argument", plan.reason);
         let order = await em.count(ResourceRow, { scopeId: parent.scopeId as never });
         const now = new Date();
         const created = plan.parts.map((part) =>
@@ -777,7 +803,13 @@ export const subdivideResource = api(
 
 /** Rename / resize a space (facilities' update). */
 export const updateResource = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/scheduling/update-resource" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/scheduling/update-resource",
+    tags: ["writes-as-caller"],
+  },
   async (req: {
     resourceId: string;
     name?: string;
@@ -788,9 +820,10 @@ export const updateResource = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const r = await em.findOne(ResourceRow, { id: req.resourceId as never, archivedAt: null });
-        if (!r) throw APIError.notFound("resource not found");
+        if (!r) throw coded.notFound("scheduling_resource_not_found", "resource not found");
         if (req.name !== undefined) {
-          if (!req.name.trim()) throw APIError.invalidArgument("a space needs a name");
+          if (!req.name.trim())
+            throw coded.invalidArgument("scheduling_space_needs_name", "a space needs a name");
           r.name = req.name.trim();
         }
         if (req.capacity !== undefined) r.capacity = req.capacity;
@@ -870,15 +903,21 @@ export const setSessionStudio = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.kind !== "plan" && req.kind !== "lineup")
-        throw APIError.invalidArgument("kind is plan | lineup");
+        throw coded.invalidArgument("scheduling_kind_is_plan_lineup", "kind is plan | lineup");
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
         const e = await em.findOne(EventRow, { id: req.eventId as never });
-        if (!e) throw APIError.notFound("session not found");
+        if (!e) throw coded.notFound("scheduling_session_not_found", "session not found");
         if (req.id && req.teamId && e.teamId !== req.teamId)
-          throw APIError.failedPrecondition("that session belongs to another team");
+          throw coded.failedPrecondition(
+            "scheduling_that_session_belongs_to_another_team",
+            "that session belongs to another team",
+          );
         if (req.id && e.status === "cancelled")
-          throw APIError.failedPrecondition("that session is cancelled");
+          throw coded.failedPrecondition(
+            "scheduling_that_session_is_cancelled",
+            "that session is cancelled",
+          );
         if (req.kind === "plan") e.sessionPlanId = req.id;
         else e.lineupId = req.id;
         await em.flush();

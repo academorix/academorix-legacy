@@ -1,5 +1,5 @@
 import { appMeta } from "encore.dev";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { competition, tenancy } from "~encore/clients";
 
@@ -7,6 +7,7 @@ import { openDevSeedAllowed } from "../../lib/seed/policy";
 import { assertDemoSeedAllowed } from "../../lib/seed/tenant-data";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { knownTenants } from "./core";
+import { coded } from "../../lib/errors";
 
 /*
  * `POST /dev/seed-competition` — open, local / development only (not_found elsewhere, staging
@@ -100,7 +101,8 @@ export const seedCompetition = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-competition" },
   async (req: { tenantIds?: string[] }): Promise<{ seeded: number }> => {
     // Open seed: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
-    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (!openDevSeedAllowed(appMeta().environment))
+      throw coded.notFound("notifications_not_found", "not found");
     // The ids `/dev/seed` returned (this service only learns a tenant once someone uses it).
     return seedCompetitionFor(req.tenantIds?.length ? req.tenantIds : await knownTenants());
   },

@@ -24,13 +24,15 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { files, safety, scheduling } from "~encore/clients";
+import { api, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import { files, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { sendIntents } from "../../lib/notify-intents";
 import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -49,6 +51,12 @@ import {
 import { markCardPrompt } from "./card-prompt";
 import { medicalAccessed, medicalStatusChanged } from "./events";
 import { getOrm } from "./orm";
+import {
+  statusNotices,
+  statusRecipients,
+  statusWordChange,
+  type StatusSnapshot,
+} from "./status-notices";
 import type {
   CardFieldsWire,
   ClearanceViewWire,
@@ -94,7 +102,7 @@ async function athleteOr404(athleteId: string): Promise<CareAthlete> {
   fromPublicId("athlete", athleteId);
   const ctx = await safety.careContext({ athleteIds: [athleteId] });
   const x = ctx.athletes[0];
-  if (!x) throw APIError.notFound("athlete not found");
+  if (!x) throw coded.notFound("medical_athlete_not_found", "athlete not found");
   return x;
 }
 
@@ -287,6 +295,58 @@ export async function publishStatus(
   });
 }
 
+/** The status word and clearance of one athlete right now (NL8 compares before and after). */
+async function statusSnapshot(tenantId: string, athleteId: string): Promise<StatusSnapshot> {
+  const r = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => load(em, [athleteId]));
+  const s = statusOf(r.get(athleteId)!);
+  return { status: s.status.status, clearance: s.clearance };
+}
+
+/**
+ * NL8: when an injury or a clearance changed the athlete's status word, the guardians, an adult
+ * athlete and the coaches of their teams hear the word only (rules: `status-notices.ts`). Best
+ * effort, after the write committed; `recordId` is null on an idempotent replay (already told).
+ */
+async function tellAvailability(
+  a: Caller,
+  x: CareAthlete,
+  recordId: string | null,
+  before: StatusSnapshot,
+): Promise<void> {
+  if (!recordId) return;
+  try {
+    const after = await statusSnapshot(a.tenantID, x.id);
+    if (!statusWordChange(before, after)) return;
+    const { people } = await safety.careContext({ allStaff: true });
+    const recipientUserIds = statusRecipients(
+      {
+        guardianUserIds: x.guardianUserIds,
+        athleteUserId: x.athleteUserId,
+        age: x.age,
+        teamIds: x.teams.map((t) => t.teamId),
+      },
+      people,
+      a.userID,
+    );
+    await sendIntents(
+      (r, o) => notifications.emitIntents(r, o),
+      statusNotices({
+        recordId,
+        athleteId: x.id,
+        before,
+        after,
+        recipientUserIds,
+        at: new Date().toISOString(),
+      }),
+      "medical",
+    );
+  } catch (e) {
+    warn("medical: availability notice not sent", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
+}
+
 /** `record.viewed` on the chain for every read; the family's log for non-guardian content reads. */
 async function auditRead(
   a: Caller,
@@ -358,7 +418,7 @@ export const medicalCard = api(
         access.scope === "none" &&
         !x.teams.some((t) => allowedOn(a, "medical.card.read", teamObj(t)))
       )
-        throw APIError.notFound("athlete not found");
+        throw coded.notFound("medical_athlete_not_found", "athlete not found");
       const card =
         access.scope === "full" || access.scope === "emergency"
           ? await withTenant(await getOrm(), a, (em) =>
@@ -395,9 +455,12 @@ interface CardInput {
 
 function cleanCard(c: CardInput): CardInput {
   const why = validateMedicalCard(c as never);
-  if (why) throw APIError.invalidArgument(why);
+  if (why) throw coded.invalidArgument("medical_invalid_argument", why);
   if (c.allergies.some((x) => !["mild", "moderate", "severe", "anaphylaxis"].includes(x.severity)))
-    throw APIError.invalidArgument("Choose how severe each allergy is");
+    throw coded.invalidArgument(
+      "medical_choose_how_severe_each_allergy_is",
+      "Choose how severe each allergy is",
+    );
   return {
     allergies: c.allergies.map((x) => ({
       name: x.name.trim(),
@@ -419,8 +482,12 @@ const STALE = "someone else changed this medical record — reload and try again
 
 function checkVersion(expected: number, current: number): void {
   if (!Number.isInteger(expected) || expected < 0)
-    throw APIError.invalidArgument("expectedVersion must be the version the form loaded");
-  if (expected !== current) throw APIError.aborted(STALE);
+    throw coded.invalidArgument(
+      "medical_expectedversion_must_be_version_form_loaded",
+      "expectedVersion must be the version the form loaded",
+    );
+  if (expected !== current)
+    throw coded.aborted("medical_someone_else_changed_this_record_reload", STALE);
 }
 
 /** One writer per athlete's record at a time, so two saves can't both pass the version check. */
@@ -478,7 +545,8 @@ export const updateMedicalCard = api(
     guard(async () => {
       const a = tenantCaller();
       const x = await athleteOr404(req.athleteId);
-      if (!x.guardianUserIds.includes(a.userID)) throw APIError.notFound("athlete not found");
+      if (!x.guardianUserIds.includes(a.userID))
+        throw coded.notFound("medical_athlete_not_found", "athlete not found");
       const c = cleanCard(req);
       await idempotent(
         idempotencyStore,
@@ -596,7 +664,8 @@ export const medicalProfile = api(
       const a = tenantCaller();
       const x = await athleteOr404(req.athleteId);
       const access = await decide(a, x, { eventId: req.eventId ?? null });
-      if (access.scope === "none") throw APIError.notFound("athlete not found");
+      if (access.scope === "none")
+        throw coded.notFound("medical_athlete_not_found", "athlete not found");
       await auditRead(a, x, access, "medical_profile", req.reason);
       return profileView(a, x, access);
     }),
@@ -620,15 +689,24 @@ export const updateMedicalProfile = api(
       const a = tenantCaller();
       const x = await athleteOr404(req.athleteId);
       if (!can(a, "medical.profile.edit", x.scopePath))
-        throw APIError.permissionDenied("missing permission medical.profile.edit");
+        throw coded.permissionDenied(
+          "medical_missing_permission_medical_profile_edit",
+          "missing permission medical.profile.edit",
+        );
       const card = req.card ? cleanCard(req.card) : null;
       if (card && req.expectedCardVersion === undefined)
-        throw APIError.invalidArgument("a card needs the version the form loaded");
+        throw coded.invalidArgument(
+          "medical_card_needs_version_form_loaded",
+          "a card needs the version the form loaded",
+        );
       const why =
         validateImmunisations(req.immunisations) ?? validateEmergencyPlan(req.emergencyPlan);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("medical_invalid_argument", why);
       if (req.clinicalNotes.length > 10_000)
-        throw APIError.invalidArgument("Keep clinical notes under 10,000 characters");
+        throw coded.invalidArgument(
+          "medical_keep_clinical_notes_under_10_000",
+          "Keep clinical notes under 10,000 characters",
+        );
       await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateMedicalProfile", key: req.idempotencyKey },
@@ -720,7 +798,12 @@ export const recordClearance = api(
       const a = tenantCaller();
       const x = await athleteOr404(req.athleteId);
       if (!can(a, "medical.clearance.manage", x.scopePath))
-        throw APIError.permissionDenied("missing permission medical.clearance.manage");
+        throw coded.permissionDenied(
+          "medical_missing_permission_medical_clearance_manage",
+          "missing permission medical.clearance.manage",
+        );
+      const before = await statusSnapshot(a.tenantID, x.id);
+      let recorded: string | null = null;
       await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "recordClearance", key: req.idempotencyKey },
@@ -733,7 +816,7 @@ export const recordClearance = api(
               today(),
               open.map((i) => ({ id: i.id as never })),
             );
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("medical_invalid_argument", why);
             const c = em.create(ClearanceRow, {
               id: newPublicId("clearance") as never,
               tenantId: a.tenantID as never,
@@ -751,6 +834,7 @@ export const recordClearance = api(
               injuryId: (req.injuryId ?? null) as never,
               recordedAt: new Date(),
             });
+            recorded = c.id as string;
             if (req.kind === "return_to_play" && req.outcome !== "not_cleared") {
               const inj = open.find((i) => i.id === req.injuryId)!;
               inj.status = "resolved";
@@ -772,6 +856,7 @@ export const recordClearance = api(
         },
       );
       await publishStatus(a.tenantID, x.id, "clearance");
+      await tellAvailability(a, x, recorded, before);
       return profileView(a, x, await decide(a, x, {}));
     }),
 );
@@ -789,9 +874,14 @@ export const recordInjury = api(
       const a = tenantCaller();
       const x = await athleteOr404(req.athleteId);
       if (!can(a, "medical.clearance.manage", x.scopePath))
-        throw APIError.permissionDenied("missing permission medical.clearance.manage");
+        throw coded.permissionDenied(
+          "medical_missing_permission_medical_clearance_manage",
+          "missing permission medical.clearance.manage",
+        );
       const why = validateInjury(req, today());
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("medical_invalid_argument", why);
+      const before = await statusSnapshot(a.tenantID, x.id);
+      let recorded: string | null = null;
       await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "recordInjury", key: req.idempotencyKey },
@@ -810,6 +900,7 @@ export const recordInjury = api(
               recordedBy: a.userID as never,
               recordedAt: new Date(),
             });
+            recorded = i.id as string;
             await recordAudit(a, a.tenantID, {
               action: "injury.recorded",
               scopePath: x.scopePath,
@@ -822,6 +913,7 @@ export const recordInjury = api(
         },
       );
       await publishStatus(a.tenantID, x.id, "injury");
+      await tellAvailability(a, x, recorded, before);
       return profileView(a, x, await decide(a, x, {}));
     }),
 );
@@ -848,13 +940,14 @@ export const addInjuryEntry = api(
       const injury = await withTenant(await getOrm(), a, (em) =>
         em.findOne(InjuryRow, { id: req.injuryId as never }),
       );
-      if (!injury) throw APIError.notFound("injury not found");
+      if (!injury) throw coded.notFound("medical_injury_not_found", "injury not found");
       const x = await athleteOr404(injury.athleteId);
       const why = validateInjuryEntry(req, today(), injury);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("medical_invalid_argument", why);
       const clinical = INJURY_ENTRY_KINDS[req.kind as InjuryEntryKind].clinical;
       const perm = clinical ? "medical.profile.edit" : "medical.clearance.manage";
-      if (!can(a, perm, x.scopePath)) throw APIError.permissionDenied(`missing permission ${perm}`);
+      if (!can(a, perm, x.scopePath))
+        throw coded.permissionDenied("medical_missing_permission", `missing permission ${perm}`);
       await idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "addInjuryEntry", key: req.idempotencyKey },
@@ -865,7 +958,10 @@ export const addInjuryEntry = api(
             // finished upload) is what lets medical staff (`medical.profile.read`) download it.
             const [f] = (await files.fileInfo({ fileIds: [req.fileId] })).files;
             if (!f || f.purpose !== "medical_media")
-              throw APIError.invalidArgument("Attach a scan or photo uploaded for this injury");
+              throw coded.invalidArgument(
+                "medical_attach_scan_or_photo_uploaded",
+                "Attach a scan or photo uploaded for this injury",
+              );
             await files.attachFiles({ fileIds: [req.fileId], ownerId: entryId, readers: [] });
           }
           await withTenant(await getOrm(), a, async (em) => {
@@ -920,7 +1016,10 @@ export const medicalRoster = api(
           ? rel.coachedTeamIds.filter((t) => t === q.teamId)
           : rel.coachedTeamIds;
         if (teams.length === 0)
-          throw APIError.permissionDenied("missing permission medical.status.read");
+          throw coded.permissionDenied(
+            "medical_missing_permission_medical_status_read",
+            "missing permission medical.status.read",
+          );
         athletes = (await safety.careContext({ teamIds: teams })).athletes;
       }
       athletes = athletes.filter((x) => canStatus(a, x));
@@ -1005,7 +1104,7 @@ export const teamMedicalStatus = api(
           can(a, "medical.status.read", team.teamPath)
         )
       )
-        throw APIError.notFound("team not found");
+        throw coded.notFound("medical_team_not_found", "team not found");
       const clinical = can(a, "medical.profile.read", null);
       return withTenant(await getOrm(), a, async (em) => {
         const recs = await load(

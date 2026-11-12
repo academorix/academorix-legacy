@@ -14,7 +14,7 @@ import type { MaxLen, MinLen } from "encore.dev/validate";
 
 import { requirePermission } from "../../lib/authz";
 import { envConfig, shortLinkUrl } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hitIp } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
@@ -155,17 +155,26 @@ export const createShortLink = api(
       const a = me();
       manage(a);
       if (!isShortenableTarget(req.targetUrl))
-        throw APIError.invalidArgument("Link to an http or https page");
+        throw coded.invalidArgument(
+          "marketing_link_to_http_or_https_page",
+          "Link to an http or https page",
+        );
       let target: string;
       try {
         target = req.utm ? withUtm(req.targetUrl, req.utm) : new URL(req.targetUrl).toString();
       } catch (e) {
-        throw APIError.invalidArgument(e instanceof Error ? e.message : "Invalid UTM values");
+        throw coded.invalidArgument(
+          "marketing_short_links_invalid_input",
+          e instanceof Error ? e.message : "Invalid UTM values",
+        );
       }
       const now = new Date();
       const expiresAt = req.expiresAt ? new Date(req.expiresAt) : null;
       if (expiresAt && (Number.isNaN(expiresAt.getTime()) || expiresAt <= now))
-        throw APIError.invalidArgument("Choose an expiry in the future");
+        throw coded.invalidArgument(
+          "marketing_choose_expiry_in_future",
+          "Choose an expiry in the future",
+        );
       const label = req.label.trim();
       return idempotent(
         idempotencyStore,
@@ -228,7 +237,8 @@ export const revokeShortLink = api(
         () =>
           inTenant(a, async (em) => {
             const cur = await linkRow(em, req.linkId);
-            if (!cur) throw APIError.notFound("short link not found");
+            if (!cur)
+              throw coded.notFound("marketing_short_link_not_found", "short link not found");
             if (!cur.revoked_at) {
               await em.execute(
                 `UPDATE short_links SET revoked_at = now()
@@ -262,7 +272,7 @@ export const shortLinkScans = api(
       const days = Math.min(Math.max(Math.trunc(req.days ?? 90), 1), 366);
       return inTenant(a, async (em) => {
         const cur = await linkRow(em, req.linkId);
-        if (!cur) throw APIError.notFound("short link not found");
+        if (!cur) throw coded.notFound("marketing_short_link_not_found", "short link not found");
         const rows = await em.execute<{ day: string; scans: number }[]>(
           `SELECT to_char(day, 'YYYY-MM-DD') AS day, scans FROM short_link_scans
             WHERE tenant_id = ?::uuid AND link_id = ?::uuid

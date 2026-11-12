@@ -1,5 +1,5 @@
 /**
- * Assistant — services/insights/assistant (capabilities, saved prompts) and services/platform/ai (the engine's
+ * Assistant — services/insights/assistant (capabilities, saved prompts, saved conversations) and services/platform/ai (the engine's
  * settings); docs/adr/0007-ai-engine.md. The chat stream is `assistant-chat.ts` (Realtime).
  * Safeguarding / medical kinds are refused server-side too.
  */
@@ -71,6 +71,68 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
       wire(
         (await c.enc.assistant.assistantRequests(q?.limit !== undefined ? { limit: q.limit } : {}))
           .requests,
+      ),
+  },
+  assistantThreads: {
+    service: "assistant",
+    endpoint: "GET /assistant/threads",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.assistant.assistantThreads({
+          ...(q?.limit !== undefined ? { limit: q.limit } : {}),
+          ...(q?.before !== undefined ? { before: q.before } : {}),
+        }),
+      ),
+  },
+  assistantThread: {
+    service: "assistant",
+    endpoint: "GET /assistant/threads/:id",
+    impl: (c) => (id) => wire(c.enc.assistant.assistantThread(id)),
+  },
+  renameAssistantThread: {
+    service: "assistant",
+    endpoint: "PATCH /assistant/threads/:id",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.renameAssistantThread(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          title: i.title,
+        }),
+      ),
+  },
+  deleteAssistantThread: {
+    service: "assistant",
+    endpoint: "DELETE /assistant/threads/:id",
+    impl: (c) => (i) =>
+      wire(c.enc.assistant.deleteAssistantThread(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  assistantWorkflows: {
+    service: "assistant",
+    endpoint: "GET /assistant/workflows",
+    impl: (c) => () => wire(c.enc.assistant.assistantWorkflows()),
+  },
+  setAssistantWorkflow: {
+    service: "assistant",
+    endpoint: "PUT /assistant/workflows/:kind",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.setAssistantWorkflow(i.kind, {
+          idempotencyKey: i.idempotencyKey,
+          optedIn: i.optedIn,
+          ...(i.locale !== undefined ? { locale: i.locale } : {}),
+        }),
+      ),
+  },
+  assistantDraftFeedback: {
+    service: "assistant",
+    endpoint: "POST /assistant/drafts/:id/feedback",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.assistantDraftFeedback(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          verdict: i.verdict,
+          ...(i.note !== undefined ? { note: i.note } : {}),
+        }),
       ),
   },
 };

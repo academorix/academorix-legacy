@@ -10,14 +10,14 @@ import {
   type LedgerTxnKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { settings, tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { withoutDemoTenants } from "../../lib/demo-tenants";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import {
   invoiceEvent,
   invoiceWire,
@@ -97,15 +97,27 @@ export interface PostLedgerRequest {
  * caller's AuthData.
  */
 export const postLedger = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/commerce/ledger/post" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/ledger/post",
+    tags: ["writes-as-caller"],
+  },
   async (req: PostLedgerRequest): Promise<{ id: string; created: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
       if (!FINANCE_KINDS.has(req.kind as LedgerTxnKind))
-        throw APIError.invalidArgument("not a finance posting kind");
+        throw coded.invalidArgument(
+          "commerce_not_finance_posting_kind",
+          "not a finance posting kind",
+        );
       for (const e of req.entries)
         if (!FINANCE_ACCOUNT.test(e.account))
-          throw APIError.invalidArgument(`account ${e.account} is not a finance account`);
+          throw coded.invalidArgument(
+            "commerce_account",
+            `account ${e.account} is not a finance account`,
+          );
       return writeOp(userActor(a), { op: "postLedger", key: req.key, request: req }, async (tx) =>
         post(tx.em, {
           kind: req.kind as LedgerTxnKind,
@@ -185,7 +197,10 @@ export async function startMembershipCore(
   fromPublicId("athlete", req.athleteId);
   fromPublicId("user", req.payerUserId);
   if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0)
-    throw APIError.invalidArgument("price is whole minor units");
+    throw coded.invalidArgument(
+      "commerce_price_is_whole_minor_units",
+      "price is whole minor units",
+    );
   const s0 = await withTenant(await getOrm(), { tenantID: actor.tenantID }, (em) =>
     loadSettings(em),
   );
@@ -318,7 +333,13 @@ export async function startMembershipCore(
 
 /** Internal: start a membership and issue its first invoice (athlete-registered flow). */
 export const startMembership = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/commerce/memberships/start" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/commerce/memberships/start",
+    tags: ["writes-as-caller"],
+  },
   async (req: StartMembershipRequest): Promise<MembershipWire> =>
     guard(async () => startMembershipCore(userActor(tenantCaller()), req)),
 );

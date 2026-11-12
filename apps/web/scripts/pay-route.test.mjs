@@ -48,3 +48,19 @@ test("the card step loads Stripe.js from Stripe on the connected account and nev
   assert.match(form, /NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY/);
   assert.equal(/sk_(test|live)_|pk_(test|live)_[A-Za-z0-9]/.test(form), false, "no key in source");
 });
+
+test("the Worker sends the edge proof on the share and pay calls, and never follows a redirect", () => {
+  const edge = read("lib", "edge-headers.ts");
+  assert.match(edge, /process\.env\.EDGE_WORKER_SHARED_SECRET/);
+  assert.match(edge, /"X-Academorix-Edge-Proof"/);
+  assert.equal(/NEXT_PUBLIC_/.test(edge), false, "the proof is server-only");
+  for (const f of [
+    ["lib", "pay", "api.ts"],
+    ["lib", "share", "resolve.ts"],
+  ]) {
+    const src = read(...f);
+    assert.match(src, /edgeForwardHeaders\(\)/, f.join("/"));
+    assert.match(src, /redirect: "manual"/, f.join("/"));
+  }
+  assert.match(read("lib", "forms", "persist.ts"), /redirect: "manual"/);
+});

@@ -301,6 +301,7 @@ describe("journey analytics (row 12.14)", () => {
     const owner = B.as("owner");
     const f = await onboarding.onboardingAnalytics({ journey: "personal" }, { authData: owner });
     expect(f).toMatchObject({ journey: "personal", runs: 2, notStarted: 2, complete: 0 });
+    // Every step of the journey, the console-only welcome tour included (owner, 2026-11-11).
     expect(f.steps.map((s) => s.stepId)).toEqual([
       "language",
       "appearance",

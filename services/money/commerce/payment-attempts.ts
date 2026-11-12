@@ -1,8 +1,8 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { PaymentAttemptRow, type PaymentIntentE } from "./entities";
 import type { PaymentAttemptRecordedV1 } from "./events";
 import type { Tx } from "./op";
@@ -84,7 +84,10 @@ export const paymentAttemptsForReports = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "reports.finance", null))
-        throw APIError.permissionDenied("Payment attempts need the finance reports permission");
+        throw coded.permissionDenied(
+          "commerce_payment_attempts_need_finance_reports_permission",
+          "Payment attempts need the finance reports permission",
+        );
       const limit = Math.min(Math.max(1, Math.trunc(req.limit ?? 5_000)), 10_000);
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.find(

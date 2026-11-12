@@ -5,7 +5,7 @@ import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } fr
 import type { AcademorixPermission } from "@academorix/iam";
 import { emailLocale, renderEmail, type Academy, type EmailLocale } from "@academorix/emails";
 import { appMeta } from "encore.dev";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, notifications, onboarding, settings, tenancy } from "~encore/clients";
@@ -14,7 +14,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, caller, requirePermission, scopeWithinGrants, tenantCaller } from "../../lib/authz";
 import { emailFrameOf } from "../../lib/email-frame";
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { sendIntents } from "../../lib/notify-intents";
 import { assertPlanRoom } from "../../lib/plan-limits";
@@ -242,17 +242,22 @@ export async function inviteStaffAs(
   idempotencyKey: string,
 ): Promise<StaffInviteWire> {
   const email = normEmail(req.email);
-  if (!EMAIL.test(email)) throw APIError.invalidArgument("Enter a valid email address");
+  if (!EMAIL.test(email))
+    throw coded.invalidArgument("iam_enter_valid_email_address", "Enter a valid email address");
   // The name is optional (onboarding invites by email only; invitees set their own). The
   // stored name falls back to the address's local part until they accept.
   const given = (req.name ?? "").trim();
   if (given && (given.length < 2 || given.length > 80))
-    throw APIError.invalidArgument("Keep their name between 2 and 80 characters");
+    throw coded.invalidArgument(
+      "iam_keep_their_name_between_2",
+      "Keep their name between 2 and 80 characters",
+    );
   const name = given || email.split("@")[0]!;
   // A custom role (ADR 0032) is academy-wide and checked below against the inviter's own access.
   const custom = isCustomRole(req.role);
   if (!custom && !(INVITE_ROLES as readonly string[]).includes(req.role))
-    throw APIError.invalidArgument(
+    throw coded.invalidArgument(
+      "iam_invite_coach_head_coach_front_desk",
       "Invite a coach, head coach, front-desk, admin, branch manager, finance or medical member",
     );
   const role = req.role as InviteRole;
@@ -274,12 +279,16 @@ export async function inviteStaffAs(
       } else {
         const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
         if (!businessTypeOf(profile?.businessType ?? "academy").defaultRoles.includes(role))
-          throw APIError.invalidArgument("This role isn't available for your type of business");
+          throw coded.invalidArgument(
+            "iam_this_role_is_not_available",
+            "This role isn't available for your type of business",
+          );
       }
       // No escalation (as for a direct grant): a role that carries a restricted permission, such
       // as medical staff's clinical records, is invited only by someone who holds it themself.
       const over = escalationsOf(a, role, root);
-      if (over.length) throw APIError.permissionDenied(`you can't give ${over[0]}`);
+      if (over.length)
+        throw coded.permissionDenied("iam_you_cannot_give", `you can't give ${over[0]}`);
       // No team chosen (the team is optional): the role is held academy-wide until an
       // admin narrows it to teams, the same scope front desk gets.
       let scopes: { id: string; path: string; type: string }[];
@@ -287,10 +296,13 @@ export async function inviteStaffAs(
         // A branch manager runs their branches, never the whole academy: the invite names a node
         // inside the inviter's own grants and the role is granted only there.
         if (!req.scopeId)
-          throw APIError.invalidArgument("Choose the branch this branch manager will run");
+          throw coded.invalidArgument(
+            "iam_choose_branch_this_branch_manager_will",
+            "Choose the branch this branch manager will run",
+          );
         const node = await tenancy.resolveScope({ scopeId: req.scopeId }).catch(() => null);
         if (!node || node.id === root.id || scopeWithinGrants(a, node.path) === null)
-          throw APIError.notFound("branch not found");
+          throw coded.notFound("iam_branch_not_found", "branch not found");
         scopes = [node];
       } else if (!TEAM_ROLES.includes(role) || teamIds.length === 0) {
         scopes = [root];
@@ -302,7 +314,7 @@ export async function inviteStaffAs(
         );
       }
       if (TEAM_ROLES.includes(role) && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
-        throw APIError.invalidArgument("That isn't a team");
+        throw coded.invalidArgument("iam_that_is_not_team", "That isn't a team");
       // Invite-only sign-up: the invitee needs an account to accept. Create one for the address
       // (passwordless, unverified, and no email of its own: the invite email is the one that
       // matters; they sign in with a link to this address). An existing account is reused.
@@ -326,7 +338,10 @@ export async function inviteStaffAs(
           [tenantUuid, email],
         );
         if ((dup[0]?.n ?? 0) > 0)
-          throw APIError.alreadyExists("There is already an open invite for that email");
+          throw coded.alreadyExists(
+            "iam_there_is_already_open_invite",
+            "There is already an open invite for that email",
+          );
         await assertInviteRoom(em, tenantUuid);
         const id = newPublicId("staffInvite");
         const rows = await em.execute<InviteRow[]>(
@@ -392,7 +407,9 @@ export async function inviteStaffAs(
  * The inviting academy's email frame and language (best effort). #65: from tenancy's one
  * branding read (logo pair, palette, footer contact), never from the request.
  */
-async function academyFor(tenantId: string): Promise<{ frame: Academy; locale: EmailLocale }> {
+export async function academyFor(
+  tenantId: string,
+): Promise<{ frame: Academy; locale: EmailLocale }> {
   try {
     const { branding: b } = await tenancy.brandingFor({ tenantId });
     if (b) return { frame: emailFrameOf(b), locale: emailLocale(b.defaultLocale) };
@@ -427,8 +444,11 @@ export const revokeStaffInvite = api(
               `SELECT ${COLS} FROM staff_invites WHERE id = ? AND tenant_id = ?::uuid`,
               [fromPublicId("staffInvite", req.inviteId), tenantUuid],
             );
-            if (!cur[0]) throw APIError.notFound("invite not found");
-            throw APIError.failedPrecondition("Only a pending invite can be revoked");
+            if (!cur[0]) throw coded.notFound("iam_invite_not_found", "invite not found");
+            throw coded.failedPrecondition(
+              "iam_only_pending_invite_can_be_revoked",
+              "Only a pending invite can be revoked",
+            );
           });
           await recordAudit(a, a.tenantID, {
             action: "staff_invite.revoked",
@@ -482,13 +502,13 @@ export const acceptStaffInvite = api(
     guard(async () => {
       const a = caller();
       const [tenantPart, secret] = req.token.split(".");
-      if (!tenantPart || !secret) throw APIError.notFound("invite not found");
+      if (!tenantPart || !secret) throw coded.notFound("iam_invite_not_found", "invite not found");
       let tenantId: string;
       try {
         fromPublicId("tenant", tenantPart);
         tenantId = tenantPart;
       } catch {
-        throw APIError.notFound("invite not found");
+        throw coded.notFound("iam_invite_not_found", "invite not found");
       }
       return idempotent(
         idempotencyStore,
@@ -506,10 +526,13 @@ export const acceptStaffInvite = api(
             return rows[0] ?? null;
           });
           if (!inv || normEmail(me.user.email) !== inv.email)
-            throw APIError.notFound("invite not found");
+            throw coded.notFound("iam_invite_not_found", "invite not found");
           // 16.6: the academy may require a UAE PASS-verified identity; the invite stays pending.
           if (!me.user.verifiedIdentity?.verified && (await requiresVerifiedIdentity(tenantId)))
-            throw APIError.failedPrecondition(VERIFIED_IDENTITY_REQUIRED);
+            throw coded.failedPrecondition(
+              "iam_verified_identity_required",
+              VERIFIED_IDENTITY_REQUIRED,
+            );
 
           const joined = await identity.addMembership({
             userId: a.userID,

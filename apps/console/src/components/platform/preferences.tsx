@@ -13,6 +13,8 @@ import {
 
 import { configureFormats } from "@/components/dashboard/format";
 
+import { setSingleKeyShortcuts } from "./command-center/shortcuts";
+
 import {
   PREFERENCE_KEYS,
   PREFS_STORAGE_KEY,
@@ -27,7 +29,8 @@ export * from "./preferences-model";
 /*
  * A person's console preferences (spec 051, design.md D4, D13, D14). Stored as settings
  * user-scope keys (services/platform/identity/settings.ts) so they follow the person across devices,
- * and cached in localStorage so the first paint never waits on the network.
+ * and cached in localStorage so the first paint never waits on the network. A field the registry
+ * has no key for yet (`LOCAL_PREFERENCES`, empty today) would live in localStorage only.
  *
  * `PreferencesProvider` (app-wide) holds the values and applies the side effects: density on
  * `<html data-density>`, date/time/zone on the shared formatters. `PreferencesSync` (inside
@@ -72,6 +75,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   // The shared formatters are module state: set them before children render (a no-op when
   // nothing changed). Density is document state, applied after commit.
   configureFormats(prefs);
+  // The keydown listeners read the single-key switch as module state too (WCAG 2.1.4).
+  setSingleKeyShortcuts(prefs.singleKeyShortcuts === "on");
   useEffect(() => {
     document.documentElement.dataset.density = prefs.density;
   }, [prefs.density]);
@@ -108,6 +113,12 @@ export function usePreferences() {
   return { prefs: ctx.prefs, setPreference: ctx.setPreference };
 }
 
+/** Whether single-key shortcuts are on (WCAG 2.1.4); the default outside the provider. */
+export function useSingleKeyShortcuts(): boolean {
+  const ctx = useContext(Ctx);
+  return (ctx?.prefs.singleKeyShortcuts ?? DEFAULT_PREFERENCES.singleKeyShortcuts) === "on";
+}
+
 /**
  * Signed-in only: pulls the person's saved preferences once and pushes each change. A failed
  * write keeps the local choice (it is a preference, not a record); the next load reconciles.
@@ -129,9 +140,11 @@ export function PreferencesSync() {
 
   useEffect(() => {
     if (!ctx) return;
-    ctx.setPersist((field, value) =>
-      mutate({ scope: "user", key: PREFERENCE_KEYS[field], value }, { onError: () => undefined }),
-    );
+    ctx.setPersist((field, value) => {
+      const key = PREFERENCE_KEYS[field];
+      // A field with no server key yet (LOCAL_PREFERENCES) stays in this browser's storage.
+      if (key) mutate({ scope: "user", key, value }, { onError: () => undefined });
+    });
     return () => ctx.setPersist(null);
   }, [ctx, mutate]);
 

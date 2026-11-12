@@ -103,10 +103,7 @@ export function RunningJobs({ jobs }: { jobs: readonly BackgroundJob[] }) {
  * freshly signed link (5 minutes) on press — a stale link is never kept in the page.
  */
 function ReadyFile({ job }: { job: BackgroundJob }) {
-  const t = useT();
   const labels = useNotificationLabels();
-  const download = useJobFileDownload();
-  const fileId = job.fileId!;
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
@@ -115,31 +112,45 @@ function ReadyFile({ job }: { job: BackgroundJob }) {
           <p className="type-caption text-muted">{labels.relative(job.finishedAt)}</p>
         ) : null}
       </div>
-      <Button
-        aria-label={t("console.ops.notifications.downloadFile", { label: job.label })}
-        className="shrink-0"
-        isPending={download.isPending}
-        size="sm"
-        variant="secondary"
-        onPress={() =>
-          download.mutate(fileId, {
-            onSuccess: (r) => {
-              // The signed URL answers with the file; the browser saves it.
-              const a = document.createElement("a");
-              a.href = r.url;
-              a.rel = "noopener";
-              a.download = r.file.name;
-              document.body.append(a);
-              a.click();
-              a.remove();
-            },
-            onError: (e) => notify.danger(errorSentence(e)),
-          })
-        }
-      >
-        <ArrowDownToLine aria-hidden className="size-4" />
-        {t("console.ops.notifications.download")}
-      </Button>
+      <JobFileButton job={job} />
     </div>
+  );
+}
+
+/**
+ * Download a finished export's file (the bell's "Ready to download" and the jobs centre): asks
+ * files for a freshly signed link on press, then the browser saves it.
+ */
+export function JobFileButton({ job }: { job: BackgroundJob }) {
+  const t = useT();
+  const download = useJobFileDownload();
+  const fileId = job.fileId;
+  if (!fileId) return null;
+  return (
+    <Button
+      aria-label={t("console.ops.notifications.downloadFile", { label: job.label })}
+      className="shrink-0"
+      isPending={download.isPending}
+      size="sm"
+      variant="secondary"
+      onPress={() =>
+        download.mutate(fileId, {
+          onSuccess: (r) => {
+            // The signed URL answers with the file; the browser saves it.
+            const a = document.createElement("a");
+            a.href = r.url;
+            a.rel = "noopener";
+            a.download = r.file.name;
+            document.body.append(a);
+            a.click();
+            a.remove();
+          },
+          onError: (e) => notify.danger(errorSentence(e)),
+        })
+      }
+    >
+      <ArrowDownToLine aria-hidden className="size-4" />
+      {t("console.ops.notifications.download")}
+    </Button>
   );
 }

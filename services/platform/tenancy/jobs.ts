@@ -16,6 +16,7 @@ import {
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { sweepCustomDomains } from "./domains";
+import { recoverDemoSeed } from "./demo-ops";
 import { dunningSweep } from "./dunning";
 import { erasureSweep } from "./erasure";
 import { trialSweep } from "./plans";
@@ -28,6 +29,13 @@ export const _trialSweep = new CronJob("tenancy-trial-sweep", {
   title: "Trial reminders on day 10 and 14; read-only after day 15",
   every: "1h",
   endpoint: trialSweep,
+});
+
+/** A demo-world seed step whose message died with its instance is republished (demo-ops.ts). */
+export const _demoSeedRecover = new CronJob("tenancy-demo-seed-recover", {
+  title: "Republish a lost demo-world seed step (up to 4 times) before the run reads interrupted",
+  every: "5m",
+  endpoint: recoverDemoSeed,
 });
 
 /** Row 2.71 (D-10): unpaid academies turn read-only for staff at 14 days, suspended at 30. */

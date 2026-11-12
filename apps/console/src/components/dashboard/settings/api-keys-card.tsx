@@ -5,7 +5,12 @@ import {
   type ApiKeyView,
   type CreatedApiKey,
 } from "@academorix/api";
-import { useApiKeys, useCreateApiKey, useRevokeApiKey } from "@academorix/api/react";
+import {
+  useApiKeys,
+  useCreateApiKey,
+  useRevokeApiKey,
+  useRotateApiKey,
+} from "@academorix/api/react";
 import { isWithin } from "@academorix/domain";
 import { API_KEY_GROUPS, apiKeyCeiling, grantsFromMe } from "@academorix/iam";
 import { useTenancyContext } from "@academorix/tenancy";
@@ -27,7 +32,9 @@ import { ErrorNote } from "../ui";
 
 /*
  * Settings → Users & access → API keys (S.13, BL 3.1, rows 20.30 + 20.33): the academy's keys as
- * a table (`GET /identity/api-keys`), a create drawer (`POST`) and revoke (`PUT …/revoke`).
+ * a table (`GET /identity/api-keys`), a create drawer (`POST`), rotate (a new key with the same
+ * name and permissions, the old one revoked; the new secret shown once, backlog E21) and revoke
+ * (`PUT …/revoke`).
  * A key has a scope (the whole academy or one node you hold), a level per permission group
  * (Full / Read / None) and an optional expiry. It never holds more than its creator: the
  * options offered come from your own grants at the chosen scope (presentation only — the
@@ -63,6 +70,7 @@ export function ApiKeysPanel() {
   const { t, formatLocale } = useI18n();
   const keys = useApiKeys();
   const revoke = useRevokeApiKey();
+  const rotate = useRotateApiKey();
   const scopes = useTenancyContext().model?.scopes ?? [];
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<CreatedApiKey | null>(null);
@@ -225,6 +233,25 @@ export function ApiKeysPanel() {
         getRowId={(k) => k.id}
         resource={resource}
         rowActions={[
+          {
+            id: "rotate",
+            label: t("console.settings.apiKeys.rotate"),
+            isAvailable: (k) => keyStatus(k, now) === "active",
+            confirm: (k) => ({
+              title: t("console.settings.apiKeys.rotateTitle", { name: k.name }),
+              body: t("console.settings.apiKeys.rotateBody"),
+              confirmLabel: t("console.settings.apiKeys.rotate"),
+            }),
+            onAction: async (k) => {
+              try {
+                // The new secret is shown once, in the same panel a new key uses.
+                setCreated(await rotate.mutateAsync({ keyId: k.id }));
+                notify.success(t("console.settings.apiKeys.rotated", { name: k.name }));
+              } catch (e) {
+                notify.apiError(e);
+              }
+            },
+          },
           {
             id: "revoke",
             label: t("console.settings.apiKeys.revoke"),

@@ -1,12 +1,11 @@
 import { Button } from "@heroui/react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import {
-  ariaKeyShortcuts,
-  SHORTCUTS,
-  type ShortcutId,
-} from "@/components/platform/command-center/shortcuts";
+  ShortcutKbd,
+  useAriaKeyShortcuts,
+} from "@/components/platform/command-center/shortcut-kbd";
+import { SHORTCUTS, type ShortcutId } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
 /**
@@ -26,6 +25,7 @@ export function ShortcutButton({
 }) {
   const s = SHORTCUTS[shortcut];
   const enabled = !props.isDisabled && !props.isPending;
+  const ariaKeys = useAriaKeyShortcuts(s);
   useShortcut(
     s,
     () => {
@@ -36,7 +36,7 @@ export function ShortcutButton({
     enabled && Boolean(props.onPress),
   );
   return (
-    <Button aria-keyshortcuts={ariaKeyShortcuts(s)} {...props}>
+    <Button aria-keyshortcuts={ariaKeys} {...props}>
       {children}
       {hideKbd ? null : <ShortcutKbd className="ms-1 max-sm:hidden" shortcut={s} />}
     </Button>

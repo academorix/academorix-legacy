@@ -4,10 +4,10 @@ import {
   type Id,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { BusinessEntityRow, ScopeRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -54,11 +54,15 @@ export const invoicingEntity = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         if (!req.scopeId && !req.scopePath)
-          throw APIError.invalidArgument("give scopeId or scopePath");
+          throw coded.invalidArgument(
+            "tenancy_give_scopeid_or_scopepath",
+            "give scopeId or scopePath",
+          );
         const node = req.scopeId
           ? await em.findOne(ScopeRow, { id: req.scopeId as never })
           : await em.findOne(ScopeRow, { path: req.scopePath! });
-        if (!node || node.status === "archived") throw APIError.notFound("scope not found");
+        if (!node || node.status === "archived")
+          throw coded.notFound("tenancy_scope_not_found", "scope not found");
         const ancestors = await em.execute<{ id: string }[]>(
           `SELECT id::text AS id FROM scopes WHERE tenant_id = ?::uuid AND path @> ?::ltree AND path <> ?::ltree ORDER BY nlevel(path) DESC`,
           [fromPublicId("tenant", a.tenantID), node.path, node.path],

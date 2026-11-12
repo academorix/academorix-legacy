@@ -16,12 +16,17 @@ import {
   worksOnDesktop,
   codeOf,
   isShortcutEcho,
+  isSingleKeyShortcut,
   markShortcutFired,
   matchesShortcut,
   menuAccelerators,
+  setSingleKeyShortcuts,
   shortcutLabel,
+  shortcutLive,
+  singleKeyShortcutsOn,
   toAccelerator,
 } from "../src/components/platform/command-center/shortcuts.ts";
+import { pickBinding } from "../src/components/platform/command-center/use-shortcuts.ts";
 
 const key = (over) => ({
   code: "",
@@ -203,4 +208,57 @@ test("plain-key shortcuts never fire while typing (#61)", () => {
   for (const [id, s] of Object.entries(SHORTCUTS)) {
     if (!s.mod) assert.equal("whileTyping" in s, false, id);
   }
+});
+
+test("single-key shortcuts: no ⌘ / Ctrl means single-key, ⇧ does not count (WCAG 2.1.4)", () => {
+  for (const id of ["rowNext", "rowPrev", "quickSearch", "shortcuts", "sidebarAlt", "addFilter"])
+    assert.equal(isSingleKeyShortcut(SHORTCUTS[id]), true, id);
+  for (const id of ["palette", "search", "create", "assistant", "preferences", "primary"])
+    assert.equal(isSingleKeyShortcut(SHORTCUTS[id]), false, id);
+  // J / K stay the record keys (the common standard); only the preference turns them off.
+  assert.equal(SHORTCUTS.rowNext.key, "J");
+  assert.equal(SHORTCUTS.rowPrev.key, "K");
+});
+
+test("turning single-key shortcuts off leaves modifier shortcuts working", () => {
+  assert.equal(shortcutLive(SHORTCUTS.rowNext, true), true);
+  assert.equal(shortcutLive(SHORTCUTS.rowNext, false), false);
+  assert.equal(shortcutLive(SHORTCUTS.shortcuts, false), false);
+  assert.equal(shortcutLive(SHORTCUTS.palette, false), true);
+  assert.equal(shortcutLive(SHORTCUTS.search, false), true);
+  // The module flag the preference provider sets is the default.
+  assert.equal(singleKeyShortcutsOn(), true);
+  setSingleKeyShortcuts(false);
+  try {
+    assert.equal(singleKeyShortcutsOn(), false);
+    assert.equal(shortcutLive(SHORTCUTS.rowPrev), false);
+    assert.equal(shortcutLive(SHORTCUTS.palette), true);
+  } finally {
+    setSingleKeyShortcuts(true);
+  }
+  assert.equal(shortcutLive(SHORTCUTS.rowPrev), true);
+});
+
+test("the global listener skips a single-key binding while they are off", () => {
+  const event = (over) => ({ repeat: false, isComposing: false, target: null, ...key(over) });
+  const bindings = [
+    { id: "rowNext", shortcut: SHORTCUTS.rowNext, run() {} },
+    { id: "palette", shortcut: SHORTCUTS.palette, run() {} },
+    { id: "shortcuts", shortcut: SHORTCUTS.shortcuts, run() {} },
+  ];
+  const j = event({ code: "KeyJ", key: "j" });
+  const help = event({ code: "Slash", key: "?", shiftKey: true });
+  const modK = event({ code: "KeyK", key: "k", metaKey: true });
+  assert.equal(pickBinding(bindings, j, true)?.id, "rowNext");
+  assert.equal(pickBinding(bindings, j, false), null);
+  assert.equal(pickBinding(bindings, help, false), null);
+  assert.equal(pickBinding(bindings, modK, false)?.id, "palette");
+  setSingleKeyShortcuts(false);
+  try {
+    assert.equal(pickBinding(bindings, j), null);
+    assert.equal(pickBinding(bindings, modK)?.id, "palette");
+  } finally {
+    setSingleKeyShortcuts(true);
+  }
+  assert.equal(pickBinding(bindings, j)?.id, "rowNext");
 });

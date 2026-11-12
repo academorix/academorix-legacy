@@ -75,12 +75,12 @@ const ARRIVAL_TONE: Record<ArrivalState, { tone: Tone; icon: typeof Check }> = {
   picked_up: { tone: "default", icon: Check },
 };
 
-export function ArrivalPill({ state }: { state: ArrivalState }) {
+export function ArrivalPill({ state, label }: { state: ArrivalState; label?: string }) {
   const { tone, icon: I } = ARRIVAL_TONE[state];
   return (
     <Chip color={tone} size="sm" variant="soft">
       <I aria-hidden className={state === "not_coming" ? "size-3 rtl:-scale-x-100" : "size-3"} />
-      <Chip.Label>{ARRIVAL_STATE_LABELS[state]}</Chip.Label>
+      <Chip.Label>{label ?? ARRIVAL_STATE_LABELS[state]}</Chip.Label>
     </Chip>
   );
 }

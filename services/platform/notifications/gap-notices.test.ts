@@ -217,6 +217,55 @@ describe("commerce notices", () => {
     );
     expect(i!.body + i!.title).not.toMatch(/injur|medical|physio/i);
   });
+
+  it("an order or return update goes to the payer only, in-app + push, never the item (NL6)", async () => {
+    const [payer, finance] = [owner(), owner()];
+    const [order] = commerceNoticeIntents(
+      notice({
+        kind: "order_updated",
+        payerUserId: payer,
+        refId: "ord_1",
+        status: "fulfilled",
+        orderNumber: "ORD-0042",
+      }),
+      [finance],
+    );
+    expect(order).toMatchObject({
+      recipientUserId: payer,
+      kind: "order_updated",
+      channels: ["in_app", "push"],
+      data: { orderId: "ord_1", status: "fulfilled" },
+    });
+    expect(order!.title).toContain("ORD-0042");
+    const [ret] = commerceNoticeIntents(
+      notice({
+        kind: "return_updated",
+        payerUserId: payer,
+        refId: "ret_1",
+        orderId: "ord_1",
+        status: "approved",
+        orderNumber: "ORD-0042",
+      }),
+      [finance],
+    );
+    expect(ret).toMatchObject({
+      recipientUserId: payer,
+      kind: "return_updated",
+      channels: ["in_app", "push"],
+      data: { returnId: "ret_1", orderId: "ord_1", status: "approved" },
+    });
+    expect(ret!.body).toBe("Your return for order ORD-0042 is approved.");
+    // A status nobody is told about (paid, refunded) and a return without its order: silent.
+    for (const m of [
+      notice({ kind: "order_updated", payerUserId: payer, status: "pending_payment" }),
+      notice({ kind: "return_updated", payerUserId: payer, status: "refunded", orderId: "ord_1" }),
+      notice({ kind: "return_updated", payerUserId: payer, status: "approved" }),
+    ])
+      expect(commerceNoticeIntents(m, [finance])).toEqual([]);
+    const r = await deliverIntent(W.tenantId, order!);
+    expect(decisionOf(r, "in_app").action).toBe("send");
+    expect(decisionOf(r, "email").action).toBe("skip");
+  });
 });
 
 describe("private sessions and bookings", () => {

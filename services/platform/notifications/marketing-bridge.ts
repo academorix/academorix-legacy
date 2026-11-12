@@ -5,11 +5,11 @@ import {
 } from "@academorix/domain";
 import { renderEmail, type EmailLocale } from "@academorix/emails";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { people } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { sendEmail, sendPush } from "./channels";
 import {
@@ -46,7 +46,13 @@ interface ConsentSyncWire {
 }
 
 export const syncMarketingConsent = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/marketing-consent" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/marketing-consent",
+    tags: ["writes-as-caller"],
+  },
   async (req: { records: ConsentSyncWire[] }): Promise<{ applied: number }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -93,13 +99,20 @@ export interface MarketingDecisionWire {
 }
 
 export const deliverMarketing = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/marketing-intents" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/marketing-intents",
+    tags: ["writes-as-caller"],
+  },
   async (req: { intents: MarketingIntentWire[] }): Promise<{ results: MarketingDecisionWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
       const results: MarketingDecisionWire[] = [];
       for (const i of req.intents.slice(0, 500)) {
-        if (!isMarketingChannel(i.channel)) throw APIError.invalidArgument("unknown channel");
+        if (!isMarketingChannel(i.channel))
+          throw coded.invalidArgument("notifications_unknown_channel", "unknown channel");
         const intent = {
           category: "marketing",
           kind: "promotion",
@@ -146,7 +159,13 @@ export interface TestSendResultWire {
 }
 
 export const sendMarketingTest = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/notifications/marketing-test" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/marketing-test",
+    tags: ["writes-as-caller"],
+  },
   async (req: TestSendWire): Promise<{ results: TestSendResultWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

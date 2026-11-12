@@ -8,11 +8,11 @@ import {
   type LedgerTransaction,
 } from "@academorix/domain";
 import { withScope } from "@academorix/db";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, type Query } from "encore.dev/api";
 import { commerce, tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { BudgetRow, ExpenseRow } from "./entities";
 import { getOrm } from "./orm";
 import type { PnlFiguresWire } from "./api";
@@ -74,7 +74,7 @@ export const financeOverview = api(
       const a = tenantCaller();
       requirePermission(a, "finance.manage", null);
       if (!DAY.test(req.from) || !DAY.test(req.to) || req.from > req.to)
-        throw APIError.invalidArgument("Pick a valid period");
+        throw coded.invalidArgument("finance_pick_valid_period", "Pick a valid period");
       const [ctx, ledger] = await Promise.all([
         tenancy.context(),
         commerce.ledgerTransactions({ from: null, to: null }),

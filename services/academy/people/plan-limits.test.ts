@@ -1,4 +1,4 @@
-import { PLAN_LIMIT_FIELD } from "@academorix/domain";
+import { ERROR_CODE_FIELD, PLAN_LIMIT_FIELD } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people, tenancy } from "~encore/clients";
@@ -39,7 +39,12 @@ async function fillTo(total: number) {
 
 const create = () => people.createAthlete(draft(null) as never, { authData: W.owner });
 const fields = (e: unknown) =>
-  (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields ?? [];
+  (
+    (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields ?? []
+  ).filter(
+    // The stable error code rides as one more pseudo field (K1); only real fields count here.
+    (f) => f.field !== ERROR_CODE_FIELD,
+  );
 
 describe("trial: 200 athletes", () => {
   it("fills to 200, then refuses the next with the choose-a-plan prompt", async () => {

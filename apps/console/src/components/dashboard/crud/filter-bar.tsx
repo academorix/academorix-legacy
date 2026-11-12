@@ -1,8 +1,11 @@
 import { Plus } from "@gravity-ui/icons";
 import { Button, Dropdown, Label, Tag, TagGroup } from "@heroui/react";
 
-import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
-import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
+import {
+  ShortcutKbd,
+  useAriaKeyShortcuts,
+} from "@/components/platform/command-center/shortcut-kbd";
+import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { useT } from "@/lib/i18n";
 
@@ -31,6 +34,7 @@ export function FilterBar<T>({
 }) {
   const t = useT();
   useShortcut(SHORTCUTS.addFilter, () => onOpenChange(true), filters.length > 0);
+  const addFilterKeys = useAriaKeyShortcuts(SHORTCUTS.addFilter);
   const active = filters.filter((f) => valueOf(f) !== ALL);
   const optionLabel = (f: ResourceFilter<T>) =>
     f.options.find((o) => o.id === valueOf(f))?.label ?? valueOf(f);
@@ -38,11 +42,7 @@ export function FilterBar<T>({
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Dropdown isOpen={isOpen} onOpenChange={onOpenChange}>
-        <Button
-          aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.addFilter)}
-          size="sm"
-          variant="secondary"
-        >
+        <Button aria-keyshortcuts={addFilterKeys} size="sm" variant="secondary">
           <Plus aria-hidden className="size-4" />
           {t("console.table.addFilter")}
           <ShortcutKbd className="ms-1 max-sm:hidden" shortcut={SHORTCUTS.addFilter} />

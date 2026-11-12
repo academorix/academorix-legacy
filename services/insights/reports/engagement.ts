@@ -7,12 +7,12 @@ import {
   responseTime,
   type ChannelDelivery,
 } from "@academorix/domain";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { activity, messaging, notifications, people } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import type { ChannelDeliveryWire, EngagementStatsWire, MetricWire } from "./wire";
 
 /*
@@ -66,7 +66,10 @@ export const engagementStats = api(
     guard(async () => {
       const a = tenantCaller();
       if (!can(a, "reports.view", null))
-        throw APIError.permissionDenied("Your role can't see these figures");
+        throw coded.permissionDenied(
+          "reports_your_role_cannot_see_these_figures",
+          "Your role can't see these figures",
+        );
       const tenantId = a.tenantID;
       const now = new Date();
       const t = now.getTime();

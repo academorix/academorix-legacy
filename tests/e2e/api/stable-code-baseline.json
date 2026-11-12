@@ -1,0 +1,4 @@
+{
+  "about": "Known 4xx answers without a stable error code (backlog K1), one per endpoint, check and variant. The API sweep fails on any gap not listed here. Rewrite with API_SWEEP_BASELINE=write; remove entries as services gain codes.",
+  "gaps": []
+}

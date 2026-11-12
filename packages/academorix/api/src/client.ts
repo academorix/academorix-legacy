@@ -134,6 +134,7 @@ import type { SharesApi } from "./shares";
 import type { WearablesClient } from "./wearables";
 import type { VideoAnalysisApi } from "./video";
 import type { HighlightsApi } from "./highlights";
+import type { TrialVideoApi } from "./trial-video";
 import type { ReportsApi } from "./reports";
 import type { ConsolePagesApi } from "./console-pages";
 import type { SignupApi } from "./signup";
@@ -363,6 +364,7 @@ export interface AcademorixClient
     WearablesClient,
     VideoAnalysisApi,
     HighlightsApi,
+    TrialVideoApi,
     StudioApi,
     AuditApi,
     FrontDeskApi,

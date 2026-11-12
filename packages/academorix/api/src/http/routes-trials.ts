@@ -62,4 +62,17 @@ export const TRIALS_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.people.convertTrialCandidate(i.candidateId, { idempotencyKey: i.idempotencyKey })),
   },
+  // Trial-day video (video.trialDay): the video consent on the trial registration.
+  recordTrialVideoConsent: {
+    service: "people",
+    endpoint: "PUT /people/trials/candidates/:candidateId/video-consent",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.recordTrialVideoConsent(i.candidateId, {
+          idempotencyKey: i.idempotencyKey,
+          granted: i.granted,
+          givenBy: i.givenBy,
+        }),
+      ),
+  },
 };

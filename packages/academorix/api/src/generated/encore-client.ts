@@ -4448,6 +4448,17 @@ export namespace people {
             decide: boolean
             convert: boolean
         }
+        /**
+         * The recorded video consent (null: never asked, which counts as no). `valid`: granted, by the
+         * right person for the trialist's age today, against the current text. Who recorded it is
+         * kept server-side (the audit), not sent.
+         */
+        videoConsent?: TrialVideoConsentWire | null
+
+        /**
+         * May the caller record the video consent (`leads.manage` or `registrations.review` there).
+         */
+        canRecordVideoConsent?: boolean
     }
 
     export interface TrialSessionViewWire {
@@ -4478,6 +4489,17 @@ export namespace people {
         invited: number
         attended: number
         past: boolean
+    }
+
+    export interface TrialVideoConsentWire {
+        granted: boolean
+        /**
+         * guardian | trialist
+         */
+        givenBy: string
+
+        recordedAt: string
+        valid: boolean
     }
 
     export interface UpdateAthleteRequest {
@@ -4649,6 +4671,7 @@ export namespace people {
             this.reactivateGuardianLink = this.reactivateGuardianLink.bind(this)
             this.recordTrial = this.recordTrial.bind(this)
             this.recordTrialAttendance = this.recordTrialAttendance.bind(this)
+            this.recordTrialVideoConsent = this.recordTrialVideoConsent.bind(this)
             this.registrationOptions = this.registrationOptions.bind(this)
             this.rejectDocument = this.rejectDocument.bind(this)
             this.removeFromRoster = this.removeFromRoster.bind(this)
@@ -5705,6 +5728,28 @@ export namespace people {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/trials/candidates/${encodeURIComponent(candidateId)}/attendance`, JSON.stringify(body), {headers})
+            return await resp.json() as TrialCandidateViewWire
+        }
+
+        /**
+         * `recordTrialVideoConsent` — the trial registration's video consent (granted, refused or
+         * withdrawn). Granting checks the giver against the trialist's age today; a refusal is always
+         * accepted. Audited as `trial_booking.saved` (`videoConsent`, the decision and who gave it).
+         */
+        public async recordTrialVideoConsent(candidateId: string, params: trials.RecordTrialVideoConsentRequest): Promise<TrialCandidateViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                givenBy: params.givenBy,
+                granted: params.granted,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/trials/candidates/${encodeURIComponent(candidateId)}/video-consent`, JSON.stringify(body), {headers})
             return await resp.json() as TrialCandidateViewWire
         }
 
@@ -14444,6 +14489,171 @@ export namespace video_analysis {
         approvalExpiresAt: string | null
     }
 
+    export interface TrialAssessCutWire {
+        sessionId: string
+        /**
+         * Assessments cut now.
+         */
+        created: number
+
+        /**
+         * Linked, consented trialists without a confident moment of a clip kind.
+         */
+        withoutMoments: number
+
+        /**
+         * Assessments the clip step's result was refused for (nothing of them kept).
+         */
+        failed: number
+    }
+
+    export interface TrialAssessmentWire {
+        id: string
+        /**
+         * cutting | ready | failed
+         */
+        status: string
+
+        clipCount: number
+        blurredTracks: number
+        /**
+         * When these clips and stats are deleted (the trial's retention).
+         */
+        purgeAt: string
+    }
+
+    export interface TrialClipPlayWire {
+        /**
+         * A signed link to the clip in the private bucket, valid for five minutes.
+         */
+        url: string
+
+        expiresAt: string
+    }
+
+    export interface TrialClipWire {
+        id: string
+        ord: number
+        /**
+         * goal | save | shot | touch | run
+         */
+        kind: string
+
+        eventTMs: number
+        startMs: number
+        endMs: number
+        /**
+         * People blurred in this clip: everyone but the trialist.
+         */
+        blurredTracks: number
+
+        untrackedBlurred: number
+        wholeBlurs: number
+    }
+
+    export interface TrialVideoSessionWire {
+        id: string
+        slotId: string
+        /**
+         * awaiting_upload | analysing | review | failed
+         */
+        status: string
+
+        /**
+         * none | stored | purged
+         */
+        videoState: string
+
+        durationS: number | null
+        uploadedAt: string | null
+        /**
+         * The raw video is purged on this date (30 days after upload).
+         */
+        retentionUntil: string | null
+
+        runner: string | null
+        gpuSeconds: number
+        credits: number
+        errorCode: string | null
+        createdAt: string
+    }
+
+    export interface TrialVideoSettingsWire {
+        retentionDays: number
+        defaultDays: number
+        minDays: number
+        maxDays: number
+        canEdit: boolean
+    }
+
+    export interface TrialVideoSlotWire {
+        slotId: string
+        teamName: string
+        sportKey: string
+        startsAt: string
+        session: TrialVideoSessionWire | null
+        tracks: TrialVideoTrackWire[]
+        trialists: TrialistVideoWire[]
+        /**
+         * Trialists without a valid consent (blurred, no clips or stats).
+         */
+        withoutConsent: number
+
+        retentionDays: number
+    }
+
+    export interface TrialVideoStatWire {
+        /**
+         * distance_m | top_speed_mps | sprints | … (the video metric catalogue)
+         */
+        metric: string
+
+        value: number
+        confidence: number
+    }
+
+    export interface TrialVideoTrackWire {
+        trackId: string
+        /**
+         * player | goalkeeper | referee
+         */
+        role: string
+
+        bibNumber: number | null
+        numberConfidence: number
+        /**
+         * The trialist linked to this track (consented only), else null.
+         */
+        candidateId: string | null
+    }
+
+    export interface TrialistLookupWire {
+        slotId: string
+        sessionId: string | null
+        trialist: TrialistVideoWire
+    }
+
+    export interface TrialistVideoWire {
+        candidateId: string
+        firstName: string
+        lastName: string
+        /**
+         * open | joined | closed
+         */
+        outcome: string
+
+        /**
+         * valid: the footage may be used; missing: blurred, no clips or stats.
+         */
+        consent: "valid" | "missing"
+
+        trackId: string | null
+        bibNumber: number | null
+        assessment: TrialAssessmentWire | null
+        stats: TrialVideoStatWire[]
+        clips: TrialClipWire[]
+    }
+
     export interface VideoIdentitiesWire {
         matchId: string
         teamSide: string
@@ -14605,8 +14815,11 @@ export namespace video_analysis {
             this.baseClient = baseClient
             this.approveHighlight = this.approveHighlight.bind(this)
             this.approveMatch = this.approveMatch.bind(this)
+            this.assessTrialVideo = this.assessTrialVideo.bind(this)
+            this.createTrialVideo = this.createTrialVideo.bind(this)
             this.createVideoMatch = this.createVideoMatch.bind(this)
             this.cutMatchHighlights = this.cutMatchHighlights.bind(this)
+            this.deleteTrialVideo = this.deleteTrialVideo.bind(this)
             this.deleteVideoMatch = this.deleteVideoMatch.bind(this)
             this.fixtureHighlightReels = this.fixtureHighlightReels.bind(this)
             this.highlightQueue = this.highlightQueue.bind(this)
@@ -14614,9 +14827,17 @@ export namespace video_analysis {
             this.matchIdentities = this.matchIdentities.bind(this)
             this.matchUploaded = this.matchUploaded.bind(this)
             this.playHighlight = this.playHighlight.bind(this)
+            this.playTrialClipLink = this.playTrialClipLink.bind(this)
             this.rejectHighlight = this.rejectHighlight.bind(this)
             this.requestMatchUpload = this.requestMatchUpload.bind(this)
+            this.requestTrialVideoUpload = this.requestTrialVideoUpload.bind(this)
+            this.saveTrialVideoSettings = this.saveTrialVideoSettings.bind(this)
             this.setTrackIdentity = this.setTrackIdentity.bind(this)
+            this.setTrialTrack = this.setTrialTrack.bind(this)
+            this.trialVideoSettings = this.trialVideoSettings.bind(this)
+            this.trialVideoSlot = this.trialVideoSlot.bind(this)
+            this.trialVideoUploaded = this.trialVideoUploaded.bind(this)
+            this.trialistVideo = this.trialistVideo.bind(this)
             this.videoMatch = this.videoMatch.bind(this)
             this.videoMatches = this.videoMatches.bind(this)
             this.videoSummary = this.videoSummary.bind(this)
@@ -14662,6 +14883,38 @@ export namespace video_analysis {
         }
 
         /**
+         * Cut the clips of every linked, consented trialist (each keeps only themself visible).
+         */
+        public async assessTrialVideo(id: string, params: {
+    idempotencyKey: string
+}): Promise<TrialAssessCutWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/trials/sessions/${encodeURIComponent(id)}/assess`, undefined, {headers})
+            return await resp.json() as TrialAssessCutWire
+        }
+
+        /**
+         * Start the trial session's video (one per trial session).
+         */
+        public async createTrialVideo(slotId: string, params: {
+    idempotencyKey: string
+}): Promise<TrialVideoSessionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/trials/slots/${encodeURIComponent(slotId)}/session`, undefined, {headers})
+            return await resp.json() as TrialVideoSessionWire
+        }
+
+        /**
          * A coach starts the analysis of one fixture for their team (one per fixture and team).
          */
         public async createVideoMatch(params: {
@@ -14697,6 +14950,26 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/highlights`, undefined, {headers})
             return await resp.json() as HighlightCutWire
+        }
+
+        /**
+         * Delete the trial session's video, clips and stats.
+         */
+        public async deleteTrialVideo(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    ok: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/video/trials/sessions/${encodeURIComponent(id)}`, undefined, {headers})
+            return await resp.json() as {
+    ok: boolean
+}
         }
 
         /**
@@ -14782,6 +15055,15 @@ export namespace video_analysis {
         }
 
         /**
+         * A five-minute signed link to one trialist clip (re-checks permission and consent).
+         */
+        public async playTrialClipLink(id: string): Promise<TrialClipPlayWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/trials/clips/${encodeURIComponent(id)}/play`)
+            return await resp.json() as TrialClipPlayWire
+        }
+
+        /**
          * Not for the family: the reel's files are deleted.
          */
         public async rejectHighlight(id: string, params: {
@@ -14824,6 +15106,51 @@ export namespace video_analysis {
         }
 
         /**
+         * A signed multipart upload of the trial footage into private storage.
+         */
+        public async requestTrialVideoUpload(id: string, params: {
+    idempotencyKey: string
+    name: string
+    mime: string
+    sizeBytes: number
+}): Promise<VideoUploadStartWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                mime:      params.mime,
+                name:      params.name,
+                sizeBytes: params.sizeBytes,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/trials/sessions/${encodeURIComponent(id)}/upload`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoUploadStartWire
+        }
+
+        public async saveTrialVideoSettings(params: {
+    idempotencyKey: string
+    retentionDays: number
+}): Promise<TrialVideoSettingsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                retentionDays: params.retentionDays,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/video/trials/settings`, JSON.stringify(body), {headers})
+            return await resp.json() as TrialVideoSettingsWire
+        }
+
+        /**
          * The coach confirms who a track is (or clears it). Only a roster athlete of our team with a
          * current video analysis consent can be assigned, to one track of our side at a time.
          */
@@ -14844,6 +15171,80 @@ export namespace video_analysis {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/video/matches/${encodeURIComponent(id)}/identities/${encodeURIComponent(trackId)}`, JSON.stringify(body), {headers})
             return await resp.json() as VideoIdentityWire
+        }
+
+        /**
+         * Which track is which trialist (consented trialists only), or clear it.
+         */
+        public async setTrialTrack(id: string, trackId: string, params: {
+    idempotencyKey: string
+    candidateId: string | null
+}): Promise<TrialVideoSlotWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                candidateId: params.candidateId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/video/trials/sessions/${encodeURIComponent(id)}/tracks/${encodeURIComponent(trackId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as TrialVideoSlotWire
+        }
+
+        /**
+         * The academy's retention for a closed trial's clips and stats.
+         */
+        public async trialVideoSettings(): Promise<TrialVideoSettingsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/trials/settings`)
+            return await resp.json() as TrialVideoSettingsWire
+        }
+
+        /**
+         * A trial session's video page: the session, tracks and each trialist's clips and stats.
+         */
+        public async trialVideoSlot(slotId: string): Promise<TrialVideoSlotWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/trials/slots/${encodeURIComponent(slotId)}`)
+            return await resp.json() as TrialVideoSlotWire
+        }
+
+        /**
+         * Every part is up: stored for 30 days and analysed (the local fake runner only).
+         */
+        public async trialVideoUploaded(id: string, params: {
+    idempotencyKey: string
+}): Promise<TrialVideoSessionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/trials/sessions/${encodeURIComponent(id)}/uploaded`, undefined, {headers})
+            return await resp.json() as TrialVideoSessionWire
+        }
+
+        /**
+         * One trialist's clips and stats, by trial candidate or registration id (the review screens).
+         */
+        public async trialistVideo(params: {
+    candidateId?: string
+    registrationId?: string
+}): Promise<TrialistLookupWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                candidateId:    params.candidateId,
+                registrationId: params.registrationId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/trials/trialist`, undefined, {query})
+            return await resp.json() as TrialistLookupWire
         }
 
         public async videoMatch(id: string): Promise<VideoMatchWire> {
@@ -38628,6 +39029,15 @@ export namespace trials {
     export interface RecordTrialAttendanceRequest {
         idempotencyKey: string
         attended: boolean
+    }
+
+    export interface RecordTrialVideoConsentRequest {
+        idempotencyKey: string
+        granted: boolean
+        /**
+         * guardian | trialist
+         */
+        givenBy: string
     }
 }
 

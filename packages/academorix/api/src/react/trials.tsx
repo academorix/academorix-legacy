@@ -17,3 +17,6 @@ export const useRecordTrialAttendance = () => usePageWrite("recordTrialAttendanc
 export const useDecideTrialCandidate = () => usePageWrite("decideTrialCandidate", ["trials"]);
 export const useConvertTrialCandidate = () =>
   usePageWrite("convertTrialCandidate", ["trials", "enrollment"]);
+/** Trial-day video (video.trialDay): also refreshes the trial video reads. */
+export const useRecordTrialVideoConsent = () =>
+  usePageWrite("recordTrialVideoConsent", ["trials", "trial-video"]);

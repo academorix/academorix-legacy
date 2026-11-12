@@ -61,6 +61,21 @@ export interface TrialCandidateView {
   registrationId: RegistrationId | null;
   invitedAt: Iso;
   can: { attend: boolean; decide: boolean; convert: boolean };
+  /**
+   * Trial-day video (video.trialDay): the video consent recorded on the trial registration (null:
+   * never asked, which counts as no). `valid`: granted by the right person for the trialist's age
+   * today (the guardian for a child, the trialist from 18), against the current text.
+   */
+  videoConsent?: TrialVideoConsent | null;
+  /** The server's answer: may the caller record the video consent (front desk / reviewer). */
+  canRecordVideoConsent?: boolean;
+}
+
+export interface TrialVideoConsent {
+  granted: boolean;
+  givenBy: "guardian" | "trialist";
+  recordedAt: Iso;
+  valid: boolean;
 }
 
 /** Board column a candidate sits in. */
@@ -123,6 +138,18 @@ export interface TrialsApi {
    */
   convertTrialCandidate(
     input: Idempotent & { candidateId: TrialCandidateId },
+  ): Promise<TrialCandidateView>;
+  /**
+   * Trial-day video (video.trialDay; not_found while off): the guardian's (or adult trialist's)
+   * video consent on the trial registration, granted or refused. A refusal deletes the
+   * trialist's clips and stats.
+   */
+  recordTrialVideoConsent(
+    input: Idempotent & {
+      candidateId: TrialCandidateId;
+      granted: boolean;
+      givenBy: "guardian" | "trialist";
+    },
   ): Promise<TrialCandidateView>;
 }
 

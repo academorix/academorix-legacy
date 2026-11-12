@@ -123,26 +123,43 @@ amx-console://athletes/456
 
 ### Front-desk check-in station
 
-`/front-desk/kiosk` (reception's "Check-in station" button, or the Front desk card on `/apps`): its own
-fullscreen window in the desktop app, a full page with a Fullscreen button in a browser. Backlog 3D.7,
-ADR 0036. Owner, admin and front desk only, and only while the front-desk module is on.
+`/front-desk/kiosk` (reception's "Check-in station" button, or the Front desk card on `/apps`): a full
+page with a Fullscreen button, for a screen the front desk leaves running. Backlog 3D.7, ADR 0036.
+Owner, admin and front desk only, and only while the front-desk module is on.
 
-- **Locked by a PIN.** The first time on a device the member chooses 4–8 digits (never a repeat or a
-  run); after that the station opens locked and locks again after 1–15 idle minutes (default 2) or on
-  "Lock now". Five wrong tries lock it for 5 minutes, the tenth signs the member out; "Forgot the PIN"
-  signs out, which clears it. The PIN is a salted PBKDF2 hash in this webview's storage, per member and
-  academy, never sent anywhere; not even its length is kept. It keeps a passer-by out; it is not
-  protection against someone who can read the disk.
+- **Browser-only for launch.** The desktop app does not offer the station until its shell confines it
+  (hides the main and schedule windows, refuses every close but Exit; see
+  `DESKTOP-SHELL-REQUEST-STATION.md`). In a browser the address bar is outside the page, so a shared
+  screen must run the browser in its kiosk mode (for example Chrome `--kiosk`). The page itself keeps
+  the station inside itself: it opens with a replace navigation, a route guard refuses every other
+  route, and while a station is open on the device (a flag in `localStorage`) the console's route gate
+  sends every route to the station, including a typed address or a new tab. Only a PIN-checked Exit or
+  a completed sign-out clears the flag.
+- **There is no Schedule window** and no link from the station into the rest of the console.
+- **Locked by a PIN.** The first PIN on a device is set by pressing "Check-in station" in the console
+  while signed in: that press leaves a 10-minute note, spent when the PIN is saved (4–8 digits, never a
+  repeat or a run). A station that finds no PIN and no note (site data cleared, a bookmark, a typed
+  address) signs the member out instead of offering "Set a PIN". After that the station opens locked and
+  locks again after 1–15 idle minutes (default 2) or on "Lock now". Five wrong tries lock it for 5
+  minutes, the tenth signs the member out; "Forgot the PIN" signs out too, which clears it. Sign-out
+  always asks the server first: if it can't be reached the station stays locked and offers "Try again".
+  The PIN is a salted PBKDF2 hash in this webview's storage, per member and academy, never sent
+  anywhere; not even its length is kept. It keeps a passer-by out; it is not protection against someone
+  who can read the disk.
+- **The PIN is needed again** to leave the station, to change the PIN or the idle timeout (the current
+  PIN first), to release a child at pickup and to report a collector who is not on the list.
 - **HID scanner.** A USB / Bluetooth scanner in keyboard mode (end each code with Enter or Tab, no
   prefix): a fast burst of keys is a scan. An athlete's id, display id (`ATH-000123`) or record QR checks
   them in to the session that is arriving or live; a pickup code (six digits or the family app's QR) opens
-  the desk's pickup check with the code filled in: a scan never releases a child. Anything else says
-  so and changes nothing. A name search covers the athlete without a card.
+  the pickup check with the code filled in: a scan never releases a child, the PIN does.
+- **Name search** needs a first name and the first letter of the last name ("Sam K"), covers only
+  the children expected in today's sessions the member may see, answers "Sam K." and records **Arrived**,
+  not Checked in; a scanned card or the staff PIN checks the child in. The server limits it to 30
+  searches a minute per session, and the text travels in a POST body.
 - **Nothing family-facing leaks.** The screen shows counts and the last outcome (cleared after 10 s),
-  never a roster; session replay and the consent card are off on this route; the page behind the lock
-  screen is not rendered.
-- **Schedule beside it.** "Schedule window" opens the schedule in its own window (desktop) or a named
-  tab (browser); reception has the same two buttons.
+  never a roster; it reads only the station's own endpoints (counts and ids, no names, photos, pickup
+  people or medical flags); session replay and the consent card are off on this route; the page behind
+  the lock screen is not rendered; toasts are cleared when it locks.
 
 ## Internationalization
 

@@ -50,7 +50,42 @@ function sources(dir: string): string[] {
 
 const BARE =
   /APIError\.(invalidArgument|notFound|permissionDenied|failedPrecondition|alreadyExists|unauthenticated|aborted|resourceExhausted)\(/;
-const CODED = /(?:coded\.\w+\(|withCode\([^"]*?)\s*"([a-z0-9_]+)"/gs;
+const CODED = /coded\.\w+\(\s*"([a-z0-9_]+)"/g;
+
+/*
+ * The code of `withCode(error, "code")` is its last argument. The error before it may carry
+ * strings of its own (a message, `.withDetails({ code: "<money code>" })`), so the call is read to
+ * its closing parenthesis and only a string literal in the last top-level argument counts.
+ */
+function withCodeCodes(src: string): string[] {
+  const out: string[] = [];
+  for (let at = src.indexOf("withCode("); at !== -1; at = src.indexOf("withCode(", at + 1)) {
+    if (/[\w.]/.test(src[at - 1] ?? "") || /function\s+$/.test(src.slice(Math.max(0, at - 20), at)))
+      continue;
+    const args: string[] = [];
+    let depth = 0;
+    let from = at + "withCode(".length;
+    for (let i = from - 1; i < src.length; i++) {
+      const c = src[i]!;
+      if (c === '"' || c === "'" || c === "`") {
+        for (i++; i < src.length && src[i] !== c; i++) if (src[i] === "\\") i++;
+      } else if (c === "(" || c === "[" || c === "{") depth++;
+      else if (c === ")" || c === "]" || c === "}") {
+        if (--depth === 0) {
+          args.push(src.slice(from, i).trim());
+          break;
+        }
+      } else if (c === "," && depth === 1) {
+        args.push(src.slice(from, i).trim());
+        from = i + 1;
+      }
+    }
+    const code = args.filter(Boolean).at(-1);
+    const lit = code && /^"([a-z0-9_]+)"$/.exec(code);
+    out.push(lit ? lit[1]! : `<not a literal: ${code ?? "?"}>`);
+  }
+  return out;
+}
 
 describe("stable error codes on every 4xx (K1)", () => {
   const files = SERVICES.flatMap((s) => sources(join(ROOT, s)));
@@ -76,9 +111,15 @@ describe("stable error codes on every 4xx (K1)", () => {
   it("every code thrown is in the catalogue", () => {
     const known = new Set<string>(ERROR_CODES);
     const unknown: string[] = [];
-    for (const f of files)
-      for (const m of readFileSync(f, "utf8").matchAll(CODED))
-        if (!known.has(m[1]!)) unknown.push(`${f.slice(ROOT.length)}: ${m[1]}`);
+    let seen = 0;
+    for (const f of files) {
+      const src = readFileSync(f, "utf8");
+      for (const c of [...[...src.matchAll(CODED)].map((m) => m[1]!), ...withCodeCodes(src)]) {
+        seen++;
+        if (!known.has(c)) unknown.push(`${f.slice(ROOT.length)}: ${c}`);
+      }
+    }
+    expect(seen).toBeGreaterThan(500);
     expect(unknown).toEqual([]);
   });
 

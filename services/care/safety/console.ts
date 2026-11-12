@@ -24,7 +24,7 @@ import {
   withTenant,
 } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { files, scheduling } from "~encore/clients";
+import { files, identity, scheduling } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -38,6 +38,7 @@ import {
   enrolInRota,
   fullName,
   guardiansOf,
+  COMMUNITY_RAISER,
   holdsDsl,
   loadSettings,
   notify,
@@ -221,10 +222,40 @@ export const safeguardingCase = api(
             null,
             a,
           );
-        return detail(em, c);
+        return caseReporter(em, a, c, await detail(em, c));
       });
     }),
 );
+
+/**
+ * CD-26: on a case the academy community raised, the safeguarding lead rota sees who reported it.
+ * Only a holder of the lead's permission (never a reader the lead added, never the assignee as
+ * such), only on opening the case (never in a list, a notification or an update's answer), and
+ * every reveal is audited as `record.viewed` with ids only. The name is read from identity each
+ * time, so an erased account shows none.
+ */
+async function caseReporter(
+  em: Em,
+  a: Caller,
+  c: Case,
+  d: SafeguardingCaseDetailWire,
+): Promise<SafeguardingCaseDetailWire> {
+  if (c.raisedByName !== COMMUNITY_RAISER || !holdsDsl(a)) return d;
+  const { users } = await identity.userDirectory({ userIds: [c.raisedBy as string] });
+  const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
+  await recordAudit(a, a.tenantID, {
+    action: "record.viewed",
+    scopePath: x?.scopePath ?? "",
+    target: {
+      type: "safeguarding_case",
+      id: c.id,
+      label: c.reference,
+      ...(c.athleteId ? { athleteId: c.athleteId } : {}),
+    },
+    reason: "Safeguarding lead: who made the community report (CD-26)",
+  });
+  return { ...d, reportedByName: users[0]?.name ?? null };
+}
 
 /** One evidence file on a case, signed (5 min) for the case's readers; each read is logged. */
 export const caseEvidenceUrl = api(

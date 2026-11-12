@@ -2037,6 +2037,8 @@
   "console.care.safety.safeguarding.bulkAssigned": "{count, plural, zero {لم تُسند أي قضية إلى {name}} one {أُسندت قضية واحدة إلى {name}} two {أُسندت قضيتان إلى {name}} few {أُسندت # قضايا إلى {name}} many {أُسندت # قضية إلى {name}} other {أُسندت # قضية إلى {name}}}",
   "console.care.safety.safeguarding.evidenceAdded": "أُضيف الدليل إلى الحالة",
   "console.care.safety.safeguarding.recordUpdate": "تسجيل تحديث",
+  "console.care.safety.safeguarding.reportedBy": "المُبلِّغ (لفريق مسؤول الحماية فقط)",
+  "console.care.safety.safeguarding.reportedByGone": "حساب محذوف",
   "console.care.safety.safeguarding.searchPlaceholder": "رياضي أو رقم مرجعي",
   "console.care.safety.safeguarding.severity": "الخطورة",
   "console.care.safety.safeguarding.status": "الحالة",

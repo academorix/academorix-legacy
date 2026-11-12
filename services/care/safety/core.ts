@@ -265,6 +265,12 @@ export async function dslRota(em: Em): Promise<{ userId: string; name: string }[
   return rows.map((r) => ({ userId: r.userId as string, name: r.name }));
 }
 
+/**
+ * Who a case from the academy community reads as raised by. The reporter's user id stays on the
+ * case (`raised_by`); only the safeguarding lead rota sees their name (CD-26, `caseReporter`).
+ */
+export const COMMUNITY_RAISER = "Academy community";
+
 export function holdsDsl(a: AuthData): boolean {
   return can(a, "safeguarding.cases.read", null);
 }

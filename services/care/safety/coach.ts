@@ -34,6 +34,7 @@ import { idempotent } from "../../lib/idempotency";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
+  COMMUNITY_RAISER,
   athleteOr404,
   athletesById,
   coachesAthlete,
@@ -944,9 +945,6 @@ export const raiseConcern = api(
       return out;
     }),
 );
-
-/** Who a case from the community reads as raised by (the reporter is never named). */
-const COMMUNITY_RAISER = "Academy community";
 
 /**
  * A child-safety report or escalation from the academy community (spec 055; review 2026-11-12,

@@ -2037,6 +2037,8 @@
   "console.care.safety.safeguarding.bulkAssigned": "{count, plural, one {# дело назначено: {name}} few {# дела назначены: {name}} many {# дел назначено: {name}} other {# дела назначено: {name}}}",
   "console.care.safety.safeguarding.evidenceAdded": "Доказательства добавлены к делу",
   "console.care.safety.safeguarding.recordUpdate": "Внести обновление",
+  "console.care.safety.safeguarding.reportedBy": "Кто сообщил (видит только группа ответственных за защиту)",
+  "console.care.safety.safeguarding.reportedByGone": "Аккаунт удалён",
   "console.care.safety.safeguarding.searchPlaceholder": "Спортсмен или номер",
   "console.care.safety.safeguarding.severity": "Серьёзность",
   "console.care.safety.safeguarding.status": "Статус",

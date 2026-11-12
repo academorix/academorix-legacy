@@ -1,10 +1,11 @@
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { community, files, iam, safety } from "~encore/clients";
+import { community, files, iam, identity, notifications, safety } from "~encore/clients";
 
 import { code } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
+import { auditRecorded } from "../../platform/audit/events";
 import { FileRow } from "../../platform/files/entities";
 import { getOrm as filesOrm } from "../../platform/files/orm";
 import { reconcileConcerns } from "./concerns";
@@ -588,6 +589,88 @@ describe("M1: a child-safety report always opens a safeguarding case", () => {
     ).toBeGreaterThanOrEqual(1);
     // The reporter is never named on the case.
     expect(all.map((c) => c.raisedByName)).not.toContain(W.otherGuardian.displayName);
+  });
+
+  /*
+   * CD-26 (owner, 2026-11-12): the safeguarding lead rota sees who reported; nobody else does.
+   * Test-world members are synthetic, so identity's directory is stubbed for the reporter.
+   */
+  it("the lead rota sees who reported, audited; a reader the lead adds and every notice do not", async () => {
+    const reporterName = "Khalid Reporter";
+    const dir = vi.spyOn(identity, "userDirectory").mockImplementation(async ({ userIds }) => ({
+      users: userIds
+        .filter((id) => id === W.otherGuardian.userID)
+        .map((userId) => ({
+          userId,
+          name: reporterName,
+          email: "r@example.invalid",
+          emailVerified: true,
+        })),
+    }));
+    const sent = vi.spyOn(notifications, "emitIntents");
+    const audits = vi.spyOn(auditRecorded, "publish");
+    try {
+      const p = await post(W.coach, W.u10.path, { body: "Reported, CD-26" });
+      const before = new Set((await cases()).map((c) => c.id));
+      await report(W.otherGuardian, "post", p.id);
+      const opened = (await cases()).filter((c) => !before.has(c.id));
+      expect(opened).toHaveLength(1);
+      const caseId = opened[0]!.id;
+      // The list never carries it.
+      expect(opened[0]).not.toHaveProperty("reportedByName");
+
+      // No notice (to the rota, the moderators or anyone) names the reporter or carries their id
+      // outside its own recipient field.
+      const notices = sent.mock.calls.flatMap(([req]) => req.intents);
+      expect(notices.length).toBeGreaterThan(0);
+      for (const n of notices) {
+        const { recipientUserId: _to, ...rest } = n;
+        const text = JSON.stringify(rest);
+        expect(text).not.toContain(reporterName);
+        expect(text).not.toContain(W.otherGuardian.displayName);
+        expect(text).not.toContain(W.otherGuardian.userID);
+      }
+
+      // The rota sees the name on opening the case, and the reveal is audited as record.viewed.
+      audits.mockClear();
+      const lead = await safety.safeguardingCase({ id: caseId }, as(W.dsl));
+      expect(lead.raisedByName).toBe("Academy community");
+      expect(lead.reportedByName).toBe(reporterName);
+      expect(dir).toHaveBeenCalledWith({ userIds: [W.otherGuardian.userID] });
+      const viewed = audits.mock.calls
+        .map(([m]) => m)
+        .filter((m) => m.action === "record.viewed" && m.target.id === caseId);
+      expect(viewed).toHaveLength(1);
+      expect(viewed[0]!.actor.userId).toBe(W.dsl.userID);
+      expect(JSON.stringify(viewed[0])).not.toContain(reporterName);
+
+      // A reader the lead adds reads the case without the name, and nothing is audited as a reveal.
+      await safety.updateSafeguardingCase(
+        {
+          idempotencyKey: idem(),
+          caseId,
+          note: "Adding the head coach",
+          addReader: W.headCoach.userID,
+        },
+        as(W.dsl),
+      );
+      audits.mockClear();
+      const added = await safety.safeguardingCase({ id: caseId }, as(W.headCoach));
+      expect(added.raisedByName).toBe("Academy community");
+      expect(added).not.toHaveProperty("reportedByName");
+      expect(
+        audits.mock.calls.filter(([m]) => m.action === "record.viewed" && m.target.id === caseId),
+      ).toHaveLength(0);
+
+      // An erased reporter: the lead sees that the account is gone, never a stale name.
+      dir.mockResolvedValueOnce({ users: [] });
+      const gone = await safety.safeguardingCase({ id: caseId }, as(W.dsl));
+      expect(gone.reportedByName).toBeNull();
+    } finally {
+      dir.mockRestore();
+      sent.mockRestore();
+      audits.mockRestore();
+    }
   });
 
   it("a post tagging another family's child opens a case about that child", async () => {

@@ -290,6 +290,11 @@ export interface SafeguardingCaseDetail extends SafeguardingCaseRow {
   allowedTransitions: readonly SafeguardingStatus[];
   /** Evidence files, sealed to the case's readers; read each with `caseEvidenceUrl`. */
   evidenceFileIds: readonly string[];
+  /**
+   * A case from the academy community: who reported it. Only the safeguarding lead rota receives
+   * it, and each read is audited (CD-26). Absent for anyone else; null when the account is gone.
+   */
+  reportedByName?: string | null;
 }
 
 export interface SafeguardingQueue {

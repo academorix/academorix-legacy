@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { marketing } from "~encore/clients";
 
 import { getOrm } from "./orm";
-import { EMAIL_LIMIT } from "./website-leads";
+import { acknowledgement, acknowledgeVisitor, EMAIL_LIMIT } from "./website-leads";
 
 /*
  * The landing's form fallback: a submission is kept until emailed (in `encore test` there is no
@@ -75,6 +75,38 @@ describe("website leads", () => {
     expect(res.purged).toBeGreaterThanOrEqual(1);
     expect(await rowsFor(due)).toEqual([{ attempts: 2, last_error: "skipped" }]);
     expect(await rowsFor(old)).toHaveLength(0);
+  });
+
+  it("NL2: takes the page language and still keeps the lead; an unknown language is refused", async () => {
+    const ref = randomUUID();
+    expect(await marketing.submitWebsiteLead(lead(ref, { locale: "ar" }))).toEqual({
+      ok: true,
+      delivered: false,
+    });
+    expect(await rowsFor(ref)).toEqual([{ attempts: 1, last_error: "skipped" }]);
+    await expect(
+      marketing.submitWebsiteLead(lead(randomUUID(), { locale: "fr" } as never)),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("NL2: the acknowledgement carries the kind, our reference and the language — nothing typed", () => {
+    const row = { id: randomUUID(), kind: "demo" as const, ref: randomUUID() };
+    const ack = acknowledgement(row, "ru");
+    expect(ack.props).toEqual({ kind: "demo", reference: row.ref.slice(0, 8), locale: "ru" });
+    expect(acknowledgement(row).props.locale).toBe("en");
+    // Its own key: never deduped against the team email of the same lead, stable per lead.
+    expect(ack.idempotencyKey).toBe(acknowledgement(row, "ar").idempotencyKey);
+    expect(ack.idempotencyKey).not.toBe(
+      acknowledgement({ ...row, id: randomUUID() }).idempotencyKey,
+    );
+  });
+
+  it("NL2: sending the acknowledgement never throws (skipped without ResendApiKey)", async () => {
+    const status = await acknowledgeVisitor(
+      { id: randomUUID(), kind: "beta", ref: randomUUID(), reply_to: "visitor@example.com" },
+      "ar",
+    );
+    expect(status).toBe("skipped");
   });
 
   it("limits submissions per email (L.6), whatever the ref or network", async () => {

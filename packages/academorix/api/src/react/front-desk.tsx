@@ -1,6 +1,7 @@
 import {
   deskBranches,
   kioskAutoSignOutMinutes,
+  parseStationQuery,
   resolveDeskBranch,
   type ApprovalKind,
   type Id,
@@ -24,6 +25,8 @@ export const frontDeskKeys = {
   board: (date?: IsoDate, branchScopeId?: string | null) =>
     ["frontDesk", "board", date ?? "today", branchScopeId ?? "all"] as const,
   lookup: (q: string) => ["frontDesk", "lookup", q] as const,
+  stationBoard: ["frontDesk", "stationBoard"] as const,
+  stationLookup: (q: string) => ["frontDesk", "stationLookup", q] as const,
   visitors: (date?: IsoDate) => ["frontDesk", "visitors", date ?? "today"] as const,
   venues: (date?: IsoDate) => ["frontDesk", "venues", date ?? "today"] as const,
   passes: (date?: IsoDate) => ["frontDesk", "passes", date ?? "today"] as const,
@@ -42,10 +45,16 @@ type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
   : never;
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
-function useDeskWrite<K extends keyof AcademorixClient>(method: K, extra: readonly string[] = []) {
+function useDeskWrite<K extends keyof AcademorixClient>(
+  method: K,
+  extra: readonly string[] = [],
+  /** 0 = the mutation (and what it answered) is dropped as soon as it settles. */
+  gcTime?: number,
+) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    ...(gcTime !== undefined ? { gcTime } : {}),
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,
@@ -155,6 +164,35 @@ export const useWalkInLookup = (q: string) => {
     staleTime: 15_000,
   });
 };
+/**
+ * The check-in station's board: counts and expected ids, never names (review M2). Polls while
+ * mounted so gate and app arrivals show up. The tenant and scope are the session's.
+ */
+export const useStationBoard = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: frontDeskKeys.stationBoard,
+    queryFn: () => api.stationBoard(),
+    refetchInterval: 20_000,
+    enabled,
+  });
+};
+/**
+ * The station's search: exact first name + last initial ("Sam K"); idle until the query has both
+ * (review H3). Nothing is kept once the screen is left (`gcTime: 0`).
+ */
+export const useStationLookup = (q: string) => {
+  const api = useApi();
+  const query = q.trim();
+  return useQuery({
+    queryKey: frontDeskKeys.stationLookup(query),
+    queryFn: () => api.stationLookup({ q: query }),
+    enabled: parseStationQuery(query) !== null,
+    placeholderData: keepPreviousData,
+    staleTime: 15_000,
+    gcTime: 0,
+  });
+};
 export const useVisitorLog = (date?: IsoDate) => {
   const api = useApi();
   return useQuery({
@@ -226,7 +264,11 @@ export const useDeskCheckIn = () => useDeskWrite("deskCheckIn", ["safety", "coac
 /** A band / QR read at a gate (NFC or camera on the staff phone). */
 export const useGateCheckIn = () =>
   useDeskWrite("gateCheckIn", ["safety", "coachToday", "event", "attendance"]);
-export const useDeskVerifyPickup = () => useDeskWrite("deskVerifyPickup", ["safety"]);
+/** A check-in at the station: the answer is a short label and counts, not the roster. */
+export const useStationCheckIn = () =>
+  useDeskWrite("stationCheckIn", ["safety", "coachToday", "event"], 0);
+// A pickup's answer names the child and the collector: keep it in memory no longer than it is shown.
+export const useDeskVerifyPickup = () => useDeskWrite("deskVerifyPickup", ["safety"], 0);
 export const useCheckInVisitor = () => useDeskWrite("checkInVisitor");
 export const useCheckOutVisitor = () => useDeskWrite("checkOutVisitor");
 export const useAssignVisitorEscort = () => useDeskWrite("assignVisitorEscort");

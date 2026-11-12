@@ -4,6 +4,7 @@ import { useTrack } from "@academorix/analytics/react";
 import { parseDisplayId } from "@academorix/domain";
 import { useActiveScope, useScopeLabel } from "@academorix/tenancy";
 import {
+  ArrowUpFromLine,
   Calendar,
   Compass,
   Cube,
@@ -47,6 +48,7 @@ import {
   type PaletteCategory,
 } from "./grouping";
 import { parseQuery, type EntityKind, KIND_PREFIX } from "./query";
+import { ALWAYS_MATCH, matchesInput } from "./quick-links";
 import { readFrequent, readRecents, rememberFrequent, topFrequent } from "./recents";
 import { usePageCommandGroups, type Command, type CommandShortcut } from "./registry";
 import { ShortcutKbd } from "./shortcut-kbd";
@@ -66,9 +68,7 @@ export interface CommandCenterProps extends BuiltInHandlers {
 }
 
 /** Entity rows come from the server already matched: the list's own filter must not drop them. */
-const ALWAYS = "\u0001";
-const contains = (text: string, input: string) =>
-  text.startsWith(ALWAYS) || text.toLowerCase().includes(input.trim().toLowerCase());
+const ALWAYS = ALWAYS_MATCH;
 
 function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
   return <ShortcutKbd className="ms-auto" shortcut={shortcut} />;
@@ -353,6 +353,10 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
       icon: <MapPin aria-hidden className={catIcon} />,
     },
     create: { title: t("console.palette.create"), icon: <Plus aria-hidden className={catIcon} /> },
+    import: {
+      title: t("console.palette.cat.import"),
+      icon: <ArrowUpFromLine aria-hidden className={catIcon} />,
+    },
     pages: {
       title: t("console.palette.cat.pages"),
       icon: <Compass aria-hidden className={catIcon} />,
@@ -407,7 +411,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
         <CommandUi.Container className="max-sm:p-0" size="lg">
           <CommandUi.Dialog
             aria-label={t("console.palette.dialog")}
-            filter={contains}
+            filter={matchesInput}
             inputValue={input}
             onInputChange={setInput}
             className="max-sm:h-dvh max-sm:!max-h-none max-sm:w-screen max-sm:!max-w-none max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] max-sm:flex max-sm:flex-col"

@@ -22,7 +22,7 @@
 | Guardian ↔ athlete links           | `guardian_links`               | internal             | read model of people.guardian-linked                                 |
 | Announcement recipients            | `announcements.recipient_ids`  | internal             | user uuids resolved at send time                                     |
 | Recipient email addresses          | —                              | pii                  | read from identity per send, never stored                            |
-| Background jobs (20.14)            | `background_jobs`              | internal             | starter user id, label, counts, failure reason; read by starter only |
+| Background jobs (20.14, V2 / V3)   | `background_jobs`              | internal             | starter user id, label, counts, failure reason, producing service, attempts, opaque dedupe / lock keys (hashes or scope ids, never content); read and retried by the starter only; the sweeper reads ids across academies, then changes each inside its own |
 | Announcement read receipts (row 2.20) | `announcement_reads` | internal | (announcement, recipient, first-read time); only a recipient leaves one; reports get counts per announcement via `/internal/notifications/reports/engagement`, never a name |
 | Announcement audience label        | `announcements.audience_label` | public               | scope / team names only ("Guardians in U12")                         |
 | Recipient / author display names   | —                              | pii                  | identity per read (delivery log, feed, preview sample), never stored |
@@ -30,6 +30,8 @@
 | BYO provider credentials           | settings `secret_values` (`notifications.providers.sms.<provider>.credentials`); former `provider_credentials` rows moved on first use | secret | sealed by settings under the academy data key; read only by this module (`settings.moduleSecret`); write-only, never returned or logged |
 | Suppressed email addresses         | `email_suppressions.to_hash`   | internal             | SHA-256 only (Resend hard bounce / complaint), per academy           |
 | WhatsApp numbers                   | `whatsapp_contacts.to_hash`, `deliveries.to_hash` | internal | SHA-256 only; window + STOP state; numbers read from people per send |
+| SMS STOP state (FOLLOWUP-G)        | `sms_contacts.to_hash`, `opted_out_at` | internal | SHA-256 only; a STOP stops every SMS from that academy to the number (transactional too) until START |
+| Family invite texts (NS11)         | `notifications` / `deliveries` (kind `announcements.family_invite`), `short_links` | internal | data: invite id, secure short link (its target holds the invite token: the credential), expiry; never in the inbox; kind-only words, never a child's name |
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |
 | Short links (row 20.21)            | `short_links`, `short_link_scans` | internal          | target URL on an Academorix host only; scans are (code, UTC day) counts — no IP, UA, device or user |
 | Workflow runs (BL 14.15, `message-fallback`) | `workflow_runs`, `workflow_steps`, `workflow_outbox` (RLS), `workflow_queue` (global: ids and times) | internal | delivery id in, hop channel + status out, provider error codes; never a number, address or body; runs view shows names, states and codes only |

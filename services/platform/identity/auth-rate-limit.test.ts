@@ -4,7 +4,7 @@ import type { IntKeyspace } from "encore.dev/storage/cache";
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { hit, RATE_LIMITED, type RateLimitKey } from "../../lib/rate-limit";
+import { hit, RATE_LIMITED, WORKER_EGRESS_FACTOR, type RateLimitKey } from "../../lib/rate-limit";
 import {
   AUTH_EMAIL_LIMITS,
   authRateLimitStorage,
@@ -62,10 +62,25 @@ describe("authRateLimitStorage (Better Auth customStorage)", () => {
   });
 });
 
+describe("authRateLimitStorage and the Worker egress address (E2)", () => {
+  it("a key `<egress address>|<path>` gets the interim allowance, another address does not", async () => {
+    const storage = authRateLimitStorage(memoryCounter());
+    const rule = { window: 10, max: 2 };
+    const egress = "2a06:98c0:3600::103|/get-session";
+    for (let i = 0; i < rule.max * WORKER_EGRESS_FACTOR; i++)
+      expect((await storage.consume(egress, rule)).allowed).toBe(true);
+    expect((await storage.consume(egress, rule)).allowed).toBe(false);
+    for (let i = 0; i < rule.max; i++)
+      expect((await storage.consume("203.0.113.5|/get-session", rule)).allowed).toBe(true);
+    expect((await storage.consume("203.0.113.5|/get-session", rule)).allowed).toBe(false);
+  });
+});
+
 describe("stampClientIp", () => {
   it("overwrites a client-sent value with the resolved address", () => {
     const h: IncomingHttpHeaders = {
-      "x-forwarded-for": "203.0.113.20, 10.1.2.3",
+      "cf-connecting-ip": "203.0.113.20",
+      "x-forwarded-for": "198.51.100.77, 10.1.2.3",
       [CLIENT_IP_HEADER]: "1.2.3.4",
     };
     stampClientIp(h);
@@ -138,7 +153,7 @@ describe("Better Auth per-address limits (L.6)", () => {
     expect(await res.json()).toEqual({
       code: "resource_exhausted",
       message: RATE_LIMITED,
-      details: null,
+      details: { fields: [{ field: "code", message: "rate_limited" }] },
     });
     // another address is unaffected
     expect(

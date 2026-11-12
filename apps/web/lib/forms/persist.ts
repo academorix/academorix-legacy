@@ -4,11 +4,13 @@
  * retries the email until the team inbox has it — so a visitor's request is never lost.
  *
  * The API origin is `ACADEMORIX_API_URL` (as for share links). Only what the visitor typed, the
- * form kind, a reference and their IP (for the backend's rate limit) leave this server.
+ * form kind, a reference, the page's language and their IP (for the backend's rate limit) leave
+ * this server.
  */
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
 
+import type { Locale } from "../i18n/locale";
 import { HONEYPOT, type FormKind, type FormValues } from "./schemas";
 
 /** The values as `name: value` rows (lists joined), without the honeypot and consent. */
@@ -27,6 +29,8 @@ export async function persistLead<K extends FormKind>(
   /** Full UUID: the backend dedupes on it; logs show its first 8 characters (the `ref`). */
   id: string,
   clientIp: string,
+  /** The page's language: the backend acknowledges the visitor in it (NL2). */
+  locale: Locale,
 ): Promise<boolean> {
   const ref = id.slice(0, 8);
   const mode = resolveApiMode(
@@ -41,14 +45,24 @@ export async function persistLead<K extends FormKind>(
   try {
     const res = await fetch(`${mode.baseURL}/public/marketing/website-leads`, {
       method: "POST",
+      // A redirect must never carry the proof header to another host.
+      redirect: "manual",
       headers: {
         "Content-Type": "application/json",
-        ...(clientIp !== "unknown" ? { "X-Forwarded-For": clientIp } : {}),
+        // Forwarded only with our Worker's proof (the EDGE_WORKER_SHARED_SECRET binding the owner
+        // sets; the API's `EdgeWorkerSharedSecret`); without it the API limits by this Worker's address.
+        ...(clientIp !== "unknown" && process.env.EDGE_WORKER_SHARED_SECRET
+          ? {
+              "X-Forwarded-For": clientIp,
+              "X-Academorix-Edge-Proof": process.env.EDGE_WORKER_SHARED_SECRET,
+            }
+          : {}),
       },
       body: JSON.stringify({
         kind,
         ref: id,
         email: values.email,
+        locale,
         fields: leadFields(values as Record<string, unknown>),
       }),
       signal: AbortSignal.timeout(10_000),

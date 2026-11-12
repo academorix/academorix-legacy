@@ -1,9 +1,9 @@
 import { confinedRole, tryFromPublicId, withTenant } from "@academorix/db";
 import { foundingOffer, isFoundingOfferKey } from "@academorix/domain";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import {
   assertGrantable,
   clearTenantGrant,
@@ -78,7 +78,7 @@ export async function offerStatusOf(
 /** The academy's uuid, or not_found (also for a malformed id). */
 function tenantUuid(id: string): string {
   const uuid = tryFromPublicId("tenant", id);
-  if (!uuid) throw APIError.notFound("academy not found");
+  if (!uuid) throw coded.notFound("tenancy_academy_not_found", "academy not found");
   return uuid;
 }
 
@@ -151,12 +151,17 @@ export const opsSetFoundingOffer = api(
       const uuid = tenantUuid(req.id);
       const key = req.offer ?? null;
       if (key !== null && !isFoundingOfferKey(key))
-        throw APIError.invalidArgument("unknown founding offer");
-      if (!req.operatorId) throw APIError.invalidArgument("the operator is required");
+        throw coded.invalidArgument("tenancy_unknown_founding_offer", "unknown founding offer");
+      if (!req.operatorId)
+        throw coded.invalidArgument("tenancy_operator_is_required", "the operator is required");
       const orm = await getOrm();
       // Clearing takes the lock of the offer the academy holds now; setting, the offer being set.
       const held = await withTenant(orm, { tenantID: req.id }, (em) => planOf(em));
-      if (!held) throw APIError.failedPrecondition("This academy has no plan record");
+      if (!held)
+        throw coded.failedPrecondition(
+          "tenancy_this_academy_has_no_plan_record",
+          "This academy has no plan record",
+        );
       const lockKey = key ?? held.offer ?? null;
       const change = lockKey
         ? await withOfferLock(lockKey, (tx) => setInLock(tx, uuid, req.id, key, req.operatorId))
@@ -178,7 +183,11 @@ async function setInLock(
   // re-reads the offer FOR SHARE after pinning its checkout, so the two can never both proceed.
   const row = await tx.queryRow<{ offer: string | null }>`
     SELECT offer FROM tenant_plans WHERE tenant_id = ${uuid}::uuid FOR UPDATE`;
-  if (!row) throw APIError.failedPrecondition("This academy has no plan record");
+  if (!row)
+    throw coded.failedPrecondition(
+      "tenancy_this_academy_has_no_plan_record",
+      "This academy has no plan record",
+    );
   // L13 confirming read: refused once subscribed, or while a checkout opened in the last 24 hours
   // may still complete at its price (a Stripe Checkout session's life).
   const sub = await tx.queryRow<{
@@ -189,7 +198,10 @@ async function setInLock(
      WHERE tenant_id = ${uuid}::uuid`;
   // The real time, not the offer clock (a test seam for the cap and deadline only).
   if (checkoutHoldsPrice(sub, new Date()))
-    throw APIError.failedPrecondition(OFFER_LOCKED_BY_CHECKOUT_MESSAGE);
+    throw coded.failedPrecondition(
+      "tenancy_founding_offer_ops_failed_precondition",
+      OFFER_LOCKED_BY_CHECKOUT_MESSAGE,
+    );
   const before = row.offer ?? null;
   // The same key again: nothing changes, and the grant time (the lock's start) is kept.
   if (before === key) return { before, after: key, changed: false };
@@ -200,7 +212,8 @@ async function setInLock(
     await clearTenantGrant(tx, tenantId);
     return { before, after: null, changed: true };
   }
-  if (!foundingOffer(key)) throw APIError.invalidArgument("unknown founding offer");
+  if (!foundingOffer(key))
+    throw coded.invalidArgument("tenancy_unknown_founding_offer", "unknown founding offer");
   // The cap counts every other holder and open offer invite; this academy's own grant is left out.
   await assertGrantable(tx, key, offerNow(), { tenantId });
   // Moving from another offer: its place is freed first (one live grant per academy).
@@ -220,7 +233,8 @@ async function setInLock(
   } catch (e) {
     // A live grant row already names this academy (plan row and grants out of step): say so.
     if ((e as { code?: string })?.code === "23505" || /duplicate key/i.test(String(e)))
-      throw APIError.failedPrecondition(
+      throw coded.failedPrecondition(
+        "tenancy_this_academy_already_holds_founding_offer_place",
         "This academy already holds a founding offer place. Clear its offer first, then set it again.",
       );
     throw e;

@@ -7,7 +7,7 @@ import { warn as logWarn } from "encore.dev/log";
 import { ai, config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { remoteModel, type RemoteStepSocket } from "../../lib/ai/remote-model";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
 import { askOptionsFor } from "./agent/ask-options";
@@ -197,7 +197,10 @@ export function questionOf(f: ChatInFrame): {
 } {
   const question = (f.question ?? "").trim();
   if (!question || question.length > ASSISTANT_MAX_PROMPT)
-    throw APIError.invalidArgument(`Ask a question under ${ASSISTANT_MAX_PROMPT} characters`);
+    throw coded.invalidArgument(
+      "assistant_ask_question_under",
+      `Ask a question under ${ASSISTANT_MAX_PROMPT} characters`,
+    );
   const history = (f.history ?? [])
     .slice(-MAX_TURNS)
     .filter(
@@ -574,7 +577,10 @@ export function agentSession(
       try {
         const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
         if (!ASSISTANT_LOCALES.includes(locale))
-          throw APIError.invalidArgument("locale must be en, ar or ru");
+          throw coded.invalidArgument(
+            "assistant_locale_must_be_en_ar_or_ru",
+            "locale must be en, ar or ru",
+          );
         // Item 11: a web question only while the academy allows it; otherwise `mode` is ignored
         // and the question is answered exactly as before.
         if (f.t === "ask" && wantsWeb(f.mode, f.mode === "web" && (await webSearchOn(a)))) {
@@ -609,7 +615,8 @@ export function agentSession(
           // question is never written to a saved conversation (the first step would be refused).
           const on = await ai.availability({ authData: a });
           if (!on.on)
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "assistant_ai_unavailable",
               on.message ?? "Academorix AI is not available right now",
             );
           const asked = regenerating ? null : questionOf(f);

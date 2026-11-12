@@ -1,17 +1,20 @@
 import { amountToMinor, parseOpeningBalances, runsInBackground } from "@academorix/domain";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { activity, commerce } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import {
+  contentKey,
   JobFailure,
   queueJob,
   runInline,
+  resumeQueuedJob,
   runQueuedJob,
   type JobOutcome,
   type JobProgress,
 } from "../../lib/queued-jobs";
+import { backgroundJobResume } from "../../platform/notifications/events";
 import { jobs } from "./job-ports";
 import { jobInputs } from "./cache";
 import { issueInvoice, money } from "./billing";
@@ -257,6 +260,9 @@ export async function runOpeningBalancesJob(
  * commit is a background job (row 20.14; `lib/queued-jobs.ts`): a small file posts inside the
  * request; a larger one is queued, runs on the worker below as the same member and reports in
  * the notification centre (`queued: true`, counts 0 — the finished job links to the invoices).
+ * V2 / V3: the posting is one transaction behind its idempotency key, so a resumed job either
+ * finds the file posted or posts it (that transaction is its checkpoint); the same file is refused
+ * while it is already importing, and one opening-balance import runs at a time in an academy.
  */
 export const importOpeningBalances = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/opening-balances/import" },
@@ -266,7 +272,10 @@ export const importOpeningBalances = api(
       staff(a, "finance.manage");
       const csv = req.csv ?? "";
       if (csv.length > MAX_CSV_BYTES)
-        throw APIError.invalidArgument("the file is too large (1 MB max)");
+        throw coded.invalidArgument(
+          "commerce_file_is_too_large_1_mb",
+          "the file is too large (1 MB max)",
+        );
       const p = await prepare(a, csv);
       const empty = { dryRun: req.dryRun, invoices: 0, credits: 0, jobId: null, queued: false };
       if (p.fileErrors.length)
@@ -288,10 +297,21 @@ export const importOpeningBalances = api(
         rows: p.rows.map(({ post: _post, ...w }) => w),
       };
       if (req.dryRun) return { ...empty, ...report };
-      if (!p.valid) throw APIError.failedPrecondition("No valid rows to import");
-      if (!req.idempotencyKey) throw APIError.invalidArgument("Idempotency-Key header is required");
+      if (!p.valid)
+        throw coded.failedPrecondition(
+          "commerce_no_valid_rows_to_import",
+          "No valid rows to import",
+        );
+      if (!req.idempotencyKey)
+        throw coded.invalidArgument(
+          "idempotency_key_required",
+          "Idempotency-Key header is required",
+        );
       if (!IDEMPOTENCY_KEY.test(req.idempotencyKey))
-        throw APIError.invalidArgument("Idempotency-Key must be 8–160 characters [A-Za-z0-9_.:-]");
+        throw coded.invalidArgument(
+          "commerce_idempotency_key_must_be_8_160_characters",
+          "Idempotency-Key must be 8–160 characters [A-Za-z0-9_.:-]",
+        );
 
       if (runsInBackground(p.valid)) {
         const jobId = await queueJob({
@@ -302,6 +322,8 @@ export const importOpeningBalances = api(
           label: IMPORT_LABEL,
           total: p.valid,
           link: IMPORT_LINK,
+          service: "commerce",
+          ...importKeys(csv),
           op: "importOpeningBalances",
           input: { csv, idempotencyKey: req.idempotencyKey },
           publish: (m) => commerceJobRequested.publish(m),
@@ -310,7 +332,13 @@ export const importOpeningBalances = api(
       }
       const { jobId, value: posted } = await runInline(
         jobs,
-        { kind: "import", label: IMPORT_LABEL, total: p.valid, link: IMPORT_LINK },
+        {
+          kind: "import",
+          label: IMPORT_LABEL,
+          total: p.valid,
+          link: IMPORT_LINK,
+          ...importKeys(csv),
+        },
         (progress) => post(a, p, req.idempotencyKey, csv, progress),
       );
       return { dryRun: false, ...report, ...posted, jobId, queued: false };
@@ -320,7 +348,7 @@ export const importOpeningBalances = api(
 /** Run one queued commerce job as its starter. Internal: only commerce's own worker calls it. */
 export const runCommerceJob = api(
   { expose: false, auth: true, method: "POST", path: "/internal/commerce/jobs/run" },
-  async (req: { jobId: string }): Promise<void> =>
+  async (req: { jobId: string; attempt?: number }): Promise<void> =>
     guard(async () => {
       const a = me();
       await runQueuedJob({
@@ -328,6 +356,7 @@ export const runCommerceJob = api(
         store: jobInputs,
         actor: a,
         jobId: req.jobId,
+        attempt: req.attempt,
         handlers: {
           importOpeningBalances: (body, progress) =>
             runOpeningBalancesJob(a, JSON.parse(body), progress),
@@ -340,8 +369,30 @@ export const _jobWorker = new Subscription(commerceJobRequested, "commerce-jobs"
   handler: async (msg) => {
     await commerce.runCommerceJob({ jobId: msg.jobId }, { authData: msg.actor });
   },
-  // Never retried blindly: a redelivery finds the input claimed and returns. The posting itself
-  // is one transaction behind `writeOp`'s durable idempotency key, so it can never post twice.
+  // Never retried blindly: a redelivery finds the attempt already leased and returns. The posting
+  // itself is one transaction behind `writeOp`'s durable idempotency key, so it can never post
+  // twice: a resumed attempt (V2, below) either finds it posted or posts it.
   ackDeadline: "10m",
   retryPolicy: { maxRetries: 0 },
 });
+
+/** V2: the next attempt of one of commerce's jobs (a resume or a member's retry). */
+export const _jobResume = new Subscription(backgroundJobResume, "commerce-job-resume", {
+  handler: (msg) =>
+    resumeQueuedJob({
+      service: "commerce",
+      store: jobInputs,
+      msg,
+      run: (actor, req) => commerce.runCommerceJob(req, { authData: actor }),
+    }),
+  ackDeadline: "10m",
+  retryPolicy: { maxRetries: 0 },
+});
+
+/** V3: the same file is one job at a time; one opening-balance import runs at a time per academy. */
+function importKeys(csv: string) {
+  return {
+    dedupeKey: `importOpeningBalances:${contentKey(csv)}`,
+    lockKey: "importOpeningBalances",
+  };
+}

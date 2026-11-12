@@ -29,6 +29,7 @@
     "tests/e2e/api/report/**",
     "apps/pitch/public/**",
     "apps/console/index.html",
+    "apps/operator/index.html",
     "**/*.generated.ts",
     "pnpm-lock.yaml",
     "**/CHANGELOG.md",

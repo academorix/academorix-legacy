@@ -1,10 +1,10 @@
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
 import { recordAudit } from "./audit-publish";
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
@@ -63,14 +63,16 @@ export const saveScopeNode = api(
               "SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND id = ?",
               [tenantUuid, req.id ? idOf(req.id) : req.parentId ? idOf(req.parentId) : null],
             );
-            if ((req.id || req.parentId) && !target) throw APIError.notFound("scope not found");
+            if ((req.id || req.parentId) && !target)
+              throw coded.notFound("tenancy_scope_not_found", "scope not found");
             requirePermission(a, "structure.edit", target?.path ?? null);
             if (req.id && req.parentId) {
               const [dest] = await em.execute<{ path: string }[]>(
                 "SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND id = ?",
                 [tenantUuid, idOf(req.parentId)],
               );
-              if (!dest) throw APIError.notFound("parent scope not found");
+              if (!dest)
+                throw coded.notFound("tenancy_parent_scope_not_found", "parent scope not found");
               requirePermission(a, "structure.edit", dest.path);
             }
             // The academy's plan caps its branches (Free: 1) — checked in the same transaction.

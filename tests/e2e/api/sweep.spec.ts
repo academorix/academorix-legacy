@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+
 import type { ApiClient, ApiResponse } from "./support/api-client";
 import { denied } from "./support/denylist";
-import { API_URL, sweepServices, sweepWrites } from "./support/env";
+import { gapKey, isRuntimeRejection, parseBaseline } from "./support/error-code";
+import { API_URL, sweepServices, sweepWrites, writeBaseline } from "./support/env";
 import { expect, test } from "./support/fixtures";
-import { record, type Finding, type Severity } from "./support/findings";
+import { BASELINE_PATH, record, type Finding, type Severity } from "./support/findings";
 import { type Endpoint, isWrite, label, loadInventory, primaryMethod } from "./support/inventory";
 import { build, malformedVariants, pickId, type Built } from "./support/synth";
 import { validate } from "./support/validate";
@@ -15,6 +18,13 @@ import { validate } from "./support/validate";
  *   [tenant]    GET-by-id: the other academy's owner asks for Elite's id -> 404, never data
  * Every unexpected result is recorded (support/findings.ts); the reporter writes FINDINGS.md.
  * Endpoints in support/denylist.ts are skipped by the synthesized-request sweeps only.
+ *
+ * "Stable code" is the service's own code in `details.fields[{ field: "code" }]`
+ * (support/error-code.ts), not Encore's coarse top-level code, which every error has. A 4xx without
+ * one fails unless it is listed in stable-code-baseline.json (then it is still reported, as known);
+ * the Encore runtime's own refusals (request decoding, a plain GET to a streaming endpoint, an
+ * empty-body refusal of an oversized request line) are not counted: no handler ran.
+ * API_SWEEP_BASELINE=write accepts every gap and rewrites the baseline from the run.
  */
 const inventory = loadInventory();
 const exposed = inventory.endpoints.filter(
@@ -24,6 +34,23 @@ const authed = exposed.filter((e) => e.auth);
 const eligible = (e: Endpoint) => (sweepWrites || !isWrite(e)) && !denied(e);
 
 const rejected = (s: number) => s >= 400 && s < 500;
+
+const baseline = parseBaseline(
+  (() => {
+    try {
+      return readFileSync(BASELINE_PATH, "utf8");
+    } catch {
+      return null;
+    }
+  })(),
+);
+
+/** A refusal the service should have named: 4xx (not a size / rate limit), no stable code. */
+const missingCode = (res: ApiResponse) =>
+  rejected(res.status) &&
+  ![413, 414, 429].includes(res.status) &&
+  !res.errorCode &&
+  !isRuntimeRejection(res.json);
 
 interface Ctx {
   e: Endpoint;
@@ -57,6 +84,42 @@ function note(
     source: c.e.source,
   } satisfies Omit<Finding, "response" | "traceId"> & { res: ApiResponse });
   notes.push(`[${severity}] ${summary} (${res.status} ${res.code ?? ""})`);
+}
+
+/** Record a 4xx without a stable code: a failure unless the baseline lists it. */
+function noteGap(c: Ctx, variant: string, built: Built, res: ApiResponse, notes: string[]): void {
+  const gap = gapKey({
+    service: c.e.service,
+    method: primaryMethod(c.e),
+    path: c.e.path,
+    check: c.check,
+    variant,
+  });
+  const known = writeBaseline || baseline.has(gap);
+  const summary = `4xx without a stable error code${variant === "valid" ? "" : ` (${variant})`}`;
+  record({
+    severity: "schema-gap",
+    check: c.check,
+    service: c.e.service,
+    endpoint: c.e.endpoint,
+    method: primaryMethod(c.e),
+    path: c.e.path,
+    persona: c.persona,
+    summary: known ? `${summary} [known]` : summary,
+    request: {
+      query: built.opts.query,
+      body: built.opts.rawBody ?? built.opts.body,
+      headers: built.opts.headers,
+    },
+    res,
+    source: c.e.source,
+    gap,
+    known,
+  });
+  if (!known)
+    notes.push(
+      `[schema-gap] ${summary} (${res.status} ${res.code ?? ""}); not in stable-code-baseline.json`,
+    );
 }
 
 async function send(client: ApiClient, e: Endpoint, b: Built): Promise<ApiResponse> {
@@ -122,15 +185,7 @@ for (const service of by(authed)) {
             if (res.status >= 500) note(c, "5xx", `server error on ${what}`, v.built, res, notes);
             else if (res.ok && v.mustReject)
               note(c, "wrong-status", `accepted invalid input (${what})`, v.built, res, notes);
-            else if (rejected(res.status) && ![413, 414, 429].includes(res.status) && !res.code)
-              note(
-                c,
-                "schema-gap",
-                `4xx without a stable error code (${what})`,
-                v.built,
-                res,
-                notes,
-              );
+            else if (missingCode(res)) noteGap(c, what, v.built, res, notes);
           }
           expect(notes, notes.join("\n")).toEqual([]);
         },
@@ -146,8 +201,7 @@ for (const service of by(authed)) {
         const res = await send(sweepOwner, e, built);
         if (res.status >= 500)
           note(c, "5xx", "server error on a schema-valid request", built, res, notes);
-        else if (rejected(res.status) && ![413, 414, 429].includes(res.status) && !res.code)
-          note(c, "schema-gap", "4xx without a stable error code", built, res, notes);
+        else if (missingCode(res)) noteGap(c, "valid", built, res, notes);
         else if (res.ok && e.response) {
           const problems = validate(e.response, res.json);
           if (problems.length)

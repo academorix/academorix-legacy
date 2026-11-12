@@ -39,3 +39,12 @@ export { OVERLAY_WIDTH, useOverlayPlacement, type OverlaySize } from "./sizes";
 export { DrawerStack, StackedDrawer, StackedFocusSheet } from "./stacked";
 export { useOptionalStackedOverlay, useStackedOverlay } from "./stacked-context";
 export { whenOverlaysIdle } from "./transition-gate";
+export {
+  RecordPager,
+  RecordPagerControl,
+  usePublishListOrder,
+  useRecordPager,
+  useRouteRecordMove,
+  type RecordPagerSpec,
+  type RecordPagerState,
+} from "./record-pager";

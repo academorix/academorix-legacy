@@ -1,6 +1,8 @@
 import type { APIRequestContext } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
+import { stableErrorCode } from "./error-code";
+
 export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD";
 export type QueryValue = string | number | boolean | readonly (string | number | boolean)[];
 
@@ -25,8 +27,13 @@ export interface ApiResponse {
   text: string;
   /** Parsed body, or undefined when it is not JSON. */
   json: unknown;
-  /** Encore's error code (`not_found`, `invalid_argument` …) on a failed call. */
+  /** Encore's coarse error code (`not_found`, `invalid_argument` …) on a failed call. */
   code: string | undefined;
+  /**
+   * The stable machine code the service named the refusal with (`details.fields[{ field: "code" }]`,
+   * services/lib/errors.ts), as the console's `HttpApiError.errorCode` reads it; undefined if none.
+   */
+  errorCode?: string | undefined;
   message: string | undefined;
   /** Correlation id from the response, when the gateway sends one. */
   traceId: string | undefined;
@@ -89,6 +96,7 @@ export class ApiClient {
       text,
       json,
       code: typeof obj?.code === "string" ? obj.code : undefined,
+      errorCode: res.ok() ? undefined : stableErrorCode(obj),
       message: typeof obj?.message === "string" ? obj.message : undefined,
       traceId: rh["x-request-id"] ?? rh["x-encore-trace-id"] ?? rh["traceparent"],
       durationMs: Date.now() - started,

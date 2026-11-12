@@ -5,10 +5,10 @@ import {
   renderBrandingPreview,
   type BrandingPreviewTemplate,
 } from "@academorix/emails";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { sendEmail } from "./channels";
@@ -31,7 +31,7 @@ export interface EmailBrandingPreviewWire {
 
 function templateOf(raw: string): BrandingPreviewTemplate {
   if (!(BRANDING_PREVIEW_TEMPLATES as readonly string[]).includes(raw))
-    throw APIError.invalidArgument(`unknown email ${raw}`);
+    throw coded.invalidArgument("notifications_unknown_email", `unknown email ${raw}`);
   return raw as BrandingPreviewTemplate;
 }
 

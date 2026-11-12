@@ -1,10 +1,10 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { ageOn } from "@academorix/domain";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
 import { loadViewer } from "./access";
 import {
@@ -75,7 +75,10 @@ export async function applyTeamRef(
   fromPublicId("scope", t.branchScopeId);
   fromPublicId("season", t.seasonId);
   if (!Number.isInteger(t.capacity) || t.capacity < 0)
-    throw APIError.invalidArgument("capacity must be a whole number");
+    throw coded.invalidArgument(
+      "people_capacity_must_be_whole_number",
+      "capacity must be a whole number",
+    );
   const orm = await getOrm();
   return withTenant(orm, { tenantID: tenantId }, async (em) => {
     const row = await em.findOne(TeamRefRow, { id: t.id as never }, { filters: { scope: false } });
@@ -598,16 +601,25 @@ export const linkAthleteLogin = api(
       const orm = await getOrm();
       const changed = await withTenant(orm, a, async (em) => {
         const athlete = await em.findOne(AthleteRow, { id: req.athleteId });
-        if (!athlete) throw APIError.notFound("athlete not found");
+        if (!athlete) throw coded.notFound("people_athlete_not_found", "athlete not found");
         requirePermission(a, "athletes.edit", athlete.scopePath);
         if (athlete.userId === req.userId) return null;
-        if (athlete.userId) throw APIError.alreadyExists("this athlete already has a login");
+        if (athlete.userId)
+          throw coded.alreadyExists(
+            "people_this_athlete_already_has_login",
+            "this athlete already has a login",
+          );
         if (ageOn(athlete.dateOfBirth) < minAge)
-          throw APIError.failedPrecondition(
+          throw coded.failedPrecondition(
+            "people_athletes_get_their_own_login",
             `Athletes get their own login from age ${minAge} at this academy`,
           );
         const other = await em.findOne(AthleteRow, { userId: req.userId });
-        if (other) throw APIError.alreadyExists("that login belongs to another athlete");
+        if (other)
+          throw coded.alreadyExists(
+            "people_that_login_belongs_to_another_athlete",
+            "that login belongs to another athlete",
+          );
         athlete.userId = req.userId;
         athlete.updatedAt = new Date();
         await em.flush();

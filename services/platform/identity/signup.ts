@@ -7,7 +7,7 @@ import { api, APIError, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { caller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { clientIp, hit, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth, isTrustedCallbackURL } from "./better-auth";
 import { signupAttempts } from "./cache";
@@ -74,22 +74,32 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** A refused password, on the `password` field (the console shows it under the input). */
 function refusedPassword(message: string) {
-  return APIError.invalidArgument(message).withDetails({
-    fields: [{ field: "password", message }],
-  });
+  return withCode(
+    APIError.invalidArgument(message).withDetails({
+      fields: [{ field: "password", message }],
+    }),
+    "identity_invalid_argument",
+  );
 }
 
 function checkEmail(raw: string): string {
   const email = normalizeEmail(raw ?? "");
   if (!EMAIL.test(email) || email.length > 254)
-    throw APIError.invalidArgument("enter a valid email address").withDetails({
-      fields: [{ field: "email", message: "Enter a valid email address" }],
-    });
+    throw withCode(
+      APIError.invalidArgument("enter a valid email address").withDetails({
+        fields: [{ field: "email", message: "Enter a valid email address" }],
+      }),
+      "identity_enter_valid_email_address",
+    );
   return email;
 }
 
 function checkCallback(url: string): string {
-  if (!isTrustedCallbackURL(url)) throw APIError.invalidArgument("callbackURL is not allowed");
+  if (!isTrustedCallbackURL(url))
+    throw coded.invalidArgument(
+      "identity_callbackurl_is_not_allowed",
+      "callbackURL is not allowed",
+    );
   return url;
 }
 
@@ -189,14 +199,21 @@ export const registerAccount = api(
       const firstName = (req.firstName ?? "").trim();
       const lastName = (req.lastName ?? "").trim();
       if (!firstName || !lastName || firstName.length > 60 || lastName.length > 60)
-        throw APIError.invalidArgument("enter your first and last name");
+        throw coded.invalidArgument(
+          "identity_enter_your_first_and_last_name",
+          "enter your first and last name",
+        );
       if (req.password !== null && typeof req.password !== "string")
-        throw APIError.invalidArgument("choose a password or a sign-in link");
+        throw coded.invalidArgument(
+          "identity_choose_password_or_sign_in_link",
+          "choose a password or a sign-in link",
+        );
       const callbackURL = checkCallback(req.callbackURL);
       await limitSignup(signupIp(), email);
       // Invite-only: the same refusal for every address (known or not), so it leaks nothing.
       // Invited people already have an account (created by the invite) and sign in with a link.
-      if (!signupAllowed()) throw APIError.failedPrecondition(SIGNUP_CLOSED_MESSAGE);
+      if (!signupAllowed())
+        throw coded.failedPrecondition("identity_signup_closed_message", SIGNUP_CLOSED_MESSAGE);
       // The password rule (Platform Minimum + breach check) runs BEFORE the existing-account
       // branch below: refusing a password only for new addresses would tell an attacker which
       // addresses already have an account. Better Auth's hook repeats it on account creation.
@@ -333,7 +350,8 @@ export const signupOutbox = api(
   // Public but LOCAL ONLY: a 404 anywhere but Encore's local cloud (development / test).
   { expose: true, auth: false, method: "GET", path: "/dev/signup-outbox", sensitive: true },
   async (req: SignupOutboxRequest): Promise<SignupOutboxResponse> => {
-    if (!devSignInAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    if (!devSignInAllowed(appMeta().environment))
+      throw coded.notFound("identity_not_found", "not found");
     const e = devOutboxEntry(normalizeEmail(req.email ?? ""));
     return {
       entry:
@@ -369,7 +387,7 @@ export const accountStatus = api(
         name: string;
         personId: string | null;
       }>`SELECT email, "emailVerified", name, "personId" FROM "user" WHERE id = ${uuid}`;
-      if (!u) throw APIError.notFound("account not found");
+      if (!u) throw coded.notFound("identity_account_not_found", "account not found");
       let personId = u.personId;
       if (!personId) {
         const [given, ...rest] = u.name.trim().split(/\s+/);

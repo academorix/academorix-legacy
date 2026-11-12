@@ -1,5 +1,4 @@
 import { formatMoney, sport, type Money } from "@academorix/domain";
-import { APIError } from "encore.dev/api";
 import { attendance, commerce, people, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";

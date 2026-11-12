@@ -1,9 +1,9 @@
 import { fromPublicId, tryFromPublicId } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { auditRecorded } from "../audit/events";
 import { authDataFor } from "./auth";
@@ -47,9 +47,12 @@ export const memberAuthData = api(
   async (req: MemberAuthRequest): Promise<{ authData: AuthData | null }> =>
     guard(async () => {
       const refusal = memberAuthRefusal(req.purpose, getAuthData() !== null);
-      if (refusal) throw APIError.permissionDenied(refusal);
+      if (refusal) throw coded.permissionDenied("identity_member_auth_refused", refusal);
       if (!tryFromPublicId("tenant", req.tenantId) || !tryFromPublicId("user", req.userId))
-        throw APIError.invalidArgument("tenantId and userId must be public ids");
+        throw coded.invalidArgument(
+          "identity_tenantid_and_userid_must_be_public_ids",
+          "tenantId and userId must be public ids",
+        );
       const userUuid = fromPublicId("user", req.userId);
       const user = await db.queryRow<{
         name: string;

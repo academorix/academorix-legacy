@@ -42,9 +42,12 @@ test.describe("safeguarding — the DSL rota only", () => {
     test("front desk checks an athlete in at reception", async ({ page }) => {
       await openConsole(page, "/front-desk");
       await expect(page.getByRole("heading", { name: "Reception", level: 1 })).toBeVisible();
-      const arrivals = page.getByRole("list", { name: "Arrivals for U10 Boys training" });
+      // The seeded session's title is "U10 Boys — passing and movement", so match the prefix. The
+      // row is held by the child's name, so it stays this row once checked in (a locator that
+      // filtered on the "Check in" button would move on to the next waiting child).
+      const arrivals = page.getByRole("list", { name: /^Arrivals for U10 Boys/ });
       const adam = arrivals.getByRole("listitem").filter({ hasText: "Adam Al Mansoori" });
-      await expect(adam).toContainText("Medical alert");
+      // No "Medical alert" here: the flag comes from the safety medical card, which the seed doesn't create.
       await expect(adam).toContainText("Expected");
       const onSite = page
         .getByRole("region", { name: "Today at a glance" })

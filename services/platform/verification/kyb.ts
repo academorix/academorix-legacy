@@ -1,10 +1,10 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { iam } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { openOrReuse, roleKeys, rootPathOf, seesAll, wire, type VerificationCaseWire } from "./api";
 import { recordAudit } from "./audit-publish";
@@ -69,7 +69,11 @@ const OPEN = { $nin: ["verified", "rejected", "expired", "cancelled"] };
 
 function ownerOrAdmin(): AuthData & { tenantID: string } {
   const a = tenantCaller();
-  if (!seesAll(a)) throw APIError.permissionDenied("only an owner or admin can verify the academy");
+  if (!seesAll(a))
+    throw coded.permissionDenied(
+      "verification_only_owner_or_admin_can_verify",
+      "only an owner or admin can verify the academy",
+    );
   return a;
 }
 
@@ -171,7 +175,11 @@ export const openBusinessCase = api(
     guard(async () => {
       const a = ownerOrAdmin();
       const rootPath = rootPathOf(a.grantedPaths);
-      if (!rootPath) throw APIError.failedPrecondition("the academy has no root scope");
+      if (!rootPath)
+        throw coded.failedPrecondition(
+          "verification_academy_has_no_root_scope",
+          "the academy has no root scope",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "openBusinessCase", key: req.idempotencyKey },
@@ -255,7 +263,8 @@ async function requireVerifiableMember(
   subjectUserId: string,
 ): Promise<void> {
   const subject = await iam.resolve({ userID: subjectUserId, tenantID: a.tenantID });
-  if (subject.grants.length === 0) throw APIError.notFound("member not found");
+  if (subject.grants.length === 0)
+    throw coded.notFound("verification_member_not_found", "member not found");
   const decision = evaluatePolicy({
     purpose: "business_payouts",
     roles: roleKeys(subject),
@@ -263,7 +272,10 @@ async function requireVerifiableMember(
     country: null,
   });
   if (!decision.allowed)
-    throw APIError.failedPrecondition(`verification is not available (${decision.code})`);
+    throw coded.failedPrecondition(
+      "verification_is_not_available",
+      `verification is not available (${decision.code})`,
+    );
 }
 
 export const addBusinessParty = api(
@@ -271,12 +283,13 @@ export const addBusinessParty = api(
   async (req: AddPartyRequest): Promise<BusinessCaseWire> =>
     guard(async () => {
       const a = ownerOrAdmin();
-      if (!isPartyRole(req.role)) throw APIError.invalidArgument("unknown party role");
+      if (!isPartyRole(req.role))
+        throw coded.invalidArgument("verification_unknown_party_role", "unknown party role");
       const role = req.role;
       try {
         fromPublicId("user", req.subjectUserId);
       } catch {
-        throw APIError.invalidArgument("not a user id");
+        throw coded.invalidArgument("verification_not_user_id", "not a user id");
       }
       // Only members are linked here (they verify by signing in); someone outside the academy is
       // invited as a member first (17.6), or arrives as a registry / document person from the
@@ -297,7 +310,11 @@ export const addBusinessParty = api(
               status: OPEN,
             }),
           );
-          if (!c) throw APIError.failedPrecondition("open the academy's business check first");
+          if (!c)
+            throw coded.failedPrecondition(
+              "verification_open_academy_business_check_first",
+              "open the academy's business check first",
+            );
           await linkParty(a, c, req.subjectUserId, role, req.idempotencyKey);
           return businessWire(a, c);
         },
@@ -353,7 +370,7 @@ export const linkBusinessParty = api(
         fromPublicId("verificationParty", req.partyId);
         fromPublicId("user", req.subjectUserId);
       } catch {
-        throw APIError.invalidArgument("not a party or user id");
+        throw coded.invalidArgument("verification_not_party_or_user_id", "not a party or user id");
       }
       await requireVerifiableMember(a, req.subjectUserId);
       return idempotent(
@@ -375,7 +392,8 @@ export const linkBusinessParty = api(
               : null;
             return { c, party };
           });
-          if (!found.c || !found.party) throw APIError.notFound("party not found");
+          if (!found.c || !found.party)
+            throw coded.notFound("verification_party_not_found", "party not found");
           const { c, party } = found;
           // Already linked (a replay): nothing to do.
           if (party.subjectUserId) return businessWire(a, c);
@@ -388,7 +406,8 @@ export const linkBusinessParty = api(
             }),
           );
           if (clash > 0)
-            throw APIError.alreadyExists(
+            throw coded.alreadyExists(
+              "verification_that_member_already_holds_this_role_in",
               "that member already holds this role in the business check",
             );
           const linked = party.required

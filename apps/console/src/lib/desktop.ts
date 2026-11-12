@@ -4,13 +4,23 @@ import {
   markShortcutFired,
   MENU_SHORTCUTS,
 } from "@/components/platform/command-center/shortcuts";
-import { desktopPlatform, invokeShell, isDesktop, tauriGlobal } from "@/lib/desktop-env";
+import {
+  desktopPlatform,
+  invokeShell,
+  isDesktop,
+  isKioskPath,
+  KIOSK_PATH,
+  KIOSK_ROUTE,
+  tauriGlobal,
+} from "@/lib/desktop-env";
 import {
   OPEN_HELP_EVENT,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
   OPEN_SHORTCUTS_EVENT,
 } from "@/components/platform/events";
+
+import { markStationEntry } from "./kiosk-lock";
 
 /**
  * Desktop (Tauri) bridge. `withGlobalTauri` exposes the API on `window.__TAURI__`, so the web
@@ -22,7 +32,7 @@ import {
 const tauri = tauriGlobal;
 const invoke = invokeShell;
 
-export { desktopPlatform, isDesktop };
+export { desktopPlatform, isDesktop, isKioskPath, KIOSK_PATH, KIOSK_ROUTE };
 
 /** Prefix of a "switch to this academy" menu id; the rest is the academy's id (a hint only). */
 export const ACADEMY_MENU_PREFIX = "academy:";
@@ -226,8 +236,71 @@ export function listenShell(handlers: {
 /** Install the downloaded update and restart the app. */
 export const installDesktopUpdate = () => invoke("install_update");
 
-/** Opens the fullscreen check-in station window (front desk). Commands live in src-tauri/src/kiosk.rs. */
-export const openKiosk = () => invoke("open_kiosk");
+/*
+ * The console's extra windows (backlog 3D.7): the front-desk check-in station and the schedule
+ * beside it. In the desktop app they are real windows (src-tauri/src/kiosk.rs); in a browser the
+ * station is a full page and the schedule opens in a named tab, so the front desk works the same
+ * everywhere. Each function resolves once the window is requested and rejects when it could not
+ * be opened.
+ */
 
-/** Opens the schedule in its own window beside the front desk. */
-export const openScheduleWindow = () => invoke("open_schedule_window");
+export const SCHEDULE_WINDOW_PATH = "/schedule/calendar";
+const SCHEDULE_TAB = "academorix-schedule";
+
+/** Runs one of the shell's own commands; false in a browser (nothing was called). */
+async function invokeDesktop(cmd: string, args?: Record<string, unknown>): Promise<boolean> {
+  const call = tauri()?.core?.invoke;
+  if (!call) return false;
+  await call(cmd, args);
+  return true;
+}
+
+/** In-app navigation; the station asks for `replace` so Back never returns to the console. */
+export type NavigateTo = (path: string, options?: { replace?: boolean }) => void;
+
+/**
+ * Opens the fullscreen check-in station: its own window on the desktop, the page in a browser.
+ * The browser page replaces the current history entry, so Back from the station can't land on
+ * the console (review H2).
+ */
+export async function openKiosk(navigate: NavigateTo): Promise<void> {
+  // The press is what allows a first PIN to be set (lib/kiosk-lock.ts); the desktop window
+  // shares this device's storage, so the note is visible to it too.
+  try {
+    markStationEntry(window.localStorage, Date.now());
+  } catch {
+    // Storage blocked: the station says so itself.
+  }
+  if (await invokeDesktop("open_kiosk")) return;
+  navigate(KIOSK_PATH, { replace: true });
+}
+
+/** Opens the schedule beside the front desk: its own window on the desktop, a named tab in a browser. */
+export async function openScheduleWindow(): Promise<void> {
+  if (await invokeDesktop("open_schedule_window")) return;
+  window.open(SCHEDULE_WINDOW_PATH, SCHEDULE_TAB);
+}
+
+/** The station reports its lock state, so a locked window cannot be closed from the keyboard. */
+export async function setKioskLocked(locked: boolean): Promise<void> {
+  await invokeDesktop("set_kiosk_locked", { locked });
+}
+
+/**
+ * Closes the station (desktop) or leaves it for `to` (browser). Call it only once unlocked.
+ * `to` is an in-app path; the desktop window just closes.
+ */
+export async function exitKiosk(navigate: NavigateTo, to = "/front-desk"): Promise<void> {
+  if (await invokeDesktop("exit_kiosk")) return;
+  if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+  navigate(to, { replace: true });
+}
+
+/** Browser fullscreen (the desktop window is already fullscreen). False when there is nothing to toggle. */
+export const canToggleFullscreen = (): boolean =>
+  !isDesktop() && document.fullscreenEnabled === true;
+
+export async function toggleFullscreen(): Promise<void> {
+  if (document.fullscreenElement) await document.exitFullscreen();
+  else await document.documentElement.requestFullscreen();
+}

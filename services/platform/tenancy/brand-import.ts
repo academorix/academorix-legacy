@@ -4,7 +4,7 @@ import { config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { hit, type RateLimitRule } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
@@ -63,20 +63,27 @@ export const brandImportPreview = api(
   }): Promise<BrandImportPreviewWire> =>
     guard(async () => {
       // Off: exactly as before the feature (no such route), before anything else is looked at.
-      if (!(await brandImportOn())) throw APIError.notFound("not found");
+      if (!(await brandImportOn())) throw coded.notFound("tenancy_not_found", "not found");
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", rootOf(a));
       const domain = brandDomain(req.website ?? "");
       if (!domain)
-        throw APIError.invalidArgument(BRAND_IMPORT_BAD_SITE).withDetails({
-          fields: [{ field: "website", message: "invalid" }],
-        });
+        throw withCode(
+          APIError.invalidArgument(BRAND_IMPORT_BAD_SITE).withDetails({
+            fields: [{ field: "website", message: "invalid" }],
+          }),
+          "tenancy_brand_import_bad_site",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "brandImportPreview", key: req.idempotencyKey },
         async () => {
           const provider = brandProvider();
-          if (!provider) throw APIError.failedPrecondition(BRAND_IMPORT_NOT_CONFIGURED);
+          if (!provider)
+            throw coded.failedPrecondition(
+              "tenancy_brand_import_not_configured",
+              BRAND_IMPORT_NOT_CONFIGURED,
+            );
           await hit(brandImportCounters, RULE, a.tenantID);
           let proposal: BrandImportProposal;
           try {

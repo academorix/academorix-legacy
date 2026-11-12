@@ -1,12 +1,12 @@
 import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
 import type { ActingFor } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
 import {
   AccountGrantRow,
@@ -134,7 +134,11 @@ export const beginImpersonatedRequest = api(
     guard(async () => {
       const a = caller();
       const f = a.actingFor;
-      if (!f) throw APIError.permissionDenied("not an impersonation session");
+      if (!f)
+        throw coded.permissionDenied(
+          "support_not_impersonation_session",
+          "not an impersonation session",
+        );
       const requestId = newPublicId("event");
       await withGlobal(await getOrm(), async (em) => {
         em.create(ImpersonationRequestRow, {
@@ -175,7 +179,11 @@ export const endImpersonatedRequest = api(
     guard(async () => {
       const a = caller();
       const f = a.actingFor;
-      if (!f) throw APIError.permissionDenied("not an impersonation session");
+      if (!f)
+        throw coded.permissionDenied(
+          "support_not_impersonation_session",
+          "not an impersonation session",
+        );
       const outcome = req.outcome.slice(0, 64);
       const row = await withGlobal(await getOrm(), async (em) => {
         const r = await em.findOne(ImpersonationRequestRow, {
@@ -188,7 +196,7 @@ export const endImpersonatedRequest = api(
         await em.flush();
         return r;
       });
-      if (!row) throw APIError.notFound("request not found");
+      if (!row) throw coded.notFound("support_request_not_found", "request not found");
       const scopePath = rootPathOf(a.grantedPaths);
       if (a.tenantID && scopePath)
         await recordAudit(a, a.tenantID, {
@@ -230,18 +238,29 @@ export async function assertRosterAuthority(): Promise<string | null> {
   const orm = await getOrm();
   if (!a) {
     const n = await withGlobal(orm, (em) => em.count(OperatorRosterRow, {}));
-    if (n > 0) throw APIError.permissionDenied("the roster is changed by an operator with roster");
+    if (n > 0)
+      throw coded.permissionDenied(
+        "support_roster_is_changed_by_operator",
+        "the roster is changed by an operator with roster",
+      );
     return null;
   }
   if (a.actingFor || a.operator !== true)
-    throw APIError.permissionDenied("the roster is changed by an operator with roster");
+    throw coded.permissionDenied(
+      "support_roster_is_changed_by_operator",
+      "the roster is changed by an operator with roster",
+    );
   // Changing the roster is an operator action: it needs the second factor too (criterion 5.3).
-  if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+  if (!operatorFactorSatisfied(a))
+    throw coded.permissionDenied("support_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
   const me = await withGlobal(orm, (em) =>
     em.findOne(OperatorRosterRow, { userId: a.userID as never }),
   );
   if (!me?.capabilities.includes("roster"))
-    throw APIError.permissionDenied("the roster is changed by an operator with roster");
+    throw coded.permissionDenied(
+      "support_roster_is_changed_by_operator",
+      "the roster is changed by an operator with roster",
+    );
   return a.userID;
 }
 
@@ -251,7 +270,8 @@ function validCapabilities(caps: string[] | undefined): string[] {
     list.length === 0 ||
     list.some((c) => !(OPERATOR_CAPABILITIES as readonly string[]).includes(c))
   )
-    throw APIError.invalidArgument(
+    throw coded.invalidArgument(
+      "support_capabilities_must_be_support_roster_verification",
       "capabilities must be support, roster, verification_review and / or releases",
     );
   return list;
@@ -266,7 +286,10 @@ export async function rosterAdd(
   const capabilities = validCapabilities(req.capabilities);
   const reason = validReason(req.reason);
   if (by && selfLockout(by, req.userId, capabilities))
-    throw APIError.failedPrecondition("you cannot remove roster from yourself");
+    throw coded.failedPrecondition(
+      "support_you_cannot_remove_roster_from_yourself",
+      "you cannot remove roster from yourself",
+    );
   const now = new Date();
   await withGlobal(await getOrm(), async (em) => {
     const existing = await em.findOne(OperatorRosterRow, { userId: req.userId as never });
@@ -302,7 +325,10 @@ export async function rosterRemove(
 ): Promise<{ removed: boolean }> {
   const reason = validReason(req.reason);
   if (by && selfLockout(by, req.userId, null))
-    throw APIError.failedPrecondition("you cannot remove yourself from the roster");
+    throw coded.failedPrecondition(
+      "support_you_cannot_remove_yourself_from_roster",
+      "you cannot remove yourself from the roster",
+    );
   const removed = await withGlobal(await getOrm(), async (em) => {
     const row = await em.findOne(OperatorRosterRow, { userId: req.userId as never });
     if (!row) return false;
@@ -394,7 +420,8 @@ export const devAddOperator = api(
     capabilities?: string[];
   }): Promise<{ userId: string; capabilities: string[] }> =>
     guard(async () => {
-      if (!localDevOnly(appMeta().environment)) throw APIError.notFound("not found");
+      if (!localDevOnly(appMeta().environment))
+        throw coded.notFound("support_not_found", "not found");
       fromPublicId("user", req.userId);
       const capabilities = validCapabilities(req.capabilities);
       await withGlobal(await getOrm(), async (em) => {

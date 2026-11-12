@@ -7,7 +7,7 @@ import { agentFlag, agentSession } from "./chat-agent";
 import { CHAT_HELD, dispatchChat, type ChatInFrame, type ChatOutFrame } from "./chat-dispatch";
 import { checkDraft } from "./checks";
 import { assertNotMinorAthlete } from "./minors";
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import {
   ASK_TASK,
   ASSISTANT_LOCALES,
@@ -79,7 +79,10 @@ export function chatPrompt(ask: string, ctx: { facts: unknown } | null): string 
 export function transcript(f: ChatInFrame, budget = Number.POSITIVE_INFINITY): string {
   const question = (f.question ?? "").trim();
   if (!question || question.length > ASSISTANT_MAX_PROMPT)
-    throw APIError.invalidArgument(`Ask a question under ${ASSISTANT_MAX_PROMPT} characters`);
+    throw coded.invalidArgument(
+      "assistant_ask_question_under",
+      `Ask a question under ${ASSISTANT_MAX_PROMPT} characters`,
+    );
   const all = (f.history ?? [])
     .slice(-MAX_TURNS)
     .filter((h) => (h.role === "user" || h.role === "assistant") && typeof h.text === "string")
@@ -174,7 +177,10 @@ export async function answerAsk(f: ChatInFrame, deps: ChatDeps = LIVE): Promise<
   try {
     const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
     if (!ASSISTANT_LOCALES.includes(locale))
-      throw APIError.invalidArgument("locale must be en, ar or ru");
+      throw coded.invalidArgument(
+        "assistant_locale_must_be_en_ar_or_ru",
+        "locale must be en, ar or ru",
+      );
     transcript(f); // validate the question before anything is read
     await deps.notMinor(); // DPIA C10: no AI for athletes under 18
     const ctx = await deps.context(

@@ -1,10 +1,10 @@
 import type { Engine, RunRow, RunScope, StepRow } from "@academorix/workflows";
-import { APIError } from "encore.dev/api";
 import { info } from "encore.dev/log";
 
 import type { AuditInput } from "./audit";
 import type { AuthData } from "./auth-data";
 import { caller, requirePermission } from "./authz";
+import { coded } from "./errors";
 import { operatorFactorSatisfied } from "./support-access";
 
 /*
@@ -108,13 +108,16 @@ export function workflowScope(
 ): { scope: RunScope; a: AuthData } {
   const a = caller();
   if (system) {
-    if (!operatorFactorSatisfied(a)) throw APIError.notFound("not found");
+    if (!operatorFactorSatisfied(a))
+      throw coded.notFound("operator_factor_not_satisfied", "not found");
     return { scope: "system", a };
   }
   // The routes carry OPERATOR_SYSTEM_TAG so an operator reaches the system view; operator power
   // still never confers academy access (spec 046, criterion 3.5).
-  if (a.operator === true && !a.actingFor) throw APIError.notFound("not found");
-  if (!a.tenantID) throw APIError.failedPrecondition("no active tenant; switch tenant first");
+  if (a.operator === true && !a.actingFor)
+    throw coded.notFound("operator_not_in_session", "not found");
+  if (!a.tenantID)
+    throw coded.failedPrecondition("no_active_tenant", "no active tenant; switch tenant first");
   requirePermission(a, permission, null);
   return { scope: { tenantID: a.tenantID }, a };
 }
@@ -153,7 +156,7 @@ export async function workflowRunDetail(
   runId: string,
 ): Promise<WorkflowRunDetailWire> {
   const found = await engine.getRun(scope, runId);
-  if (!found) throw APIError.notFound("workflow run not found");
+  if (!found) throw coded.notFound("workflow_run_not_found", "workflow run not found");
   return { run: runWire(service, found.run), steps: found.steps.map(stepWire) };
 }
 
@@ -185,11 +188,14 @@ export async function cancelWorkflowRunIn(
   a: AuthData,
 ): Promise<WorkflowRunDetailWire> {
   const found = await engine.getRun(scope, runId);
-  if (!found) throw APIError.notFound("workflow run not found");
+  if (!found) throw coded.notFound("workflow_run_not_found", "workflow run not found");
   if (!OPEN.has(found.run.state)) {
     // A replayed cancel of a run it already cancelled answers the run as it is.
     if (found.run.state === "cancelled") return workflowRunDetail(service, engine, scope, runId);
-    throw APIError.failedPrecondition("this run has already finished");
+    throw coded.failedPrecondition(
+      "workflow_run_already_finished",
+      "this run has already finished",
+    );
   }
   await engine.cancel(runId, scope);
   if (scope === "system")

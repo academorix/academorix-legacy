@@ -9,8 +9,10 @@ import {
   notificationPersona,
   buildIcs,
   nextRetryAt,
+  quietHoursGoverned,
   recordDelivery,
   shouldDeliver,
+  textRule,
   toNotification,
   TRIAL_DAYS,
   validateBlocks,
@@ -54,6 +56,7 @@ import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
 import { DEFAULT_TIME_ZONE, familyCopy, hasFamilyCopy, type FamilyContext } from "./family-copy";
 import { staffCopy } from "./templates";
+import { smsText, textNotice } from "./text-copy";
 import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
@@ -241,6 +244,43 @@ async function messageEmailRecent(
   return (rows[0]?.n ?? 0) > 0;
 }
 
+/** The academy's notification switches `shouldDeliver` reads (FOLLOWUP-B, NS11). */
+export interface AcademySwitches {
+  /** "Urgent account notices ignore quiet hours" (default on). */
+  urgentAccountIgnoresQuietHours: boolean;
+  /** Family invites by text, per channel (default off). */
+  familyInvites: { sms: boolean; whatsapp: boolean };
+}
+
+/** Pure: the switches from the academy's effective settings (absent = the defaults). */
+export function academySwitchesFrom(entries: { key: string; value: unknown }[]): AcademySwitches {
+  const v = (k: string) => entries.find((e) => e.key === k)?.value;
+  return {
+    urgentAccountIgnoresQuietHours: v("notifications.urgentAccountIgnoresQuietHours") !== false,
+    familyInvites: {
+      sms: v("notifications.familyInvites.sms") === true,
+      whatsapp: v("notifications.familyInvites.whatsapp") === true,
+    },
+  };
+}
+
+/**
+ * The academy's switches, read only for an intent they govern. Unreadable settings keep today's
+ * behaviour: urgent notices go through, family invites stay off (fail closed).
+ */
+async function academySwitches(
+  tenantId: string,
+  intent: NotificationIntent,
+): Promise<AcademySwitches | null> {
+  const invite =
+    textRule(intent, "sms") === "academy" || textRule(intent, "whatsapp") === "academy";
+  if (!invite && !quietHoursGoverned(intent)) return null;
+  return settings
+    .effectiveInternal({ scope: "tenant" }, { authData: system(tenantId) })
+    .then((r) => academySwitchesFrom(r.entries))
+    .catch(() => academySwitchesFrom([]));
+}
+
 /** Record an intent for its recipient (inbox + delivery rows) and dispatch what is due now. */
 export async function deliverIntent(
   tenantId: string,
@@ -252,6 +292,7 @@ export async function deliverIntent(
   // U3: a family notice is stored (the inbox row) in the recipient's language, with its times in
   // the academy's zone; the producer's text stays when no built-in copy fits.
   const words = await familyWords(tenantId, intent);
+  const switches = await academySwitches(tenantId, intent);
   const orm = await getOrm();
   const r = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     await rememberTenant(em, tenantId);
@@ -272,6 +313,8 @@ export async function deliverIntent(
           ? await marketingConsentOf(em, intent.recipientUserId)
           : undefined,
       sandboxNonStaff,
+      urgentAccountIgnoresQuietHours: switches?.urgentAccountIgnoresQuietHours,
+      academyText: switches?.familyInvites,
     });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
     const n = toNotification(words ? { ...intent, ...words } : intent, newPublicId("notification"));
@@ -1212,7 +1255,7 @@ export async function fallbackAfterAsyncFailure(
         status: "failed",
         error: reason,
       },
-      (await loadDefaults(em)).fallback,
+      fallbackHopsFor(n, (await loadDefaults(em)).fallback),
     );
   } catch (e) {
     out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
@@ -1282,8 +1325,25 @@ const attempt = async (
     now,
     (channel) => attemptOn(channel, em, tenantId, dl, n, now),
     // Only a WhatsApp send can fall back, so only then read the academy's order.
-    dl.channel === "whatsapp" ? (await loadDefaults(em)).fallback : FALLBACK_CHANNELS,
+    dl.channel === "whatsapp"
+      ? fallbackHopsFor(n, (await loadDefaults(em)).fallback)
+      : FALLBACK_CHANNELS,
   );
+
+/**
+ * FOLLOWUP-G: the fallback hops a kind may take after a failed WhatsApp send. SMS only where the
+ * kind may go by SMS; a family invite (NS11) takes SMS only when the academy turned SMS invites
+ * on (recorded on the notice as `smsFallback`) and never an email hop (people sent its email).
+ */
+export function fallbackHopsFor(
+  n: Pick<NotificationE, "category" | "kind" | "data">,
+  order: readonly FallbackChannel[],
+): FallbackChannel[] {
+  const sms = textRule(n as NotificationIntent, "sms");
+  if (sms === "academy")
+    return (n.data as { smsFallback?: unknown }).smsFallback === true ? ["sms"] : [];
+  return order.filter((c) => c !== "sms" || sms !== "never");
+}
 
 async function attemptOn(
   channel: string,
@@ -1402,10 +1462,30 @@ async function attemptOn(
 }
 
 /**
- * SMS / WhatsApp text: the body plus a go.academorix.com short link to the notification's
- * screen (row 20.21) — for a payment reminder, to the hosted pay page instead (row 2.59), living
- * no longer than that link. Email keeps its full branded links. A failed shorten sends the body
- * alone.
+ * FOLLOWUP-G: the words of an SMS / WhatsApp notice. Kind-only in the recipient's language
+ * (`text-copy.ts`): the notice's own title and body may name a child, so they never reach a text.
+ * An academy's published SMS / WhatsApp copy (2.47) still wins, with `{{defaultTitle}}` /
+ * `{{defaultBody}}` filled by the same kind-only line. An SMS names the academy first; WhatsApp's
+ * template carries it as its own parameter.
+ */
+export async function textNoticeBody(
+  em: EntityManager,
+  n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data">,
+  channel: "sms" | "whatsapp",
+  context: Parameters<typeof renderCopy>[3],
+): Promise<string> {
+  const c = await context();
+  const line = textNotice(n, c.locale);
+  const copy = await renderCopy(em, { ...n, title: line, body: line }, channel, async () => c);
+  if (copy.overridden) return copy.body;
+  return channel === "sms" ? smsText(c.academyName, line) : line;
+}
+
+/**
+ * SMS / WhatsApp text: the kind-only body plus a go.academorix.com short link to the
+ * notification's screen (row 20.21) — for a payment reminder, to the hosted pay page instead (row
+ * 2.59), living no longer than that link; for a family invite (NS11), the invite's own short link.
+ * Email keeps its full branded links. A failed shorten sends the body alone.
  */
 async function messageText(
   em: EntityManager,
@@ -1414,7 +1494,15 @@ async function messageText(
   channel: "sms" | "whatsapp",
   context: Parameters<typeof renderCopy>[3],
 ): Promise<string> {
-  const { body } = await channelText(em, n, channel, context);
+  // Marketing keeps the academy's own campaign words (consent in both layers, personalised
+  // without a child's name by marketing); every other kind is kind-only.
+  const body =
+    n.category === "marketing"
+      ? (await channelText(em, n, channel, context)).body
+      : await textNoticeBody(em, n, channel, context);
+  const invite = (n.data as { link?: unknown }).link;
+  if (`${n.category}.${n.kind}` === "announcements.family_invite")
+    return withShortLink(body, typeof invite === "string" ? invite : null);
   const pay = await reminderPayLink(tenantId, n);
   if (!n.deepLink && !pay) return body;
   try {
@@ -1436,14 +1524,33 @@ async function messageText(
 type Text = string | (() => Promise<string>);
 const textOf = (t: Text) => (typeof t === "string" ? t : t());
 
-/** A recipient's mobile number in this academy (people), used to send and never stored. */
+/**
+ * A recipient's mobile number in this academy, used to send and never stored: the number the
+ * academy entered for that guardian (people), else the number the member verified on their own
+ * account (identity). Never a number from another record (FOLLOWUP-G, NS11).
+ */
 export async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
-  try {
-    const r = await people.contactPhones({ userIds: [userId] }, { authData: system(tenantId) });
-    return r.phones[0]?.phone ?? null;
-  } catch {
-    return null;
-  }
+  const as = { authData: system(tenantId) };
+  const entered = await people
+    .contactPhones({ userIds: [userId] }, as)
+    .then((r) => r.phones.find((p) => p.userId === userId)?.phone ?? null)
+    .catch(() => null);
+  if (entered) return entered;
+  return identity
+    .contacts({ userIds: [userId] }, as)
+    .then((r) => r.contacts.find((c) => c.userId === userId)?.verifiedPhone ?? null)
+    .catch(() => null);
+}
+
+/** Inside withTenant: did this number reply STOP to this academy's SMS (and not START since)? */
+async function smsStopped(em: EntityManager, toHash: string): Promise<boolean> {
+  const rows = await em.execute<{ n: number }[]>(
+    `SELECT count(*)::int AS n FROM sms_contacts
+      WHERE to_hash = ? AND opted_out_at IS NOT NULL
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+    [toHash],
+  );
+  return (rows[0]?.n ?? 0) > 0;
 }
 
 /** The public webhook URL a provider reports delivery status to (signed; see webhooks.ts). */
@@ -1475,6 +1582,8 @@ async function attemptSms(
   const to = await phoneOf(tenantId, dl.recipientUserId);
   if (!to)
     return { status: "bounced", error: "no mobile number for the recipient in this academy" };
+  if (await smsStopped(em, sha256Hex(to)))
+    return { status: "skipped", error: "recipient replied STOP by SMS" };
   const provider = smsProvider(cfg.provider);
   dl.provider = cfg.provider;
   dl.accountModel = cfg.accountModel;
@@ -1691,14 +1800,15 @@ export async function dispatchDue(
   return sent;
 }
 
-/** A digest as one short text (SMS / WhatsApp): counts per section, titles, the inbox link. */
+/**
+ * A digest as one short text (SMS / WhatsApp): counts per section and the inbox link. Never the
+ * notices' titles (FOLLOWUP-G: a title may name a child).
+ */
 export function digestText(
   academy: string,
-  batch: { count: number; sections: { label: string; items: { title: string }[] }[] },
+  batch: { count: number; sections: { label: string; items: unknown[] }[] },
 ): string {
-  const sections = batch.sections
-    .map((s) => `${s.label}: ${s.items.map((i) => i.title).join(", ")}`)
-    .join(" · ");
+  const sections = batch.sections.map((s) => `${s.label}: ${s.items.length}`).join(" · ");
   const line = `${academy}: ${batch.count} update${batch.count === 1 ? "" : "s"} — ${sections}`;
   // Keep a digest to about two SMS segments; the inbox has the rest.
   return `${line.length > 240 ? `${line.slice(0, 239)}…` : line}\n${APP_URL}/notifications`;

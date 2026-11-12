@@ -1,5 +1,6 @@
 {
   "apps/console/src/components/auth/social-icons.tsx": "sign-in provider logos",
+  "apps/console/src/components/boot-splash.tsx": "the brand mark in the boot splash (the same markup as index.html, before any brand component loads)",
   "apps/console/src/components/dashboard/care/documents-view.tsx": "a recorded signature (data)",
   "apps/console/src/components/dashboard/care/kit.tsx": "the signature pad (input)",
   "apps/console/src/components/dashboard/development/kit.tsx": "sparkline chart (data)",
@@ -33,6 +34,7 @@
   "apps/mobile/components/ui/role-avatar.tsx": "renderer of the brand avatars",
   "apps/mobile/components/viz/sparkline.tsx": "sparkline chart (data)",
   "apps/mobile/components/viz/speed-meter.tsx": "speed meter chart (data)",
+  "apps/operator/src/components/boot-splash.tsx": "the brand mark in the boot splash (the same markup as index.html, before any brand component loads)",
   "apps/operator/src/components/two-step-setup.tsx": "two-step sign-in QR code",
   "apps/operator/src/components/wordmark.tsx": "the brand wordmark",
   "apps/web/components/marketing/ai/engine-illustration.tsx": "a diagram of a mechanism (the Engine), allowed by the standard",

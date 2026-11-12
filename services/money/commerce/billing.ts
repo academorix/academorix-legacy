@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { coded } from "../../lib/errors";
 
 import {
   buildZatcaInvoice,
@@ -21,7 +22,6 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 
 import {
   InvoiceRow,
@@ -329,12 +329,23 @@ export async function applyPayment(
   // Serialise payments on one invoice (two staff, a payer and a webhook): the amount due is read
   // under the lock, after any earlier payment committed (audit 1, L5).
   await syncInvoiceUnderLock(tx, inv);
-  if (!PAYABLE.has(inv.status)) throw APIError.failedPrecondition("This invoice is not payable");
+  if (!PAYABLE.has(inv.status))
+    throw coded.failedPrecondition(
+      "commerce_this_invoice_is_not_payable",
+      "This invoice is not payable",
+    );
   const before = await invoicePayments(em, inv.id);
   const due = inv.totalMinor - before.settled;
   if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0)
-    throw APIError.invalidArgument("Payment must be a positive whole number of minor units");
-  if (amountMinor > due) throw APIError.failedPrecondition("That's more than the amount due");
+    throw coded.invalidArgument(
+      "commerce_payment_must_be_positive_whole_number",
+      "Payment must be a positive whole number of minor units",
+    );
+  if (amountMinor > due)
+    throw coded.failedPrecondition(
+      "commerce_that_s_more_than_amount_due",
+      "That's more than the amount due",
+    );
   const c = inv.currency;
   const entries: LedgerEntry[] =
     how.kind === "wallet"
@@ -571,7 +582,7 @@ export function applyTransition(
     o.updatedAt = new Date(change.at);
   } catch (e) {
     if (e instanceof Error && e.name === "OrderTransitionError")
-      throw APIError.failedPrecondition(e.message);
+      throw coded.failedPrecondition("commerce_billing_not_allowed_now", e.message);
     throw e;
   }
 }

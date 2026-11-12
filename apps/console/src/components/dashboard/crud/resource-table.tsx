@@ -34,7 +34,7 @@ import { EnumCombobox } from "../pickers";
 import { EmptyState as PlatformEmptyState } from "@/components/platform/empty-state";
 import { type PictogramName } from "../pictogram";
 import { type SpotName } from "../spot-illustration";
-import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { OverlaySheet, ResourceDrawer, usePublishListOrder } from "../drawer";
 import { ErrorNote } from "../ui";
 import { PageAction } from "../layout/shell-layout";
 import { BulkActionBar } from "./bulk-action-bar";
@@ -333,6 +333,11 @@ export function ResourceTable<T extends object>({
     }
     return list;
   }, [rows, filters, local, q, search, columns, sort, refHit, displayId]);
+
+  // A record drawer opened from this table steps through the same rows, in this order (T18).
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- getRowId is a pure accessor
+  const viewIds = useMemo(() => view.map(getRowId), [view]);
+  usePublishListOrder(tableId, viewIds);
 
   const pages = Math.max(1, Math.ceil(view.length / pageSize));
   const current = Math.min(page, pages);

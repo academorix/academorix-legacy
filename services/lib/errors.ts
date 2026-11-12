@@ -25,6 +25,11 @@ export const coded = {
     withCode(APIError.unauthenticated(message), code),
   alreadyExists: (code: ErrorCode, message: string) =>
     withCode(APIError.alreadyExists(message), code),
+  /** A conflict the caller resolves by reloading (409, `aborted`). */
+  aborted: (code: ErrorCode, message: string) => withCode(APIError.aborted(message), code),
+  /** A limit or quota reached (429, `resource_exhausted`). */
+  resourceExhausted: (code: ErrorCode, message: string) =>
+    withCode(APIError.resourceExhausted(message), code),
 };
 
 /*

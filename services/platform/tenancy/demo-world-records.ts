@@ -91,7 +91,7 @@ async function upload(
     },
     as,
   );
-  if (r.file.status === "pending") {
+  if (r.file.status === "pending" && r.uploadUrl) {
     await files.seedDemoUpload({
       uploadUrl: r.uploadUrl,
       mime: f.mime,

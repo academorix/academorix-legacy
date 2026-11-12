@@ -3,9 +3,9 @@ import { createHash } from "node:crypto";
 import { fromPublicId } from "@academorix/db";
 import { isIsoDate } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { guard, coded } from "../../lib/errors";
 import { backfillFxFor, unconvertedByCurrency } from "./fx-backfill";
 import { reportingCurrencyOf } from "./fx";
 import { tenantRoot, userActor, writeOp } from "./op";
@@ -93,18 +93,31 @@ export const setFxRate = api(
       staff(a, "finance.manage");
       const from = req.from?.toUpperCase();
       if (!CODE.test(from ?? ""))
-        throw APIError.invalidArgument("The currency is a 3-letter ISO 4217 code");
+        throw coded.invalidArgument(
+          "commerce_currency_is_3_letter_iso",
+          "The currency is a 3-letter ISO 4217 code",
+        );
       if (!Number.isFinite(req.rate) || req.rate <= 0 || req.rate >= 1e9)
-        throw APIError.invalidArgument("The rate is a positive number");
+        throw coded.invalidArgument(
+          "commerce_rate_is_positive_number",
+          "The rate is a positive number",
+        );
       const today = new Date().toISOString().slice(0, 10);
       if (!isIsoDate(req.rateDate) || req.rateDate > today)
-        throw APIError.invalidArgument("The date is today or earlier (YYYY-MM-DD)");
+        throw coded.invalidArgument(
+          "commerce_date_is_today_or_earlier_yyyy",
+          "The date is today or earlier (YYYY-MM-DD)",
+        );
       await writeOp(
         userActor(a),
         { op: "setFxRate", key: req.idempotencyKey, request: { ...req, from } },
         async (tx) => {
           const to = reportingCurrencyOf(await loadSettings(tx.em));
-          if (from === to) throw APIError.invalidArgument("That is already the reporting currency");
+          if (from === to)
+            throw coded.invalidArgument(
+              "commerce_that_is_already_reporting_currency",
+              "That is already the reporting currency",
+            );
           await tx.em.execute(
             `INSERT INTO fx_manual_rates
                (tenant_id, from_currency, to_currency, rate, rate_date, set_by_user_id, created_at)

@@ -11,7 +11,15 @@ import {
 
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
-import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePage } from "./root";
+import {
+  AppRoot,
+  ConsoleGate,
+  KioskGate,
+  OnboardingGate,
+  PageSkeleton,
+  RouteError,
+  RoutePage,
+} from "./root";
 
 /*
  * The console's routes (React Router 7, data mode). Every page is lazy — one chunk per
@@ -299,6 +307,8 @@ const Handoff = named(authStatus, "HandoffPage");
 const CustomHost = named(authStatus, "CustomHostPage");
 const DesktopAuthorize = named(() => import("@/routes/desktop-authorize"), "default");
 const MySecurity = named(() => import("@/routes/me-security"), "MySecurityPage");
+// "Get the apps" (X19): a sub-page reached from the account menu and the help panel.
+const AppsPage = named(() => import("@/components/dashboard/apps/apps-page"), "AppsPage");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
 const OrderCreate = named(
@@ -424,6 +434,10 @@ const StudioEventMap = named(() => import("@/components/studio/event-map"), "Eve
 const Reception = named(
   () => import("@/components/dashboard/front-desk/reception-view"),
   "ReceptionView",
+);
+const Kiosk = named(
+  () => import("@/components/dashboard/front-desk/kiosk/kiosk-view"),
+  "KioskView",
 );
 const visitorsPage = () => import("@/components/dashboard/front-desk/visitors-view");
 const Visitors = named(visitorsPage, "VisitorsView");
@@ -588,6 +602,13 @@ export const routes: RouteObject[] = [
         children: [
           { path: "onboarding/personal", element: fullPage(undefined, <PersonalJourney />) },
           { path: "onboarding/academy", element: fullPage(undefined, <AcademyJourney />) },
+        ],
+      },
+      // The front-desk check-in station (backlog 3D.7): signed in, gated like the console, no shell.
+      {
+        element: <KioskGate />,
+        children: [
+          { path: "front-desk/kiosk", element: fullPage("console.kiosk.title", <Kiosk />) },
         ],
       },
       {
@@ -1194,6 +1215,7 @@ export const routes: RouteObject[] = [
           { path: "r/:ref", element: page("console.route.openRecord", <RecordRedirect />) },
           { path: "me", element: page("console.shell.myProfile", <MyProfile />) },
           { path: "me/security", element: page("auth.security.title", <MySecurity />) },
+          { path: "apps", element: page("console.appsPage.title", <AppsPage />) },
           {
             path: "me/notifications",
             element: page("console.me.notifications.title", <MyNotifications />),

@@ -7,7 +7,7 @@ import {
   twoFactorClient,
 } from "better-auth/client/plugins";
 
-import { errorCodeOf } from "@academorix/domain";
+import { stableCodeIn } from "@academorix/domain";
 
 import type { IdentityClient, TokenStore } from "../core/client";
 import { IdentityError, type IdentityErrorCode } from "../core/errors";
@@ -132,7 +132,7 @@ function mapError(e: {
   let c: IdentityErrorCode = "unknown";
   if (e.status === 429) c = "rate_limited";
   // Our own services' stable code (`details.fields`), whatever the coarse status.
-  else if (errorCodeOf(e.details) === "step_up_required") c = "second_factor_required";
+  else if (stableCodeIn(e.details) === "step_up_required") c = "second_factor_required";
   else if (
     code.includes("INVALID_EMAIL_OR_PASSWORD") ||
     code.includes("INVALID_PASSWORD") ||

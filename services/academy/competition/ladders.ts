@@ -16,11 +16,11 @@ import {
 import { newPublicId, withTenant } from "@academorix/db";
 import { resolvePermissions } from "@academorix/iam";
 import { LockMode } from "@mikro-orm/core";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller, toIamGrants } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -144,9 +144,10 @@ async function visibleLadder(ctx: LadderCtx, id: string, lock = false): Promise<
     { id: id as never },
     lock ? { lockMode: LockMode.PESSIMISTIC_WRITE } : {},
   );
-  if (!l) throw APIError.notFound("ladder not found");
+  if (!l) throw coded.notFound("competition_ladder_not_found", "ladder not found");
   const b = (await ladderBundles(ctx.em, [l]))[0]!;
-  if (!canSeeLadder(ctx, b)) throw APIError.notFound("ladder not found");
+  if (!canSeeLadder(ctx, b))
+    throw coded.notFound("competition_ladder_not_found", "ladder not found");
   return b;
 }
 
@@ -173,7 +174,7 @@ function rulesFromWire(r: LadderRulesWire | undefined): LadderRules {
     onWin: r.onWin as LadderRules["onWin"],
   };
   const why = validateLadderRules(rules);
-  if (why) throw APIError.invalidArgument(why);
+  if (why) throw coded.invalidArgument("competition_ladders_invalid_input", why);
   return rules;
 }
 
@@ -307,17 +308,23 @@ function renumber(b: LadderBundle, order: readonly string[]) {
 
 /** A ladder is for head-to-head sports: the scoring strategy must decide a match. */
 function ladderScoring(sportKey: string) {
-  if (!(sportKey in SPORTS)) throw APIError.invalidArgument("Unknown sport");
+  if (!(sportKey in SPORTS))
+    throw coded.invalidArgument("competition_unknown_sport", "Unknown sport");
   const s = scoringStrategy(sport(sportKey).scoring);
   if (s.mode !== "head_to_head")
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "competition_ladders_are_for_head_to_head_sports",
       "Ladders are for head-to-head sports — this sport is scored per competitor",
     );
   return s;
 }
 
 const requireManager = (ctx: LadderCtx) => {
-  if (!ctx.manager) throw APIError.permissionDenied("Only competition managers run ladders");
+  if (!ctx.manager)
+    throw coded.permissionDenied(
+      "competition_only_competition_managers_run_ladders",
+      "Only competition managers run ladders",
+    );
 };
 
 const changed = (a: Caller, id: string, change: "create" | "update" | "archive") =>
@@ -390,18 +397,28 @@ export const createLadder = api(
             requireManager(ctx);
             const name = req.name.trim();
             if (name.length < 2 || name.length > 80)
-              throw APIError.invalidArgument("Give the ladder a name (2–80 characters)");
+              throw coded.invalidArgument(
+                "competition_give_ladder_name_2_80_characters",
+                "Give the ladder a name (2–80 characters)",
+              );
             ladderScoring(req.sportKey);
             const rules = rulesFromWire(req.rules);
             const ids = [...new Set(req.athleteIds)];
             if (ids.length !== req.athleteIds.length)
-              throw APIError.invalidArgument("A player appears twice in the order");
+              throw coded.invalidArgument(
+                "competition_player_appears_twice_in_order",
+                "A player appears twice in the order",
+              );
             if (ids.length > MAX_PLAYERS)
-              throw APIError.invalidArgument(`A ladder holds up to ${MAX_PLAYERS} players`);
+              throw coded.invalidArgument(
+                "competition_ladder_holds_up_to_players",
+                `A ladder holds up to ${MAX_PLAYERS} players`,
+              );
             const known = ids.length
               ? await em.find(CompAthleteRow, { id: { $in: ids as never[] } })
               : [];
-            if (known.length !== ids.length) throw APIError.notFound("athlete not found");
+            if (known.length !== ids.length)
+              throw coded.notFound("competition_athlete_not_found", "athlete not found");
             const now = new Date();
             const l = em.create(LadderRow, {
               id: newPublicId("ladder"),
@@ -470,14 +487,23 @@ export const updateLadder = api(
             requireManager(ctx);
             const b = await visibleLadder(ctx, req.id, true);
             if (b.l.version !== req.version)
-              throw APIError.aborted("Someone else changed this ladder — reload and try again");
+              throw coded.aborted(
+                "competition_someone_else_changed_this_ladder_reload_and",
+                "Someone else changed this ladder — reload and try again",
+              );
             if (b.l.status !== "active")
-              throw APIError.failedPrecondition("This ladder is archived");
+              throw coded.failedPrecondition(
+                "competition_this_ladder_is_archived",
+                "This ladder is archived",
+              );
             const before = b.l.rules;
             if (req.name !== undefined) {
               const name = req.name.trim();
               if (name.length < 2 || name.length > 80)
-                throw APIError.invalidArgument("Give the ladder a name (2–80 characters)");
+                throw coded.invalidArgument(
+                  "competition_give_ladder_name_2_80_characters",
+                  "Give the ladder a name (2–80 characters)",
+                );
               b.l.name = name;
             }
             if (req.rules) b.l.rules = rulesFromWire(req.rules);
@@ -586,14 +612,24 @@ export const addLadderPlayer = api(
             requireManager(ctx);
             const b = await visibleLadder(ctx, req.id, true);
             if (b.l.status !== "active")
-              throw APIError.failedPrecondition("This ladder is archived");
+              throw coded.failedPrecondition(
+                "competition_this_ladder_is_archived",
+                "This ladder is archived",
+              );
             if (b.players.length >= MAX_PLAYERS)
-              throw APIError.failedPrecondition(`A ladder holds up to ${MAX_PLAYERS} players`);
+              throw coded.failedPrecondition(
+                "competition_ladder_holds_up_to_players",
+                `A ladder holds up to ${MAX_PLAYERS} players`,
+              );
             const athlete = await em.findOne(CompAthleteRow, { id: req.athleteId as never });
-            if (!athlete) throw APIError.notFound("athlete not found");
+            if (!athlete)
+              throw coded.notFound("competition_athlete_not_found", "athlete not found");
             const existing = b.everyone.find((p) => p.athleteId === athlete.id);
             if (existing?.active)
-              throw APIError.failedPrecondition("This player is already on the ladder");
+              throw coded.failedPrecondition(
+                "competition_this_player_is_already_on_ladder",
+                "This player is already on the ladder",
+              );
             const now = new Date();
             const position = b.players.length + 1;
             let row: LadderPlayerRec;
@@ -666,7 +702,7 @@ export const removeLadderPlayer = api(
             requireManager(ctx);
             const b = await visibleLadder(ctx, req.id, true);
             const p = b.everyone.find((x) => x.id === req.playerId);
-            if (!p) throw APIError.notFound("player not found");
+            if (!p) throw coded.notFound("competition_player_not_found", "player not found");
             const was = p.active;
             if (was) {
               const now = new Date();
@@ -732,23 +768,36 @@ export const reorderLadder = api(
           const orm = await getOrm();
           const reason = req.reason.trim();
           if (reason.length < 3 || reason.length > 200)
-            throw APIError.invalidArgument("Say why the order is changed (3–200 characters)");
+            throw coded.invalidArgument(
+              "competition_say_why_order_is_changed_3_200",
+              "Say why the order is changed (3–200 characters)",
+            );
           const out = await withTenant(orm, a, async (em) => {
             const ctx = await ladderContext(em, a);
             requireManager(ctx);
             const b = await visibleLadder(ctx, req.id, true);
             if (b.l.version !== req.version)
-              throw APIError.aborted("Someone else changed this ladder — reload and try again");
+              throw coded.aborted(
+                "competition_someone_else_changed_this_ladder_reload_and",
+                "Someone else changed this ladder — reload and try again",
+              );
             if (b.l.status !== "active")
-              throw APIError.failedPrecondition("This ladder is archived");
+              throw coded.failedPrecondition(
+                "competition_this_ladder_is_archived",
+                "This ladder is archived",
+              );
             if (b.challenges.some((c) => c.status === "open"))
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "competition_finish_or_withdraw_open_challenges_before_changing",
                 "Finish or withdraw the open challenges before changing the order",
               );
             const current = new Set(b.players.map((p) => p.id as string));
             const next = [...new Set(req.playerIds)];
             if (next.length !== current.size || next.some((id) => !current.has(id)))
-              throw APIError.invalidArgument("The new order must list every player once");
+              throw coded.invalidArgument(
+                "competition_new_order_must_list_every_player_once",
+                "The new order must list every player once",
+              );
             renumber(b, next);
             b.l.version += 1;
             await em.flush();
@@ -797,12 +846,19 @@ export const challengeLadderPlayer = api(
             const ctx = await ladderContext(em, a);
             const b = await visibleLadder(ctx, req.id, true);
             if (b.l.status !== "active")
-              throw APIError.failedPrecondition("This ladder is archived");
+              throw coded.failedPrecondition(
+                "competition_this_ladder_is_archived",
+                "This ladder is archived",
+              );
             const challenger = b.players.find((p) => p.id === req.challengerId);
             const defender = b.players.find((p) => p.id === req.defenderId);
-            if (!challenger || !defender) throw APIError.notFound("player not found");
+            if (!challenger || !defender)
+              throw coded.notFound("competition_player_not_found", "player not found");
             if (!ctx.manager && !ctx.mine.has(challenger.athleteId))
-              throw APIError.permissionDenied("You can only challenge for yourself or your child");
+              throw coded.permissionDenied(
+                "competition_you_can_only_challenge_for_yourself_or",
+                "You can only challenge for yourself or your child",
+              );
             const now = Date.now();
             const why = challengeBlocker({
               rules: b.l.rules,
@@ -812,7 +868,7 @@ export const challengeLadderPlayer = api(
               decided: decidedOf(b),
               now,
             });
-            if (why) throw APIError.failedPrecondition(why);
+            if (why) throw coded.failedPrecondition("competition_ladders_failed_precondition", why);
             const c = em.create(LadderChallengeRow, {
               id: newPublicId("ladderChallenge"),
               tenantId: a.tenantID as never,
@@ -863,12 +919,15 @@ async function openChallenge(
   version: number,
 ): Promise<{ b: LadderBundle; c: LadderChallengeRec }> {
   const found = await ctx.em.findOne(LadderChallengeRow, { id: challengeId as never });
-  if (!found) throw APIError.notFound("challenge not found");
+  if (!found) throw coded.notFound("competition_challenge_not_found", "challenge not found");
   const b = await visibleLadder(ctx, found.ladderId, true);
   const c = b.challenges.find((x) => x.id === found.id);
-  if (!c) throw APIError.notFound("challenge not found");
+  if (!c) throw coded.notFound("competition_challenge_not_found", "challenge not found");
   if (c.version !== version)
-    throw APIError.aborted("Someone else updated this challenge — reload and check it");
+    throw coded.aborted(
+      "competition_someone_else_updated_this_challenge_reload_and",
+      "Someone else updated this challenge — reload and check it",
+    );
   return { b, c };
 }
 
@@ -950,22 +1009,32 @@ export const enterLadderResult = api(
           const out = await withTenant(orm, a, async (em) => {
             const ctx = await ladderContext(em, a);
             if (!ctx.scorer)
-              throw APIError.permissionDenied("Only coaches or academy staff can enter results");
+              throw coded.permissionDenied(
+                "competition_only_coaches_or_academy_staff_can_enter",
+                "Only coaches or academy staff can enter results",
+              );
             const { b, c } = await openChallenge(ctx, req.challengeId, req.version);
             if (c.status !== "open")
-              throw APIError.failedPrecondition("This challenge is already closed");
+              throw coded.failedPrecondition(
+                "competition_this_challenge_is_already_closed",
+                "This challenge is already closed",
+              );
             const scoring = ladderScoring(b.l.sportKey);
             const cfg = sport(b.l.sportKey).competition;
             const result = resultFromWire(req.result);
             if (result.kind !== (scoring.result === "sets" ? "sets" : "score"))
-              throw APIError.invalidArgument(
+              throw coded.invalidArgument(
+                "competition_ladders_invalid_input",
                 scoring.result === "sets" ? "Enter the sets" : "Enter the score",
               );
             const why = scoring.validateResult(cfg, "cup", result);
-            if (why) throw APIError.invalidArgument(why);
+            if (why) throw coded.invalidArgument("competition_ladders_invalid_input", why);
             const outcome = scoring.outcome(result);
             if (outcome !== "home" && outcome !== "away")
-              throw APIError.invalidArgument("A ladder match needs a winner");
+              throw coded.invalidArgument(
+                "competition_ladder_match_needs_winner",
+                "A ladder match needs a winner",
+              );
             c.result = result;
             decide(a, b, c, outcome === "home" ? "challenger" : "defender", "played");
             await em.flush();
@@ -1011,21 +1080,31 @@ export const forfeitLadderChallenge = api(
         { tenant: a.tenantID, op: "forfeitLadderChallenge", key: req.idempotencyKey },
         async () => {
           if (req.by !== "challenger" && req.by !== "defender")
-            throw APIError.invalidArgument("by is challenger | defender");
+            throw coded.invalidArgument(
+              "competition_by_is_challenger_defender",
+              "by is challenger | defender",
+            );
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const ctx = await ladderContext(em, a);
             if (!ctx.scorer)
-              throw APIError.permissionDenied("Only coaches or academy staff can record a forfeit");
+              throw coded.permissionDenied(
+                "competition_only_coaches_or_academy_staff_can_record",
+                "Only coaches or academy staff can record a forfeit",
+              );
             const { b, c } = await openChallenge(ctx, req.challengeId, req.version);
             if (c.status !== "open")
-              throw APIError.failedPrecondition("This challenge is already closed");
+              throw coded.failedPrecondition(
+                "competition_this_challenge_is_already_closed",
+                "This challenge is already closed",
+              );
             const overdue = challengeOverdue(
               { status: "open", playBy: c.playBy.getTime() },
               Date.now(),
             );
             if (!ctx.manager && !(overdue && req.by === "defender"))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "competition_before_play_by_date_only_competition_manager",
                 "Before the play-by date only a competition manager can record a forfeit",
               );
             decide(a, b, c, req.by === "defender" ? "challenger" : "defender", "forfeited");
@@ -1072,11 +1151,15 @@ export const withdrawLadderChallenge = api(
             const { b, c } = await openChallenge(ctx, req.challengeId, req.version);
             const challenger = b.everyone.find((p) => p.id === c.challengerId);
             if (!ctx.manager && !(challenger && ctx.mine.has(challenger.athleteId)))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "competition_only_challenger_or_competition_manager_can_withdraw",
                 "Only the challenger or a competition manager can withdraw a challenge",
               );
             if (c.status !== "open")
-              throw APIError.failedPrecondition("This challenge is already closed");
+              throw coded.failedPrecondition(
+                "competition_this_challenge_is_already_closed",
+                "This challenge is already closed",
+              );
             c.status = "withdrawn";
             c.decidedAt = new Date();
             c.decidedBy = a.userID as never;

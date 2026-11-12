@@ -1,8 +1,8 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { PlanRow, ProductRow } from "./entities";
 import { tenantRoot, userActor, writeOp } from "./op";
 import { getOrm } from "./orm";
@@ -70,7 +70,10 @@ export const copyCatalogueFromSandbox = api(
       const a = tenantCaller();
       staff(a, "pricing.manage");
       if (req.sourceTenantId === a.tenantID)
-        throw APIError.invalidArgument("source and target are the same academy");
+        throw coded.invalidArgument(
+          "commerce_source_and_target_are_same_academy",
+          "source and target are the same academy",
+        );
       fromPublicId("tenant", req.sourceTenantId); // a malformed id answers invalid_argument
       const orm = await getOrm();
       const source = await withTenant(orm, { tenantID: req.sourceTenantId }, async (em) => ({

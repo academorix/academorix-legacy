@@ -227,3 +227,14 @@ The teams CSV (`POST /tenancy/teams/import`) takes an optional `season` column (
 name; an unknown, closed or archived season is a row error). `PUT /tenancy/teams/season`
 (`teams-season.ts`, `structure.edit` on each team) puts many existing teams into one season (or
 none) through the same internal `saveTeam`, so the team-changed snapshots go out once per team.
+
+## Bulk "change one field" for teams (backlog T19)
+
+`PUT /tenancy/teams/bulk-edit` (`teams-bulk.ts`) sets ONE field — head coach, age group, level or
+capacity — on up to 200 teams. Each team needs `structure.edit` on its own scope (the single edit's
+rule; the internal `saveTeam` checks it again). Everything is checked before the first write; the
+answer has one outcome per id: `updated`, `unchanged`, `not_found` (unknown, another academy's, or
+not the caller's to edit — one answer, no existence leak) or `refused` (archived, or the new head
+coach fails the vetting gate, whose blocked attempt is audited). A new head coach keeps the previous
+head on the team as assistant. Idempotent by key; one `team.updated` audit entry per batch (ids and
+the new value, never a name). A branch move is not offered: a team never changes branch by an edit.

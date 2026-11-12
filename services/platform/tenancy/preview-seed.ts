@@ -1,9 +1,9 @@
 import { appMeta } from "encore.dev";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { error, info, warn } from "encore.dev/log";
 import { identity, support } from "~encore/clients";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { fakeProviders } from "../../lib/provider-mode";
 import { isPreview } from "../../lib/seed/policy";
 import { PREVIEW_OPERATOR } from "../../lib/seed/preview-operator";
@@ -85,7 +85,7 @@ export const previewSeed = api(
   { expose: false, method: "POST", path: "/internal/tenancy/preview-seed" },
   async (): Promise<PreviewSeedResult> =>
     guard(async () => {
-      if (!seedsItself()) throw APIError.notFound("not found");
+      if (!seedsItself()) throw coded.notFound("tenancy_not_found", "not found");
       return seedPreview();
     }),
 );

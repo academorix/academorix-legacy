@@ -5,11 +5,11 @@ import {
 } from "@academorix/domain";
 import { renderEmail, type EmailLocale } from "@academorix/emails";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { people } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { sendEmail, sendPush } from "./channels";
 import {
@@ -111,7 +111,8 @@ export const deliverMarketing = api(
       const a = tenantCaller();
       const results: MarketingDecisionWire[] = [];
       for (const i of req.intents.slice(0, 500)) {
-        if (!isMarketingChannel(i.channel)) throw APIError.invalidArgument("unknown channel");
+        if (!isMarketingChannel(i.channel))
+          throw coded.invalidArgument("notifications_unknown_channel", "unknown channel");
         const intent = {
           category: "marketing",
           kind: "promotion",

@@ -1,7 +1,7 @@
 import { localDateOf, zonedWallToUtc, addDays } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
 import { scheduling } from "~encore/clients";
+import { coded } from "../../lib/errors";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -25,7 +25,7 @@ export function deskOrHeadCoach(a: AuthData): boolean {
 /** reception.use or visitors.manage (the visitor log and day passes). */
 export function requireDeskOrVisitors(a: AuthData, what: string): void {
   if (!can(a, "reception.use", null) && !can(a, "visitors.manage", null))
-    throw APIError.permissionDenied(`your role can't ${what}`);
+    throw coded.permissionDenied("front_desk_your_role_cannot", `your role can't ${what}`);
 }
 
 /** The academy's time zone (scheduling's calendar). */
@@ -47,7 +47,8 @@ export async function deskDay(date?: string): Promise<DeskDay> {
   const timeZone = await deskTimeZone();
   const today = localDateOf(new Date(), timeZone);
   const d = date ?? today;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw APIError.invalidArgument("date is YYYY-MM-DD");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d))
+    throw coded.invalidArgument("front_desk_date_is_yyyy_mm_dd", "date is YYYY-MM-DD");
   return {
     date: d,
     timeZone,

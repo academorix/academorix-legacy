@@ -1,8 +1,8 @@
 import { toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { loadNames } from "./names";
 import { tenantRoot, userActor, writeOp } from "./op";
 import { me, read, staff } from "./shared";
@@ -196,9 +196,15 @@ export const exportTaxDocuments = api(
       const a = me();
       staff(a, "finance.manage");
       if (!ISO_DATE.test(req.from) || !ISO_DATE.test(req.to) || req.from > req.to)
-        throw APIError.invalidArgument("Choose a period: from and to as YYYY-MM-DD");
+        throw coded.invalidArgument(
+          "commerce_choose_period_from_and_to_as_yyyy",
+          "Choose a period: from and to as YYYY-MM-DD",
+        );
       if ((Date.parse(req.to) - Date.parse(req.from)) / 86_400_000 > MAX_DAYS)
-        throw APIError.invalidArgument(`Choose at most ${MAX_DAYS} days at a time`);
+        throw coded.invalidArgument(
+          "commerce_choose_at_most_days_at_time",
+          `Choose at most ${MAX_DAYS} days at a time`,
+        );
       // The audit and the idempotency record hold the range and a COUNT only. The file itself (it names
       // payers) is built outside the stored response, so no payer name is ever kept in the idempotency
       // table; a replay of the same key builds a fresh file from the same range.

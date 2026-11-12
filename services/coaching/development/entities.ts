@@ -72,6 +72,8 @@ export const DevAthleteRow = defineEntity({
     selfUserId: publicIdRef("user").nullable(),
     status: p.text(),
     updatedAt: ts(),
+    /** When the stored facts were true (people.athlete-updated `occurredAt`); X15 ordering. */
+    factsAt: ts().nullable(),
   },
 });
 

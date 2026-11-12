@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
+import { coded } from "../../lib/errors";
 
 import { unitMoves } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import {
   assertDemoSeedAllowed,
@@ -67,7 +68,8 @@ export const seedDemoConnectAccount = api(
   async (req: { tenantId: string; country: string }): Promise<DemoConnectResponse> => {
     assertDemoSeedAllowed();
     fromPublicId("tenant", req.tenantId);
-    if (!/^[A-Z]{2}$/.test(req.country)) throw APIError.invalidArgument("country is ISO alpha-2");
+    if (!/^[A-Z]{2}$/.test(req.country))
+      throw coded.invalidArgument("commerce_country_is_iso_alpha_2", "country is ISO alpha-2");
     return writeOp(
       systemActor(req.tenantId, "Stripe Connect (demo)"),
       { op: "demoConnectAccount", key: `demo-connect:${req.tenantId}`, request: req },
@@ -138,7 +140,7 @@ export const seedDemoCardPayment = api(
           { id: req.invoiceId as never },
           { filters: { scope: false } },
         );
-        if (!inv) throw APIError.notFound("invoice not found");
+        if (!inv) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
         const customerRef = demoRef("cus", req.tenantId, inv.payerUserId);
         await em.execute(
           `INSERT INTO stripe_customers (tenant_id, user_id, customer_ref, created_at)
@@ -150,7 +152,10 @@ export const seedDemoCardPayment = api(
         let pi = await em.findOne(PaymentIntentRow, { providerRef: paymentIntentRef });
         if (!pi) {
           if (!PAYABLE.has(inv.status))
-            throw APIError.failedPrecondition("This invoice is not payable");
+            throw coded.failedPrecondition(
+              "commerce_this_invoice_is_not_payable",
+              "This invoice is not payable",
+            );
           const amountMinor = inv.totalMinor - (await invoicePayments(em, inv.id)).settled;
           await applyPayment(
             tx,
@@ -262,14 +267,14 @@ export const backdateDemoInvoice = api(
     fromPublicId("tenant", req.tenantId);
     fromPublicId("invoice", req.invoiceId);
     if (!Number.isInteger(req.days) || req.days < 1 || req.days > 60)
-      throw APIError.invalidArgument("days is 1–60");
+      throw coded.invalidArgument("commerce_days_is_1_60", "days is 1–60");
     return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
       const inv = await em.findOne(
         InvoiceRow,
         { id: req.invoiceId as never },
         { filters: { scope: false } },
       );
-      if (!inv) throw APIError.notFound("invoice not found");
+      if (!inv) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       if (inv.status !== "issued") return { issuedOn: inv.issuedOn, dueOn: inv.dueOn };
       const back = (d: string) =>
         new Date(Date.parse(`${d}T00:00:00Z`) - req.days * 86_400_000).toISOString().slice(0, 10);
@@ -304,9 +309,15 @@ export const seedDemoPricing = api(
     fromPublicId("tenant", req.tenantId);
     const packUuid = fromPublicId("product", req.packProductId);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(req.effectiveFrom))
-      throw APIError.invalidArgument("effectiveFrom is YYYY-MM-DD");
+      throw coded.invalidArgument(
+        "commerce_effectivefrom_is_yyyy_mm_dd",
+        "effectiveFrom is YYYY-MM-DD",
+      );
     if (!Number.isSafeInteger(req.paygMinor) || req.paygMinor <= 0)
-      throw APIError.invalidArgument("paygMinor is a positive whole number of minor units");
+      throw coded.invalidArgument(
+        "commerce_paygminor_is_positive_whole_number",
+        "paygMinor is a positive whole number of minor units",
+      );
     return writeOp(
       systemActor(req.tenantId, "Pricing (demo)"),
       { op: "demoPricing", key: `demo-pricing:${req.tenantId}`, request: req },
@@ -322,7 +333,7 @@ export const seedDemoPricing = api(
           { filters: { scope: false } },
         );
         if (!pack || pack.kind !== "session_pack")
-          throw APIError.notFound("session pack not found");
+          throw coded.notFound("commerce_session_pack_not_found", "session pack not found");
         const at = tx.now.toISOString();
         const version = (offerKind: string, offerUuid: string, priceMinor: number, terms: object) =>
           em.execute(
@@ -401,7 +412,10 @@ export const seedDemoEntitlements = api(
     fromPublicId("athlete", req.extraAthleteId);
     const [used, extra, conflict] = req.sessions;
     if (!used || !extra || !conflict)
-      throw APIError.invalidArgument("three past sessions are needed");
+      throw coded.invalidArgument(
+        "commerce_three_past_sessions_are_needed",
+        "three past sessions are needed",
+      );
     const out = await writeOp(
       systemActor(req.tenantId, "Attendance (demo)"),
       { op: "demoEntitlements", key: `demo-entitlements:${req.tenantId}`, request: req },

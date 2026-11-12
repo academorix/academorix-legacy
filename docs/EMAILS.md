@@ -86,7 +86,7 @@ Which templates fill which slots today:
 | --- | --- |
 | Steps | `staff-invite` (3), `family-invite` (3), `academy-invite` (2). Each step restates something the email already promised; none is new copy about the product. |
 | Who row | `staff-invite`, when the inviter's account has a real name (otherwise the sentence says "Someone at <academy>"). |
-| Summary block | every template with facts: `payment-due`, `payment-failed`, `payment-receipt`, `session-change`, `document-request`, `pickup-notice`, `new-sign-in`, `factor-changed`, `password-changed`, `data-export-ready`, `trial-reminder`, `report-digest`, `lead-received`, `academy-invite` (the code). |
+| Summary block | every template with facts: `payment-due`, `payment-failed`, `payment-receipt`, `session-change`, `document-request`, `pickup-notice`, `new-sign-in`, `factor-changed`, `password-changed`, `data-export-ready`, `trial-reminder`, `report-digest`, `lead-received`, `lead-acknowledged` (the reference), `academy-invite` (the code). |
 | Second line in the band | none yet: no service passes `subtitle`. It needs a field the branding read does not have (a city or branch chosen by the academy). |
 
 How it holds up in mail clients:
@@ -226,7 +226,7 @@ from a request.
 | `staff-invite`, `family-invite`, `announcement`, `payment-due`, `payment-failed`, `payment-receipt`, `session-change`, `document-request`, `pickup-notice`, `incident-report`, `digest`, `report-digest`, `lead-message`, `marketing-campaign` | always: the sending academy is the tenant of the request or the event | the academy's |
 | `magic-link`, `verify-email`, `reset-password` | sometimes: when the link names an invite (`invite=`, or the sign-in page's `next=/invite/accept?token=…` for an invitee signing in to accept), a workspace (`workspace=`, `<slug>.academorix.com`, a verified custom domain) the address belongs to, or the address has exactly one active membership | the academy's when known, else Academorix's |
 | `one-time-code`, `account-exists`, `new-sign-in`, `sign-in-attempts`, `factor-changed`, `password-breached`, `password-changed`, `data-export-ready` | never: they are about the person's Academorix account, which can span academies | Academorix's |
-| `academy-invite`, `trial-reminder`, `lead-received` | not applicable: Academorix writing to a founder, an owner or its own team | Academorix's |
+| `academy-invite`, `trial-reminder`, `lead-received`, `lead-acknowledged` | not applicable: Academorix writing to a founder, an owner, its own team or a website visitor | Academorix's |
 
 Still Academorix-branded although an academy invited the person: someone with a pending invite
 and no membership yet who opens the plain sign-in page (not through the invite link) and asks
@@ -249,6 +249,7 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 | `academy-invite` | Academorix | `support/academy-invites.ts` `issueAcademyInvite` | an operator invited a founder: the code (body only, never subject / preview), the console academy step, the expiry (the language the operator chose) |
 | `trial-reminder` | Academorix | `emailFor()` ← `account.trial_reminder` | the academy's free trial is ending |
 | `academy-welcome` | Academorix | `tenancy/signup.ts` (`sendWelcome`, transactional, best effort) | the founder, once the academy is created: finish setup, import, invite staff, console link (from server config) |
+| `lead-acknowledged` | Academorix | the landing (built in `apps/web/lib/forms/acknowledge.ts`, sent by `deliver.ts` `acknowledge` after the team email was sent, after the response; same Resend sender `LEADS_FROM`, Reply-To `LEADS_REPLY_TO` → `LEADS_TO`); when the landing hands the lead to the backend instead, `marketing/website-leads.ts` (`sendTransactionalEmail`, Reply-To the team inbox) on the first receipt of the `ref` | the visitor who sent a landing form (demo, DPA, beta; waitlist on the backend): what happens next and the reference, in the page's language (en / ar / ru) — **nothing the visitor typed** (no name, academy, phone or message), no button, no link, no marketing; once per submission, best effort (a failure never fails the lead; logs carry a code only) (NL2) |
 | `staff-invite` | academy | `iam/invites.ts` | invite a coach / head coach / front desk (academy's language) |
 | `announcement` | academy | `emailFor()` fallback, console announcements, landing lead forms | free-form news |
 | `payment-due` | academy | `emailFor()` ← `payments.invoice_issued` / `payment_due` | invoice reminder |
@@ -278,6 +279,8 @@ Account mail is academy-framed only for an academy entitled to email branding (`
   `people.contactLanguages`) → the account's `user.locale` (`identity.contacts`) → the academy's
   `defaultLocale` (`tenancy.tenantSummaries`) → English. Report digests use the same lookup.
 - **Staff invites and lead messages**: the academy's `defaultLocale` → English.
+- **Website lead acknowledgement**: the language of the page the form was sent from (`/ar/…`, `/ru/…`,
+  else English; the landing's `X-Page-Locale` header, else the Referer path).
 
 ## Flows
 

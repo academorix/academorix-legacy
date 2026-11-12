@@ -4,12 +4,13 @@ import type { ReactNode } from "react";
 import {
   classifyError,
   entityMissing,
+  failureSentence,
   isSecondFactorRequired,
   moneyErrorCode,
-  serverMessage,
-  unavailableService,
+  runningJobOf,
   type ErrorCategory,
 } from "./errors";
+import { openJobs } from "./events";
 import { promptSecurityFor } from "./security-prompt";
 
 /*
@@ -53,18 +54,6 @@ const options = (kind: keyof typeof DURATION, o?: NotifyOptions) => ({
     ? { children: o.action.label, onPress: o.action.onPress, variant: "secondary" as const }
     : undefined,
 });
-
-const FALLBACK: Record<ErrorCategory, string> = {
-  validation: "Check the highlighted details and try again.",
-  permission: "Your role can't make this change.",
-  network: "We couldn't reach the server. Check your connection and try again.",
-  conflict: "This record changed while you were working — reload and try again.",
-  server: "Something went wrong on our side. Try again in a moment.",
-  not_found: "This record no longer exists.",
-  expired: "Your session ended. Sign in again to continue.",
-  integration: "A connected service didn't respond. Check the integration's settings.",
-  unavailable: "This feature is switched off for your academy.",
-};
 
 const MONEY_FALLBACK: Record<string, string> = {
   refund_destination_exceeds_paid:
@@ -119,15 +108,12 @@ export function setNotifyNavigator(fn: (path: string) => void): void {
 /** Go to a console path from a toast action. */
 export const goTo = (path: string): void => navigateTo(path);
 
-/** One sentence for a failed request: the service's own copy, the error's, or the category's. */
+/**
+ * One sentence for a failed request: a money refusal's own copy, then its stable code's catalogue
+ * text, the server's, or the category's.
+ */
 function sentence(e: unknown, category: ErrorCategory): string {
-  const money = moneyErrorSentence(e);
-  if (money) return money;
-  const own = serverMessage(e, category);
-  const service = unavailableService(e);
-  if (service)
-    return translate(`console.error.unavailable.${service}`, own ?? FALLBACK.unavailable);
-  return own ?? translate(`console.error.${category}.body`, FALLBACK[category]);
+  return moneyErrorSentence(e) ?? failureSentence(e, category, translate);
 }
 
 export const notify = {
@@ -135,7 +121,10 @@ export const notify = {
   info: (message: ReactNode, o?: NotifyOptions) => toast.info(message, options("info", o)),
   warning: (message: ReactNode, o?: NotifyOptions) => toast.warning(message, options("warning", o)),
   danger: (message: ReactNode, o?: NotifyOptions) => toast.danger(message, options("danger", o)),
-  /** A failed request: the category's sentence (or the server's, for validation / permission). */
+  /**
+   * A failed request: the catalogue's text for its stable code (`error.code.<code>`), else the
+   * server's words (validation / permission), else the category's sentence.
+   */
   apiError: (e: unknown, o?: NotifyOptions) => {
     // Row 20.7: a money moment refused for want of a second factor opens the enrolment prompt.
     if (promptSecurityFor(e))
@@ -148,8 +137,16 @@ export const notify = {
       );
     const category = classifyError(e);
     const message = sentence(e, category);
+    // V3: the same work (or the scope) is busy with one of the person's own jobs: open it.
+    const running = runningJobOf(e);
     const action =
       o?.action ??
+      (running?.jobId
+        ? {
+            label: translate("console.jobs.openRunning", "Open it"),
+            onPress: () => openJobs(running.jobId),
+          }
+        : undefined) ??
       (moneyErrorCode(e) === "invoicing_entity_incomplete"
         ? {
             label: translate("console.money.error.completeEntity", "Complete business details"),
@@ -165,6 +162,8 @@ export const notify = {
     return toast.danger(message, options("danger", { ...o, ...(action ? { action } : {}) }));
   },
   close: (id: string) => toast.close(id),
+  /** Every toast on screen, queued or showing (the check-in station clears them when it locks). */
+  clearAll: () => toast.clear(),
 };
 
 /** The sentence `notify.apiError` would show, for inline use (form-level errors). */

@@ -3,7 +3,6 @@ import {
   SUPPORT_GRANT_HOURS,
   SUPPORT_GRANT_MAX_HOURS,
 } from "@academorix/api";
-import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import {
@@ -11,6 +10,7 @@ import {
   OPERATOR_FACTORS,
   operatorFactorSatisfied,
 } from "../../lib/support-access";
+import { coded } from "../../lib/errors";
 
 /*
  * Pure rules of Support Access (spec 046) — no database, no Encore runtime beyond APIError, so
@@ -51,7 +51,10 @@ export const GRANT_HOURS_RULE = "hours must be 1, 4, 24, 72 or 168";
 export function validReason(reason: string | undefined): string {
   const r = (reason ?? "").trim();
   if (r.length < REASON_MIN || r.length > REASON_MAX)
-    throw APIError.invalidArgument(`reason must be ${REASON_MIN}–${REASON_MAX} characters`);
+    throw coded.invalidArgument(
+      "support_reason_must_be_characters",
+      `reason must be ${REASON_MIN}–${REASON_MAX} characters`,
+    );
   return r;
 }
 
@@ -87,15 +90,20 @@ export function effectiveStatus(status: string, expiresAt: Date, now = new Date(
  * revoked or entered, no ticket filed, no chat identity issued as the member.
  */
 export function refuseInsideSession(a: Pick<AuthData, "actingFor">): void {
-  if (a.actingFor) throw APIError.permissionDenied("not available under support access");
+  if (a.actingFor)
+    throw coded.permissionDenied(
+      "support_not_available_under_support_access",
+      "not available under support access",
+    );
 }
 
 /** The caller must be an Operator outside any session; anyone else gets `not_found`. */
 export function requireOperatorFlag(
   a: Pick<AuthData, "operator" | "actingFor" | "secondFactor">,
 ): void {
-  if (a.operator !== true || a.actingFor) throw APIError.notFound("not found");
-  if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
+  if (a.operator !== true || a.actingFor) throw coded.notFound("support_not_found", "not found");
+  if (!operatorFactorSatisfied(a))
+    throw coded.permissionDenied("support_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
 }
 
 // Criterion 5.3 lives in lib/support-access.ts so settings and config apply the same rule.

@@ -221,6 +221,16 @@ export interface OperatorAnnouncement {
   until: Iso | null;
 }
 
+/** One hourly health sample (I3): counts and the platform state word only; null = unknown. */
+export interface OperatorHealthSample {
+  sampledAt: Iso;
+  platform: "operational" | "maintenance" | null;
+  failedDeliveries: number | null;
+  overdueQueued: number | null;
+  failedJobs: number | null;
+  openTickets: number | null;
+}
+
 export interface OperatorHealth {
   environment: string;
   deployId: string;
@@ -722,6 +732,8 @@ export interface SupportApi {
     input: OperatorAnnouncement & { idempotencyKey: string },
   ): Promise<OperatorAnnouncement>;
   operatorHealth(): Promise<OperatorHealth>;
+  /** The hourly health samples of the last `days` (1–14, default 7), oldest first (I3). */
+  operatorHealthHistory(days?: number): Promise<{ samples: OperatorHealthSample[] }>;
   /** `GET /support/operator/tickets` — every academy's tickets (roster `support`). */
   operatorTickets(q?: {
     status?: SupportTicketStatus;

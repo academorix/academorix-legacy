@@ -148,7 +148,9 @@ must not be used to judge staff performance or for discipline (section 9).
 | Camera vendor | Cameras stream straight to our ingest; no vendor cloud holds the footage (proposed) | The camera partner (open) |
 | Ingest keys | `secret("…")` values set by a human, never in a file | — |
 
-**Processing region rule (owner decision 2026-11-12).** Storage stays in the UAE: raw video and clips
+**Processing region rule (owner decision 2026-11-12, confirmed by the owner directly to the launch
+session: processing outside the UAE is the recorded exception, storage stays in the UAE, defaults off
+until signed).** Storage stays in the UAE: raw video and clips
 are in me-central-1, and the structured store is in the UAE region with the backend. GPU processing runs in
 me-central-1 if AWS offers suitable GPUs there, and otherwise in eu-west-1 (Ireland). This is part of
 the owner's recorded exception to the all-data-in-UAE rule (`dpia-ai-agent-addendum.md` section 1a).
@@ -170,8 +172,8 @@ an update to this DPIA and the owner's sign-off first (plan, section 1 rule 6).
 
 **AI steps follow the AI addendum.** Step 12 (summaries written by the AI engine from the structured
 numbers) runs for every academy, for athletes who also have the AI consent, on the AI engine's
-provider: the Claude API in the United States, or GLM-5 on Amazon Bedrock in the EU (eu-north-1 by
-default) only while `ai.provider.bedrock` is on, because step 12 is text only. If keyframes to Claude
+provider: the Anthropic Claude API in the United States, or Z.ai GLM-5 on Amazon Bedrock in
+eu-north-1 (Stockholm, EU) only while `ai.provider.bedrock` is on, because step 12 is text only. If keyframes to Claude
 vision are ever approved (section 11, decision 8), they stay on the Claude API (GLM-5 on Bedrock takes
 no images), follow the same addendum and need this DPIA updated first. The Bedrock region is separate
 from the GPU region above.

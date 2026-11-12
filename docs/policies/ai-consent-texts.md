@@ -44,10 +44,12 @@ applied below. They are still drafts for Qossai's native read.
 
 **Where processing happens (owner decision 2026-11-12).** Academorix AI is on from day 1 for every
 academy, UAE included, once the owner signs the AI addendum. Data is stored in the UAE. AI processing
-runs outside the UAE as a recorded exception to the owner's data rule: Anthropic's Claude API in the
-United States (`inference_geo` "us"), and Amazon Bedrock running GLM-5 by Z.ai (hosted by AWS;
-eu-north-1, Stockholm, by default; region set by the operator; in-region only) only while
-`ai.provider.bedrock` is on. GLM-5 is text-only, so web search, image steps and prompt caching stay on
+runs outside the UAE as a recorded exception to the owner's data rule. There are exactly two
+providers: the Anthropic Claude API directly (AI SDK, no gateway, `inference_geo` "us", United
+States), and Amazon Bedrock running Z.ai GLM-5 only (hosted by AWS, eu-north-1 Stockholm only,
+in-region) only while `ai.provider.bedrock` is on. The owner confirmed this directly to the launch
+session on 2026-11-12: AI on for every academy, UAE included; processing outside the UAE is the
+recorded exception; storage stays in the UAE; defaults off until signed. GLM-5 is text-only, so web search, image steps and prompt caching stay on
 the Claude API. See section 1a of `docs/policies/dpia-ai-agent-addendum.md`.
 
 **The live texts below say "the United States" only (A1, A2, A2a).** That is accurate while Bedrock
@@ -249,9 +251,7 @@ the lines that change are shown; the rest of A1, A2 and A2a stay as they are.
 version to accept again). A2 and A2a have no text version: the consent ledger records who decided and
 when, not which words they read. Recommended: record a text version with each consent decision before
 the new words ship, so a guardian's yes can be matched to the words they saw. The Bedrock wording
-says "the EU (Sweden)" for the default region, eu-north-1. If the operator moves Bedrock to eu-west-2
-(London) or a US region, these words change and the version is bumped again. This branch is docs
-only; no code version is changed here. The public AI page (`apps/web/lib/marketing/content/docs/ai.ts`)
+says "the EU (Sweden)": Bedrock runs only in eu-north-1 (Stockholm). This branch is docs only; no code version is changed here. The public AI page (`apps/web/lib/marketing/content/docs/ai.ts`)
 says "processed in the United States" in three places and changes in the same release.
 
 **A1, the "To whom" line**

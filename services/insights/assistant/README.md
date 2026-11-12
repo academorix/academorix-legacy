@@ -16,6 +16,8 @@ what each AI entry point may know, and the console chat. Model calls go to `serv
 | `GET /assistant/threads/:id` | `assistantThread` | the owner (anyone else: `not_found`) |
 | `PATCH /assistant/threads/:id` | `renameAssistantThread` | the owner (1–80 characters, no health / safeguarding words) |
 | `DELETE /assistant/threads/:id` | `deleteAssistantThread` | the owner (works whatever the flag says) |
+| `GET /assistant/workflows` | `assistantWorkflows` | the caller (each workflow: available here for them, opted in) |
+| `PUT /assistant/workflows/:kind` | `setAssistantWorkflow` | the caller (opt in only while available; opt out always) |
 
 Capabilities (`capabilities.ts`): `coach.brief`, `coach.player-summary`, `coach.session-notes`,
 `coach.assessment-wording`, `athlete.progress`, `athlete.drill`, `family.week`,
@@ -51,9 +53,29 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   title). `done` carries `threadId` + `messageId`. Purged 90 days after the last message
   (`thread-retention.ts`, cron `assistant-thread-retention`); deleted with the member and the
   academy. With the flag off nothing is stored and the frames are as before.
+- Model-written titles (`ai.routing.smallModel`, off): after a new conversation's first answer,
+  one more step of the same question on the small tier (`assistant.title`, no tools, no extra
+  credit) names it; refused when empty, markup-like or holding health / safeguarding words; a
+  rename by the owner always wins. Off: no title step.
+- Help answers (`ai.helpDocs`, off, tenant-overridable): a question that looks like a how-to
+  (`help-corpus-build.ts` `looksLikeHowTo`, EN / AR / RU) carries the public in-product help of the
+  person's language (`generated/help-corpus.ts`, from the `help.page.*` / `help.field.*` catalog
+  keys, special-category lines left out) as the engine's cached reference block. Regenerate with
+  `pnpm --filter @academorix/backend help-corpus:gen`; `help-corpus.test.ts` fails when stale.
+- Scheduled workflows (`workflows/`, flags `ai.workflows.coachBrief` / `ai.workflows.familyWeekly`,
+  off everywhere): the coach morning brief (cron `assistant-coach-brief`, 04:00 UTC) and the family
+  weekly summary (cron `assistant-family-weekly`, Sundays 15:00 UTC) for members who opted in
+  (`assistant_workflow_optins`). Per academy with the flag on, per opted-in member: claim the
+  period's row in `assistant_workflow_runs` (a re-run sends nothing), the member's own AuthData
+  from `identity.memberAuthData` (C10), eligibility from their grants, no athlete under 18, AI on,
+  the allow-listed facts as them (consented children only), one engine call metered as
+  `workflow.coach-brief` / `workflow.family-weekly`, the output checks, an `ai_drafts` row, then
+  an in-app inbox row with the text and a push that only says it is ready (no child named).
+  Run rows kept 90 days (cron `assistant-workflow-run-retention`). Term-report drafts are not built.
 - Tables: `assistant_requests`, `assistant_waitlist`, `ai_drafts`, `ai_feedback`,
-  `assistant_threads`, `assistant_messages` — tenant-owned, RLS ENABLE + FORCE; `known_tenants`
-  is global (ids only).
+  `assistant_threads`, `assistant_messages`, `assistant_workflow_optins`,
+  `assistant_workflow_runs` — tenant-owned, RLS ENABLE + FORCE; `known_tenants` is global (ids
+  only).
 
 ```bash
 encore test ./assistant/...

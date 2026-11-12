@@ -504,6 +504,32 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Scheduled AI workflows (docs/plans/ai-assistant-phases-2026-11-11.md item 9): the coach
+   * morning brief (04:00 UTC) for staff who opted in. Off: nothing is read and no model is called
+   * for the academy; opting in is refused. Needs the security review of identity's member
+   * AuthData (C10) before it is turned on anywhere.
+   */
+  "ai.workflows.coachBrief": {
+    label: "Academorix AI: coach morning brief",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * The family weekly summary (Sundays 15:00 UTC) for guardians who opted in: AI-consented
+   * children only; the push never names a child. Off: nothing runs. Same review as above.
+   */
+  "ai.workflows.familyWeekly": {
+    label: "Academorix AI: family weekly summary",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Model routing (docs/plans/ai-assistant-phases-2026-11-11.md item 8): short tasks a product
    * marks `tier: "small"` (a saved conversation's title) run on the small model below. Off: every
    * call runs on the main model exactly as before, and the assistant makes no title call at all.

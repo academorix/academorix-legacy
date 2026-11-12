@@ -17474,9 +17474,11 @@ export namespace assistant {
             this.assistantThread = this.assistantThread.bind(this)
             this.assistantThreads = this.assistantThreads.bind(this)
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
+            this.assistantWorkflows = this.assistantWorkflows.bind(this)
             this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
             this.mcp = this.mcp.bind(this)
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
+            this.setAssistantWorkflow = this.setAssistantWorkflow.bind(this)
         }
 
         public async assistantAvailability(): Promise<AssistantAvailabilityWire> {
@@ -17631,6 +17633,16 @@ export namespace assistant {
 }
         }
 
+        public async assistantWorkflows(): Promise<{
+    workflows: workflows.AssistantWorkflowWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/workflows`)
+            return await resp.json() as {
+    workflows: workflows.AssistantWorkflowWire[]
+}
+        }
+
         /**
          * DELETE /assistant/threads/:id — the owner deletes their thread and its messages.
          */
@@ -17675,6 +17687,23 @@ export namespace assistant {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/assistant/threads/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as AssistantThreadWire
+        }
+
+        public async setAssistantWorkflow(kind: string, params: workflows.SetWorkflowRequest): Promise<workflows.AssistantWorkflowWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                locale:  params.locale,
+                optedIn: params.optedIn,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/workflows/${encodeURIComponent(kind)}`, JSON.stringify(body), {headers})
+            return await resp.json() as workflows.AssistantWorkflowWire
         }
     }
 }
@@ -37886,6 +37915,35 @@ export namespace trials {
     export interface RecordTrialAttendanceRequest {
         idempotencyKey: string
         attended: boolean
+    }
+}
+
+export namespace workflows {
+    export interface AssistantWorkflowWire {
+        /**
+         * coach_brief | family_weekly
+         */
+        kind: string
+
+        /**
+         * The academy's flag is on and the caller may receive it (server-decided).
+         */
+        available: boolean
+
+        optedIn: boolean
+        /**
+         * en | ar | ru — the language it is written in (null when not opted in).
+         */
+        locale: string | null
+    }
+
+    export interface SetWorkflowRequest {
+        idempotencyKey: string
+        optedIn: boolean
+        /**
+         * en | ar | ru (default en): the language the text is written in.
+         */
+        locale?: string | null
     }
 }
 

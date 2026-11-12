@@ -10,6 +10,8 @@ const TENANT_TABLES = [
   "ai_feedback",
   "assistant_threads",
   "assistant_messages",
+  "assistant_workflow_optins",
+  "assistant_workflow_runs",
 ];
 
 describe("assistant migrations", () => {

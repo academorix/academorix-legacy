@@ -106,6 +106,23 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     impl: (c) => (i) =>
       wire(c.enc.assistant.deleteAssistantThread(i.id, { idempotencyKey: i.idempotencyKey })),
   },
+  assistantWorkflows: {
+    service: "assistant",
+    endpoint: "GET /assistant/workflows",
+    impl: (c) => () => wire(c.enc.assistant.assistantWorkflows()),
+  },
+  setAssistantWorkflow: {
+    service: "assistant",
+    endpoint: "PUT /assistant/workflows/:kind",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.setAssistantWorkflow(i.kind, {
+          idempotencyKey: i.idempotencyKey,
+          optedIn: i.optedIn,
+          ...(i.locale !== undefined ? { locale: i.locale } : {}),
+        }),
+      ),
+  },
   assistantDraftFeedback: {
     service: "assistant",
     endpoint: "POST /assistant/drafts/:id/feedback",

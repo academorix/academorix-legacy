@@ -266,6 +266,32 @@ export interface AssistantApi {
   assistantDraftFeedback(
     input: AssistantDraftFeedbackInput,
   ): Promise<{ id: string; verdict: string }>;
+  /**
+   * The scheduled AI workflows (coach morning brief, family weekly summary): whether each is
+   * available to the caller here (the academy's flag and their own eligibility, decided by the
+   * server) and whether they opted in. Off by default: every workflow `available: false`.
+   */
+  assistantWorkflows(): Promise<{ workflows: readonly AssistantWorkflow[] }>;
+  /** Opt in (only while available) or out (always) of one workflow: the caller's own choice. */
+  setAssistantWorkflow(input: SetAssistantWorkflowInput): Promise<AssistantWorkflow>;
+}
+
+export type AssistantWorkflowKind = "coach_brief" | "family_weekly";
+
+export interface AssistantWorkflow {
+  kind: AssistantWorkflowKind | (string & {});
+  /** The server says the caller may receive it here (flag on, eligible); never decided client-side. */
+  available: boolean;
+  optedIn: boolean;
+  /** en | ar | ru — the language it is written in (null when not opted in). */
+  locale: string | null;
+}
+
+export interface SetAssistantWorkflowInput {
+  idempotencyKey: string;
+  kind: AssistantWorkflowKind;
+  optedIn: boolean;
+  locale?: "en" | "ar" | "ru";
 }
 
 /** Thumbs up = `useful`, thumbs down = `wrong` (optionally `not_needed` / `tone`). */

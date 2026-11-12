@@ -3,6 +3,8 @@ import { CronJob } from "encore.dev/cron";
 import { purgeOldDraftsDaily } from "./drafts";
 import { purgeOldPromptsDaily } from "./retention";
 import { purgeOldThreadsDaily } from "./thread-retention";
+import { purgeOldWorkflowRunsDaily } from "./workflows/api";
+import { runCoachBriefDaily, runFamilyWeekly } from "./workflows/runner";
 
 /** AI drafts are kept 90 days (docs/AI.md §2.10); their feedback goes with them. */
 export const _draftRetention = new CronJob("assistant-draft-retention", {
@@ -23,4 +25,27 @@ export const _threadRetention = new CronJob("assistant-thread-retention", {
   title: "Purge saved AI conversations idle for more than 90 days",
   schedule: "55 3 * * *",
   endpoint: purgeOldThreadsDaily,
+});
+
+/**
+ * Scheduled AI workflows (plan 2026-11-11 item 9). Each run does nothing in an academy whose
+ * `ai.workflows.*` flag is off (the default everywhere) or for a member who has not opted in.
+ */
+export const _coachBrief = new CronJob("assistant-coach-brief", {
+  title: "Academorix AI: coach morning brief (opted-in coaches, flag off by default)",
+  schedule: "0 4 * * *",
+  endpoint: runCoachBriefDaily,
+});
+
+export const _familyWeekly = new CronJob("assistant-family-weekly", {
+  title: "Academorix AI: family weekly summary (opted-in guardians, flag off by default)",
+  schedule: "0 15 * * 0",
+  endpoint: runFamilyWeekly,
+});
+
+/** Workflow run rows (ids, a period and a reason word) are kept 90 days. */
+export const _workflowRunRetention = new CronJob("assistant-workflow-run-retention", {
+  title: "Purge AI workflow run records older than 90 days",
+  schedule: "58 3 * * *",
+  endpoint: purgeOldWorkflowRunsDaily,
 });

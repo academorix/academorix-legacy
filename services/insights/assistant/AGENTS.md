@@ -26,6 +26,11 @@
   never import `medical` or `messaging`, and `safety` only for AI consent. A tool's `model` output
   names records by handle, never by id. Never put a token, a record id or untrusted text from a
   client into the system text.
+- Scheduled workflows (`workflows/`): every workflow has its own `ai.workflows.*` flag (off) and
+  runs only for an opted-in member, as that member (`identity.memberAuthData`, which a request
+  carrying AuthData can never call). Never send a push that names a child or carries a detail
+  (`workflows/rules.ts` `workflowIntents`); never run a workflow without claiming its period's
+  row first.
 - Writes on a person's behalf (MCP `book_session` / `cancel_booking`, the chat agent's write tools)
   live in `agent/tools/billing.ts` and take a `ConfirmedWrite` only: `consumeConfirmation`
   (`confirmations.ts`) makes one from the person's single-use token, and the write re-checks the
@@ -50,4 +55,8 @@
 | Onboarding guide message (`onboarding.guide`, row 20.20) | memory only | internal | founder's description of the academy; context is the step's field allow-list only (no tenant records); proposals validated by `parseGuideAnswer`; owner / `settings.tenant.edit` only; never stored |
 | AI draft text (may name a child) + check results | `ai_drafts`       | personal | the asker only; empty when held; purged after 90 days; never in logs, audit or events |
 | Draft feedback (verdict, note)                | `ai_feedback`        | personal | the asker only; deleted with its draft                      |
+| Scheduled workflow opt-ins (`ai.workflows.*`, off): member id, workflow, language | `assistant_workflow_optins` | internal | the member's own row (`GET` / `PUT /assistant/workflows`); erased with the member and the academy |
+| Scheduled workflow runs: academy, workflow, recipient id, period key, status, reason word, draft / call ids | `assistant_workflow_runs` | internal | the idempotency record; no text (the text is the recipient's `ai_drafts` row and inbox entry); purged after 90 days; erased with the member and the academy |
+| Morning brief / weekly summary text (may name the recipient's own consented children) | `ai_drafts` (`workflow.*`) + the recipient's notification inbox (in-app only) | personal | read as the member through `identity.memberAuthData`; the push says only "ready", never a child, number or detail |
+| Help corpus | `generated/help-corpus.ts` (code) | public | public in-product help text only; no academy data |
 | Tenant ids the retention job visits           | `known_tenants`      | internal | global by design (ids only)                                 |

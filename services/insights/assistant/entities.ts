@@ -6,7 +6,8 @@ import type { DraftChecks } from "./checks";
 
 /*
  * assistant's tables: interest capture (migrations/1_assistant.up.sql), AI drafts + feedback
- * (2_ai_drafts.up.sql), saved conversations (3_assistant_threads.up.sql).
+ * (2_ai_drafts.up.sql), saved conversations (3_assistant_threads.up.sql), scheduled workflow
+ * opt-ins and runs (4_workflow_runs.up.sql).
  */
 
 const ts = () => p.datetime().columnType("timestamptz");
@@ -125,6 +126,44 @@ export const AssistantMessageRow = defineEntity({
   },
 });
 
+/** A member asked for one scheduled AI workflow here (4_workflow_runs.up.sql). */
+export const AssistantWorkflowOptInRow = defineEntity({
+  name: "AssistantWorkflowOptInRow",
+  tableName: "assistant_workflow_optins",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiWorkflowOptIn"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    /** coach_brief | family_weekly */
+    kind: p.text(),
+    /** en | ar | ru */
+    locale: p.text().default("en"),
+    createdAt: ts(),
+  },
+});
+
+/** One workflow run for one recipient and period: the idempotency record (ids and a reason only). */
+export const AssistantWorkflowRunRow = defineEntity({
+  name: "AssistantWorkflowRunRow",
+  tableName: "assistant_workflow_runs",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiWorkflowRun"),
+    ...tenantColumns(),
+    kind: p.text(),
+    subjectId: publicIdRef("user"),
+    periodKey: p.text(),
+    /** pending | sent | skipped | failed */
+    status: p.text(),
+    reason: p.text().nullable(),
+    draftId: publicIdRef("aiDraft").nullable(),
+    callId: publicIdRef("aiCall").nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   AssistantRequestRow,
   AssistantWaitlistRow,
@@ -132,6 +171,8 @@ export const ENTITIES = [
   AiFeedbackRow,
   AssistantThreadRow,
   AssistantMessageRow,
+  AssistantWorkflowOptInRow,
+  AssistantWorkflowRunRow,
 ];
 
 export type AssistantRequest = InferEntity<typeof AssistantRequestRow>;

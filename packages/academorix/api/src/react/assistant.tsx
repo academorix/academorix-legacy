@@ -6,6 +6,7 @@ import type {
   AssistantRunInput,
   DeleteAssistantThreadInput,
   RenameAssistantThreadInput,
+  SetAssistantWorkflowInput,
   UpdateAiSettingsInput,
 } from "../assistant";
 import type { EndpointSpec } from "../endpoint-registry";
@@ -148,4 +149,29 @@ const draftFeedback: EndpointSpec = {
 export const useAssistantDraftFeedback = () =>
   useEndpointMutation(draftFeedback, (api, input: AssistantDraftFeedbackInput) =>
     api.assistantDraftFeedback(input),
+  );
+
+const workflowList: EndpointSpec = {
+  resource: "assistantWorkflows",
+  op: "list",
+  method: "GET",
+};
+const setWorkflow: EndpointSpec = {
+  resource: "assistantWorkflows",
+  op: "update",
+  method: "PUT",
+  invalidates: ["assistantWorkflows"],
+};
+
+/**
+ * The scheduled AI workflows (coach morning brief, family weekly summary) with the server's
+ * `available` and the caller's `optedIn`. Show a toggle only where `available` is true.
+ */
+export const useAssistantWorkflows = (enabled = true) =>
+  useEndpointQuery(workflowList, {}, (api) => api.assistantWorkflows(), { enabled });
+
+/** Opt in or out of one scheduled AI workflow (the caller's own choice; idempotent). */
+export const useSetAssistantWorkflow = () =>
+  useEndpointMutation(setWorkflow, (api, input: SetAssistantWorkflowInput) =>
+    api.setAssistantWorkflow(input),
   );

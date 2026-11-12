@@ -78,6 +78,23 @@ describe("ai isolation", () => {
 
   it("direct query: withTenant(A) sees A's rows, withTenant(B) none of them", async () => {
     const orm = await getOrm();
+    // ai_settings is legacy since row 2.8 (the settings now live in the Settings Service and are
+    // only read from here), so nothing writes it any more: write one legacy row per academy to
+    // keep proving its row-level security.
+    for (const w of [A, B])
+      await withTenant(orm, w.owner, async (em) => {
+        if (await em.count(AiSettingsRow, {})) return;
+        em.create(AiSettingsRow, {
+          id: crypto.randomUUID(),
+          tenantId: w.tenantId as never,
+          enabled: true,
+          provider: "bedrock",
+          monthlyCap: null,
+          updatedBy: w.owner.userID as never,
+          updatedAt: new Date(),
+        });
+        await em.flush();
+      });
     const settingsA = await withTenant(orm, A.owner, (em) => em.find(AiSettingsRow, {}));
     expect(settingsA.map((r) => r.tenantId)).toEqual([A.tenantId]);
     const settingsB = await withTenant(orm, B.owner, (em) => em.find(AiSettingsRow, {}));

@@ -44,12 +44,10 @@ beforeAll(async () => {
     { authData: w.coach },
   );
   ticketId = t.id;
-  await flag("ai.engine", true);
 });
 afterEach(() => llm.restore());
 afterAll(async () => {
   await flag("ai.operator.assist", null);
-  await flag("ai.engine", null);
 });
 
 describe("operator assist", () => {

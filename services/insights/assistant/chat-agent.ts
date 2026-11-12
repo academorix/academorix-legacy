@@ -15,6 +15,7 @@ import { CANT_HELP } from "./agent/local-answers";
 import { Handles, type HandleRecord } from "./agent/handles";
 import { agentInstructions } from "./agent/instructions";
 import { profileOf } from "./agent/profile";
+import { videoSummariesOn } from "./agent/tools/video";
 import { toolsFor } from "./agent/tools";
 import {
   advance,
@@ -335,6 +336,7 @@ export function agentSession(
   async function deps(s: TurnState, meta: TurnMeta, signal: AbortSignal) {
     const writes = profile.family && (await flagOn(a, "ai.agent.writeTools"));
     const studio = await studioOn(a);
+    const video = await videoSummariesOn(a);
     let last = { id: "", model: "" };
     const model = remoteModel({
       open: () => openStep(a),
@@ -349,7 +351,7 @@ export function agentSession(
     });
     const d: TurnDeps = {
       model,
-      tools: toolsFor(a, profile, writes, { studio }),
+      tools: toolsFor(a, profile, writes, { studio, video }),
       send,
       signal,
       issueConfirmation: (b) => issueConfirmation(a, b),

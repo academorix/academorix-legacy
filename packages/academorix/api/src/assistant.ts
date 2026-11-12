@@ -83,6 +83,11 @@ export type AssistantCapability =
    * said; `suggestions` are proposed answers (lists JSON-encoded, `decodeGuideValue`).
    */
   | "onboarding.guide"
+  /**
+   * Phase 5a (ADR 0041): a short summary of a fixture's approved video numbers for the reader's
+   * persona (`subjectId` is the fixture); only with `ai.video.summaries` on.
+   */
+  | "video.match-summary"
   /** A free question about the record on screen (`text`, with `subjectKind` + `subjectId`). */
   | "assistant.ask";
 

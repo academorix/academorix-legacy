@@ -12,4 +12,6 @@ export const AGENT_TOOL_NAMES = [
   "cancel_booking",
   // Item 13, only with `ai.studio.agent` on (agent/tools/studio.ts).
   "my_boards",
+  // Video analysis (phase 5a), only with `ai.video.summaries` on (agent/tools/video.ts).
+  "video_match_stats",
 ] as const;

@@ -6,7 +6,7 @@ import {
   isSiteHost,
   isSiteUrl,
   pointsAtSite,
-  siteUrlIn,
+  siteRedirectIn,
 } from "./site-hosts";
 
 describe("isFormerSiteHost (ADR-0021 §4: an apex change)", () => {
@@ -60,18 +60,42 @@ describe("isSiteHost / isSiteUrl (review S1: a site host is never a trusted orig
     expect(isSiteUrl(null, apexes)).toBe(false);
   });
 
-  it("finds a site URL in any redirect field of a body or query", () => {
+  it("finds a site URL in a redirect field of a body or query, at any depth", () => {
     expect(
-      siteUrlIn({ email: "a@b.c", callbackURL: "https://x.sites.academorix.com/p" }, apexes),
+      siteRedirectIn({ email: "a@b.c", callbackURL: "https://x.sites.academorix.com/p" }, apexes),
     ).toBe("https://x.sites.academorix.com/p");
     expect(
-      siteUrlIn({ redirectTo: " https://x.sites-staging.academorix.com " }, apexes),
+      siteRedirectIn({ redirectTo: " https://x.sites-staging.academorix.com " }, apexes),
     ).not.toBeNull();
-    expect(siteUrlIn({ callbackURL: "https://app.academorix.com/" }, apexes)).toBeNull();
+    for (const key of [
+      "errorCallbackURL",
+      "newUserCallbackURL",
+      "requestSignUpCallbackURL",
+      "redirectURL",
+      "redirectURI",
+      "redirect_uri",
+    ])
+      expect(
+        siteRedirectIn({ [key]: "https://x.sites.academorix.com/" }, apexes),
+        key,
+      ).not.toBeNull();
+    // Nested (a plugin's options object, an array of them).
     expect(
-      siteUrlIn({ callbackURL: "/dashboard", name: "sites.academorix.com" }, apexes),
+      siteRedirectIn({ a: { b: [{ callbackURL: "//x.sites.academorix.com/p" }] } }, apexes),
+    ).toBe("//x.sites.academorix.com/p");
+    expect(siteRedirectIn({ callbackURL: "https://app.academorix.com/" }, apexes)).toBeNull();
+    expect(siteRedirectIn({ callbackURL: "/dashboard" }, apexes)).toBeNull();
+    expect(siteRedirectIn(undefined, apexes)).toBeNull();
+  });
+
+  it("leaves every other string alone: only redirect targets are its business", () => {
+    // A profile picture hosted on an academy website is the member's own data.
+    expect(
+      siteRedirectIn({ name: "Sara", image: "https://x.sites.academorix.com/me.png" }, apexes),
     ).toBeNull();
-    expect(siteUrlIn(undefined, apexes)).toBeNull();
+    expect(
+      siteRedirectIn({ data: { website: "https://x.sites.academorix.com" }, note: "x" }, apexes),
+    ).toBeNull();
   });
 });
 
@@ -92,7 +116,7 @@ describe("redirect values are parsed as a browser parses them (review R1)", () =
       "http://x.sites-staging.academorix.com",
     ]) {
       expect(pointsAtSite(v, apexes), JSON.stringify(v)).toBe(true);
-      expect(siteUrlIn({ callbackURL: v }, apexes), JSON.stringify(v)).toBe(v);
+      expect(siteRedirectIn({ callbackURL: v }, apexes), JSON.stringify(v)).toBe(v);
     }
   });
 

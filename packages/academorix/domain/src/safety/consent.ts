@@ -52,10 +52,12 @@ export const CONSENT_CENTER_LABELS: Record<
   },
   // C9 (owner decision; docs/AI.md "Per-child AI consent"): opt-in, no decision = no. Without a
   // yes, Academorix AI runs without this child's data (or says the guardian hasn't allowed it).
+  // The text lists everything any AI capability sends about the child (assistant context.ts,
+  // Studio AI) and says who reads the result: coaches, and families directly in the app.
   ai: {
     label: "Academorix AI",
     description:
-      "Your child's first name, age, teams, attendance and assessment results may be sent to Academorix AI (Anthropic's Claude API, in the United States) to draft briefs and suggestions a coach checks. Never medical, safeguarding or message records, and never used to train AI.",
+      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI (Anthropic's Claude API, in the United States). It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
   },
 };
 

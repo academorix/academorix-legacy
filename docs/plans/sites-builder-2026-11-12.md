@@ -937,3 +937,23 @@ doc.getMap("sections")    section id → Y.Map { __p: page id, __o, kind, …eac
 6. **Q6 Should `PUT /marketing/site/v2` refuse while co-editing is on?** _Recommended: no._ A stale 3a
    tab's save is guarded by the version and folded into the shared state; refusing it would lose that
    tab's work.
+
+### 18.10 Status, 2026-11-12
+
+Built on `feat/sites-builder` behind `sites.coedit`, with tests written but **not run** (the shared
+verification lock):
+
+- the flag;
+- `site-doc.ts` (codec) and the `saved` / `refused` frames in `@academorix/collaboration`;
+- marketing migration 13 with `site-live.ts` (access, load, snapshot, the three-way fold, compaction);
+- the `site-sync` service;
+- `createRealtime().siteDoc()` with `useSiteLiveDoc` / `useSiteCoeditEnabled`;
+- the console's shared draft hook, section markers, status words and notices;
+- the ui.md pattern.
+
+Still to do before it can be turned on anywhere:
+
+- run the tests;
+- regenerate the endpoint inventory (`pnpm api:inventory`, CI `--check`);
+- the native read of the ar / ru drafts;
+- a two-person check on staging.

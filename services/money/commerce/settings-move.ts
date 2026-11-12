@@ -3,7 +3,7 @@ import { settings } from "~encore/clients";
 
 import { getOrm } from "./orm";
 import { dropTenantValues, TENANT_PREFIXES } from "./settings-read";
-import { settingsRows, type Settings } from "./settings";
+import { settingsRows, type Settings } from "./settings-keys";
 
 /*
  * Moves an academy's former `commerce_settings` row into the Settings Service (spec 049 task 9).
@@ -39,4 +39,28 @@ export async function moveTenantSettings(tenantId: string): Promise<number> {
   );
   dropTenantValues(tenantId);
   return rows.length;
+}
+
+/*
+ * Launch batch G: every read of an academy's commerce settings (`settingsFor`) moves its former
+ * row first, once per academy per process, so no cron, subscriber or write computes money from
+ * Registry defaults for an academy the hourly `commerce-settings-move` has not reached yet. A
+ * failed move is not remembered (the next read tries again) and its error reaches the caller:
+ * money is never computed from guessed values.
+ */
+const moved = new Set<string>();
+const moving = new Map<string, Promise<void>>();
+
+export async function ensureTenantSettingsMoved(tenantId: string): Promise<void> {
+  if (moved.has(tenantId)) return;
+  let run = moving.get(tenantId);
+  if (!run) {
+    run = moveTenantSettings(tenantId)
+      .then(() => {
+        moved.add(tenantId);
+      })
+      .finally(() => moving.delete(tenantId));
+    moving.set(tenantId, run);
+  }
+  await run;
 }

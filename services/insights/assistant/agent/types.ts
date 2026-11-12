@@ -121,6 +121,16 @@ export interface AgentOutFrame {
   id?: string;
   model?: string;
   draftId?: string;
+  /**
+   * done, only while `ai.credits.tokenPriced` is on (ADR 0038 §11): the question's credits, what
+   * the person has left this month and what that is "of" (their cap when it binds, else the
+   * academy's allowance), and whether they are at 80% of their own cap. From the ledger, never the
+   * model's text.
+   */
+  credits?: number;
+  remaining?: number | null;
+  allowance?: number | null;
+  nearCap?: boolean;
   /** thread / done, only while `ai.threads` is on: the saved conversation and the answer's message. */
   threadId?: string;
   title?: string;

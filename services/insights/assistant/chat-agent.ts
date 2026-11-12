@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { fromPublicId } from "@academorix/db";
 import { ASSISTANT_MAX_PROMPT } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
@@ -133,6 +134,44 @@ export function setStepOpenerForTests(f: StepOpener | null): void {
 }
 
 const key = (a: Caller, turn: string) => ({ tenant: a.tenantID, user: a.userID, turn });
+
+/**
+ * ADR 0038 §11: the question's credits and the person's remaining figure for the `done` frame,
+ * from the ledger (`ai.turnCredits`, as the caller). Empty while `ai.credits.tokenPriced` is off
+ * (the frame is exactly as before) or when the ledger can't be read (the answer still goes out).
+ */
+export async function creditFields(
+  a: Caller,
+  turnId: string,
+): Promise<{
+  credits?: number;
+  remaining?: number | null;
+  allowance?: number | null;
+  nearCap?: boolean;
+}> {
+  try {
+    const c = await ai.turnCredits({ turnId }, { authData: a });
+    if (!c.tokenPriced || c.credits === null) return {};
+    return {
+      credits: c.credits,
+      remaining: c.remaining,
+      allowance: c.allowance,
+      ...(c.nearCap ? { nearCap: true } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+/** A saved conversation's id as the engine's conversation UUID (null when none or unreadable). */
+const conversationOf = (threadId: string | null | undefined): string | null => {
+  if (!threadId) return null;
+  try {
+    return fromPublicId("aiThread", threadId);
+  } catch {
+    return null;
+  }
+};
 const TURN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 async function load(a: Caller, turnId: unknown): Promise<Saved | null> {
@@ -295,6 +334,7 @@ async function titleStep(
     const model = remoteModel({
       open: () => openStep(a),
       capability: TITLE_CAPABILITY,
+      // Folded into the question it serves (ADR 0038): one more step of the same turn.
       turnId: s.turnId,
       stepsUsed: s.steps,
       tier: "small",
@@ -342,6 +382,7 @@ export function agentSession(
       turnId: s.turnId,
       stepsUsed: s.steps,
       contextRecords: () => s.records,
+      conversationId: conversationOf(meta.threadId),
       ...(meta.help ? { cachedContext: helpCorpus(s.locale) } : {}),
       onStepDone: (d) => {
         last = { id: d.id, model: d.model };
@@ -495,6 +536,7 @@ export function agentSession(
       draftId,
       ...(meta.threadId ? { threadId: meta.threadId } : {}),
       ...(messageId ? { messageId } : {}),
+      ...(await creditFields(a, s.turnId)),
     });
   }
 
@@ -564,7 +606,14 @@ export function agentSession(
     await send({ t: "delta", turnId, text });
     const sources = webSourceBlock(o.sources);
     if (sources) await send({ t: "blocks", turnId, blocks: [sources] });
-    await send({ t: "done", turnId, id: last.id, model: last.model, draftId });
+    await send({
+      t: "done",
+      turnId,
+      id: last.id,
+      model: last.model,
+      draftId,
+      ...(await creditFields(a, turnId)),
+    });
   }
 
   return {

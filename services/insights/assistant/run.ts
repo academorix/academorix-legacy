@@ -71,12 +71,34 @@ export interface AssistantRunWire {
   structure: StructureDraftWire | null;
   /** family.billing: next steps from the records (spec 058 E.42); the app confirms each. */
   actions: AssistantActionWire[];
+  /**
+   * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this
+   * answer's credits (with its one regeneration), what the person has left this month, what that
+   * is "of", and whether they are at 80% of their own cap. From the ledger, never the model.
+   */
+  credits: number | null;
+  remaining: number | null;
+  allowance: number | null;
+  nearCap: boolean;
 }
 
 export interface StructureDraftWire {
   branches: string[];
   seasonName: string | null;
   sports: { sport: string; ageGroups: string[] }[];
+}
+
+/** The answer's credits from the ledger (as the caller); nulls while token pricing is off. */
+async function runCredits(callIds: string[]) {
+  const none = { credits: null, remaining: null, allowance: null, nearCap: false };
+  try {
+    const c = await ai.turnCredits({ callIds });
+    return c.tokenPriced && c.credits !== null
+      ? { credits: c.credits, remaining: c.remaining, allowance: c.allowance, nearCap: c.nearCap }
+      : none;
+  } catch {
+    return none;
+  }
 }
 
 const asLocale = (v: string | null | undefined, field: string): AssistantLocale => {
@@ -133,9 +155,11 @@ export const assistantRun = api(
             });
           // §2.6: a draft that fails a check is regenerated once, then held (kept, without text).
           let res = await generate();
+          const callIds = [res.id];
           let checks = checkDraft(res.text, prompt, target, 1);
           if (!checks.pass) {
             res = await generate();
+            callIds.push(res.id);
             checks = checkDraft(res.text, prompt, target, 2);
           }
           const subject = def
@@ -194,6 +218,7 @@ export const assistantRun = api(
             suggestions,
             structure,
             actions: ctx.actions ?? [],
+            ...(await runCredits(callIds)),
           };
         },
       );

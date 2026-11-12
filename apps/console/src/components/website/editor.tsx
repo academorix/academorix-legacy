@@ -45,6 +45,7 @@ import {
   updatePage,
   updateSection,
   type Device,
+  type PreviewMissing,
   type PreviewSurface,
 } from "./website-model";
 
@@ -60,6 +61,8 @@ export interface WebsiteEditorProps {
   academyName: string;
   /** The academy site's origin for the preview (null: this console has none configured). */
   siteOrigin: string | null;
+  /** Why there is no origin (which preview setting is missing); null when there is one. */
+  previewMissing?: PreviewMissing | null;
   slots: WebsiteEditorSlots;
   /** Someone else saved first: reload the latest copy. */
   onConflict: () => void;
@@ -76,6 +79,7 @@ export function WebsiteEditor({
   view,
   academyName,
   siteOrigin,
+  previewMissing,
   slots,
   onConflict,
   onReverted,
@@ -339,6 +343,7 @@ export function WebsiteEditor({
                 defaultLocale={doc.defaultLocale}
                 device={phone ? "desktop" : device}
                 lang={lang}
+                missing={previewMissing ?? null}
                 origin={siteOrigin}
                 pageName={page ? page.title[lang] || page.path : ""}
                 path={page?.path ?? "/"}

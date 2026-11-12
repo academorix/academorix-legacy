@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n";
 
 import { WebsiteEditor } from "./editor";
 import { WEBSITE_SLOTS } from "./slots";
-import { siteOrigin } from "./website-model";
+import { previewMissing, siteOrigin } from "./website-model";
 
 /*
  * Route: /website — the academy Website editor (plan sites-builder-2026-11-12 §3), behind
@@ -83,6 +83,7 @@ export function WebsiteEditorRoute() {
           </Notice>
         ) : null
       }
+      previewMissing={previewMissing(tenant?.slug, SITES_APEX, SITES_ORIGIN)}
       siteOrigin={siteOrigin(tenant?.slug, SITES_APEX, SITES_ORIGIN)}
       slots={WEBSITE_SLOTS}
       view={q.data}

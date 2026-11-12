@@ -11,6 +11,7 @@ import {
   previewUrl,
   readPreviewMessage,
   type Device,
+  type PreviewMissing,
   type ToPreview,
 } from "./website-model";
 
@@ -31,6 +32,7 @@ export const READY_WITHIN_MS = 8000;
 
 export function PreviewFrame({
   origin,
+  missing = null,
   preview,
   lang,
   defaultLocale,
@@ -43,6 +45,8 @@ export function PreviewFrame({
 }: {
   /** The academy site's origin; null when this console has none configured. */
   origin: string | null;
+  /** Which setting is missing when there is no origin (named in the "not set up" state). */
+  missing?: PreviewMissing | null;
   preview: SitePreviewState;
   lang: SiteLocale;
   defaultLocale: SiteLocale;
@@ -139,7 +143,7 @@ export function PreviewFrame({
       <EmptyState
         pictogram="venue"
         title={t("console.website.preview.notSetUp")}
-        why={t("console.website.preview.notSetUpWhy")}
+        why={t(`console.website.preview.missing.${missing ?? "apex"}`)}
       />
     );
   else if (preview.error)

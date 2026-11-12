@@ -446,6 +446,24 @@ export function siteOrigin(
 }
 
 /**
+ * Which preview setting is missing when `siteOrigin` is null, so the editor can name it:
+ * `apex` (neither VITE_SITES_APEX nor VITE_SITES_PREVIEW_ORIGIN is set), `origin`
+ * (VITE_SITES_PREVIEW_ORIGIN is set but isn't an address) or `slug` (this academy has no valid
+ * site name to put in front of the apex). Null when there is an origin.
+ */
+export type PreviewMissing = "apex" | "origin" | "slug";
+export function previewMissing(
+  slug: string | null | undefined,
+  apex: string | null | undefined,
+  override: string | null | undefined,
+): PreviewMissing | null {
+  if (siteOrigin(slug, apex, override)) return null;
+  if (override) return "origin";
+  if (!apex || !apex.replace(/^\.+|\.+$/g, "")) return "apex";
+  return "slug";
+}
+
+/**
  * The preview route on the sites Worker: `/~preview/<token>/<path>`, with the language prefix
  * for any language but the site's default (`/ar/~preview/…`, the R1 path rule); the home page is
  * `/~preview/<token>`, never with a trailing slash. The token is a

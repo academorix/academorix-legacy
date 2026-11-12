@@ -165,4 +165,29 @@ test("publish toasts: known codes and brand problems are localised, the server t
   ]);
 });
 
+// --- 7. the preview settings ----------------------------------------------------------------------
+
+test("the 'not set up' preview names the missing setting, and the README documents both", async () => {
+  const { previewMissing } = await import("../src/components/website/website-model.ts");
+  assert.equal(previewMissing("elite", "sites.academorix.com", null), null);
+  assert.equal(previewMissing("elite", null, null), "apex");
+  assert.equal(previewMissing("elite", "..", null), "apex");
+  assert.equal(previewMissing("elite", null, "not a url"), "origin");
+  assert.equal(previewMissing(null, "sites.academorix.com", null), "slug");
+  assert.equal(previewMissing("ev il", "sites.academorix.com", null), "slug");
+  assert.equal(previewMissing(null, null, "http://localhost:3010"), null);
+  // Wired: route -> editor -> frame, and each answer has its own words naming the variable.
+  assert.match(src("website-route.tsx"), /previewMissing=\{previewMissing\(/);
+  assert.match(src("editor.tsx"), /missing=\{previewMissing \?\? null\}/);
+  assert.match(src("preview-frame.tsx"), /console\.website\.preview\.missing\.\$\{missing/);
+  const en = locale("en");
+  assert.match(en["console.website.preview.missing.apex"], /VITE_SITES_APEX/);
+  assert.match(en["console.website.preview.missing.origin"], /VITE_SITES_PREVIEW_ORIGIN/);
+  assert.match(en["console.website.preview.missing.slug"], /VITE_SITES_APEX/);
+  hasKeys(Object.keys(en).filter((k) => k.startsWith("console.website.preview.missing.")));
+  const readme = read("../README.md");
+  assert.match(readme, /\| `VITE_SITES_APEX` \|/);
+  assert.match(readme, /\| `VITE_SITES_PREVIEW_ORIGIN` \|/);
+});
+
 // (follow-up tests are added above this line)

@@ -583,7 +583,17 @@ export const payWithSplit = api(
       let paid: PaymentResultWire = result;
       if (charge && result.paymentIntent) {
         // Step two, after commit: the provider call. A decline is answered, never a rollback.
-        const out = await chargeIntent(a.tenantID, charge);
+        const out = await chargeIntent(a.tenantID, charge).catch((e: unknown) => {
+          // Provider trouble says nothing about the card (the charge may have gone through): do not
+          // call it a decline. The row stays open; the same request key retries safely, and the
+          // provider's webhook settles the invoice if the payment did go through.
+          throw APIError.unavailable(
+            "We couldn't confirm your payment with the card provider yet. Check the invoice in a minute before paying again; if the payment went through it will show there.",
+          ).withDetails({
+            code: "payment_unconfirmed",
+            cause: e instanceof Error ? e.message : "",
+          });
+        });
         if (out.failureCode && !out.providerRef)
           throw APIError.failedPrecondition(
             `The card was not charged (${out.failureCode}). ${

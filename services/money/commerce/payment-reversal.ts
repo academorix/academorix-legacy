@@ -157,6 +157,17 @@ export const reverseInvoicePayment = api(
           const paidBefore = (await invoicePayments(em, inv.id)).total;
           const reversal = entries.find((e) => e.account.startsWith("receivable:"));
           const amount = reversal ? -Number(reversal.amount_minor) : 0;
+          // Money already handed back (a refund, a payout) cannot be taken out of the payments again:
+          // what stays paid after this reversal must still cover every refund.
+          const refunded = await em.execute<{ s: string }[]>(
+            `SELECT COALESCE(SUM(amount_minor), 0)::text AS s FROM refunds
+              WHERE tenant_id = ${TENANT} AND invoice_id = ? AND status NOT IN ('rejected', 'failed')`,
+            [invoiceUuid],
+          );
+          if (Number(refunded[0]?.s ?? 0) > paidBefore - amount)
+            throw APIError.failedPrecondition(
+              "Part of this payment was already refunded, so it can't be reversed beyond what remains. Refund or credit the rest instead.",
+            ).withDetails({ code: "payment_already_refunded" });
           const wasPaid = inv.status === "paid";
           if (wasPaid && inv.orderId) {
             // The order moved to Paid when this payment closed the invoice, and an order cannot go
@@ -183,10 +194,18 @@ export const reverseInvoicePayment = api(
           });
           if (!posted.created)
             throw APIError.failedPrecondition("This payment was already reversed");
-          const paidAfter = (await invoicePayments(em, inv.id)).total;
+          const after = await invoicePayments(em, inv.id);
+          const paidAfter = after.total;
+          const settledAfter = after.settled; // payments plus a credited balance
           const before = inv.status;
           inv.status =
-            paidAfter <= 0 ? (inv.dueOn < tx.today ? "overdue" : "issued") : "partially_paid";
+            settledAfter <= 0
+              ? inv.dueOn < tx.today
+                ? "overdue"
+                : "issued"
+              : inv.totalMinor - settledAfter > 0
+                ? "partially_paid"
+                : "paid";
           if (before === "paid") inv.paidOn = null;
           inv.updatedAt = tx.now;
           await tx.audit({
@@ -210,7 +229,7 @@ export const reverseInvoicePayment = api(
           return {
             invoiceId: inv.id,
             status: inv.status,
-            amountDue: money(inv.totalMinor - paidAfter, inv.currency),
+            amountDue: money(inv.totalMinor - settledAfter, inv.currency),
             reversed: money(amount, inv.currency),
           };
         },

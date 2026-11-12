@@ -220,7 +220,7 @@ interface CreateEntityRequest {
 
 /** `POST /account/entities` */
 export const createBusinessEntity = api(
-  { expose: true, auth: true, method: "POST", path: "/account/entities" },
+  { expose: true, auth: true, method: "POST", path: "/account/entities", tags: ["financial"] },
   async (req: CreateEntityRequest): Promise<BusinessEntityWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -293,7 +293,13 @@ const maskTail = (n: string | null | undefined) => (n ? `…${n.slice(-4)}` : nu
  * after; the tax number only as its last 4. Issued invoices never change.
  */
 export const setEntityVatStatus = api(
-  { expose: true, auth: true, method: "PUT", path: "/account/entities/:id/vat-status" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/account/entities/:id/vat-status",
+    tags: ["financial"],
+  },
   async (req: SetVatStatusRequest): Promise<BusinessEntityWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -378,6 +384,8 @@ interface UpdateEntityRequest {
     country?: string;
     type?: "company" | "individual";
     vatNumber?: string | null;
+    /** With a new tax number: VAT applies to invoices issued on or after this day (default today). */
+    vatEffectiveFrom?: string | null;
     crNumber?: string | null;
     address?: string;
     bankName?: string | null;
@@ -393,7 +401,13 @@ interface UpdateEntityRequest {
 
 /** `PATCH /account/entities/:id` — also archives / restores through `status`. */
 export const updateBusinessEntity = api(
-  { expose: true, auth: true, method: "PATCH", path: "/account/entities/:id" },
+  {
+    expose: true,
+    auth: true,
+    method: "PATCH",
+    path: "/account/entities/:id",
+    tags: ["financial"],
+  },
   async (req: UpdateEntityRequest): Promise<BusinessEntityWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -409,7 +423,7 @@ export const updateBusinessEntity = api(
         { tenant: a.tenantID, op: "updateBusinessEntity", key: req.idempotencyKey },
         async () => {
           const orm = await getOrm();
-          const { iban, documentIds, ...rest } = req.patch;
+          const { iban, documentIds, vatEffectiveFrom, ...rest } = req.patch;
           // Attached before the save (files is another service); a failed save leaves the files
           // owned by the entity but unlisted, which reads nothing new.
           const prevDocs =
@@ -453,12 +467,28 @@ export const updateBusinessEntity = api(
             // that is not touched is never re-judged.
             if (rest.vatNumber !== undefined && (rest.vatNumber ?? null) !== (e.vatNumber ?? null))
               rest.vatNumber = checkedVatNumber(rest.country ?? e.country, rest.vatNumber);
+            const numberBefore = e.vatNumber ?? null;
             em.assign(e, {
               ...rest,
               ...(next === undefined ? {} : { iban: next }),
               ...(documents === undefined ? {} : { documents }),
               updatedAt: new Date(),
             });
+            // A tax number added or changed later is a registration, never a silent 0%: it makes the
+            // entity registered from the given day (default today in the academy's zone). Clearing
+            // the number of a registered entity makes it not registered.
+            if ((e.vatNumber ?? null) !== numberBefore) {
+              if (e.vatNumber && e.vatStatus !== "registered") {
+                if (vatEffectiveFrom && !ISO.test(vatEffectiveFrom))
+                  throw APIError.invalidArgument("The effective date must be YYYY-MM-DD");
+                e.vatStatus = "registered";
+                e.vatEffectiveFrom = (vatEffectiveFrom ??
+                  localDateIn(new Date(), timezoneForCountry(e.country))) as never;
+              } else if (!e.vatNumber && e.vatStatus === "registered") {
+                e.vatStatus = "not_registered";
+                e.vatEffectiveFrom = null;
+              }
+            }
             if (e.verificationStatus !== "unverified" && changed)
               e.verificationStatus = "unverified";
             if (

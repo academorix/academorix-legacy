@@ -143,4 +143,49 @@ describe("reversing a manual payment", () => {
       ),
     ).rejects.toMatchObject({ code: "not_found" });
   });
+
+  it("a payment already refunded cannot be reversed beyond what remains (review item 8)", async () => {
+    const o = await order();
+    await record(o.invoiceId!, 5_000);
+    const [p] = (await commerce.invoicePaymentsList({ id: o.invoiceId! }, { authData: W.finance }))
+      .payments;
+    await commerce.issueRefund(
+      {
+        idempotencyKey: idem(),
+        orderId: o.id,
+        amountMinor: 5_000,
+        destination: "bank_transfer",
+        reason: "goodwill",
+        note: "",
+      },
+      { authData: W.finance },
+    );
+    await expect(
+      commerce.reverseInvoicePayment(
+        { idempotencyKey: idem(), id: o.invoiceId!, paymentId: p!.id, reason: "Recorded in error" },
+        { authData: W.finance },
+      ),
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringMatching(/already refunded/),
+    });
+  });
+
+  it("the amount due after a reversal counts a credited balance (review item 8)", async () => {
+    const o = await order();
+    await record(o.invoiceId!, 5_000);
+    const [p] = (await commerce.invoicePaymentsList({ id: o.invoiceId! }, { authData: W.finance }))
+      .payments;
+    await commerce.creditInvoiceBalanceEndpoint(
+      { idempotencyKey: idem(), id: o.invoiceId!, reason: "Child left the academy" },
+      { authData: W.finance },
+    );
+    const r = await commerce.reverseInvoicePayment(
+      { idempotencyKey: idem(), id: o.invoiceId!, paymentId: p!.id, reason: "Recorded in error" },
+      { authData: W.finance },
+    );
+    // The credited balance still settles its part: only the reversed 5,000 is owed again.
+    expect(r.amountDue.amountMinor).toBe(5_000);
+    expect(r.status).toBe("partially_paid");
+  });
 });

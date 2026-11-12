@@ -1,4 +1,4 @@
-import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
@@ -681,6 +681,143 @@ describe("a succeeded payment that cannot be matched (audit 1, B2)", () => {
 });
 
 /*
+ * Review blocker 1: card money credited to the wallet (the invoice could not take it) and then
+ * refunded in the Stripe dashboard comes off the wallet lot; it is not a refund of the invoice.
+ */
+describe("a dashboard refund of an unapplied card payment (review blocker 1)", () => {
+  const post = (type: string, account: string, object: Record<string, unknown>) => {
+    const body = JSON.stringify({
+      id: `evt_${randomBytes(8).toString("hex")}`,
+      type,
+      account,
+      created: Math.floor(Date.now() / 1000),
+      data: { object },
+    });
+    return handleStripeWebhook(body, signStripePayload(body, SECRET), SECRET);
+  };
+  async function overlap() {
+    const ref = await accountRef(A);
+    const kit = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: `Refund overlap ${randomBytes(3).toString("hex")}`,
+        description: "x",
+        priceMinor: 10_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        scopeId: A.dubai.id,
+        lines: [{ productId: kit.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: A.owner },
+    );
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: A.family },
+    );
+    await commerce.recordDeskPayment(
+      {
+        idempotencyKey: idem(),
+        id: o.id,
+        method: "cash",
+        reference: `OV-${randomBytes(3).toString("hex")}`,
+      },
+      { authData: A.frontDesk },
+    );
+    const pi = paid.paymentIntent!.providerRef;
+    await post("payment_intent.succeeded", ref, {
+      id: pi,
+      object: "payment_intent",
+      amount: 10_500,
+      currency: "aed",
+      metadata: { tenant_id: A.tenantId, invoice_id: paid.invoice.id },
+    });
+    return { ref, pi, invoiceId: paid.invoice.id, orderId: o.id };
+  }
+  const refundedEvent = (ref: string, pi: string) =>
+    post("charge.refunded", ref, {
+      id: `ch_${randomBytes(6).toString("hex")}`,
+      object: "charge",
+      payment_intent: pi,
+      refunds: {
+        data: [
+          {
+            id: `re_${randomBytes(6).toString("hex")}`,
+            object: "refund",
+            amount: 10_500,
+            currency: "aed",
+            status: "succeeded",
+            payment_intent: pi,
+          },
+        ],
+      },
+    });
+  const creditNotes = async (invoiceId: string) =>
+    Number(
+      (
+        await withTenant(await getOrm(), A.owner, (em) =>
+          em.execute<{ n: string }[]>(
+            `SELECT COUNT(*)::text AS n FROM credit_notes WHERE invoice_id = (SELECT id FROM invoices WHERE id = ?)`,
+            [fromPublicId("invoice", invoiceId)],
+          ),
+        )
+      )[0]!.n,
+    );
+
+  it("takes it off the wallet lot: no credit note, the cash sale keeps its revenue, the books net to zero", async () => {
+    const x = await overlap();
+    const before = (await commerce.wallet({}, { authData: A.family })).balance.amountMinor;
+    expect(before).toBeGreaterThanOrEqual(10_500);
+    expect(await refundedEvent(x.ref, x.pi)).toMatchObject({ outcome: "applied" });
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
+      before - 10_500,
+    );
+    expect(await creditNotes(x.invoiceId)).toBe(0);
+    for (const s of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
+      expect(s.net.amountMinor).toBe(0);
+  });
+
+  it("when the credit was already spent: a finance alert, nothing booked", async () => {
+    const x = await overlap();
+    const wallet = await commerce.wallet({}, { authData: A.family });
+    // The family spends the whole wallet on another invoice first.
+    await commerce.adjustWallet(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        amountMinor: -wallet.balance.amountMinor,
+        source: "manual_adjustment",
+        reason: "Spend the credit before the refund",
+      },
+      { authData: A.finance },
+    );
+    expect(await refundedEvent(x.ref, x.pi)).toMatchObject({ status: 200 });
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(0);
+    expect(await creditNotes(x.invoiceId)).toBe(0);
+    const alerts = (await commerce.financeAlerts({ authData: A.finance })).alerts;
+    expect(
+      alerts.some(
+        (a) =>
+          a.kind === "overpayment_credited" &&
+          a.providerRef === x.pi &&
+          a.detail.includes("already spent"),
+      ),
+    ).toBe(true);
+  });
+});
+
+/*
  * Audit 1, L2: a dispute moves the academy's Stripe balance, so it is booked: funds withdrawn
  * (Dr disputes, Cr cash), the dispute fee, and the reverse when the funds are reinstated on a win.
  */
@@ -776,6 +913,20 @@ describe("disputes post to the ledger (audit 1, L2)", () => {
     ).toMatchObject({ outcome: "applied" });
     expect(await cashSum()).toBe(before - 10_500 - 1_500);
     expect(await sumOf("disputes")).toBeGreaterThanOrEqual(10_500);
+    // The bank returned the money to the cardholder: nothing is refundable while it stays withdrawn.
+    const tryRefund = () =>
+      commerce.issueRefund(
+        {
+          idempotencyKey: idem(),
+          orderId: o.id,
+          amountMinor: 100,
+          destination: "wallet",
+          reason: "goodwill",
+          note: "",
+        },
+        { authData: A.finance },
+      );
+    await expect(tryRefund()).rejects.toMatchObject({ code: "failed_precondition" });
     // A redelivery books nothing twice.
     await sendEvent("charge.dispute.funds_withdrawn", ref, dispute);
     expect(await cashSum()).toBe(before - 12_000);
@@ -788,6 +939,7 @@ describe("disputes post to the ledger (audit 1, L2)", () => {
       outcome: "applied",
     });
     expect(await cashSum()).toBe(before - 1_500); // the fee is not returned
+    expect((await tryRefund()).status).toBe("processed"); // reinstated: refundable again
     for (const x of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
       expect(x.net.amountMinor).toBe(0);
   });

@@ -31,7 +31,7 @@ import {
   type Invoice,
   type Order,
 } from "./entities";
-import { assertCanIssue, type Issuer } from "./issuer";
+import { assertCanIssueOrAlert, type Issuer } from "./issuer";
 import { loadNames, scopeNames } from "./names";
 import { buildSnapshot } from "./snapshot";
 import { freezeFx, frozenFxOf, reportingCurrencyOf } from "./fx";
@@ -93,7 +93,7 @@ async function snapshotAtIssue(input: IssueInput) {
 export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> {
   const { em } = tx;
   // An opening balance migrates a balance taxed elsewhere; every other invoice needs a complete entity.
-  if (!input.openingBalance) assertCanIssue(input.issuer);
+  if (!input.openingBalance) await assertCanIssueOrAlert(tx.tenantID, input.issuer, tx.today);
   const currency = input.currency ?? input.issuer.currency;
   const rate = input.openingBalance ? 0 : input.issuer.regime.rateBps;
   const policy = await salesPolicyAt(tx.actor, input.scopeId);

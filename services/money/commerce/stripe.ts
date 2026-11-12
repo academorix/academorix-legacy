@@ -467,11 +467,20 @@ export function stripeProvider(key: string): PaymentProvider {
         message?: string;
         code?: string;
         decline_code?: string;
+        type?: string;
         payment_intent?: { id?: string; client_secret?: string | null; status?: string };
       };
     };
     if (!r.ok) {
       const code = json.error?.decline_code ?? json.error?.code ?? String(r.status);
+      // Only a real card error (402 / card_error) or an authentication demand is a card failure. A 5xx,
+      // a 429, an auth or configuration error says nothing about the card: the charge may even have
+      // gone through, so the caller must not record a decline (see `cardFailure`).
+      const cardError =
+        r.status === 402 ||
+        json.error?.type === "card_error" ||
+        json.error?.code === "authentication_required";
+      if (!cardError) throw APIError.unavailable(`payment provider unavailable: ${r.status}`);
       const err = APIError.unavailable(`card provider: ${code}`);
       // A card error on a PaymentIntent leaves the intent behind (it can be confirmed again with
       // another card): hand its id and secret to the caller, which records the failed attempt.

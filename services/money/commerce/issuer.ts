@@ -11,7 +11,8 @@ import { APIError } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
-import type { Actor } from "./op";
+import { raiseFinanceAlert } from "./alerts";
+import { systemActor, writeOp, type Actor } from "./op";
 
 /*
  * VAT by the scope's business entity: tenancy answers which entity a scope invoices through
@@ -153,6 +154,37 @@ export function issueBlockers(i: Issuer): string[] {
   if (!i.entity.address.trim()) out.push("address");
   if (i.vatStatus === "invalid") out.push("a valid tax number for its country");
   return out;
+}
+
+/**
+ * Refuse issuing like `assertCanIssue`, but first leave a finance alert staff can see (the renewal
+ * cron, late fees and every other issue path), in a transaction of its own so the refusal rolling
+ * the caller back does not take the alert with it. One alert per entity per day.
+ */
+export async function assertCanIssueOrAlert(
+  tenantID: string,
+  i: Issuer,
+  day: string,
+): Promise<void> {
+  const missing = issueBlockers(i);
+  if (missing.length && i.entity) {
+    const entityId = i.entity.id;
+    await writeOp(
+      systemActor(tenantID, "Invoicing"),
+      {
+        op: "issuingBlocked",
+        key: `issuing-blocked:${day}:${entityId}`,
+        request: { entityId, day },
+      },
+      (tx) =>
+        raiseFinanceAlert(tx.em, {
+          kind: "issuing_blocked",
+          detail: `Invoices cannot be issued: the invoicing entity "${i.entity!.legalName || "(no name)"}" still needs ${missing.join(", ")} (Settings → Business entities). Renewals and fees wait until it is complete.`,
+          dedupeKey: `issuing_blocked:${entityId}:${day}`,
+        }),
+    ).catch(() => undefined); // an alert that cannot be written must not hide the refusal itself
+  }
+  assertCanIssue(i);
 }
 
 /** Refuse issuing with a stable, actionable error naming what is missing. */

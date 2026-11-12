@@ -323,7 +323,7 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
               payerUserId: inv.payerUserId,
               amountMinor: excess,
               currency: inv.currency,
-              detail: `A card payment of ${excess} (minor units) could not be applied to ${inv.number} (${inv.status}); it was credited to the payer's wallet. Refund it or leave it as credit.`,
+              detail: `A card payment of ${excess} (minor units) could not be applied to ${inv.number} (${inv.status}); it was credited to the payer's wallet. Leave it as credit, or refund it in Stripe: the app then takes it off the wallet.`,
               dedupeKey: `overpayment_credited:${obj.id}`,
             });
           }

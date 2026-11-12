@@ -139,15 +139,19 @@ async function options(
   em: EntityManager,
   academyName: string,
   form: RegistrationFormWire | null,
-  /** The public link (no sign-in): only teams meant for the public, with public labels. */
-  publicView = false,
+  /**
+   * Whether the caller may see this team as staff do (real name, however small). The public link
+   * sees none; a signed-in caller sees the teams their roster permission reaches. Everyone else
+   * gets only teams meant for families, under public labels. Decided here, on the server.
+   */
+  staffSees: (t: TeamRef) => boolean = () => false,
 ): Promise<RegistrationOptionsWire> {
   const all = await em.find(
     TeamRefRow,
     { status: "active", seasonStatus: "active" },
     { filters: { scope: false }, orderBy: { name: "asc" } },
   );
-  const teams = publicView ? all.filter((t) => t.capacity >= MIN_PUBLIC_TEAM_CAPACITY) : all;
+  const teams = all.filter((t) => staffSees(t) || t.capacity >= MIN_PUBLIC_TEAM_CAPACITY);
   const by = new Map<string, TeamRef[]>();
   for (const t of teams) by.set(t.sportKey, [...(by.get(t.sportKey) ?? []), t]);
   const programmes = [];
@@ -157,7 +161,7 @@ async function options(
     for (const t of list)
       rows.push({
         id: t.id as string,
-        name: publicView ? publicTeamLabel(t, sport(key as SportKey).name) : t.name,
+        name: staffSees(t) ? t.name : publicTeamLabel(t, sport(key as SportKey).name),
         ageGroup: t.ageGroup,
         branchName: t.branchName,
         full: (await placesOf(em, t)).free === 0,
@@ -189,7 +193,14 @@ export const registrationOptions = api(
       const name = await academyName(a.tenantID);
       const form = await registrationForm(a.tenantID);
       const orm = await getOrm();
-      return withTenant(orm, a, (em) => options(em, name, form));
+      return withTenant(orm, a, (em) =>
+        options(
+          em,
+          name,
+          form,
+          (t) => can(a, "teams.view", t.scopePath) || t.coachUserIds.includes(a.userID),
+        ),
+      );
     }),
 );
 
@@ -208,7 +219,7 @@ export const publicRegistrationOptions = api(
       const name = await academyName(tenantId);
       const form = await registrationForm(tenantId);
       const orm = await getOrm();
-      return withTenant(orm, { tenantID: tenantId }, (em) => options(em, name, form, true));
+      return withTenant(orm, { tenantID: tenantId }, (em) => options(em, name, form));
     }),
 );
 

@@ -1,3 +1,4 @@
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
@@ -100,5 +101,39 @@ describe("public registration options (no sign-in)", () => {
     await expect(
       people.publicRegistrationOptions({ tenantId: "ten_notarealid" }),
     ).rejects.toBeDefined();
+  });
+});
+
+describe("signed-in registration options: names depend on the caller's roster permission", () => {
+  const namesOf = (o: Awaited<ReturnType<typeof people.registrationOptions>>) =>
+    teamsOf(o as never).map((t) => t.name);
+
+  it("a guardian never sees a small group or a staff-typed name", async () => {
+    const o = await people.registrationOptions({
+      authData: A.guardianAuth(newPublicId("user"), "Mona Nasser"),
+    });
+    const json = JSON.stringify(o);
+    for (const hidden of [secret1to1, privateGroup, publicTeam, "U10 Boys", "U12 Girls"])
+      expect(json).not.toContain(hidden);
+    expect(namesOf(o)).toContain("U11 · development");
+    expect(teamsOf(o as never).every((t) => t.id !== A.teams.u12.id)).toBe(true);
+  });
+
+  it("staff with teams.view see every team under its real name", async () => {
+    const o = await people.registrationOptions({ authData: A.owner });
+    expect(namesOf(o)).toEqual(
+      expect.arrayContaining([secret1to1, privateGroup, publicTeam, "U10 Boys", "U12 Girls"]),
+    );
+  });
+
+  it("a team's coach sees that team's real name, another guardian does not", async () => {
+    const o = await people.registrationOptions({ authData: A.coach });
+    expect(namesOf(o)).toContain("U10 Boys");
+    expect(namesOf(o)).not.toContain(secret1to1);
+  });
+
+  it("is tenant-isolated for a signed-in caller too", async () => {
+    const o = await people.registrationOptions({ authData: A.owner });
+    expect(JSON.stringify(o)).not.toContain(otherTenantTeam);
   });
 });

@@ -113,10 +113,18 @@ export const permissionHolders = api(
     }),
 );
 
+/** A role's seniority: its place in the role catalogue (owner first); unknown roles last. */
+export function roleSeniority(role: string): number {
+  const i = (academorixIam.roleKeys as readonly string[]).indexOf(role);
+  return i < 0 ? Number.MAX_SAFE_INTEGER : i;
+}
+
 /**
  * Internal (C3, 2026-10-14): the users holding an active role grant AT or UNDER a scope path
  * (a branch page's staff). Grants above the path (an owner at the root) are not listed. Ids and
- * role keys only; tenancy joins names. Tenant from AuthData; RLS scopes the read.
+ * role keys only; tenancy joins names. Tenant from AuthData; RLS scopes the read. A user with
+ * several grants there comes back once, with their most senior role (a coach who is also a head
+ * coach is the head coach), whatever order the rows are read in.
  */
 export const pathHolders = api(
   { expose: false, auth: true, method: "POST", path: "/internal/iam/path-holders" },
@@ -140,7 +148,9 @@ export const pathHolders = api(
       for (const g of rows) {
         if (g.startsAt && g.startsAt > now) continue;
         if (g.expiresAt && g.expiresAt <= now) continue;
-        if (g.role && !best.has(g.subjectUserId)) best.set(g.subjectUserId, g.role);
+        const prev = best.get(g.subjectUserId);
+        if (g.role && (prev === undefined || roleSeniority(g.role) < roleSeniority(prev)))
+          best.set(g.subjectUserId, g.role);
       }
       return { holders: [...best].map(([userId, role]) => ({ userId, role })) };
     }),

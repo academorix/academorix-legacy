@@ -4,7 +4,7 @@ import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import type { TeamCoachV1 } from "../tenancy/events";
-import { ownTeamRolesWith } from "./holders";
+import { ownTeamRolesWith, roleSeniority } from "./holders";
 import { onTeamCoachesChanged } from "./team-coaches";
 
 /* permissionHolders (holders.ts): console-role holders of a permission, per tenant. */
@@ -199,5 +199,53 @@ describe("iam.permissionHolders includeConditional (own-teams coaches)", () => {
     );
     expect(ids(probe)).not.toContain(head);
     expect(ids(probe)).not.toContain(assistant);
+  });
+});
+
+describe("iam.pathHolders keeps each user's most senior role", () => {
+  it("a coach who is also the team's head coach comes back as head coach, whatever the row order", async () => {
+    const A = await provision("holpa");
+    const B = await provision("holpb");
+    const teamNode = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "team", parentId: A.rootScopeId, name: "U10" },
+      { authData: A.owner },
+    );
+    const both = newPublicId("user");
+    const plain = newPublicId("user");
+    const give = async (subjectUserId: string, role: string) =>
+      iam.createGrant(
+        { idempotencyKey: idem(), subjectUserId, role, scopeId: teamNode.id },
+        { authData: A.owner },
+      );
+    for (const userId of [both, plain])
+      await identity.addMembership({
+        userId,
+        tenantId: A.tenantId,
+        personas: [],
+        requireVerified: false,
+      });
+    // The junior grant first, so a "first row wins" read would answer coach.
+    await give(both, "coach");
+    await give(both, "head_coach");
+    await give(plain, "coach");
+
+    const { holders } = await iam.pathHolders({ scopePath: teamNode.path }, { authData: A.owner });
+    expect(holders.filter((h) => h.userId === both)).toEqual([
+      { userId: both, role: "head_coach" },
+    ]);
+    expect(holders).toContainEqual({ userId: plain, role: "coach" });
+
+    // Another academy never sees them.
+    const other = await iam.pathHolders({ scopePath: teamNode.path }, { authData: B.owner });
+    expect(other.holders.map((h) => h.userId)).not.toContain(both);
+  });
+});
+
+describe("roleSeniority", () => {
+  it("orders the catalogue owner first, head coach before coach, unknown last", () => {
+    expect(roleSeniority("owner")).toBeLessThan(roleSeniority("admin"));
+    expect(roleSeniority("head_coach")).toBeLessThan(roleSeniority("coach"));
+    expect(roleSeniority("coach")).toBeLessThan(roleSeniority("guardian"));
+    expect(roleSeniority("nope")).toBeGreaterThan(roleSeniority("viewer"));
   });
 });

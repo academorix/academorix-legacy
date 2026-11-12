@@ -16,9 +16,14 @@
  *      files (encore.app, package.json, tsconfig.json, vite.config.ts …), a workspace package the
  *      backend depends on (directly or through another package), the lockfile and root manifests,
  *      backend.yml, the CI actions, and this file;
- *   2. otherwise, starting from the changed files under services/:
+ *   2. otherwise, starting from the changed files:
  *        - a changed test file runs, and every test file of a changed service (the nearest
  *          encore.service.ts above the file);
+ *        - ALWAYS: the tests that read the code base itself run on every backend change; READS: a
+ *          change to data a test reads at run time outside services/ (locales, docs/domain-connect,
+ *          apps/ and packages/ sources) runs that test;
+ *        - a changed migration runs the files reaching its database by name (SQLDatabase.named);
+ *        - a path git would quote (non-ASCII, control characters) or with spaces runs everything;
  *        - imports, transitively and at any depth within services/: a file that imports (relative
  *          import, re-export, side-effect or dynamic import) an affected file is affected;
  *        - service calls, up to MAX_CALL_HOPS deep: an affected file affects the endpoints it
@@ -42,17 +47,17 @@
  *   the full suite on the push to integrate/** that follows the merge (never cancelled).
  *
  * `node ci/scripts/encore-affected.mjs [--repo <dir>] [--base <rev>] [--head <rev>]
- *  [--changed-from <file|->] [--full <reason>] [--full-if-backend <reason>] [--github-output]` prints the plan as JSON (and writes the step outputs `mode`,
+ *  [--changed-from <file|->] [--full <reason>] [--full-unless-notes <reason>] [--github-output]` prints the plan as JSON (and writes the step outputs `mode`,
  *  `files`, `matrix`, `shards`, `reason` with --github-output). Without --base it compares HEAD^1
  *  with HEAD: on a pull request's merge commit, exactly what the tested tree changes on its base.
- *  --full runs the whole suite whatever changed; --full-if-backend runs it when the change reaches
- *  any Encore test (and nothing when it reaches none).
+ *  --full runs the whole suite whatever changed; --full-unless-notes runs it unless every changed
+ *  path is a note (*.md).
  */
-import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadWeights } from "../../services/scripts/test-shards.ts";
+import { changedFiles, isNote, isOddPath, writeGithubOutputs } from "./changed-files.mjs";
 
 /** The full suite's shard count (backend.yml's matrix when the whole suite runs). */
 export const FULL_SHARDS = 24;
@@ -67,10 +72,55 @@ export const MAX_CALL_HOPS = 2;
 /** Run when backend code changed but no test reached it: `encore test` still builds the whole app. */
 export const SMOKE_TEST = "lib/errors.test.ts";
 /** Never selected: it runs on its own (backend.yml "encore test (seed)", SEED_COVERAGE=1). */
-const SEPARATE = new Set(["lib/seed/coverage.test.ts"]);
+export const SEPARATE = new Set(["lib/seed/coverage.test.ts"]);
+
+/**
+ * Tests that read the code base itself (catalog coverage, secret and error-code scans, sensitive
+ * endpoint and financial-tag checks, review-run subscriber scans, locale and docs data): they can
+ * fail on any backend change, whatever imports it, so they run on every one.
+ */
+export const ALWAYS = [
+  "care/safety/consent-text.test.ts",
+  "insights/assistant/help-corpus.test.ts",
+  "lib/error-codes-coverage.test.ts",
+  "lib/error-codes-platform.test.ts",
+  "lib/provider-mode.test.ts",
+  "lib/secrets.test.ts",
+  "money/commerce/financial-tags.test.ts",
+  "platform/ai/sensitive-endpoints.test.ts",
+  "platform/audit/catalog-coverage.test.ts",
+  "platform/config/catalog-coverage.test.ts",
+  "platform/config/sentinel.test.ts",
+  "platform/iam/catalog-coverage.test.ts",
+  "platform/support/ops-jobs.test.ts",
+  "platform/tenancy/domain-connect.test.ts",
+  "platform/tenancy/review-run-memory.test.ts",
+  "platform/tenancy/review-run.test.ts",
+];
+
+/**
+ * Tests that read files outside services/ at run time (not by import), and the repository paths they
+ * read: a change under one of these prefixes runs the test even when nothing under services/ changed.
+ */
+export const READS = {
+  "care/safety/consent-text.test.ts": ["packages/figentra/i18n/locales/"],
+  "insights/assistant/help-corpus.test.ts": ["packages/figentra/i18n/locales/"],
+  "lib/error-codes-platform.test.ts": ["packages/figentra/i18n/locales/"],
+  "lib/provider-mode.test.ts": ["tests/e2e/preview/support/"],
+  "platform/config/catalog-coverage.test.ts": ["apps/", "packages/"],
+  "platform/iam/catalog-coverage.test.ts": ["apps/console/src/", "apps/mobile/", "packages/"],
+  "platform/tenancy/domain-connect.test.ts": ["docs/domain-connect/"],
+};
+
+/** Tests that read files of their own service only (covered as tests of a changed service). */
+export const OWN_SERVICE_READERS = [
+  "insights/assistant/agent/studio.test.ts",
+  "insights/assistant/agent/tools.test.ts",
+  "platform/config/api.test.ts",
+  "platform/config/migrations.test.ts",
+];
 
 const SOURCE = /\.(m|c)?[jt]sx?$/;
-const isNote = (p) => /\.mdx?$/i.test(p);
 export const moduleKey = (p) => p.replace(SOURCE, "").replace(/\/index$/, "");
 
 // ---------------------------------------------------------------------------------------------
@@ -178,6 +228,35 @@ export function subscriptionTopics(fileRel, source) {
   return keys;
 }
 
+/**
+ * True when a test reads the file system along a path that climbs out of its directory (or through
+ * the `servicesDir()` helper): such a test belongs in ALWAYS, READS or OWN_SERVICE_READERS. Import
+ * specifiers don't count.
+ */
+export function readsRepo(source) {
+  if (
+    !/\b(readdirSync|readFileSync|statSync|existsSync|readdir|readFile|opendir|globSync|glob)\s*\(/.test(
+      source,
+    )
+  )
+    return false;
+  const code = source
+    .replace(/^\s*(?:import|export)\b[^;]*?\bfrom\s*["'][^"']+["'];?/gms, "")
+    .replace(/^\s*import\s*["'][^"']+["'];?/gm, "")
+    .replace(/\bimport\s*\(\s*["'][^"']+["']\s*\)/g, "")
+    .replace(/\bvi\.(?:mock|importActual|doMock)\s*\(\s*["'][^"']+["']/g, "");
+  return /["'`]\.\.(?:\/|["'`])|\bservicesDir\s*\(/.test(code);
+}
+
+/** Databases a file declares (`new SQLDatabase("x", …)`) and reaches by name (`SQLDatabase.named("x")`). */
+export function databases(source) {
+  const names = (re) => [...source.matchAll(re)].map((m) => m[1]);
+  return {
+    declared: names(/new\s+SQLDatabase\s*\(\s*["'`]([^"'`]+)["'`]/g),
+    named: names(/SQLDatabase\.named\s*\(\s*["'`]([^"'`]+)["'`]/g),
+  };
+}
+
 /** The Encore endpoints a file declares (`export const x = api(…)`, `api.raw(…)` …). */
 export function endpointsDeclared(source) {
   return [...source.matchAll(/export\s+const\s+(\w+)\s*(?::[^=]+)?=\s*api(?:\.\w+)?\s*[(<]/g)].map(
@@ -279,6 +358,9 @@ export function scanRepo(repo) {
   const endpoints = new Map();
   /** subscriber file → the module keys of the topics it subscribes to */
   const subscribers = new Map();
+  /** service dir → the databases it declares; database → files reaching it by name */
+  const databasesIn = new Map();
+  const namedUsers = new Map();
   const add = (map, key, value) => {
     if (!map.has(key)) map.set(key, new Set());
     map.get(key).add(value);
@@ -292,6 +374,10 @@ export function scanRepo(repo) {
     if (declared.length) endpoints.set(rel, declared);
     const topics = subscriptionTopics(rel, src);
     if (topics.size) subscribers.set(rel, topics);
+    const db = databases(src);
+    const dir = serviceOf(rel);
+    if (dir) for (const name of db.declared) add(databasesIn, dir, name);
+    for (const name of db.named) add(namedUsers, name, rel);
   }
   /** service dir → its Encore name, and back */
   const nameOfService = new Map();
@@ -310,6 +396,8 @@ export function scanRepo(repo) {
     callers,
     endpoints,
     subscribers,
+    databasesIn,
+    namedUsers,
     backendPackages: backendPackageDirs(repo),
   };
 }
@@ -366,7 +454,8 @@ export function foundationReason(path, backendPackages) {
     return `${path} (dependencies or workspace config)`;
   if (path === ".github/workflows/backend.yml" || path.startsWith(".github/actions/"))
     return `${path} (the backend CI itself)`;
-  if (path === "ci/scripts/encore-affected.mjs") return `${path} (the test selection itself)`;
+  if (path === "ci/scripts/encore-affected.mjs" || path === "ci/scripts/changed-files.mjs")
+    return `${path} (the test selection itself)`;
   if (path.startsWith("services/lib/")) return `${path} (shared backend code)`;
   if (path.startsWith("services/scripts/")) return `${path} (test runner / shard packing)`;
   if (path.startsWith("services/") && !path.slice("services/".length).includes("/")) {
@@ -388,6 +477,15 @@ export function foundationReason(path, backendPackages) {
  *   files relative to services/ (empty when mode is "full": the whole suite)
  */
 export function selectEncoreTests(changed, repo, opts = {}) {
+  // A path git would have quoted (non-ASCII, control characters, quotes) or with spaces: don't guess.
+  const odd = changed.filter(isOddPath);
+  if (odd.length)
+    return {
+      mode: "full",
+      reason: `full suite: ${odd.length} changed path(s) with unusual characters`,
+      files: [],
+      services: [],
+    };
   const full = changed
     .map((p) => foundationReason(p, repo.backendPackages))
     .filter((r) => r !== null);
@@ -395,13 +493,6 @@ export function selectEncoreTests(changed, repo, opts = {}) {
     return {
       mode: "full",
       reason: `full suite: ${full.slice(0, 3).join("; ")}${full.length > 3 ? ` (+${full.length - 3} more)` : ""}`,
-      files: [],
-      services: [],
-    };
-  if (changed.some((p) => /\s/.test(p)))
-    return {
-      mode: "full",
-      reason: "full suite: a changed path has whitespace",
       files: [],
       services: [],
     };
@@ -436,7 +527,15 @@ export function selectEncoreTests(changed, repo, opts = {}) {
 
   let backendCode = false;
   for (const path of changed) {
-    if (!path.startsWith("services/") || isNote(path)) continue;
+    if (isNote(path)) continue;
+    // Files the tests read at run time, outside services/.
+    for (const [t, prefixes] of Object.entries(READS))
+      if (testSet.has(t) && prefixes.some((pre) => path.startsWith(pre))) selected.add(t);
+    if (!path.startsWith("services/")) {
+      // A relative import from services/ into the rest of the repository.
+      reach(`key:${moduleKey(posix.relative("services", path))}`, 0);
+      continue;
+    }
     const rel = path.slice("services/".length);
     if (rel === "endpoints.json" || rel === "figentra.yaml") continue;
     backendCode = true;
@@ -452,9 +551,20 @@ export function selectEncoreTests(changed, repo, opts = {}) {
     // reaches its importers through their import text, above).
     const name = nameOf(rel);
     if (name && !SOURCE.test(rel)) reach(`service:${name}`, 0);
+    // A migration changes its database for every file reaching it by name from another service.
+    if (dir && rel.includes("/migrations/"))
+      for (const db of repo.databasesIn.get(dir) ?? [])
+        for (const f of repo.namedUsers.get(db) ?? []) {
+          if (testSet.has(f)) selected.add(f);
+          else if ((hops.get(`file:${f}`) ?? Infinity) > 0) {
+            hops.set(`file:${f}`, 0);
+            fromFile(f, 0);
+          }
+        }
   }
   for (const s of changedServices)
     for (const t of repo.tests) if (t.startsWith(`${s}/`)) selected.add(t);
+  if (backendCode) for (const t of ALWAYS) if (testSet.has(t)) selected.add(t);
 
   const callersOf = (prefix) => {
     const out = [...(repo.callers.get("*") ?? [])];
@@ -552,12 +662,6 @@ export function shardPlan(selection, weights) {
 // ---------------------------------------------------------------------------------------------
 // CLI
 
-function git(args, cwd) {
-  const r = spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr.trim()}`);
-  return r.stdout.trim();
-}
-
 function main() {
   const argv = process.argv.slice(2);
   const opt = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
@@ -566,42 +670,36 @@ function main() {
   let changed = [];
   const from = opt("--changed-from");
   if (from !== undefined)
+    // One path per line (a list a person wrote, the simulation), or NUL-separated (`git diff -z`).
     changed = readFileSync(from === "-" ? 0 : from, "utf8")
-      .split("\n")
-      .map((l) => l.trim())
+      .split(/\0|\n/)
       .filter(Boolean);
   else if (!forced) {
     const head = opt("--head") ?? "HEAD";
-    const base = opt("--base") ?? `${head}^1`;
-    // --no-renames: a renamed file counts as its old path removed and its new path added.
-    changed = git(["diff", "--name-only", "--no-renames", base, head], repo)
-      .split("\n")
-      .filter(Boolean);
+    changed = changedFiles(repo, opt("--base") ?? `${head}^1`, head);
   }
-  let selection = forced
+  // A gate (a pull request into main): the full suite for anything but notes. Tests read data far
+  // beyond what the selection can see (catalogs, locales, docs), so a gate never narrows.
+  const gate = opt("--full-unless-notes");
+  const notesOnly = changed.every((p) => isNote(p) && !isOddPath(p));
+  const selection = forced
     ? { mode: "full", reason: `full suite: ${forced}`, files: [], services: [] }
-    : selectEncoreTests(changed, scanRepo(repo));
-  // A gate (a pull request into main): the full suite whenever the backend is touched at all.
-  const gate = opt("--full-if-backend");
-  if (gate && selection.mode === "affected")
-    selection = { ...selection, mode: "full", reason: `full suite: ${gate}`, files: [] };
+    : gate && notesOnly
+      ? { mode: "none", reason: "notes only", files: [], services: [] }
+      : gate
+        ? { mode: "full", reason: `full suite: ${gate}`, files: [], services: [] }
+        : selectEncoreTests(changed, scanRepo(repo));
   const plan = shardPlan(selection, loadWeights(join(repo, "services/scripts/test-weights.json")));
   const result = { ...selection, changed: changed.length, ...plan };
   console.log(JSON.stringify(result, null, 2));
-  if (argv.includes("--github-output") && process.env.GITHUB_OUTPUT) {
-    const matrix = Array.from({ length: plan.shards }, (_, i) => i + 1);
-    appendFileSync(
-      process.env.GITHUB_OUTPUT,
-      [
-        `mode=${selection.mode}`,
-        `reason=${selection.reason.replace(/\n/g, " ")}`,
-        `files=${selection.files.join(" ")}`,
-        `shards=${plan.shards}`,
-        `matrix=${JSON.stringify(matrix)}`,
-        "",
-      ].join("\n"),
-    );
-  }
+  if (argv.includes("--github-output"))
+    writeGithubOutputs({
+      mode: selection.mode,
+      reason: selection.reason,
+      files: selection.files.join(" "),
+      shards: plan.shards,
+      matrix: JSON.stringify(Array.from({ length: plan.shards }, (_, i) => i + 1)),
+    });
   if (argv.includes("--github-output") && process.env.GITHUB_STEP_SUMMARY) {
     const lines = [
       `### Encore tests: ${selection.mode === "affected" ? `${selection.files.length} affected files` : selection.mode}`,

@@ -14,13 +14,19 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { changedFiles, isOddPath, verifyScope, writeGithubOutputs } from "./changed-files.mjs";
 import {
+  ALWAYS,
   backendPackageDirs,
   clientCalls,
   endpointsDeclared,
   FULL_SHARDS,
   MAX_CALL_HOPS,
+  OWN_SERVICE_READERS,
+  READS,
+  readsRepo,
   scanRepo,
+  SEPARATE,
   selectEncoreTests,
   shardPlan,
   SHARD_TARGET_MS,
@@ -283,30 +289,35 @@ test("endpoints and subscriptions are read from the source", () => {
   );
 });
 
-test("the CLI writes the step outputs backend.yml reads", () => {
+/** GITHUB_OUTPUT's `name<<delimiter` blocks → { name: value }. */
+function readOutputs(file) {
+  const out = {};
+  const lines = readFileSync(file, "utf8").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^([\w-]+)<<(\S+)$/.exec(lines[i]);
+    if (!m) continue;
+    const value = [];
+    while (lines[++i] !== m[2]) value.push(lines[i]);
+    out[m[1]] = value.join("\n");
+  }
+  return out;
+}
+
+const cli = (args, env = {}) =>
+  execFileSync(process.execPath, [join(here, "encore-affected.mjs"), "--repo", dir, ...args], {
+    env: { ...process.env, ...env },
+    encoding: "utf8",
+  });
+
+test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", () => {
   const out = join(dir, "github-output");
   const summary = join(dir, "step-summary");
-  writeFileSync(out, "");
   const changed = join(dir, "changed.txt");
+  writeFileSync(out, "");
   writeFileSync(changed, "services/academy/people/core.ts\n");
-  execFileSync(
-    process.execPath,
-    [
-      join(here, "encore-affected.mjs"),
-      "--repo",
-      dir,
-      "--changed-from",
-      changed,
-      "--github-output",
-    ],
-    { env: { ...process.env, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: summary }, encoding: "utf8" },
-  );
-  const outputs = Object.fromEntries(
-    readFileSync(out, "utf8")
-      .trim()
-      .split("\n")
-      .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
-  );
+  const env = { GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: summary };
+  cli(["--changed-from", changed, "--github-output"], env);
+  const outputs = readOutputs(out);
   assert.equal(outputs.mode, "affected");
   assert.equal(
     outputs.files,
@@ -317,45 +328,160 @@ test("the CLI writes the step outputs backend.yml reads", () => {
   assert.match(readFileSync(summary, "utf8"), /3 affected files/);
 
   writeFileSync(out, "");
-  execFileSync(
-    process.execPath,
-    [
-      join(here, "encore-affected.mjs"),
-      "--repo",
-      dir,
-      "--full",
-      "pull request into main",
-      "--github-output",
-    ],
-    { env: { ...process.env, GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: summary }, encoding: "utf8" },
-  );
-  const full = readFileSync(out, "utf8");
-  // A gate escalates any reach to the full suite, and stays empty when nothing is reached.
-  const gate = (path) => {
-    writeFileSync(changed, `${path}\n`);
-    return JSON.parse(
-      execFileSync(
-        process.execPath,
-        [
-          join(here, "encore-affected.mjs"),
-          "--repo",
-          dir,
-          "--changed-from",
-          changed,
-          "--full-if-backend",
-          "into main",
-        ],
-        { encoding: "utf8" },
-      ),
-    );
-  };
-  assert.equal(gate("services/academy/people/core.ts").mode, "full");
-  assert.equal(gate("services/academy/people/core.ts").shards, FULL_SHARDS);
-  assert.equal(gate("docs/x.md").mode, "none");
-  assert.match(full, /^mode=full$/m);
-  assert.match(full, /^files=$/m);
+  cli(["--full", "pull request into main", "--github-output"], env);
+  const full = readOutputs(out);
+  assert.equal(full.mode, "full");
+  assert.equal(full.files, "");
   assert.deepEqual(
-    JSON.parse(/^matrix=(.*)$/m.exec(full)[1]),
+    JSON.parse(full.matrix),
     Array.from({ length: FULL_SHARDS }, (_, i) => i + 1),
   );
+});
+
+test("a pull request into main runs the full suite for anything but notes (H1)", () => {
+  const changed = join(dir, "changed.txt");
+  const gate = (...paths) => {
+    writeFileSync(changed, `${paths.join("\n")}\n`);
+    return JSON.parse(cli(["--changed-from", changed, "--full-unless-notes", "into main"]));
+  };
+  // Data tests read at run time, which no import reveals: still the full suite.
+  for (const path of [
+    "packages/figentra/i18n/locales/en.json",
+    "docs/domain-connect/academorix.com.custom-domain.json",
+    "apps/mobile/app/index.tsx",
+    "tools/scripts/guard-queries.mjs",
+    "services/academy/people/core.ts",
+  ]) {
+    const plan = gate(path, "docs/notes.md");
+    assert.equal(plan.mode, "full", path);
+    assert.equal(plan.shards, FULL_SHARDS, path);
+  }
+  assert.equal(gate("docs/notes.md", "services/academy/people/AGENTS.md").mode, "none");
+  // A note whose name git would quote is not trusted as a note.
+  assert.equal(gate("docs/café.md").mode, "full");
+});
+
+test("paths git would quote, or with spaces, run the full suite (M1)", () => {
+  for (const path of ["services/academy/people/café.ts", "services/a b.ts", 'services/x"y.ts'])
+    assert.equal(select([path]).mode, "full", path);
+  assert.equal(isOddPath("services/academy/people/core.ts"), false);
+  assert.equal(isOddPath("apps/web/app/[slug]/page.tsx"), false);
+  assert.equal(isOddPath("services/é.ts"), true);
+  assert.equal(isOddPath("services/a\nb.ts"), true);
+});
+
+test("changed files come back as stored: non-ASCII and newlines, never quoted (M1)", () => {
+  const repoDir = mkdtempSync(join(tmpdir(), "changed-files-"));
+  const git = (...args) =>
+    execFileSync("git", args, {
+      cwd: repoDir,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "t",
+        GIT_AUTHOR_EMAIL: "t@example.invalid",
+        GIT_COMMITTER_NAME: "t",
+        GIT_COMMITTER_EMAIL: "t@example.invalid",
+      },
+    }).trim();
+  git("init", "-q", "-b", "main");
+  writeFileSync(join(repoDir, "a.txt"), "a\n");
+  git("add", "-A");
+  git("commit", "-q", "--no-verify", "-m", "a");
+  mkdirSync(join(repoDir, "services"), { recursive: true });
+  const names = ["services/café.ts", "services/new\nline.ts", "services/plain.ts"];
+  for (const n of names) writeFileSync(join(repoDir, n), "x\n");
+  git("add", "-A");
+  git("commit", "-q", "--no-verify", "-m", "b");
+  const changed = changedFiles(repoDir, "HEAD^1", "HEAD");
+  assert.deepEqual([...changed].sort(), [...names].sort());
+  assert.equal(selectEncoreTests(changed, repo).mode, "full");
+});
+
+test("verify narrows to turbo --affected only inside the workspace trees, never into main (H2)", () => {
+  const scope = (paths, baseRef = "integrate/launch") => verifyScope(paths, { baseRef });
+  for (const path of [
+    "tools/scripts/guard-queries.mjs",
+    "tools/scripts/event-versions.mjs",
+    ".github/actions/setup/action.yml",
+    ".github/workflows/e2e.yml",
+    "package.json",
+    "pnpm-workspace.yaml",
+    ".npmrc",
+    "turbo.json",
+    "ci/scripts/check-rtl.mjs",
+    "docs/domain-connect/academorix.com.custom-domain.json",
+  ])
+    assert.equal(scope([path, "apps/web/page.tsx"]).affected, false, path);
+  assert.equal(scope(["apps/web/page.tsx", "docs/x.md", "packages/a/src/x.ts"]).affected, true);
+  assert.equal(scope(["services/academy/people/core.ts"]).affected, true);
+  assert.equal(scope(["apps/web/page.tsx"], "main").affected, false);
+  assert.equal(scope(["apps/web/café.tsx"]).affected, false);
+});
+
+test("step outputs refuse control characters", () => {
+  const file = join(dir, "out-ctl");
+  writeFileSync(file, "");
+  assert.throws(() => writeGithubOutputs({ reason: "a\nmode=none" }, file), /control character/);
+  writeGithubOutputs({ reason: "ok = fine" }, file);
+  assert.deepEqual(readOutputs(file), { reason: "ok = fine" });
+});
+
+// A second fixture: the first plus a test that reads the locales, one reaching people's database by
+// name, and people's declared database.
+const dir2 = (() => {
+  const d = fixtureRepo();
+  const extra = {
+    "services/care/safety/consent-text.test.ts":
+      'import { readFileSync } from "node:fs";\nreadFileSync(join(__dirname, "../../../packages/figentra/i18n/locales/en.json"));\n',
+    "services/academy/people/db.ts":
+      'import { SQLDatabase } from "encore.dev/storage/sqldb";\nexport const db = new SQLDatabase("people", { migrations: "./migrations" });\n',
+    "services/insights/feed/people-read.test.ts":
+      'import { SQLDatabase } from "encore.dev/storage/sqldb";\nconst peopleDb = SQLDatabase.named("people");\n',
+  };
+  for (const [name, body] of Object.entries(extra)) {
+    mkdirSync(dirname(join(d, name)), { recursive: true });
+    writeFileSync(join(d, name), body);
+  }
+  return d;
+})();
+const repo2 = scanRepo(dir2);
+
+test("tests that read the repository run on every backend change and on the data they read (M4)", () => {
+  // Any backend change: the ALWAYS tests run with the rest.
+  assert.ok(
+    selectEncoreTests(["services/platform/quiet/api.ts"], repo2).files.includes(
+      "care/safety/consent-text.test.ts",
+    ),
+  );
+  // A locale file is no backend package, but consent-text reads it.
+  const s = selectEncoreTests(["packages/figentra/i18n/locales/en.json"], repo2);
+  assert.equal(s.mode, "affected");
+  assert.deepEqual(s.files, ["care/safety/consent-text.test.ts"]);
+  assert.equal(selectEncoreTests(["apps/admin/x.css"], repo2).mode, "none");
+});
+
+test("a migration runs the files reaching its database by name from another service (M4)", () => {
+  assert.deepEqual([...repo2.databasesIn.get("academy/people")], ["people"]);
+  const s = selectEncoreTests(["services/academy/people/migrations/2_more.up.sql"], repo2);
+  assert.ok(s.files.includes("insights/feed/people-read.test.ts"));
+  assert.ok(
+    !selectEncoreTests(["services/academy/people/core.ts"], repo2).files.includes(
+      "insights/feed/people-read.test.ts",
+    ),
+  );
+});
+
+test("every test in this repository that reads the file system beyond its folder is listed", () => {
+  const services = join(here, "../../services");
+  const real = scanRepo(join(here, "../.."));
+  const listed = new Set([...ALWAYS, ...Object.keys(READS), ...OWN_SERVICE_READERS, ...SEPARATE]);
+  const unlisted = real.tests.filter(
+    (t) => readsRepo(readFileSync(join(services, t), "utf8")) && !listed.has(t),
+  );
+  assert.deepEqual(unlisted, [], "add them to ALWAYS, READS or OWN_SERVICE_READERS");
+  const missing = [...listed].filter((t) => !real.tests.includes(t));
+  assert.deepEqual(missing, [], "a listed test no longer exists");
+  assert.equal(readsRepo('import { x } from "../../lib/x";\nreadFileSync("./own.json");'), false);
+  assert.equal(readsRepo('readdirSync(join(__dirname, "..", ".."));'), true);
 });

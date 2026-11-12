@@ -13301,6 +13301,74 @@ export namespace studio {
         version?: number
     }
 
+    export interface SessionDraftBlockWire {
+        id: string
+        phase: string
+        title: string
+        durationMin: number
+        intensity: number
+        notes: string | null
+        /**
+         * Null for a block with no board change (and always for set / sequence sports).
+         */
+        proposal: SessionDraftProposalWire | null
+    }
+
+    /**
+     * One drill's board proposal (source `ai`; Keep replays `ops` on the board as it is then).
+     */
+    export interface SessionDraftProposalWire {
+        id: string
+        name: string
+        source: string
+        ops: StudioAiOpWire[]
+        skipped: number
+        preview: BoardContentWire
+    }
+
+    export interface SessionDraftRequest {
+        idempotencyKey: string
+        teamId: string
+        /**
+         * The board on screen (field sports); omitted = an empty board of the sport's first surface.
+         */
+        content?: BoardContentWire | null
+
+        /**
+         * What the coach wants from the session; ≤ 500 characters, optional.
+         */
+        focus?: string | null
+
+        /**
+         * Session length in minutes (20–180, default 60).
+         */
+        minutes?: number | null
+
+        /**
+         * en | ar | ru.
+         */
+        locale: string
+    }
+
+    export interface SessionDraftWire {
+        /**
+         * The metered engine call (`aic_…`).
+         */
+        id: string
+
+        objectives: string
+        minutes: number
+        blocks: SessionDraftBlockWire[]
+        /**
+         * Athletes whose data could be included (AI consent given) / left out.
+         */
+        consented: number
+
+        withheld: number
+        aiGenerated: boolean
+        model: string
+    }
+
     export interface SessionStudioWire {
         eventId: string
         plan: StudioPlanSummaryWire | null
@@ -13636,6 +13704,7 @@ export namespace studio {
             this.attachToSession = this.attachToSession.bind(this)
             this.createStudioFormation = this.createStudioFormation.bind(this)
             this.createStudioProp = this.createStudioProp.bind(this)
+            this.draftStudioSession = this.draftStudioSession.bind(this)
             this.forkStudioDrill = this.forkStudioDrill.bind(this)
             this.myRole = this.myRole.bind(this)
             this.myRoles = this.myRoles.bind(this)
@@ -13789,6 +13858,26 @@ export namespace studio {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/studio/props`, JSON.stringify(body), {headers})
             return await resp.json() as StudioPropWire
+        }
+
+        public async draftStudioSession(params: SessionDraftRequest): Promise<SessionDraftWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                content: params.content,
+                focus:   params.focus,
+                locale:  params.locale,
+                minutes: params.minutes,
+                teamId:  params.teamId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/ai/session-draft`, JSON.stringify(body), {headers})
+            return await resp.json() as SessionDraftWire
         }
 
         /**
@@ -14296,6 +14385,10 @@ export namespace studio_sync {
         update?: string
         cursor?: src.CursorWire | null
         selection?: string[]
+        /**
+         * aware: the Member's AI part (ADR 0039).
+         */
+        ai?: src.AiAwareWire | null
     }
 
     export interface DocOutFrame {
@@ -14311,6 +14404,15 @@ export namespace studio_sync {
         key?: string
         mode?: string
         code?: string
+        /**
+         * update: the sender's peer key (ADR 0039).
+         */
+        from?: string
+
+        /**
+         * aware: the sender's AI, while it works (ADR 0039).
+         */
+        ai?: src.AiAwareWire | null
     }
 
     export class ServiceClient {
@@ -17113,8 +17215,11 @@ export namespace assistant {
 
     /**
      * Whether Academorix AI is available to the caller, and why not (DPIA C10): an athlete under 18
-     * never gets it; otherwise the platform kill switch and the academy's switch decide. The apps
-     * hide their AI entry points from this answer; every AI endpoint still checks on its own.
+     * and a member whose only roles are medical or safeguarding staff never get it (plan
+     * ai-full-scope §2, "none, stated in the product"); otherwise the platform kill switch and the
+     * academy's switch decide. The apps hide their AI entry points from this answer and show the
+     * "not available for this role" line for `minor_athlete` / `role_excluded`; every AI endpoint
+     * still checks on its own.
      */
     export interface AssistantAvailabilityWire {
         available: boolean
@@ -29136,6 +29241,10 @@ export namespace presence {
         avatarRef: string | null
         colour: number
         state: "viewing" | "editing"
+        /**
+         * The Member's AI (ADR 0039), stored under `<userId>.ai` next to the Member's own key.
+         */
+        agent: boolean
     }
 
     /**
@@ -29175,7 +29284,7 @@ export namespace presence {
 
         /**
          * The one presence stream (3.1): join / leave Rooms, heartbeat, viewing / editing in; Presence
-         * Events out. Auth is the session (cookie on the console's same-site WebSocket, bearer on
+         * Events out; `agent` shows the Member's own AI in a joined board Room (ADR 0039). Auth is the session (cookie on the console's same-site WebSocket, bearer on
          * mobile); the tenant is AuthData's — a frame never names one.
          */
         public async presence(): Promise<StreamInOut<PresenceInFrame, PresenceOutFrame>> {
@@ -37592,6 +37701,16 @@ export namespace src {
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
     export type AccountModel = "managed" | "byo"
+
+    /**
+     * The AI part of a member's awareness (ADR 0039): where their AI is working, in board metres,
+     * and the ids of the elements it is drafting on. Ephemeral like the cursor; never persisted,
+     * never a draft's content.
+     */
+    export interface AiAwareWire {
+        cursor: CursorWire | null
+        drafting: string[]
+    }
 
     /**
      * Filters over guardians and adult athletes (3.1, Phase 1 subset).

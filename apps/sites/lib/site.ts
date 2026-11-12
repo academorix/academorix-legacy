@@ -114,7 +114,7 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
       if (!res.ok) throw new Error(`sites/resolve answered ${res.status}`);
       return (await res.json()) as ResolvedSite;
     },
-    ["sites-resolve", "v2", origin, host],
+    ["sites-resolve", origin, host],
     { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host)] },
   );
   let raw: ResolvedSite;

@@ -122,7 +122,8 @@ export function useSharedWebsiteDraft(view: SiteEditorV2View): SharedWebsiteDraf
     bytes,
     maxBytes: SITE_V2_LIMITS.documentBytes,
   });
-  const editable = canEditShared(shared);
+  // The server says whether this member may edit (a read-only academy: hello canEdit false, M2).
+  const editable = canEditShared(shared) && state?.canEdit === true;
   const editableRef = useRef(editable);
   editableRef.current = editable;
   const sessionRef = useRef(session);

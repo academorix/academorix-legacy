@@ -233,3 +233,11 @@ test("no new file calls fetch or imports the fixture adapter", () => {
     assert.doesNotMatch(s, /fixture/i, f);
   }
 });
+
+test("a read-only academy gets a read-only shared editor (the server's canEdit, review M2)", () => {
+  const src = readFileSync(
+    new URL("../src/components/website/use-shared-website-draft.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(src, /const editable = canEditShared\(shared\) && state\?\.canEdit === true;/);
+});

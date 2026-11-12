@@ -1,8 +1,9 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
+import { ADULT_DECIDES_AI } from "./core";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { CaseRow, CodeRow, CredentialRow, StaffRow } from "./entities";
 import { onMedicalAccessed, runCredentialsFor } from "./internal";
@@ -261,6 +262,45 @@ describe("consent center + access log", () => {
         ),
       ),
     ).toBe("not_found");
+  });
+
+  it("AI consent from 18: the athlete decides, not the guardian; under 18 the guardian (review F12)", async () => {
+    const adultUser = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("athlete", w.rootPath)],
+      name: "Rami Adult",
+    });
+    const adult = newPublicId("athlete");
+    await safety.syncAthlete(
+      {
+        athleteId: adult,
+        scopePath: w.u10.path,
+        firstName: "Rami",
+        lastName: "Adult",
+        dateOfBirth: `${new Date().getUTCFullYear() - 20}-01-15`,
+        athleteUserId: adultUser.userID,
+        guardians: [{ userId: w.guardian.userID, name: "Sara Parent", isPrimary: false }],
+        teams: [],
+      },
+      { authData: w.owner },
+    );
+    const decide = (who: typeof w.guardian, athleteId: string, kind: string, granted = true) =>
+      safety.setConsent({ idempotencyKey: idem(), athleteId, kind, granted }, { authData: who });
+    // The guardian can't decide AI for an adult…
+    await expect(decide(w.guardian, adult, "ai")).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: ADULT_DECIDES_AI,
+    });
+    // …but still decides the other kinds they decide today.
+    expect(await code(decide(w.guardian, adult, "photo"))).toBe("ok");
+    // The adult athlete decides their own AI, and only that kind.
+    expect(await code(decide(adultUser, adult, "ai"))).toBe("ok");
+    expect(
+      (await safety.aiConsents({ athleteIds: [adult] }, { authData: w.coach })).allowed,
+    ).toEqual([adult]);
+    expect(await code(decide(adultUser, adult, "photo"))).toBe("not_found");
+    // An athlete under 18 can't decide their own AI (their guardian does).
+    expect(await code(decide(w.teen, w.teenAthleteId, "ai"))).toBe("not_found");
   });
 
   it("medical reads reach the family's log; safeguarding reads never do", async () => {

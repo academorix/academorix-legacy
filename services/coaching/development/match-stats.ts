@@ -94,7 +94,7 @@ export async function onMatchEvents(m: MatchEventsV1): Promise<MatchStatsOutcome
   const playedAt = new Date(facts.startsAt);
   const now = new Date();
   const out: MatchStatsOutcome = { skipped: false, athletes: [], milestones: [], refreshed: [] };
-  const issued: { awardId: string; athleteId: string; templateName: string }[] = [];
+  const issued: { awardId: string; athleteId: string; templateName: string; kind: string }[] = [];
   await withTenant(await getOrm(), { tenantID: m.tenantId }, async (em: Em) => {
     const existing = await em.find(AthleteMatchStatRow, { fixtureId: m.fixtureId as never });
     const played = new Set([...mins.appeared, ...goals.keys(), ...assists.keys()]);
@@ -175,7 +175,7 @@ export async function onMatchEvents(m: MatchEventsV1): Promise<MatchStatsOutcome
           createdAt: now,
         });
         out.milestones.push({ athleteId, kind, awardId: g.awardId });
-        issued.push({ awardId: g.awardId, athleteId, templateName: g.templateName });
+        issued.push({ awardId: g.awardId, athleteId, templateName: g.templateName, kind });
       }
     }
     await em.flush();
@@ -193,6 +193,10 @@ export async function onMatchEvents(m: MatchEventsV1): Promise<MatchStatsOutcome
         level: null,
         occurredAt: now.toISOString(),
         celebration: true,
+        milestone: a.kind,
+        fixtureId: m.fixtureId,
+        teamId: facts.teamId,
+        scopePath: facts.scopePath,
       });
     } catch (e) {
       warn("award-issued publish failed for a milestone", { error: String(e) });

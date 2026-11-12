@@ -651,6 +651,11 @@ export interface MatchFactsWire {
   selfLinked: { athleteId: string; userId: string }[];
   /** With `relationOf` (a user id from the caller's session): their children / own record in the squad. */
   relation: { children: string[]; selfAthleteId: string | null } | null;
+  /**
+   * The other team's name, only so a caller can make sure it never appears (auto stories refuse a
+   * caption that names it). Never shown, sent to a model or stored by the caller.
+   */
+  opponent: string | null;
 }
 
 /**
@@ -717,8 +722,12 @@ export const matchFacts = api(
           : null;
         if (relation?.selfAthleteId && !squad.includes(relation.selfAthleteId))
           relation.selfAthleteId = null;
+        const home = c.entries.find((e) => e.id === f.homeEntryId);
+        const away = c.entries.find((e) => e.id === f.awayEntryId);
+        const opponent = home?.teamId === f.teamId ? (away?.name ?? null) : (home?.name ?? null);
         return {
           relation,
+          opponent,
           firstName: named?.firstName ?? null,
           names: squadRows.map((r) => ({ athleteId: r.id as string, firstName: r.firstName })),
           audience,

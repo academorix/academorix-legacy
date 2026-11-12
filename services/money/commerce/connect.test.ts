@@ -763,6 +763,15 @@ describe("a dashboard refund of an unapplied card payment (review blocker 1)", (
         ],
       },
     });
+  const refundedEventWith = (ref: string, pi: string, id: string, status: string) =>
+    post(status === "succeeded" ? "refund.created" : "refund.updated", ref, {
+      id,
+      object: "refund",
+      amount: 10_500,
+      currency: "aed",
+      status,
+      payment_intent: pi,
+    });
   const creditNotes = async (invoiceId: string) =>
     Number(
       (
@@ -908,6 +917,34 @@ describe("a dashboard refund of an unapplied card payment (review blocker 1)", (
     expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
       x.walletBefore + 5_250,
     );
+    for (const s of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
+      expect(s.net.amountMinor).toBe(0);
+  });
+
+  it("a refund retried after a failed one draws on the credit returned by the failure (B1)", async () => {
+    const x = await overlap();
+    const before = (await commerce.wallet({}, { authData: A.family })).balance.amountMinor;
+    const first = `re_${randomBytes(5).toString("hex")}`;
+    await refundedEventWith(x.ref, x.pi, first, "succeeded");
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
+      before - 10_500,
+    );
+    await refundedEventWith(x.ref, x.pi, first, "failed"); // Stripe could not return it: credit back
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(before);
+    const retry = `re_${randomBytes(5).toString("hex")}`;
+    expect(await refundedEventWith(x.ref, x.pi, retry, "succeeded")).toMatchObject({
+      status: 200,
+    });
+    // The retried refund takes the returned credit: wallet down again, no "credit spent" alert,
+    // no credit note against the cash-paid invoice.
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(
+      before - 10_500,
+    );
+    expect(await creditNotes(x.invoiceId)).toBe(0);
+    const spent = (await commerce.financeAlerts({ authData: A.finance })).alerts.filter(
+      (a) => a.providerRef === x.pi && a.detail.includes("already spent"),
+    );
+    expect(spent).toHaveLength(0);
     for (const s of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
       expect(s.net.amountMinor).toBe(0);
   });

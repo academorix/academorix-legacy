@@ -886,10 +886,24 @@ export interface ProviderRefund {
  * order status, event, through `processRefund`; one Stripe failed or cancelled is reversed. Our
  * own refunds are already on the ledger and are left alone.
  */
+/*
+ * Postings of a payment's unapplied wallet credit (webhook.ts) and of dashboard refunds against it,
+ * found by their STRUCTURED keys, never by memo wording:
+ *   card_unapplied:<pi>                         the credit lot (Dr cash, Cr wallet)
+ *   card_unapplied_refund:<pi>:<re>             a dashboard refund taking credit off the lots
+ *   card_unapplied_refund_failed:<pi>:<re>      that refund failed at Stripe: the credit is returned (a new lot)
+ * The first format of the two refund keys had no payment id (`…:<re>`); those older postings are still
+ * read, tied to their payment by the `· <pi>` tail they carry in their memo.
+ */
+const UNAPPLIED_TXN = `t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`;
+const legacyKey = (prefix: string) =>
+  `(t.idempotency_key LIKE '${prefix}:%' AND t.idempotency_key NOT LIKE '${prefix}:%:%' AND t.memo LIKE ?)`;
+
 /**
- * A dashboard refund of a payment that left an unapplied wallet lot (`card_unapplied:<pi>`): the lot
- * is debited first. Returns the minor units taken off the lot (0 = none), "done" when the whole refund
- * was that credit, or "spent" when the lot was already used (a finance alert is raised, nothing booked).
+ * A dashboard refund of a payment that left an unapplied wallet lot: the credit is debited first,
+ * across the original lot and any lots returned after an earlier refund failed. Returns the minor
+ * units taken off the credit (0 = none), "done" when the whole refund was that credit, or "spent"
+ * when the family already used the credit (a finance alert is raised, nothing booked).
  */
 async function takeOffUnappliedCredit(
   tx: Tx,
@@ -897,43 +911,50 @@ async function takeOffUnappliedCredit(
   re: ProviderRefund,
 ): Promise<number | "done" | "spent"> {
   const { em } = tx;
-  const rows = await em.execute<{ grant_id: string | null; amount: string }[]>(
+  const pi = re.paymentIntentRef!;
+  const marker = `%· ${pi}`;
+  const original = await em.execute<{ grant_id: string | null; amount: string }[]>(
     `SELECT t.grant_id::text AS grant_id, (-SUM(e.amount_minor) FILTER (WHERE e.account LIKE 'wallet:%'))::text AS amount
        FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
-      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND t.idempotency_key = ?
+      WHERE ${UNAPPLIED_TXN} AND t.idempotency_key = ?
       GROUP BY t.grant_id`,
-    [`card_unapplied:${re.paymentIntentRef}`],
+    [`card_unapplied:${pi}`],
   );
-  const lot = rows[0];
+  const lot = original[0];
   if (!lot?.grant_id || !Number(lot.amount)) return 0;
-  const key = `card_unapplied_refund:${re.id}`;
   const seen = await em.execute<{ n: number }[]>(
-    `SELECT 1 AS n FROM ledger_transactions
-      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND idempotency_key = ?`,
-    [key],
+    `SELECT 1 AS n FROM ledger_transactions t
+      WHERE ${UNAPPLIED_TXN} AND t.idempotency_key IN (?, ?)`,
+    [`card_unapplied_refund:${pi}:${re.id}`, `card_unapplied_refund:${re.id}`],
   );
   if (seen.length) return "done"; // a redelivery of the same refund
-  const grantId = toPublicId("creditGrant", lot.grant_id);
-  // What earlier dashboard refunds of this payment already took off the lot (less any that failed
-  // at Stripe and were returned): the lot covers only the rest; beyond it the refund is the invoice's.
-  const marker = `· ${re.paymentIntentRef}`;
-  const done = await em.execute<{ s: string }[]>(
+  // What earlier refunds of this payment took off the credit, less what was returned after a failure.
+  const refunded = await em.execute<{ s: string }[]>(
     `SELECT COALESCE(SUM(e.amount_minor), 0)::text AS s
        FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
-      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-        AND t.idempotency_key LIKE 'card_unapplied_refund%' AND t.memo LIKE ?
-        AND e.account LIKE 'wallet:%'`,
-    [`%${marker}`],
+      WHERE ${UNAPPLIED_TXN} AND e.account LIKE 'wallet:%'
+        AND (t.idempotency_key LIKE ? OR t.idempotency_key LIKE ? OR ${legacyKey("card_unapplied_refund")} OR ${legacyKey("card_unapplied_refund_failed")})`,
+    [`card_unapplied_refund:${pi}:%`, `card_unapplied_refund_failed:${pi}:%`, marker, marker],
   );
-  const coverLeft = Number(lot.amount) - Number(done[0]?.s ?? 0);
+  const coverLeft = Number(lot.amount) - Number(refunded[0]?.s ?? 0);
   if (coverLeft <= 0) return 0;
-  const lots = await grantsRemaining(em, inv.payerUserId, inv.currency, tx.today);
-  const remaining = lots.find((g) => g.id === grantId)?.remainingMinor ?? 0;
+  // The credit now sits in the original lot and in any lot returned after a failed refund.
+  const lotRows = await em.execute<{ grant_id: string }[]>(
+    `SELECT DISTINCT t.grant_id::text AS grant_id FROM ledger_transactions t
+      WHERE ${UNAPPLIED_TXN} AND t.grant_id IS NOT NULL
+        AND (t.idempotency_key = ? OR t.idempotency_key LIKE ? OR ${legacyKey("card_unapplied_refund_failed")})`,
+    [`card_unapplied:${pi}`, `card_unapplied_refund_failed:${pi}:%`, marker],
+  );
+  const ids = new Set(lotRows.map((r) => toPublicId("creditGrant", r.grant_id) as string));
+  const lots = (await grantsRemaining(em, inv.payerUserId, inv.currency, tx.today)).filter((g) =>
+    ids.has(g.id),
+  );
   const want = Math.min(re.amountMinor, coverLeft);
-  if (remaining < want) {
+  const available = lots.reduce((n, g) => n + Math.max(0, g.remainingMinor), 0);
+  if (available < want) {
     await raiseFinanceAlert(em, {
       kind: "overpayment_credited",
-      providerRef: re.paymentIntentRef,
+      providerRef: pi,
       invoiceId: inv.id,
       payerUserId: inv.payerUserId,
       amountMinor: want,
@@ -943,36 +964,45 @@ async function takeOffUnappliedCredit(
     });
     return "spent";
   }
+  const allocations: { grantId: string; amountMinor: number }[] = [];
+  let need = want;
+  for (const g of lots) {
+    const take = Math.min(need, Math.max(0, g.remainingMinor));
+    if (take > 0) allocations.push({ grantId: g.id, amountMinor: take });
+    need -= take;
+  }
   await post(em, {
     kind: "wallet_adjustment",
-    memo: `Card payment credit refunded in Stripe · ${inv.number} ${marker}`,
+    memo: `Card payment credit refunded in Stripe · ${inv.number} · ${pi}`,
     entries: [
       { account: walletAccount(inv.payerUserId), amountMinor: want, currency: inv.currency },
       { account: "cash", amountMinor: -want, currency: inv.currency },
     ],
     ref: { invoiceId: inv.id, orderId: inv.orderId },
-    allocations: [{ grantId, amountMinor: want }],
-    key,
+    allocations,
+    key: `card_unapplied_refund:${pi}:${re.id}`,
     at: tx.now,
   });
   return want === re.amountMinor ? "done" : want;
 }
 
 /**
- * A dashboard refund that took credit off a wallet lot failed or was cancelled at Stripe: the money
+ * A dashboard refund that took credit off the wallet lots failed or was cancelled at Stripe: the money
  * is back in the academy's balance, so the credit goes back to the payer (a new lot; Dr cash, Cr
- * wallet), once. Returns whether anything was returned.
+ * wallet), once. The next refund of the payment draws on that lot too (takeOffUnappliedCredit).
+ * Returns whether anything was returned.
  */
 async function returnUnappliedCredit(tx: Tx, re: ProviderRefund): Promise<boolean> {
   const { em } = tx;
-  if (!re.paymentIntentRef) return false;
-  const orig = await em.execute<{ amount: string; invoice_id: string | null; memo: string }[]>(
+  const pi = re.paymentIntentRef;
+  if (!pi) return false;
+  const orig = await em.execute<{ amount: string; invoice_id: string | null }[]>(
     `SELECT (SUM(e.amount_minor) FILTER (WHERE e.account LIKE 'wallet:%'))::text AS amount,
-            t.invoice_id::text AS invoice_id, t.memo
+            t.invoice_id::text AS invoice_id
        FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
-      WHERE t.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND t.idempotency_key = ?
-      GROUP BY t.invoice_id, t.memo`,
-    [`card_unapplied_refund:${re.id}`],
+      WHERE ${UNAPPLIED_TXN} AND t.idempotency_key IN (?, ?)
+      GROUP BY t.invoice_id`,
+    [`card_unapplied_refund:${pi}:${re.id}`, `card_unapplied_refund:${re.id}`],
   );
   const took = orig[0];
   if (!took || !Number(took.amount) || !took.invoice_id) return false;
@@ -981,11 +1011,11 @@ async function returnUnappliedCredit(tx: Tx, re: ProviderRefund): Promise<boolea
   });
   if (!inv) return false;
   await lockPayerWallet(em, tx.tenantID, inv.payerUserId);
-  const key = `card_unapplied_refund_failed:${re.id}`;
+  const key = `card_unapplied_refund_failed:${pi}:${re.id}`;
   const seen = await em.execute<{ n: number }[]>(
-    `SELECT 1 AS n FROM ledger_transactions
-      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND idempotency_key = ?`,
-    [key],
+    `SELECT 1 AS n FROM ledger_transactions t
+      WHERE ${UNAPPLIED_TXN} AND t.idempotency_key IN (?, ?)`,
+    [key, `card_unapplied_refund_failed:${re.id}`],
   );
   if (seen.length) return false;
   const amount = Number(took.amount);
@@ -998,11 +1028,9 @@ async function returnUnappliedCredit(tx: Tx, re: ProviderRefund): Promise<boolea
     expiresOn: null,
     ledger: false,
   });
-  // The same marker as the debit it undoes, so the "already refunded from this lot" sum nets to zero.
-  const marker = took.memo.slice(took.memo.lastIndexOf("· "));
   await post(em, {
     kind: "wallet_adjustment",
-    memo: `Card payment credit returned, refund failed at Stripe · ${inv.number} ${marker}`,
+    memo: `Card payment credit returned, refund failed at Stripe · ${inv.number} · ${pi}`,
     entries: [
       { account: "cash", amountMinor: amount, currency: inv.currency },
       { account: walletAccount(inv.payerUserId), amountMinor: -amount, currency: inv.currency },

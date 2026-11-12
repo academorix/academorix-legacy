@@ -120,4 +120,35 @@ describe("an incomplete invoicing entity cannot issue", () => {
     }
     expect(found).toBe(true);
   });
+
+  it("the daily run always raises the alert for a blocked academy, awaited (no timer needed)", async () => {
+    const X = await makeWorld("etaxd");
+    const ents = await tenancy.businessEntities({ authData: X.owner });
+    for (const old of ents.entities.filter((e) => e.assignedScopeIds.includes(X.rootScopeId)))
+      await tenancy.updateBusinessEntity(
+        { idempotencyKey: idem(), id: old.id, patch: { assignedScopeIds: [] } },
+        { authData: X.owner },
+      );
+    const e = await tenancy.createBusinessEntity(
+      {
+        idempotencyKey: idem(),
+        legalName: "Daily Blocked LLC",
+        country: "AE",
+        type: "company",
+        vatNumber: null,
+        crNumber: null,
+        address: "",
+      },
+      { authData: X.owner },
+    );
+    await tenancy.updateBusinessEntity(
+      { idempotencyKey: idem(), id: e.id, patch: { assignedScopeIds: [X.rootScopeId] } },
+      { authData: X.owner },
+    );
+    await commerce.runDunning({ day: new Date().toISOString().slice(0, 10) });
+    const alerts = (await commerce.financeAlerts({ authData: X.finance })).alerts;
+    expect(
+      alerts.some((a) => a.kind === "issuing_blocked" && a.detail.includes("Daily Blocked LLC")),
+    ).toBe(true);
+  });
 });

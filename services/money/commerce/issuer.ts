@@ -164,6 +164,29 @@ export function issueBlockers(i: Issuer): string[] {
  * (so it is not lost with it, and no second connection is taken while the caller holds its locks). One
  * alert per entity per day.
  */
+/**
+ * Write the `issuing_blocked` alert for an entity that cannot issue (one per entity per day), in its
+ * own short transaction. Awaited by the daily run (the guaranteed path) and fired a moment after a
+ * refusal (the fast path). No-op when the entity can issue.
+ */
+export async function raiseIssuingBlockedAlert(
+  tenantID: string,
+  i: Issuer,
+  day: string,
+): Promise<void> {
+  const missing = issueBlockers(i);
+  if (!missing.length || !i.entity) return;
+  const entityId = i.entity.id;
+  const detail = `Invoices cannot be issued: the invoicing entity "${i.entity.legalName || "(no name)"}" still needs ${missing.join(", ")} (Settings → Business entities). Renewals and fees wait until it is complete.`;
+  await withTenant(await getOrm(), { tenantID }, (em) =>
+    raiseFinanceAlert(em, {
+      kind: "issuing_blocked",
+      detail,
+      dedupeKey: `issuing_blocked:${entityId}:${day}`,
+    }),
+  );
+}
+
 export async function assertCanIssueOrAlert(
   tenantID: string,
   i: Issuer,
@@ -176,19 +199,8 @@ export async function assertCanIssueOrAlert(
     // written on its own connection a moment later without the caller waiting for it (a second
     // connection taken while the caller holds the academy's row lock could stall the pool under a
     // burst). Best effort: an alert that cannot be written never hides the refusal.
-    const detail = `Invoices cannot be issued: the invoicing entity "${i.entity.legalName || "(no name)"}" still needs ${missing.join(", ")} (Settings → Business entities). Renewals and fees wait until it is complete.`;
     setTimeout(() => {
-      void getOrm()
-        .then((orm) =>
-          withTenant(orm, { tenantID }, (em) =>
-            raiseFinanceAlert(em, {
-              kind: "issuing_blocked",
-              detail,
-              dedupeKey: `issuing_blocked:${entityId}:${day}`,
-            }),
-          ),
-        )
-        .catch(() => undefined);
+      void raiseIssuingBlockedAlert(tenantID, i, day).catch(() => undefined);
     }, 200);
   }
   assertCanIssue(i);

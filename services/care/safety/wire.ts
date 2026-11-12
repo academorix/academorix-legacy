@@ -131,6 +131,8 @@ export interface ConsentSetWire {
   marketing: ConsentStateWire;
   /** C9: may this athlete's data be sent to Academorix AI (opt-in). */
   ai: ConsentStateWire;
+  /** Phase 5a (ADR 0041): may this athlete be identified in match video and measured (opt-in). */
+  video_analysis: ConsentStateWire;
 }
 
 export interface ConsentEntryWire {
@@ -423,6 +425,7 @@ export interface ConsentReportWire {
     data_sharing: { granted: number; total: number };
     marketing: { granted: number; total: number };
     ai: { granted: number; total: number };
+    video_analysis: { granted: number; total: number };
   };
 }
 

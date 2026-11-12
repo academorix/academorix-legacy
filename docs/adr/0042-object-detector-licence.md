@@ -68,6 +68,13 @@
   interface makes the switch cheap.
 - The model register must be kept current; a review of new models checks it.
 
+## Enforcement (2026-11-12)
+
+`ci/scripts/check-ai-deps.mjs` fails the build when `ultralytics` or `boxmot` (both AGPL-3.0) appears
+in any `package.json` or in `workers/video-analysis/pyproject.toml` / `requirements*.txt`. The worker
+skeleton runs a scripted fake detector behind the `Detector` interface
+(`workers/video-analysis/worker/detectors/`) until this ADR is signed off.
+
 ## Alternatives considered
 
 - **Buy the Ultralytics Enterprise Licence.** Mature tooling and a large community. A yearly cost, a

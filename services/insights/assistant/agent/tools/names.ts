@@ -30,6 +30,8 @@ export const AGENT_TOOL_NAMES = [
   // AI guides (plan ai-full-scope §15), only with `ai.guides` on (agent/tools/guide.ts). The UI
   // tools (ADR 0037) are the domain catalogue's names, offered by agent/tools/ui.ts.
   "compose_guide",
+  // Video analysis (phase 5a), only with `ai.video.summaries` on (agent/tools/video.ts).
+  "video_match_stats",
 ] as const;
 
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];

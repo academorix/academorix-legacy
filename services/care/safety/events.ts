@@ -37,3 +37,22 @@ export interface SafetyAlertV1 {
 export const safetyAlert = new Topic<SafetyAlertV1>("safety-alert", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `safety.consent-changed` v1 (phase 5a, ADR 0041) — a Consent Centre decision changed (only on a
+ * real change, never a repeat of the current answer). Ids and the kind only: no names, no note.
+ * video-analysis acts on a `video_analysis` withdrawal (unlinks the athlete's tracks and deletes
+ * their derived metrics); other services may act on their own kinds.
+ */
+export interface ConsentChangedV1 {
+  version: 1;
+  tenantId: string;
+  athleteId: string;
+  kind: string;
+  granted: boolean;
+  occurredAt: string;
+}
+
+export const consentChanged = new Topic<ConsentChangedV1>("consent-changed", {
+  deliveryGuarantee: "at-least-once",
+});

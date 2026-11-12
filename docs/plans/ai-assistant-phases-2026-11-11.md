@@ -913,6 +913,10 @@ Then: one test pass over everything, one independent safety review (the workflow
     `console.stories.*` and `mobile.stories.*` key, `setting.stories.autoPublishScoreCards{,.description}`,
     `settingGroup.stories`; and the template captions in `@academorix/domain` stories/templates.ts
     (`templateCaptions`, ar / ru branches), which reach families when a story is posted.
+  - Phase 5 video s10 (2026-11-12), ar + ru DRAFT for native read: every `console.video.*` and
+    `mobile.video.*` key, plus the consent kind `console.care.safety.kit.consentKind.video_analysis`
+    and `mobile.safety.consentKind.video_analysis.{label,description}` (text from
+    `docs/policies/ai-consent-texts.md` part B1, itself a draft).
 - Item 12 brand import UI: built on Settings → Branding in phase 4 s5 (`brand-import-card.tsx`); onboarding entry still left for the onboarding owner. Was: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

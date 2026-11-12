@@ -1,0 +1,373 @@
+import { newPublicId, withTenant } from "@academorix/db";
+import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { config, files, safety, video_analysis } from "~encore/clients";
+
+import { idem } from "../../lib/testing";
+import { MetricReadingRow } from "../development/entities";
+import { getOrm as devOrm } from "../development/orm";
+import { storeUpload } from "../../platform/files/upload";
+import {
+  VideoEventRow,
+  VideoJobRow,
+  VideoMatchRow,
+  VideoPlayerMetricRow,
+  VideoTrackIdentityRow,
+} from "./entities";
+import { onConsentChanged, runRetention } from "./internal";
+import { getOrm } from "./orm";
+import { BatchRunner, LocalFakeRunner, RUNNER_NOT_CONFIGURED, runnerFor } from "./runner";
+import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+
+/*
+ * Video analysis (phase 5a, ADR 0041), Encore test: flag off does nothing; only the coach of the
+ * fixture's team starts and reviews; the upload is private and signed; the local fake runs the job
+ * end to end (GPU seconds metered into credits); athletes without video consent stay unidentified
+ * and get no numbers; numbers reach development only after approval and above the confidence
+ * threshold; families see their own child only; a withdrawal unlinks and deletes; raw video is
+ * purged after 30 days; any runner but the fake is refused.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+let w: VideoWorld;
+let matchId = "";
+const as = () => ({ authData: w.coach });
+
+const rows = async () =>
+  withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => ({
+    matches: await em.count(VideoMatchRow, {}),
+    jobs: await em.find(VideoJobRow, {}),
+    identities: await em.find(VideoTrackIdentityRow, {}, { orderBy: { trackId: "asc" } }),
+    metrics: await em.find(VideoPlayerMetricRow, {}),
+    events: await em.count(VideoEventRow, {}),
+  }));
+const readings = async (athleteId: string) =>
+  withTenant(await devOrm(), { tenantID: w.tenantId }, (em) =>
+    em.find(MetricReadingRow, { athleteId: athleteId as never, source: "video" }),
+  );
+
+/** Upload every part of a small fake video through the signed part URLs. */
+async function upload(id: string, sizeBytes = 2048) {
+  const up = await video_analysis.requestMatchUpload(
+    { idempotencyKey: idem(), id, name: "u10.mp4", mime: "video/mp4", sizeBytes },
+    as(),
+  );
+  for (const p of up.parts) {
+    const token = p.url.split("/").pop()!;
+    expect((await storeUpload(token, "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(200);
+  }
+  return up;
+}
+
+beforeAll(async () => {
+  w = await videoWorld("vid");
+});
+afterAll(async () => {
+  await setTenantFlag(w.tenantId, "video.analysis", null);
+});
+
+describe("video.analysis off (the default)", () => {
+  it("every endpoint is not_found and nothing is stored", async () => {
+    const fake = newPublicId("videoMatch");
+    // Thunks, called one at a time: an eager promise would reject unhandled while an earlier one is awaited.
+    const calls: (() => Promise<unknown>)[] = [
+      () =>
+        video_analysis.createVideoMatch({ idempotencyKey: idem(), fixtureId: w.fixtureId }, as()),
+      () => video_analysis.videoMatches({ fixtureId: w.fixtureId }, as()),
+      () => video_analysis.videoMatch({ id: fake }, as()),
+      () =>
+        video_analysis.requestMatchUpload(
+          { idempotencyKey: idem(), id: fake, name: "x.mp4", mime: "video/mp4", sizeBytes: 10 },
+          as(),
+        ),
+      () => video_analysis.matchUploaded({ idempotencyKey: idem(), id: fake }, as()),
+      () => video_analysis.matchIdentities({ id: fake }, as()),
+      () =>
+        video_analysis.setTrackIdentity(
+          { idempotencyKey: idem(), id: fake, trackId: "t2", athleteId: null },
+          as(),
+        ),
+      () => video_analysis.approveMatch({ idempotencyKey: idem(), id: fake }, as()),
+      () => video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: fake }, as()),
+      () => video_analysis.videoSummary({ fixtureId: w.fixtureId }, { authData: w.g3 }),
+      () => video_analysis.videoMatchStats({ fixtureId: w.fixtureId }, { authData: w.g3 }),
+      () => video_analysis.submitJobResult({ id: newPublicId("videoJob"), result: {} }, as()),
+    ];
+    for (const c of calls) expect(await code(c())).toBe("not_found");
+    expect((await rows()).matches).toBe(0);
+  });
+
+  it("turned off after the upload, the workflow never starts", async () => {
+    await setTenantFlag(w.tenantId, "video.analysis", true);
+    const m = await video_analysis.createVideoMatch(
+      { idempotencyKey: idem(), fixtureId: w.fixtureId },
+      as(),
+    );
+    matchId = m.id;
+    await upload(m.id);
+    await setTenantFlag(w.tenantId, "video.analysis", false);
+    expect(
+      await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as())),
+    ).toBe("not_found");
+    expect((await rows()).jobs).toHaveLength(0);
+    await setTenantFlag(w.tenantId, "video.analysis", true);
+  });
+});
+
+describe("coach review", () => {
+  it("only the coach of the fixture's team starts it; once per fixture", async () => {
+    for (const who of [w.guardian, w.otherCoach, w.g3])
+      expect(
+        await code(
+          video_analysis.createVideoMatch(
+            { idempotencyKey: idem(), fixtureId: w.fixtureId },
+            { authData: who },
+          ),
+        ),
+      ).toBe("not_found");
+    const again = await video_analysis.createVideoMatch(
+      { idempotencyKey: idem(), fixtureId: w.fixtureId },
+      as(),
+    );
+    expect(again.id).toBe(matchId);
+    expect(again.status).toBe("awaiting_upload");
+    expect(await code(video_analysis.videoMatch({ id: matchId }, { authData: w.otherCoach }))).toBe(
+      "not_found",
+    );
+  });
+
+  it("the upload is private and signed; the local fake runs the job end to end", async () => {
+    const m0 = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
+    );
+    expect(m0.fileId).not.toBeNull();
+    // Raw match video answers nobody, the uploading coach included.
+    expect(await code(files.downloadUrl({ fileId: m0.fileId! }, as()))).toBe("not_found");
+    const m = await video_analysis.matchUploaded({ idempotencyKey: idem(), id: matchId }, as());
+    expect(m.status).toBe("review");
+    expect(m.videoState).toBe("stored");
+    expect(Date.parse(m.retentionUntil!) - Date.parse(m.uploadedAt!)).toBe(30 * 86_400_000);
+    expect(m.job).toMatchObject({ runner: "fake", status: "succeeded", gpuSeconds: 900 });
+    // 900 GPU seconds at the planning price = 27 credits; a 10-minute match = 2.7 per minute.
+    expect(m.job!.credits).toBe(27);
+    expect(m.creditsPerMatchMinute).toBe(2.7);
+    const r = await rows();
+    expect(r.identities).toHaveLength(VIDEO_FAKE_RESULT_V1.tracks.length);
+    expect(r.events).toBe(VIDEO_FAKE_RESULT_V1.events.length);
+    expect(r.metrics.every((x) => x.athleteId === null)).toBe(true);
+  });
+
+  it("an athlete without video consent stays unidentified and can't be assigned", async () => {
+    const ids = await video_analysis.matchIdentities({ id: matchId }, as());
+    const t1 = ids.identities.find((x) => x.trackId === "t1")!; // #1 = P0, no consent
+    const t2 = ids.identities.find((x) => x.trackId === "t2")!; // #4 = P3, consented
+    expect(t1.suggestedAthleteId).toBeNull();
+    expect(t2.suggestedAthleteId).toBe(w.p[3]);
+    expect(ids.roster.find((x) => x.athleteId === w.p[0])!.consented).toBe(false);
+    expect(ids.notConsented).toBe(2); // P0 and P1
+    const set = (trackId: string, athleteId: string | null) =>
+      video_analysis.setTrackIdentity(
+        { idempotencyKey: idem(), id: matchId, trackId, athleteId },
+        as(),
+      );
+    expect(await code(set("t1", w.p[0]!))).toBe("failed_precondition");
+    expect(await code(set("t8", w.p[3]!))).toBe("failed_precondition"); // the other side
+    expect(await code(set("t2", w.u12.athletes[0]!))).toBe("invalid_argument"); // not our roster
+    const after = await rows();
+    expect(after.identities.every((x) => x.athleteId !== w.p[0])).toBe(true);
+  });
+
+  it("numbers reach development only after approval and above the confidence threshold", async () => {
+    const set = (trackId: string, athleteId: string | null) =>
+      video_analysis.setTrackIdentity(
+        { idempotencyKey: idem(), id: matchId, trackId, athleteId },
+        as(),
+      );
+    const t2 = await set("t2", w.p[3]!);
+    expect(t2).toMatchObject({ athleteId: w.p[3], confirmed: true });
+    await set("t3", w.p[4]!); // #6: every number below the threshold
+    await set("t4", w.p[2]!); // the adult athlete
+    expect(await code(set("t5", w.p[3]!))).toBe("failed_precondition"); // already linked
+    expect(await readings(w.p[3]!)).toHaveLength(0);
+    expect(
+      (await video_analysis.videoSummary({ fixtureId: w.fixtureId }, { authData: w.g3 })).matches,
+    ).toEqual([]);
+
+    const m = await video_analysis.approveMatch({ idempotencyKey: idem(), id: matchId }, as());
+    expect(m.status).toBe("approved");
+    const confidentT2 = VIDEO_FAKE_RESULT_V1.metrics.filter(
+      (x) => x.trackId === "t2" && x.confidence >= 0.7,
+    ).length;
+    expect(confidentT2).toBeGreaterThan(0);
+    expect(await readings(w.p[3]!)).toHaveLength(confidentT2);
+    expect(await readings(w.p[4]!)).toHaveLength(0);
+  });
+
+  it("families see their own child's confident numbers only", async () => {
+    const g3 = await video_analysis.videoSummary({ fixtureId: w.fixtureId }, { authData: w.g3 });
+    expect(g3.matches).toHaveLength(1);
+    expect(g3.matches[0]!.athletes.map((x) => x.athleteId)).toEqual([w.p[3]]);
+    expect(g3.matches[0]!.athletes[0]!.metrics.every((x) => x.confident)).toBe(true);
+    // P4's numbers were all below the threshold: nothing to show; P0 was never identified.
+    for (const who of [w.g4, w.guardian])
+      expect(
+        (await video_analysis.videoSummary({ fixtureId: w.fixtureId }, { authData: who })).matches,
+      ).toEqual([]);
+    const self = await video_analysis.videoSummary(
+      { fixtureId: w.fixtureId },
+      { authData: w.adult },
+    );
+    expect(self.matches[0]?.athletes.map((x) => x.athleteId)).toEqual([w.p[2]]);
+    const coach = await video_analysis.videoSummary({ fixtureId: w.fixtureId }, as());
+    expect(coach.matches[0]!.athletes.map((x) => x.athleteId).sort()).toEqual(
+      [w.p[2]!, w.p[3]!].sort(),
+    );
+  });
+
+  it("a result is loaded once and must match the shared schema", async () => {
+    const job = (await rows()).jobs[0]!;
+    expect(await code(video_analysis.submitJobResult({ id: job.id, result: {} }, as()))).toBe(
+      "failed_precondition",
+    );
+    // A running job given a result with a face field: refused and failed, nothing stored.
+    const running = await withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
+      const j = em.create(VideoJobRow, {
+        id: newPublicId("videoJob"),
+        tenantId: job.tenantId,
+        matchId: job.matchId,
+        stage: "frames",
+        status: "running",
+        attempts: 1,
+        runner: "fake",
+        gpuSeconds: 0,
+        credits: 0,
+        errorCode: null,
+        createdAt: new Date(Date.now() - 60_000),
+        startedAt: new Date(),
+        finishedAt: null,
+      });
+      await em.flush();
+      return j.id;
+    });
+    const bad = {
+      ...VIDEO_FAKE_RESULT_V1,
+      tracks: [{ ...VIDEO_FAKE_RESULT_V1.tracks[0]!, faceEmbedding: [0.1, 0.2] }],
+    };
+    expect(
+      await code(video_analysis.submitJobResult({ id: running, result: bad as never }, as())),
+    ).toBe("invalid_argument");
+    const after = (await rows()).jobs.find((j) => j.id === running)!;
+    expect(after).toMatchObject({ status: "failed", errorCode: "invalid_result" });
+  });
+
+  it("a consent withdrawal unlinks the tracks and deletes the derived numbers", async () => {
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: w.p[3]!, kind: "video_analysis", granted: false },
+      { authData: w.g3 },
+    );
+    const r = await onConsentChanged({
+      version: 1,
+      tenantId: w.tenantId,
+      athleteId: w.p[3]!,
+      kind: "video_analysis",
+      granted: false,
+      occurredAt: new Date().toISOString(),
+    });
+    expect(r.unlinked).toBe(1);
+    const after = await rows();
+    expect(after.identities.find((x) => x.trackId === "t2")!.athleteId).toBeNull();
+    expect(after.metrics.filter((x) => x.trackId === "t2")).toHaveLength(0);
+    expect(await readings(w.p[3]!)).toHaveLength(0);
+    expect(
+      (await video_analysis.videoSummary({ fixtureId: w.fixtureId }, { authData: w.g3 })).matches,
+    ).toEqual([]);
+    // Redelivery: nothing more to unlink.
+    expect(
+      (
+        await onConsentChanged({
+          version: 1,
+          tenantId: w.tenantId,
+          athleteId: w.p[3]!,
+          kind: "video_analysis",
+          granted: false,
+          occurredAt: new Date().toISOString(),
+        })
+      ).unlinked,
+    ).toBe(0);
+  });
+
+  it("raw video is purged 30 days after upload", async () => {
+    expect((await runRetention(new Date(Date.now() + 29 * 86_400_000))).purged).toBe(0);
+    expect((await runRetention(new Date(Date.now() + 31 * 86_400_000))).purged).toBeGreaterThan(0);
+    const m = await video_analysis.videoMatch({ id: matchId }, as());
+    expect(m.videoState).toBe("purged");
+    const files_ = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
+    );
+    expect(files_.objectKey).toBeNull();
+    expect((await runRetention(new Date(Date.now() + 31 * 86_400_000))).purged).toBe(0);
+    // Derived numbers stay (the academy's retention), the raw video does not.
+    expect((await rows()).identities.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the runner seam", () => {
+  it("only the fake runs; the batch stub and any other value are refused", async () => {
+    expect(runnerFor("fake")).toBeInstanceOf(LocalFakeRunner);
+    expect(() => runnerFor("batch")).toThrow(RUNNER_NOT_CONFIGURED);
+    expect(() => runnerFor("gpu-cloud")).toThrow(/only "fake"/);
+    await expect(
+      new BatchRunner().run({
+        jobId: "j",
+        objectKey: "k",
+        durationS: 1,
+        analysisFps: 5,
+        pitch: { lengthM: 60, widthM: 40 },
+        detector: "fake",
+      }),
+    ).rejects.toThrow(RUNNER_NOT_CONFIGURED);
+  });
+
+  it("with the runner flag set to anything but fake, an upload starts no job", async () => {
+    const m = await video_analysis.createVideoMatch(
+      { idempotencyKey: idem(), fixtureId: w.fixture2Id },
+      as(),
+    );
+    await upload(m.id);
+    const before = (await rows()).jobs.length;
+    const setRunner = (value: string | null) =>
+      config.setFlagOverride(
+        {
+          idempotencyKey: idem(),
+          layer: "global",
+          key: "video.analysis.runner",
+          value,
+          reason: "test",
+        },
+        { authData: w.operator },
+      );
+    await setRunner("batch");
+    try {
+      expect(
+        await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as())),
+      ).toBe("failed_precondition");
+    } finally {
+      await setRunner(null);
+    }
+    expect((await rows()).jobs.length).toBe(before);
+    expect((await video_analysis.videoMatch({ id: m.id }, as())).status).toBe("awaiting_upload");
+    // Delete: the match and its raw video go.
+    expect(
+      (await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as())).ok,
+    ).toBe(true);
+    expect(await code(video_analysis.videoMatch({ id: m.id }, as()))).toBe("not_found");
+  });
+});

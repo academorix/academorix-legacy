@@ -46,6 +46,7 @@ export default class Client {
     public readonly development: development.ServiceClient
     public readonly studio: studio.ServiceClient
     public readonly studio_sync: studio_sync.ServiceClient
+    public readonly video_analysis: video_analysis.ServiceClient
     public readonly wearables: wearables.ServiceClient
     public readonly marketing: marketing.ServiceClient
     public readonly messaging: messaging.ServiceClient
@@ -101,6 +102,7 @@ export default class Client {
         this.development = new development.ServiceClient(base)
         this.studio = new studio.ServiceClient(base)
         this.studio_sync = new studio_sync.ServiceClient(base)
+        this.video_analysis = new video_analysis.ServiceClient(base)
         this.wearables = new wearables.ServiceClient(base)
         this.marketing = new marketing.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
@@ -9614,6 +9616,10 @@ export namespace safety {
                 granted: number
                 total: number
             }
+            "video_analysis": {
+                granted: number
+                total: number
+            }
         }
     }
 
@@ -9627,6 +9633,11 @@ export namespace safety {
          * C9: may this athlete's data be sent to Academorix AI (opt-in).
          */
         ai: ConsentStateWire
+
+        /**
+         * Phase 5a (ADR 0041): may this athlete be identified in match video and measured (opt-in).
+         */
+        "video_analysis": ConsentStateWire
     }
 
     export interface ConsentStateWire {
@@ -14327,6 +14338,350 @@ export namespace studio_sync {
          */
         public async studioSync(boardId: string): Promise<StreamInOut<DocInFrame, DocOutFrame>> {
             return await this.baseClient.createStreamInOut(`/studio/sync/${encodeURIComponent(boardId)}`)
+        }
+    }
+}
+
+/**
+ * video-analysis (phase 5a, ADR 0041) — recorded matches under analysis: the coach's signed
+ * private upload (a `match_video` file slot), the per-match job run through the runner seam
+ * (`runner.ts`: the local fake is the only runner before the video DPIA is signed), tracked
+ * identities a coach confirms (shirt number, never a face), events and per-player metrics with
+ * their confidence, and the coach's approval that sends confident numbers of video-consented
+ * athletes to development. Every endpoint is behind `video.analysis` (off everywhere).
+ */
+export namespace video_analysis {
+    export interface VideoIdentitiesWire {
+        matchId: string
+        teamSide: string
+        pitch: {
+            lengthM: number
+            widthM: number
+        } | null
+        identities: VideoIdentityWire[]
+        roster: VideoRosterEntryWire[]
+        /**
+         * Roster athletes without consent: they stay unidentified and get no numbers.
+         */
+        notConsented: number
+    }
+
+    export interface VideoIdentityWire {
+        trackId: string
+        teamSide: string
+        role: string
+        shirtNumber: number | null
+        numberConfidence: number
+        avgXM: number
+        avgYM: number
+        /**
+         * Our side (assignable); the other side's tracks are never linked to anyone.
+         */
+        ours: boolean
+
+        athleteId: string | null
+        athleteName: string | null
+        /**
+         * The consented roster athlete wearing that shirt number, for the coach to confirm.
+         */
+        suggestedAthleteId: string | null
+
+        suggestedName: string | null
+        confirmed: boolean
+        metrics: VideoMetricWire[]
+    }
+
+    export interface VideoJobWire {
+        id: string
+        stage: string
+        status: string
+        attempts: number
+        runner: string
+        gpuSeconds: number
+        credits: number
+        errorCode: string | null
+        finishedAt: string | null
+    }
+
+    export interface VideoMatchWire {
+        id: string
+        fixtureId: string
+        teamId: string
+        sportKey: string
+        /**
+         * Our side in the fixture: home | away.
+         */
+        teamSide: string
+
+        startsAt: string
+        /**
+         * awaiting_upload | processing | review | approved | failed
+         */
+        status: string
+
+        /**
+         * none | stored | purged
+         */
+        videoState: string
+
+        durationS: number | null
+        uploadedAt: string | null
+        retentionUntil: string | null
+        createdAt: string
+        approvedAt: string | null
+        job: VideoJobWire | null
+        /**
+         * AI credits of the analysis per match minute (one decimal); null before a job ran.
+         */
+        creditsPerMatchMinute: number | null
+
+        counts: {
+            /**
+             * Our side's player tracks.
+             */
+            tracks: number
+
+            /**
+             * Tracks a coach linked to a consented athlete.
+             */
+            identified: number
+
+            /**
+             * Tracks with a suggested athlete still to confirm.
+             */
+            toConfirm: number
+        }
+        /**
+         * The family confidence threshold (numbers below it never reach families).
+         */
+        confidenceThreshold: number
+    }
+
+    export interface VideoMetricWire {
+        metric: string
+        value: number
+        confidence: number
+        /**
+         * At or above the family threshold.
+         */
+        confident: boolean
+    }
+
+    export interface VideoRosterEntryWire {
+        athleteId: string
+        name: string
+        shirtNumber: number | null
+        /**
+         * A current video analysis consent: only these can be identified.
+         */
+        consented: boolean
+    }
+
+    export interface VideoSummaryAthleteWire {
+        athleteId: string
+        firstName: string
+        metrics: VideoMetricWire[]
+    }
+
+    export interface VideoSummaryWire {
+        fixtureId: string
+        matches: {
+            matchId: string
+            sportKey: string
+            approvedAt: string
+            athletes: VideoSummaryAthleteWire[]
+        }[]
+    }
+
+    export interface VideoUploadStartWire {
+        fileId: string
+        uploadId: string
+        partSize: number
+        parts: {
+            partNumber: number
+            url: string
+            sizeBytes: number
+        }[]
+        expiresAt: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.approveMatch = this.approveMatch.bind(this)
+            this.createVideoMatch = this.createVideoMatch.bind(this)
+            this.deleteVideoMatch = this.deleteVideoMatch.bind(this)
+            this.matchIdentities = this.matchIdentities.bind(this)
+            this.matchUploaded = this.matchUploaded.bind(this)
+            this.requestMatchUpload = this.requestMatchUpload.bind(this)
+            this.setTrackIdentity = this.setTrackIdentity.bind(this)
+            this.videoMatch = this.videoMatch.bind(this)
+            this.videoMatches = this.videoMatches.bind(this)
+            this.videoSummary = this.videoSummary.bind(this)
+        }
+
+        /**
+         * "Review and share": confident numbers of linked, still-consented athletes go to development
+         * (metric readings + coach-approved card suggestions); families see them from here on.
+         */
+        public async approveMatch(id: string, params: {
+    idempotencyKey: string
+}): Promise<VideoMatchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/approve`, undefined, {headers})
+            return await resp.json() as VideoMatchWire
+        }
+
+        /**
+         * A coach starts the analysis of one fixture for their team (one per fixture and team).
+         */
+        public async createVideoMatch(params: {
+    idempotencyKey: string
+    fixtureId: string
+}): Promise<VideoMatchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fixtureId: params.fixtureId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoMatchWire
+        }
+
+        /**
+         * Delete the analysis and its raw video (approved readings stay in development).
+         */
+        public async deleteVideoMatch(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    ok: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/video/matches/${encodeURIComponent(id)}`, undefined, {headers})
+            return await resp.json() as {
+    ok: boolean
+}
+        }
+
+        public async matchIdentities(id: string): Promise<VideoIdentitiesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}/identities`)
+            return await resp.json() as VideoIdentitiesWire
+        }
+
+        /**
+         * Every part is up: the video is stored (30 days) and the per-match workflow starts.
+         */
+        public async matchUploaded(id: string, params: {
+    idempotencyKey: string
+}): Promise<VideoMatchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/uploaded`, undefined, {headers})
+            return await resp.json() as VideoMatchWire
+        }
+
+        /**
+         * A signed multipart upload into the private `match_video` slot (bytes never pass our API).
+         */
+        public async requestMatchUpload(id: string, params: {
+    idempotencyKey: string
+    name: string
+    mime: string
+    sizeBytes: number
+}): Promise<VideoUploadStartWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                mime:      params.mime,
+                name:      params.name,
+                sizeBytes: params.sizeBytes,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/video/matches/${encodeURIComponent(id)}/upload`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoUploadStartWire
+        }
+
+        /**
+         * The coach confirms who a track is (or clears it). Only a roster athlete of our team with a
+         * current video analysis consent can be assigned, to one track of our side at a time.
+         */
+        public async setTrackIdentity(id: string, trackId: string, params: {
+    idempotencyKey: string
+    athleteId: string | null
+}): Promise<VideoIdentityWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/video/matches/${encodeURIComponent(id)}/identities/${encodeURIComponent(trackId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as VideoIdentityWire
+        }
+
+        public async videoMatch(id: string): Promise<VideoMatchWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/matches/${encodeURIComponent(id)}`)
+            return await resp.json() as VideoMatchWire
+        }
+
+        /**
+         * The coach's matches for a fixture (none or one per team they coach).
+         */
+        public async videoMatches(params: {
+    fixtureId: string
+}): Promise<{
+    matches: VideoMatchWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                fixtureId: params.fixtureId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/matches`, undefined, {query})
+            return await resp.json() as {
+    matches: VideoMatchWire[]
+}
+        }
+
+        public async videoSummary(fixtureId: string): Promise<VideoSummaryWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/video/fixtures/${encodeURIComponent(fixtureId)}/summary`)
+            return await resp.json() as VideoSummaryWire
         }
     }
 }

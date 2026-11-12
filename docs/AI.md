@@ -1096,3 +1096,27 @@ until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` (Proposed)
 Flags for the work that builds on these (all off in development, staging and production; registered
 in `packages/academorix/api/src/flags.ts`): `video.analysis`, `video.analysis.runner` ("fake" until the
 video DPIA and ADR 0042 are signed off) and `ai.video.summaries`.
+
+`ci/scripts/check-ai-deps.mjs` (in the backend lint; self-test `pnpm ai-deps:test`) fails the build
+when any `package.json` or the video worker's Python manifest names LangChain / LangGraph, a Kafka
+client, a graph database driver, vLLM, Ultralytics or BoxMOT (both AGPL-3.0).
+
+### 10.1 Video analysis, phase 5a as built (fake runner only)
+
+- `services/coaching/video-analysis` owns matches, jobs, identities, events and per-player
+  metrics (RLS ENABLE + FORCE, no frames or video in the database). The coach of the fixture's team
+  uploads the recorded match to a private `match_video` file slot (signed single-use part URLs;
+  never downloadable; purged after 30 days).
+- The job runs through `runner.ts`: `LocalFakeRunner` returns the shared fixture result (the Python
+  worker's fake pipeline output, `packages/academorix/domain/src/video/fixtures/result-v1.json`);
+  `BatchRunner` refuses until the video DPIA is signed. Results are validated against the strict
+  `VideoResultV1` (zod in the domain, pydantic in `workers/video-analysis`).
+- Identity: shirt number plus the coach's confirmation, only for athletes with the `video_analysis`
+  consent (`safety.videoConsents`); a withdrawal unlinks tracks and deletes their numbers.
+- Families see numbers only after the coach approves, only at or above 0.7 confidence; approved
+  numbers become `video.*` metric readings and coach-approved card suggestions in development.
+- GPU seconds are metered as `video.analysis` through `ai.meterExternal` (`ai_external_usage`,
+  credits from cost at the 2026-11-12.1 GPU price, an owner item) and shown per match minute.
+- Language: `video.match-summary` (flag `ai.video.summaries`) reads the approved numbers per
+  persona through video-analysis; a child without AI consent is only counted; numbers come from the
+  read, never from model text; no frame or image reaches a model.

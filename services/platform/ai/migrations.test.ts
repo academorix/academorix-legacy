@@ -10,6 +10,7 @@ const TENANT_TABLES = [
   "ai_member_caps",
   "ai_credit_alerts",
   "ai_credit_holds",
+  "ai_external_usage",
 ];
 
 describe("ai migrations", () => {

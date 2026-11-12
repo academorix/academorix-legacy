@@ -8,8 +8,10 @@ import {
   type AttributeDef,
 } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
+import { getAuthData } from "~encore/auth";
 
 import { aiAllowedAthletes } from "./ai-consent";
+import { videoSummaryContext } from "./agent/tools/video";
 import { halftimeContext } from "./match-context";
 
 import {
@@ -48,6 +50,8 @@ export const CAPABILITIES = [
   "family.billing",
   "onboarding.structure",
   "onboarding.guide",
+  // Video analysis (phase 5a, ADR 0041): only with `ai.video.summaries` on.
+  "video.match-summary",
   "assistant.ask",
   // Match Day M2 (plan §16): the coach's half-time talk points (flag `ai.match.halfTime`).
   "match.halftime-points",
@@ -175,6 +179,14 @@ const DEFS: Record<Exclude<Capability, "assistant.ask">, CapabilityDef> = {
     }),
     task: 'Turn the academy\'s description below into a starting structure. Answer ONLY with JSON: {"branches": [branch names as written], "seasonName": string or null, "sports": [{"sport": <sport key from the facts>, "ageGroups": [<age groups from that sport\'s list>]}]}. Map ranges like "U8–U12" to every listed group in between. Never invent sports or age groups; leave a list empty when the description doesn\'t say.',
     maxOutputTokens: 600,
+  },
+  // Phase 5a (ADR 0041): the approved video numbers of a fixture, per persona, from
+  // video-analysis as the caller; numbers come from the facts, never from the model.
+  "video.match-summary": {
+    subject: "fixture",
+    build: (id) => videoSummaryContext(getAuthData()!, need(id)),
+    task: "Write a short match summary for the reader from the measured video numbers in the facts: for each player, two or three things the numbers show (distance, high-speed running, top speed, sprints, passes, shots — use the metric names given). Quote every number exactly as given with its unit; never estimate, compare players or rank them. If a number's confidence is below 0.8, say it is approximate. If players are only counted (no AI consent), don't mention them. Under 120 words.",
+    maxOutputTokens: 500,
   },
   "onboarding.guide": {
     subject: "step",

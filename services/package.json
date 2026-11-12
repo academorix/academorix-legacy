@@ -17,7 +17,7 @@
     "public-help-corpus:gen": "node --no-warnings --experimental-transform-types --import ../tools/scripts/ts-resolve.mjs scripts/public-help-corpus-gen.ts",
     "seed:dev": "node scripts/seed-dev.mjs",
     "seed:documents": "node --no-warnings --experimental-transform-types scripts/render-demo-documents.ts",
-    "lint": "oxlint -c ../.oxlintrc.json . && node ../tools/scripts/event-versions.mjs && node ../tools/scripts/guard-queries.mjs",
+    "lint": "oxlint -c ../.oxlintrc.json . && node ../tools/scripts/event-versions.mjs && node ../tools/scripts/guard-queries.mjs && node ../ci/scripts/check-ai-deps.mjs --root ..",
     "format": "oxfmt -c ../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../.oxfmtrc.json --check ."
   },

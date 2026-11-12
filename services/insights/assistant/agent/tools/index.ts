@@ -13,6 +13,7 @@ import { NO_PERSONAS, type PersonaKey } from "./names";
 import { ownerTools } from "./owner";
 import { readTools } from "./read";
 import { studioTools } from "./studio";
+import { videoTools } from "./video";
 
 /*
  * Every tool the chat agent has, bound to the caller (their AuthData travels with each call),
@@ -22,7 +23,8 @@ import { studioTools } from "./studio";
  * `ai.personas.*` flag on (`personas`, all off by default), and then only for a caller whose
  * grants give that persona (coach / family / athlete / owner / finance audiences). Then the
  * person's AI permissions (`ai.permissions`, plan §14): `allowed` null (flag off) keeps the list
- * exactly as it was.
+ * exactly as it was. Video match numbers (`video_match_stats`) only with `ai.video.summaries`
+ * on (phase 5a).
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -43,6 +45,7 @@ export function toolsFor(
   writes: boolean,
   opts: {
     studio?: boolean;
+    video?: boolean;
     allowed?: ReadonlySet<AiPermissionId> | null;
     personas?: Readonly<Record<PersonaKey, boolean>>;
   } = {},
@@ -54,7 +57,13 @@ export function toolsFor(
   );
   return permittedTools(
     selectTools(
-      [...readTools(a), ...bookingTools(a), ...(studio ? studioTools(a) : []), ...added],
+      [
+        ...readTools(a),
+        ...bookingTools(a),
+        ...(studio ? studioTools(a) : []),
+        ...(opts.video ? videoTools(a) : []),
+        ...added,
+      ],
       profile,
       writes,
     ),

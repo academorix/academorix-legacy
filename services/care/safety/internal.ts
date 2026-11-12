@@ -3,6 +3,7 @@ import {
   assignmentBlockedMessage,
   checkRatio,
   checkStaffAssignment,
+  videoAnalysisGranted,
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
@@ -614,6 +615,34 @@ export const photoConsents = api(
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);
         return { allowed: ids.filter((id) => consentSet(entries, id).photo.granted) };
+      });
+    }),
+);
+
+/**
+ * Phase 5a (ADR 0041): of these athletes in the caller's academy, the ones video analysis may
+ * identify and measure (`videoAnalysisGranted`: a current `video_analysis` yes plus a `video` yes,
+ * or an adult athlete's own `video_analysis` yes; opt-in: no decision = not allowed). The
+ * video-analysis service asks before an athlete can be identified in match video or receive a
+ * measured number; ids in, ids out, nothing else.
+ */
+export const videoConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/video-consents" },
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > 500) throw APIError.invalidArgument("500 athletes per call at most");
+      if (!ids.length) return { allowed: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const entries = await consentEntries(em, ids);
+        const athletes = await athletesById(em, ids);
+        return {
+          allowed: ids.filter((id) => {
+            const x = athletes.get(id);
+            return !!x && videoAnalysisGranted(entries, id, ageOf(x) >= 18);
+          }),
+        };
       });
     }),
 );

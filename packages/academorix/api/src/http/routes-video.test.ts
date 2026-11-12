@@ -1,0 +1,75 @@
+import { describe, expect, it, vi } from "vitest";
+
+import type { RouteContext } from "./routes";
+import { VIDEO_ROUTES } from "./routes-video";
+
+/*
+ * Video analysis routes (phase 5a, ADR 0041): each client method reaches its video-analysis
+ * endpoint with the path ids and the idempotency key, and never sends a tenant or scope.
+ */
+
+const match = { id: "vma_1", fixtureId: "fix_1", status: "draft" };
+
+function ctx() {
+  const video_analysis = {
+    createVideoMatch: vi.fn(async () => match),
+    videoMatches: vi.fn(async () => ({ matches: [match] })),
+    videoMatch: vi.fn(async () => match),
+    requestMatchUpload: vi.fn(async () => ({ parts: [] })),
+    matchUploaded: vi.fn(async () => match),
+    matchIdentities: vi.fn(async () => ({ identities: [] })),
+    setTrackIdentity: vi.fn(async () => ({ trackId: "t2" })),
+    approveMatch: vi.fn(async () => match),
+    deleteVideoMatch: vi.fn(async () => ({ ok: true })),
+    videoSummary: vi.fn(async () => ({ players: [] })),
+  };
+  return { v: video_analysis, c: { enc: { video_analysis } } as unknown as RouteContext };
+}
+
+describe("video routes", () => {
+  it("map each method to its endpoint with the path ids and the idempotency key", async () => {
+    const { v, c } = ctx();
+    await VIDEO_ROUTES.createVideoMatch!.impl(c)({ idempotencyKey: "k1", fixtureId: "fix_1" });
+    expect(v.createVideoMatch).toHaveBeenCalledWith({ idempotencyKey: "k1", fixtureId: "fix_1" });
+
+    expect(await VIDEO_ROUTES.videoMatches!.impl(c)("fix_1")).toEqual([match]);
+    expect(v.videoMatches).toHaveBeenCalledWith({ fixtureId: "fix_1" });
+
+    await VIDEO_ROUTES.requestMatchUpload!.impl(c)({
+      idempotencyKey: "k2",
+      id: "vma_1",
+      name: "u10.mp4",
+      mime: "video/mp4",
+      sizeBytes: 2048,
+    });
+    expect(v.requestMatchUpload).toHaveBeenCalledWith("vma_1", {
+      idempotencyKey: "k2",
+      name: "u10.mp4",
+      mime: "video/mp4",
+      sizeBytes: 2048,
+    });
+
+    await VIDEO_ROUTES.setTrackIdentity!.impl(c)({
+      idempotencyKey: "k3",
+      id: "vma_1",
+      trackId: "t2",
+      athleteId: null,
+    });
+    expect(v.setTrackIdentity).toHaveBeenCalledWith("vma_1", "t2", {
+      idempotencyKey: "k3",
+      athleteId: null,
+    });
+
+    await VIDEO_ROUTES.approveMatch!.impl(c)({ idempotencyKey: "k4", id: "vma_1" });
+    expect(v.approveMatch).toHaveBeenCalledWith("vma_1", { idempotencyKey: "k4" });
+    await VIDEO_ROUTES.deleteVideoMatch!.impl(c)({ idempotencyKey: "k5", id: "vma_1" });
+    expect(v.deleteVideoMatch).toHaveBeenCalledWith("vma_1", { idempotencyKey: "k5" });
+
+    await VIDEO_ROUTES.videoSummary!.impl(c)("fix_1");
+    expect(v.videoSummary).toHaveBeenCalledWith("fix_1");
+  });
+
+  it("every route belongs to video-analysis", () => {
+    for (const r of Object.values(VIDEO_ROUTES)) expect(r?.service).toBe("video-analysis");
+  });
+});

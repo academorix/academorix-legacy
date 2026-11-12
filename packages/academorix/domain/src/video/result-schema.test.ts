@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+
+import fixtureJson from "./fixtures/result-v1.json";
+import { VIDEO_FAKE_RESULT_V1 } from "./fixtures/result-v1";
+import {
+  parseVideoResult,
+  VIDEO_FAMILY_CONFIDENCE,
+  VIDEO_METRICS,
+  videoConfident,
+  VideoResultV1,
+} from "./result-schema";
+
+/*
+ * The shared fixture (`fixtures/result-v1.json`) is the worker's fake pipeline output; pytest
+ * (`workers/video-analysis/tests/test_schema_fixture.py`) checks the same file against the
+ * pydantic mirror. Here: zod accepts it, its TS mirror is equal, and nothing outside the schema
+ * (a face crop, an embedding, an athlete id) gets through.
+ */
+
+// The JSON file itself (not its TS mirror), cloned so no test mutates the module's copy.
+const fixture = structuredClone(fixtureJson) as unknown as Record<string, unknown>;
+
+const withExtra = (path: "root" | "track" | "metric", extra: Record<string, unknown>) => {
+  const copy = structuredClone(fixture) as {
+    tracks: Record<string, unknown>[];
+    metrics: Record<string, unknown>[];
+  } & Record<string, unknown>;
+  if (path === "root") Object.assign(copy, extra);
+  if (path === "track") Object.assign(copy.tracks[0]!, extra);
+  if (path === "metric") Object.assign(copy.metrics[0]!, extra);
+  return copy;
+};
+
+describe("VideoResultV1 over the shared fixture", () => {
+  it("accepts the fixture the worker wrote", () => {
+    const r = VideoResultV1.safeParse(fixture);
+    expect(r.success, r.success ? "" : JSON.stringify(r.error.issues[0])).toBe(true);
+  });
+
+  it("the TS mirror the fake runner returns is the JSON fixture", () => {
+    expect(VIDEO_FAKE_RESULT_V1).toEqual(fixture);
+  });
+
+  it("the fixture has the shape the review screens rely on", () => {
+    const r = VideoResultV1.parse(fixture);
+    expect(r.runner).toBe("fake");
+    expect(r.tracks.filter((t) => t.role !== "referee")).toHaveLength(12);
+    // #14 and #6 are read with low confidence: the coach confirms them.
+    const low = r.tracks.filter((t) => t.shirtNumber !== null && t.shirtNumberConfidence < 0.7);
+    expect(low.map((t) => t.shirtNumber).sort()).toEqual([14, 6]);
+    // The occluded player's metrics fall under the family threshold.
+    const six = r.tracks.find((t) => t.teamSide === "home" && t.shirtNumber === 6)!;
+    expect(
+      r.metrics
+        .filter((m) => m.trackId === six.trackId)
+        .every((m) => !videoConfident(m.confidence)),
+    ).toBe(true);
+    for (const m of r.metrics) expect(VIDEO_METRICS).toContain(m.metric);
+  });
+
+  it("refuses any field outside the schema (no face data, crops or athlete ids)", () => {
+    for (const bad of [
+      withExtra("root", { frames: ["…"] }),
+      withExtra("track", { faceEmbedding: [0.1, 0.2] }),
+      withExtra("track", { crop: "data:image/png;base64,AAAA" }),
+      withExtra("track", { athleteId: "ath_x" }),
+      withExtra("metric", { athleteName: "Omar" }),
+    ])
+      expect(parseVideoResult(bad).ok).toBe(false);
+  });
+
+  it("refuses dangling track references and out-of-range values", () => {
+    const dangling = structuredClone(fixture) as { metrics: { trackId: string }[] };
+    dangling.metrics[0]!.trackId = "t999";
+    expect(parseVideoResult(dangling)).toMatchObject({ ok: false });
+    const conf = structuredClone(fixture) as { events: { confidence: number }[] };
+    conf.events[0]!.confidence = 1.5;
+    expect(parseVideoResult(conf).ok).toBe(false);
+    expect(parseVideoResult({ ...fixture, schemaVersion: 2 }).ok).toBe(false);
+    expect(parseVideoResult(null).ok).toBe(false);
+  });
+
+  it("the family threshold is 0.7, inclusive", () => {
+    expect(VIDEO_FAMILY_CONFIDENCE).toBe(0.7);
+    expect(videoConfident(0.7)).toBe(true);
+    expect(videoConfident(0.69)).toBe(false);
+  });
+});

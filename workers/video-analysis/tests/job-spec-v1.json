@@ -1,0 +1,10 @@
+{
+  "jobId": "fixture-job-v1",
+  "objectKey": "fixture/match-video",
+  "durationS": 600,
+  "analysisFps": 5,
+  "frame": { "width": 1920, "height": 1080 },
+  "pitch": { "lengthM": 60, "widthM": 40 },
+  "detector": "fake",
+  "homeKitRgb": [200, 30, 40]
+}

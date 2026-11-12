@@ -1,7 +1,7 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import { defineEntity, p } from "@mikro-orm/core";
 
-/* ai's tables (see migrations/1_ai.up.sql … 4_ai_credits.up.sql). None ever holds a prompt or an output. */
+/* ai's tables (see migrations/1_ai.up.sql … 6_ai_gpu_seconds.up.sql). None ever holds a prompt or an output. */
 
 const ts = () => p.datetime().columnType("timestamptz");
 
@@ -149,6 +149,28 @@ export const AiPlatformUsageRow = defineEntity({
   },
 });
 
+/**
+ * Work metered into AI credits that is not a model call (migration 6): a video job's GPU
+ * seconds. One row per job (`refId`); counts and integer micro-US$ only, no user id.
+ */
+export const AiExternalUsageRow = defineEntity({
+  name: "AiExternalUsageRow",
+  tableName: "ai_external_usage",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("aiExternalUsage"),
+    ...tenantColumns(),
+    capability: p.text(),
+    provider: p.text(),
+    refId: p.text(),
+    gpuSeconds: p.integer(),
+    costMicros: p.integer(),
+    credits: p.integer(),
+    priceVersion: p.text(),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   AiSettingsRow,
   AiUsageRow,
@@ -157,4 +179,5 @@ export const ENTITIES = [
   AiCreditAlertRow,
   AiCreditHoldRow,
   AiPlatformUsageRow,
+  AiExternalUsageRow,
 ];

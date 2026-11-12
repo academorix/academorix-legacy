@@ -259,6 +259,8 @@ export const AI_TOOL_PERMISSION: Readonly<Record<string, AiPermissionId>> = {
   send_payment_reminder: "finance.remind",
   // AI guides (plan §15), only with `ai.guides` on (agent/tools/guide.ts).
   compose_guide: "app.guides",
+  // Video analysis (phase 5a), only with `ai.video.summaries` on (agent/tools/video.ts).
+  video_match_stats: "athletes.read",
 };
 
 /** Every capability the engine is called with (cards, chat, web, workflows) → its permission. */
@@ -295,6 +297,8 @@ export const AI_CAPABILITY_PERMISSION: Readonly<Record<string, AiPermissionId>> 
   // Auto stories (plan §17): a story draft's caption, approved by the team's coach or a media
   // admin before anything posts (stories/generator.ts, behind `ai.stories.captions`).
   "stories.caption": "reports.drafts",
+  // Video analysis (phase 5a, behind `ai.video.summaries`): a match summary from approved numbers.
+  "video.match-summary": "reports.drafts",
 };
 
 /** Actions under an answer (services/insights/assistant/blocks.ts) → their permission. */

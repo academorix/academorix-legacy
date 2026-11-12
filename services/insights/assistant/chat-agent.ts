@@ -17,6 +17,7 @@ import { CANT_HELP } from "./agent/local-answers";
 import { Handles, type HandleRecord } from "./agent/handles";
 import { agentInstructions } from "./agent/instructions";
 import { permittedTools, profileOf } from "./agent/profile";
+import { videoSummariesOn } from "./agent/tools/video";
 import { toolsFor } from "./agent/tools";
 import { anchorCatalogue, GUIDE_TOOL, guideTool } from "./agent/tools/guide";
 import { uiToolsFor } from "./agent/tools/ui";
@@ -501,6 +502,7 @@ export function agentSession(
     const guide = (await guidesOn(a))
       ? permittedTools([guideTool({ can: holds, app, specialTerms })], allowed)
       : [];
+    const video = await videoSummariesOn(a);
     let last = { id: "", model: "" };
     const model = remoteModel({
       open: () => openStep(a),
@@ -516,7 +518,11 @@ export function agentSession(
     });
     const d: TurnDeps = {
       model,
-      tools: [...toolsFor(a, profile, writes, { studio, allowed, personas }), ...ui, ...guide],
+      tools: [
+        ...toolsFor(a, profile, writes, { studio, video, allowed, personas }),
+        ...ui,
+        ...guide,
+      ],
       send,
       signal,
       issueConfirmation: (b) => issueConfirmation(a, b),

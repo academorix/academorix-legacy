@@ -44,6 +44,8 @@
     "guides:gen": "node tools/scripts/guide-anchors-gen.mjs",
     "guides:check": "node tools/scripts/guide-anchors-gen.mjs --check",
     "guides:test": "node --no-warnings --test tools/scripts/guide-anchors-gen.test.mjs",
+    "ai-deps:check": "node ci/scripts/check-ai-deps.mjs",
+    "ai-deps:test": "node --test ci/scripts/check-ai-deps.test.mjs",
     "structure:inventory": "node tools/scripts/structure-inventory.mjs",
     "new:package": "node tools/scripts/new-package.mjs",
     "ci:gate": "bash tools/ci/gate-local.sh"

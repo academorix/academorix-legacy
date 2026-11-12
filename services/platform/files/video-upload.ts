@@ -1,0 +1,185 @@
+import { storageAllowance, VIDEO_MAX_UPLOAD_BYTES, VIDEO_UPLOAD_MIMES } from "@academorix/domain";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError } from "encore.dev/api";
+import { tenancy } from "~encore/clients";
+
+import { tenantCaller } from "../../lib/authz";
+import { guard } from "../../lib/errors";
+import { assertStorageRoom } from "../../lib/plan-limits";
+import { fileWire, type StoredFileWire } from "./api";
+import { FileRow } from "./entities";
+import { getOrm } from "./orm";
+import {
+  FAKE_PART_BYTES,
+  MATCH_VIDEO_PURPOSE,
+  videoStorage,
+  type VideoUploadPart,
+} from "./video-storage";
+
+/*
+ * The `match_video` file slot (video analysis phase 5a, ADR 0041): a coach's recorded match,
+ * uploaded in parts straight to private storage with single-use signed part URLs. Only the
+ * video-analysis service asks for one (internal endpoints, as the coach), and it owns the slot
+ * (`ownerId` = the match). The raw video is never downloadable from here — `downloadUrl` refuses
+ * the purpose for everyone, its uploader too — and is purged after 30 days by its owner
+ * (`removeOwnedFiles`). The worker reads it by object key inside the private bucket.
+ * The storage behind it is the seam in video-storage.ts (the local fake only, before the DPIA).
+ */
+
+const UPLOAD_TTL_S = 15 * 60;
+
+/** Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket. */
+async function storedBytes(em: EntityManager): Promise<number> {
+  const [r] = await em.execute<{ used: string }[]>(
+    `SELECT COALESCE(SUM(size_bytes), 0)::text AS used FROM files
+      WHERE status NOT IN ('infected', 'unscannable')
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+  );
+  return Number(r?.used ?? 0);
+}
+
+export interface VideoUploadWire {
+  file: StoredFileWire;
+  uploadId: string;
+  partSize: number;
+  parts: VideoUploadPart[];
+  expiresAt: string;
+}
+
+/**
+ * A signed multipart upload for a match's raw video (video-analysis asks as the coach). One slot
+ * per match: asking again for the same match while it is pending replaces the pending upload.
+ */
+export const requestVideoUpload = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/video-uploads",
+    tags: ["writes-as-caller"],
+  },
+  async (req: {
+    ownerId: string;
+    name: string;
+    mime: string;
+    sizeBytes: number;
+  }): Promise<VideoUploadWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("videoMatch", req.ownerId);
+      if (!(VIDEO_UPLOAD_MIMES as readonly string[]).includes(req.mime))
+        throw APIError.invalidArgument("Upload an MP4 or MOV video");
+      if (!Number.isInteger(req.sizeBytes) || req.sizeBytes <= 0)
+        throw APIError.invalidArgument("sizeBytes must be a positive whole number");
+      if (req.sizeBytes > VIDEO_MAX_UPLOAD_BYTES)
+        throw APIError.invalidArgument("The video is larger than 8 GB");
+      const name = (req.name ?? "").trim().slice(0, 200) || "match video";
+      const storage = videoStorage();
+      const allowance = storageAllowance((await tenancy.planLimits()).plan);
+      const id = newPublicId("file");
+      const objectKey = `${fromPublicId("tenant", a.tenantID)}/video/${fromPublicId("file", id)}`;
+      const f = await withTenant(await getOrm(), a, async (em) => {
+        // A pending upload for the same match is replaced (its parts expire with their tokens).
+        await em.nativeDelete(FileRow, {
+          ownerId: req.ownerId,
+          purpose: MATCH_VIDEO_PURPOSE,
+          status: "pending",
+        });
+        if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
+        return em.create(FileRow, {
+          id: id as never,
+          tenantId: a.tenantID as never,
+          purpose: MATCH_VIDEO_PURPOSE,
+          ownerId: req.ownerId,
+          name,
+          mime: req.mime,
+          sizeBytes: req.sizeBytes,
+          sha256: null,
+          objectKey,
+          status: "pending",
+          uploadedBy: a.userID as never,
+          requestKey: null,
+          readers: [],
+          variants: [],
+          createdAt: new Date(),
+          uploadedAt: null,
+          scannedAt: null,
+        });
+      });
+      const up = await storage.createUpload({
+        objectKey,
+        mime: req.mime,
+        sizeBytes: req.sizeBytes,
+      });
+      return {
+        file: fileWire(f),
+        uploadId: up.uploadId,
+        partSize: up.partSize,
+        parts: up.parts,
+        expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+      };
+    }),
+);
+
+/**
+ * Every part arrived with the declared total size: the slot becomes `stored` (never scanned or
+ * downloaded: only the worker reads it, inside the private bucket). Returns its object key.
+ */
+export const completeVideoUpload = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/files/video-uploads/complete",
+    tags: ["writes-as-caller"],
+  },
+  async (req: {
+    ownerId: string;
+    fileId: string;
+  }): Promise<{ file: StoredFileWire; objectKey: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", req.fileId);
+      const storage = videoStorage();
+      return withTenant(await getOrm(), a, async (em) => {
+        const f = await em.findOne(FileRow, {
+          id: req.fileId as never,
+          ownerId: req.ownerId,
+          purpose: MATCH_VIDEO_PURPOSE,
+        });
+        if (!f) throw APIError.notFound("file not found");
+        if (f.status === "pending") {
+          const size = await storage.completedSize(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+          if (size === null)
+            throw APIError.failedPrecondition("The video hasn't been uploaded yet");
+          if (size !== f.sizeBytes)
+            throw APIError.invalidArgument("The uploaded video doesn't match what was declared");
+          f.status = "stored";
+          f.uploadedAt = new Date();
+        }
+        return { file: fileWire(f), objectKey: f.objectKey };
+      });
+    }),
+);
+
+/**
+ * The 30-day raw video purge (video-analysis' retention cron, no caller): every `match_video`
+ * file of one match goes, parts and rows. Bounded to the purpose, so it can remove nothing else;
+ * the tenant comes from video-analysis' own rows, never from a client.
+ */
+export const purgeMatchVideo = api(
+  { expose: false, method: "POST", path: "/internal/files/video-uploads/purge" },
+  async (req: { tenantId: string; ownerId: string }): Promise<{ removed: number }> =>
+    guard(async () => {
+      fromPublicId("tenant", req.tenantId);
+      fromPublicId("videoMatch", req.ownerId);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE });
+        for (const f of rows)
+          await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+        if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
+        return { removed: rows.length };
+      });
+    }),
+);

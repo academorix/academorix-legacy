@@ -79,6 +79,39 @@
     cameras and live ingest, stats soon after the final whistle. 5c: on-site GPU for a live coach view.
     Each step needs its own review.
 
+### Infrastructure decisions (plan ai-full-scope §18, 2026-11-12)
+
+| Question | Decision |
+| --- | --- |
+| Graph database | No: the data is relational in Postgres |
+| Vectors | Later and small: pgvector for consented clip search |
+| vLLM / self-hosted LLM | No: language on the Claude API (US); revisit only for a UAE-only requirement or volume |
+| Vision models | Self-hosted, open licences (RF-DETR, ByteTrack, PaddleOCR, RTMPose) as batch jobs (PyTorch / ONNX / TensorRT); Triton only for live (5b / 5c) |
+| Python | One video worker only: a container in ECR, AWS Batch on `g6` GPUs in me-central-1; a worker, not a web service; the Encore backend owns API, permissions, tenancy, consent and credits |
+| Kafka | No: Encore pub/sub and an AWS Batch queue; live video on MediaConnect → MediaLive → MediaPackage; revisit Kinesis Data Streams or MSK Serverless only at 5b if per-frame events need many real-time consumers |
+| LangChain / LangGraph | No |
+| Time series | Postgres; TimescaleDB only if volume needs it |
+
+Enforced by `ci/scripts/check-ai-deps.mjs` (LangChain / LangGraph, Kafka clients, graph database
+drivers, vLLM, Ultralytics and BoxMOT fail the build in any `package.json` or the worker's
+`pyproject.toml`).
+
+### As built (phase 5a skeleton, 2026-11-12; nothing real runs)
+
+- Service `services/coaching/video-analysis` (tables `video_matches`, `video_jobs`,
+  `video_track_identities`, `video_events`, `video_player_metrics`), behind `video.analysis`.
+- Runner seam `runner.ts`: `LocalFakeRunner` (the shared fixture result) is the only runner;
+  `BatchRunner` refuses ("not configured until the video DPIA is signed"); `video.analysis.runner`
+  accepts only `"fake"`. The durable workflow library (ADR 0016) replaces the inline run with the
+  batch runner.
+- Storage: the files service's private `match_video` slot through a local fake; the S3 multipart
+  seam refuses until the DPIA is signed.
+- Worker skeleton `workers/video-analysis` (Python 3.12, numpy + pydantic, fake detector, stage
+  stubs, pytest over the shared fixture). Its Dockerfile is not built in CI.
+- Consent kind `video_analysis` (guardian per child, an adult athlete for themself), results into
+  development as readings and coach-approved suggestions, GPU seconds metered into credits,
+  `video.match-summary` behind `ai.video.summaries`. Details: `docs/AI.md` §10.1.
+
 ## Consequences
 
 - New processors: the GPU and storage provider (AWS, existing account) and any video provider for

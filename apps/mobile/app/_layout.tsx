@@ -756,6 +756,11 @@ function RootStack() {
             options={{ title: t("mobile.header.footbarSessions") }}
           />
           <Stack.Screen name="footbar/session/[id]" options={{ title: "" }} />
+          {/* Video analysis (phase 5a, behind `video.analysis`): a match's approved numbers. */}
+          <Stack.Screen
+            name="match/[fixtureId]/video-summary"
+            options={{ title: t("mobile.video.title") }}
+          />
           {/* Guardian safety & compliance (family + coach). */}
           <Stack.Screen name="safety/index" options={{ title: t("mobile.header.safety") }} />
           <Stack.Screen

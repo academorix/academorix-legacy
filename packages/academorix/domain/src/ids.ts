@@ -378,6 +378,19 @@ export const ID_PREFIX = {
   formDefinition: "fdf",
   /** Structure: an academy-defined custom field on an enrollment (row 2.52b). */
   customAttribute: "caf",
+  // --- video analysis (phase 5a, ADR 0041; services/coaching/video-analysis) ---
+  /** Video: one recorded match under analysis (a fixture's video, its status and retention). */
+  videoMatch: "vmt",
+  /** Video: one analysis job (stage, runner, attempts, GPU seconds). */
+  videoJob: "vjb",
+  /** Video: one tracked player's identity (team side, shirt number, the athlete a coach confirmed). */
+  videoTrackIdentity: "vti",
+  /** Video: one detected event (sprint, pass, shot …) at a time and pitch position. */
+  videoEvent: "vme",
+  /** Video: one per-player metric from a job (distance, top speed …) with its confidence. */
+  videoMetric: "vpm",
+  /** AI: one externally metered unit of work (GPU seconds for a video job), priced in credits. */
+  aiExternalUsage: "aex",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

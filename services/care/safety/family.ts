@@ -44,6 +44,7 @@ import {
   type Caller,
   type Em,
 } from "./core";
+import { consentChanged } from "./events";
 import {
   AccessRow,
   AuthorisationRow,
@@ -500,10 +501,12 @@ export const setConsent = api(
   }): Promise<ConsentCenterWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return write(a, "setConsent", req.idempotencyKey, async (em) => {
+      let changed: { athleteId: string; at: Date } | null = null;
+      const view = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw APIError.invalidArgument("Unknown consent");
-        // A guardian decides every kind; an adult athlete only their own "ai" decision (C9).
+        // A guardian decides every kind; an adult athlete only their own "ai" (C9) and
+        // "video_analysis" (ADR 0041) decisions.
         const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
         const cur = consentSet(await consentEntries(em, [x.id]), x.id)[
           req.kind as keyof ReturnType<typeof consentSet>
@@ -531,9 +534,22 @@ export const setConsent = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          changed = { athleteId: x.id, at: new Date() };
         }
         return consentView(em, x.id, fullName(x));
       });
+      // After the commit (never inside the transaction): ids and the kind only.
+      const c = changed as { athleteId: string; at: Date } | null;
+      if (c)
+        await consentChanged.publish({
+          version: 1,
+          tenantId: a.tenantID,
+          athleteId: c.athleteId,
+          kind: req.kind,
+          granted: req.granted,
+          occurredAt: c.at.toISOString(),
+        });
+      return view;
     }),
 );
 

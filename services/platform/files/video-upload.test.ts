@@ -1,0 +1,133 @@
+import { newPublicId, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { files } from "~encore/clients";
+
+import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { careFiles } from "./bucket";
+import { FileRow } from "./entities";
+import { getOrm } from "./orm";
+import { storeUpload } from "./upload";
+import {
+  FAKE_PART_BYTES,
+  MATCH_VIDEO_PURPOSE,
+  S3MultipartVideoStorage,
+  VIDEO_STORAGE_NOT_CONFIGURED,
+} from "./video-storage";
+
+/*
+ * The `match_video` slot (video analysis phase 5a, ADR 0041): a signed, single-use multipart
+ * upload into the private bucket through the local fake; never downloadable (its uploader
+ * included); removed with its owner; the real S3 seam refuses before the video DPIA.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+let w: OpsWorld;
+let B: OpsWorld;
+beforeAll(async () => {
+  w = await opsWorld("fvid");
+  B = await opsWorld("fvidb");
+});
+
+describe("match video slot", () => {
+  it("signed private multipart upload, stored, never downloadable, removed with its owner", async () => {
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    const size = FAKE_PART_BYTES + 1000;
+    const up = await files.requestVideoUpload(
+      { ownerId, name: "u10 vs sharks.mp4", mime: "video/mp4", sizeBytes: size },
+      as,
+    );
+    expect(up.file.purpose).toBe(MATCH_VIDEO_PURPOSE);
+    expect(up.file.url).toBeNull();
+    expect(up.file.status).toBe("pending");
+    expect(up.parts.map((p) => p.sizeBytes)).toEqual([FAKE_PART_BYTES, 1000]);
+    // Each part URL is a single-use signed token on our API: no bucket URL, no public address.
+    for (const p of up.parts) expect(p.url).toMatch(/\/file-uploads\/[A-Za-z0-9_-]{43}$/);
+    // Not complete until every part is there.
+    expect(await code(files.completeVideoUpload({ ownerId, fileId: up.file.id }, as))).toBe(
+      "failed_precondition",
+    );
+    for (const p of up.parts) {
+      const token = p.url.split("/").pop()!;
+      expect((await storeUpload(token, "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(200);
+      expect((await storeUpload(token, "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(404);
+    }
+    const done = await files.completeVideoUpload({ ownerId, fileId: up.file.id }, as);
+    expect(done.file.status).toBe("stored");
+    expect(done.objectKey).toContain("/video/");
+    // Nobody downloads raw match video, its uploader included; another academy can't see it.
+    expect(await code(files.downloadUrl({ fileId: up.file.id }, as))).toBe("not_found");
+    expect(await code(files.downloadUrl({ fileId: up.file.id }, { authData: w.owner }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(files.completeVideoUpload({ ownerId, fileId: up.file.id }, { authData: B.owner })),
+    ).toBe("not_found");
+    // Removed with its owner: parts gone, row gone.
+    const removed = await files.removeOwnedFiles({ ownerId, purpose: MATCH_VIDEO_PURPOSE }, as);
+    expect(removed.removed).toBe(1);
+    expect(await careFiles.exists(`${done.objectKey}/p/1`)).toBe(false);
+    expect(await careFiles.exists(`${done.objectKey}/p/2`)).toBe(false);
+    const rows = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.count(FileRow, { ownerId }),
+    );
+    expect(rows).toBe(0);
+  });
+
+  it("the retention purge removes a match's video by owner, in its academy only", async () => {
+    const ownerId = newPublicId("videoMatch");
+    const up = await files.requestVideoUpload(
+      { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
+      { authData: w.headCoach },
+    );
+    const token = up.parts[0]!.url.split("/").pop()!;
+    expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(200);
+    await files.completeVideoUpload({ ownerId, fileId: up.file.id }, { authData: w.headCoach });
+    expect((await files.purgeMatchVideo({ tenantId: B.tenantId, ownerId })).removed).toBe(0);
+    expect((await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId })).removed).toBe(1);
+    expect((await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId })).removed).toBe(0);
+  });
+
+  it("refuses a non-video type, an oversize video and a malformed owner", async () => {
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    expect(
+      await code(
+        files.requestVideoUpload(
+          { ownerId, name: "x.pdf", mime: "application/pdf", sizeBytes: 10 },
+          as,
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        files.requestVideoUpload(
+          { ownerId, name: "x.mp4", mime: "video/mp4", sizeBytes: 9 * 1024 ** 3 },
+          as,
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        files.requestVideoUpload(
+          { ownerId: "nope", name: "x.mp4", mime: "video/mp4", sizeBytes: 10 },
+          as,
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+
+  it("the real S3 seam refuses until the video DPIA is signed", () => {
+    expect(() => new S3MultipartVideoStorage().createUpload()).toThrow(
+      VIDEO_STORAGE_NOT_CONFIGURED,
+    );
+  });
+});

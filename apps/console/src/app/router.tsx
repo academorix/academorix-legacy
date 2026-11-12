@@ -385,6 +385,8 @@ const MatchLive = named(competition, "MatchLiveView");
 const MatchReports = named(competition, "MatchReportsView");
 // Auto stories (plan ai-full-scope §17): the story draft approval queue.
 const StoryDrafts = named(() => import("@/components/dashboard/community"), "StoryDraftsView");
+// Video analysis (phase 5a, behind `video.analysis`): the coach's match review.
+const MatchVideoReview = named(() => import("@/components/dashboard/video"), "MatchReviewRoute");
 const StudioLineup = named(
   () => import("@/components/studio/lineup-builder"),
   "LineupBuilderRoute",
@@ -792,6 +794,10 @@ export const routes: RouteObject[] = [
             children: [{ path: ":fixtureId", element: <FixtureDetail /> }],
           },
           { path: "competition/standings", element: page("nav.item.standings", <Standings />) },
+          {
+            path: "competition/video/:fixtureId",
+            element: page("console.video.title", <MatchVideoReview />),
+          },
           {
             path: "competition/history",
             element: page("nav.item.competition-history", <CompetitionHistory />),

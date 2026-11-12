@@ -12,7 +12,8 @@ export type ConsentCenterKind =
   | "medical_sharing"
   | "data_sharing"
   | "marketing"
-  | "ai";
+  | "ai"
+  | "video_analysis";
 
 export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "photo",
@@ -21,6 +22,7 @@ export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "data_sharing",
   "marketing",
   "ai",
+  "video_analysis",
 ];
 
 export const CONSENT_CENTER_LABELS: Record<
@@ -57,7 +59,35 @@ export const CONSENT_CENTER_LABELS: Record<
     description:
       "Your child's first name, age, teams, attendance and assessment results may be sent to Academorix AI (Anthropic's Claude API, in the United States) to draft briefs and suggestions a coach checks. Never medical, safeguarding or message records, and never used to train AI.",
   },
+  // Phase 5a (ADR 0041, docs/policies/ai-consent-texts.md part B1): opt-in, apart from photo,
+  // video and AI; a guardian decides it per child, an adult athlete for themselves. No decision
+  // = no (videoAnalysisGranted).
+  video_analysis: {
+    label: "Video analysis",
+    description:
+      "Cameras at the field may record your child's training and matches so the academy can measure movement, such as distance, speed and sprints, and make short clips for your child's coaches and you. Players are found by shirt number and confirmed by a coach, never by face. Video stays in the UAE and raw video is deleted after 30 days.",
+  },
 };
+
+/**
+ * Phase 5a (ADR 0041, docs/policies/ai-consent-texts.md part B): may this athlete be identified in
+ * match video and get measured stats? Opt-in: a current `video_analysis` yes (its own kind, apart
+ * from photo and AI) AND a current `video` yes (they may appear in coaching video). An adult
+ * athlete decides `video_analysis` for themselves and has no guardian to decide `video`, so for an
+ * adult (`adult: true`) the `video_analysis` yes alone is enough. Without it the athlete stays
+ * unidentified.
+ */
+export function videoAnalysisGranted(
+  entries: readonly ConsentEntry[],
+  athleteId: string,
+  adult = false,
+): boolean {
+  const c = currentConsents(entries, athleteId);
+  return c.video_analysis.granted && (adult || c.video.granted);
+}
+
+/** Consent kinds an adult athlete (18+) decides for themselves; a guardian decides every kind. */
+export const SELF_DECIDED_CONSENT_KINDS: readonly ConsentCenterKind[] = ["ai", "video_analysis"];
 
 /** C9: may this child's data be sent to Academorix AI? Opt-in: only an explicit, current yes. */
 export function aiConsentGranted(entries: readonly ConsentEntry[], athleteId: string): boolean {

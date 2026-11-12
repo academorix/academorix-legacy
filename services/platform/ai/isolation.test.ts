@@ -135,6 +135,7 @@ describe("ai isolation", () => {
       "ai_member_caps",
       "ai_credit_alerts",
       "ai_credit_holds",
+      "ai_external_usage",
     ]) {
       const n = await withGlobal(orm, (em) =>
         em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM ${table}`),

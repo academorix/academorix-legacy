@@ -9,6 +9,7 @@ import {
 import { brandAssets, careFiles, variantKey } from "./bucket";
 import { VARIANTS } from "./derive";
 import { getOrm } from "./orm";
+import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
 /*
  * files' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, the erased
@@ -22,13 +23,19 @@ import { getOrm } from "./orm";
 async function removeObjects(tenantId: string): Promise<number> {
   const orm = await getOrm();
   const keys = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const rows = await em.execute<{ object_key: string }[]>(
-      `SELECT object_key FROM files WHERE tenant_id = ?::uuid`,
+    const rows = await em.execute<{ object_key: string; purpose: string; size_bytes: number }[]>(
+      `SELECT object_key, purpose, size_bytes FROM files WHERE tenant_id = ?::uuid`,
       [fromPublicId("tenant", tenantId)],
     );
-    return rows.map((r) => r.object_key);
+    return rows;
   });
-  for (const key of keys) {
+  for (const row of keys) {
+    const key = row.object_key;
+    // A match video (video analysis) is stored in parts.
+    if (row.purpose === MATCH_VIDEO_PURPOSE)
+      await videoStorage()
+        .remove(key, Number(row.size_bytes), FAKE_PART_BYTES)
+        .catch(() => undefined);
     await careFiles.remove(key).catch(() => undefined);
     for (const v of VARIANTS) await careFiles.remove(variantKey(key, v)).catch(() => undefined);
     // A promoted brand logo is copied under the same key in the public bucket.

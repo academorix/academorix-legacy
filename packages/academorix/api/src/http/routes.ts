@@ -36,6 +36,7 @@ import { MARKETING_ROUTES } from "./routes-marketing";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
+import { VIDEO_ROUTES } from "./routes-video";
 import { VERIFICATION_ROUTES } from "./routes-verification";
 import { OCR_ROUTES } from "./routes-ocr";
 import { WALLET_ROUTES } from "./routes-wallet";
@@ -143,6 +144,9 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // disconnect, sessions, EPTS quote / fetch / timeline, the integration overview (routes-wearables
   // .ts) plus the coach's `teamLoad` / `eventLoad` (routes-competition.ts).
   "wearables",
+  // Video analysis (phase 5a): every VideoAnalysisApi method is mapped (routes-video.ts); the
+  // server answers not_found while `video.analysis` is off, and the screens sit behind that flag.
+  "video-analysis",
   // Engagement (ENGAGE, 2026-10-03): every messaging, reports + dashboard analytics and front-desk
   // method is mapped (routes-engage.ts). Approvals stay people's (already on).
   "messaging",
@@ -1615,6 +1619,9 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Wearables (Footbar): connect / confirm / disconnect, sessions, EPTS, the integration overview.
   ...WEARABLES_ROUTES,
+
+  // Video analysis (phase 5a, ADR 0041): matches, signed upload, identities, approval, summary.
+  ...VIDEO_ROUTES,
 
   // Finance: expenses (setup, list, submit, categories, recurring) and payroll (profiles,
   // preview, runs, adjustments, approve, export, paid). saveVendor / decide / pay stay above.

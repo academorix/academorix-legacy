@@ -123,6 +123,8 @@ export type AuditTargetType =
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
+  // video analysis (phase 5a, ADR 0041)
+  | "video_match"
   | "calendar_connection"
   | "connect_account"
   | "global_person"
@@ -256,6 +258,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   studio_prop: "Studio prop",
   wearable_connection: "Wearable connection",
   epts_request: "EPTS timeline request",
+  video_match: "Match video analysis",
   calendar_connection: "Calendar connection",
   connect_account: "Payout account",
   global_person: "Academorix ID",
@@ -1264,6 +1267,34 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "athletes",
     "wearable_connection",
     "transition",
+  ),
+  // video analysis (phase 5a, ADR 0041): ids, statuses and counts only — never a frame or a face.
+  "video_match.created": a("Match video analysis started", "development", "video_match", "create"),
+  "video_match.uploaded": a("Match video uploaded", "development", "video_match", "transition"),
+  "video_match.identity_set": a(
+    "Match video player identity confirmed",
+    "development",
+    "video_match",
+    "update",
+  ),
+  "video_match.approved": a(
+    "Match video results approved",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  "video_match.deleted": a("Match video analysis deleted", "development", "video_match", "delete"),
+  "video_match.video_purged": a(
+    "Raw match video purged (retention)",
+    "development",
+    "video_match",
+    "delete",
+  ),
+  "video_match.consent_unlinked": a(
+    "Match video identities unlinked (consent withdrawn)",
+    "development",
+    "video_match",
+    "update",
   ),
   "epts_request.confirmed": a(
     "Paid EPTS timeline confirmed",

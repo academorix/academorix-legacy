@@ -9,6 +9,8 @@ import {
   priceOf,
   priceTableAt,
   priceVersionAt,
+  GPU_SECOND_MICROS_L4,
+  gpuCostMicros,
 } from "./prices";
 
 describe("AI price table (ADR 0038 §2)", () => {
@@ -25,7 +27,9 @@ describe("AI price table (ADR 0038 §2)", () => {
     for (const table of PRICE_TABLES)
       for (const p of Object.values(table.models))
         for (const v of Object.values(p)) expect(Number.isInteger(v)).toBe(true);
-    expect(t.gpuSecondMicros).toBeNull(); // slice 10 sets it
+    // Slice 10 (video) set the GPU price in a new table; the first table never had one.
+    expect(PRICE_TABLES[0]!.gpuSecondMicros).toBeNull();
+    expect(t.gpuSecondMicros).toBe(GPU_SECOND_MICROS_L4);
   });
 
   it("an unpriced model id is refused ('not configured') and costs nothing", () => {
@@ -89,5 +93,18 @@ describe("AI price table (ADR 0038 §2)", () => {
       { provider: "anthropic", geo: "us", at: new Date("2026-11-12T00:00:00Z") },
     );
     expect(r.priceVersion).toBe(priceVersionAt(new Date("2026-11-12T00:00:00Z")));
+  });
+
+  it("GPU seconds are priced from the 2026-11-12.1 table on (video analysis, slice 10)", () => {
+    const before = gpuCostMicros(900, new Date("2026-11-11T12:00:00Z"));
+    expect(before).toEqual({ costMicros: 0, priceVersion: "2026-11-03.1", priced: false });
+    const r = gpuCostMicros(900, new Date("2026-11-12T12:00:00Z"));
+    expect(r).toEqual({
+      costMicros: 900 * GPU_SECOND_MICROS_L4,
+      priceVersion: "2026-11-12.1",
+      priced: true,
+    });
+    expect(gpuCostMicros(-5).costMicros).toBe(0);
+    expect(Number.isInteger(gpuCostMicros(12.7).costMicros)).toBe(true);
   });
 });

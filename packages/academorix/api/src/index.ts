@@ -23,6 +23,7 @@ export * from "./scheduling";
 export * from "./safety";
 export * from "./commerce";
 export * from "./wearables";
+export * from "./video";
 export * from "./studio";
 export * from "./audit";
 export * from "./front-desk";

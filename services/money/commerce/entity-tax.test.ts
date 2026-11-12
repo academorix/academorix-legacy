@@ -123,6 +123,22 @@ describe("an incomplete invoicing entity cannot issue", () => {
 
   it("the daily run always raises the alert for a blocked academy, awaited (no timer needed)", async () => {
     const X = await makeWorld("etaxd");
+    // The daily run visits academies commerce has seen: one commerce write makes this one known.
+    await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "Known tenant",
+        description: "x",
+        priceMinor: 1_000,
+        currency: "AED",
+        returnWindowDays: null,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: X.owner },
+    );
     const ents = await tenancy.businessEntities({ authData: X.owner });
     for (const old of ents.entities.filter((e) => e.assignedScopeIds.includes(X.rootScopeId)))
       await tenancy.updateBusinessEntity(

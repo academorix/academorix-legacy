@@ -38,6 +38,10 @@ export interface DocSessionState {
   peers: PeerView[];
   /** Set when the server refused the document (`not_found`, `too_large`, …). */
   error: string | null;
+  /** The owning service's last stored snapshot (`saved` frames; the website's shared draft). */
+  saved: { version: number; sv: string } | null;
+  /** The owning service refused the latest snapshot (`refused` frames); cleared by the next save. */
+  refused: { code: string; problem: string | null } | null;
 }
 
 const AWARE_MIN_MS = 50;
@@ -51,6 +55,8 @@ export class LiveDocSession {
     synced: false,
     peers: [],
     error: null,
+    saved: null,
+    refused: null,
   };
   private listeners = new Set<(s: DocSessionState) => void>();
   private peers = new Map<string, PeerView>();
@@ -172,6 +178,12 @@ export class LiveDocSession {
         if (this.peers.delete(m.key)) this.set({ peers: [...this.peers.values()] });
         return;
       case "degraded":
+        return;
+      case "saved":
+        this.set({ saved: { version: m.version, sv: m.sv }, refused: null });
+        return;
+      case "refused":
+        this.set({ refused: { code: m.code, problem: m.problem } });
         return;
       case "error":
         if (m.code === "rate_limited") return;

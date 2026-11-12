@@ -103,8 +103,8 @@ export { DayField } from "./day-field";
 export { FillMeter, type FillMeterTone } from "./fill-meter";
 export { StoryInfoButton } from "./story-info-button";
 export { WhatsNewHost } from "./whats-new";
-// Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.
-export { ActivityPanel } from "./records/activity-panel";
+// Record identity: Copy ID / QR. ActivityPanel is imported from ./records/activity-panel directly:
+// it pulls the audit catalogue, which must stay out of the first-load graph.
 export { DisplayId } from "./records/display-id";
 export { recordHref, recordLink } from "./records/record-links";
 export {

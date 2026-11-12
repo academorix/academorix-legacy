@@ -873,6 +873,13 @@ Then: one test pass over everything, one independent safety review (the workflow
     `mobile.video.*` key, plus the consent kind `console.care.safety.kit.consentKind.video_analysis`
     and `mobile.safety.consentKind.video_analysis.{label,description}` (text from
     `docs/policies/ai-consent-texts.md` part B1, itself a draft).
+  - AI scope wave 2, skills challenges (2026-11-12), ar + ru DRAFT for native read: every
+    `console.skills.*` and `mobile.skills.*` key, the settings `setting.skills.leaderboard.showNames`,
+    `setting.skills.clips.retentionDays` (each with `.description`) and `settingGroup.skills`, and the
+    consent kind `console.care.safety.kit.consentKind.leaderboard_name`,
+    `console.care.safety.kit.consentKindDescription.leaderboard_name`,
+    `mobile.safety.consentKind.leaderboard_name.{label,description}` (text from
+    `docs/policies/dpia-video-analysis.md` section 12, itself a draft).
 - Item 12 left for the branding / onboarding page owner: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

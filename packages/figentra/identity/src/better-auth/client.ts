@@ -467,10 +467,14 @@ function toPasskey(r: Loose): PasskeySummary {
   };
 }
 
-/** The Better Auth client with the plugins our server enables (see `src/server`). */
-export function createBetterAuthClient(opts: BetterAuthIdentityOptions) {
+/**
+ * The Better Auth client with the plugins our server enables (see `src/server`), typed as the
+ * surface this adapter uses. Better Auth's inferred client type is too large to write into a
+ * declaration file (TS7056 in the tsdown dts build) and names zod internals.
+ */
+export function createBetterAuthClient(opts: BetterAuthIdentityOptions): BetterAuthClientLike {
   const bearer = opts.bearer;
-  return createAuthClient({
+  const client = createAuthClient({
     baseURL: opts.baseURL,
     plugins: [
       passkeyClient(),
@@ -493,12 +497,12 @@ export function createBetterAuthClient(opts: BetterAuthIdentityOptions) {
         : { credentials: "include" as const }),
     },
   });
+  return client as unknown as BetterAuthClientLike;
 }
 
 /** `IdentityClient` over Better Auth. Pass `bearer` for native, omit it for web cookies. */
 export function createBetterAuthIdentityClient(opts: BetterAuthIdentityOptions): IdentityClient {
-  const ba = createBetterAuthClient(opts) as unknown as BetterAuthClientLike;
-  return fromBetterAuthClient(ba, {
+  return fromBetterAuthClient(createBetterAuthClient(opts), {
     ...opts,
     apiBaseURL: opts.apiBaseURL ?? new URL(opts.baseURL).origin,
   });

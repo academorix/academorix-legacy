@@ -96,6 +96,7 @@ import type {
   SessionMovePreview,
   SessionMoveResult,
 } from "./scheduling";
+import type { Idempotent } from "./idempotency";
 
 /*
  * Read models are shaped for screens (one request per screen), the way the
@@ -254,11 +255,6 @@ export interface DemoAccount {
 }
 
 export type MembershipAction = "pause" | "resume" | "cancel_at_period_end" | "reactivate";
-
-/** Writes carry an idempotency key; a replay returns the first result. */
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 /** Spec 057 V.30 — the account data export's state for the signed-in member. */
 export interface DataExportStatus {

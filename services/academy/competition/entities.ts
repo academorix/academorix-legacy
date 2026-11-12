@@ -6,7 +6,7 @@ import {
   tenantColumns,
   tenantFilters,
 } from "@academorix/db";
-import type { FixtureResult, GalaSwim, Scorer } from "@academorix/domain";
+import type { FixtureResult, GalaSwim, LadderRules, Scorer } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -153,6 +153,66 @@ export const FixtureRow = defineEntity({
   },
 });
 
+/** A ladder: a standing order of players with its challenge-window rules. */
+export const LadderRow = defineEntity({
+  name: "LadderRow",
+  tableName: "ladders",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("ladder"),
+    ...tenantColumns(),
+    name: p.text(),
+    sportKey: p.text(),
+    status: p.text(),
+    rules: p.json<LadderRules>(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    version: p.integer(),
+  },
+});
+
+/** A player's place on a ladder (1 = top). A player who left keeps the row, inactive. */
+export const LadderPlayerRow = defineEntity({
+  name: "LadderPlayerRow",
+  tableName: "ladder_players",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("ladderPlayer"),
+    ...tenantColumns(),
+    ladderId: publicIdRef("ladder"),
+    athleteId: publicIdRef("athlete"),
+    position: p.integer(),
+    active: p.boolean(),
+    joinedAt: ts(),
+    leftAt: ts().nullable(),
+  },
+});
+
+/** One challenge: challenger (home) against a defender above them, and how it ended. */
+export const LadderChallengeRow = defineEntity({
+  name: "LadderChallengeRow",
+  tableName: "ladder_challenges",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("ladderChallenge"),
+    ...tenantColumns(),
+    ladderId: publicIdRef("ladder"),
+    challengerId: publicIdRef("ladderPlayer"),
+    defenderId: publicIdRef("ladderPlayer"),
+    challengerPosition: p.integer(),
+    defenderPosition: p.integer(),
+    status: p.text(),
+    playBy: ts(),
+    result: p.json<FixtureResult | null>().nullable(),
+    winner: p.text().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedAt: ts().nullable(),
+    version: p.integer(),
+  },
+});
+
 export const ENTITIES = [
   CompTeamRow,
   CompAthleteRow,
@@ -161,7 +221,14 @@ export const ENTITIES = [
   CompetitionRow,
   EntryRow,
   FixtureRow,
+  LadderRow,
+  LadderPlayerRow,
+  LadderChallengeRow,
 ];
+
+export type LadderRec = InferEntity<typeof LadderRow>;
+export type LadderPlayerRec = InferEntity<typeof LadderPlayerRow>;
+export type LadderChallengeRec = InferEntity<typeof LadderChallengeRow>;
 
 export type CompTeam = InferEntity<typeof CompTeamRow>;
 export type Competition = InferEntity<typeof CompetitionRow>;

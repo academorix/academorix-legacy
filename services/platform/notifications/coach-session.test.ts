@@ -132,6 +132,12 @@ describe("notifications ← scheduling.session-changed, coaches", () => {
     expect(forGuardian).toHaveLength(1);
     // The family's copy keeps its RSVP buttons; the coach's has none.
     expect(forGuardian[0]!.actions.length).toBeGreaterThan(0);
+    // U3: the family's times are the academy's local time, formatted for their language; the
+    // coach's copy is unchanged.
+    expect(forGuardian[0]!.body).toMatch(
+      /^Now Mon 2 Nov, \d{2}:\d{2} \(was Mon 2 Nov, \d{2}:\d{2}\)\.$/,
+    );
+    expect(forGuardian[0]!.body).not.toContain("2026-11-02");
   });
 
   it("a coach who is also the athlete's guardian gets the family notice only", async () => {

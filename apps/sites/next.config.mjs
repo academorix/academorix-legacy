@@ -1,4 +1,5 @@
 import { SECURITY_HEADERS } from "./security-headers.mjs";
+import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -29,6 +30,10 @@ const nextConfig = {
     ];
   },
   transpilePackages: ["@academorix/api", "@academorix/domain"],
+  // Structure Wave D: Turbopack has no option for a custom export condition, so the
+  // `academorix-source` targets of the workspace packages are written out as aliases. `next dev` and
+  // `next build` read package source, as before, and need no dist/.
+  turbopack: { resolveAlias: sourceAliases(import.meta.dirname) },
 };
 
 export default nextConfig;

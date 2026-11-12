@@ -27,6 +27,7 @@ import { planOf } from "./plans";
 import { verifiedReplyTo } from "./reply-to-rules";
 import { replyToRow } from "./reply-to-store";
 import { themeWire } from "./theme";
+import { readStoredTheme } from "./theme-store";
 
 export { sanitiseFromName, sanitiseReplyTo, shortNameOf };
 
@@ -243,6 +244,7 @@ async function compute(tenantId: string): Promise<AcademyBranding | null> {
   const orm = await getOrm();
   const t = await withGlobal(orm, (em) => em.findOne(TenantRow, { id: tenantId as never }));
   if (!t) return null;
+  const theme = await readStoredTheme(t.id, t.theme);
   // A failed entitlement or settings read gives the Academorix frame / defaults; the send goes on.
   const [ok, prefs] = await Promise.all([
     isEntitled(t.id).catch(() => false),
@@ -253,8 +255,8 @@ async function compute(tenantId: string): Promise<AcademyBranding | null> {
       id: t.id,
       name: t.name,
       logoUrl: t.logoUrl ?? null,
-      logoDarkUrl: await darkLogoUrl(t.id, t.theme).catch(() => null),
-      theme: t.theme,
+      logoDarkUrl: await darkLogoUrl(t.id, theme).catch(() => null),
+      theme,
       defaultLocale: t.defaultLocale ?? null,
     },
     ok,

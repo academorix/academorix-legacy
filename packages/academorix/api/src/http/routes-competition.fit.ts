@@ -65,4 +65,27 @@ export const COMPETITION_ROUTE_SERVES = {
     ),
   enterFixtureResult:
     fits<Serves<Wire<"competition", "enterFixtureResult">, Out<"enterFixtureResult">>>(true),
+  // Ladders (row 2.34).
+  ladders: fits<Serves<Wire<"competition", "ladders">["ladders"], Out<"ladders">>>(true),
+  ladder: fits<Serves<Wire<"competition", "ladder">, Out<"ladder">>>(true),
+  createLadder: fits<Serves<Wire<"competition", "createLadder">, Out<"createLadder">>>(true),
+  updateLadder: fits<Serves<Wire<"competition", "updateLadder">, Out<"updateLadder">>>(true),
+  archiveLadder: fits<Serves<Wire<"competition", "archiveLadder">, Out<"archiveLadder">>>(true),
+  addLadderPlayer:
+    fits<Serves<Wire<"competition", "addLadderPlayer">, Out<"addLadderPlayer">>>(true),
+  removeLadderPlayer:
+    fits<Serves<Wire<"competition", "removeLadderPlayer">, Out<"removeLadderPlayer">>>(true),
+  reorderLadder: fits<Serves<Wire<"competition", "reorderLadder">, Out<"reorderLadder">>>(true),
+  challengeLadderPlayer:
+    fits<Serves<Wire<"competition", "challengeLadderPlayer">, Out<"challengeLadderPlayer">>>(true),
+  enterLadderResult:
+    fits<Serves<Wire<"competition", "enterLadderResult">, Out<"enterLadderResult">>>(true),
+  forfeitLadderChallenge:
+    fits<Serves<Wire<"competition", "forfeitLadderChallenge">, Out<"forfeitLadderChallenge">>>(
+      true,
+    ),
+  withdrawLadderChallenge:
+    fits<Serves<Wire<"competition", "withdrawLadderChallenge">, Out<"withdrawLadderChallenge">>>(
+      true,
+    ),
 };

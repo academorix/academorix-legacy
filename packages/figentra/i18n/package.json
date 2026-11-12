@@ -4,19 +4,40 @@
   "private": true,
   "type": "module",
   "description": "Academorix i18n: defineLocales, ICU messages with typed keys, region-aware number/money/date/relative formatting (optional Hijri), RTL helpers, tenant label overrides, a pseudo-locale, React bindings (web + native) and a catalog/hard-coded-string check.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/src/index.mjs",
+  "types": "./dist/src/index.d.mts",
   "exports": {
-    ".": "./src/index.ts",
-    "./react": "./src/react/index.ts",
-    "./native": "./src/native/index.ts",
-    "./check": "./src/check/check.ts",
-    "./definitions": "./definitions/index.ts",
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/src/index.d.mts",
+      "default": "./dist/src/index.mjs"
+    },
+    "./react": {
+      "academorix-source": "./src/react/index.ts",
+      "types": "./dist/src/react/index.d.mts",
+      "default": "./dist/src/react/index.mjs"
+    },
+    "./native": {
+      "academorix-source": "./src/native/index.ts",
+      "types": "./dist/src/native/index.d.mts",
+      "default": "./dist/src/native/index.mjs"
+    },
+    "./check": {
+      "academorix-source": "./src/check/check.ts",
+      "types": "./dist/src/check/check.d.mts",
+      "default": "./dist/src/check/check.mjs"
+    },
+    "./definitions": {
+      "academorix-source": "./definitions/index.ts",
+      "types": "./dist/definitions/index.d.mts",
+      "default": "./dist/definitions/index.mjs"
+    },
     "./locales/en.json": "./locales/en.json",
     "./locales/ar.json": "./locales/ar.json",
     "./locales/ru.json": "./locales/ru.json"
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "node scripts/check.mjs",
@@ -43,6 +64,7 @@
     "@types/node": "^20.19.0",
     "@types/react": "19.3.0",
     "react": "19.2.3",
+    "tsdown": "0.15.12",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"
   }

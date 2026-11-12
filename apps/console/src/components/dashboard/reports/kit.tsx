@@ -24,6 +24,7 @@ import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { Bound } from "../commerce/kit";
 import { runWithToast } from "../crud";
 import { exportQueuedMessage } from "../notifications/running-jobs";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * Shared pieces for Reports & exports and Attendance analytics: permissions, formatting,
@@ -83,6 +84,7 @@ export function ReportFilterFields({
   team?: boolean;
 }) {
   const t = useT();
+  const allOf = useAllOfLevel();
   const o = catalog?.options;
   const teams = (o?.teams ?? []).filter(
     (tm) =>
@@ -97,7 +99,7 @@ export function ReportFilterFields({
           label: t("console.ops.reports.filter.branch"),
           kind: "select",
           options: [
-            { id: "", label: t("console.ops.reports.filter.allBranches") },
+            { id: "", label: allOf("branch", t("console.ops.reports.filter.allBranches")) },
             ...(o?.branches ?? []),
           ],
         }}
@@ -129,7 +131,10 @@ export function ReportFilterFields({
             name: "team",
             label: t("console.ops.reports.filter.team"),
             kind: "select",
-            options: [{ id: "", label: t("console.ops.reports.filter.allTeams") }, ...teams],
+            options: [
+              { id: "", label: allOf("team", t("console.ops.reports.filter.allTeams")) },
+              ...teams,
+            ],
           }}
           value={value.teamId ?? ""}
           onChange={(v) =>

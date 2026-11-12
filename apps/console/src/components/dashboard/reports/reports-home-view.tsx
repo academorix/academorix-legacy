@@ -120,6 +120,15 @@ export function ReportsHomeView() {
                     />
                   </li>
                 ))}
+              {catalog.data.athleteReports.map((r) => (
+                <li key={r.key}>
+                  <ReportCard
+                    description={text.description(r.key, r.description)}
+                    href={`/reports/${r.key.replace(/_/g, "-")}`}
+                    title={text.title(r.key, r.title)}
+                  />
+                </li>
+              ))}
               {can.onboarding ? (
                 <li>
                   <ReportCard

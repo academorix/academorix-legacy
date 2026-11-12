@@ -23,6 +23,8 @@ Packages never import from `services/`, `apps/` or another package's `src/` (onl
 packages/<path>/
   package.json        name, "type": "module", "private": true, exports, imports, scripts (below)
   tsconfig.json       extends the repo base
+  tsdown.config.ts    the dist/ build: one entry per export
+  vitest.config.ts    the `academorix-source` condition for tests
   turbo.json          only when the package has build steps beyond the defaults
   README.md           what it is for, its public surface, how to test it
   AGENTS.md           rules for agents + a PII table (write "none" when there is none)
@@ -44,12 +46,24 @@ Small packages may skip `contracts/` or `testing/`; `src/index.ts` and `src/core
   "private": true,
   "type": "module",
   "sideEffects": false,
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
-    ".": "./src/index.ts",
-    "./testing": "./src/testing/index.ts" // only when src/testing exists
+    ".": {
+      "academorix-source": "./src/index.ts", // dev tools, typecheck and tests read the source
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs" // builds read dist/ (tsdown)
+    },
+    "./testing": {
+      // only when src/testing exists
+      "academorix-source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.mts",
+      "default": "./dist/testing/index.mjs"
+    }
   },
   "imports": { "#contracts": "./src/contracts/index.ts", "#core/*": "./src/core/*.ts" },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../.oxlintrc.json .",
@@ -58,6 +72,13 @@ Small packages may skip `contracts/` or `testing/`; `src/index.ts` and `src/core
   }
 }
 ```
+
+Every export is hybrid (structure-v2 Wave D): `academorix-source` points at the `.ts` source and `default` at
+`dist/`, built by `tsdown.config.ts` (unbundled ESM + `.d.mts`, one entry per export). The condition is on in
+`tsconfig.base.json`, the app tsconfigs, Vite (console, operator), Metro (mobile), Vitest (each
+`vitest.config.ts`) and `tools/scripts/ts-resolve.mjs` (Node scripts); the Next apps get the same mapping as
+aliases from `tools/scripts/source-aliases.mjs`. A package with tests that import another workspace package
+keeps a `vitest.config.ts` with the condition. CSS, JSON and asset exports stay plain file paths.
 
 Dependencies come from the catalog (`"zod": "catalog:"`). A literal product value (a brand name, a
 locale list, a URL) is a finding in a shared package: expose a `define*()` factory and let the app hold the

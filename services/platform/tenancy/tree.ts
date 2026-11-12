@@ -169,13 +169,14 @@ export async function buildSnapshot(
   };
 }
 
-export async function publishScope(
+/** `scope-changed` v1 for one node (published directly, or emitted by a workflow step). */
+export function scopeChangedEvent(
   tenantId: string,
   n: Pick<Scope, "id" | "type" | "path">,
   kind: ScopeChangedV1["kind"],
   oldPath: string | null = null,
-): Promise<void> {
-  await scopeChanged.publish({
+): ScopeChangedV1 {
+  return {
     version: 1,
     tenantId,
     scopeId: n.id,
@@ -184,11 +185,28 @@ export async function publishScope(
     path: n.path,
     oldPath,
     occurredAt: new Date().toISOString(),
-  });
-  // Live tables (ids only): the structure, regions and teams screens refetch.
+  };
+}
+
+/** The live-tables notice (ids only) for a node change: structure, regions and teams refetch. */
+export function scopeRecordChange(
+  tenantId: string,
+  n: Pick<Scope, "id" | "type" | "path">,
+  kind: ScopeChangedV1["kind"],
+) {
   const op = kind === "created" ? "create" : kind === "archived" ? "archive" : "update";
   const resource = n.type === "team" ? "team" : "scope";
-  await announce(recordChanged.publish(recordChange(tenantId, n.path, resource, n.id, op)));
+  return recordChange(tenantId, n.path, resource, n.id, op);
+}
+
+export async function publishScope(
+  tenantId: string,
+  n: Pick<Scope, "id" | "type" | "path">,
+  kind: ScopeChangedV1["kind"],
+  oldPath: string | null = null,
+): Promise<void> {
+  await scopeChanged.publish(scopeChangedEvent(tenantId, n, kind, oldPath));
+  await announce(recordChanged.publish(scopeRecordChange(tenantId, n, kind)));
 }
 
 function uniqueLabel(nodes: readonly Scope[], parentPath: string, name: string, selfId?: string) {
@@ -215,7 +233,9 @@ export interface SaveNodeResult {
 
 /**
  * Create (status `provisioning`), rename or move a node. Moving rewrites every path below.
- * The caller activates a created node once any product extension rows exist (`activateNode`).
+ * A created node is provisioned by a `provision-scope-node` workflow run the caller starts in
+ * the same transaction (`startProvisionIn`, workflows.ts): it announces `created`, activates the
+ * node and announces `activated` — durably, so a crash between the two can't strand it.
  */
 export async function saveNode(
   em: EntityManager,

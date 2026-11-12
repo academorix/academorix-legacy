@@ -23,7 +23,9 @@ import { useEffect, useMemo, useState } from "react";
 
 import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-table";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
-import { useT } from "@/lib/i18n";
+import type { Translate } from "@academorix/i18n";
+import { scopeLevelWord, useScopeLevels } from "@academorix/tenancy";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { runWithToast } from "../crud";
 import { Field } from "../crud/resource-form";
@@ -644,6 +646,8 @@ const LEVELS = Object.keys(AUTONOMY_LABELS) as AutonomyLevel[];
 
 function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit: boolean }) {
   const t = useT();
+  const { t: translate, definition } = useI18n();
+  const { levels } = useScopeLevels();
   const labels = useSafetyLabels();
   const save = useSaveAutonomyPolicy();
   const policies = settings.autonomy.length ? settings.autonomy : [DEFAULT_AUTONOMY_POLICY];
@@ -660,8 +664,18 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
   const setBand = (i: number, patch: Partial<AutonomyPolicy["bands"][number]>) =>
     setDraft((d) => ({ ...d, bands: d.bands.map((b, j) => (j === i ? { ...b, ...patch } : b)) }));
 
-  const regionLabel = (r: string) =>
-    r === "default" ? t("console.care.safety.settings.defaultRegion") : r;
+  // The "default" policy covers every region: name the level the way the academy words it.
+  const defaultLabel = levels
+    ? t("console.care.safety.settings.defaultLevel", {
+        levelPlural: scopeLevelWord(
+          levels,
+          "region",
+          { t: translate as unknown as Translate, language: definition.catalog },
+          { plural: true },
+        ).toLocaleLowerCase(definition.catalog),
+      })
+    : t("console.care.safety.settings.defaultRegion");
+  const regionLabel = (r: string) => (r === "default" ? defaultLabel : r);
 
   return (
     <Card className="gap-0 p-0">

@@ -30,6 +30,8 @@ import type { Em } from "./model";
 import { applyWearableSession } from "./results";
 import { withdrawCardAvatar } from "./api-avatars";
 import { settleAfterWrite } from "./api-goals";
+import { grantGoalAwards, grantStreakAwards } from "./auto-awards";
+import { goalAchieved } from "./events";
 import { DevEnrollmentRow } from "./entities";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "@academorix/backend-kit/retry";
@@ -107,6 +109,20 @@ export const _registers = new Subscription(attendanceSubmitted, "development-att
     // Attendance commitments settle at the end of their window (the daily job); a register
     // only matters here for goals already past it.
     await settleAfterWrite(msg.tenantId, await teamAthletes(msg.tenantId, msg.teamId));
+    // Row 2.34: an attendance-streak award fires on the register that completes the streak.
+    await grantStreakAwards(msg.tenantId, { eventId: msg.eventId, teamId: msg.teamId });
+  },
+});
+
+/** Row 2.34: award templates with a "goal achieved" rule issue once per achieved goal. */
+export const _goalAwards = new Subscription(goalAchieved, "development-goal-awards", {
+  handler: async (msg) => {
+    await grantGoalAwards(msg.tenantId, {
+      goalId: msg.goalId,
+      athleteId: msg.athleteId,
+      title: msg.title,
+      teamId: null,
+    });
   },
 });
 

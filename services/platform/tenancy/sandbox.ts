@@ -17,6 +17,7 @@ import { tenantUpdated } from "./events";
 import { provisionTenant } from "./internal";
 import { getOrm } from "./orm";
 import { brandingEntitled, storedTheme, themeWire } from "./theme";
+import { readStoredTheme, writeStoredTheme } from "./theme-store";
 import { loadConfig, tenantById } from "./tree";
 
 /*
@@ -221,10 +222,15 @@ async function provisionSandbox(
   if (!t) throw APIError.failedPrecondition("couldn't find a free address for the sandbox");
 
   // Branding as live has it (uploaded logos stay with live's files).
+  const liveTheme = storedTheme(await readStoredTheme(live.id, live.theme));
+  const sandboxTheme = themeForLive(liveTheme, null);
+  await writeStoredTheme(
+    t.tenantId,
+    sandboxTheme ? { version: 1, ...sandboxTheme } : null,
+    a.userID,
+  );
   await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
     const row = await tenantById(em, t.tenantId);
-    const theme = themeForLive(storedTheme(live.theme), null);
-    row.theme = theme ? { version: 1, ...theme } : null;
     row.logoUrl = live.logoUrl?.startsWith("http") ? live.logoUrl : null;
     await em.flush();
   });
@@ -280,14 +286,18 @@ async function copyToLive(
   const skipped: SandboxCopiedPart[] = [];
   const changes = await withTenant(orm, a, async (em) => {
     const live = await tenantById(em, a.tenantID);
+    const liveTheme = await readStoredTheme(a.tenantID, live.theme);
+    const sandboxStored = await readStoredTheme(sandbox.id, sandbox.theme);
     const before = {
-      theme: themeWire(live.theme),
+      theme: themeWire(liveTheme),
       brandColor: live.brandColor,
       sports: live.sports,
     };
-    const theme = themeForLive(storedTheme(sandbox.theme), storedTheme(live.theme));
+    const theme = themeForLive(storedTheme(sandboxStored), storedTheme(liveTheme));
+    let after = liveTheme;
     if (!theme || (await brandingEntitled(em))) {
-      live.theme = theme ? { version: 1, ...theme } : null;
+      after = theme ? { version: 1, ...theme } : null;
+      await writeStoredTheme(a.tenantID, after as Record<string, unknown> | null, a.userID);
       live.brandColor = sandbox.brandColor;
       copied.unshift("branding");
     } else skipped.push("branding");
@@ -302,7 +312,7 @@ async function copyToLive(
     }
     await em.flush();
     return [
-      { field: "theme", before: before.theme, after: themeWire(live.theme), class: "public" },
+      { field: "theme", before: before.theme, after: themeWire(after), class: "public" },
       { field: "brandColor", before: before.brandColor, after: live.brandColor, class: "public" },
       { field: "sports", before: before.sports, after: live.sports, class: "public" },
     ] satisfies AuditFieldChangeV1[];

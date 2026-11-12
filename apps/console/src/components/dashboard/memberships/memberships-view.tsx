@@ -43,6 +43,7 @@ import { ALL } from "../filters";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { ViewSegment } from "../layout";
 import { PlanSuggestionSection } from "./plan-suggestion";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * /finance/memberships — every membership: plan, status, renewal date, payer and balance;
@@ -402,6 +403,7 @@ export function MembershipsView() {
   const navigate = useNavigate();
   const board = useAdminMemberships();
   const t = useT();
+  const allOf = useAllOfLevel();
   const [status, setStatus] = useState<string>(ALL);
   const [balance, setBalance] = useState<string>(ALL);
   const toggle = filterToggle(status, setStatus);
@@ -678,7 +680,7 @@ export function MembershipsView() {
                 {
                   id: "branch",
                   label: t("console.finance.memberships.filter.branch"),
-                  allLabel: t("console.finance.memberships.filter.allBranches"),
+                  allLabel: allOf("branch", t("console.finance.memberships.filter.allBranches")),
                   options: branches.map((b) => ({ id: b, label: b })),
                   match: (r: MembershipRow, v: string) => r.branchName === v,
                 },

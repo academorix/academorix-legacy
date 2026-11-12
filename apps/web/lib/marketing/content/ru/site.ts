@@ -213,7 +213,7 @@ export const STRINGS: Record<string, string> = {
   "App Store": "App Store",
   "Get it on": "Доступно в",
   "Google Play": "Google Play",
-  "/ month": "/ мес.",
+  "/ month, excl. VAT": "/ мес., без НДС",
   "From {price} / month": "От {price} / мес.",
   "Priced with you": "Цена по договорённости",
   "Let’s talk": "Давайте обсудим",

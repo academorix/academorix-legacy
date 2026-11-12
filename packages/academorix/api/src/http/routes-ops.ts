@@ -622,6 +622,8 @@ export async function uploadFile(
     mime: file.mime,
     sizeBytes: file.sizeBytes,
     sha256: file.sha256 ?? null,
+    // A voice note carries its length (message attachments only).
+    ...(file.durationSeconds != null ? { durationSeconds: file.durationSeconds } : {}),
   });
   const bytes = await (await fetch(file.url)).blob();
   const put = await fetch(slot.uploadUrl, {

@@ -452,6 +452,7 @@ export * from "./wearables";
 // --- gate check-in credentials (bands / cards / QR at a gate, row 2.42) ---------------
 export * from "./gate-credentials";
 export * from "./verification";
+export * from "./workflows";
 export * from "./ocr";
 export * from "./wallet-passes";
 export * from "./webhooks";

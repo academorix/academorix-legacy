@@ -6,7 +6,6 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
-import { CronJob } from "encore.dev/cron";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -17,8 +16,9 @@ import { countryTimezone } from "./console";
 import { tenantByCustomHost } from "./domains";
 import { primarySiteHost, siteHostNames, siteHostQuery, siteHostsDetail } from "./site-host";
 import { themeWire } from "./theme";
+import { readStoredTheme, readStoredThemes } from "./theme-store";
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
-import { activateNode, publishScope } from "./tree";
+import { publishScope } from "./tree";
 import { slugHeld } from "./workspace-slug";
 
 /*
@@ -100,6 +100,7 @@ export const tenantSummaries = api(
       const orm = await getOrm();
       return withGlobal(orm, async (em) => {
         const rows = await em.find(TenantRow, { id: { $in: req.ids.slice(0, 200) as never[] } });
+        const themes = await readStoredThemes(rows);
         return {
           tenants: rows.map((t) => ({
             id: t.id,
@@ -109,7 +110,7 @@ export const tenantSummaries = api(
             brandColor: brandColorOf(t),
             status: t.status,
             defaultLocale: t.defaultLocale ?? null,
-            theme: themeWire(t.theme),
+            theme: themeWire(themes.get(t.id)),
             sandbox: t.sandboxOf != null,
             setupMode: t.sandboxOf == null && t.liveAt == null,
             liveAt: t.liveAt?.toISOString() ?? null,
@@ -201,7 +202,7 @@ export const academyProfile = api(
           country: t.country ?? null,
           reportingCurrency: t.reportingCurrency,
           businessType: t.businessType,
-          theme: themeWire(t.theme),
+          theme: themeWire(await readStoredTheme(t.id, t.theme)),
           timezone: !site && req.tenantId ? await academyTimezone(orm, t.id, t.country) : null,
         },
       };
@@ -348,44 +349,9 @@ export const provisionTenant = api(
     }),
 );
 
-/** Nodes stuck in `provisioning` longer than this are reconciled. */
-const STUCK_MS = 2 * 60 * 1000;
-
-/** Reconcile nodes left in `provisioning` (a crash between create and activate). */
-export const reconcileProvisioning = api(
-  { expose: false, method: "POST", path: "/internal/tenancy/reconcile-provisioning" },
-  async (): Promise<{ activated: number }> =>
-    guard(async () => {
-      const orm = await getOrm();
-      const tenantIds = await withGlobal(orm, async (em) =>
-        (await em.find(TenantRow, {}, { fields: ["id"] })).map((t) => t.id as string),
-      );
-      let activated = 0;
-      for (const tenantId of tenantIds) {
-        const done = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-          const stuck = await em.find(ScopeRow, {
-            status: "provisioning",
-            createdAt: { $lt: new Date(Date.now() - STUCK_MS) },
-          });
-          const out = [];
-          for (const n of stuck) {
-            const a = await activateNode(em, n.id);
-            if (a) out.push(a);
-          }
-          return out;
-        });
-        for (const n of done) await publishScope(tenantId, n, "activated");
-        activated += done.length;
-      }
-      return { activated };
-    }),
-);
-
-export const _reconcile = new CronJob("tenancy-reconcile-provisioning", {
-  title: "Activate scope nodes stuck in provisioning",
-  every: "5m",
-  endpoint: reconcileProvisioning,
-});
+// Nodes left `provisioning` (a crash between create and activate) are finished by their
+// `provision-scope-node` workflow run (workflows.ts, BL 14.15) — the engine's tick and cron in
+// jobs.ts replaced the hand-written reconcile sweeper that used to live here.
 
 /**
  * The hosts serving an academy's public website (ADR-0021): marketing purges their cached pages

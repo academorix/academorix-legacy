@@ -4,12 +4,13 @@ import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 
 import { safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
-import { academyOf, fallbackAfterAsyncFailure, knownTenants, publishDelivery } from "./core";
+import { academyOf, knownTenants, publishDelivery } from "./core";
 import { applyProviderStatus } from "./delivery-status";
 import { whatsappInbound } from "./events";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";
 import { whatsappCloud, whatsappSender, type WhatsAppCredentials } from "./providers/whatsapp";
+import { receiptArrived } from "./workflows";
 import { json, lowerHeaders, readBody, type WebhookResult } from "./webhooks";
 import { isStartKeyword, webhookVerifyToken, whatsappCredentials } from "./whatsapp-send";
 
@@ -31,39 +32,20 @@ async function applyStatus(
   const tenantId = ev.callbackData?.split(":")[0];
   if (!tenantId?.startsWith("ten_")) return;
   const orm = await getOrm();
-  await withTenant(orm, { tenantID: tenantId }, async (em) => {
+  const handoff = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const dl = await em.findOne(DeliveryRow, {
       providerRef: ev.providerMessageId,
       channel: "whatsapp",
     });
-    if (!dl) return;
-    if (ev.status === "sent") return;
+    if (!dl) return null;
+    if (ev.status === "sent") return null;
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
-    if (ev.status === "failed" && dl.status === "sent" && note && note.category !== "marketing") {
-      // Backlog 13.2: "not on WhatsApp" often arrives here, after the send returned `sent`.
-      const out = await fallbackAfterAsyncFailure(
-        em,
-        tenantId,
-        dl,
-        note,
-        now,
-        ev.error ?? "whatsapp:undelivered",
-      );
-      await em.flush();
-      await publishDelivery(
-        tenantId,
-        dl,
-        note,
-        out.status,
-        out.status === "sent" ? null : out.error,
-        now,
-      );
-      return;
-    }
+    const wasSent = dl.status === "sent";
+    const reason = ev.error ?? "whatsapp:undelivered";
     const changed = applyProviderStatus(
       dl,
       ev.status as "delivered" | "read" | "failed",
-      ev.error ?? "whatsapp:undelivered",
+      reason,
       now,
     );
     await em.flush();
@@ -76,7 +58,16 @@ async function applyStatus(
         ev.status === "failed" ? (dl.lastError ?? null) : null,
         now,
       );
+    // Backlog 13.2 / 14.15: a transactional send's receipt goes to its `message-fallback` run
+    // (workflows.ts) once this transaction has committed. Marketing never falls back.
+    if (!note || note.category === "marketing" || !changed) return null;
+    if (ev.status === "failed" && wasSent)
+      return { deliveryId: dl.id, receipt: { delivered: false, reason } };
+    if (ev.status === "delivered" || ev.status === "read")
+      return { deliveryId: dl.id, receipt: { delivered: true } };
+    return null;
   });
+  if (handoff) await receiptArrived(tenantId, handoff.deliveryId, handoff.receipt);
 }
 
 /**

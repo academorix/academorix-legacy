@@ -79,8 +79,12 @@ describe("account notices (trial ended, failed payment, operator actions)", () =
         accountNotice({ dedupeKey: "trial-ended:live", recipientUserIds: [u] }),
       );
       const first = await deliverIntent(W.tenantId, intent!);
+      // This member's notices only: in the full suite other files deliver to other people while
+      // this test runs, and their inbox updates are published through the same topic.
       const mine = () =>
-        spy.mock.calls.map((c) => c[0]).filter((e) => e.resource === "notification");
+        spy.mock.calls
+          .map((c) => c[0])
+          .filter((e) => e.resource === "notification" && e.userId === u);
       expect(mine()).toHaveLength(1);
       expect(mine()[0]).toMatchObject({
         version: 1,
@@ -261,7 +265,8 @@ describe("private sessions and bookings", () => {
       eventId: "evt_1",
       title: "U10 training",
       startsAt: AT,
-      athleteId: "ath_1",
+      // A real athlete id: the inbox row stores it as a uuid.
+      athleteId: newPublicId("athlete"),
       guardianUserIds: [u],
       at: AT,
     });

@@ -1,5 +1,7 @@
 import type { Id } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Settings controls that act on the academy as a whole (BL 3.1):
  *   - API keys (Settings → Integrations & API) — identity; the secret is in the create answer only
@@ -8,10 +10,6 @@ import type { Id } from "@academorix/domain";
  *     people; audited as `record.exported`
  * The tenant is the session's, never a parameter.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export type ApiKeyAccess = "read" | "write";
 /** A key's level on one permission group (row 20.30); a group left out is none. */

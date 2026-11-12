@@ -35,9 +35,7 @@ import type {
   UtmParams,
 } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 // ───────────────────────────── campaigns ─────────────────────────────
 

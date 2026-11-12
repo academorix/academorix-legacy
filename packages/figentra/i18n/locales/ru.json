@@ -16755,7 +16755,6 @@
   "setting.studio.eventMaps.retentionMonths": "Хранить карты бросков и событий",
   "setting.studio.eventMaps.retentionMonths.description": "Отмеченные броски и события — данные о результатах несовершеннолетнего. События старше этого срока удаляются безвозвратно каждую ночь, включая отменённые тренером.",
   "setting.unit.years": "лет",
-  "setting.unit.months": "мес.",
   "setting.unit.basisPoints": "базисных пунктов (100 = 1%)",
   "setting.invoicing.numbering.invoicePrefix": "Префикс номера счёта",
   "setting.invoicing.numbering.invoicePrefix.description": "Печатается перед каждым номером счёта. 2–6 заглавных букв или цифр. Филиалу со своей серией нужен свой префикс.",

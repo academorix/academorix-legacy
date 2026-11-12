@@ -395,7 +395,13 @@ describe("live publish", () => {
       finance.runFinanceJob({ jobId: q.jobId }, { authData: W.finance }),
     );
     expect(mockPublish).toHaveBeenCalled();
-    const call = mockPublish.mock.calls.at(-1)![0];
+    // V2: the job's own progress also reaches the requester's live connection (the jobs centre),
+    // and the finished job sends them a notification, so take the pay run's notice by resource
+    // rather than the last publish. Those job notices go to the requester alone.
+    const calls = mockPublish.mock.calls.map((c) => c[0] as Record<string, unknown>);
+    for (const c of calls.filter((x) => x.resource === "background_job"))
+      expect(c).toMatchObject({ scopePath: "member", userId: W.finance.userID, id: q.jobId });
+    const call = calls.find((c) => c.resource === "pay_run");
     expect(call).toMatchObject({
       version: 1,
       tenantId: W.tenantId,

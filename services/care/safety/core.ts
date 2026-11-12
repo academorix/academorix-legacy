@@ -451,7 +451,8 @@ export type AccessResource =
   | "photos"
   | "documents"
   | "incident"
-  | "safeguarding_case";
+  | "safeguarding_case"
+  | "ai_draft";
 
 const TARGET_BY_RESOURCE: Record<AccessResource, string> = {
   profile: "athlete",
@@ -460,6 +461,7 @@ const TARGET_BY_RESOURCE: Record<AccessResource, string> = {
   documents: "document",
   incident: "incident",
   safeguarding_case: "safeguarding_case",
+  ai_draft: "athlete",
 };
 
 /**

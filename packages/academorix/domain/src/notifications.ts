@@ -210,6 +210,11 @@ export interface NotificationPayloads {
     ai_brief_ready: { draftId: string; periodKey: string };
     /** Academorix AI (scheduled workflow, opt-in): a guardian's weekly summary is ready. */
     ai_weekly_ready: { draftId: string; periodKey: string };
+    /**
+     * Academorix AI (operator-triggered term reports, flag off by default): a coach's term report
+     * drafts are ready to review. For the coach only; the push names no child.
+     */
+    ai_term_drafts_ready: { termKey: string; count: number };
   };
   rsvp: {
     rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };

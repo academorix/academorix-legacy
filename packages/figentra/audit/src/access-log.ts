@@ -32,6 +32,8 @@ export const TARGET_BY_ACCESS_RESOURCE: Record<AccessResource, AuditTargetType> 
   documents: "document",
   incident: "incident",
   safeguarding_case: "safeguarding_case",
+  // Academorix AI drafted from the child's data (the line names the member it drafted for).
+  ai_draft: "athlete",
 };
 
 /** Edits of these records also show in the access log (as "edit"). */

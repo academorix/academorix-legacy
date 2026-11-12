@@ -66,6 +66,10 @@ export type AiPermissionId =
   | "athletes.read"
   | "athletes.drafts"
   | "messages.drafts"
+  | "messages.send"
+  | "goals.checkin"
+  | "finance.read"
+  | "finance.remind"
   | "billing.read"
   | "billing.book"
   | "studio.drafts"
@@ -129,6 +133,27 @@ export const AI_PERMISSIONS: readonly AiPermissionDef[] = [
     audiences: ["staff", "family"],
     feature: "chat",
   },
+  // Phase 4 (coach): a note to a child's guardians, sent only after the person approves the
+  // exact text and recipients on the server-built card. The AI never reads message text.
+  {
+    id: "messages.send",
+    group: "messages",
+    kind: "act",
+    audiences: ["staff"],
+    feature: "chat",
+  },
+  // Phase 4 (adult athlete): a check-in on their own goal, after they approve it.
+  {
+    id: "goals.checkin",
+    group: "athletes",
+    kind: "act",
+    audiences: ["athlete"],
+    feature: "chat",
+  },
+  // Phase 4 (finance / front desk): overdue and unusual invoices explained; a payment reminder
+  // to the payer only after the person approves it. Never takes or refunds a payment.
+  { id: "finance.read", group: "billing", kind: "read", audiences: ["staff"], feature: "chat" },
+  { id: "finance.remind", group: "billing", kind: "act", audiences: ["staff"], feature: "chat" },
   {
     id: "billing.read",
     group: "billing",
@@ -213,6 +238,21 @@ export const AI_TOOL_PERMISSION: Readonly<Record<string, AiPermissionId>> = {
   book_session: "billing.book",
   cancel_booking: "billing.book",
   my_boards: "studio.drafts",
+  // Phase 4 persona additions (agent/tools/{coach,family,athlete,owner,finance}.ts).
+  team_goals: "athletes.read",
+  draft_session_plan: "schedule.drafts",
+  missed_sessions: "athletes.read",
+  send_guardian_note: "messages.send",
+  my_tasks: "schedule.read",
+  child_progress: "athletes.read",
+  my_goals: "athletes.drafts",
+  goal_checkin: "goals.checkin",
+  next_session_prep: "schedule.read",
+  academy_trends: "reports.drafts",
+  draft_report_writeup: "reports.drafts",
+  overdue_invoices: "finance.read",
+  unusual_invoices: "finance.read",
+  send_payment_reminder: "finance.remind",
 };
 
 /** Every capability the engine is called with (cards, chat, web, workflows) → its permission. */
@@ -235,6 +275,8 @@ export const AI_CAPABILITY_PERMISSION: Readonly<Record<string, AiPermissionId>> 
   "onboarding.guide": "setup.drafts",
   "workflow.coach-brief": "briefs.scheduled",
   "workflow.family-weekly": "briefs.scheduled",
+  // Operator-triggered term report drafts for a coach (workflows/term-reports.ts).
+  "workflow.term-report": "athletes.drafts",
 };
 
 /** Actions under an answer (services/insights/assistant/blocks.ts) → their permission. */

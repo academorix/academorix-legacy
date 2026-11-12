@@ -28,10 +28,13 @@ import {
   type GuardianLinkedV1,
 } from "../../academy/people/events";
 import { recordSystemAudit } from "./audit-publish";
+import { AI_ACCESS_MAX, aiAccessLine, aiAccessTargets, isAiAccessSource } from "./ai-access";
 import {
   ageOf,
   athletesById,
   childIdsOf,
+  MIN,
+  primaryRole,
   coachesTeam,
   guardiansOf,
   loadSettings,
@@ -46,6 +49,7 @@ import {
   type Em,
 } from "./core";
 import {
+  AccessRow,
   AthleteRow,
   AthleteTeamRow,
   AuthorisationRow,
@@ -532,6 +536,64 @@ export const aiConsents = api(
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);
         return { allowed: ids.filter((id) => consentSet(entries, id).ai.granted) };
+      });
+    }),
+);
+
+/**
+ * The family access-log line for Academorix AI (plan ai-full-scope §11, ai-access.ts): the
+ * assistant drafted from these children's data (`source`) for the caller. One line per child the
+ * caller is not a guardian of (and not themself), deduplicated per member, child and source for
+ * ten minutes; shown to the child's guardians and console staff in the access log. Only the
+ * closed list of sources: there is no safeguarding or medical source (the AI never reads them).
+ * Ids in, a count out. The member is the caller (their session), never a request field.
+ */
+export const recordAiAccess = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/ai-access" },
+  async (req: { athleteIds: string[]; source: string }): Promise<{ written: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isAiAccessSource(req.source)) throw APIError.invalidArgument("unknown source");
+      const ids = [...new Set(req.athleteIds ?? [])].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > AI_ACCESS_MAX)
+        throw APIError.invalidArgument(`${AI_ACCESS_MAX} athletes per call at most`);
+      if (!ids.length) return { written: 0 };
+      const source = req.source;
+      const reason = aiAccessLine(source, a.displayName);
+      return withTenant(await getOrm(), a, async (em) => {
+        const own = {
+          childIds: await childIdsOf(em, a.userID),
+          selfAthleteId: await selfAthleteOf(em, a.userID),
+        };
+        const known = await athletesById(em, aiAccessTargets(ids, own));
+        const since = new Date(Date.now() - 10 * MIN);
+        let written = 0;
+        for (const x of known.values()) {
+          const recent = await em.findOne(AccessRow, {
+            actorUserId: a.userID as never,
+            athleteId: x.id as never,
+            resource: "ai_draft",
+            reason,
+            at: { $gt: since },
+          });
+          if (recent) continue;
+          em.create(AccessRow, {
+            id: newPublicId("accessLogEntry") as never,
+            tenantId: a.tenantID as never,
+            athleteId: x.id as never,
+            actorUserId: a.userID as never,
+            actorName: a.displayName,
+            actorRole: primaryRole(a),
+            resource: "ai_draft",
+            action: "view",
+            at: new Date(),
+            reason,
+            eventId: null as never,
+          });
+          written++;
+        }
+        await em.flush();
+        return { written };
       });
     }),
 );

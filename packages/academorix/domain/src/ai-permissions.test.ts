@@ -73,6 +73,18 @@ describe("the permission catalogue", () => {
       ),
     ).toEqual(["billing.book", "app.navigate", "app.appearance", "app.ask_first"]);
   });
+
+  it("phase 4 acts are for their persona only and read only removes them", () => {
+    const of = (id: string) => AI_PERMISSIONS.find((p) => p.id === id)!;
+    expect(of("messages.send")).toMatchObject({ kind: "act", audiences: ["staff"] });
+    expect(of("finance.remind")).toMatchObject({ kind: "act", audiences: ["staff"] });
+    expect(of("goals.checkin")).toMatchObject({ kind: "act", audiences: ["athlete"] });
+    for (const id of ["messages.send", "finance.remind", "goals.checkin"] as const)
+      expect(presetAllows({ preset: "read_only", custom: {} }, id)).toBe(false);
+    expect(AI_TOOL_PERMISSION.send_guardian_note).toBe("messages.send");
+    expect(AI_TOOL_PERMISSION.send_payment_reminder).toBe("finance.remind");
+    expect(AI_TOOL_PERMISSION.goal_checkin).toBe("goals.checkin");
+  });
 });
 
 describe("presets", () => {

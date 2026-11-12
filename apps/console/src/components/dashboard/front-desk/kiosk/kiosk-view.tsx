@@ -13,7 +13,9 @@ import { kioskNavigationAllowed } from "@/lib/kiosk-guard";
 import {
   clearPin,
   clearStationEntry,
+  clearStationOpen,
   lockRecordMissing,
+  markStationOpen,
   pinStorageKey,
   readPin,
   type LockStorage,
@@ -35,7 +37,9 @@ import { SettingsDialog } from "./settings-dialog";
  * family-facing, so leaving it (and changing the PIN) takes the staff PIN again. And while it is
  * open it is a station and nothing else: the page can't navigate to the rest of the console
  * (`useBlocker`: Back, a link, a typed in-app route), only out through its own exits. A station
- * that finds its lock record gone signs out rather than offering to set a new PIN.
+ * that finds its lock record gone signs out rather than offering to set a new PIN. While it is
+ * mounted with a PIN the device carries a "station open" flag (lib/kiosk-lock.ts); the console's
+ * route gate sends every other route here until a PIN-checked exit or a sign-out clears it.
  */
 
 /** The device's storage, or null when the browser refuses it (private modes, policy). */
@@ -103,6 +107,11 @@ export function KioskView() {
   }, []);
   useIdleLock(record?.idleMinutes ?? 0, record !== null && !locked, lock);
 
+  // The device remembers the station is open, so the rest of the console stays out of reach (N3).
+  useEffect(() => {
+    if (storage && record !== null) markStationOpen(storage);
+  }, [storage, record]);
+
   // Signing out clears this device's PIN: the next sign-in sets a new one. The server ends the
   // session FIRST; only once it has answered is the PIN cleared and the station left. If it can't be
   // reached the session is still live, so the station stays locked and offers a retry (review N2).
@@ -117,7 +126,10 @@ export function KioskView() {
       return;
     }
     if (storage && key) clearPin(storage, key);
-    if (storage) clearStationEntry(storage);
+    if (storage) {
+      clearStationEntry(storage);
+      clearStationOpen(storage);
+    }
     await setKioskLocked(false).catch(() => undefined);
     // The session is gone on the server; this ends the console's own copy of it.
     await signOut().catch(() => undefined);
@@ -126,8 +138,9 @@ export function KioskView() {
 
   // Runs only after the PIN was accepted (or on the first-run screen, where no PIN exists yet).
   const leave = useCallback(() => {
+    if (storage) clearStationOpen(storage);
     void exitKiosk(goTo, "/front-desk").catch(() => goTo("/front-desk"));
-  }, [goTo]);
+  }, [goTo, storage]);
 
   useEffect(() => {
     if (orphaned) void endSession();

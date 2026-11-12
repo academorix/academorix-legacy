@@ -9,6 +9,9 @@ import { test } from "node:test";
 import {
   changePin,
   clearStationEntry,
+  clearStationOpen,
+  isStationOpen,
+  markStationOpen,
   cooldownMs,
   clearPin,
   ENTRY_TTL_MS,
@@ -225,4 +228,18 @@ test("L2: a note from the future, or an unreadable one, is no note", () => {
   assert.equal(hasFreshStationEntry(s, 1_000_000), false);
   s.setItem("academorix.kiosk.entry.v1", "soon");
   assert.equal(hasFreshStationEntry(s, 1_000_000), false);
+});
+
+// --- review N3: the "station open" flag ----------------------------------------------------------
+
+test("N3: the open flag is set by the station and cleared only on purpose", () => {
+  const s = memory();
+  assert.equal(isStationOpen(s), false);
+  markStationOpen(s);
+  assert.equal(isStationOpen(s), true);
+  // Clearing the PIN (a lock reset) does not clear it: only the exit paths call clearStationOpen.
+  clearPin(s, KEY);
+  assert.equal(isStationOpen(s), true);
+  clearStationOpen(s);
+  assert.equal(isStationOpen(s), false);
 });

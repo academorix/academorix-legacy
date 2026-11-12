@@ -5,6 +5,7 @@
  * own terms (a PIN-checked exit, a sign-out) by saying so first.
  */
 import { isKioskPath, KIOSK_PATH } from "./desktop";
+import { isStationOpen } from "./kiosk-lock";
 
 const AUTH_PATHS = /^\/(sign-in|signed-out)(\/|$)/;
 
@@ -19,4 +20,21 @@ export function kioskNavigationAllowed(nextPathname: string, leaving: boolean): 
  */
 export function routeErrorEscape(pathname: string): { to: string; station: boolean } {
   return isKioskPath(pathname) ? { to: KIOSK_PATH, station: true } : { to: "/", station: false };
+}
+
+/**
+ * Where the console's route gate sends a page while a station is open on this device (review N3):
+ * every route but the station and the sign-in pages goes to the station; null = let it through.
+ */
+export function stationRedirect(pathname: string, stationOpen: boolean): string | null {
+  return stationOpen && !kioskNavigationAllowed(pathname, false) ? KIOSK_PATH : null;
+}
+
+/** The device's "station open" flag; false when storage is blocked. */
+export function deviceStationOpen(): boolean {
+  try {
+    return isStationOpen(window.localStorage);
+  } catch {
+    return false;
+  }
 }

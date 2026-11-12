@@ -234,3 +234,23 @@ test("N2: the station signs out on the server first, and stays locked with a ret
     /signOut\(\)\.catch\(\(\) => undefined\);\s*await exitKiosk[\s\S]*clearPin/,
   );
 });
+
+// --- N3 ------------------------------------------------------------------------------------------
+
+test("N3: while a station is open on the device, every console route is the station", () => {
+  assert.equal(guard.stationRedirect("/front-desk", true), "/front-desk/kiosk");
+  assert.equal(guard.stationRedirect("/", true), "/front-desk/kiosk");
+  assert.equal(guard.stationRedirect("/settings/branding", true), "/front-desk/kiosk");
+  // The station itself and the sign-in pages are left alone, and with no flag nothing changes.
+  for (const ok of ["/front-desk/kiosk", "/sign-in", "/signed-out"])
+    assert.equal(guard.stationRedirect(ok, true), null, ok);
+  assert.equal(guard.stationRedirect("/front-desk", false), null);
+  // Wiring: the console gate redirects; the station sets the flag and only its exits clear it.
+  const rootPage = source("src/app/root.tsx");
+  assert.match(rootPage, /stationRedirect\(useLocation\(\)\.pathname, deviceStationOpen\(\)\)/);
+  assert.match(rootPage, /<Navigate replace to=\{heldAtStation\} \/>/);
+  const view = source(`${dir}kiosk-view.tsx`);
+  assert.match(view, /if \(storage && record !== null\) markStationOpen\(storage\)/);
+  const clears = view.match(/clearStationOpen\(storage\)/g) ?? [];
+  assert.equal(clears.length, 2, "the PIN-checked exit and the completed sign-out");
+});

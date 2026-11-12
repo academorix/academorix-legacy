@@ -243,3 +243,23 @@ export function clearStationEntry(storage: LockStorage): void {
 export function lockRecordMissing(storage: LockStorage, key: string, now: number): boolean {
   return readPin(storage, key) === null && !hasFreshStationEntry(storage, now);
 }
+
+/*
+ * "A station is open on this device" (review N3): set while the station is mounted with a PIN,
+ * cleared only by the PIN-checked exit or a completed sign-out. While it is set the console's route
+ * gate sends every other route to the station, so Back from an error page, a reload followed by
+ * Back, a typed address and a new tab all land on the station's lock screen.
+ */
+const OPEN_KEY = "academorix.kiosk.open.v1";
+
+export function markStationOpen(storage: LockStorage): void {
+  storage.setItem(OPEN_KEY, "1");
+}
+
+export function isStationOpen(storage: LockStorage): boolean {
+  return storage.getItem(OPEN_KEY) === "1";
+}
+
+export function clearStationOpen(storage: LockStorage): void {
+  storage.removeItem(OPEN_KEY);
+}

@@ -3,6 +3,7 @@ import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
   Link,
+  Navigate,
   Outlet,
   useHref,
   useLocation,
@@ -31,7 +32,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
 import { useConsoleActivityBeacon } from "@/lib/desk-idle";
 import { reportError } from "@/lib/error-reporting";
-import { routeErrorEscape } from "@/lib/kiosk-guard";
+import { deviceStationOpen, routeErrorEscape, stationRedirect } from "@/lib/kiosk-guard";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
@@ -141,6 +142,10 @@ export function ConsoleGate() {
   useLiveModulesVersion();
   // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
   useConsoleActivityBeacon();
+  // While a check-in station is open on this device every other route is the station (review N3):
+  // Back from the error page, a reload then Back, a typed address and a new tab all land there.
+  const heldAtStation = stationRedirect(useLocation().pathname, deviceStationOpen());
+  if (heldAtStation) return <Navigate replace to={heldAtStation} />;
 
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);

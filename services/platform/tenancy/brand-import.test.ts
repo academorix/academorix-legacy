@@ -3,6 +3,7 @@ import { config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { flagStoreUnreachableForTest } from "../config/store";
 import { BRAND_IMPORT_FAILED, BRAND_IMPORT_FLAG } from "./brand-import";
 import { BrandProviderError, overrideBrandProvider } from "./brand-provider";
 import { fakeBrandLookups } from "./fake-brand";
@@ -12,16 +13,17 @@ import { fakeBrandLookups } from "./fake-brand";
  * endpoint answers `not_found` exactly like a route that doesn't exist and the provider is never
  * asked. Flag on: owners / admins only, public domains only, a proposal from the fake provider
  * (never the network, never the secret), replays answer the same without a second lookup, and a
- * provider failure is `unavailable` with a plain message.
+ * provider failure is `unavailable` with a plain message. The platform AI kill switch
+ * (`ai.engine`) off, or a flag store that can't be read, is `not_found` with no lookup.
  */
 
 const operator: AuthData = {
   ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
   secondFactor: "totp",
 };
-const flag = (value: boolean | null) =>
+const flag = (value: boolean | null, key = BRAND_IMPORT_FLAG) =>
   config.setFlagOverride(
-    { idempotencyKey: idem(), layer: "global", key: BRAND_IMPORT_FLAG, value, reason: "test" },
+    { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
     { authData: operator },
   );
 
@@ -113,6 +115,26 @@ describe("brand import preview: flag on", () => {
     const b = await preview(owner, "replay.ae", key);
     expect(b).toEqual(a);
     expect(fakeBrandLookups).toEqual(["replay.ae"]);
+  });
+
+  it("the platform AI kill switch off (ai.engine): not_found, the provider is never asked", async () => {
+    await flag(false, "ai.engine");
+    try {
+      expect(await code(preview(owner, "elite.ae"))).toBe("not_found");
+    } finally {
+      await flag(null, "ai.engine");
+    }
+    expect(fakeBrandLookups).toEqual([]);
+  });
+
+  it("an unreadable flag store fails closed: not_found, the provider is never asked", async () => {
+    flagStoreUnreachableForTest(true);
+    try {
+      expect(await code(preview(owner, "elite.ae"))).toBe("not_found");
+    } finally {
+      flagStoreUnreachableForTest(false);
+    }
+    expect(fakeBrandLookups).toEqual([]);
   });
 
   it("answers unavailable with a plain message when the provider fails", async () => {

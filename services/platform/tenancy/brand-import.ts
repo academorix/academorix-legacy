@@ -21,6 +21,9 @@ import { brandImportCounters, idempotencyStore } from "./cache";
  *
  * - Off unless the operator's `branding.import.contextDev` is on: off, the endpoint answers
  *   `not_found` exactly like a route that doesn't exist, and nothing is sent anywhere.
+ * - The platform AI kill switch (`ai.engine`, trusted only when read from the flag store, so it
+ *   fails closed) holds here too: context.dev is outside the UAE like the model providers, so the
+ *   one per-environment switch stops both.
  * - Only the bare public domain goes to the provider (brand-import-rule.ts `brandDomain`);
  *   Academorix never fetches the website itself, so no address the person types is opened here.
  * - Every field the provider returns is re-checked (`brandProposal`); logos are https URLs on
@@ -29,6 +32,8 @@ import { brandImportCounters, idempotencyStore } from "./cache";
  */
 
 export const BRAND_IMPORT_FLAG = "branding.import.contextDev";
+/** The platform AI kill switch (platform/ai `platformAiOn`). */
+const AI_ENGINE_FLAG = "ai.engine";
 export const BRAND_IMPORT_NOT_CONFIGURED = "Brand import isn't set up yet: set the brand by hand";
 export const BRAND_IMPORT_FAILED =
   "We couldn't read that website's brand. Try again, or set the brand by hand";
@@ -40,6 +45,15 @@ const rootOf = (a: AuthData) => a.grantedPaths[0]?.split(".")[0] ?? null;
 
 export type BrandImportPreviewWire = BrandImportProposal;
 
+/** The operator's brand import flag AND the platform AI kill switch (store answers only). */
+async function brandImportOn(): Promise<boolean> {
+  const [importFlag, platform] = await Promise.all([
+    config.capabilityFlag({ key: BRAND_IMPORT_FLAG }),
+    config.capabilityFlag({ key: AI_ENGINE_FLAG }),
+  ]);
+  return importFlag.on && platform.on && platform.source === "store";
+}
+
 export const brandImportPreview = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/branding/import-preview" },
   async (req: {
@@ -49,8 +63,7 @@ export const brandImportPreview = api(
   }): Promise<BrandImportPreviewWire> =>
     guard(async () => {
       // Off: exactly as before the feature (no such route), before anything else is looked at.
-      if (!(await config.capabilityFlag({ key: BRAND_IMPORT_FLAG })).on)
-        throw APIError.notFound("not found");
+      if (!(await brandImportOn())) throw APIError.notFound("not found");
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", rootOf(a));
       const domain = brandDomain(req.website ?? "");

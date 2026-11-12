@@ -623,7 +623,7 @@ function TrayPreview({ on }: { on: boolean }) {
 function ReturnHint() {
   return (
     <span aria-hidden className="ms-1">
-      <ShortcutKbd shortcut={{ key: "Enter" }} />
+      <ShortcutKbd always shortcut={{ key: "Enter" }} />
     </span>
   );
 }

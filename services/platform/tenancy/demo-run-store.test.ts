@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  beginStep,
   claimRun,
+  completeStep,
   DEMO_RUN_TABLE,
   finishRun,
   getRun,
@@ -11,9 +13,10 @@ import {
   INTERRUPTED,
   latestRun,
   queueRun,
+  STEP_STALE_MINUTES,
 } from "./demo-run-store";
 import type { DemoRunMode, DemoRunResult, DemoRunState, DemoSeedRunRecord } from "./demo-run-types";
-import { runChainStep, STEP_RETRIES, type DemoStepRunner } from "./demo-ops";
+import { recoverLostStep, runChainStep, STEP_RETRIES, type DemoStepRunner } from "./demo-ops";
 import type { DemoSeedRequestedV1 } from "./events";
 import { getOrm } from "./orm";
 
@@ -171,7 +174,16 @@ describe("stale runs: a run whose chain broke frees the lock (heartbeat rule)", 
   it(`no heartbeat for over ${HEARTBEAT_STALE_MINUTES}m reads as failed ("interrupted") and no longer blocks`, async () => {
     const { r } = await queue();
     expect((await claimRun(r.runId))?.status).toBe("running");
-    // As if the instance had died then: neither a step start nor a step end since.
+    // As if the instance had died then: neither a step start nor a step end since, and the lost
+    // step was already republished as often as allowed (recoverLostStep).
+    await withGlobal(await getOrm(), (em) =>
+      em.execute(
+        `UPDATE ${DEMO_RUN_TABLE} SET state = jsonb_build_object('recovery',
+           jsonb_build_object('step', jsonb_array_length(steps_done), 'attempts', ?::int))
+         WHERE run_id = ?::uuid`,
+        [STEP_RETRIES, r.runId],
+      ),
+    );
     await age(r.runId, "heartbeat_at", HEARTBEAT_STALE_MINUTES + 1);
     const stored = await getRun(r.runId);
     expect(stored?.status).toBe("failed");
@@ -179,6 +191,81 @@ describe("stale runs: a run whose chain broke frees the lock (heartbeat rule)", 
     // … and the next request queues instead of answering the dead run forever.
     const { q } = await queue();
     expect(q.queued).toBe(true);
+  });
+
+  it("a stale running run with retries left is republished (attempt + 1), not marked interrupted", async () => {
+    const { r } = await queue();
+    await claimRun(r.runId, 3);
+    // Steps a and b done; step c's message (or instance) was lost.
+    await withGlobal(await getOrm(), (em) =>
+      em.execute(
+        `UPDATE ${DEMO_RUN_TABLE} SET steps_done = '["a","b"]', current_step = 'c'
+         WHERE run_id = ?::uuid`,
+        [r.runId],
+      ),
+    );
+    const sent: DemoSeedRequestedV1[] = [];
+    const publish = async (m: DemoSeedRequestedV1) => sent.push(m);
+
+    // A fresh heartbeat: nothing to recover.
+    expect(await recoverLostStep(publish)).toBeUndefined();
+
+    for (let attempt = 1; attempt <= STEP_RETRIES; attempt++) {
+      await age(r.runId, "heartbeat_at", HEARTBEAT_STALE_MINUTES + 1);
+      // Past the interrupted threshold, but retries are left: still running, republished once.
+      expect((await getRun(r.runId))?.status).toBe("running");
+      await age(r.runId, "heartbeat_at", STEP_STALE_MINUTES + 1);
+      const m = await recoverLostStep(publish);
+      expect(m).toMatchObject({ runId: r.runId, mode: "seed", step: 2, attempt });
+      // A second trigger straight after finds the step already taken (heartbeat fresh).
+      expect(await recoverLostStep(publish)).toBeUndefined();
+    }
+    expect(sent.map((m) => m.attempt)).toEqual([1, 2, 3, 4].slice(0, STEP_RETRIES));
+    expect(sent.every((m) => m.step === 2 && m.runId === r.runId)).toBe(true);
+
+    // Retries used up: no more republish, and the run reads interrupted once the heartbeat is stale.
+    await age(r.runId, "heartbeat_at", HEARTBEAT_STALE_MINUTES + 1);
+    expect(await recoverLostStep(publish)).toBeUndefined();
+    const stored = await getRun(r.runId);
+    expect(stored?.status).toBe("failed");
+    expect(stored?.error).toBe(INTERRUPTED);
+    expect(sent).toHaveLength(STEP_RETRIES);
+  });
+
+  it("a republished step runs from the lost step and the chain finishes", async () => {
+    const { r } = await queue();
+    const { ran, runner } = fakeSteps();
+    await claimRun(r.runId, 3);
+    await withGlobal(await getOrm(), (em) =>
+      em.execute(
+        `UPDATE ${DEMO_RUN_TABLE} SET steps_done = '["a"]', current_step = 'b',
+           state = ?::jsonb WHERE run_id = ?::uuid`,
+        [JSON.stringify(state(["a"])), r.runId],
+      ),
+    );
+    await age(r.runId, "heartbeat_at", STEP_STALE_MINUTES + 1);
+    const outbox: DemoSeedRequestedV1[] = [];
+    const publish = async (m: DemoSeedRequestedV1) => outbox.push(m);
+    await recoverLostStep(publish);
+    for (let m = outbox.shift(); m; m = outbox.shift()) await runChainStep(m, runner, publish);
+    expect(ran).toEqual(["b", "c"]);
+    expect((await getRun(r.runId))?.status).toBe("succeeded");
+  });
+
+  it("a step republished while its first instance was only slow: the first to finish moves the chain on", async () => {
+    const { r } = await queue();
+    await claimRun(r.runId, 3);
+    expect(await beginStep(r.runId, 0, "a")).toEqual({ state: null });
+    // The first instance is slow, not dead: no beat for longer than the recovery waits.
+    await age(r.runId, "heartbeat_at", STEP_STALE_MINUTES + 1);
+    const m = await recoverLostStep(async () => {});
+    expect(m).toMatchObject({ step: 0, attempt: 1 });
+    // The republished copy begins the same step again, with the state the steps see (no counter).
+    expect(await beginStep(r.runId, 0, "a")).toEqual({ state: null });
+    expect(await completeStep(r.runId, "a", state(["a"]))).toBe(true);
+    // The slow first instance finishes too: refused, so step a is counted once.
+    expect(await completeStep(r.runId, "a", state(["a"]))).toBe(false);
+    expect((await getRun(r.runId))?.stepsDone).toBe(1);
   });
 
   it("a long run with a fresh heartbeat stays running (the old 30-minute rule is gone)", async () => {

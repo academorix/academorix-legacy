@@ -83,3 +83,24 @@ export interface WorkflowTickV1 {
 export const workflowTick = new Topic<WorkflowTickV1>("notifications-workflow-tick", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `background-job-resume` v1 (V2) — run a queued background job again as a new attempt: its
+ * worker went silent (the jobs sweeper, `jobs.ts`) or the member pressed "Try again". Each service
+ * that queues jobs (`lib/queued-jobs.ts`) subscribes and acts only on its own `service`: it reads
+ * the job's stashed input and starter from its cache and runs it as that member, carrying on from
+ * the checkpoint the last attempt saved. Ids and counters only.
+ */
+export interface BackgroundJobResumeV1 {
+  version: 1;
+  tenantId: string;
+  jobId: string;
+  /** The Encore service that queued it (people, tenancy, iam, marketing, commerce, finance, reports). */
+  service: string;
+  /** The attempt to run; an older attempt still alive is fenced off by notifications. */
+  attempt: number;
+}
+
+export const backgroundJobResume = new Topic<BackgroundJobResumeV1>("background-job-resume", {
+  deliveryGuarantee: "at-least-once",
+});

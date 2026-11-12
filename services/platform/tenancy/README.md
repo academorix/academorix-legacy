@@ -199,12 +199,17 @@ refused in code (`../../lib/seed/policy.ts`).
 | `GET /ops/seed-demo/runs/:runId` | same guards | status + result (steps, coverage) from the cache, 72 h |
 | `POST /dev/seed-world` | open, local / development only | the same run for a local backend (`pnpm seed:dev`) |
 | `runDemoSeed`, `demoTenantIds` | private | the run, synchronously (coverage test) |
+| `recoverDemoSeed` | private, cron `tenancy-demo-seed-recover` every 5 min | a running run with no heartbeat for 6 min lost its step with its instance: the step is republished (`attempt + 1`, one conditional UPDATE so two triggers cannot both), up to `STEP_RETRIES`; only then the run reads "interrupted" (10 min) |
 
 The run: `seedDemoTenancy` (`dev-seed.ts`), the per-service seeds (`development.seedGoalsDemo`,
 `commerce.seedCommerceDemo`, `notifications.seedOpsDemo` / `seedCompetitionDemo`), the areas
 (`demo-world-platform|operations|money|development|care.ts`, through `~encore/clients`), then every
 service's `demoCoverage` (rows per tenant-owned table; `../../lib/seed/tenant-data.ts`). Each service's
 `demo-data.ts` holds its private `demoCoverage` (and any demo writer it needs), `demo-purge.ts` its `purgeAll`.
+Every area block is timed, beats the heartbeat, is cut off after 120 s and followed by `breathe()`
+(`blockRunner`, `demo-world-context.ts`); the world is built once per step (`ctx.world`).
+The platform area is two chain steps (`area.platform`: plan … structure mirror; `area.platform-extras`:
+reports … app sessions), so one step stays well inside the instance's memory.
 Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
 `docs/DEMO-ACCOUNTS.md`.
 
@@ -227,3 +232,14 @@ The teams CSV (`POST /tenancy/teams/import`) takes an optional `season` column (
 name; an unknown, closed or archived season is a row error). `PUT /tenancy/teams/season`
 (`teams-season.ts`, `structure.edit` on each team) puts many existing teams into one season (or
 none) through the same internal `saveTeam`, so the team-changed snapshots go out once per team.
+
+## Bulk "change one field" for teams (backlog T19)
+
+`PUT /tenancy/teams/bulk-edit` (`teams-bulk.ts`) sets ONE field — head coach, age group, level or
+capacity — on up to 200 teams. Each team needs `structure.edit` on its own scope (the single edit's
+rule; the internal `saveTeam` checks it again). Everything is checked before the first write; the
+answer has one outcome per id: `updated`, `unchanged`, `not_found` (unknown, another academy's, or
+not the caller's to edit — one answer, no existence leak) or `refused` (archived, or the new head
+coach fails the vetting gate, whose blocked attempt is audited). A new head coach keeps the previous
+head on the team as assistant. Idempotent by key; one `team.updated` audit entry per batch (ids and
+the new value, never a name). A branch move is not offered: a team never changes branch by an edit.

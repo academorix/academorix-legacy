@@ -11,7 +11,7 @@ import { warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -177,13 +177,20 @@ export const setSessionBooking = api(
               { id: req.id as never },
               { lockMode: LockMode.PESSIMISTIC_WRITE, filters: { scope: false } },
             );
-            if (!e) throw APIError.notFound("session not found");
-            if (!manages(a, e)) throw APIError.permissionDenied("only managers set bookings");
+            if (!e) throw coded.notFound("scheduling_session_not_found", "session not found");
+            if (!manages(a, e))
+              throw coded.permissionDenied(
+                "scheduling_only_managers_set_bookings",
+                "only managers set bookings",
+              );
             if (e.status !== "scheduled")
-              throw APIError.failedPrecondition(`this session is already ${e.status}`);
+              throw coded.failedPrecondition(
+                "scheduling_this_session_is_already",
+                `this session is already ${e.status}`,
+              );
             const booked = await liveCount(em, e.id);
             const problem = capacityProblem(req.capacity, booked);
-            if (problem) throw APIError.invalidArgument(problem);
+            if (problem) throw coded.invalidArgument("scheduling_invalid_argument", problem);
             const before = { bookable: e.bookable, capacity: e.capacity ?? null };
             e.bookable = req.bookable;
             e.capacity = req.capacity;
@@ -235,7 +242,7 @@ export const sessionBookings = api(
           { id: req.id as never },
           { filters: { scope: false } },
         );
-        if (!e) throw APIError.notFound("session not found");
+        if (!e) throw coded.notFound("scheduling_session_not_found", "session not found");
         const manage = manages(a, e);
         const links = manage ? null : await callerLinks(em, a);
         const own = new Set([
@@ -243,7 +250,7 @@ export const sessionBookings = api(
           ...(links?.athleteId ? [links.athleteId] : []),
         ]);
         if (!manage && !can(a, "console.access", e.scopePath) && !own.size)
-          throw APIError.notFound("session not found");
+          throw coded.notFound("scheduling_session_not_found", "session not found");
         const live = await em.find(
           SessionBookingRow,
           { eventId: e.id as never, status: "booked" },
@@ -302,14 +309,17 @@ export const bookSession = api(
             );
             if (resumed) {
               if (resumed.eventId !== req.id || resumed.athleteId !== req.athleteId)
-                throw APIError.invalidArgument("this Idempotency-Key was used for another booking");
+                throw coded.invalidArgument(
+                  "scheduling_this_idempotency_key_was_used",
+                  "this Idempotency-Key was used for another booking",
+                );
               const e = await em.findOneOrFail(
                 EventRow,
                 { id: resumed.eventId as never },
                 { filters: { scope: false } },
               );
               if (!(await mayActFor(em, a, e, resumed.athleteId)))
-                throw APIError.notFound("session not found");
+                throw coded.notFound("scheduling_session_not_found", "session not found");
               const names = await rosterNames(em, e.teamId, [resumed.athleteId]);
               return { b: resumed, e, names, created: false, funded: false };
             }
@@ -319,9 +329,12 @@ export const bookSession = api(
               { id: req.id as never },
               { lockMode: LockMode.PESSIMISTIC_WRITE, filters: { scope: false } },
             );
-            if (!e) throw APIError.notFound("session not found");
+            if (!e) throw coded.notFound("scheduling_session_not_found", "session not found");
             if (!(await mayActFor(em, a, e, req.athleteId)))
-              throw APIError.permissionDenied("you can only book for your own children");
+              throw coded.permissionDenied(
+                "scheduling_you_can_only_book_for_your",
+                "you can only book for your own children",
+              );
             const onTeam = await em.count(RosterRow, {
               teamId: e.teamId as never,
               athleteId: req.athleteId as never,
@@ -331,13 +344,20 @@ export const bookSession = api(
             if (!onTeam) {
               const guest = await guestVisit(req.athleteId);
               if (!guest)
-                throw APIError.failedPrecondition("This athlete isn't on the session's team");
+                throw coded.failedPrecondition(
+                  "scheduling_this_athlete_is_not",
+                  "This athlete isn't on the session's team",
+                );
               if (!(await fundsBookings(a.tenantID)))
-                throw APIError.failedPrecondition(
+                throw coded.failedPrecondition(
+                  "scheduling_guests_can_book_once_academy_takes_payment",
                   "Guests can book once the academy takes payment for sessions",
                 );
               if (e.startsAt.toISOString().slice(0, 10) > guest.validUntil)
-                throw APIError.failedPrecondition("This guest's visit ends before the session");
+                throw coded.failedPrecondition(
+                  "scheduling_this_guest_visit_ends_before_session",
+                  "This guest's visit ends before the session",
+                );
             }
             const live = await em.find(
               SessionBookingRow,
@@ -358,7 +378,8 @@ export const bookSession = api(
               },
               new Date(),
             );
-            if (refusal) throw APIError.failedPrecondition(REFUSAL[refusal]);
+            if (refusal)
+              throw coded.failedPrecondition("scheduling_failed_precondition", REFUSAL[refusal]);
             const funded = await fundsBookings(a.tenantID);
             const b = em.create(SessionBookingRow, {
               // An offer's funding hold is keyed on this id: the reserve below finds it.
@@ -506,7 +527,7 @@ export const sessionBookingQuote = api(
           { filters: { scope: false } },
         );
         if (!e || !(await mayActFor(em, a, e, req.athleteId)))
-          throw APIError.notFound("session not found");
+          throw coded.notFound("scheduling_session_not_found", "session not found");
         return {
           e,
           booked: await liveCount(em, e.id),
@@ -541,7 +562,8 @@ export const cancelSessionBooking = api(
       const a = tenantCaller();
       fromPublicId("sessionBooking", req.id);
       const reason = req.reason?.trim() || null;
-      if (reason && reason.length > 500) throw APIError.invalidArgument("Keep the reason short");
+      if (reason && reason.length > 500)
+        throw coded.invalidArgument("scheduling_keep_reason_short", "Keep the reason short");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "cancelSessionBooking", key: req.idempotencyKey },
@@ -561,11 +583,14 @@ export const cancelSessionBooking = api(
                 )
               : null;
             if (!b || !e || !(await mayActFor(em, a, e, b.athleteId)))
-              throw APIError.notFound("booking not found");
+              throw coded.notFound("scheduling_booking_not_found", "booking not found");
             const names = await rosterNames(em, e.teamId, [b.athleteId]);
             if (b.status === "cancelled") return { b, e, names, changed: false };
             if (e.startsAt.getTime() <= Date.now())
-              throw APIError.failedPrecondition("This session has already started");
+              throw coded.failedPrecondition(
+                "scheduling_this_session_has_already_started_2",
+                "This session has already started",
+              );
             b.status = "cancelled";
             b.cancelReason = reason;
             b.cancelledBy = a.userID;
@@ -649,7 +674,7 @@ export const sessionBookingAthlete = api(
           ? await em.findOne(EventRow, { id: b.eventId as never }, { filters: { scope: false } })
           : null;
         if (!b || !e || !(await mayActFor(em, a, e, b.athleteId)))
-          throw APIError.notFound("booking not found");
+          throw coded.notFound("scheduling_booking_not_found", "booking not found");
         return { athleteId: b.athleteId };
       });
     }),

@@ -158,13 +158,21 @@ export interface MembershipSuspendedV1 {
  * opened (`dispute_opened`, finance staff, with its reply deadline), staff cancelled a payment plan
  * (`plan_cancelled`) or paused a membership (`membership_paused`) for the payer. Ids, dates and an
  * amount only; the payer is the record's own payer, resolved here, never from a request.
+ * Additive (NL6): staff moved a shop order (`order_updated`: fulfilled / completed / cancelled) or a
+ * return (`return_updated`: approved / rejected / received / exchanged); `status` says which, and a
+ * return carries its order id. A subscriber that doesn't know a kind ignores it.
  */
 export interface CommerceNoticeV1 {
   version: 1;
   /** One notice per occurrence (`dispute.opened:<provider ref>`, `plan.cancelled:<id>`, …). */
   dedupeKey: string;
   tenantId: string;
-  kind: "dispute_opened" | "plan_cancelled" | "membership_paused";
+  kind:
+    | "dispute_opened"
+    | "plan_cancelled"
+    | "membership_paused"
+    | "order_updated"
+    | "return_updated";
   /** The payer to tell; null for a dispute (finance staff are resolved by notifications). */
   payerUserId: string | null;
   athleteId: string | null;
@@ -179,6 +187,12 @@ export interface CommerceNoticeV1 {
   /** Membership pause window (ISO dates). */
   from?: string;
   until?: string;
+  /** Order / return: the status it moved to. */
+  status?: string;
+  /** Return: the order it belongs to. */
+  orderId?: string;
+  /** Order / return: the order's number (`ORD-…`), for the payer's notice. Never an item name. */
+  orderNumber?: string;
   occurredAt: string;
 }
 

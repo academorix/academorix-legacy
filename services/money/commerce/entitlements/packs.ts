@@ -1,8 +1,8 @@
 import { eligibilityOf, type Eligibility } from "@academorix/domain";
 import { fromPublicId, toPublicId } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 
-import { guard } from "../../../lib/errors";
+import { coded, guard } from "../../../lib/errors";
 import { resolveIssuer } from "../issuer";
 import { tenantRoot, userActor, writeOp } from "../op";
 import { createOrder } from "../orders";
@@ -174,7 +174,7 @@ export const buyPack = api(
       const productUuid = fromPublicId("product", req.id);
       fromPublicId("athlete", req.athleteId);
       if (!(await ownChildIds()).includes(req.athleteId))
-        throw APIError.notFound("athlete not found");
+        throw coded.notFound("commerce_athlete_not_found", "athlete not found");
       return writeOp(
         userActor(a),
         { op: "buyPack", key: req.idempotencyKey, request: req },
@@ -186,10 +186,14 @@ export const buyPack = api(
               WHERE tenant_id = ${T} AND id = ? AND kind = 'session_pack' AND active`,
             [productUuid],
           );
-          if (!p) throw APIError.notFound("This pack isn't on sale");
+          if (!p)
+            throw coded.notFound("commerce_this_pack_is_not_on_sale", "This pack isn't on sale");
           const v = await priceInEffect(tx.em, "pack", p.id, tx.today);
           if (!(posInt(v?.terms.credits) ?? posInt(p.sessions)))
-            throw APIError.failedPrecondition("This pack has no sessions to sell");
+            throw coded.failedPrecondition(
+              "commerce_this_pack_has_no_sessions_to_sell",
+              "This pack has no sessions to sell",
+            );
           const currency = v ? v.currency : p.currency;
           const settings = await loadSettings(tx.em);
           const issuer = await resolveIssuer(tx.actor, { path: await tenantRoot(tx) }, currency);

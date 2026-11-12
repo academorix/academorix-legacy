@@ -13,11 +13,11 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged as liveChanged } from "../../platform/live/events";
@@ -203,7 +203,7 @@ export const studioCurriculum = api(
       return withTenant(orm, a, async (em) => {
         const c = await em.findOne(CurriculumRow, { id: id as never });
         if (!c || (c.status !== "published" && !isAcademyEditor(a)))
-          throw APIError.notFound("curriculum not found");
+          throw coded.notFound("studio_curriculum_not_found", "curriculum not found");
         return view(a, c, await libraryFor(em, a, [c]));
       });
     }),
@@ -236,8 +236,12 @@ export const saveStudioCurriculum = api(
       const a = tenantCaller();
       requireStaff(a);
       if (!isAcademyEditor(a))
-        throw APIError.permissionDenied("Only academy editors can change curricula");
-      if (!Object.hasOwn(SPORTS, req.sportKey)) throw APIError.invalidArgument("unknown sport");
+        throw coded.permissionDenied(
+          "studio_only_academy_editors_can_change_curricula",
+          "Only academy editors can change curricula",
+        );
+      if (!Object.hasOwn(SPORTS, req.sportKey))
+        throw coded.invalidArgument("studio_unknown_sport", "unknown sport");
       const parsed = CurriculumDraftSchema.safeParse({
         title: req.title,
         level: req.level,
@@ -246,11 +250,12 @@ export const saveStudioCurriculum = api(
         content: { summary: req.summary, units: req.units },
       });
       if (!parsed.success)
-        throw APIError.invalidArgument(
+        throw coded.invalidArgument(
+          "studio_curricula_invalid_input",
           parsed.error.issues[0]?.message ?? "The curriculum isn't valid",
         );
       const why = checkCurriculum(parsed.data);
-      if (why) throw APIError.invalidArgument(why);
+      if (why) throw coded.invalidArgument("studio_curricula_invalid_input", why);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "saveStudioCurriculum", key: req.idempotencyKey },
@@ -268,9 +273,15 @@ export const saveStudioCurriculum = api(
               ).filter((d) => canReadDrill(a, d));
               const missing = ids.filter((id) => !found.some((d) => d.id === id));
               if (missing.length)
-                throw APIError.invalidArgument("A drill in the curriculum isn't in the library");
+                throw coded.invalidArgument(
+                  "studio_drill_in_curriculum_is_not_in_library",
+                  "A drill in the curriculum isn't in the library",
+                );
               if (found.some((d) => d.sportKey !== req.sportKey))
-                throw APIError.invalidArgument("Every drill must be of the curriculum's sport");
+                throw coded.invalidArgument(
+                  "studio_every_drill_must_be_of_curriculum_sport",
+                  "Every drill must be of the curriculum's sport",
+                );
             }
             const fields = {
               sportKey: req.sportKey,
@@ -287,10 +298,15 @@ export const saveStudioCurriculum = api(
             let created = false;
             if (req.id) {
               const row = await em.findOne(CurriculumRow, { id: req.id as never });
-              if (!row) throw APIError.notFound("curriculum not found");
-              if (row.archivedAt) throw APIError.failedPrecondition("This curriculum is archived");
+              if (!row) throw coded.notFound("studio_curriculum_not_found", "curriculum not found");
+              if (row.archivedAt)
+                throw coded.failedPrecondition(
+                  "studio_this_curriculum_is_archived",
+                  "This curriculum is archived",
+                );
               if (req.version === undefined || req.version !== row.version)
-                throw APIError.aborted(
+                throw coded.aborted(
+                  "studio_curriculum_changed_since_you_opened_it_reload",
                   "The curriculum changed since you opened it — reload and try again",
                 );
               Object.assign(row, fields, { version: row.version + 1 });
@@ -337,7 +353,10 @@ export const archiveStudioCurriculum = api(
       const a = tenantCaller();
       requireStaff(a);
       if (!isAcademyEditor(a))
-        throw APIError.permissionDenied("Only academy editors can change curricula");
+        throw coded.permissionDenied(
+          "studio_only_academy_editors_can_change_curricula",
+          "Only academy editors can change curricula",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "archiveStudioCurriculum", key: req.idempotencyKey },
@@ -345,7 +364,7 @@ export const archiveStudioCurriculum = api(
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const c = await em.findOne(CurriculumRow, { id: req.id as never });
-            if (!c) throw APIError.notFound("curriculum not found");
+            if (!c) throw coded.notFound("studio_curriculum_not_found", "curriculum not found");
             const was = !!c.archivedAt;
             if (!was) {
               c.archivedAt = new Date();
@@ -400,26 +419,37 @@ export const planFromCurriculumUnit = api(
         async () => {
           const t = req.teamId ? await teamOr404(a, req.teamId) : null;
           if (t && !canEditTeam(a, t))
-            throw APIError.permissionDenied("you can't plan for this team");
+            throw coded.permissionDenied(
+              "studio_you_cannot_plan_for_this_team",
+              "you can't plan for this team",
+            );
           const orm = await getOrm();
           const p = await withTenant(orm, a, async (em) => {
             const c = await em.findOne(CurriculumRow, { id: req.id as never, archivedAt: null });
             if (!c || (c.status !== "published" && !isAcademyEditor(a)))
-              throw APIError.notFound("curriculum not found");
+              throw coded.notFound("studio_curriculum_not_found", "curriculum not found");
             if (t && t.sportKey !== c.sportKey)
-              throw APIError.invalidArgument("the plan's sport must match the team's");
+              throw coded.invalidArgument(
+                "studio_plan_s_sport_must_match",
+                "the plan's sport must match the team's",
+              );
             const unit = contentOf(c).units.find((u) => u.id === req.unitId);
-            if (!unit) throw APIError.notFound("unit not found");
+            if (!unit) throw coded.notFound("studio_unit_not_found", "unit not found");
             const content = planFromUnit(unit, await libraryFor(em, a, [c]));
             if (!content.blocks.length)
-              throw APIError.failedPrecondition("None of this unit's drills is in the library");
+              throw coded.failedPrecondition(
+                "studio_none_of_this_unit_drills_is_in",
+                "None of this unit's drills is in the library",
+              );
             const parsed = PlanContentSchema.safeParse(content);
             if (!parsed.success)
-              throw APIError.invalidArgument(
+              throw coded.invalidArgument(
+                "studio_curricula_invalid_input",
                 parsed.error.issues[0]?.message ?? "the plan isn't valid",
               );
             const title = (req.title?.trim() || `${c.title} · ${unit.title}`).slice(0, 80);
-            if (title.length < 2) throw APIError.invalidArgument("give the plan a title");
+            if (title.length < 2)
+              throw coded.invalidArgument("studio_give_plan_title", "give the plan a title");
             const row = em.create(PlanRow, {
               id: newPublicId("sessionPlan"),
               tenantId: a.tenantID as never,

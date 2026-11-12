@@ -1,6 +1,8 @@
 /** Client side of the landing forms: POST the values, map the answer to UI state. */
+import { localeOfPath } from "@/lib/i18n/locale";
 import type { FormServerCopy } from "@/lib/marketing/content";
 
+import { PAGE_LOCALE_HEADER } from "./acknowledge";
 import type { FormKind } from "./schemas";
 
 /** Which `siteSettings.forms.common.server` message explains a failed submit. */
@@ -23,7 +25,11 @@ export async function submitForm(
   try {
     const res = await fetch(`/api/forms/${kind}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        // The page's language, for the visitor's acknowledgement email (NL2).
+        [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
+      },
       body: JSON.stringify(values),
     });
     const body = (await res.json().catch(() => ({}))) as {

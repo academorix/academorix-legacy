@@ -7,7 +7,7 @@ import {
   type EntitlementExceptionResolution,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
@@ -16,7 +16,7 @@ import {
   attendanceConflictDetected,
   type AttendanceConflictDetectedV1,
 } from "../../../academy/attendance/events";
-import { guard } from "../../../lib/errors";
+import { coded, guard } from "../../../lib/errors";
 import { loadNames } from "../names";
 import { actorUserId, systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
@@ -258,9 +258,15 @@ export const listEntitlementExceptions = api(
       staff(a, "entitlements.view");
       const status = req.status ?? "open";
       if (!["open", "resolved", "all"].includes(status))
-        throw APIError.invalidArgument("status: open, resolved or all");
+        throw coded.invalidArgument(
+          "commerce_status_open_resolved_or_all",
+          "status: open, resolved or all",
+        );
       if (req.kind && !ENTITLEMENT_EXCEPTION_KINDS.includes(req.kind as EntitlementExceptionKind))
-        throw APIError.invalidArgument(`kind: one of ${ENTITLEMENT_EXCEPTION_KINDS.join(", ")}`);
+        throw coded.invalidArgument(
+          "commerce_kind_one_of",
+          `kind: one of ${ENTITLEMENT_EXCEPTION_KINDS.join(", ")}`,
+        );
       const athlete = req.athleteId ? fromPublicId("athlete", req.athleteId) : null;
       const got = await read(a, async (em) => ({
         rows: await em.execute<ExceptionRow[]>(
@@ -321,11 +327,15 @@ async function resolveOne(
 ): Promise<EntitlementExceptionResolution> {
   const uuid = fromPublicId("entitlementException", id);
   const [row] = await tx.em.execute<ExceptionRow[]>(`${SELECT} AND id = ? FOR UPDATE`, [uuid]);
-  if (!row) throw APIError.notFound("exception not found");
+  if (!row) throw coded.notFound("commerce_exception_not_found", "exception not found");
   const blocker = exceptionResolutionBlocker(row.kind, row.status, resolution, reason);
-  if (blocker) throw APIError.failedPrecondition(blocker);
+  if (blocker) throw coded.failedPrecondition("commerce_exception_resolution_refused", blocker);
   const by = actorUserId(tx.actor);
-  if (!by) throw APIError.failedPrecondition("resolving needs a signed-in user");
+  if (!by)
+    throw coded.failedPrecondition(
+      "commerce_resolving_needs_signed_in_user",
+      "resolving needs a signed-in user",
+    );
   const r = resolution as EntitlementExceptionResolution;
   if (
     row.kind === "unresolved_reservation" &&
@@ -413,7 +423,10 @@ export const resolveEntitlementExceptions = api(
       staff(a, "entitlements.adjust");
       const ids = [...new Set(req.ids)];
       if (!ids.length || ids.length > MAX_BATCH)
-        throw APIError.invalidArgument(`Choose between 1 and ${MAX_BATCH} exceptions`);
+        throw coded.invalidArgument(
+          "commerce_choose_between_1_and_exceptions",
+          `Choose between 1 and ${MAX_BATCH} exceptions`,
+        );
       const results = await writeOp(
         userActor(a),
         { op: "resolveEntitlementExceptions", key: req.idempotencyKey, request: req },

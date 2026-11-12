@@ -13,6 +13,7 @@ import { useT } from "@/lib/i18n";
 import { useConsoleSession } from "@/lib/console-session";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
+import { singleKeyShortcutsOn } from "@/components/platform/command-center/shortcuts";
 import { Button, Kbd, Tabs, Tooltip } from "@heroui/react";
 import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import { clsx } from "clsx";
@@ -172,6 +173,8 @@ export function CoachStudioShell({
 
       // Ignore when a modifier key is held
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      // F and ⇧P are single-key shortcuts: off when the person turned those off (WCAG 2.1.4).
+      if (!singleKeyShortcutsOn()) return;
 
       // Shift+P, because plain P is the board editor's player tool.
       if (!e.shiftKey && (e.key === "f" || e.key === "F")) {

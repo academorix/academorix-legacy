@@ -27,13 +27,13 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
 import { tenantCaller } from "../../../lib/authz";
-import { guard } from "../../../lib/errors";
+import { guard, coded } from "../../../lib/errors";
 import { systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
 import { DiscountRow } from "../entities";
@@ -173,13 +173,25 @@ function facts(req: FundingQuoteRequest): SessionFacts {
   fromPublicId("event", s.sessionId);
   if (req.payerUserId != null) fromPublicId("user", req.payerUserId);
   if (!DATE.test(s.date) || Number.isNaN(Date.parse(s.date)))
-    throw APIError.invalidArgument("session.date must be YYYY-MM-DD");
+    throw coded.invalidArgument(
+      "commerce_session_date_must_be_yyyy_mm_dd",
+      "session.date must be YYYY-MM-DD",
+    );
   if (Number.isNaN(Date.parse(s.startsAt)))
-    throw APIError.invalidArgument("session.startsAt must be an ISO timestamp");
+    throw coded.invalidArgument(
+      "commerce_session_startsat_must_be_iso_timestamp",
+      "session.startsAt must be an ISO timestamp",
+    );
   if (!s.kind?.trim() || !s.scopePath?.trim())
-    throw APIError.invalidArgument("session.kind and session.scopePath are required");
+    throw coded.invalidArgument(
+      "commerce_session_kind_and_session_scopepath_are_required",
+      "session.kind and session.scopePath are required",
+    );
   if (req.athleteDob != null && !DATE.test(req.athleteDob))
-    throw APIError.invalidArgument("athleteDob must be YYYY-MM-DD");
+    throw coded.invalidArgument(
+      "commerce_athletedob_must_be_yyyy_mm_dd",
+      "athleteDob must be YYYY-MM-DD",
+    );
   for (const r of s.resourceIds ?? []) fromPublicId("resource", r);
   for (const c of s.coachIds ?? []) fromPublicId("staff", c);
   return {
@@ -663,7 +675,10 @@ export const reserveFunding = api(
           holdUntil <= Date.now() ||
           holdUntil > Date.now() + MAX_OFFER_HOLD_MS)
       )
-        throw APIError.invalidArgument("holdUntil must be within the next 48 hours");
+        throw coded.invalidArgument(
+          "commerce_holduntil_must_be_within_next_48",
+          "holdUntil must be within the next 48 hours",
+        );
       return writeOp(
         userActor(a),
         {
@@ -676,7 +691,10 @@ export const reserveFunding = api(
         async (tx) => {
           const existing = await fundingOf(tx.em, bookingUuid);
           if (existing && existing.status !== "held" && existing.status !== "reserved")
-            throw APIError.failedPrecondition("This offer has expired; join the waitlist again");
+            throw coded.failedPrecondition(
+              "commerce_this_offer_has_expired_join_waitlist",
+              "This offer has expired; join the waitlist again",
+            );
           if (existing) return fundingWire(existing);
           await tx.em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
             `${tx.tenantID}|athlete-units|${athleteUuid}`,
@@ -690,7 +708,8 @@ export const reserveFunding = api(
           const q = await quoteWith(tx.em, tx.tenantID, req, policy, true);
           const c = q.choice;
           if (c.source === "none")
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "commerce_funding_not_allowed_now",
               c.reason === "payg_not_allowed"
                 ? "No sessions left to fund this booking, and pay-as-you-go isn't authorised"
                 : "No sessions left that can fund this booking",
@@ -715,7 +734,8 @@ export const reserveFunding = api(
                 )[0]?.p
               : undefined;
           if (!payerUuid)
-            throw APIError.failedPrecondition(
+            throw coded.failedPrecondition(
+              "commerce_pay_as_you_go_needs_family",
               "Pay-as-you-go needs the family to book, so they can agree to pay",
             );
           const id = fromPublicId("bookingFunding", newPublicId("bookingFunding"));
@@ -818,10 +838,14 @@ export const confirmFunding = api(
         { op: "confirmFunding", key: `confirm:${bookingUuid}`, request: req },
         async (tx) => {
           const r = await fundingOf(tx.em, bookingUuid, true);
-          if (!r) throw APIError.notFound("booking funding not found");
+          if (!r)
+            throw coded.notFound("commerce_booking_funding_not_found", "booking funding not found");
           if (r.status === "reserved") return fundingWire(r);
           if (r.status !== "held")
-            throw APIError.failedPrecondition(`The funding is ${r.status}; book again`);
+            throw coded.failedPrecondition(
+              "commerce_funding_is",
+              `The funding is ${r.status}; book again`,
+            );
           const reserved = await setStatus(tx, r, "reserved");
           await noticeBooking(tx, reserved, "confirmed");
           return fundingWire(reserved);
@@ -862,7 +886,8 @@ export const releaseFunding = api(
         { op: "releaseFunding", key: `release:${bookingUuid}`, request: req },
         async (tx) => {
           const r = await fundingOf(tx.em, bookingUuid, true);
-          if (!r) throw APIError.notFound("booking funding not found");
+          if (!r)
+            throw coded.notFound("commerce_booking_funding_not_found", "booking funding not found");
           if (r.status === "held") {
             await releaseUnits(tx, r);
             if (r.source === "payg")

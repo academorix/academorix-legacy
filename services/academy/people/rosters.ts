@@ -1,10 +1,10 @@
 import { ageOn, sport, type SportKey } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { medical, people, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -190,13 +190,16 @@ async function visibleTeams(a: Caller): Promise<TeamRef[]> {
 async function teamOr404(a: Caller, teamId: string): Promise<TeamRef> {
   fromPublicId("team", teamId);
   const t = (await visibleTeams(a)).find((x) => x.id === teamId);
-  if (!t) throw APIError.notFound("team not found");
+  if (!t) throw coded.notFound("people_team_not_found", "team not found");
   return t;
 }
 
 const needEnroll = (a: Caller, t: TeamRef) => {
   if (!can(a, "athletes.enroll", t.scopePath))
-    throw APIError.permissionDenied("missing permission athletes.enroll");
+    throw coded.permissionDenied(
+      "people_missing_permission_athletes_enroll",
+      "missing permission athletes.enroll",
+    );
 };
 
 /** `GET /people/rosters?seasonId=` — the caller's teams (a coach: their own) with players and staff. */
@@ -239,7 +242,10 @@ export const adminRosters = api(
 function checkNumber(n: number | null | undefined) {
   if (n === undefined || n === null) return;
   if (!Number.isInteger(n) || n < 0 || n > 99)
-    throw APIError.invalidArgument("Shirt numbers run from 0 to 99");
+    throw coded.invalidArgument(
+      "people_shirt_numbers_run_from_0",
+      "Shirt numbers run from 0 to 99",
+    );
 }
 
 async function assertNumberFree(
@@ -256,7 +262,8 @@ async function assertNumberFree(
       { filters: { scope: false } },
     ),
   );
-  if (taken && taken.id !== self) throw APIError.failedPrecondition(`#${n} is already taken`);
+  if (taken && taken.id !== self)
+    throw coded.failedPrecondition("people_is_already_taken", `#${n} is already taken`);
 }
 
 async function applyDetails(
@@ -301,7 +308,10 @@ export const addToRoster = api(
       needEnroll(a, t);
       checkNumber(req.jerseyNumber);
       if (req.position && !positionsOf(t.sportKey).includes(req.position))
-        throw APIError.invalidArgument("Unknown position for this sport");
+        throw coded.invalidArgument(
+          "people_unknown_position_for_this_sport",
+          "Unknown position for this sport",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "addToRoster", key: req.idempotencyKey },
@@ -330,7 +340,7 @@ async function entryTeam(a: Caller, enrollmentId: string) {
       { filters: { scope: false } },
     ),
   );
-  if (!e) throw APIError.notFound("roster entry not found");
+  if (!e) throw coded.notFound("people_roster_entry_not_found", "roster entry not found");
   return { e, t: await teamOr404(a, e.teamId) };
 }
 
@@ -351,9 +361,15 @@ export const updateRosterEntry = api(
       needEnroll(a, t);
       checkNumber(req.jerseyNumber);
       if (!["player", "captain", "trialist"].includes(req.squadRole))
-        throw APIError.invalidArgument("squad role is player, captain or trialist");
+        throw coded.invalidArgument(
+          "people_squad_role_is_player_captain",
+          "squad role is player, captain or trialist",
+        );
       if (req.position && !positionsOf(t.sportKey).includes(req.position))
-        throw APIError.invalidArgument("Unknown position for this sport");
+        throw coded.invalidArgument(
+          "people_unknown_position_for_this_sport",
+          "Unknown position for this sport",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateRosterEntry", key: req.idempotencyKey },

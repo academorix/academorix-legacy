@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { coded } from "../../lib/errors";
 
 import { providerAmountProblem } from "@academorix/domain";
 import { appMeta } from "encore.dev";
@@ -498,7 +499,7 @@ export function stripeProvider(key: string): PaymentProvider {
     async createPaymentIntent(p) {
       // Never changed at charge time: an amount the provider would refuse is refused here.
       const bad = providerAmountProblem(p.amountMinor, p.currency);
-      if (bad) throw APIError.invalidArgument(bad);
+      if (bad) throw coded.invalidArgument("commerce_card_amount_not_accepted", bad);
       const pi = await call<{ id: string; client_secret: string | null; status: string }>(
         "payment_intents",
         form({
@@ -611,7 +612,8 @@ export function stripeProvider(key: string): PaymentProvider {
       });
       const json = (await r.json()) as { stripe_user_id?: string; error?: string };
       if (!r.ok || !json.stripe_user_id)
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_stripe_did_not_accept_that_connection_start",
           "Stripe didn't accept that connection. Start again from Academorix Pay.",
         );
       return { id: json.stripe_user_id };
@@ -770,11 +772,15 @@ export function paymentProvider(): PaymentProvider {
   const key = readAppSecret(stripeSecretKey);
   if (!key) {
     if (isLocal()) return fakeProvider;
-    throw APIError.failedPrecondition("card payments are not configured for this environment");
+    throw coded.failedPrecondition(
+      "commerce_card_payments_are_not_configured_for_this",
+      "card payments are not configured for this environment",
+    );
   }
   const live = key.startsWith("sk_live_") || key.startsWith("rk_live_");
   if (live && !isProduction())
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "commerce_live_stripe_key_is_refused_outside",
       "a live Stripe key is refused outside production (test mode only)",
     );
   return stripeProvider(key);
@@ -816,10 +822,12 @@ export function testPaymentProvider(): PaymentProvider {
     testKey: readAppSecret(stripeTestSecretKey),
     production: isProduction(),
   });
-  if ("refusal" in r) throw APIError.failedPrecondition(r.refusal);
+  if ("refusal" in r)
+    throw coded.failedPrecondition("commerce_stripe_failed_precondition", r.refusal);
   if ("fake" in r) {
     if (isLocal()) return fakeProvider;
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "commerce_stripe_test_payments_are_not_configured_for",
       "Stripe test payments are not configured for sandbox academies in this environment",
     );
   }

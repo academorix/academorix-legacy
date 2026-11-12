@@ -1,6 +1,5 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { generateText, jsonSchema, streamText, tool, type LanguageModel, type ToolSet } from "ai";
-import { APIError } from "encore.dev/api";
 
 import {
   BEDROCK_BASE_URL,
@@ -12,6 +11,7 @@ import {
 } from "./config";
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
+import { coded } from "../../lib/errors";
 import { assertFakesAllowed } from "../../lib/provider-mode";
 import {
   supportsFallbacks,
@@ -222,7 +222,8 @@ export function engineFor(
   if (usesFakeEngine()) return fakeEngine();
   const apiKey = providerKey(p);
   if (!apiKey)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "ai_provider_is_not_configured_set_secret",
       `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
     );
   return providerEngine(p, apiKey, modelId, geo);
@@ -377,7 +378,8 @@ export function stepModelFor(p: AiProvider, modelId: string = MODEL_ID[p]): Step
   if (usesFakeEngine()) return fakeStepModel();
   const apiKey = providerKey(p);
   if (!apiKey)
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "ai_provider_is_not_configured_set_secret",
       `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
     );
   return model(p, apiKey, modelId) as StepModel;

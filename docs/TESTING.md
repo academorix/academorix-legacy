@@ -36,7 +36,10 @@ pnpm --filter @academorix/backend seed:dev
 - **Who exists:** `GET /dev/demo-accounts` (local only) lists the seeded people; the sign-in screens render that list.
   Maestro picks the account from it by name.
 - **Password:** the suites read `ACADEMORIX_DEMO_PASSWORD` (Playwright) or `-e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD"`
-  (Maestro). Missing: UI sign-in journeys skip; API journeys still run through the passwordless local `POST /dev/sign-in`.
+  (Maestro). Missing, against a LOCAL API only (localhost / 127.0.0.1 / [::1]): the Playwright console and journey
+  setups sign the personas in through the passwordless `POST /dev/sign-in` and the console's own "Open in console"
+  hand-off (`tests/e2e/support/dev-session.ts`), so the browser holds the normal cookie session; specs about the
+  password form itself skip. Against any other API nothing is minted and the persona journeys skip.
 - **Other env:** `E2E_CONSOLE_URL` (default `http://localhost:3200`), `E2E_API_URL` (default `http://localhost:4000`).
 - Stripe: the **test** secret key is set on the backend by a human; the mobile build gets `pk_test_…` publishable
   key. Tests only ever type Stripe's published test card 4242 4242 4242 4242.

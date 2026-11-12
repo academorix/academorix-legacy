@@ -1,10 +1,11 @@
 import { isWithin, ledgerJournalCsv, type QueuedJob } from "@academorix/domain";
-import { api, APIError, type Query } from "encore.dev/api";
+import { api, type Query } from "encore.dev/api";
 import { commerce, identity, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import {
+  contentKey,
   JobFailure,
   queueJob,
   storeExportFile,
@@ -39,9 +40,12 @@ const nextDay = (d: string) =>
 
 function checkLedgerExport(a: Caller, from: string, to: string) {
   if (!can(a, "reports.finance", null) && !can(a, "finance.manage", null))
-    throw APIError.permissionDenied("missing permission reports.finance");
+    throw coded.permissionDenied(
+      "finance_missing_permission_reports_finance",
+      "missing permission reports.finance",
+    );
   if (!DAY.test(from) || !DAY.test(to) || from > to)
-    throw APIError.invalidArgument("Pick a valid period");
+    throw coded.invalidArgument("finance_pick_valid_period", "Pick a valid period");
 }
 
 export const exportLedgerJournal = api(
@@ -53,7 +57,8 @@ export const exportLedgerJournal = api(
   }): Promise<QueuedJob> =>
     guard(async () => {
       const a = tenantCaller();
-      if ((req.format ?? "csv") !== "csv") throw APIError.invalidArgument("format is csv");
+      if ((req.format ?? "csv") !== "csv")
+        throw coded.invalidArgument("finance_format_is_csv", "format is csv");
       checkLedgerExport(a, req.from, req.to);
       // Row 20.7: an export needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
@@ -66,6 +71,9 @@ export const exportLedgerJournal = api(
           label: `Ledger journal ${req.from} to ${req.to}`,
           total: null,
           link: null,
+          service: "finance",
+          // V3: the same period for the same member is one job at a time.
+          dedupeKey: `exportLedgerJournal:${contentKey(a.userID, req.from, req.to)}`,
           op: "exportLedgerJournal",
           input: { from: req.from, to: req.to },
           publish: (m) => financeJobRequested.publish(m),
@@ -121,11 +129,13 @@ export async function runLedgerExport(
     })),
   );
   const filename = `ledger-${input.from}-to-${input.to}.csv`;
-  const fileId = await storeExportFile(exportFiles, jobId, {
-    filename,
-    contentType: "text/csv",
-    content,
-  });
+  // V2: a resumed export finishes with the file an earlier attempt already stored.
+  const fileId = await storeExportFile(
+    exportFiles,
+    jobId,
+    { filename, contentType: "text/csv", content },
+    progress,
+  );
   // Who exported which period and how many rows — never the figures.
   await recordAudit(a, a.tenantID, {
     action: "ledger.exported",

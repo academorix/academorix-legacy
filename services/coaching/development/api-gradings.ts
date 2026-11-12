@@ -14,10 +14,10 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -83,7 +83,11 @@ const ladderWire = (l: GradeLadder): GradeLadderWire => ({
 
 function ladderOr400(sportKey: string): GradeLadder {
   const l = gradeLadder(sportKey);
-  if (!l) throw APIError.failedPrecondition("This team's sport has no grades to test");
+  if (!l)
+    throw coded.failedPrecondition(
+      "development_this_team_sport_has_no_grades_to",
+      "This team's sport has no grades to test",
+    );
   return l;
 }
 
@@ -146,9 +150,10 @@ async function loadSession(em: Em, a: Caller, id: string, lock = false) {
     { id: id as never },
     lock ? { lockMode: LockMode.PESSIMISTIC_WRITE } : {},
   );
-  if (!s) throw APIError.notFound("grading not found");
+  if (!s) throw coded.notFound("development_grading_not_found", "grading not found");
   const team = await teamOr404(em, s.teamId);
-  if (!canReadTeam(a, team)) throw APIError.notFound("grading not found");
+  if (!canReadTeam(a, team))
+    throw coded.notFound("development_grading_not_found", "grading not found");
   const candidates = await em.find(GradingCandidateRow, { sessionId: s.id as never });
   return { s, team, candidates };
 }
@@ -170,10 +175,17 @@ async function detail(
 /** Planned, run by the caller, at the version the screen loaded. */
 function requireEditable(a: Caller, s: GradingSessionRec, team: DevTeam, version?: number) {
   if (!runs(a, team))
-    throw APIError.permissionDenied("Only this team's coaches or academy staff can run gradings");
-  if (s.status !== "planned") throw APIError.failedPrecondition("This grading is closed");
+    throw coded.permissionDenied(
+      "development_only_this_team_coaches_or_academy_staff",
+      "Only this team's coaches or academy staff can run gradings",
+    );
+  if (s.status !== "planned")
+    throw coded.failedPrecondition("development_this_grading_is_closed", "This grading is closed");
   if (version !== undefined && version !== s.version)
-    throw APIError.aborted("The grading changed since you opened it — reload and try again");
+    throw coded.aborted(
+      "development_grading_changed_since_you_opened_it_reload",
+      "The grading changed since you opened it — reload and try again",
+    );
 }
 
 /** Enter students: each must be ready to grade on their card (`readyToGrade`). */
@@ -190,14 +202,21 @@ async function enter(
     (id) => !existing.some((c) => c.enrollmentId === id),
   );
   if (existing.length + uniq.length > MAX_CANDIDATES)
-    throw APIError.invalidArgument(`A grading takes at most ${MAX_CANDIDATES} students`);
+    throw coded.invalidArgument(
+      "development_grading_takes_at_most_students",
+      `A grading takes at most ${MAX_CANDIDATES} students`,
+    );
   if (!uniq.length) return [];
   const ens = await em.find(
     DevEnrollmentRow,
     { id: { $in: uniq as never[] }, teamId: team.id as never, endedOn: null },
     { filters: { scope: false } },
   );
-  if (ens.length !== uniq.length) throw APIError.invalidArgument("A student isn't in this team");
+  if (ens.length !== uniq.length)
+    throw coded.invalidArgument(
+      "development_student_is_not_in_this_team",
+      "A student isn't in this team",
+    );
   const cards = await em.find(CardRow, { enrollmentId: { $in: uniq as never[] } });
   const athletes = await athletesById(
     em,
@@ -209,7 +228,10 @@ async function enter(
     const why = gradingEntryBlocker(ladder, values);
     if (why) {
       const who = athletes.get(e.athleteId);
-      throw APIError.failedPrecondition(who ? `${nameOf(who)}: ${why}` : why);
+      throw coded.failedPrecondition(
+        "development_api_gradings_failed_precondition",
+        who ? `${nameOf(who)}: ${why}` : why,
+      );
     }
     const p = gradeProgress(ladder, values);
     out.push(
@@ -313,7 +335,8 @@ export const gradingReadiness = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const team = await teamOr404(em, teamId);
-        if (!canReadTeam(a, team)) throw APIError.notFound("team not found");
+        if (!canReadTeam(a, team))
+          throw coded.notFound("development_team_not_found", "team not found");
         const ladder = gradeLadder(team.sportKey);
         if (!ladder) return { teamId: team.id, ladder: null, students: [] };
         const roster = await rosterOf(em, team.id);
@@ -438,13 +461,15 @@ export const createGrading = api(
             examinerName: req.examinerName ?? "",
           };
           const first = Object.values(validateGradingSession(draft))[0];
-          if (first) throw APIError.invalidArgument(first);
+          if (first) throw coded.invalidArgument("development_api_gradings_invalid_input", first);
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const team = await teamOr404(em, req.teamId);
-            if (!canReadTeam(a, team)) throw APIError.notFound("team not found");
+            if (!canReadTeam(a, team))
+              throw coded.notFound("development_team_not_found", "team not found");
             if (!runs(a, team))
-              throw APIError.permissionDenied(
+              throw coded.permissionDenied(
+                "development_only_this_team_coaches_or_academy_staff",
                 "Only this team's coaches or academy staff can run gradings",
               );
             const ladder = ladderOr400(team.sportKey);
@@ -517,16 +542,23 @@ export const updateGrading = api(
               examinerName: req.examinerName ?? s.examinerName,
             };
             const first = Object.values(validateGradingSession(draft))[0];
-            if (first) throw APIError.invalidArgument(first);
+            if (first) throw coded.invalidArgument("development_api_gradings_invalid_input", first);
             s.title = draft.title.trim();
             s.heldOn = draft.heldOn;
             s.examinerName = draft.examinerName.trim();
             let kept = [...candidates];
             for (const id of new Set(req.remove ?? [])) {
               const c = kept.find((x) => x.id === id);
-              if (!c) throw APIError.notFound("student not in this grading");
+              if (!c)
+                throw coded.notFound(
+                  "development_student_not_in_this_grading",
+                  "student not in this grading",
+                );
               if (c.outcome !== "pending")
-                throw APIError.failedPrecondition("A student with a result stays in the grading");
+                throw coded.failedPrecondition(
+                  "development_student_with_result_stays_in_grading",
+                  "A student with a result stays in the grading",
+                );
               em.remove(c);
               kept = kept.filter((x) => x !== c);
             }
@@ -610,9 +642,13 @@ export const recordGradingResult = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.outcome !== "passed" && req.outcome !== "failed" && req.outcome !== "absent")
-        throw APIError.invalidArgument("The result is passed, failed or absent");
+        throw coded.invalidArgument(
+          "development_result_is_passed_failed_or_absent",
+          "The result is passed, failed or absent",
+        );
       const note = req.note?.trim() || null;
-      if (note && note.length > 500) throw APIError.invalidArgument("Keep the note under 500");
+      if (note && note.length > 500)
+        throw coded.invalidArgument("development_keep_note_under_500", "Keep the note under 500");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "recordGradingResult", key: req.idempotencyKey },
@@ -622,9 +658,16 @@ export const recordGradingResult = api(
             const { s, team, candidates } = await loadSession(em, a, req.id, true);
             requireEditable(a, s, team);
             const c = candidates.find((x) => x.id === req.candidateId);
-            if (!c) throw APIError.notFound("student not in this grading");
+            if (!c)
+              throw coded.notFound(
+                "development_student_not_in_this_grading",
+                "student not in this grading",
+              );
             if (c.outcome === "passed")
-              throw APIError.failedPrecondition("A pass is final — it is already on the card");
+              throw coded.failedPrecondition(
+                "development_pass_is_final_it_is_already_on",
+                "A pass is final — it is already on the card",
+              );
             const ladder = ladderOr400(s.sportKey);
             const now = new Date();
             const before = c.outcome;
@@ -647,12 +690,20 @@ export const recordGradingResult = api(
                 { filters: { scope: false } },
               );
               if (!e || e.endedOn)
-                throw APIError.failedPrecondition("This student's placement has ended");
+                throw coded.failedPrecondition(
+                  "development_this_student_placement_has_ended",
+                  "This student's placement has ended",
+                );
               let row = await em.findOne(CardRow, { enrollmentId: e.id as never });
               const values = (row?.values ?? {}) as AttributeValues;
               const res = gradingResultValues(ladder, values, "passed");
-              if (typeof res === "string") throw APIError.failedPrecondition(res);
-              if (!res) throw APIError.failedPrecondition("Nothing to record");
+              if (typeof res === "string")
+                throw coded.failedPrecondition("development_api_gradings_failed_precondition", res);
+              if (!res)
+                throw coded.failedPrecondition(
+                  "development_nothing_to_record",
+                  "Nothing to record",
+                );
               const after = { ...values, ...res.values };
               const changedKeys = Object.keys(res.values).filter((k) => values[k] !== after[k]);
               if (!row)
@@ -841,7 +892,8 @@ export const completeGrading = api(
             const why = gradingCompletionBlocker(
               candidates.map((c) => ({ outcome: c.outcome as GradingOutcome })),
             );
-            if (why) throw APIError.failedPrecondition(why);
+            if (why)
+              throw coded.failedPrecondition("development_api_gradings_failed_precondition", why);
             s.status = "completed";
             s.completedAt = new Date();
             s.version += 1;
@@ -873,7 +925,11 @@ export const cancelGrading = api(
     guard(async () => {
       const a = tenantCaller();
       const reason = req.reason?.trim() ?? "";
-      if (!reason) throw APIError.invalidArgument("Say why the grading is cancelled");
+      if (!reason)
+        throw coded.invalidArgument(
+          "development_say_why_grading_is_cancelled",
+          "Say why the grading is cancelled",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "cancelGrading", key: req.idempotencyKey },
@@ -883,7 +939,8 @@ export const cancelGrading = api(
             const { s, team, candidates } = await loadSession(em, a, req.id, true);
             requireEditable(a, s, team, req.version);
             if (candidates.some((c) => c.outcome === "passed"))
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "development_student_already_passed_complete_grading_instead",
                 "A student already passed — complete the grading instead",
               );
             s.status = "cancelled";

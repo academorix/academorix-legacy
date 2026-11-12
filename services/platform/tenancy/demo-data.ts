@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 
 import {
   assertDemoSeedAllowed,
@@ -10,6 +10,7 @@ import {
 import { isAcademyPlanId, parseId } from "@academorix/domain";
 import { TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
+import { coded } from "../../lib/errors";
 
 /*
  * Demo-world bookkeeping on this service's own database (services/lib/seed/tenant-data.ts):
@@ -100,7 +101,8 @@ export const seedDemoPlan = api(
   { expose: false, method: "POST", path: "/internal/tenancy/demo/plan" },
   async (req: { tenantId: string; plan: string }): Promise<{ created: boolean }> => {
     assertDemoSeedAllowed();
-    if (!isAcademyPlanId(req.plan)) throw APIError.invalidArgument("unknown plan");
+    if (!isAcademyPlanId(req.plan))
+      throw coded.invalidArgument("tenancy_unknown_plan", "unknown plan");
     return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
       const now = new Date();
       const row = await em.findOne(TenantPlanRow, {});

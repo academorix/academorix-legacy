@@ -179,6 +179,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/front-desk",
   },
   {
+    name: "iam-invite-reminder-sweep",
+    title: "Remind inviters and invitees once before a staff invite expires",
+    schedule: "every 1h",
+    service: "platform/iam",
+  },
+  {
     name: "identity-breach-recheck",
     title: "Re-check passwords accepted while the breach lookup was unavailable",
     schedule: "17 * * * *",
@@ -226,6 +232,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     title: "Purge messages past retention (7 years with a minor, 2 years otherwise)",
     schedule: "30 3 * * *",
     service: "comms/messaging",
+  },
+  {
+    name: "notifications-background-jobs",
+    title: "Background jobs: resume a queued import / export whose worker stopped, or fail it",
+    schedule: "every 1m",
+    service: "platform/notifications",
   },
   {
     name: "notifications-deliveries",
@@ -331,9 +343,21 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/support",
   },
   {
+    name: "support-health-sample",
+    title: "Keep an hourly sample of the platform health counts for the ops dashboard",
+    schedule: "every 1h",
+    service: "platform/support",
+  },
+  {
     name: "tenancy-custom-domain-sweep",
     title: "Re-check custom domains that aren't live yet",
     schedule: "every 10m",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-demo-seed-recover",
+    title: "Republish a lost demo-world seed step (up to 4 times) before the run reads interrupted",
+    schedule: "every 5m",
     service: "platform/tenancy",
   },
   {

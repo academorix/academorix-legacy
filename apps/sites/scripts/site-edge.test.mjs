@@ -248,10 +248,22 @@ test("the app itself never reads a cookie, and reads Authorization only for the 
 test("the API lookup forwards the host and the visitor IP only", () => {
   const lib = code(read("lib", "site.ts"));
   const call = lib.slice(lib.indexOf("await fetch("), lib.indexOf("if (res.status === 404)"));
-  assert.match(call, /headers: ip \? \{ "X-Forwarded-For": ip \} : undefined/);
+  // The visitor IP goes only with the Worker's edge proof: the API trusts X-Forwarded-For only
+  // with it (without it, it limits by the Worker's own address), and a redirect never carries it.
+  assert.match(
+    call,
+    /headers:\s*ip && proof \? \{ "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof \} : undefined/,
+  );
+  assert.match(call, /redirect: "manual"/);
   assert.equal(/credentials|cookie|authorization/i.test(call), false);
-  // The cached answer is keyed by the host tag, never by anything the visitor sent.
-  assert.match(call, /tags: \[siteTag\(host\)\]/);
+  // The cached answer is keyed by the host and its tag, never by anything the visitor sent: not
+  // Next's fetch cache (it keys on the request headers, so the visitor's X-Forwarded-For would
+  // split it per visitor) but a host-keyed cache around the call.
+  assert.equal(/\bnext:\s*\{|\bcache:/.test(call), false);
+  assert.match(
+    lib,
+    /\["sites-resolve", origin, host\],\s*\{ revalidate: REVALIDATE_SECONDS, tags: \[siteTag\(host\)\] \}/,
+  );
 });
 
 test("slug hosts under academorix.com reach this Worker, not the console's wildcard", () => {

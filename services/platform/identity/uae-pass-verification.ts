@@ -1,8 +1,8 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import { api, APIError } from "encore.dev/api";
+import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { db } from "./db";
 import { MembershipRow } from "./entities";
 import { getOrm } from "./orm";
@@ -90,7 +90,11 @@ export const verifiedUsers = api(
   { expose: false, method: "POST", path: "/internal/identity/verified-users" },
   async ({ userIds, tenantId }: VerifiedUsersRequest): Promise<VerifiedUsersResponse> =>
     guard(async () => {
-      if (userIds.length > 500) throw APIError.invalidArgument("at most 500 user ids per call");
+      if (userIds.length > 500)
+        throw coded.invalidArgument(
+          "identity_at_most_500_user_ids_per",
+          "at most 500 user ids per call",
+        );
       fromPublicId("tenant", tenantId);
       // A member's badge only: no probing whether an outsider linked UAE PASS.
       const members = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>

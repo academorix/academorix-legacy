@@ -18,7 +18,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { people } from "~encore/clients";
 
-import { guard } from "../../../lib/errors";
+import { coded, guard } from "../../../lib/errors";
 import { OrderRow } from "../entities";
 import { resolveIssuer } from "../issuer";
 import { loadNames } from "../names";
@@ -483,7 +483,10 @@ export const listExtras = api(
       const statuses = req.status ? req.status.split(",") : null;
       for (const s of statuses ?? [])
         if (!EXTRA_STATUSES.includes(s as ExtraStatus))
-          throw APIError.invalidArgument(`status: one of ${EXTRA_STATUSES.join(", ")}`);
+          throw coded.invalidArgument(
+            "commerce_status_one_of",
+            `status: one of ${EXTRA_STATUSES.join(", ")}`,
+          );
       const athlete = req.athleteId ? fromPublicId("athlete", req.athleteId) : null;
       const limit = Math.min(Math.max(req.limit ?? 100, 1), 200);
       const got = await read(a, async (em) => ({
@@ -573,20 +576,26 @@ export async function decideExtra(
 ): Promise<ExtraStatus> {
   const uuid = fromPublicId("extraSession", id);
   const [row] = await tx.em.execute<ExtraRow[]>(`${SELECT_EXTRA} AND id = ? FOR UPDATE`, [uuid]);
-  if (!row) throw APIError.notFound("extra session not found");
+  if (!row) throw coded.notFound("commerce_extra_session_not_found", "extra session not found");
   const blocker = extraDecisionBlocker(row.status, decision);
-  if (blocker) throw APIError.failedPrecondition(blocker);
+  if (blocker) throw coded.failedPrecondition("commerce_extras_failed_precondition", blocker);
   if (decision !== "approve" && (reason?.trim().length ?? 0) < 5)
-    throw APIError.invalidArgument(
+    throw coded.invalidArgument(
+      "commerce_give_reason_at_least_5_characters_it",
       "Give a reason (at least 5 characters) — it goes in the audit log",
     );
   const by = actorUserId(tx.actor);
-  if (!by) throw APIError.failedPrecondition("a decision needs a signed-in user");
+  if (!by)
+    throw coded.failedPrecondition(
+      "commerce_decision_needs_signed_in_user",
+      "a decision needs a signed-in user",
+    );
   const now = tx.now.toISOString();
   let status: ExtraStatus;
   if (decision === "approve") {
     if (!row.payer_user_id)
-      throw APIError.failedPrecondition(
+      throw coded.failedPrecondition(
+        "commerce_no_payer_is_known_for_this_athlete",
         "No payer is known for this athlete; link a guardian first",
       );
     const price =
@@ -596,9 +605,15 @@ export async function decideExtra(
           ? { amountMinor, currency: (await loadSettings(tx.em)).currency }
           : null;
     if (!price)
-      throw APIError.invalidArgument("Enter the price: this programme has no pay-as-you-go rate");
+      throw coded.invalidArgument(
+        "commerce_enter_price_this_programme_has_no_pay",
+        "Enter the price: this programme has no pay-as-you-go rate",
+      );
     if (!Number.isSafeInteger(price.amountMinor) || price.amountMinor < 0)
-      throw APIError.invalidArgument("The price is whole minor units, zero or more");
+      throw coded.invalidArgument(
+        "commerce_price_is_whole_minor_units_zero_or",
+        "The price is whole minor units, zero or more",
+      );
     const o = await invoiceExtra(
       tx,
       {
@@ -629,7 +644,8 @@ export async function decideExtra(
   } else {
     if (decision === "void" && row.status === "invoiced")
       if (!(await voidExternalOrder(tx, row.extra_key, reason!.trim())))
-        throw APIError.failedPrecondition(
+        throw coded.failedPrecondition(
+          "commerce_invoice_is_paid_refund_it_from_invoice",
           "The invoice is paid; refund it from the invoice instead",
         );
     status = decision === "waive" ? "waived" : "voided";
@@ -657,7 +673,10 @@ export async function decideExtra(
 
 const decisionOf = (d: string): ExtraDecision => {
   if (!EXTRA_DECISIONS.includes(d as ExtraDecision))
-    throw APIError.invalidArgument(`decision: one of ${EXTRA_DECISIONS.join(", ")}`);
+    throw coded.invalidArgument(
+      "commerce_decision_one_of",
+      `decision: one of ${EXTRA_DECISIONS.join(", ")}`,
+    );
   return d as ExtraDecision;
 };
 
@@ -700,7 +719,10 @@ export const decideExtraSessions = api(
       const decision = decisionOf(req.decision);
       const ids = [...new Set(req.ids)];
       if (!ids.length || ids.length > MAX_BATCH)
-        throw APIError.invalidArgument(`Choose between 1 and ${MAX_BATCH} extras`);
+        throw coded.invalidArgument(
+          "commerce_choose_between_1_and_extras",
+          `Choose between 1 and ${MAX_BATCH} extras`,
+        );
       const results = await writeOp(
         userActor(a),
         { op: "decideExtras", key: req.idempotencyKey, request: req },
@@ -792,16 +814,20 @@ async function settleWithAuthorization(
   const uuid = fromPublicId("extraSession", extraId);
   const [row] = await tx.em.execute<ExtraRow[]>(`${SELECT_EXTRA} AND id = ? FOR UPDATE`, [uuid]);
   if (!row || row.payer_user_id !== payerUuid || row.athlete_id !== athleteUuid)
-    throw APIError.notFound("extra session not found");
+    throw coded.notFound("commerce_extra_session_not_found", "extra session not found");
   if (row.status !== "pending_authorization")
-    throw APIError.failedPrecondition("This extra session doesn't wait for an authorization");
+    throw coded.failedPrecondition(
+      "commerce_this_extra_session_does_not_wait_for",
+      "This extra session doesn't wait for an authorization",
+    );
   const amountMinor = row.amount_minor === null ? null : Number(row.amount_minor);
   const mine = (
     await authorizationsOf(tx, athleteUuid, payerUuid, row.attended_on.slice(0, 7))
   ).find((x) => x.id === authUuid);
   const gap = mine ? authorizationGap(mine, { eventId: row.session_id, amountMinor }) : "missing";
   if (gap && gap !== "no_price")
-    throw APIError.failedPrecondition(
+    throw coded.failedPrecondition(
+      "commerce_this_authorization_does_not_cover_that_session",
       "This authorization doesn't cover that session — check the session or the monthly limit",
     );
   const now = tx.now.toISOString();
@@ -933,7 +959,7 @@ export const listExtraAuthorizations = api(
       const athlete = fromPublicId("athlete", req.athleteId);
       const isStaff = holds(a, "entitlements.view");
       if (!isStaff && !(await ownChildIds()).includes(req.athleteId))
-        throw APIError.notFound("athlete not found");
+        throw coded.notFound("commerce_athlete_not_found", "athlete not found");
       const rows = await read(a, (em) =>
         em.execute<AuthRow[]>(
           `${SELECT_AUTH} AND athlete_id = ? AND (?::boolean OR payer_user_id = ?::uuid)
@@ -975,15 +1001,19 @@ export const giveExtraAuthorization = api(
       const a = me();
       const athlete = fromPublicId("athlete", req.athleteId);
       const problem = checkAuthorizationInput(req);
-      if (problem) throw APIError.invalidArgument(problem);
+      if (problem) throw coded.invalidArgument("commerce_extras_invalid_input", problem);
       const deskStaff = holds(a, "extras.decide");
       let payer = a.userID;
       if (req.payerUserId) {
-        if (!deskStaff) throw APIError.permissionDenied("missing permission extras.decide");
+        if (!deskStaff)
+          throw coded.permissionDenied(
+            "commerce_missing_permission_extras_decide",
+            "missing permission extras.decide",
+          );
         payer = req.payerUserId;
         fromPublicId("user", payer);
       } else if (!(await ownChildIds()).includes(req.athleteId)) {
-        throw APIError.notFound("athlete not found");
+        throw coded.notFound("commerce_athlete_not_found", "athlete not found");
       }
       const eventUuid = req.eventId ? fromPublicId("event", req.eventId) : null;
       const id = await writeOp(
@@ -1059,7 +1089,7 @@ export const revokeExtraAuthorization = api(
         em.execute<AuthRow[]>(`${SELECT_AUTH} AND id = ?`, [uuid]),
       );
       if (!mine || (!deskStaff && mine.payer_user_id !== fromPublicId("user", a.userID)))
-        throw APIError.notFound("authorization not found");
+        throw coded.notFound("commerce_authorization_not_found", "authorization not found");
       await writeOp(
         userActor(a),
         { op: "revokeExtraAuthorization", key: req.idempotencyKey, request: req },

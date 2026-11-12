@@ -1,13 +1,13 @@
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
 import { staffChanged, type StaffChangedV1 } from "../../platform/tenancy/events";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { pkcePair, randomToken, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
@@ -84,13 +84,19 @@ const wire = (c: CalendarConnection): CalendarConnectionWire => ({
 function returnTarget(r: string | undefined): CalendarReturn {
   const t = r ?? "app";
   if (!(CALENDAR_RETURNS as readonly string[]).includes(t))
-    throw APIError.invalidArgument("returnTo is app or console");
+    throw coded.invalidArgument(
+      "calendar_sync_returnto_is_app_or_console",
+      "returnTo is app or console",
+    );
   return t as CalendarReturn;
 }
 
 function provider(p: string): Provider {
   if (!(PROVIDERS as readonly string[]).includes(p))
-    throw APIError.invalidArgument("provider is google or microsoft");
+    throw coded.invalidArgument(
+      "calendar_sync_provider_is_google_or_microsoft",
+      "provider is google or microsoft",
+    );
   return p as Provider;
 }
 
@@ -129,14 +135,20 @@ export const connectCalendar = api(
       const p = provider(req.provider);
       const returnTo = returnTarget(req.returnTo);
       if (!calendarReturnUrl(returnTo))
-        throw APIError.failedPrecondition(`the ${returnTo} return URL is not configured`);
+        throw coded.failedPrecondition(
+          "calendar_sync_return_url_is_not_configured",
+          `the ${returnTo} return URL is not configured`,
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `connectCalendar:${p}:${returnTo}`, key: req.idempotencyKey },
         async () => {
           const cfg = providerConfig(p);
           if (!cfg.clientId || !cfg.redirectUri)
-            throw APIError.failedPrecondition(`${p} calendar is not configured`);
+            throw coded.failedPrecondition(
+              "calendar_sync_calendar_is_not_configured",
+              `${p} calendar is not configured`,
+            );
           const orm = await getOrm();
           const now = new Date();
           const c = await withTenant(orm, a, async (em) => {
@@ -369,7 +381,11 @@ export const calendarSettings = api(
               userId: a.userID as never,
               provider: p,
             });
-            if (!row || row.status === "pending") throw APIError.notFound("calendar not connected");
+            if (!row || row.status === "pending")
+              throw coded.notFound(
+                "calendar_sync_calendar_not_connected",
+                "calendar not connected",
+              );
             if (req.pushEnabled !== undefined) row.pushEnabled = req.pushEnabled;
             if (req.freeBusyEnabled !== undefined) row.freeBusyEnabled = req.freeBusyEnabled;
             row.updatedAt = new Date();
@@ -395,7 +411,8 @@ export const syncCalendarNow = api(
       const c = await withTenant(orm, a, (em) =>
         em.findOne(CalendarConnectionRow, { userId: a.userID as never, provider: p }),
       );
-      if (!c || c.status !== "connected") throw APIError.notFound("calendar not connected");
+      if (!c || c.status !== "connected")
+        throw coded.notFound("calendar_sync_calendar_not_connected", "calendar not connected");
       await calendarSyncRequested.publish({
         tenantId: a.tenantID,
         connectionId: c.id,
@@ -444,7 +461,8 @@ export async function disconnectCore(
   const c = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.findOne(CalendarConnectionRow, { userId: userId as never, provider: p }),
   );
-  if (!c || c.status === "pending") throw APIError.notFound("calendar not connected");
+  if (!c || c.status === "pending")
+    throw coded.notFound("calendar_sync_calendar_not_connected", "calendar not connected");
   let token: string | null = null;
   try {
     token = c.status === "connected" ? await accessToken(tenantId, c.id) : null;

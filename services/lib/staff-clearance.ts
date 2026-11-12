@@ -1,6 +1,5 @@
-import { APIError } from "encore.dev/api";
-
 import type { AuditInput } from "./audit";
+import { coded } from "./errors";
 
 /*
  * The staff vetting gate (§14.6, §12.3; row 2.56). Assigning a coach — team coaches (tenancy)
@@ -51,7 +50,7 @@ export async function requireStaffCleared(
   const blocked = await blockedStaff(staffIds, ask);
   if (blocked.length === 0) return;
   await onBlocked(blocked);
-  throw APIError.failedPrecondition(blocked[0]!.reason);
+  throw coded.failedPrecondition("staff_not_cleared", blocked[0]!.reason);
 }
 
 /** The `staff.assignment_blocked` audit for a refused attempt (kind + status, never a reference). */

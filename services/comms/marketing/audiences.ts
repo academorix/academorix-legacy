@@ -1,3 +1,4 @@
+import { coded } from "../../lib/errors";
 import {
   audienceBucket,
   MAX_SINGLE_SEND_RECIPIENTS,
@@ -13,7 +14,7 @@ import {
   type MarketingPersona,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { APIError } from "encore.dev/api";
+
 import { people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -52,7 +53,7 @@ export interface Evaluation {
 
 /** Normalise and check client filters (ids are checked again by people). */
 export function cleanFilters(f: AudienceFilters | null | undefined): AudienceFilters {
-  if (!f) throw APIError.invalidArgument("Choose an audience");
+  if (!f) throw coded.invalidArgument("marketing_choose_audience", "Choose an audience");
   const arr = (v: unknown): string[] =>
     Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string"))] : [];
   const out: AudienceFilters = {
@@ -70,11 +71,13 @@ export function cleanFilters(f: AudienceFilters | null | undefined): AudienceFil
   if (f.userIds && f.userIds.length) {
     const ids = arr(f.userIds);
     if (ids.length > MAX_SINGLE_SEND_RECIPIENTS)
-      throw APIError.invalidArgument(
+      throw coded.invalidArgument(
+        "marketing_single_send_reaches_at_most",
         `A single send reaches at most ${MAX_SINGLE_SEND_RECIPIENTS} people`,
       );
     for (const id of ids)
-      if (!id.startsWith("usr_")) throw APIError.invalidArgument("Expected user ids");
+      if (!id.startsWith("usr_"))
+        throw coded.invalidArgument("marketing_expected_user_ids", "Expected user ids");
     out.userIds = ids;
   }
   return out;

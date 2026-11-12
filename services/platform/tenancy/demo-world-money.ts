@@ -8,7 +8,7 @@ import {
   tenancy,
 } from "~encore/clients";
 
-import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
+import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-world-context";
 
 /*
  * Demo world — money area (tenancy/demo-run.ts runs it for Elite after platform + operations).
@@ -63,16 +63,7 @@ const isoDay = (d: Date, plusDays = 0) =>
   new Date(d.getTime() + plusDays * 86_400_000).toISOString().slice(0, 10);
 
 export const seedMoney: DemoAreaSeed = async (ctx) => {
-  const failures: string[] = [];
-  const done: string[] = [];
-  const block = async (name: string, fn: () => Promise<string | null>) => {
-    try {
-      const r = await fn();
-      if (r) done.push(r);
-    } catch (e) {
-      failures.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  };
+  const { block, done, failures } = blockRunner(ctx, "money");
   const root = ctx.rootPath;
   const owner = ctx.as(OWNER, [["owner", root]]);
   const karim = ctx.as(FINANCE, [["finance", root]]);

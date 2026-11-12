@@ -22,6 +22,8 @@ interface Env {
   APEX?: string;
   /** The Encore API origin the custom-host proxy forwards to (wrangler.jsonc `vars`). */
   API_ORIGIN?: string;
+  /** Worker secret binding, set by the owner: proves to the API that a forwarded client IP is ours. */
+  EDGE_WORKER_SHARED_SECRET?: string;
 }
 
 export interface PublicMeta {
@@ -83,7 +85,13 @@ export default {
     }
     const moved = hostRedirect(url, apex);
     if (moved) return secured(Response.redirect(moved.location, moved.status));
-    const own = await customHostRoute(req, url, env.API_ORIGIN, apex || APEX);
+    const own = await customHostRoute(
+      req,
+      url,
+      env.API_ORIGIN,
+      apex || APEX,
+      env.EDGE_WORKER_SHARED_SECRET,
+    );
     // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
     if (own) return own.status === 101 ? own : secured(own);
     return secured(await page(req, env, url));

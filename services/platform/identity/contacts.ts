@@ -19,6 +19,11 @@ export interface ContactWire {
   name: string;
   /** The language the account asked for at sign-up (en | ar); null when never recorded. */
   locale: string | null;
+  /**
+   * The mobile number the member verified on their account (E.164), else null. Only for
+   * notifications' SMS / WhatsApp send to this member (FOLLOWUP-G); never stored by the caller.
+   */
+  verifiedPhone: string | null;
 }
 
 export const contacts = api(
@@ -30,8 +35,19 @@ export const contacts = api(
       if (ids.length === 0) return { contacts: [] };
       const tenantUuid = fromPublicId("tenant", a.tenantID);
       const rows = await withTenant(await getOrm(), a, (em) =>
-        em.execute<{ id: string; email: string; name: string; locale: string | null }[]>(
-          `SELECT u.id AS id, u.email, u.name, u.locale FROM "user" u
+        em.execute<
+          {
+            id: string;
+            email: string;
+            name: string;
+            locale: string | null;
+            phone: string | null;
+            phone_verified: boolean | null;
+          }[]
+        >(
+          `SELECT u.id AS id, u.email, u.name, u.locale,
+                  u."phoneNumber" AS phone, u."phoneNumberVerified" AS phone_verified
+             FROM "user" u
             WHERE u.id = ANY(?::text[])
               AND EXISTS (SELECT 1 FROM memberships m WHERE m.tenant_id = ?::uuid AND m.user_id::text = u.id AND m.status = 'active')`,
           [`{${ids.join(",")}}`, tenantUuid],
@@ -43,6 +59,7 @@ export const contacts = api(
           email: r.email,
           name: r.name,
           locale: r.locale,
+          verifiedPhone: r.phone_verified && r.phone ? r.phone : null,
         })),
       };
     }),

@@ -11,6 +11,7 @@ export default defineConfig({
     "theme-definitions.ts",
     "illustrations.ts",
     "avatars.ts",
+    "splash.ts",
   ],
   format: "esm",
   platform: "neutral",

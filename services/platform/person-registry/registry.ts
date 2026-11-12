@@ -13,14 +13,14 @@ import {
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { allowedOn, type Relations } from "../../lib/relations";
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
@@ -51,7 +51,7 @@ export function registryEnabled(): boolean {
 }
 
 export function gate(): void {
-  if (!registryEnabled()) throw APIError.failedPrecondition(BLOCKED);
+  if (!registryEnabled()) throw coded.failedPrecondition("person_registry_blocked", BLOCKED);
 }
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -107,9 +107,15 @@ export const registerPerson = api(
       const a = tenantCaller();
       fromPublicId("athlete", req.athleteId);
       if (!ISO_DATE.test(req.dateOfBirth ?? ""))
-        throw APIError.invalidArgument("dateOfBirth is YYYY-MM-DD");
+        throw coded.invalidArgument(
+          "person_registry_dateofbirth_is_yyyy_mm_dd",
+          "dateOfBirth is YYYY-MM-DD",
+        );
       if (!a.grantedPaths.some((p) => can(a, "athletes.edit", p)))
-        throw APIError.permissionDenied("missing permission athletes.edit");
+        throw coded.permissionDenied(
+          "person_registry_missing_permission_athletes_edit",
+          "missing permission athletes.edit",
+        );
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "registerPerson", key: req.idempotencyKey },
@@ -165,7 +171,10 @@ async function checkedLookup(
   input: { academorixId: string; dateOfBirth: string },
 ) {
   if (!a.grantedPaths.some((p) => can(a, "person_links.request", p)))
-    throw APIError.permissionDenied("missing permission person_links.request");
+    throw coded.permissionDenied(
+      "person_registry_missing_permission_person_links_request",
+      "missing permission person_links.request",
+    );
   const caller = `${a.tenantID}:${a.userID}`;
   const window = String(Math.floor(Date.now() / LOOKUP_LIMIT.windowMs));
   let count = 1;
@@ -211,7 +220,11 @@ async function checkedLookup(
       label: limited ? "rate limited" : null,
     },
   });
-  if (limited) throw APIError.resourceExhausted("too many lookups — try again in an hour");
+  if (limited)
+    throw coded.resourceExhausted(
+      "person_registry_too_many_lookups_try_again",
+      "too many lookups — try again in an hour",
+    );
   return person;
 }
 
@@ -335,7 +348,11 @@ async function saveLink(em: EntityManager, l: PersonLink, expectedVersion: numbe
       expectedVersion,
     ],
   );
-  if (!rows.length) throw APIError.aborted("this request changed — reload and try again");
+  if (!rows.length)
+    throw coded.aborted(
+      "person_registry_this_request_changed_reload_and_try",
+      "this request changed — reload and try again",
+    );
 }
 
 interface RequestLinkRequest {
@@ -360,7 +377,11 @@ export const requestLink = api(
         { tenant: a.tenantID, op: "requestLink", key: req.idempotencyKey },
         async () => {
           const person = await checkedLookup(a, req);
-          if (!person) throw APIError.notFound("no match for that Academorix ID and date of birth");
+          if (!person)
+            throw coded.notFound(
+              "person_registry_no_match_for_that_academorix_id",
+              "no match for that Academorix ID and date of birth",
+            );
           const name = await tenantName(a.tenantID);
           const orm = await getOrm();
           const link = await withGlobal(orm, async (em) => {
@@ -391,7 +412,8 @@ export const requestLink = api(
                 existing,
               },
             );
-            if (!r.ok) throw APIError.failedPrecondition(r.reason);
+            if (!r.ok)
+              throw coded.failedPrecondition("person_registry_failed_precondition", r.reason);
             const l = r.link;
             await em.execute(
               `INSERT INTO link_requests (id, person_id, requester_tenant_id, requester_tenant_name, requested_by,
@@ -433,7 +455,10 @@ export const sentLinks = api(
       gate();
       const a = tenantCaller();
       if (!a.grantedPaths.some((p) => can(a, "person_links.view", p)))
-        throw APIError.permissionDenied("missing permission person_links.view");
+        throw coded.permissionDenied(
+          "person_registry_missing_permission_person_links_view",
+          "missing permission person_links.view",
+        );
       const orm = await getOrm();
       const rows = await withGlobal(orm, (em) =>
         em.execute<LinkDbRow[]>(
@@ -517,7 +542,11 @@ export const decideLinkRequest = api(
           const orm = await getOrm();
           const { link, home } = await withGlobal(orm, async (em) => {
             const r = await loadLink(em, req.id);
-            if (!r || !(await mayDecide(a, r))) throw APIError.notFound("link request not found");
+            if (!r || !(await mayDecide(a, r)))
+              throw coded.notFound(
+                "person_registry_link_request_not_found",
+                "link request not found",
+              );
             const cur = toLink(r);
             const d = decideLink(
               cur,
@@ -528,7 +557,8 @@ export const decideLinkRequest = api(
               },
               new Date(),
             );
-            if (!d.ok) throw APIError.failedPrecondition(d.reason);
+            if (!d.ok)
+              throw coded.failedPrecondition("person_registry_failed_precondition", d.reason);
             await saveLink(em, d.link, cur.version);
             return { link: d.link, home: toPublicId("athlete", r.home_athlete_id) };
           });
@@ -571,7 +601,11 @@ export const endLinkRequest = api(
           const orm = await getOrm();
           const { link, side, home } = await withGlobal(orm, async (em) => {
             const r = await loadLink(em, req.id);
-            if (!r) throw APIError.notFound("link request not found");
+            if (!r)
+              throw coded.notFound(
+                "person_registry_link_request_not_found",
+                "link request not found",
+              );
             let by: "family" | "requester" | null = null;
             if (await mayDecide(a, r)) by = "family";
             else if (
@@ -579,14 +613,19 @@ export const endLinkRequest = api(
               a.grantedPaths.some((p) => can(a, "person_links.request", p))
             )
               by = "requester";
-            if (!by) throw APIError.notFound("link request not found");
+            if (!by)
+              throw coded.notFound(
+                "person_registry_link_request_not_found",
+                "link request not found",
+              );
             const cur = toLink(r);
             const e = endLink(
               cur,
               { side: by, userId: a.userID as PersonLink["requestedByUserId"] },
               new Date(),
             );
-            if (!e.ok) throw APIError.failedPrecondition(e.reason);
+            if (!e.ok)
+              throw coded.failedPrecondition("person_registry_failed_precondition", e.reason);
             await saveLink(em, e.link, cur.version);
             return { link: e.link, side: by, home: toPublicId("athlete", r.home_athlete_id) };
           });

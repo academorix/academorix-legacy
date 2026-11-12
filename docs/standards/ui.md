@@ -39,7 +39,7 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
-+ drawers (`sm md lg xl full`); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
++ drawers (`sm md lg xl full`); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
@@ -318,6 +318,46 @@ the in-app browser; my messages end with ticks and the word (one tick Sent, two 
 `text-link` Read); presence is a small success dot plus the words "Online" / "Online now: …"; a
 message waiting in the offline queue shows a clock and "Waiting to send", a refused one a danger icon,
 the reason, and Discard / Try again.
+
+### The last step: one success state
+
+The completion step of every drawer and wizard (an import, a bulk change, a stepped create) is
+`SuccessState` (`apps/console/src/components/platform/success-state.tsx`), never a hand-made "Done"
+line. Top to bottom: an icon with a heading that says what was done ("12 athletes imported"); the
+counts as a `KpiGroup` (created · updated · skipped · failed, only the ones the action has); what
+happens next in one or two plain sentences; links to the new records where there are a few; then the
+step's own actions or follow-ups (for example `HeldInvitesCard`). Failures stay on screen with their
+reasons and turn the heading's icon to warning (some failed) or danger (none done); the icon is never
+the only signal.
+
+Finish is the footer primary. When nothing failed, the step closes itself after a countdown
+(10 s by default): the remaining time is shown as text beside a "Keep open" button, a screen reader
+hears it once through a polite live region (never a per-second announcement), the countdown pauses
+while the tab is hidden and stops for good as soon as the person presses or types anywhere in the step.
+No animation carries meaning, so reduced motion changes nothing. A step with failures never closes
+itself.
+
+### Record drawers: previous and next
+
+A record drawer opened from a list (view or edit) steps through that list as it is filtered and sorted
+right now: `RecordPager` (`apps/console/src/components/dashboard/drawer/record-pager.tsx`) in the
+drawer header shows "5 of 7" with previous / next buttons (up and down chevrons, named, with their
+shortcut in the tooltip) and binds the list's own `K` / `J` while the drawer is open. A `ResourceTable`
+publishes its order under its `tableId`; a list built another way calls `usePublishListOrder`. Moving
+asks first when the drawer has unsaved changes (the drawer's own `InlineConfirm`). An edit drawer with
+a next record makes "Save and next" the primary and keeps Save beside it. Nothing shows when the
+record is not in the list's current view.
+
+### Sub-pages: the back header
+
+A page with no place in the sidebar, reached from a menu, a panel or a link (Apps, for example), opens
+with `SubPageHeader` (`apps/console/src/components/platform/sub-page-header.tsx`) instead of a
+`PageHeader`: one slim bar with a back arrow, the page title and, at the end, optional actions. The
+arrow is a named icon button ("Back") pointing to the start side, so it flips in right-to-left layouts.
+It returns to where the person came from: history back when the previous entry is a console page,
+otherwise the dashboard (or the page's own fallback), so a link opened in a new tab never leaves the
+console. One per page, at the very top; the content below keeps its own layout. Settings pages keep
+their own back link and drawers keep their own back control; neither uses this bar.
 
 ### Confirming (one rule)
 

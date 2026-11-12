@@ -3,7 +3,7 @@ import { api, APIError } from "encore.dev/api";
 import { config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
 import { admit, gate, logFailure, meter, rememberModel } from "./api";
 import { isTestEnv } from "./config";
@@ -144,7 +144,7 @@ const asApiError = (e: unknown): APIError =>
   e instanceof APIError
     ? e
     : e instanceof StepCallError
-      ? APIError.invalidArgument(e.message)
+      ? coded.invalidArgument("ai_step_call_invalid", e.message)
       : APIError.internal("the step failed");
 
 /**
@@ -168,14 +168,14 @@ async function runStep(
     if (mode === "web") {
       // Checked before the budget, the limits and the credit: refused = nothing spent.
       domains = await webDomains();
-      if (!domains) throw APIError.failedPrecondition(WEB_OFF);
+      if (!domains) throw coded.failedPrecondition("ai_web_off", WEB_OFF);
       checkWebCall(call, reference.text, {
         capability: req.capability,
         contextRecords: req.contextRecords ?? 0,
       });
     }
     const ok = admitStep(await turnBudget(a, turnId), n, await turnTokenCap());
-    if (!ok.ok) throw APIError.resourceExhausted(ok.message);
+    if (!ok.ok) throw coded.resourceExhausted("ai_turn_budget_exhausted", ok.message);
     const x = await guard(() =>
       admit(a, {
         chargesCredit: n === 1,
@@ -185,7 +185,7 @@ async function runStep(
       }),
     );
     if (domains && x.provider !== "anthropic")
-      throw APIError.failedPrecondition(WEB_NOT_ON_BEDROCK);
+      throw coded.failedPrecondition("ai_web_not_on_bedrock", WEB_NOT_ON_BEDROCK);
     const metered = { ...x, redactions: call.redactions + reference.redactions };
     const sent = assembleStep(call, reference.text, await promptCaching());
     const tools = domains ? webTools(domains) : sent.tools;
@@ -315,7 +315,8 @@ export const STEP_ONCE_TESTS_ONLY = "ai.stepOnce is for tests only";
 export const stepOnce = api<StepRequestFrame, StepOnceResponse>(
   { expose: false, auth: true, method: "POST", path: "/ai/step-once", sensitive: true },
   async (req) => {
-    if (!isTestEnv()) throw APIError.failedPrecondition(STEP_ONCE_TESTS_ONLY);
+    if (!isTestEnv())
+      throw coded.failedPrecondition("ai_step_once_tests_only", STEP_ONCE_TESTS_ONLY);
     const frames: StepFrame[] = [];
     const abort = new AbortController();
     try {

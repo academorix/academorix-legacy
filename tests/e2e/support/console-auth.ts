@@ -1,13 +1,33 @@
 import { expect, type Page } from "@playwright/test";
 
+import { API_URL } from "../api/support/env";
+import { devConsoleSignIn } from "./dev-session";
+import { devSessionAllowed } from "./dev-session-guard";
+
 /**
  * The console's identifier-first sign-in (apps/console/src/routes/sign-in.tsx) against the
  * real local API: email → method (the live lookup never discloses academies) → session.
  *
  * The dev seed's accounts sign in with the password the seed was loaded with
  * (`POST /dev/seed` with `demoPassword`, read from ACADEMORIX_DEMO_PASSWORD in your shell —
- * never written into the repo).
+ * never written into the repo). Without one, against a LOCAL API only, `signIn` uses the
+ * password-less dev session instead (support/dev-session.ts); specs about the password form
+ * itself skip (`hasDemoPassword`).
  */
+export function hasDemoPassword(): boolean {
+  return Boolean(process.env.ACADEMORIX_DEMO_PASSWORD);
+}
+
+/** Whether Mailpit answers at `base`; the specs that read an emailed link skip without it. */
+export async function mailpitAnswers(base: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${base}/api/v1/info`, { signal: AbortSignal.timeout(2_000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export function demoPassword(): string {
   const p = process.env.ACADEMORIX_DEMO_PASSWORD;
   if (!p)
@@ -60,15 +80,25 @@ export class ConsoleSignIn {
    * journey, which a fresh account opens first (spec 045 1.1; callers put it off).
    */
   async signIn(email: string) {
-    await this.open();
-    await this.dismissConsent();
-    await this.identify(email);
-    await this.pickAcademy();
-    await this.withPassword();
+    if (devSessionAllowed(API_URL, process.env.ACADEMORIX_DEMO_PASSWORD)) {
+      await devConsoleSignIn(this.page, {
+        apiUrl: API_URL,
+        email,
+        academy: "Elite Sports Academy",
+      });
+    } else {
+      await this.open();
+      await this.dismissConsent();
+      await this.identify(email);
+      await this.pickAcademy();
+      await this.withPassword();
+    }
     await expect(
       this.page
         .getByRole("complementary", { name: "Console navigation" })
         .or(this.page.getByRole("button", { name: "Finish later" })),
     ).toBeVisible({ timeout: 45_000 });
+    // The dev path never passed the sign-in page, where the banner is usually declined.
+    await this.dismissConsent();
   }
 }

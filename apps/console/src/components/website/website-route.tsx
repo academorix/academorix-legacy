@@ -16,6 +16,7 @@ import { useT } from "@/lib/i18n";
 import { WebsiteEditor } from "./editor";
 import { WEBSITE_SLOTS } from "./slots";
 import { previewMissing, siteOrigin } from "./website-model";
+import { WebsiteStrings } from "./website-strings";
 
 /*
  * Route: /website — the academy Website editor (plan sites-builder-2026-11-12 §3), behind
@@ -32,6 +33,15 @@ const SITES_APEX = (import.meta.env.VITE_SITES_APEX as string | undefined) ?? nu
 const SITES_ORIGIN = (import.meta.env.VITE_SITES_PREVIEW_ORIGIN as string | undefined) ?? null;
 
 export function WebsiteEditorRoute() {
+  // The editor's strings are a lazy part of the catalogue (website-strings.tsx).
+  return (
+    <WebsiteStrings>
+      <WebsiteRouteBody />
+    </WebsiteStrings>
+  );
+}
+
+function WebsiteRouteBody() {
   const t = useT();
   const on = useFlag("sites.builder");
   const q = useSiteEditorV2({ enabled: on });

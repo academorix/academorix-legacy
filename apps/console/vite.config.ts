@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+import { catalogParts } from "./build/catalog-parts.ts";
 import { pruneCatalog, reachableForeign, readSources } from "./build/catalog-prune.ts";
 
 /*
@@ -133,6 +134,8 @@ export default defineConfig(({ mode }) => {
       consoleCatalogs(),
       maplibreWorker(),
       react(),
+      // After consoleCatalogs: the Website editor's strings leave the catalogues for a lazy part.
+      catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
       tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",

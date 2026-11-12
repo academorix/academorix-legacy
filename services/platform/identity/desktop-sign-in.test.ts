@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { fromPublicId, uuidv7, withGlobal } from "@academorix/db";
+import { fromPublicId, toPublicId, uuidv7 } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, settings, tenancy } from "~encore/clients";
 
@@ -33,6 +33,7 @@ import {
   type DesktopOriginRules,
 } from "./desktop-sign-in";
 import { devOutboxEntry } from "./mailer";
+import { withUser } from "./membership-store";
 import { getOrm } from "./orm";
 import {
   deviceLabel,
@@ -1067,7 +1068,9 @@ describe("ending the desktop session", () => {
   it("removing the member from the academy takes the academy out of the app's session", async () => {
     const s = await appSession("de8");
     expect((await resolveAuth({ authorization: `Bearer ${s.appToken}` })).tenantID).toBe(tenantId);
-    await withGlobal(await getOrm(), (em) =>
+    // memberships is under row-level security (the row's user or the active tenant): withGlobal's
+    // confined role matches no row, so update it as the member.
+    await withUser(toPublicId("user", s.uuid), (em) =>
       em.execute(
         `UPDATE memberships SET status = 'removed' WHERE user_id::text = ? AND tenant_id::text = ?`,
         [s.uuid, fromPublicId("tenant", tenantId)],

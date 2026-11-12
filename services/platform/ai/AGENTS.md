@@ -27,9 +27,25 @@
   the operator's `ai.routing.smallModel` makes it the small model (`routing.ts`). Cache markers
   and the reference block (`cachedContext`) are added by the engine (`assembleStep`); a product
   never sends `cacheControl` or other provider options (dropped by the allow-list).
-- Credits: one per question. `ai_usage.step` is null for a one-shot call and 1..6 for a step;
-  the cap, the plan allowance, the top-up spend and Settings → AI "calls" count `CREDIT_ROWS`
-  (`step IS NULL OR step = 1`, `usage-fold.ts`). Tokens count every row.
+- Credits (ADR 0038, `ledger.ts`, `credits.ts`, `prices.ts`, `credits-api.ts`): every metered row
+  stores its provider cost (`cost_micros`, `prices.ts`, price table stamped as `price_version`) and
+  its share of the question's rounded credits (`credits`, only `ok` rows; the rows of one turn add
+  up to `max(1, round(cost / 10,000))`). The ledger is append-only: remaining is always derived,
+  never stored. While `ai.credits.tokenPriced` is off (the default) the gate stays the legacy one
+  credit per question (`CREDIT_ROWS`: `step IS NULL OR step = 1`, `usage-fold.ts`); with it on,
+  `admitPriced` runs the gate under `pg_advisory_xact_lock` per (tenant, month): member cap →
+  academy cap (`ai_settings.monthly_cap`, credits) → plan allowance → top-ups, with a 1-credit
+  hold per turn (`ai_credit_holds`, 10 min) so parallel turns never spend the same last credit.
+  Top-ups never lift a cap. An unpriced model id cannot run ("not configured"): add it to
+  `prices.ts` first, with a new `priceVersion`.
+- Alerts: `maybeAlert` publishes `ai-credit-alert` once per (tenant, month, threshold) at 80% /
+  100% (`ai_credit_alerts` unique key); notifications sends in-app + email, never push, numbers
+  only. Never put a member, a question or a child in the alert.
+- Per-capability switch: `ai.capabilities.off` (comma list, parents cover children) is read in
+  `gate()` for every generate / stream / step; a listed capability answers `AI_PLATFORM_OFF` before
+  anything is spent.
+- Operator views (`GET /ai/operator/spend`) need the roster flag and a second factor and are never
+  served inside a support session. Counts and money only.
 - Web mode (`mode: "web"` on a step, plan item 11): the engine, never the product, adds the
   provider's web search + fetch (`webTools`, server tools the provider runs) limited to the
   operator's `ai.webSearch.allowedDomains`, and only while `ai.webSearch` is on for the academy
@@ -48,4 +64,8 @@
 | A question's turn id + step, cache / server-tool counts (migration 3) | `ai_usage` | internal | counts only; never a prompt, output or tool argument |
 | A question's budget (last step, tokens so far) | cache `ai/turn/:tenant/:user/:turn` | internal | counts only; 30 minutes |
 | Who changed the AI settings                 | `ai_settings`  | internal | `updated_by`; the change is audited                |
+| A row's provider cost, credits, price version, conversation id, pool (migration 4) | `ai_usage` | internal | numbers + ids only; the monthly fold keeps credits + cost without the user id |
+| A member's own monthly credit cap and who set it | `ai_member_caps` | internal | owners / admins; audited (`ai_member_cap.changed`, ids + numbers) |
+| A turn's 1-credit hold (user id, turn id) | `ai_credit_holds` | internal | deleted when the step is metered; expires after 10 minutes |
+| Which 80% / 100% alerts were sent (tenant, month, threshold) | `ai_credit_alerts` | internal | no person; recipients are resolved per send and never stored here |
 | Prompt / output text (may name a child)     | memory only    | personal | redacted before the provider; never persisted here |

@@ -869,6 +869,16 @@ Then: one test pass over everything, one independent safety review (the workflow
   - Phase 4 s1-foundations (2026-11-12), ar + ru DRAFT for native read: `ai.status.{working,done,
     needsApproval,paused,notAllowed,thinking}`, `ai.draftLabel.{text,credits}`, `ai.notForRole`
     (shared by console and mobile; top-level `ai.*`).
+  - Phase 4 s2-credits-ledger (2026-11-12), ar + ru DRAFT for native read:
+    `setting.ai.credits.memberCap`, `setting.ai.credits.memberCap.description`,
+    `setting.unit.credits`; `console.ai.credits.{me.title,left,noLimit,me.used,resets,nearCap}`,
+    `console.ai.credits.academy.{title,used,allowance,topUps,byFeature,byMember,memberCap,
+    noMemberCap,noMembers,unnamed,memberUsed,memberUsedNoCap,ownCap,editCap,editCapOf,capLabel,
+    capHint,saveCap,useAcademyCap,cancel,capSaved}`; operator `ops.section.ai`,
+    `ops.nav.{aiSpend,aiFeedback}`, `ops.ai.spend.*` (14), `ops.ai.feedback.*` (23),
+    `ops.ai.switches.*` (13). Server strings (English only, like the other engine messages): the
+    pause lines in `services/platform/ai/credits.ts` `pauseMessage`, the alert copy in
+    `services/platform/notifications/ai-credits.ts`.
 - Item 12 left for the branding / onboarding page owner: a "Import from website" entry point
   shown only while the operator flag is on, calling `useBrandImportPreview`, showing the proposal
   and saving kept fields through `useSaveTenantTheme` (copy a kept logo into the academy's own

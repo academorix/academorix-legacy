@@ -734,6 +734,41 @@ Usage figures are **counts**, not AED amounts, because the academy buys actions,
 The console also gets a `ai.actions_used` / `ai.allowance_remaining` pair of metrics, added to
 `ANALYTICS.md` first per its rule 6.
 
+
+### 4.5 Token-priced credits (built, behind `ai.credits.tokenPriced`; ADR 0038)
+
+What §4.1–§4.4 proposed is now built as an integer credits ledger, off by default everywhere
+(`docs/adr/0038-ai-credits-ledger.md`, `services/platform/ai/README.md` "Credits ledger"):
+
+- **Unit.** One credit = US$0.01 (10,000 micro-US$) of provider cost at list price, after the 1.1×
+  US inference multiplier. A question's credits = its cost ÷ 10,000, rounded to the nearest, at
+  least 1 once anything was answered. Prices per model id live in `services/platform/ai/prices.ts`
+  (micro-US$ per million input / output / cache-read / cache-write tokens, per server tool use, a
+  `gpuSecondMicros` placeholder for video), versioned (`priceVersion` + source date) and stamped on
+  every row. A model that is not in the table cannot run.
+- **Recording.** `ai_usage` stays the append-only source of truth: each step's row carries its cost
+  and its share of the question's rounded credits (`charge(cost so far) − charge(cost before)`), so
+  the rows of a question always add up to its credits. Only `ok` rows are charged; errors, held
+  drafts and Stop cost the member nothing (their cost is kept for the operator). Side tasks
+  (conversation titles, the help corpus) run as more steps of the same turn.
+- **Order of checks.** Member cap → academy cap → plan allowance → top-ups, at the start of a
+  question (≥ 1 credit left at every level that applies), under a per-(tenant, month) advisory lock
+  with a 1-credit hold per turn; settled per step. Top-ups never lift a cap.
+- **Allowances.** Plan allowance `aiTokenCreditAllowance` (working default 1,000 on every plan until
+  the owner sets per-plan values); member cap `ai.credits.memberCap` (academy setting, default 150, 0
+  = none) with per-member overrides (`PUT /ai/credits/member-caps/:userId`); the academy's own
+  monthly cap (Settings → AI, now in credits). Reset at 00:00 UTC on the 1st.
+- **Pause.** `resource_exhausted` with who can add credits and the reset date.
+- **Alerts.** Owners / admins at 80% and 100% of the month's credits, once per month each, in-app and
+  email, never push, numbers only. A member at 80% of their own cap sees a line under the reply
+  (`nearCap` in the `done` frame).
+- **Where it shows.** The chat `done` frame and the one-shot run result carry `credits`, `remaining`
+  and `allowance` from the ledger; Settings → AI shows "My AI credits" and, for owners / admins, the
+  academy's month by feature and by member with each member's cap; the operator app shows credits
+  and provider cost per academy per month (AI spend) and feedback per capability / model / price
+  version (AI feedback). Runbook: `docs/runbooks/ai-operator.md`.
+- **Flag off.** The legacy one-credit-per-answer count (§4.1) stays the gate; the cost and credit
+  columns are still written, so turning the flag on carries this month's figures over.
 ---
 
 ## 5. Quality and safety

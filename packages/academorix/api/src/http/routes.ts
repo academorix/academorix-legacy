@@ -1403,6 +1403,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           athleteId: i.athleteId,
           status: i.status,
           ...(i.note !== undefined ? { note: i.note } : {}),
+          ...(i.expectedVersion !== undefined ? { expectedVersion: i.expectedVersion } : {}),
         }),
       ),
   },

@@ -48,6 +48,11 @@ export type QueuePayload =
       athleteId: Id<"athlete">;
       status: RsvpStatus;
       note: string | null;
+      /**
+       * The invitation's version the screen showed when the answer was given. A replay after
+       * someone else answered is refused (`aborted`) and lands in the conflict list.
+       */
+      expectedVersion?: number;
     }
   | {
       kind: "desk.checkIn";
@@ -226,8 +231,11 @@ function validatePayload(payload: unknown): QueuePayload | null {
     const note = p.note;
     if (note !== null && typeof note !== "string") return null;
     if (typeof note === "string" && note.length > MAX_NOTE_LENGTH) return null;
+    const version = p.expectedVersion;
+    if (version !== undefined && (!Number.isInteger(version) || (version as number) < 0))
+      return null;
     // Reject extra fields
-    const allowed = ["kind", "eventId", "athleteId", "status", "note"];
+    const allowed = ["kind", "eventId", "athleteId", "status", "note", "expectedVersion"];
     const keys = Object.keys(p);
     if (keys.some((k) => !allowed.includes(k))) return null;
     return {
@@ -236,6 +244,7 @@ function validatePayload(payload: unknown): QueuePayload | null {
       athleteId: p.athleteId,
       status: p.status,
       note: note as string | null,
+      ...(version !== undefined ? { expectedVersion: version as number } : {}),
     };
   }
 

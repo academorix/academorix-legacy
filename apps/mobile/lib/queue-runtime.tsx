@@ -88,6 +88,9 @@ export function MutationQueueProvider({ children }: { children: ReactNode }) {
         athleteId: payload.athleteId,
         status: payload.status,
         note: payload.note ?? undefined,
+        ...(payload.expectedVersion !== undefined
+          ? { expectedVersion: payload.expectedVersion }
+          : {}),
       });
     } else if (payload.kind === "desk.checkIn") {
       await api.deskCheckIn({

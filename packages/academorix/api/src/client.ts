@@ -354,6 +354,8 @@ export interface CoreApi {
       athleteId: Id<"athlete">;
       status: RsvpStatus;
       note?: string;
+      /** The invitation's `version` the screen showed; a stale one is `aborted` (reload). */
+      expectedVersion?: number;
     },
   ): Promise<Rsvp>;
   chaseRsvps(input: Idempotent & { eventId: Id<"event"> }): Promise<{ chased: number }>;
@@ -440,9 +442,14 @@ export interface CoreApi {
   scheduleBoard(query: ScheduleBoardQuery): Promise<ScheduleBoard>;
   /** Live conflict check for a drag / resize. No writes. */
   previewSessionMove(input: SessionMoveInput): Promise<SessionMovePreview>;
-  /** Commits a move / resize; warnings need `acknowledgeWarnings`, blocking conflicts refuse. */
+  /**
+   * Commits a move / resize; warnings need `acknowledgeWarnings`, blocking conflicts refuse.
+   * `expectedVersion` is the session's `version` the editor saw: if someone moved or edited it
+   * since, the answer is `aborted` (reload the board) and nothing is written or announced.
+   */
   moveSession(
-    input: Idempotent & SessionMoveInput & { acknowledgeWarnings: boolean },
+    input: Idempotent &
+      SessionMoveInput & { acknowledgeWarnings: boolean; expectedVersion: number },
   ): Promise<SessionMoveResult>;
   cancelSession(input: Idempotent & SessionCancelInput): Promise<SessionMoveResult>;
   /** Review step of "New session": expands the recurrence and checks every occurrence. */

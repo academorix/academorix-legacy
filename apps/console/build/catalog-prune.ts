@@ -63,3 +63,29 @@ export function readSources(dirs: readonly string[]): string[] {
   for (const d of dirs) walk(d);
   return out;
 }
+
+/**
+ * Namespaces the console loads on demand instead of with the first page (bundle budget, row 57):
+ * the in-product help copy (`help.*`: page drawers, field help, related links) and the
+ * walkthrough stories (`story.*`). Each ships as a chunk per language, `virtual:console-i18n/<ns>-<locale>`,
+ * which `useDeferredCatalog(ns)` in `src/lib/i18n.tsx` loads.
+ */
+export const DEFERRED_NAMESPACES = { help: "help.", story: "story." } as const;
+export type DeferredNamespace = keyof typeof DEFERRED_NAMESPACES;
+
+/** The catalogue without the deferred namespaces' keys (what the entry carries). */
+export function withoutDeferred(catalog: Record<string, string>): Record<string, string> {
+  const prefixes = Object.values(DEFERRED_NAMESPACES);
+  return Object.fromEntries(
+    Object.entries(catalog).filter(([k]) => !prefixes.some((p) => k.startsWith(p))),
+  );
+}
+
+/** Only the keys of one deferred namespace. */
+export function onlyDeferred(
+  catalog: Record<string, string>,
+  ns: DeferredNamespace,
+): Record<string, string> {
+  const prefix = DEFERRED_NAMESPACES[ns];
+  return Object.fromEntries(Object.entries(catalog).filter(([k]) => k.startsWith(prefix)));
+}

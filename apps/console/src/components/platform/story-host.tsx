@@ -20,6 +20,7 @@ import { currentNavItem, groupOf } from "@/components/dashboard/nav";
 import { useCanOpen } from "@/lib/access";
 import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
+import { useDeferredCatalog } from "@/lib/i18n";
 import { runStoryAction, storyActionAvailable } from "@/walkthroughs/actions";
 import type { ConsoleRoleKey, ConsoleStory, ConsoleSurface } from "@/walkthroughs/model";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
@@ -78,6 +79,8 @@ export function StoryProvider({ children }: { children: ReactNode }) {
     startedAt: number;
   } | null>(null);
   const shownThisLoad = useRef(false);
+  // The story copy (`story.*`) is its own catalogue chunk, fetched with the definitions.
+  const storyCopy = useDeferredCatalog("story", enabled);
 
   const viewer = (): Viewer<ConsoleRoleKey, ConsoleStory["module"] & string> => ({
     roles: role ? [role as ConsoleRoleKey] : [],
@@ -197,7 +200,7 @@ export function StoryProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={api}>
       {children}
-      {active ? (
+      {active && storyCopy ? (
         <Suspense fallback={null}>
           <StoryDialog
             key={active.story.id}

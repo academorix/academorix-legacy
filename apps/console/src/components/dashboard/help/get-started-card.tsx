@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 import { useLocation } from "react-router";
 
 import { Notice } from "@/components/platform/notice";
-import { useI18n } from "@/lib/i18n";
+import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 
 import { useOpenPageHelp } from "./page-help";
 import { helpIdForPath, howToKey, PAGE_HELP } from "./registry";
@@ -22,7 +22,14 @@ export function GetStartedCard() {
   const open = useOpenPageHelp();
   const page = helpIdForPath(pathname);
   const id = page ? `tour:${page}` : "";
-  if (!page || !dismissals.ready || dismissals.isDismissed(id) || dismissals.isDismissed(ALL))
+  const helpReady = useDeferredCatalog("help", Boolean(page));
+  if (
+    !page ||
+    !helpReady ||
+    !dismissals.ready ||
+    dismissals.isDismissed(id) ||
+    dismissals.isDismissed(ALL)
+  )
     return null;
   const steps = PAGE_HELP[page]!.howTo.slice(0, 3);
   return (

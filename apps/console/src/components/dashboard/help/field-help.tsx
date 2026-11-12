@@ -1,7 +1,7 @@
 import { clsx } from "clsx";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { useI18n } from "@/lib/i18n";
+import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 
 import { InlineHelp } from "../../platform/inline-help";
 import { useOpenPageHelp } from "./page-help";
@@ -25,6 +25,8 @@ export function FieldHelp({
 }) {
   const { t } = useI18n();
   const openPage = useOpenPageHelp();
+  // The help copy is its own chunk: no text (so no ⓘ) until it has arrived.
+  useDeferredCatalog("help");
   const text = t.dynamic(fieldHelpKey(help), "");
   if (!text) return null;
   const learnMore = help.learnMore && openPage ? help.learnMore : null;

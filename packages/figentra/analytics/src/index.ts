@@ -23,6 +23,7 @@ export {
 } from "./core/catalog";
 export {
   ACADEMORIX_EVENTS,
+  AI_HINT_EVENT_KINDS,
   MARKETING_CHANNEL_SETS,
   marketingChannelSet,
   type AcademorixEvents,

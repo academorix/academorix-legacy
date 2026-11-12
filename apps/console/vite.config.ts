@@ -6,6 +6,7 @@ import react from "@vitejs/plugin-react";
 import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+import { catalogParts } from "./build/catalog-parts.ts";
 import {
   onlyDeferred,
   pruneCatalog,
@@ -159,6 +160,8 @@ export default defineConfig(({ mode }) => {
       consoleCatalogs(),
       maplibreWorker(),
       react(),
+      // After consoleCatalogs: the Website editor's strings leave the catalogues for a lazy part.
+      catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
       tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",
@@ -241,11 +244,15 @@ export default defineConfig(({ mode }) => {
     build: {
       target: "es2022",
       sourcemap: true,
-      // Images stay files, never base64 in a script: an inlined PNG grows by a third, does not
-      // compress, and downloads with the chunk that imports it even when it is never shown (the
-      // appearance editor's ten colour swatches, ~32 KiB gzip, rode in the entry chunk). As files
-      // they load when an <img> shows them and the service worker precaches them.
-      assetsInlineLimit: (file) => (/\.(png|jpe?g|webp|avif|gif)$/i.test(file) ? false : undefined),
+      // Images and fonts stay files, never base64 in a script or the first-load stylesheet. An
+      // inlined PNG grows by a third, does not compress, and downloads with the chunk that imports
+      // it even when it is never shown (the appearance editor's ten colour swatches, ~32 KiB gzip,
+      // rode in the entry chunk). The @fontsource faces are split by unicode-range so a browser
+      // fetches only the subsets a page uses; the small ones (Greek extended, each weight, woff and
+      // woff2) sat in the entry stylesheet as ~59 KiB gzip. As files they load when shown and the
+      // service worker precaches them.
+      assetsInlineLimit: (file) =>
+        /\.(png|jpe?g|webp|avif|gif|woff2?)$/i.test(file) ? false : undefined,
       rollupOptions: {
         output: {
           // Long-lived vendor chunks, so a console deploy doesn't re-download the UI kit.

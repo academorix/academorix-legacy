@@ -1604,6 +1604,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "short_link.revoked": a("Short link revoked", "marketing", "short_link", "transition"),
   "site.draft_saved": a("Website draft saved", "settings", "site", "update"),
   "site.published": a("Website published", "settings", "site", "transition"),
+  "site.reverted": a("Website returned to the classic design", "settings", "site", "transition"),
+  "site.unpublished": a("Website taken offline", "settings", "site", "transition"),
   "verification_case.appealed": a(
     "Identity check appealed",
     "safety",

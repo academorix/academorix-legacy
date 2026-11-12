@@ -257,6 +257,30 @@ export const invoiceIssuedForRegistration = new Topic<InvoiceIssuedForRegistrati
 );
 
 /**
+ * `commerce.plan-changed` v1 (plan sites-builder-2026-11-12 §13 follow-up) — a membership plan was
+ * created or changed: renamed, repriced, re-perioded, retired or put back on sale. Marketing drops
+ * the academy website's cached live data when its published site shows that plan (or programme
+ * fees), so a retired or repriced plan leaves the site at once instead of at the cache's end.
+ * Ids, a flag and a time only: subscribers read the plan's current state through commerce.
+ */
+export interface PlanChangedV1 {
+  version: 1;
+  /** `plan-changed:<planId>:<operation key>` — one message per write. */
+  dedupeKey: string;
+  tenantId: string;
+  /** `pln_…` */
+  planId: string;
+  kind: "created" | "updated";
+  /** On sale after the write. */
+  active: boolean;
+  occurredAt: string;
+}
+
+export const planChanged = new Topic<PlanChangedV1>("plan-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
  * `commerce-job-requested` v1 (row 20.14) — a member queued a large opening-balances import; the
  * request returned at once and commerce's own worker (`api-opening-balances.ts`) runs it in the
  * background as that member (their AuthData, captured server-side at request time — never

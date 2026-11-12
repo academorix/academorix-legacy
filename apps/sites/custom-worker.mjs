@@ -5,6 +5,9 @@
 //        production (security-headers.mjs)
 //   404  a page that isn't there is answered with the not-found view rendered on the server
 //        (Next alone sends an empty document for `notFound()` and draws it in the browser)
+//   preview  `/~preview/<token>/…` (the Website editor's draft, plan sites-builder §10) takes its
+//        own branch: the same edge rules and headers, then the R1 exception on a 200 only
+//        (lib/preview.ts); a miss is a plain 404. Every other path is answered as before.
 // `.open-next/worker.js` is written by `opennextjs-cloudflare build`; scripts/check-worker-entry.mjs
 // fails the build when this file is not the entry.
 import openNext from "./.open-next/worker.js";
@@ -15,6 +18,7 @@ import {
   withoutCredentials,
   withoutSetCookie,
 } from "./lib/edge-request.ts";
+import { isPreviewPath, withPreviewHeaders } from "./lib/preview.ts";
 import { withResponseHeaders } from "./security-headers.mjs";
 
 // OpenNext's Durable Objects (queue, tag cache, purge) must be exported by the entry module.
@@ -22,11 +26,21 @@ export * from "./.open-next/worker.js";
 
 export default {
   async fetch(request, env, ctx) {
+    // One fetch for every path, always through the credential-stripping wrapper.
     let res = await openNext.fetch(withoutCredentials(request), env, ctx);
+    const path = new URL(request.url).pathname;
+    // The editor's preview (R1): no not-found view (that would draw the published site; an unknown
+    // or ended token is a plain 404), then the exception headers on a 200 only (lib/preview.ts).
+    // The token is in the path only; nothing here logs it.
+    if (isPreviewPath(path))
+      return withPreviewHeaders(
+        withResponseHeaders(withoutSetCookie(res), env.ACADEMORIX_APP_ENV),
+        env.ACADEMORIX_APP_ENV,
+      );
     if (res.status === 404) {
       const view = notFoundViewRequest(request);
       if (view) res = asNotFound(res, await openNext.fetch(view, env, ctx).catch(() => null));
-    } else if (res.status === 200 && isNotFoundViewPath(new URL(request.url).pathname)) {
+    } else if (res.status === 200 && isNotFoundViewPath(path)) {
       // The view's own address is not a page: a direct visit is a 404 as well.
       res = new Response(res.body, { status: 404, headers: res.headers });
     }

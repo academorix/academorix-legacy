@@ -740,6 +740,51 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: false,
     userOverridable: false,
   },
+  /**
+   * The academy Website editor (plan sites-builder-2026-11-12): the full-screen editor, the v2
+   * site document (`PUT /marketing/site` with a v2 draft) and its preview. Off in staging and
+   * production until the editor is signed off; a Platform Operator turns it on for one academy.
+   * With it off, Settings → Website and Settings → Branding behave exactly as before.
+   */
+  "sites.builder": {
+    label: "Website editor",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * The redesigned academy website renderer (plan sites-builder-2026-11-12, Stage 1). Read when
+   * the academy publishes: the publish records which renderer the live copy uses, because the
+   * public site has no signed-in caller to read flags with. Off in staging and production; a
+   * Platform Operator turns it on for one academy, and it takes effect at its next publish. A
+   * site saved by the Website editor (v2) always uses the new renderer.
+   */
+  "sites.renderer": {
+    label: "Website: new design",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Website co-editing (plan sites-builder-2026-11-12 §18, Stage 3b): several members edit one
+   * shared live draft of the website at once (`/website/sync`, a Yjs document stored by
+   * marketing), instead of the Website editor's autosave with its version guard. Needs
+   * `sites.builder` too; both are checked on the server. Off everywhere until the owner signs it
+   * off; a Platform Operator turns it on for one academy. With it off the Website editor behaves
+   * exactly as in 3a.
+   */
+  "sites.coedit": {
+    label: "Website: edit together",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

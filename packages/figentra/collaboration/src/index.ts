@@ -8,6 +8,7 @@ export * from "./protocol";
 export * from "./rules";
 export * from "./base64";
 export * from "./keyed-doc";
+export * from "./site-doc";
 export * from "./socket";
 export * from "./presence-session";
 export * from "./doc-session";

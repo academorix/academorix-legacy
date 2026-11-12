@@ -262,4 +262,5 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | route    | apps                    | /apps                                  | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | me/notifications        | /me/notifications                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
 | route    | studio/event-map        | /studio/event-map                      | ✓     | ✓     | ✓          | ✓     | ✓       | ✓       |
+| route    | website                 | /website                               | ✓     | ✓     | ·          | ·     | ·       | ·       |
 ACCESS TABLE */

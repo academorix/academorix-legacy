@@ -82,7 +82,7 @@ describe("video measurements into development", () => {
     expect(card.values.pac).toBe(50);
 
     // Withdrawal: video readings and pending video suggestions are forgotten.
-    const f = await development.forgetVideoMeasurements({ athleteId: ath }, as);
+    const f = await development.forgetVideoMeasurements({ tenantId: w.tenantId, athleteId: ath });
     expect(f.readings).toBe(6);
     expect(f.suggestions).toBeGreaterThan(0);
     expect(await readings(ath)).toHaveLength(0);

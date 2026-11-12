@@ -218,19 +218,25 @@ export const recordVideoMeasurements = api(
     }),
 );
 
+/**
+ * A `video_analysis` consent withdrawal (video-analysis' consent-changed subscriber, no caller):
+ * the athlete's video readings and pending video suggestions go. The tenant comes from the
+ * safety event, never from a client.
+ */
 export const forgetVideoMeasurements = api(
   {
     expose: false,
-    auth: true,
     method: "POST",
     path: "/internal/development/video-measurements/forget",
-    tags: ["writes-as-caller"],
   },
-  async (req: { athleteId: string }): Promise<{ readings: number; suggestions: number }> =>
+  async (req: {
+    tenantId: string;
+    athleteId: string;
+  }): Promise<{ readings: number; suggestions: number }> =>
     guard(async () => {
-      const a = tenantCaller();
+      fromPublicId("tenant", req.tenantId);
       fromPublicId("athlete", req.athleteId);
-      return withTenant(await getOrm(), { tenantID: a.tenantID }, async (em) => ({
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => ({
         readings: await em.nativeDelete(MetricReadingRow, {
           athleteId: req.athleteId as never,
           source: VIDEO_SOURCE,

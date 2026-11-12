@@ -162,3 +162,24 @@ export const completeVideoUpload = api(
       });
     }),
 );
+
+/**
+ * The 30-day raw video purge (video-analysis' retention cron, no caller): every `match_video`
+ * file of one match goes, parts and rows. Bounded to the purpose, so it can remove nothing else;
+ * the tenant comes from video-analysis' own rows, never from a client.
+ */
+export const purgeMatchVideo = api(
+  { expose: false, method: "POST", path: "/internal/files/video-uploads/purge" },
+  async (req: { tenantId: string; ownerId: string }): Promise<{ removed: number }> =>
+    guard(async () => {
+      fromPublicId("tenant", req.tenantId);
+      fromPublicId("videoMatch", req.ownerId);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const rows = await em.find(FileRow, { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE });
+        for (const f of rows)
+          await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
+        if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
+        return { removed: rows.length };
+      });
+    }),
+);

@@ -82,6 +82,20 @@ describe("match video slot", () => {
     expect(rows).toBe(0);
   });
 
+  it("the retention purge removes a match's video by owner, in its academy only", async () => {
+    const ownerId = newPublicId("videoMatch");
+    const up = await files.requestVideoUpload(
+      { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
+      { authData: w.headCoach },
+    );
+    const token = up.parts[0]!.url.split("/").pop()!;
+    expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(200);
+    await files.completeVideoUpload({ ownerId, fileId: up.file.id }, { authData: w.headCoach });
+    expect((await files.purgeMatchVideo({ tenantId: B.tenantId, ownerId })).removed).toBe(0);
+    expect((await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId })).removed).toBe(1);
+    expect((await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId })).removed).toBe(0);
+  });
+
   it("refuses a non-video type, an oversize video and a malformed owner", async () => {
     const as = { authData: w.headCoach };
     const ownerId = newPublicId("videoMatch");

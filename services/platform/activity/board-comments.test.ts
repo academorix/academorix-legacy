@@ -1,9 +1,9 @@
-import { newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { emptyBoardContent } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { activity, studio } from "~encore/clients";
+import { activity, iam, identity, studio } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { idem, testSlug } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { activityWorld } from "./test-world";
 
@@ -234,5 +234,47 @@ describe("board threads", () => {
       { authData: aw.owner },
     );
     expect(r.people.map((p) => p.name)).toEqual(["Ali Admin", "Reem Owner"]);
+  });
+
+  it("on a team board, the team's head coach and coach are mentionable; another team's coach is not", async () => {
+    // Real users with real grants on the team nodes (opsWorld's coaches have neither). The head
+    // coach is not a console role, so a console-role holder list alone would leave them out.
+    const coachOf = async (name: string, role: string, teamId: string) => {
+      const u = await identity.createUser({
+        email: `${testSlug("actbc")}@example.test`,
+        name,
+        password: null,
+        givenName: name.split(" ")[0]!,
+        familyName: name.split(" ")[1] ?? "Test",
+      });
+      await identity.addMembership({
+        userId: u.userId,
+        tenantId: w.tenantId,
+        personas: ["staff"],
+        requireVerified: false,
+      });
+      await iam.createGrant(
+        {
+          idempotencyKey: idem(),
+          subjectUserId: u.userId,
+          role,
+          scopeId: toPublicId("scope", fromPublicId("team", teamId)),
+        },
+        { authData: w.owner },
+      );
+      return u.userId;
+    };
+    const head = await coachOf("Hana Head", "head_coach", w.u10.id);
+    const assistant = await coachOf("Cora Coach", "coach", w.u10.id);
+    const u12Coach = await coachOf("Nadia Twelve", "coach", w.u12.id);
+
+    const r = await activity.mentionable(
+      { entityType: "board", entityId: boardId },
+      { authData: w.headCoach },
+    );
+    const ids = r.people.map((p) => p.userId);
+    expect(ids).toContain(head);
+    expect(ids).toContain(assistant);
+    expect(ids).not.toContain(u12Coach);
   });
 });

@@ -328,22 +328,88 @@ export function aiCreditAllowance(plan: string | null): number | null {
     .aiCreditsPerMonth;
 }
 
+// ── AI allowances: Sidekick credits and Video Analytics (owner decision 2026-11-12) ──────────
+//
+// Two separate allowances, like a chat product and its coding agent: Sidekick credits (the
+// token-priced credits of ADR 0038, read only while `ai.credits.tokenPriced` is on; with it off
+// `aiCreditsPerMonth` above — answers — still applies) and Video Analytics, metered in videos by
+// the video service (`ai.video.allowance`). Each resets at 00:00 UTC on the 1st; nothing rolls
+// over. A trial gets its own, smaller allowance (not Pro's). Enterprise is the contracted figure;
+// an operator can raise either allowance for one academy (`ai.credits.contractAllowance`,
+// `ai.video.contractAllowance`), never lower it below the plan's.
+
 /**
- * Token-priced AI credits per month (ADR 0038, `ai.credits.tokenPriced`): one credit = US$0.01 of
- * provider cost. Working default 1,000 on every plan until the owner sets per-plan values
- * (docs/plans/ai-credits-proposal.md §4.2); Enterprise is contracted, 1,000 until a contract says
- * otherwise. Read only while the flag is on; with it off `aiCreditsPerMonth` (answers) applies.
+ * Sidekick credits per month (one credit = US$0.01 of provider cost, ADR 0038). Owner decision
+ * 2026-11-12 (AI-OWNER-DECISIONS items 3 and 7): Starter 500, Pro 1,000, Business 3,000,
+ * Enterprise 10,000 (more by contract).
  */
 export const AI_TOKEN_CREDITS_PER_MONTH: Readonly<Record<AcademyPlanId, number | null>> = {
-  starter: 1_000,
+  starter: 500,
   pro: 1_000,
-  business: 1_000,
-  enterprise: 1_000,
+  business: 3_000,
+  enterprise: 10_000,
 };
 
-/** A plan's token-priced monthly AI credits (an unknown id or no plan gets the trial's). */
-export function aiTokenCreditAllowance(plan: string | null): number | null {
+/** Sidekick credits per month during the 15-day trial. */
+export const AI_TRIAL_TOKEN_CREDITS = 300;
+
+/** Video Analytics videos per month (owner decision 2026-11-12). */
+export const VIDEO_ANALYSES_PER_MONTH: Readonly<Record<AcademyPlanId, number>> = {
+  starter: 1,
+  pro: 2,
+  business: 6,
+  enterprise: 20,
+};
+
+/** Video Analytics videos per month during the trial. */
+export const VIDEO_TRIAL_ANALYSES = 1;
+
+/** Footage minutes one video covers (a full match with half-time); longer counts as more. */
+export const VIDEO_MINUTES_PER_UNIT = 120;
+
+/** The most footage one job may cover (24 hours), so a typo can't reserve a year of videos. */
+export const MAX_VIDEO_MINUTES = 24 * 60;
+
+/** Videos a piece of footage counts as: ceil(minutes / 120), at least 1. */
+export function videoUnitsFor(minutes: number): number {
+  const m = Math.max(1, Math.ceil(Number.isFinite(minutes) ? minutes : 1));
+  return Math.ceil(m / VIDEO_MINUTES_PER_UNIT);
+}
+
+/** The highest contracted allowance an operator may set for one academy (either pool). */
+export const MAX_CONTRACT_ALLOWANCE = 10_000_000;
+
+/**
+ * An operator's contract figure applied to a plan allowance: it only raises (a figure at or below
+ * the plan's, 0, or a bad value leaves the plan's). `null` (no plan limit) stays null.
+ */
+export function withContractAllowance(
+  planAllowance: number | null,
+  contract: number,
+): number | null {
+  if (planAllowance === null) return null;
+  if (!Number.isInteger(contract) || contract <= 0 || contract > MAX_CONTRACT_ALLOWANCE)
+    return planAllowance;
+  return Math.max(planAllowance, contract);
+}
+
+/**
+ * A plan's Sidekick credits a month (token-priced). A trial (`status` "trialing") gets the
+ * trial's 300. An unknown id or no plan record (sales-provisioned, or tenancy unreachable) gets
+ * the `TRIAL_PLAN`'s (Pro's), as every other entitlement here does — never "no limit".
+ */
+export function aiTokenCreditAllowance(
+  plan: string | null,
+  status: string | null = null,
+): number | null {
+  if (status === "trialing") return AI_TRIAL_TOKEN_CREDITS;
   return AI_TOKEN_CREDITS_PER_MONTH[isAcademyPlanId(plan) ? plan : TRIAL_PLAN];
+}
+
+/** A plan's Video Analytics videos a month (a trial: the trial's; unknown / no plan: Pro's). */
+export function videoAnalysisAllowance(plan: string | null, status: string | null = null): number {
+  if (status === "trialing") return VIDEO_TRIAL_ANALYSES;
+  return VIDEO_ANALYSES_PER_MONTH[isAcademyPlanId(plan) ? plan : TRIAL_PLAN];
 }
 
 /** The plan whose entitlements apply: an unknown id or no plan record gets the trial's (Pro). */

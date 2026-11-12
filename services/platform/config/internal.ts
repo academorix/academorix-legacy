@@ -352,6 +352,26 @@ export const capabilityText = api(
     }),
 );
 
+/**
+ * The effective value of a number capability flag for the caller (e.g. an academy's contracted
+ * AI allowance). Same layering as `capabilityFlag`; a key that is not a number capability is
+ * invalid_argument. A non-finite stored value reads as 0.
+ */
+export const capabilityNumber = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/capability-number" },
+  async (req: { key: string }): Promise<{ value: number }> =>
+    guard(async () => {
+      const def = FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE];
+      if (def?.kind !== "capability" || def.type !== "number")
+        throw APIError.invalidArgument(`${req.key} is not a number capability flag`);
+      const a = getAuthData() as AuthData | null;
+      if (!a) throw APIError.unauthenticated("sign in");
+      const { values } = await effectiveFlags({ tenantID: a.tenantID, userID: a.userID });
+      const v = values[req.key as keyof typeof values];
+      return { value: typeof v === "number" && Number.isFinite(v) ? v : 0 };
+    }),
+);
+
 /** The platform status (banner / maintenance) and flag environment, for the ops console (#62). */
 export const opsConfigState = api(
   { expose: false, auth: true, method: "POST", path: "/internal/config/ops-state" },

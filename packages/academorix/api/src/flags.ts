@@ -740,6 +740,39 @@ export const CAPABILITY_FLAGS = {
   },
   /** AI summaries from the structured video stats (per persona; consent gated). */
   "ai.video.summaries": offEverywhere("Academorix AI: video summaries", true),
+  /*
+   * --- The two AI allowances (owner decision 2026-11-12; AI scope wave 2, lane "allowances").
+   * Sidekick credits (the token-priced credits behind `ai.credits.tokenPriced`) and Video
+   * Analytics, metered in videos. Every switch is off everywhere; the contract figures are 0 (the
+   * plan's allowance applies) until an operator sets one for one academy.
+   */
+  /** The Video Analytics allowance: the video service reserves / settles / gives back videos. */
+  "ai.video.allowance": offEverywhere("Video Analytics: monthly allowance in videos", true),
+  /** Sidekick credit packs (500 / 2,000 / 10,000) on sale; needs `ai.credits.tokenPriced` too. */
+  "billing.packs.sidekick": offEverywhere("Billing: Sidekick credit packs on sale", true),
+  /** Video Analytics packs (1 / 5 / 20 videos) on sale. */
+  "billing.packs.video": offEverywhere("Billing: Video Analytics packs on sale", true),
+  /**
+   * An operator's contracted Sidekick credits a month for one academy (Enterprise and custom
+   * deals). 0 = the plan's; a figure only ever raises the plan's allowance. Set per academy.
+   */
+  "ai.credits.contractAllowance": {
+    label: "Sidekick: contracted credits a month (0 = the plan's)",
+    kind: "capability",
+    type: "number",
+    default: { development: 0, staging: 0, production: 0 },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /** An operator's contracted Video Analytics videos a month for one academy. 0 = the plan's. */
+  "ai.video.contractAllowance": {
+    label: "Video Analytics: contracted videos a month (0 = the plan's)",
+    kind: "capability",
+    type: "number",
+    default: { development: 0, staging: 0, production: 0 },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
   /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the

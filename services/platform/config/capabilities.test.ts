@@ -60,3 +60,41 @@ describe("capabilityFlags", () => {
     ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 });
+
+describe("capabilityNumber (an academy's contracted AI allowance)", () => {
+  let A: ConfigAcademy;
+  let B: ConfigAcademy;
+  const op = operatorAuth();
+
+  beforeAll(async () => {
+    A = await configAcademy("capna");
+    B = await configAcademy("capnb");
+  });
+
+  it("answers 0 by default and the operator's figure for that academy only", async () => {
+    const key = "ai.video.contractAllowance";
+    expect(await config.capabilityNumber({ key }, { authData: A.owner })).toEqual({ value: 0 });
+    await config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "tenant",
+        key,
+        value: 40,
+        tenantId: A.tenantId,
+        reason: "test",
+      },
+      { authData: op },
+    );
+    expect(await config.capabilityNumber({ key }, { authData: A.owner })).toEqual({ value: 40 });
+    expect(await config.capabilityNumber({ key }, { authData: B.owner })).toEqual({ value: 0 });
+  });
+
+  it("refuses a key that is not a number capability", async () => {
+    await expect(
+      config.capabilityNumber({ key: "ai.video.allowance" }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      config.capabilityNumber({ key: "schedule" }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+});

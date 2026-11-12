@@ -31,6 +31,8 @@ const VALUES_LITERAL = /\.values\["([a-zA-Z0-9_.]+)"\]/g;
 const CAPABILITY_CALL = /capabilityFlag\(\{ key: "([a-zA-Z0-9_.]+)"/g;
 /** A string capability read: `config.capabilityText({ key: "<key>" })`. */
 const CAPABILITY_TEXT_CALL = /capabilityText\(\{ key: "([a-zA-Z0-9_.]+)"/g;
+/** A number capability read: `config.capabilityNumber({ key: "<key>" })`. */
+const CAPABILITY_NUMBER_CALL = /capabilityNumber\(\{ key: "([a-zA-Z0-9_.]+)"/g;
 /** A batch read: `config.capabilityFlags({ keys: ["<key>", …] })` (literal keys only). */
 const CAPABILITY_BATCH_CALL = /capabilityFlags\(\s*\{\s*keys:\s*\[([^\]]*)\]/g;
 const QUOTED = /"([a-zA-Z0-9_.]+)"/g;
@@ -40,6 +42,7 @@ function serverReads(src: string): string[] {
   const keys: string[] = [];
   for (const m of src.matchAll(CAPABILITY_CALL)) keys.push(m[1]!);
   for (const m of src.matchAll(CAPABILITY_TEXT_CALL)) keys.push(m[1]!);
+  for (const m of src.matchAll(CAPABILITY_NUMBER_CALL)) keys.push(m[1]!);
   for (const m of src.matchAll(CAPABILITY_BATCH_CALL))
     for (const q of m[1]!.matchAll(QUOTED)) keys.push(q[1]!);
   return keys;

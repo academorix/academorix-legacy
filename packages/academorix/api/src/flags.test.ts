@@ -307,6 +307,28 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
   });
 });
 
+describe("AI allowances flags (owner decision 2026-11-12, lane allowances)", () => {
+  const ENVS = ["development", "staging", "production"] as const;
+  const values = (env: (typeof ENVS)[number]) => defaultFlags(env) as Record<string, unknown>;
+
+  it("the video allowance and both pack switches are off everywhere; an operator may set them per academy", () => {
+    for (const key of ["ai.video.allowance", "billing.packs.sidekick", "billing.packs.video"]) {
+      for (const env of ENVS) expect([env, key, values(env)[key]]).toEqual([env, key, false]);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
+    }
+  });
+
+  it("the contract figures are numbers, 0 (the plan's) everywhere, set per academy only", () => {
+    for (const key of ["ai.credits.contractAllowance", "ai.video.contractAllowance"]) {
+      for (const env of ENVS) expect([env, key, values(env)[key]]).toEqual([env, key, 0]);
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", 25_000)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBe("wrong_type");
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "user", 5)).toBe("not_overridable");
+    }
+  });
+});
+
 describe("business-type modules (decision D-1, row 2.49)", () => {
   it("a gym loses competition, progress, medical and safeguarding; keeps core and front desk", () => {
     const m = businessTypeModules("gym", MODULE_KEYS);

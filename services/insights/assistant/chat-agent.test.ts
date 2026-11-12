@@ -751,3 +751,33 @@ describe("Coach Studio proposals (item 13, ai.studio.agent)", () => {
     );
   });
 });
+
+describe("credits on the done frame (ADR 0038, ai.credits.tokenPriced)", () => {
+  afterAll(() => tenantFlag("ai.credits.tokenPriced", null));
+
+  it("off: the done frame is exactly as before (no credit fields)", async () => {
+    await tenantFlag("ai.credits.tokenPriced", false);
+    llm.scriptSteps([{ text: "You have two sessions this week." }]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("What is on this week?"), signal);
+    const done = frames.at(-1)!;
+    expect(done).toMatchObject({ t: "done" });
+    for (const k of ["credits", "remaining", "allowance", "nearCap"])
+      expect(done).not.toHaveProperty(k);
+  });
+
+  it("on: the done frame carries the question's credits and what is left, from the ledger", async () => {
+    await tenantFlag("ai.credits.tokenPriced", true);
+    llm.scriptSteps([{ text: "You have two sessions this week." }]);
+    const { s, frames, signal } = socket(w.coach);
+    await s.startTurn(ask("What is on this week?"), signal);
+    const done = frames.at(-1)!;
+    expect(done).toMatchObject({ t: "done", credits: 1 });
+    const me = await ai.myAiCredits({ authData: w.coach });
+    expect(done.remaining).toBe(me.remaining);
+    expect(done.allowance).toBe(me.allowance);
+    // The coach's own cap (150 by default) binds before the academy's 1,000.
+    expect(me.cap).toBe(150);
+    expect(done.allowance).toBe(150);
+  });
+});

@@ -21,6 +21,13 @@ import { useToast } from "@/lib/toast";
 import { halfOf, minorToInput, parseMinor } from "@/components/commerce/amount";
 import { ChoiceChip } from "@/components/commerce/choice-chip";
 import { serviceCode, toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import {
+  afterOutcome,
+  attemptFor,
+  FIRST_ATTEMPT,
+  type PayAttempt,
+  type PayOutcome,
+} from "@/lib/pay-attempt";
 import { newIdempotencyKey } from "@academorix/api";
 import { HoldToPayButton } from "@/components/commerce/hold-to-pay-button";
 import { canHoldToPay, canSlideToPay } from "@/components/commerce/slide-to-pay";
@@ -61,10 +68,13 @@ export default function PaySplit() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [sheetBusy, setSheetBusy] = useState(false);
-  // One request key per payment attempt. After `payment_unconfirmed` (the provider did not answer)
-  // the retry reuses it, so the server picks up the same open charge instead of starting another.
-  const [payKey, setPayKey] = useState(newIdempotencyKey);
-  const [unconfirmed, setUnconfirmed] = useState(false);
+  // One request key per attempt, tied to its body (`lib/pay-attempt.ts`): kept only to repeat the
+  // same request after `payment_unconfirmed` or a cancel, new after any final answer or change.
+  const [attempt, setAttempt] = useState<PayAttempt>(FIRST_ATTEMPT);
+  const [unconfirmedKey, setUnconfirmedKey] = useState<string | null>(null);
+  // The provider did not answer: the first charge may still be open, so the choice is frozen
+  // until the person repeats the same request (or leaves).
+  const unconfirmed = attempt.reusable && unconfirmedKey === attempt.key;
   const [walletMinor, setWalletMinor] = useState<number | null>(null);
   const [walletText, setWalletText] = useState("");
   const [methodId, setMethodId] = useState("");
@@ -157,12 +167,23 @@ export default function PaySplit() {
       }
       return;
     }
+    const paymentMethodId = needsCard && !sheet ? (method?.id ?? null) : null;
+    const a = attemptFor(
+      attempt,
+      { walletMinor: fromWallet, methodId: paymentMethodId, sheet: needsCard && sheet },
+      newIdempotencyKey,
+    );
+    const settle = (o: PayOutcome) => {
+      setAttempt(afterOutcome(a, o));
+      setUnconfirmedKey(o === "unconfirmed" ? a.key : null);
+    };
+    setAttempt(a);
     try {
       const r = await pay.mutateAsync({
         ...target,
-        idempotencyKey: payKey,
+        idempotencyKey: a.key,
         walletMinor: fromWallet,
-        paymentMethodId: needsCard && !sheet ? (method?.id ?? null) : null,
+        paymentMethodId,
       });
       // The card part with no saved card: Stripe's PaymentSheet confirms the PaymentIntent the
       // server created; the signed webhook then settles the invoice (test mode).
@@ -176,6 +197,7 @@ export default function PaySplit() {
             label: t("mobile.pay.split.actionNeeded"),
             description: t("mobile.pay.split.actionNeededBody"),
           });
+          settle("failed");
           return;
         }
         setSheetBusy(true);
@@ -185,6 +207,7 @@ export default function PaySplit() {
         });
         setSheetBusy(false);
         if (!checked.ok) {
+          settle(checked.cancelled ? "cancelled" : "failed");
           if (!checked.cancelled)
             toastFailure(toast, t("mobile.pay.split.cardFailed"), new Error(checked.message));
           else {
@@ -207,6 +230,7 @@ export default function PaySplit() {
         r.paymentIntent.status !== "processing"
       ) {
         // The saved card was not charged (declined, or it needs another card).
+        settle("declined");
         toastFailure(
           toast,
           t("mobile.pay.split.cardFailed"),
@@ -223,6 +247,7 @@ export default function PaySplit() {
         });
         setSheetBusy(false);
         if (!done.ok) {
+          settle(done.cancelled ? "cancelled" : "failed");
           if (!done.cancelled)
             toastFailure(toast, t("mobile.pay.split.cardFailed"), new Error(done.message));
           else {
@@ -244,20 +269,18 @@ export default function PaySplit() {
         t("mobile.pay.split.paid", { amount: formatMoney(qd.amountDue) }),
         t("mobile.pay.split.paidDetail", { breakdown, balance: formatMoney(r.walletBalance) }),
       );
+      settle("paid");
       router.back();
-      setPayKey(newIdempotencyKey);
-      setUnconfirmed(false);
     } catch (e) {
       if (serviceCode(e) === "payment_unconfirmed") {
         // Not a decline: keep the key, refresh the invoice, offer the same request again.
-        setUnconfirmed(true);
+        settle("unconfirmed");
         void refresh();
         toastFailure(toast, t("mobile.pay.split.unconfirmedTitle"), e);
         return;
       }
       // Any other answer is final for this attempt: the next press is a new request.
-      setPayKey(newIdempotencyKey);
-      setUnconfirmed(false);
+      settle("failed");
       toastFailure(toast, t("mobile.pay.split.failed"), e);
     }
   };
@@ -292,6 +315,7 @@ export default function PaySplit() {
                 label={t("mobile.pay.split.noCredit")}
                 selected={fromWallet === 0}
                 onPress={() => pick(0)}
+                disabled={unconfirmed}
               />
               {halfOf(max) > 0 && halfOf(max) !== max ? (
                 <ChoiceChip
@@ -300,6 +324,7 @@ export default function PaySplit() {
                   })}
                   selected={fromWallet === halfOf(max)}
                   onPress={() => pick(halfOf(max))}
+                  disabled={unconfirmed}
                 />
               ) : null}
               <ChoiceChip
@@ -308,11 +333,13 @@ export default function PaySplit() {
                 })}
                 selected={fromWallet === max}
                 onPress={() => pick(max)}
+                disabled={unconfirmed}
               />
             </View>
             <TextField isInvalid={!!inputProblem}>
               <Label>{t("mobile.pay.split.fromWalletLabel", { currency })}</Label>
               <Input
+                editable={!unconfirmed}
                 value={walletText}
                 onChangeText={(text) => {
                   setWalletText(text);
@@ -336,11 +363,17 @@ export default function PaySplit() {
         ) : null}
 
         {cardOff && academyTakesCards && params.invoiceId ? (
-          <PayLinkButton
-            amount={qd.amountDue}
-            invoiceId={params.invoiceId as Id<"invoice">}
-            isPaid={async () => (await quote.refetch()).data?.amountDue.amountMinor === 0}
-          />
+          <View className="gap-2">
+            {/* The payment page takes the whole amount due by card: the wallet split isn't used there. */}
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.pay.link.fullAmount", { amount: formatMoney(qd.amountDue) })}
+            </Text>
+            <PayLinkButton
+              amount={qd.amountDue}
+              invoiceId={params.invoiceId as Id<"invoice">}
+              isPaid={async () => (await quote.refetch()).data?.amountDue.amountMinor === 0}
+            />
+          </View>
         ) : cardOff ? (
           <Callout tone="info" title={t("mobile.pay.split.cardsOffTitle")}>
             {t("mobile.pay.split.cardsOffBody")}
@@ -363,6 +396,7 @@ export default function PaySplit() {
                 {t("mobile.pay.split.cardForRest")}
               </Text>
               <RadioButtonGroup
+                isDisabled={unconfirmed}
                 value={methodId}
                 onValueChange={(v: string) => setMethodId(v)}
                 className="gap-2"

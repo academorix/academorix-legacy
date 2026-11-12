@@ -96,10 +96,15 @@ const MONEY_ROOTS = [
 ] as const;
 
 /** A commerce write: adds an idempotency key (reuse it when retrying), refreshes money reads. */
-function useCommerceWrite<K extends keyof AcademorixClient>(method: K) {
+function useCommerceWrite<K extends keyof AcademorixClient>(
+  method: K,
+  /** `gcTime: 0` for a write whose answer is a bearer secret (a pay link): never kept once unused. */
+  opts: { gcTime?: number } = {},
+) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    ...(opts.gcTime !== undefined ? { gcTime: opts.gcTime } : {}),
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,
@@ -426,7 +431,8 @@ export const useCreateInvoicePaymentLink = () => useCommerceWrite("createInvoice
  * The payer's own pay link for an open invoice (opens the browser pay page; mobile cards in
  * production). A fresh key per press; the URL is shown once. Surface `ApiError` messages with a toast.
  */
-export const useCreateMyInvoicePayLink = () => useCommerceWrite("createMyInvoicePayLink");
+export const useCreateMyInvoicePayLink = () =>
+  useCommerceWrite("createMyInvoicePayLink", { gcTime: 0 });
 export const useIssueRefund = () => useCommerceWrite("issueRefund");
 /**
  * The owner's VAT answer for a business entity (`PUT /account/entities/:id/vat-status`): "Not

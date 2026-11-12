@@ -7,7 +7,7 @@ import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import { familySafeMessage, toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -51,7 +51,12 @@ export function PayLinkButton({
     try {
       url = (await mint.mutateAsync({ invoiceId })).url;
     } catch (e) {
-      toastFailure(toast, t("mobile.pay.link.failed"), e);
+      // A fixed sentence (the server's words are for staff), unless the refusal has family words.
+      toastFailure(
+        toast,
+        t("mobile.pay.link.failed"),
+        new Error(familySafeMessage(e) ?? t("mobile.pay.link.failedBody")),
+      );
       return;
     }
     setInBrowser(true);
@@ -59,8 +64,12 @@ export function PayLinkButton({
       await WebBrowser.openBrowserAsync(url, {
         presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
       });
-    } catch (e) {
-      toastFailure(toast, t("mobile.pay.link.couldntOpen"), e);
+    } catch {
+      toastFailure(
+        toast,
+        t("mobile.pay.link.couldntOpen"),
+        new Error(t("mobile.pay.link.failedBody")),
+      );
     } finally {
       setInBrowser(false);
     }
@@ -88,7 +97,6 @@ export function PayLinkButton({
         isDisabled={busy}
         onPress={() => void open()}
         accessibilityLabel={t("mobile.pay.link.a11y", { amount: formatMoney(amount) })}
-        accessibilityHint={t("mobile.pay.link.hint")}
       >
         {busy ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">

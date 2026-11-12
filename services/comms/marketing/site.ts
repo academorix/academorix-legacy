@@ -2,7 +2,7 @@ import { emptySite, validateSite, type SiteDocument, type SiteLocale } from "@ac
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { tenancy } from "~encore/clients";
+import { files, tenancy } from "~encore/clients";
 
 import type { TenantThemeInputWire } from "../../lib/contracts/tenancy";
 import { can, requirePermission } from "../../lib/authz";
@@ -244,6 +244,21 @@ const normalHost = (raw: string): string =>
 /** Per visitor IP (apps/sites forwards it) — the Worker caches, so this is generous. */
 const RESOLVE_IP = { bucket: "site-resolve-ip", max: 600, windowMs: 600_000 };
 
+/**
+ * The favicon as a visitor's browser can load it. An uploaded favicon is a `fil_…` ref in the
+ * theme, which only a member's signed URL opens; the public site gets its `brand-assets` copy
+ * (files answers it only for a clean logo attached to this academy), else none. A typed `https`
+ * favicon passes through as before. `tenantId` is the academy the host resolved to.
+ */
+export async function publicFavicon(
+  tenantId: string,
+  favicon: string | null | undefined,
+): Promise<string | null> {
+  if (!favicon) return null;
+  if (!favicon.startsWith("fil_")) return favicon;
+  return (await files.publicBrandAsset({ tenantId, fileId: favicon })).url;
+}
+
 /** The live site for a host, or null (unknown host, inactive academy, never published). */
 export async function publicSite(host: string): Promise<PublicSiteWire | null> {
   const { academy } = await tenancy.academyProfile({ siteHost: host });
@@ -258,6 +273,10 @@ export async function publicSite(host: string): Promise<PublicSiteWire | null> {
   const published = live.doc;
   // The tenant is the one the host resolved to above, never client input.
   const { primary } = await tenancy.academySiteHosts({ tenantId: academy.id });
+  const theme = academy.theme && {
+    ...academy.theme,
+    favicon: await publicFavicon(academy.id, academy.theme.favicon),
+  };
   return {
     academy: {
       slug: academy.slug,
@@ -266,7 +285,7 @@ export async function publicSite(host: string): Promise<PublicSiteWire | null> {
       brandColor: academy.brandColor,
       defaultLocale: published.defaultLocale,
       country: academy.country,
-      theme: academy.theme,
+      theme,
     },
     site: published,
     // The asked host is one of the academy's hosts (it resolved), so it is a safe last resort.

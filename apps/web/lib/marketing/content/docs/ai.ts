@@ -112,7 +112,7 @@ export const AI_PAGES: PageDoc[] = [
           {
             label: "Check before it's shown",
             title: "Check it before anyone uses it",
-            body: "Suggestions are checked against your academy's own data before they reach a screen. Anything that does not fit is dropped, not guessed.",
+            body: "Before a draft reaches a screen, it is checked for health or safeguarding terms that weren't in the request, for grading or ranking a child, and for the right language. A draft that fails is held back.",
             illustrationStep: 5,
             specs: [
               {

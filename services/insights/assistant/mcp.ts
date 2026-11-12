@@ -3,14 +3,14 @@ import type { IncomingMessage } from "node:http";
 
 import { formatMoney, money } from "@academorix/domain";
 import { api, APIError } from "encore.dev/api";
-import { ai, commerce, scheduling } from "~encore/clients";
+import { ai, commerce, people, scheduling } from "~encore/clients";
 import { getAuthData } from "~encore/auth";
 
 import type { AuthData } from "../../lib/auth-data";
 import { mcpConfirmations } from "./cache";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "./minors";
 import { aiAllowedAthletes, AI_CONSENT_MISSING } from "./ai-consent";
-import { billingFacts } from "./context";
+import { billingFacts, familyNames } from "./context";
 
 /*
  * Spec 058 E.42 — the billing assistant's MCP tool server: `POST /assistant/mcp`, JSON-RPC 2.0
@@ -29,8 +29,9 @@ import { billingFacts } from "./context";
  * token (15 minutes, this person only, these exact arguments). The client shows the preview,
  * asks the person, and calls again with the token; only then does the write run, through the
  * same endpoint and idempotency the app uses. Reads copy the assistant's allow-list
- * (`billingFacts`): children by first name, no payer / lot / card ids. Nothing is stored except
- * the pending confirmation.
+ * (`billingFacts`): children by first name, no payer / lot / card ids. Writes answer only the
+ * booking's id, status and cancel time, and need the child's AI consent like the reads (C9).
+ * Nothing is stored except the pending confirmation.
  */
 
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
@@ -228,6 +229,16 @@ const quoteText = (q: QuoteForText) => {
   return `Paid from ${c.source === "allowance" ? "the plan's sessions" : "credits"}: ${c.units} session${c.units === 1 ? "" : "s"}, ${c.remainingAfter} left after. ${deadline}`;
 };
 
+/**
+ * What a write tool hands back to the outside AI client (C9): the booking id, its status and
+ * when it was cancelled. Never the child's name, id or a cancel reason.
+ */
+const writeResult = (b: { id: string; status: string; cancelledAt: string | null }) => ({
+  id: b.id,
+  status: b.status,
+  cancelledAt: b.cancelledAt,
+});
+
 /** One tool call, as the signed-in person. */
 async function callTool(
   a: AuthData & { tenantID: string; userID: string },
@@ -247,17 +258,25 @@ async function callTool(
       return text(JSON.stringify(facts.children), { children: facts.children });
     }
     case "explain_charges": {
-      // The children are read too, so a held-back child's name is removed from line text (C9).
-      const [inv, ent] = await Promise.all([commerce.myInvoices(as), commerce.myEntitlements(as)]);
+      // The children are read too (balances and the family), so a held-back child's name is
+      // removed from line text (C9).
+      const [inv, ent, fam] = await Promise.all([
+        commerce.myInvoices(as),
+        commerce.myEntitlements(as),
+        people.family(as),
+      ]);
+      const family = familyNames(fam);
       const allowed = await aiAllowedAthletes(
         [
           ...ent.children.map((c) => c.athleteId),
           ...inv.invoices.map((i) => i.athleteId).filter((x): x is string => !!x),
+          ...family.map((c) => c.athleteId),
         ],
         a,
       );
-      // C9: an invoice about a child without AI consent is dropped whole and counted.
-      const facts = billingFacts(ent.children, inv.invoices, allowed).facts as {
+      // C9: an invoice about a child without AI consent is dropped whole and counted; on a
+      // family-level invoice a line naming such a child is left out (review R3).
+      const facts = billingFacts(ent.children, inv.invoices, allowed, family).facts as {
         invoices: { number: string }[];
         invoicesWithoutAiConsent?: number;
       };
@@ -303,11 +322,17 @@ async function callTool(
         },
         as,
       );
-      return text(`Booked (${b.id}).`, b);
+      return text(`Booked (${b.id}).`, writeResult(b));
     }
     case "cancel_booking": {
       const bookingId = arg(args, "bookingId");
       if (!bookingId) return toolError("bookingId is required.");
+      // C9: no cancel through an outside AI assistant for a child without AI consent. Checked on
+      // every call, so the preview is never shown and an earlier token cancels nothing once the
+      // consent is gone. Someone else's booking answers not_found before any consent is read.
+      const { athleteId } = await scheduling.sessionBookingAthlete({ id: bookingId }, as);
+      if (!(await aiAllowedAthletes([athleteId], a)).has(athleteId))
+        return toolError(AI_CONSENT_MISSING);
       const token = await consumeConfirmation(a, "cancel_booking", args);
       if (!token)
         return askToConfirm(
@@ -321,7 +346,7 @@ async function callTool(
         { idempotencyKey: writeKey(token), id: bookingId },
         as,
       );
-      return text(`Cancelled (${b.id}).`, b);
+      return text(`Cancelled (${b.id}).`, writeResult(b));
     }
     default:
       throw new RpcError(-32602, `Unknown tool: ${name}`);

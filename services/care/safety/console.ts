@@ -762,7 +762,7 @@ export const consentReport = api(
             athleteId: x.id as string,
             athleteName: fullName(x),
             teamName: teams.find((t) => t.athleteId === x.id)?.teamName ?? null,
-            current: consentSet(entries, x.id),
+            current: consentSet(entries, x.id, x),
           }))
           .sort((p, q) => p.athleteName.localeCompare(q.athleteName));
         const totals = {} as ConsentReportWire["totals"];

@@ -44,5 +44,7 @@
   "apps/web/components/marketing/sport-pattern.tsx": "renderer of the brand sport patterns",
   "apps/web/components/marketing/wordmark.tsx": "the brand wordmark",
   "apps/web/components/site/spot-illustration.tsx": "renderer of the brand illustration set",
-  "apps/web/lib/marketing/og/assets.embedded.ts": "embedded brand logos for share images"
+  "apps/web/lib/marketing/og/assets.embedded.ts": "embedded brand logos for share images",
+  "packages/figentra/analytics/src/web/consent-banner.tsx": "UI glyphs (close, shield, chevron) inline, so the shared consent banner carries no icon library",
+  "packages/figentra/tenancy/src/web/parts.tsx": "UI glyphs (check, chevron) inline, so the shared tenancy switcher carries no icon library"
 }

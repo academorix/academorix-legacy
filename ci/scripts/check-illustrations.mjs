@@ -4,10 +4,12 @@
  *
  * Every illustration is a drawing of the brand set (`@academorix/brand/illustrations`), shown by
  * `SpotIllustration` / `BrandIllustration` (console, web) or `Illustration` (mobile). A file under
- * an app that writes its own `<svg>` or imports `react-native-svg` is where a hand drawing starts,
- * so each one must be listed in `illustration-allowlist.json` (repo path → what it draws and why
- * it is not an illustration: the set's renderer, a logo, a pictogram, a chart, a QR code, a
- * signature, a tactics board, a UI preview).
+ * an app or a shared package (the `src` of each package under `packages`) that writes its own
+ * `<svg>` (or `<svg/>`), makes one with `createElement("svg")`, imports a `.svg` file or imports
+ * `react-native-svg` (any deep path) is where a hand drawing starts, so each one must be listed in
+ * `illustration-allowlist.json` (repo path → what it draws and why it is not an illustration: the
+ * set's renderer, a logo, a pictogram, a chart, a QR code, a signature, a tactics board, a UI
+ * preview, a small UI glyph).
  *
  *   - a file that draws and is not listed fails: use the set (add a missing subject to
  *     `packages/academorix/brand/illustrations.ts` first), or list the file with its reason;
@@ -17,6 +19,7 @@
  * Exempt: tests (`*.test.*`, `*.spec.*`), type declarations, generated and build folders.
  *
  *   node ../../ci/scripts/check-illustrations.mjs <dir> [<dir> …]   (part of each app's `lint`)
+ *   pnpm illustrations:check   (the shared packages; CI's "Repository checks" step)
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
@@ -42,8 +45,31 @@ const SKIP_DIRS = new Set([
 ]);
 const EXT = /\.(tsx|ts|jsx|mjs|js)$/;
 const EXEMPT_FILE = /(\.(test|spec)\.[cm]?[jt]sx?$)|\.d\.ts$/;
-/** An inline SVG root (JSX or a markup string) or the native SVG library. */
-const DRAWS = /<svg[\s>]|from\s+["']react-native-svg["']|require\(\s*["']react-native-svg["']\s*\)/;
+/**
+ * Where a drawing starts, each with the name the failure message gives it:
+ *   - an inline SVG root in JSX or a markup string (`<svg>`, `<svg/>`, `<svg viewBox…>`);
+ *   - an SVG element made in code (`createElement("svg")`, `createElementNS(ns, "svg")`);
+ *   - an imported or required `.svg` file (a bundler turns it into a component or a URL);
+ *   - the native SVG library, its root or any deep path (`react-native-svg/…`), imported,
+ *     re-exported, required or loaded with `import()`.
+ */
+const SOURCES = [
+  ["<svg>", /<svg[\s/>]/],
+  ['createElement("svg")', /createElement(?:NS)?\([^)]*?["'`]svg["'`]\s*[,)]/],
+  [
+    "an imported .svg file",
+    /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`][^"'`\n]+\.svg(?:\?[^"'`\n]*)?["'`]/,
+  ],
+  [
+    "react-native-svg",
+    /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`]react-native-svg(?:\/[^"'`\n]*)?["'`]/,
+  ],
+];
+/** The first way a file draws, or null. */
+function drawsWith(text) {
+  for (const [name, re] of SOURCES) if (re.test(text)) return name;
+  return null;
+}
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {
@@ -56,17 +82,19 @@ function* walk(dir) {
 
 const key = (p) => relative(repo, p).split(sep).join("/");
 const allow = existsSync(allowPath) ? JSON.parse(readFileSync(allowPath, "utf8")) : {};
-const drawing = new Set();
+/** Repo path → how it draws. */
+const drawing = new Map();
 let files = 0;
 for (const dir of dirs) {
   if (!existsSync(dir)) continue;
   for (const p of walk(dir)) {
     files++;
-    if (DRAWS.test(readFileSync(p, "utf8"))) drawing.add(key(p));
+    const how = drawsWith(readFileSync(p, "utf8"));
+    if (how) drawing.set(key(p), how);
   }
 }
 
-const unlisted = [...drawing].filter((p) => !(p in allow)).sort();
+const unlisted = [...drawing.keys()].filter((p) => !(p in allow)).sort();
 const roots = dirs.map((d) => `${key(d)}/`);
 const stale = Object.keys(allow)
   .filter((p) => roots.some((r) => p.startsWith(r)) && !drawing.has(p))
@@ -75,7 +103,7 @@ const stale = Object.keys(allow)
 if (unlisted.length || stale.length) {
   for (const p of unlisted)
     console.error(
-      `check-illustrations: ${p} draws its own SVG. Show a drawing of the brand set instead ` +
+      `check-illustrations: ${p} draws its own SVG (${drawing.get(p)}). Show a drawing of the brand set instead ` +
         `(SpotIllustration / BrandIllustration on web, Illustration on mobile; add a missing subject to ` +
         `packages/academorix/brand/illustrations.ts first). If it is not an illustration (a chart, a logo, ` +
         `a QR code, a board), list it in ci/scripts/illustration-allowlist.json with the reason.`,

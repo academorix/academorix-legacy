@@ -2,7 +2,7 @@
 /* Tests for check-illustrations.mjs using node:test, temp dirs and a temp allow-list. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
@@ -48,6 +48,41 @@ test("fails when a screen writes its own svg or imports react-native-svg", () =>
   assert.equal(native.code, 1);
 });
 
+test("catches the other ways a drawing starts", () => {
+  const cases = {
+    "self-closing.tsx": `export const A = () => <svg/>;`,
+    "create-element.ts": `const el = React.createElement("svg", { viewBox: "0 0 1 1" });`,
+    "create-element-ns.ts": `const el = document.createElementNS(NS, 'svg');`,
+    "imported-file.tsx": `import Hero from "../assets/hero.svg";`,
+    "imported-url.ts": `import heroUrl from "./hero.svg?url";`,
+    "required-file.ts": `const hero = require("./hero.svg");`,
+    "lazy-file.ts": `const Hero = lazy(() => import("./hero.svg"));`,
+    "deep-native.tsx": `import { Path } from "react-native-svg/lib/module/elements";`,
+    "re-export.ts": `export { default as Svg } from "react-native-svg";`,
+    "lazy-native.ts": `const svg = await import("react-native-svg");`,
+  };
+  for (const [name, body] of Object.entries(cases)) {
+    const r = run(setup({ [name]: body }));
+    assert.equal(r.code, 1, `${name}: ${r.out}`);
+    assert.match(r.out, new RegExp(`${name.replace(".", "\\.")} draws its own SVG`));
+  }
+});
+
+test("does not flag words that only look like a drawing", () => {
+  const r = run(
+    setup({
+      "words.tsx": [
+        `const label = "svg export";`,
+        `const kind = { svg: true };`,
+        `const el = document.createElement("div");`,
+        `import { svgPath } from "./paths";`,
+        `const file = "logo.svg.txt";`,
+      ].join("\n"),
+    }),
+  );
+  assert.equal(r.code, 0, r.out);
+});
+
 test("a listed file passes; tests and generated code are exempt", () => {
   const r = run(
     setup(
@@ -68,7 +103,7 @@ test("fails on a listed file that no longer draws", () => {
   assert.match(r.out, /no longer draws an SVG/);
 });
 
-test("the repository's apps pass with the committed allow-list", () => {
+test("the repository's apps and shared packages pass with the committed allow-list", () => {
   const dirs = [
     "apps/web/app",
     "apps/web/components",
@@ -81,6 +116,10 @@ test("the repository's apps pass with the committed allow-list", () => {
     "apps/sites/app",
     "apps/sites/components",
     "apps/sites/lib",
+    // The shared packages (`pnpm illustrations:check`).
+    ...["packages/academorix", "packages/figentra"].flatMap((root) =>
+      readdirSync(join(repo, root)).map((name) => `${root}/${name}/src`),
+    ),
   ].map((d) => join(repo, d));
   const r = spawnSync(process.execPath, [script, ...dirs], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr + r.stdout);

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 
-import { isContentFree, parseRoom, type RoomId } from "@academorix/collaboration";
+import { HEARTBEAT_MS, isContentFree, parseRoom, type RoomId } from "@academorix/collaboration";
 import { describe, expect, it } from "vitest";
 
 import { RoomRelay } from "../../lib/realtime/relay";
 import { admitter } from "./admission";
 import { participants, relayLog, relaySeq, roomMembers } from "./cache";
-import { PresenceHub, READMIT_MS, type PresenceOutFrame, type RoomEvent } from "./hub";
+import { PresenceHub, READMIT_MS, roomKey, type PresenceOutFrame, type RoomEvent } from "./hub";
 
 /*
  * Re-admission (plan sites-builder-2026-11-12 §3): a joined Room is asked again on the member's
@@ -145,5 +145,81 @@ describe("presence re-admission", () => {
     const admit = admitter({ site: async (id) => ({ readable: id === T }) });
     expect(await admit("site", T)).toBe(true);
     expect(await admit("site", tenant())).toBe(false);
+  });
+});
+
+describe("presence re-admission on every frame, and for silent clients (M4)", () => {
+  const stateOf = (room: RoomId): RoomEvent => ({
+    t: "state",
+    room,
+    participant: {
+      userId: "usr_omar",
+      name: "Omar",
+      avatarRef: null,
+      colour: 1,
+      state: "editing",
+    },
+  });
+
+  it("asks the owner on a non-heartbeat frame once a minute has passed", async () => {
+    const T = tenant();
+    const room = `site:${T}` as RoomId;
+    const clock = { now: 2_000_000 };
+    let allowed = true;
+    const hub = hubWith(() => allowed, clock);
+    const sara = conn(T, "usr_sara");
+    hub.open(sara);
+    await hub.handle(sara.id, { t: "join", room });
+    allowed = false;
+    clock.now += READMIT_MS + 1;
+    // A state frame, no heartbeat: she is asked, refused and dropped all the same.
+    await hub.handle(sara.id, { t: "state", room, state: "editing" });
+    expect(sara.frames.filter((f) => f.t === "error")).toEqual([
+      { t: "error", room, code: "not_found" },
+    ]);
+    await hub.close(sara.id);
+  });
+
+  it("drops a silent client in a site room once its admission is a minute and two heartbeats old", async () => {
+    const T = tenant();
+    const room = `site:${T}` as RoomId;
+    const clock = { now: 3_000_000 };
+    const hub = hubWith(() => true, clock);
+    const silent = conn(T, "usr_silent");
+    hub.open(silent);
+    await hub.handle(silent.id, { t: "join", room });
+    silent.frames.length = 0;
+
+    // Not yet stale: an event reaches it.
+    clock.now += READMIT_MS + 2 * HEARTBEAT_MS - 1;
+    hub.deliver(roomKey(T, room), 9_000, stateOf(room));
+    expect(silent.frames.map((f) => f.t)).toEqual(["state"]);
+
+    // Stale: it is told not_found and gets nothing more.
+    silent.frames.length = 0;
+    clock.now += 2;
+    hub.deliver(roomKey(T, room), 9_001, stateOf(room));
+    expect(silent.frames).toEqual([{ t: "error", room, code: "not_found" }]);
+    await new Promise((r) => setTimeout(r, 0));
+    silent.frames.length = 0;
+    hub.deliver(roomKey(T, room), 9_002, stateOf(room));
+    expect(silent.frames).toEqual([]);
+    await hub.close(silent.id);
+  });
+
+  it("leaves a thread room exactly as before: no drop however old the admission", async () => {
+    const T = tenant();
+    const room = `thread:thr_${randomUUID().replace(/-/g, "").slice(0, 20)}` as RoomId;
+    const clock = { now: 4_000_000 };
+    const hub = hubWith(() => true, clock);
+    const lea = conn(T, "usr_lea");
+    hub.open(lea);
+    await hub.handle(lea.id, { t: "join", room });
+    lea.frames.length = 0;
+    clock.now += READMIT_MS * 10;
+    hub.deliver(roomKey(T, room), 9_000, stateOf(room));
+    expect(lea.frames.map((f) => f.t)).toEqual(["state"]);
+    expect(lea.frames.filter((f) => f.t === "error")).toEqual([]);
+    await hub.close(lea.id);
   });
 });

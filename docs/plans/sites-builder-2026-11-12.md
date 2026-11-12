@@ -976,6 +976,14 @@ updates relayed; joiners are told of a refused snapshot. `studio-sync` shares th
 re-admission on every frame, the restarted sequence, a read-only academy writing through the live
 document, and the last leave persisting relayed edits: for its owners, not changed here.
 
+A second review round's M1-M4 and L9, L11, L12 (tests written, not run): the academy's status is re-read
+at every admission (suspended is refused, read-only is fresh, never the handshake's); a read-only
+academy gets `hello` with `canEdit: false`, refuses `update` / `sync2` with `read_only` and writes
+nothing on a fold; `sync1` has its own limiter (2 per 10 s); presence drops a silent client in a
+`site:` room and re-admits on every frame; the editor and per-user (5) caps are checked after
+admission; the live mark is refreshed on a timer. L12 (session check) is not done: no cheap identity
+call exists.
+
 Still to do before it can be turned on anywhere:
 
 - run the tests;

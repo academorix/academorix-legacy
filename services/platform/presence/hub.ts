@@ -137,6 +137,10 @@ export class PresenceHub {
   async handle(connId: string, m: PresenceClientMessage): Promise<void> {
     const c = this.conns.get(connId);
     if (!c || !c.frames.take(this.now())) return;
+    // Every frame asks the owners of `READMIT_TYPES` rooms again when a minute has passed (M4),
+    // not only the heartbeat: a client that never heartbeats is checked all the same. Other
+    // rooms are not asked (readmit skips them), so their owners see no new load.
+    if (m.t !== "heartbeat") await this.readmit(c);
     switch (m.t) {
       case "join":
         return this.join(c, m.room);
@@ -178,11 +182,25 @@ export class PresenceHub {
       error("presence event with record content dropped", { t: ev.t });
       return;
     }
+    // A connection in a re-admitted room that has not been admitted for a minute and two
+    // heartbeats is dropped here, whatever it sends (M4): a client that went silent after losing
+    // access must not keep receiving the room's names and states. Other rooms are untouched.
+    const parsed = parseRoom(ev.room);
+    const readmits = !!parsed && READMIT_TYPES.has(parsed.type);
+    const limit = (this.d.readmitMs ?? READMIT_MS) + 2 * HEARTBEAT_MS;
+    const now = this.now();
     for (const id of this.byRoom.get(key) ?? []) {
-      const r = this.conns.get(id)?.rooms.get(ev.room);
-      if (!r || seq <= r.joinedSeq) continue;
+      const c = this.conns.get(id);
+      const r = c?.rooms.get(ev.room);
+      if (!c || !r) continue;
+      if (readmits && now - r.admittedAt > limit) {
+        c.conn.send({ t: "error", room: ev.room, code: "not_found" });
+        void this.leave(c, ev.room);
+        continue;
+      }
+      if (seq <= r.joinedSeq) continue;
       if (r.pending) r.pending.push(frame);
-      else this.conns.get(id)!.conn.send(frame);
+      else c.conn.send(frame);
     }
   };
 

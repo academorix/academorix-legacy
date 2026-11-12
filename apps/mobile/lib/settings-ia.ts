@@ -35,8 +35,6 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   tables: { section: "appearance" },
   notices: { section: "appearance" },
   dismissed: { section: "appearance" },
-  // the coach busy-calendar overlay (row 2.8), console-only like the layout keys above
-  calendar: { section: "appearance" },
   // language and region
   language: { section: "language" },
   formats: { section: "language" },

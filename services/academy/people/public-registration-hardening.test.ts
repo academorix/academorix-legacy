@@ -16,7 +16,11 @@ beforeAll(async () => {
   A = await buildTestWorld("pubh-a");
 });
 
-const bodyFor = (child: { firstName: string; lastName: string; dateOfBirth: string }) => ({
+const bodyFor = (
+  child: { firstName: string; lastName: string; dateOfBirth: string },
+  preferredTeamId?: string,
+) => ({
+  preferredTeamId,
   idempotencyKey: idem(),
   tenantId: A.tenantId,
   child: { ...child, gender: "female", medicalNotes: "sentinel-medical-note-never-printed" },
@@ -34,8 +38,13 @@ const bodyFor = (child: { firstName: string; lastName: string; dateOfBirth: stri
 describe("public submit does not confirm an existing request (F9)", () => {
   it("a second submit for the same named child is accepted with the same shape as the first", async () => {
     const child = { firstName: "Lina", lastName: `Saeed${letters(5)}`, dateOfBirth: "2017-02-02" };
-    const first = await people.submitPublicRegistration(bodyFor(child) as never);
-    const second = await people.submitPublicRegistration(bodyFor(child) as never);
+    // A listed team gives the request its scope (a test academy has no root scope to fall back on).
+    const team = await A.addTeam({
+      name: `Open ${letters(5)}`,
+      capacity: MIN_PUBLIC_TEAM_CAPACITY,
+    });
+    const first = await people.submitPublicRegistration(bodyFor(child, team.id) as never);
+    const second = await people.submitPublicRegistration(bodyFor(child, team.id) as never);
     expect(Object.keys(second)).toEqual(Object.keys(first));
     expect(typeof second.id).toBe("string");
     expect(second.id).not.toBe(first.id);

@@ -12,12 +12,19 @@ import { picker } from "../support/ui";
  */
 
 test("the open scope switcher does not overlap the settings nav beneath it", async ({ page }) => {
+  // The picker renders only once the structure read model (GET admin/structure) has loaded:
+  // until then SettingsScopeProvider has no scopes. Under load that takes longer than the
+  // default expect timeout, so wait for the read model explicitly (no retries, same assertion).
+  const structureLoaded = page
+    .waitForResponse((r) => r.url().includes("/admin/structure") && r.ok(), { timeout: 30_000 })
+    .catch(() => null); // a cached read model sends no request; the locator wait below still holds
   await openConsole(page, "/settings/general");
   const menu = page.getByRole("complementary", { name: "Settings" });
   const block = menu.getByRole("region", { name: "Organisation or branch" });
   await expect(block).toBeVisible();
+  await structureLoaded;
   const trigger = picker(block, /Organisation or branch/);
-  await expect(trigger).toHaveCount(1); // shown once the academy has more than one scope
+  await expect(trigger).toHaveCount(1, { timeout: 30_000 }); // shown once the academy has more than one scope
   const field = block.getByRole("group"); // the Autocomplete's visible trigger box
   await expect(field).toBeVisible();
 

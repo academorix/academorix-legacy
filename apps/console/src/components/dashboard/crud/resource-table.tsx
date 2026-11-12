@@ -1,7 +1,10 @@
 import { useLoadRecordRefs, useRecordByDisplayId } from "@academorix/api/react";
 import { parseDisplayId } from "@academorix/domain";
 
+import { guideAttrs } from "@/components/platform/guide-anchor";
 import { notify } from "@/components/platform/notify";
+import { useRegisterUiActions } from "@/components/platform/ui-tools/runner";
+import { listOnPath } from "@/components/platform/ui-tools/runner-model";
 import { DisplayId } from "@/components/platform/records/display-id";
 import { useT } from "@/lib/i18n";
 import { ArrowDownToLine, Ellipsis, Funnel, LayoutRows3, Bars } from "@gravity-ui/icons";
@@ -106,6 +109,10 @@ export interface ResourceTableProps<T extends object> {
    * column (the athlete import reads it back).
    */
   displayId?: (row: T) => string | null;
+  /** Guide anchor on the first row (plan ai-full-scope §15): guides point at "a row" by it. */
+  rowGuideId?: string;
+  /** Guide anchor on the filter control. */
+  filtersGuideId?: string;
 }
 
 const compare = (a: Cell, b: Cell) => {
@@ -151,6 +158,8 @@ export function ResourceTable<T extends object>({
   pageSize: initialPageSize = DEFAULT_PAGE_SIZE,
   selectable = true,
   displayId,
+  rowGuideId,
+  filtersGuideId,
 }: ResourceTableProps<T>) {
   const t = useT();
   const desktop = useIsDesktopTable();
@@ -337,6 +346,7 @@ export function ResourceTable<T extends object>({
   const pages = Math.max(1, Math.ceil(view.length / pageSize));
   const current = Math.min(page, pages);
   const pageRows = view.slice((current - 1) * pageSize, current * pageSize);
+  const firstRowId = pageRows[0] ? getRowId(pageRows[0]) : null;
   const pageIds = pageRows.map(getRowId);
 
   // A new query, filter or search starts from page 1.
@@ -353,6 +363,15 @@ export function ResourceTable<T extends object>({
     setOwnsUrl(claimUrl(urlToken));
     return () => releaseUrl(urlToken);
   }, [urlToken]);
+  // ADR 0037: on a list the AI may filter or search (UI_LISTS), this table registers those actions
+  // while it owns the address bar (the runner sets them there, so Back undoes it).
+  useRegisterUiActions(
+    ownsUrl && listOnPath(location.pathname)
+      ? search === false
+        ? ["set_filter"]
+        : ["set_filter", "set_search"]
+      : null,
+  );
   const home = useRef<string | null>(null);
   const lastPath = useRef<string | null>(null);
   const written = useRef<string | null>(null);
@@ -471,10 +490,20 @@ export function ResourceTable<T extends object>({
           minWidth: c.minWidth ?? 80,
           allowsResizing: true,
           cellClassName: c.align === "end" ? "type-data" : undefined,
-          cell: (row) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
+          cell: (row) => {
+            const node = bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—"));
+            // The first row's name carries the table's row anchor (guides, AI spotlight).
+            return rowGuideId && c === primary && getRowId(row) === firstRowId ? (
+              <span className="contents" {...guideAttrs(rowGuideId)}>
+                {node}
+              </span>
+            ) : (
+              node
+            );
+          },
         }),
       ),
-    [visible, primary, mem.widths, pinned, t],
+    [visible, primary, mem.widths, pinned, t, rowGuideId, firstRowId, getRowId],
   );
   const actionsColumn: DataGridColumn<T> | null = useMemo(
     () =>
@@ -765,6 +794,7 @@ export function ResourceTable<T extends object>({
                 primary={primary}
                 row={row}
                 rowId={id}
+                guideId={rowGuideId && id === firstRowId ? rowGuideId : undefined}
                 selectable={selectable}
                 title={titleOf(row)}
                 onRun={perform}
@@ -849,6 +879,7 @@ export function ResourceTable<T extends object>({
         ) : filters.length ? (
           <FilterBar
             filters={filters}
+            guideId={filtersGuideId}
             isOpen={pickerOpen}
             valueOf={filterValue}
             onChange={setFilter}
@@ -1184,9 +1215,11 @@ const CardRow = React.memo(function CardRow<T>({
   onSelect,
   onView,
   onRun,
+  guideId,
 }: {
   row: T;
   rowId: string;
+  guideId?: string;
   title: string;
   primary: ResourceColumn<T>;
   columns: readonly ResourceColumn<T>[];
@@ -1226,6 +1259,7 @@ const CardRow = React.memo(function CardRow<T>({
   return (
     <li
       data-row-id={rowId}
+      {...guideAttrs(guideId)}
       className={clsx(
         "flex items-start gap-3 px-4 py-3",
         isSelected && "bg-surface-secondary",
@@ -1269,6 +1303,7 @@ const CardRow = React.memo(function CardRow<T>({
 }) as <T>(props: {
   row: T;
   rowId: string;
+  guideId?: string;
   title: string;
   primary: ResourceColumn<T>;
   columns: readonly ResourceColumn<T>[];

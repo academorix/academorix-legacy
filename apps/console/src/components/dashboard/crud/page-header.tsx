@@ -11,6 +11,8 @@ import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
 import { PageActionsSlot, useShellChrome } from "../layout/shell-layout";
 
+import { guideAttrs } from "@/components/platform/guide-anchor";
+
 import { CoachMark, type CoachMarkId } from "../help/coach-mark";
 import { RouteHelpButton } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
@@ -67,6 +69,8 @@ export function ResourcePageHeader({
     module?: ModuleId; // ignored; callers still pass it, removed by a later codemod
     /** A first-visit hint on this action (#56). */
     coachMark?: CoachMarkId;
+    /** Its guide anchor (plan ai-full-scope §15): guides and AI spotlight find it by this. */
+    guideId?: string;
   };
   secondary?: ReactNode;
   children?: ReactNode;
@@ -128,6 +132,7 @@ export function ResourcePageHeader({
                       aria-keyshortcuts={`${ariaKeyShortcuts(SHORTCUTS.pageCreate)} ${ariaKeyShortcuts(SHORTCUTS.primary)}`}
                       className="max-sm:flex-1"
                       variant="primary"
+                      {...guideAttrs(primary.guideId)}
                       onPress={() => {
                         done?.();
                         primary.onPress();
@@ -160,7 +165,12 @@ export function ResourcePageHeader({
               className="fixed inset-x-0 bottom-0 z-20 border-t border-separator bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur"
               data-slot="page-primary-bar"
             >
-              <Button className="w-full" variant="primary" onPress={primary.onPress}>
+              <Button
+                className="w-full"
+                variant="primary"
+                {...guideAttrs(primary.guideId)}
+                onPress={primary.onPress}
+              >
                 <Plus aria-hidden className="size-4" />
                 {primary.label}
               </Button>

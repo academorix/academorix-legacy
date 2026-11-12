@@ -1,4 +1,10 @@
-import type { AssistantBlock, AssistantBlockItem } from "@academorix/api";
+import {
+  isApiError,
+  type AssistantBlock,
+  type AssistantBlockItem,
+  type AssistantGuide,
+} from "@academorix/api";
+import { useSaveGuide } from "@academorix/api/react";
 import { isRecordType } from "@academorix/domain";
 import {
   ArrowRight,
@@ -28,6 +34,9 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { toolKey } from "./tool-names";
 import { AiMark } from "@/components/platform/ai-mark";
+import { AiAction } from "@/components/platform/ai-action";
+import { notify } from "@/components/platform/notify";
+import { startGuide } from "@/walkthroughs/guide-host";
 
 /*
  * An answer's blocks (docs/standards/ui.md "Assistant answers"): the fixed catalogue the server
@@ -62,10 +71,13 @@ export function blockHref(item: Pick<AssistantBlockItem, "kind" | "id">): string
 export function AnswerBlocks({
   blocks,
   onOpen,
+  canSaveGuides = false,
 }: {
   blocks: readonly AssistantBlock[];
   /** Open an app screen (the panel closes on small screens first). */
   onOpen: (href: string) => void;
+  /** The server says this person manages the academy's AI (curators save guides; re-checked). */
+  canSaveGuides?: boolean;
 }) {
   const t = useT();
   // Consecutive figures share one strip; everything else keeps its order. Sources go last.
@@ -92,6 +104,8 @@ export function AnswerBlocks({
             return <TimelineBlock key={i} block={b} onOpen={onOpen} />;
           case "action":
             return <ActionBlock key={i} block={b} onOpen={onOpen} />;
+          case "guide":
+            return b.guide ? <GuideBlock key={i} canSave={canSaveGuides} guide={b.guide} /> : null;
           default:
             return null;
         }
@@ -398,5 +412,63 @@ function SourceBlock({ items }: { items: readonly AssistantBlockItem[] }) {
         );
       })}
     </>
+  );
+}
+
+/**
+ * An AI guide (plan §15, `ai.guides`): its steps, Start guide (the one guide player plays it; it
+ * never presses anything) and, for the academy's curators, Save as walkthrough (the server checks
+ * the curator's permission and every anchor; a refusal is a toast).
+ */
+function GuideBlock({ guide, canSave }: { guide: AssistantGuide; canSave: boolean }) {
+  const t = useT();
+  const save = useSaveGuide();
+  return (
+    <section
+      aria-label={t("console.guides.block.label", { title: guide.title })}
+      className="flex flex-col gap-2 rounded-xl border border-separator p-3"
+      data-testid="assistant-guide"
+    >
+      <h3 className="type-small font-semibold">{guide.title}</h3>
+      <ol className="m-0 flex list-decimal flex-col gap-1 ps-5">
+        {guide.steps.map((s, i) => (
+          <li key={i} className="type-small text-muted">
+            {s.text ||
+              (s.route ? t.dynamic(`assistant.ui.route.${s.route}`, s.route) : "") ||
+              (s.labelKey ? t.dynamic(s.labelKey, "") : "")}
+            {s.kind === "wait_for_action" ? (
+              <span className="ms-1 font-medium text-foreground">
+                {t("console.guides.block.youPress")}
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap items-center gap-2">
+        <AiAction action={t("console.guides.block.start")} onPress={() => startGuide(guide)} />
+        {canSave ? (
+          <Button
+            className="min-h-11 sm:min-h-8"
+            isDisabled={save.isPending || save.isSuccess}
+            size="sm"
+            variant="ghost"
+            onPress={() =>
+              save.mutate(
+                { app: "console", guide },
+                {
+                  onSuccess: () => notify.success(t("console.guides.block.saved")),
+                  onError: (e) =>
+                    isApiError(e)
+                      ? notify.apiError(e)
+                      : notify.danger(t("console.guides.block.saveFailed")),
+                },
+              )
+            }
+          >
+            {t("console.guides.block.save")}
+          </Button>
+        ) : null}
+      </div>
+    </section>
   );
 }

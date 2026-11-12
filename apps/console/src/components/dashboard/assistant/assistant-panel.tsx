@@ -10,6 +10,7 @@ import {
   pressing,
   turnIsOpen,
   turnsFromThread,
+  uiSettled,
   type AssistantChatFrame,
   type AssistantSavedRequest,
   type Turn,
@@ -65,6 +66,12 @@ import { AiNotForRole } from "@/components/platform/ai-not-for-role";
 import { AiStatus } from "@/components/platform/ai-status";
 import { AiThinking } from "@/components/platform/ai-thinking";
 import { notify } from "@/components/platform/notify";
+import {
+  screenUiActions,
+  useScreenUiActions,
+  useUiRunner,
+} from "@/components/platform/ui-tools/runner";
+import { hasUndo, type UndoValue } from "@/components/platform/ui-tools/runner-model";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { formatNumber } from "../datetime";
@@ -188,6 +195,12 @@ export function AssistantPanel() {
   /** Medical / safeguarding staff (and under-18 athletes): the server says AI is not for them. */
   const notForRole = aiNotForRole(availability.data);
   const [web, setWeb] = useState(false);
+  /** ADR 0037: the screen's UI actions go with a question only while `ai.uiTools` is on. */
+  const uiOn = availability.data?.features?.uiTools === true;
+  const runner = useUiRunner();
+  const screen = useScreenUiActions();
+  /** What each undo-tier action replaced (Undo in the reply puts it back). */
+  const undos = useRef(new Map<string, UndoValue>());
   const chat = useAssistantChat();
   const run = useAssistantRun();
   const feedback = useAssistantDraftFeedback();
@@ -284,7 +297,13 @@ export function AssistantPanel() {
       {
         question,
         history: historyOf(base),
-        context: { route: ctx.route, kind: ctx.kind, recordId: ctx.recordId },
+        context: {
+          route: ctx.route,
+          kind: ctx.kind,
+          recordId: ctx.recordId,
+          app: "console",
+          ...(uiOn && runner && !onWeb ? { uiActions: screen } : {}),
+        },
         locale: aiLocale,
         threadId: threadRef.current,
         regenerate,
@@ -300,6 +319,10 @@ export function AssistantPanel() {
         step: onFrame,
         ask: onFrame,
         approval: onFrame,
+        ui: (f) => {
+          onFrame(f);
+          void runUi(id, f, () => turn);
+        },
         blocks: (blocks) => onFrame({ t: "blocks", turnId: "", blocks }),
         delta: (text) => onFrame({ t: "delta", text }),
         done: (f) => {
@@ -321,6 +344,35 @@ export function AssistantPanel() {
       },
     );
     active.current = { id, turn };
+  };
+
+  /**
+   * ADR 0037: run a `ui` frame through the console runner (its own tier check; the person's own
+   * session) and answer with the status word. After a page change the new page registers its
+   * actions first, so the next step is offered what that page can run.
+   */
+  const runUi = async (
+    id: number,
+    f: Extract<AssistantChatFrame, { t: "ui" }>,
+    live: () => AssistantTurn,
+  ) => {
+    const r = runner
+      ? await runner.run(f)
+      : { status: "unavailable" as const, previous: undefined };
+    if (r.previous) undos.current.set(f.uiId, r.previous);
+    if (r.status === "done" && f.tier !== "undo")
+      await new Promise((done) => window.setTimeout(done, 400));
+    update(id, (x) => uiSettled(x, f.uiId, r.status));
+    live().uiResult(f.uiId, r.status, screenUiActions());
+  };
+
+  /** Undo in the reply: the setting goes back to what it was before the AI changed it. */
+  const undoUi = (id: number, uiId: string) => {
+    const previous = undos.current.get(uiId);
+    if (!previous || !runner) return;
+    runner.undo(previous);
+    undos.current.delete(uiId);
+    update(id, (x) => uiSettled(x, uiId, "undone"));
   };
 
   const ask = (text: string) => {
@@ -737,6 +789,7 @@ export function AssistantPanel() {
                           onOpen={openScreen}
                           onRate={(v) => rate(turn, v)}
                           onRerun={() => rerun(turn)}
+                          onUndo={(uiId) => undoUi(turn.id, uiId)}
                         />
                       </ChatMessage.Body>
                     </ChatMessage.Assistant>
@@ -804,6 +857,44 @@ export function AssistantPanel() {
   );
 }
 
+type UiTrail = Extract<NonNullable<Turn["trail"]>[number], { kind: "ui" }>;
+
+/** What an AI UI action did, as a step in the reply ("Opened Invoices"), with Undo when it has one. */
+function UiStep({ entry, onUndo }: { entry: UiTrail; onUndo?: (uiId: string) => void }) {
+  const t = useT();
+  const a = entry.args;
+  const what = a.record?.label
+    ? a.record.label
+    : a.route
+      ? t.dynamic(`assistant.ui.route.${a.route}`, a.route)
+      : a.labelKey
+        ? t.dynamic(a.labelKey, "")
+        : "";
+  const line = t.dynamic(`console.assistant.ui.step.${entry.action}`, entry.action, { what });
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5" data-testid="assistant-ui-step">
+      <AiMark size={12} />
+      <span>{line}</span>
+      {entry.status === "unavailable" || entry.status === "declined" ? (
+        <span>({t(`console.assistant.ui.status.${entry.status}`)})</span>
+      ) : entry.status === "undone" ? (
+        <span>({t("console.assistant.ui.status.undone")})</span>
+      ) : null}
+      {hasUndo(entry.tier) && entry.status === "done" && onUndo ? (
+        <Button
+          aria-label={t("console.assistant.ui.undoLabel", { what: line })}
+          className="min-h-11 sm:min-h-7"
+          size="sm"
+          variant="ghost"
+          onPress={() => onUndo(entry.uiId)}
+        >
+          {t("console.assistant.ui.undo")}
+        </Button>
+      ) : null}
+    </span>
+  );
+}
+
 /**
  * One answer: the agent's steps and what the person decided on the way, a question or approval
  * card while the turn waits, then the answer (an editable draft with its blocks), a failure (with
@@ -822,6 +913,7 @@ function Reply({
   onOpen,
   onRate,
   onRerun,
+  onUndo,
 }: {
   turn: Turn;
   canManage: boolean;
@@ -837,6 +929,8 @@ function Reply({
   onOpen: (href: string) => void;
   onRate: (verdict: "useful" | "wrong") => void;
   onRerun: () => void;
+  /** Undo an undo-tier UI action the AI ran (ADR 0037). */
+  onUndo?: (uiId: string) => void;
 }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
@@ -857,7 +951,9 @@ function Reply({
     <ul className="m-0 flex list-none flex-col gap-1 p-0">
       {turn.trail.map((e, i) => (
         <li key={i} className="type-small inline-flex items-start gap-1.5 text-muted">
-          {e.kind === "ask" ? (
+          {e.kind === "ui" ? (
+            <UiStep entry={e} onUndo={onUndo} />
+          ) : e.kind === "ask" ? (
             <>
               <CircleQuestion aria-hidden className="mt-0.5 size-3.5 shrink-0" />
               {e.answer
@@ -976,7 +1072,9 @@ function Reply({
       ) : turn.text ? (
         <AnswerText className="motion-answer" text={turn.text} />
       ) : null}
-      {turn.blocks?.length ? <AnswerBlocks blocks={turn.blocks} onOpen={onOpen} /> : null}
+      {turn.blocks?.length ? (
+        <AnswerBlocks blocks={turn.blocks} canSaveGuides={canManage} onOpen={onOpen} />
+      ) : null}
       <p className="type-small inline-flex items-center gap-1.5 text-muted">
         <AiMark size={14} />
         {t("console.assistant.draftNote")}

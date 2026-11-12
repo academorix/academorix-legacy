@@ -302,7 +302,7 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
 ### 6.2 What `release.yml` automates today
 
 Only the web/versioning half runs on push (Changesets "Version Packages" PR). The `mobile` input on
-manual dispatch runs, behind the `mobile-production` environment (required reviewers): vault secrets
+manual dispatch runs, after the owner's `/approve` on the approval issue (`docs/runbooks/ci.md`), in the `mobile-production` environment: vault secrets
 from Infisical `/ci` (prod) via GitHub OIDC, `expo-github-action` with `EXPO_TOKEN`, `expo-doctor`,
 `eas build --profile production --platform all --non-interactive --wait`, then
 `eas submit --profile production --platform all --latest --non-interactive`. Skipped while

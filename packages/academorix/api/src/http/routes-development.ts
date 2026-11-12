@@ -244,6 +244,116 @@ export const DEVELOPMENT_ROUTES: HttpRoutes = {
     endpoint: "GET /development/awards/:awardId/share",
     impl: (c) => (awardId) => wire(c.enc.development.shareAward(awardId)),
   },
+  exportCertificatesPdf: {
+    service: "development",
+    endpoint: "POST /development/awards/certificates/pdf",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.development.exportCertificatesPdf({
+          ...(q.awardIds ? { awardIds: [...q.awardIds] } : {}),
+          ...(q.templateId ? { templateId: q.templateId } : {}),
+          ...(q.athleteId ? { athleteId: q.athleteId } : {}),
+          ...(q.teamId ? { teamId: q.teamId } : {}),
+        }),
+      ),
+  },
+
+  // --- gradings (row 2.34) ------------------------------------------------------------------
+  gradings: {
+    service: "development",
+    endpoint: "GET /development/gradings",
+    impl: (c) => async (q) =>
+      wire<R<"gradings">>(
+        (
+          await c.enc.development.gradings({
+            ...(q?.teamId ? { teamId: q.teamId } : {}),
+            ...(q?.status ? { status: q.status } : {}),
+          })
+        ).sessions,
+      ),
+  },
+  grading: {
+    service: "development",
+    endpoint: "GET /development/gradings/:id",
+    impl: (c) => (id) => wire(c.enc.development.grading(id)),
+  },
+  gradingReadiness: {
+    service: "development",
+    endpoint: "GET /development/teams/:teamId/grading-readiness",
+    impl: (c) => (teamId) => wire(c.enc.development.gradingReadiness(teamId)),
+  },
+  athleteGradings: {
+    service: "development",
+    endpoint: "GET /development/athletes/:athleteId/gradings",
+    impl: (c) => async (athleteId) =>
+      wire<R<"athleteGradings">>((await c.enc.development.athleteGradings(athleteId)).entries),
+  },
+  createGrading: {
+    service: "development",
+    endpoint: "POST /development/gradings",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.development.createGrading({
+          idempotencyKey: i.idempotencyKey,
+          teamId: i.teamId,
+          title: i.title,
+          heldOn: i.heldOn,
+          ...(i.examinerName !== undefined ? { examinerName: i.examinerName } : {}),
+          ...(i.enrollmentIds ? { enrollmentIds: [...i.enrollmentIds] } : {}),
+        }),
+      ),
+  },
+  updateGrading: {
+    service: "development",
+    endpoint: "PUT /development/gradings/:id",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.development.updateGrading(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          ...(i.title !== undefined ? { title: i.title } : {}),
+          ...(i.heldOn !== undefined ? { heldOn: i.heldOn } : {}),
+          ...(i.examinerName !== undefined ? { examinerName: i.examinerName } : {}),
+          ...(i.add ? { add: [...i.add] } : {}),
+          ...(i.remove ? { remove: [...i.remove] } : {}),
+        }),
+      ),
+  },
+  recordGradingResult: {
+    service: "development",
+    endpoint: "PUT /development/gradings/:id/candidates/:candidateId/result",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.development.recordGradingResult(i.id, i.candidateId, {
+          idempotencyKey: i.idempotencyKey,
+          outcome: i.outcome,
+          ...(i.note !== undefined ? { note: i.note } : {}),
+        }),
+      ),
+  },
+  completeGrading: {
+    service: "development",
+    endpoint: "PUT /development/gradings/:id/complete",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.development.completeGrading(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+        }),
+      ),
+  },
+  cancelGrading: {
+    service: "development",
+    endpoint: "PUT /development/gradings/:id/cancel",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.development.cancelGrading(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          reason: i.reason,
+        }),
+      ),
+  },
 
   // --- player card extras (settings, special cards, photo) --------------------------------
   playerCardSettings: {

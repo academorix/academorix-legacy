@@ -74,8 +74,6 @@ export function EntityCombobox(props: EntityComboboxProps | EntityMultiComboboxP
   const common = {
     ...rest,
     clearable,
-    // Records are always searchable (docs/standards/console-conventions.md picker rule), however short the first page.
-    searchable: true,
     filterLocally: !load,
     isLoading: loadingProp || loading,
     options: dedup,

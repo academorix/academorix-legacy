@@ -7,23 +7,23 @@ import { NEVER_SHARED, type ShareField } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
-import { Check, Lock, SearchX, ShieldCheck } from "lucide-react-native";
+import { Lock, SearchX, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { CheckField } from "@/components/ui/check-field";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Empty } from "@/components/ui/empty";
-import { ListSkeleton, QueryState } from "@/components/ui/screen";
+import { ListSkeleton, QueryState, usePullRefresh } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { NEVER_SHARED_KEY, PERSON_LINK_STATUS_KEY, SHARE_FIELD_KEY } from "@/lib/link-case-labels";
-import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * The approval sheet (a native formSheet): another academy asks to link a child's
@@ -40,6 +40,7 @@ export default function LinkApprovalSheet() {
   const revoke = useRevokePersonLink();
   const { toast } = useToast();
   const [fields, setFields] = useState<ShareField[] | null>(null);
+  const refresh = usePullRefresh(() => q.refetch());
 
   if (!r)
     return q.data ? (
@@ -116,7 +117,7 @@ export default function LinkApprovalSheet() {
   const busy = decide.isPending || revoke.isPending;
 
   return (
-    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+    <ScrollView {...refresh} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <View className="gap-1">
         <Title>{r.requesterTenantName}</Title>
         <Text className="font-body text-sm text-muted">
@@ -158,22 +159,16 @@ export default function LinkApprovalSheet() {
           {r.requestedFields.map((f) => {
             const on = r.canDecide ? chosen.includes(f) : r.grantedFields.includes(f);
             return (
-              <Pressable
+              <CheckField
                 key={f}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on, disabled: !r.canDecide }}
+                checked={on}
+                onCheckedChange={() => toggle(f)}
                 accessibilityLabel={t(SHARE_FIELD_KEY[f])}
-                disabled={!r.canDecide}
-                onPress={() => toggle(f)}
-                className={`flex-row items-center gap-3 rounded-md border px-4 py-3 ${on ? "border-foreground" : "border-border"}`}
+                isDisabled={!r.canDecide}
+                className={`rounded-md border px-4 py-3 ${on ? "border-foreground" : "border-border"}`}
               >
-                <View
-                  className={`size-5 items-center justify-center rounded ${on ? "bg-foreground" : "border border-border"}`}
-                >
-                  {on ? <Icon as={Check} size={14} color="background" strokeWidth={2.5} /> : null}
-                </View>
                 <Text className="font-body text-base text-foreground">{t(SHARE_FIELD_KEY[f])}</Text>
-              </Pressable>
+              </CheckField>
             );
           })}
           {NEVER_SHARED.map((n) => (

@@ -18,6 +18,8 @@ export const JourneyRunRow = defineEntity({
     journey: p.text(),
     status: p.text(),
     currentStep: p.text().nullable(),
+    /** The step on screen when the member last left (resume); never moves the run. */
+    lastStep: p.text().nullable(),
     completedSteps: p.json<StepId[]>(),
     skippedSteps: p.json<StepId[]>(),
     answers: p.json<Partial<Record<StepId, StepAnswers>>>(),

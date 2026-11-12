@@ -65,7 +65,7 @@ export const REPORTS: readonly ReportDefinition[] = [
   },
   {
     key: "enrollment_funnel",
-    title: "Enrollment funnel",
+    title: "Enrolment funnel",
     description: "Enquiry → trial → offer → enrolled, from the CRM.",
     financeSensitive: false,
   },

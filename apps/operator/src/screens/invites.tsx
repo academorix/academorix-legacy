@@ -2,9 +2,17 @@ import type { OperatorAcademyInvite } from "@academorix/api";
 import {
   useIssueAcademyInvite,
   useOperatorAcademyInvites,
+  useReleaseFoundingOfferPlace,
   useRevokeAcademyInvite,
 } from "@academorix/api/react";
+import {
+  FOUNDING_OFFER_KEYS,
+  foundingOffer,
+  formatMoney,
+  offerMonthlyPrice,
+} from "@academorix/domain";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { ArrowRotateRight } from "@gravity-ui/icons";
 import {
   AlertDialog,
   Button,
@@ -12,12 +20,18 @@ import {
   FieldError,
   Input,
   Label,
+  TextArea,
   TextField,
 } from "@heroui/react";
 import { useState } from "react";
 
+import { DetailDrawer } from "@/components/detail-drawer";
+import { Picker } from "@/components/picker";
+import { matchesText } from "@/lib/filter";
+import { reasonOk } from "@/lib/go-live";
 import { useI18n } from "@/lib/i18n";
 import {
+  canReleaseOfferPlace,
   canRevoke,
   EMAIL_LANGUAGES,
   EXPIRY_DAYS,
@@ -32,7 +46,18 @@ import {
   type ExpiryDays,
   type InviteFilter,
 } from "@/lib/invites";
-import { ActionError, Choice, Empty, LoadError, Loading, PageHeader, Section } from "@/ui";
+import {
+  ActionError,
+  Choice,
+  Empty,
+  Facts,
+  LoadError,
+  Loading,
+  PageHeader,
+  SearchBox,
+  Section,
+  Toolbar,
+} from "@/ui";
 
 /*
  * Academy invites (invite-only sign-up, roster `support`; the server answers `not_found` to
@@ -46,8 +71,7 @@ export function InvitesScreen() {
   const issue = useIssueAcademyInvite();
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.invites.title")} />
-      <p className="text-xs text-muted">{t("ops.invites.note")}</p>
+      <PageHeader description={t("ops.invites.note")} title={t("ops.invites.title")} />
       {issue.data ? (
         // Leaving this state drops the answer (and the code) from memory: `reset()`, gcTime 0.
         <Issued
@@ -84,9 +108,22 @@ function IssueForm({
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
   const [ttlDays, setTtlDays] = useState<ExpiryDays>(EXPIRY_DEFAULT);
+  // Backlog L13: the founding offer the academy is charged (none = the price book's list price).
+  const [offer, setOffer] = useState("");
   const [tried, setTried] = useState(false);
-  const form = { email, note, ttlDays, language };
+  const form = { email, note, ttlDays, language, offer };
   const problem = inviteProblem(form);
+  const offerLabel = (key: string) => {
+    const o = foundingOffer(key);
+    return o
+      ? t("ops.invites.offer.label", {
+          plan: o.plan,
+          // The UAE price names the offer; every other market gets the same discount (catalogue).
+          price: o.prices[0] ? formatMoney(offerMonthlyPrice(o.prices[0]), locale) : "",
+          months: o.lockMonths,
+        })
+      : key;
+  };
   return (
     <Section title={t("ops.invites.issue.title")}>
       <form
@@ -124,22 +161,40 @@ function IssueForm({
           <Description>{t("ops.invites.noteHint")}</Description>
           <FieldError>{t("ops.invites.noteLong")}</FieldError>
         </TextField>
-        <Choice
+        <Picker
+          isRequired
+          className="max-w-md"
           label={t("ops.invites.expiry")}
           options={EXPIRY_DAYS.map((d) => ({
             id: String(d),
             label: t("ops.invites.expiryDays", { count: d }),
           }))}
           value={String(ttlDays)}
-          onChange={(v) => setTtlDays(Number(v) as ExpiryDays)}
+          onChange={(v) => {
+            if (v !== null) setTtlDays(Number(v) as ExpiryDays);
+          }}
         />
-        <Choice
+        <Picker
+          isRequired
+          className="max-w-md"
           label={t("ops.invites.language")}
           options={EMAIL_LANGUAGES.map((l) => ({ id: l, label: t(`ops.invites.language.${l}`) }))}
           value={language}
-          onChange={(v) => setLanguage(v as EmailLanguage)}
+          onChange={(v) => {
+            if (v !== null) setLanguage(v as EmailLanguage);
+          }}
         />
         <p className="text-xs text-muted">{t("ops.invites.languageHint")}</p>
+        <Choice
+          label={t("ops.invites.offer")}
+          options={[
+            { id: "", label: t("ops.invites.offer.none") },
+            ...FOUNDING_OFFER_KEYS.map((k) => ({ id: k, label: offerLabel(k) })),
+          ]}
+          value={offer}
+          onChange={setOffer}
+        />
+        <p className="text-xs text-muted">{t("ops.invites.offerHint")}</p>
         <ActionError error={error} />
         <Button isPending={isPending} type="submit" variant="primary">
           {t("ops.invites.submit")}
@@ -251,7 +306,10 @@ function InviteList() {
   const { t, format } = useI18n();
   const q = useOperatorAcademyInvites();
   const [filter, setFilter] = useState<InviteFilter>("all");
+  const [search, setSearch] = useState("");
   const [revoking, setRevoking] = useState<OperatorAcademyInvite | null>(null);
+  const [releasing, setReleasing] = useState<OperatorAcademyInvite | null>(null);
+  const [viewing, setViewing] = useState<OperatorAcademyInvite | null>(null);
   const who = (i: OperatorAcademyInvite) => i.email ?? t("ops.invites.anyone");
 
   const columns: DataGridColumn<OperatorAcademyInvite>[] = [
@@ -274,6 +332,11 @@ function InviteList() {
       cell: (i) => <span dir="auto">{i.note || "—"}</span>,
     },
     {
+      id: "offer",
+      header: t("ops.invites.offer"),
+      cell: (i) => (i.offer ? i.offer : <span className="text-muted">—</span>),
+    },
+    {
       id: "status",
       header: t("ops.invites.col.status"),
       cell: (i) => t(`ops.invites.status.${i.status}`),
@@ -293,39 +356,77 @@ function InviteList() {
       id: "actions",
       header: t("ops.tenants.col.actions"),
       align: "end",
-      cell: (i) =>
-        canRevoke(i) ? (
+      cell: (i) => (
+        <div className="flex justify-end gap-1">
           <Button
-            aria-label={t("ops.invites.revokeOf", { email: who(i) })}
+            aria-label={t("ops.invites.detailsOf", { email: who(i) })}
             size="sm"
-            variant="danger-soft"
-            onPress={() => setRevoking(i)}
+            variant="secondary"
+            onPress={() => setViewing(i)}
           >
-            {t("ops.invites.revoke")}
+            {t("ops.drawer.details")}
           </Button>
-        ) : null,
+          {canRevoke(i) ? (
+            <Button
+              aria-label={t("ops.invites.revokeOf", { email: who(i) })}
+              size="sm"
+              variant="danger-soft"
+              onPress={() => setRevoking(i)}
+            >
+              {t("ops.invites.revoke")}
+            </Button>
+          ) : null}
+          {canReleaseOfferPlace(i) ? (
+            <Button
+              aria-label={t("ops.invites.releaseOf", { email: who(i) })}
+              size="sm"
+              variant="secondary"
+              onPress={() => setReleasing(i)}
+            >
+              {t("ops.invites.release")}
+            </Button>
+          ) : null}
+        </div>
+      ),
     },
   ];
 
-  const shown = q.data ? visibleInvites(q.data, filter) : [];
+  const shown = (q.data ? visibleInvites(q.data, filter) : []).filter((i) =>
+    matchesText(search, i.email, i.note),
+  );
   return (
     <Section
       actions={
-        <Button size="sm" variant="secondary" onPress={() => void q.refetch()}>
-          {t("ops.health.refresh")}
+        <Button
+          isIconOnly
+          aria-label={t("ops.health.refresh")}
+          isPending={q.isFetching}
+          size="sm"
+          variant="secondary"
+          onPress={() => void q.refetch()}
+        >
+          <ArrowRotateRight aria-hidden className="size-4 rtl:-scale-x-100" />
         </Button>
       }
       title={t("ops.invites.list.title")}
     >
-      <Choice
-        label={t("ops.invites.col.status")}
-        options={INVITE_FILTERS.map((f) => ({
-          id: f,
-          label: f === "all" ? t("ops.invites.filter.all") : t(`ops.invites.status.${f}`),
-        }))}
-        value={filter}
-        onChange={setFilter}
-      />
+      <Toolbar>
+        <SearchBox label={t("ops.invites.search")} value={search} onChange={setSearch} />
+        <Choice
+          label={t("ops.invites.col.status")}
+          options={INVITE_FILTERS.map((f) => ({
+            id: f,
+            label:
+              f === "all"
+                ? t("ops.invites.filter.all")
+                : f === "expiring"
+                  ? t("ops.invites.filter.expiring")
+                  : t(`ops.invites.status.${f}`),
+          }))}
+          value={filter}
+          onChange={setFilter}
+        />
+      </Toolbar>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -343,8 +444,72 @@ function InviteList() {
           variant="secondary"
         />
       )}
+      <DetailDrawer
+        eyebrow={viewing ? t(`ops.invites.status.${viewing.status}`) : undefined}
+        footer={
+          viewing && canRevoke(viewing) ? (
+            <Button
+              size="sm"
+              variant="danger-soft"
+              onPress={() => {
+                setRevoking(viewing);
+                setViewing(null);
+              }}
+            >
+              {t("ops.invites.revoke")}
+            </Button>
+          ) : viewing && canReleaseOfferPlace(viewing) ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                setReleasing(viewing);
+                setViewing(null);
+              }}
+            >
+              {t("ops.invites.release")}
+            </Button>
+          ) : null
+        }
+        isOpen={!!viewing}
+        title={viewing ? who(viewing) : ""}
+        onClose={() => setViewing(null)}
+      >
+        {viewing ? (
+          <>
+            <Facts
+              single
+              items={[
+                {
+                  label: t("ops.invites.col.status"),
+                  value: t(`ops.invites.status.${viewing.status}`),
+                },
+                { label: t("ops.invites.col.created"), value: format.dateTime(viewing.createdAt) },
+                { label: t("ops.invites.col.expires"), value: format.dateTime(viewing.expiresAt) },
+                {
+                  label: t("ops.invites.col.by"),
+                  value: (
+                    <code className="text-xs" dir="ltr">
+                      {viewing.createdBy}
+                    </code>
+                  ),
+                },
+              ]}
+            />
+            <div className="space-y-1 text-sm">
+              <p className="text-muted">{t("ops.invites.noteLabel")}</p>
+              <p className="whitespace-pre-wrap" dir="auto">
+                {viewing.note || "—"}
+              </p>
+            </div>
+          </>
+        ) : null}
+      </DetailDrawer>
       {revoking ? (
         <RevokeDialog invite={revoking} who={who(revoking)} onClose={() => setRevoking(null)} />
+      ) : null}
+      {releasing ? (
+        <ReleaseDialog invite={releasing} who={who(releasing)} onClose={() => setReleasing(null)} />
       ) : null}
     </Section>
   );
@@ -384,6 +549,84 @@ function RevokeDialog({
             >
               {t("ops.invites.revoke")}
             </Button>
+          </AlertDialog.Footer>
+        </AlertDialog.Dialog>
+      </AlertDialog.Container>
+    </AlertDialog.Backdrop>
+  );
+}
+
+/** Frees the founding place of a redeemed invite whose academy was never created. */
+function ReleaseDialog({
+  invite,
+  who,
+  onClose,
+}: {
+  invite: OperatorAcademyInvite;
+  who: string;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const release = useReleaseFoundingOfferPlace();
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+  const valid = reasonOk(reason);
+  const answer = release.data;
+  return (
+    <AlertDialog.Backdrop isOpen onOpenChange={(open) => (open ? null : onClose())}>
+      <AlertDialog.Container>
+        <AlertDialog.Dialog className="sm:max-w-[460px]">
+          <AlertDialog.Header>
+            <AlertDialog.Icon status="warning" />
+            <AlertDialog.Heading>{t("ops.invites.releaseOf", { email: who })}</AlertDialog.Heading>
+          </AlertDialog.Header>
+          <AlertDialog.Body className="space-y-3">
+            {answer ? (
+              <p className="text-sm" role="status">
+                {t(answer.released ? "ops.invites.releaseDone" : "ops.invites.releaseNone")}
+              </p>
+            ) : (
+              <>
+                <p className="text-sm text-muted">{t("ops.invites.releaseBody")}</p>
+                <TextField
+                  className="w-full"
+                  isInvalid={tried && !valid}
+                  isRequired
+                  name="reason"
+                  value={reason}
+                  onChange={setReason}
+                >
+                  <Label>{t("ops.invites.releaseReason")}</Label>
+                  <TextArea className="w-full" maxLength={500} rows={3} />
+                  <Description>{t("ops.invites.releaseReasonHint")}</Description>
+                  <FieldError>{t("ops.invites.releaseReasonRequired")}</FieldError>
+                </TextField>
+                <ActionError error={release.error} />
+              </>
+            )}
+          </AlertDialog.Body>
+          <AlertDialog.Footer>
+            {answer ? (
+              <Button slot="close" variant="primary">
+                {t("ops.invites.releaseClose")}
+              </Button>
+            ) : (
+              <>
+                <Button slot="close" variant="tertiary">
+                  {t("ops.tenants.cancel")}
+                </Button>
+                <Button
+                  isPending={release.isPending}
+                  variant="primary"
+                  onPress={() => {
+                    setTried(true);
+                    if (valid) release.mutate({ id: invite.id, reason: reason.trim() });
+                  }}
+                >
+                  {t("ops.invites.release")}
+                </Button>
+              </>
+            )}
           </AlertDialog.Footer>
         </AlertDialog.Dialog>
       </AlertDialog.Container>

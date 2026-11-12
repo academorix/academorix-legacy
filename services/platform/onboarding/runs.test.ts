@@ -55,7 +55,7 @@ describe("personal journey", () => {
       status: "not_started",
       currentStep: "language",
       autoOpen: true,
-      steps: ["language", "appearance", "notifications", "preferences", "security"],
+      steps: ["language", "appearance", "notifications", "preferences", "security", "tour"],
     });
 
     let run = await onboarding.completeOnboardingStep(
@@ -72,6 +72,12 @@ describe("personal journey", () => {
       { idempotencyKey: idem(), runId: first.id, stepId: "security", answers: { later: true } },
       { authData: me },
     );
+    // The welcome tour is the last step: the run is open until it is seen or skipped.
+    expect(run).toMatchObject({ status: "in_progress", currentStep: "tour" });
+    run = await onboarding.completeOnboardingStep(
+      { idempotencyKey: idem(), runId: first.id, stepId: "tour", answers: { shown: true } },
+      { authData: me },
+    );
     expect(run).toMatchObject({ status: "complete", currentStep: null, autoOpen: false });
     expect(run.answers.language).toEqual({ locale: "ar" });
     expect(run.completedAt).not.toBeNull();
@@ -80,8 +86,8 @@ describe("personal journey", () => {
     expect(summary.personal).toMatchObject({
       runId: first.id,
       status: "complete",
-      done: 5,
-      total: 5,
+      done: 6,
+      total: 6,
       securityReminder: true,
     });
     expect(summary.academy).toBeNull(); // a coach doesn't set the academy up
@@ -156,6 +162,110 @@ describe("personal journey", () => {
   });
 });
 
+describe("resume position (map R10)", () => {
+  const position = (who: AuthData, runId: string, step: string, key = idem()) =>
+    onboarding.saveOnboardingPosition({ idempotencyKey: key, runId, step }, { authData: who });
+
+  it("saves the step on screen, reads it back, and changes nothing else", async () => {
+    const me = A.as("coach");
+    const first = await start(me, "personal");
+    expect(first.lastStep).toBeNull();
+    const done = await onboarding.completeOnboardingStep(
+      { idempotencyKey: idem(), runId: first.id, stepId: "language", answers: { locale: "ar" } },
+      { authData: me },
+    );
+    const saved = await position(me, first.id, "notifications");
+    expect(saved.lastStep).toBe("notifications");
+    expect(saved).toMatchObject({
+      status: done.status,
+      currentStep: done.currentStep,
+      completed: done.completed,
+      skipped: done.skipped,
+      answers: done.answers,
+      deferredAt: done.deferredAt,
+      updatedAt: done.updatedAt,
+    });
+    const read = await onboarding.onboardingRun({ runId: first.id }, { authData: me });
+    expect(read.lastStep).toBe("notifications");
+    // Starting again returns the same run, with the position.
+    expect((await start(me, "personal")).lastStep).toBe("notifications");
+  });
+
+  it("does not start a run that has not started", async () => {
+    const me = A.as("coach");
+    const run = await start(me, "personal");
+    const saved = await position(me, run.id, "tour");
+    expect(saved).toMatchObject({ status: "not_started", startedAt: null, lastStep: "tour" });
+  });
+
+  it("refuses a step of another journey and an unknown step", async () => {
+    const me = A.as("coach");
+    const run = await start(me, "personal");
+    await expect(position(me, run.id, "fees")).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(position(me, run.id, "nope")).rejects.toMatchObject({ code: "invalid_argument" });
+    expect(
+      (await onboarding.onboardingRun({ runId: run.id }, { authData: me })).lastStep,
+    ).toBeNull();
+  });
+
+  it("another member can't write it: the same not_found as other run writes", async () => {
+    const me = A.as("coach");
+    const other = A.as("coach");
+    const run = await start(me, "personal");
+    await expect(position(other, run.id, "tour")).rejects.toMatchObject({ code: "not_found" });
+    expect(
+      (await onboarding.onboardingRun({ runId: run.id }, { authData: me })).lastStep,
+    ).toBeNull();
+  });
+
+  it("a complete run ignores it", async () => {
+    const me = A.as("coach");
+    const run = await start(me, "personal");
+    let done = run;
+    for (const stepId of run.steps)
+      done = await onboarding.skipOnboardingStep(
+        { idempotencyKey: idem(), runId: run.id, stepId },
+        { authData: me },
+      );
+    expect(done.status).toBe("complete");
+    const saved = await position(me, run.id, "language");
+    expect(saved.lastStep).toBeNull();
+    expect(saved.status).toBe("complete");
+  });
+
+  it("replays with the same key and the latest position wins across keys", async () => {
+    const me = A.as("coach");
+    const run = await start(me, "personal");
+    const key = idem();
+    const a = await position(me, run.id, "appearance", key);
+    await position(me, run.id, "preferences");
+    // The replay returns the first answer and does not move the position back.
+    const b = await position(me, run.id, "appearance", key);
+    expect(b).toEqual(a);
+    expect((await onboarding.onboardingRun({ runId: run.id }, { authData: me })).lastStep).toBe(
+      "preferences",
+    );
+  });
+});
+
+describe("summary counts (map R16)", () => {
+  it("returns completed and skipped apart; done keeps counting both", async () => {
+    const me = A.as("coach");
+    const run = await start(me, "personal");
+    await onboarding.completeOnboardingStep(
+      { idempotencyKey: idem(), runId: run.id, stepId: "language", answers: { locale: "ar" } },
+      { authData: me },
+    );
+    await onboarding.skipOnboardingStep(
+      { idempotencyKey: idem(), runId: run.id, stepId: "appearance" },
+      { authData: me },
+    );
+    const s = await onboarding.onboardingSummary({ authData: me });
+    expect(s.personal).toMatchObject({ done: 2, completed: 1, skipped: 1, total: 6 });
+    expect(s.arrival).toMatchObject({ completed: 0, skipped: 0 });
+  });
+});
+
 describe("academy journey", () => {
   it("needs settings.tenant.edit; one run per academy, shared by its owners", async () => {
     await expect(start(A.as("coach"), "academy")).rejects.toMatchObject({
@@ -197,6 +307,7 @@ describe("journey analytics (row 12.14)", () => {
       "notifications",
       "preferences",
       "security",
+      "tour",
     ]);
     expect(JSON.stringify(f)).not.toContain("usr_");
 

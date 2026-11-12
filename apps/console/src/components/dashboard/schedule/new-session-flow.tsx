@@ -207,13 +207,13 @@ function DraftCheck({ values, set, data }: StepRenderProps<NewSessionValues, Flo
         aria-label={t("console.ops.schedule.newFlow.toCreate")}
       >
         {p.occurrences.map((o) => (
-          <li key={o.startLocal} className="space-y-1.5 px-3 py-2 text-sm">
+          <li key={o.startLocal} className="space-y-1.5 px-3 py-2 type-small">
             <div className={o.status === "skipped" ? "text-muted line-through" : ""}>
               <span className="type-data">
                 {formatDay(o.start, tz)} · {formatClockRange(o.start, o.end, tz)}
               </span>
               {o.status === "skipped" ? (
-                <span className="ms-2 text-xs no-underline">
+                <span className="ms-2 type-caption no-underline">
                   {t("console.ops.schedule.newFlow.skippedReason", { reason: o.reason ?? "" })}
                 </span>
               ) : null}

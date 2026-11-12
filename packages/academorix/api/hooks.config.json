@@ -1,0 +1,724 @@
+{
+  "$comment": [
+    "Input of tools/scripts/hooks-generator.mjs (row 14.1, docs/plans/api-hooks-generator.md): what the",
+    "endpoint registry cannot say yet. Paths are relative to this file.",
+    "A domain lists the registry resources it owns; every registry endpoint of those resources gets a",
+    "hook, or \"hooks\": [] with a \"why\". Per hook: \"name\" (a name kept from the hand-written hook),",
+    "\"call\" (the client method; default: the endpoint's export name), \"nullable\" (pass null until",
+    "ready), \"keepPrevious\", \"staleTime\" (ms or \"Infinity\"), \"retry\", \"refetchOnFocus\": false,",
+    "\"infinite\": false, \"arg\" (override the derived",
+    "argument), \"open\" (a stream's realtime adapter: { module, name }), \"gate\" (a trailing",
+    "`enabled = true` argument), \"refetchInterval\" (ms), \"pollWhile\" ({ module, name, ms }: poll",
+    "while a predicate holds on the last result), \"key\" ([resource, name]: a read's own key when",
+    "[resource, op] is another read's; two reads never share one), \"refreshAll\" (a write that",
+    "changes what the caller may see at all: every read is refreshed).",
+    "Transition only, removed as domains move (row 14.4): \"key\" with another root keeps a read under",
+    "the [root, name] that hand-written hooks still invalidate; \"legacyInvalidates\" are",
+    "hand-written roots a write still refreshes (\"audit\": every write records an audit event)."
+  ],
+  "registry": "../../../services/endpoints.json",
+  "encoreClient": "src/generated/encore-client.ts",
+  "outDir": "src/generated",
+  "client": { "type": "AcademorixClient", "module": "src/client.ts" },
+  "runtime": {
+    "hooks": "src/react/endpoint-hooks.ts",
+    "rules": "src/endpoint-registry.ts"
+  },
+  "domains": {
+    "athletes": {
+      "resources": ["athletes"],
+      "legacyInvalidates": ["family", "team", "myTeams", "coachToday", "events", "audit"],
+      "endpoints": {
+        "people.listAthletes": {
+          "hooks": [
+            {
+              "name": "useAdminAthletePage",
+              "call": "adminAthletePage",
+              "key": ["admin", "athletePage"],
+              "keepPrevious": true
+            },
+            {
+              "name": "useAdminAthletes",
+              "call": "adminAthletes",
+              "key": ["admin", "athletes"],
+              "infinite": false
+            }
+          ]
+        },
+        "people.getAthlete": {
+          "hooks": [
+            {
+              "name": "useAdminAthlete",
+              "call": "adminAthlete",
+              "key": ["admin", "athlete"],
+              "nullable": true
+            }
+          ]
+        },
+        "people.athleteProfile": {
+          "op": "get",
+          "hooks": [{ "name": "useAthlete", "call": "athlete", "key": ["athlete", "profile"] }]
+        },
+        "people.athleteTimeline": {
+          "hooks": [
+            {
+              "name": "useAthleteTimeline",
+              "call": "athleteTimeline",
+              "key": ["athlete", "timeline"]
+            }
+          ]
+        },
+        "people.createAthlete": { "hooks": [{ "legacyInvalidates": ["invoices"] }] },
+        "people.quickAddAthlete": { "hooks": [{ "legacyInvalidates": ["invites"] }] },
+        "people.importAthletes": { "hooks": [{ "legacyInvalidates": ["notifications"] }] },
+        "people.archiveAthletes": {
+          "hooks": [],
+          "why": "one branch of the client's archiveRecords call, which the console's Refine data provider sends for several resources (row 14.5)."
+        }
+      }
+    },
+    "wallet-passes": {
+      "resources": ["walletPasses"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "wallet.listPasses": { "hooks": [{ "name": "useWalletPasses", "call": "walletPasses" }] },
+        "wallet.issuePass": {
+          "hooks": [{ "name": "useIssueWalletPassMutation", "call": "issueWalletPass" }]
+        },
+        "wallet.revokePass": {
+          "hooks": [{ "name": "useRevokeWalletPassMutation", "call": "revokeWalletPass" }]
+        }
+      }
+    },
+    "memberships": {
+      "resources": ["memberships"],
+      "legacyInvalidates": ["commerce", "admin", "audit"]
+    },
+    "search": {
+      "resources": ["search"],
+      "endpoints": {
+        "people.search": {
+          "hooks": [
+            {
+              "name": "useSearchEntities",
+              "arg": { "kind": "scalar", "name": "q" },
+              "nullable": true,
+              "keepPrevious": true,
+              "staleTime": 15000,
+              "retry": false
+            }
+          ]
+        }
+      }
+    },
+    "trials": {
+      "resources": ["trials"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "people.convertTrialCandidate": { "hooks": [{ "legacyInvalidates": ["enrollment"] }] }
+      }
+    },
+    "registers": {
+      "resources": ["registers"],
+      "endpoints": {
+        "attendance.registerSummaries": {
+          "hooks": [
+            {
+              "name": "useAttendanceRegisters",
+              "call": "attendanceRegisters",
+              "keepPrevious": true
+            }
+          ]
+        }
+      }
+    },
+    "invites": {
+      "resources": ["invites"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": { "people.familiesToChase": { "hooks": [{ "gate": true }] } }
+    },
+    "regions": {
+      "resources": ["regions"],
+      "legacyInvalidates": ["tenancy", "admin", "audit"],
+      "endpoints": {
+        "tenancy.moveBranchToRegion": { "hooks": [{ "legacyInvalidates": ["data"] }] },
+        "tenancy.saveBillingRegion": { "hooks": [{ "legacyInvalidates": ["data", "commerce"] }] }
+      }
+    },
+    "rosters": {
+      "resources": ["rosters"],
+      "legacyInvalidates": ["data", "team", "admin", "audit"]
+    },
+    "custom-attributes": {
+      "resources": ["custom-attributes"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "structure.listCustomAttributes": {
+          "hooks": [{ "name": "useCustomAttributes", "call": "customAttributes" }]
+        }
+      }
+    },
+    "ocr": {
+      "resources": ["ocr"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "ocr.getJob": {
+          "hooks": [
+            {
+              "name": "useOcrJob",
+              "call": "ocrJob",
+              "nullable": true,
+              "pollWhile": { "module": "src/ocr.ts", "name": "ocrReading", "ms": 2000 }
+            }
+          ]
+        },
+        "ocr.submitJob": {
+          "hooks": [{ "name": "useSubmitOcrJobMutation", "call": "submitOcrJob" }]
+        },
+        "ocr.editField": {
+          "hooks": [{ "name": "useEditOcrFieldMutation", "call": "editOcrField" }]
+        },
+        "ocr.confirmJob": {
+          "hooks": [{ "name": "useConfirmOcrJobMutation", "call": "confirmOcrJob" }]
+        },
+        "ocr.discardJob": {
+          "hooks": [{ "name": "useDiscardOcrJobMutation", "call": "discardOcrJob" }]
+        },
+        "ocr.retryJob": { "hooks": [{ "name": "useRetryOcrJobMutation", "call": "retryOcrJob" }] }
+      }
+    },
+    "forms": {
+      "resources": ["forms"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "forms.listForms": { "hooks": [{ "name": "useForms", "call": "forms", "gate": true }] },
+        "forms.getDraft": {
+          "hooks": [
+            {
+              "name": "useFormDraft",
+              "call": "formDraft",
+              "key": ["forms", "draft"],
+              "nullable": true,
+              "gate": true
+            }
+          ]
+        },
+        "forms.getPublishedForm": {
+          "hooks": [
+            {
+              "name": "usePublishedForm",
+              "call": "publishedForm",
+              "key": ["forms", "published"],
+              "nullable": true
+            }
+          ]
+        },
+        "forms.saveDraft": {
+          "hooks": [{ "name": "useSaveFormDraftMutation", "call": "saveFormDraft" }]
+        },
+        "forms.discardDraft": {
+          "hooks": [{ "name": "useDiscardFormDraftMutation", "call": "discardFormDraft" }]
+        },
+        "forms.assignForm": { "hooks": [{ "legacyInvalidates": ["enrollment"] }] }
+      }
+    },
+    "gate-credentials": {
+      "resources": ["gateCredentials"],
+      "endpoints": {
+        "attendance.listCredentials": {
+          "hooks": [{ "name": "useAccessCredentials", "call": "accessCredentials", "gate": true }]
+        },
+        "attendance.reportCredentialLost": {
+          "hooks": [
+            {
+              "name": "useReportAccessCredentialLostMutation",
+              "call": "reportAccessCredentialLost"
+            }
+          ]
+        },
+        "attendance.revokeCredential": {
+          "hooks": [
+            { "name": "useRevokeAccessCredentialMutation", "call": "revokeAccessCredential" }
+          ]
+        }
+      }
+    },
+    "webhooks": {
+      "resources": ["webhooks"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "webhooks.catalog": {
+          "hooks": [
+            {
+              "name": "useWebhookCatalog",
+              "call": "webhookCatalog",
+              "key": ["webhooks", "catalog"],
+              "gate": true
+            }
+          ]
+        },
+        "webhooks.listEndpoints": {
+          "hooks": [
+            {
+              "name": "useWebhookEndpoints",
+              "call": "webhookEndpoints",
+              "key": ["webhooks", "endpoints"],
+              "gate": true
+            }
+          ]
+        },
+        "webhooks.listDeliveries": {
+          "hooks": [
+            {
+              "name": "useWebhookDeliveries",
+              "call": "webhookDeliveries",
+              "key": ["webhooks", "deliveries"],
+              "gate": true
+            }
+          ]
+        },
+        "webhooks.createEndpoint": {
+          "hooks": [{ "name": "useCreateWebhookEndpointMutation", "call": "createWebhookEndpoint" }]
+        },
+        "webhooks.updateEndpoint": {
+          "hooks": [{ "name": "useUpdateWebhookEndpointMutation", "call": "updateWebhookEndpoint" }]
+        },
+        "webhooks.rotateSecret": {
+          "hooks": [{ "name": "useRotateWebhookSecretMutation", "call": "rotateWebhookSecret" }]
+        },
+        "webhooks.sendTest": {
+          "hooks": [{ "name": "useSendWebhookTestMutation", "call": "sendWebhookTest" }]
+        },
+        "webhooks.replayDelivery": {
+          "hooks": [{ "name": "useReplayWebhookDeliveryMutation", "call": "replayWebhookDelivery" }]
+        }
+      }
+    },
+    "private-sessions": {
+      "resources": ["privateSessions"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "scheduling.privateSessions": { "hooks": [{ "key": ["privateSessions", "board"] }] },
+        "scheduling.availabilityExceptions": {
+          "hooks": [
+            {
+              "key": ["privateSessions", "exceptions"],
+              "arg": { "kind": "object", "optional": false },
+              "nullable": true
+            }
+          ]
+        },
+        "scheduling.createPrivateBooking": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.cancelPrivateBooking": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.markPrivateNoShow": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.acceptPrivateSession": { "hooks": [{ "legacyInvalidates": ["commerce"] }] },
+        "scheduling.addAvailabilityException": { "hooks": [{ "legacyInvalidates": ["schedule"] }] },
+        "scheduling.removeAvailabilityException": {
+          "hooks": [{ "legacyInvalidates": ["schedule"] }]
+        }
+      }
+    },
+    "family-invites": {
+      "resources": ["family-invites"],
+      "endpoints": {
+        "people.previewFamilyInvite": {
+          "hooks": [{ "name": "useFamilyInvitePreview", "nullable": true, "retry": false }]
+        },
+        "people.acceptFamilyInvite": { "hooks": [{ "refreshAll": true }] },
+        "people.declineFamilyInvite": { "hooks": [{ "refreshAll": true }] }
+      }
+    },
+    "security": {
+      "resources": ["security"],
+      "endpoints": {
+        "identity.mySecurity": {
+          "hooks": [
+            {
+              "name": "useMySecurity",
+              "key": ["security", "mine"],
+              "gate": true,
+              "staleTime": 30000
+            }
+          ]
+        },
+        "identity.mySignInHistory": {
+          "hooks": [
+            {
+              "name": "useMySignInHistoryPage",
+              "call": "mySignInHistory",
+              "key": ["security", "history"]
+            }
+          ]
+        },
+        "identity.academySignIns": {
+          "hooks": [
+            {
+              "name": "useAcademySignInsPage",
+              "call": "academySignIns",
+              "key": ["security", "signIns"],
+              "gate": true
+            }
+          ]
+        }
+      }
+    },
+    "shares": {
+      "resources": ["shares"],
+      "endpoints": { "development.publicShare": { "hooks": [{ "nullable": true }] } }
+    },
+    "assistant": {
+      "resources": ["assistant"],
+      "endpoints": {
+        "ai.aiSettings": { "op": "get", "hooks": [{ "gate": true, "staleTime": 60000 }] },
+        "ai.updateAiSettings": { "op": "update", "hooks": [{}] },
+        "assistant.assistantRun": { "op": "action", "hooks": [{}] }
+      }
+    },
+    "coach-notes": {
+      "resources": ["coachNotes"],
+      "endpoints": {
+        "development.athleteNotes": {
+          "hooks": [
+            {
+              "key": ["coachNotes", "athlete"],
+              "arg": { "kind": "scalar", "name": "athleteId" },
+              "nullable": true
+            }
+          ]
+        },
+        "development.coachNotes": { "hooks": [{ "key": ["coachNotes", "feed"] }] }
+      }
+    },
+    "identity": {
+      "resources": ["me", "dataExport"],
+      "endpoints": {
+        "identity.requestDeletion": {
+          "op": "action",
+          "hooks": [
+            { "name": "useRequestAccountDeletionMutation", "call": "requestAccountDeletion" }
+          ]
+        },
+        "identity.stepUp": {
+          "op": "action",
+          "hooks": [{ "name": "useConfirmSecondFactorMutation", "call": "confirmSecondFactor" }]
+        },
+        "identity.saveMyProfile": { "op": "update", "hooks": [{}] },
+        "identity.dataExportStatus": { "op": "get", "hooks": [{}] },
+        "identity.requestDataExport": { "op": "action", "hooks": [{}] }
+      }
+    },
+    "person-links": {
+      "resources": ["personLinks"],
+      "legacyInvalidates": ["audit"],
+      "endpoints": {
+        "person-registry.linksOverview": {
+          "op": "get",
+          "hooks": [
+            { "name": "usePersonLinks", "call": "personLinks", "key": ["personLinks", "overview"] }
+          ]
+        },
+        "person-registry.sharedRecord": {
+          "hooks": [
+            {
+              "name": "useSharedPersonRecord",
+              "call": "sharedPersonRecord",
+              "key": ["personLinks", "shared"],
+              "nullable": true,
+              "staleTime": "Infinity",
+              "refetchOnFocus": false,
+              "retry": false
+            }
+          ]
+        },
+        "person-registry.myAcademorixIds": {
+          "op": "get",
+          "hooks": [{ "key": ["personLinks", "family"], "gate": true }]
+        },
+        "person-registry.requestLink": {
+          "op": "create",
+          "hooks": [{ "name": "useRequestPersonLinkMutation", "call": "requestPersonLink" }]
+        },
+        "person-registry.endLinkRequest": {
+          "op": "action",
+          "hooks": [
+            { "name": "useWithdrawPersonLinkMutation", "call": "withdrawPersonLink" },
+            { "name": "useRevokePersonLinkMutation", "call": "revokePersonLink" }
+          ]
+        },
+        "person-registry.decideLinkRequest": {
+          "op": "action",
+          "hooks": [{ "name": "useDecidePersonLinkMutation", "call": "decidePersonLink" }]
+        }
+      }
+    },
+    "medical": {
+      "resources": ["medical"],
+      "legacyInvalidates": ["studio", "audit", "safety"],
+      "endpoints": {
+        "medical.medicalRoster": {
+          "hooks": [{ "key": ["medical", "roster"], "keepPrevious": true, "gate": true }]
+        },
+        "medical.medicalProfile": {
+          "hooks": [],
+          "why": "the client's medicalProfile takes (athleteId, { eventId, reason }): the on-duty coach's session and the read reason travel with it; react/medical.tsx keeps the audited read (gcTime 0, no refetch on focus, no retry)."
+        },
+        "medical.teamMedicalStatus": {
+          "hooks": [{ "key": ["medical", "team"], "nullable": true }]
+        },
+        "medical.updateMedicalProfile": { "op": "update", "hooks": [{}] }
+      }
+    },
+    "verification": {
+      "resources": ["verification"],
+      "legacyInvalidates": ["admin", "audit"],
+      "endpoints": {
+        "verification.badges": {
+          "hooks": [],
+          "why": "react/verification.tsx's useVerifiedBadge reads one member's badge and answers a boolean (display only, never a gate)."
+        },
+        "verification.requestCheck": {
+          "op": "create",
+          "hooks": [{ "name": "useRequestVerificationMutation", "call": "requestVerification" }]
+        },
+        "verification.myCases": {
+          "hooks": [
+            {
+              "name": "useMyVerificationChecks",
+              "call": "myVerificationChecks",
+              "key": ["verification", "mine"]
+            }
+          ]
+        },
+        "verification.getBusinessCase": {
+          "op": "get",
+          "hooks": [
+            {
+              "name": "useBusinessVerification",
+              "call": "businessVerification",
+              "key": ["verification", "business"],
+              "gate": true
+            }
+          ]
+        },
+        "verification.openBusinessCase": {
+          "op": "action",
+          "hooks": [
+            { "name": "useOpenBusinessVerificationMutation", "call": "openBusinessVerification" }
+          ]
+        },
+        "verification.addBusinessParty": {
+          "hooks": [
+            {
+              "name": "useAddBusinessVerificationPartyMutation",
+              "call": "addBusinessVerificationParty"
+            }
+          ]
+        },
+        "verification.recordConsent": {
+          "hooks": [
+            { "name": "useStartVerificationCheckMutation", "call": "startVerificationCheck" }
+          ]
+        },
+        "verification.appealCase": {
+          "hooks": [
+            { "name": "useAppealVerificationCaseMutation", "call": "appealVerificationCase" }
+          ]
+        },
+        "verification.reviewQueue": {
+          "hooks": [
+            {
+              "name": "useVerificationReviewQueue",
+              "call": "verificationReviewQueue",
+              "key": ["verification", "queue"]
+            }
+          ]
+        },
+        "verification.reviewUsage": {
+          "hooks": [
+            {
+              "name": "useVerificationUsage",
+              "call": "verificationUsage",
+              "key": ["verification", "usage"]
+            }
+          ]
+        },
+        "verification.reviewCase": {
+          "hooks": [
+            {
+              "name": "useVerificationReviewCase",
+              "call": "verificationReviewCase",
+              "key": ["verification", "case"],
+              "nullable": true
+            }
+          ]
+        },
+        "verification.decideCase": {
+          "hooks": [
+            { "name": "useDecideVerificationCaseMutation", "call": "decideVerificationCase" }
+          ]
+        }
+      }
+    },
+    "competition": {
+      "resources": ["competition"],
+      "legacyInvalidates": [
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule"
+      ],
+      "endpoints": {
+        "competition.competitions": { "hooks": [{ "key": ["competition", "list"] }] },
+        "competition.competition": {
+          "hooks": [{ "key": ["competition", "detail"], "nullable": true }]
+        },
+        "competition.fixtures": { "hooks": [{ "key": ["competition", "fixtures"], "gate": true }] },
+        "competition.fixture": {
+          "hooks": [{ "key": ["competition", "fixture"], "nullable": true }]
+        }
+      }
+    },
+    "goals": {
+      "resources": ["goals"],
+      "legacyInvalidates": ["development"],
+      "endpoints": {
+        "development.athleteGoals": {
+          "op": "list",
+          "hooks": [{ "key": ["goals", "athlete"], "nullable": true }]
+        },
+        "development.goal": { "hooks": [{ "key": ["goals", "goal"], "nullable": true }] },
+        "development.goalOptions": {
+          "op": "list",
+          "hooks": [{ "key": ["goals", "options"], "nullable": true }]
+        },
+        "development.teamGoals": { "hooks": [{ "key": ["goals", "team"], "gate": true }] },
+        "development.goalSettings": { "op": "get", "hooks": [{ "key": ["goals", "settings"] }] },
+        "development.saveGoalSettings": { "op": "update", "hooks": [{}] }
+      }
+    },
+    "player-card": {
+      "resources": ["playerCard"],
+      "endpoints": {
+        "development.playerCardSettings": {
+          "op": "get",
+          "hooks": [{ "key": ["playerCard", "settings"] }]
+        },
+        "development.savePlayerCardSettings": { "op": "update", "hooks": [{}] },
+        "development.playerCardExtras": { "hooks": [{ "key": ["playerCard", "extras"] }] },
+        "development.setCardPhoto": { "op": "update", "hooks": [{}] },
+        "development.createCardAvatar": { "op": "action", "hooks": [{}] }
+      }
+    },
+    "tenancy": {
+      "resources": ["tenancy", "academyClosure"],
+      "endpoints": {
+        "tenancy.context": {
+          "op": "get",
+          "hooks": [
+            {
+              "name": "useTenancy",
+              "call": "tenancy",
+              "key": ["tenancy", "snapshot"],
+              "gate": true,
+              "staleTime": 300000
+            }
+          ]
+        },
+        "identity.switchTenant": {
+          "op": "action",
+          "tenantHint": true,
+          "hooks": [],
+          "why": "react/tenancy.tsx's useSwitchTenant resets every academy read (not an invalidation: nothing from the previous academy may show while the next one loads) and writes the new snapshot."
+        },
+        "tenancy.saveScopeNode": {
+          "hooks": [
+            { "legacyInvalidates": ["admin", "tenant", "data"] },
+            {
+              "name": "useSaveRegionMutation",
+              "call": "saveRegion",
+              "legacyInvalidates": ["regions", "data", "admin", "audit"]
+            }
+          ]
+        },
+        "tenancy.setScopeLevels": {
+          "op": "action",
+          "hooks": [],
+          "why": "react/tenancy.tsx's useSetScopeLevels refreshes the structure only when the change was applied (a dry run changes nothing)."
+        },
+        "tenancy.closureStatus": {
+          "op": "get",
+          "hooks": [{ "name": "useAcademyClosure", "call": "academyClosure", "gate": true }]
+        },
+        "tenancy.closeAcademy": { "op": "action", "hooks": [{}] },
+        "tenancy.cancelClosing": {
+          "hooks": [{ "name": "useCancelAcademyClosureMutation", "call": "cancelAcademyClosure" }]
+        }
+      }
+    },
+    "ops-console": {
+      "resources": ["opsTickets", "opsReleases", "opsRoster", "opsTrail", "opsJobs"],
+      "endpoints": {
+        "support.operatorTicket": { "hooks": [{ "nullable": true }] },
+        "support.operatorReply": {
+          "op": "action",
+          "hooks": [
+            {
+              "name": "useOperatorReplyTicketMutation",
+              "call": "operatorReplyTicket",
+              "legacyInvalidates": ["support"]
+            }
+          ]
+        },
+        "support.operatorResolveTicket": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["support"] }]
+        },
+        "support.operatorReleases": { "hooks": [{}] },
+        "support.setOperatorRoster": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["support"] }]
+        },
+        "support.removeOperatorRoster": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["support"] }]
+        },
+        "support.operatorTrail": { "hooks": [{ "arg": { "kind": "none" } }] }
+      }
+    },
+    "scheduling": {
+      "resources": ["schedule"],
+      "endpoints": {
+        "scheduling.scheduleBoard": {
+          "hooks": [{ "key": ["schedule", "board"], "nullable": true, "keepPrevious": true }]
+        },
+        "scheduling.calendarFeeds": { "hooks": [{ "key": ["schedule", "feeds"] }] },
+        "calendar-sync.calendarSync": {
+          "op": "get",
+          "hooks": [{ "key": ["schedule", "sync"], "gate": true }]
+        },
+        "scheduling.createSessions": {
+          "op": "action",
+          "hooks": [
+            {
+              "legacyInvalidates": [
+                "events",
+                "event",
+                "coachToday",
+                "team",
+                "family",
+                "myTeams",
+                "admin"
+              ]
+            }
+          ]
+        },
+        "calendar-sync.connectCalendar": { "op": "action", "hooks": [{}] },
+        "calendar-sync.disconnectCalendar": { "op": "action", "hooks": [{}] },
+        "calendar-sync.setCalendarSyncPrefs": { "op": "update", "hooks": [{}] }
+      }
+    }
+  }
+}

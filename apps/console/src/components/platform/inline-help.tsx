@@ -1,0 +1,204 @@
+import { CircleInfo, Lock } from "@gravity-ui/icons";
+import { Button, Link, Popover } from "@heroui/react";
+import { clsx } from "clsx";
+import { useState, type ReactNode } from "react";
+
+import { Pictogram } from "@/components/dashboard/pictogram";
+import { useI18n } from "@/lib/i18n";
+
+/*
+ * InlineHelp — the one "label + help" primitive (docs/standards/ui.md "Inline help"). A 16px
+ * muted ⓘ button that sits right after the label text of the field or section it explains
+ * (same line, after it in RTL reading order too) and opens a small brand card: the title, what
+ * it is, what it changes, an example and a "Learn more". Everything but the title is optional.
+ * `LabelWithHelp` renders a section title / label with the button attached; `InlineHelp` alone
+ * is for labels another control renders (see `LabelAdornment` in dashboard/help).
+ */
+
+export interface InlineHelpContent {
+  /** One or two sentences: what the field or section is. */
+  whatItIs?: ReactNode;
+  /** What choosing a value changes ("Sets your currency and tax."). */
+  whatItChanges?: ReactNode;
+  /** An example or recommended value. */
+  example?: ReactNode;
+  /** The "Learn more" action: a link, or a handler that opens richer help. */
+  learnMore?: { href: string } | { onPress: () => void };
+  /** Extra rows under the content (defaults, limits, a replay button). */
+  extra?: ReactNode;
+}
+
+export function InlineHelp({
+  label,
+  className,
+  testId = "inline-help-button",
+  whatItIs,
+  whatItChanges,
+  example,
+  learnMore,
+  extra,
+}: InlineHelpContent & {
+  /** The field's or section's visible label — names the button and titles the card. */
+  label: string;
+  className?: string;
+  testId?: string;
+}) {
+  const { t } = useI18n();
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <Popover isOpen={isOpen} onOpenChange={setOpen}>
+      <Button
+        isIconOnly
+        aria-label={t("platform.help.about", { label })}
+        className={clsx(
+          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted",
+          className,
+        )}
+        data-testid={testId}
+        size="sm"
+        variant="ghost"
+      >
+        <CircleInfo aria-hidden className="size-4" />
+      </Button>
+      <Popover.Content
+        className="w-80 max-w-[calc(100vw-2rem)] overflow-hidden p-0"
+        placement="top"
+      >
+        <Popover.Dialog aria-label={label} className="flex outline-none">
+          <span aria-hidden className="w-1 shrink-0 self-stretch bg-accent" />
+          <div className="min-w-0 flex-1 space-y-2 p-3">
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden
+                className="grid size-7 shrink-0 place-items-center rounded-md bg-accent-soft text-accent-soft-foreground"
+                data-testid="inline-help-pictogram"
+              >
+                <Pictogram name="ui-info" size={16} />
+              </span>
+              <Popover.Heading className="type-title min-w-0 text-base leading-tight">
+                {label}
+              </Popover.Heading>
+            </div>
+            {whatItIs ? <p className="type-small">{whatItIs}</p> : null}
+            {whatItChanges ? (
+              <div className="type-small">
+                <p className="type-caption font-semibold text-muted">
+                  {t("platform.help.changes")}
+                </p>
+                <p>{whatItChanges}</p>
+              </div>
+            ) : null}
+            {example ? (
+              <div className="type-small">
+                <p className="type-caption font-semibold text-muted">
+                  {t("platform.help.example")}
+                </p>
+                <p>{example}</p>
+              </div>
+            ) : null}
+            {extra}
+            {learnMore && "href" in learnMore ? (
+              <Link
+                className="type-small font-medium"
+                href={learnMore.href}
+                rel="noreferrer"
+                target="_blank"
+              >
+                {t("platform.help.learnMore")}
+              </Link>
+            ) : learnMore ? (
+              <Button
+                className="-ms-2"
+                size="sm"
+                variant="ghost"
+                onPress={() => {
+                  setOpen(false);
+                  learnMore.onPress();
+                }}
+              >
+                {t("platform.help.learnMore")}
+              </Button>
+            ) : null}
+          </div>
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
+  );
+}
+
+/**
+ * "Why is this locked?" (docs/standards/ui.md, "Inline help"; backlog S13): the lock beside a row
+ * or value the person can't change. Same button and card as `InlineHelp`; the card's title says
+ * the state ("Always on") and the body gives the reason the server sent.
+ */
+export function LockedReason({
+  label,
+  title,
+  reason,
+  className,
+  testId = "locked-reason-button",
+}: {
+  /** What is locked (the row's visible label) — names the button. */
+  label: string;
+  /** The state, e.g. "Always on". */
+  title: string;
+  /** Why it is locked, from the server when it gives one. */
+  reason: ReactNode;
+  className?: string;
+  testId?: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <Popover>
+      <Button
+        isIconOnly
+        aria-label={t("platform.help.lockedWhy", { label })}
+        className={clsx(
+          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted",
+          className,
+        )}
+        data-testid={testId}
+        size="sm"
+        variant="ghost"
+      >
+        <Lock aria-hidden className="size-3.5" />
+      </Button>
+      <Popover.Content
+        className="w-72 max-w-[calc(100vw-2rem)] overflow-hidden p-0"
+        placement="top"
+      >
+        <Popover.Dialog aria-label={title} className="flex outline-none">
+          <span aria-hidden className="w-1 shrink-0 self-stretch bg-accent" />
+          <div className="min-w-0 flex-1 space-y-2 p-3">
+            <Popover.Heading className="type-title leading-tight">{title}</Popover.Heading>
+            <p className="type-small">{reason}</p>
+          </div>
+        </Popover.Dialog>
+      </Popover.Content>
+    </Popover>
+  );
+}
+
+/** A label or section title with its help button right after the text, on the same line. */
+export function LabelWithHelp({
+  label,
+  as: Tag = "span",
+  id,
+  className,
+  help,
+}: {
+  label: string;
+  as?: "span" | "h2" | "h3" | "p" | "legend";
+  id?: string;
+  className?: string;
+  /** Nothing renders beside the label without content. */
+  help?: InlineHelpContent;
+}) {
+  const hasHelp = help && Object.values(help).some(Boolean);
+  return (
+    <Tag className={clsx("inline-flex max-w-full items-center gap-1.5", className)} id={id}>
+      <span className="min-w-0">{label}</span>
+      {hasHelp ? <InlineHelp label={label} {...help} /> : null}
+    </Tag>
+  );
+}

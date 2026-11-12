@@ -2,22 +2,24 @@ import { ChevronRight, CircleInfo } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useOne, useUpdate, type HttpError } from "@refinedev/core";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useBlocker } from "react-router";
 
 import type { SettingsValues } from "@academorix/api";
 
+import { ConfirmPressButton } from "@/components/platform/confirm-press-button";
+import { classifyError } from "@/components/platform/errors";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
+import { ErrorNote } from "../ui";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { useDiscardSpec } from "../drawer";
-import { TitleWithHelp, useOpenPageHelp, useRouteHelp } from "../help/page-help";
-import { Pictogram } from "../pictogram";
 import { useT } from "@/lib/i18n";
 
-import { DOMAIN_PICTOGRAM, SETTINGS_DOMAIN } from "./registry-help";
+import { SettingsPageHeader } from "./settings-page-header";
+import { Notice } from "@/components/platform";
 
 /*
  * Settings page kit (Shopify-admin style): a centred narrow column, card sections with a
@@ -32,71 +34,37 @@ export function SettingsPage({
   actions,
   children,
   itemId,
+  back,
+  appliesTo,
+  wide,
 }: {
   title: string;
+  /** A wider column for a two-pane page (the Branding editor). */
+  wide?: boolean;
   description?: ReactNode;
+  /** Replaces the "applies to" line; `null` hides it (a page with its own scope switcher). */
+  appliesTo?: ReactNode | null;
   actions?: ReactNode;
   children: ReactNode;
-  /** A registry id: its settings domain colours the hero's accent bar (spec 056). */
+  /** A registry id (default: the one the URL is on): its domain sets the header's accent. */
   itemId?: string;
+  /** A back control for a sub-page of a settings section. */
+  back?: { to: string; label: string };
 }) {
   const t = useT();
-  const domain = itemId ? SETTINGS_DOMAIN[itemId] : undefined;
-  // #40: every settings page says what it controls and links to its help ("settings" when the
-  // page has none of its own).
-  const openHelp = useOpenPageHelp();
-  const help = useRouteHelp() ?? "settings";
-  const header = (
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 items-start gap-3">
-        {domain ? (
-          <span
-            aria-hidden
-            className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface-secondary"
-            style={{ color: `var(--settings-accent-${domain})` }}
-          >
-            <Pictogram name={DOMAIN_PICTOGRAM[domain]} size={24} />
-          </span>
-        ) : null}
-        <div className="min-w-0">
-          <TitleWithHelp>
-            <h1 className="type-h2">{title}</h1>
-          </TitleWithHelp>
-          {description ? (
-            <p className="type-small mt-1 max-w-prose text-muted">
-              {description}{" "}
-              {openHelp ? (
-                <button
-                  className="rounded-sm text-link underline outline-none focus-visible:ring-2 focus-visible:ring-focus"
-                  type="button"
-                  onClick={() => openHelp({ page: help })}
-                >
-                  {t("console.settings.kit.learnMore")}
-                </button>
-              ) : null}
-            </p>
-          ) : null}
-        </div>
-      </div>
-      {actions}
-    </header>
-  );
-
   return (
-    <div className="mx-auto w-full max-w-[1024px] space-y-5 px-4 py-6 sm:px-6">
+    <div
+      className={`mx-auto w-full ${wide ? "max-w-[1360px]" : "max-w-[1024px]"} space-y-5 px-4 py-6 sm:px-6`}
+    >
       <title>{t("console.settings.kit.documentTitle", { title })}</title>
-      {domain ? (
-        <div className="overflow-hidden rounded-xl border border-separator bg-surface">
-          <div
-            aria-hidden
-            className="h-1"
-            style={{ backgroundColor: `var(--settings-accent-${domain})` }}
-          />
-          <div className="p-4 sm:p-5">{header}</div>
-        </div>
-      ) : (
-        header
-      )}
+      <SettingsPageHeader
+        actions={actions}
+        appliesTo={appliesTo}
+        back={back}
+        description={description}
+        itemId={itemId}
+        title={title}
+      />
       {children}
     </div>
   );
@@ -126,7 +94,19 @@ export function SettingsCard({
         {action}
       </div>
       {children ? (
-        <div className={flush ? "border-t border-separator" : "px-4 pb-4 sm:px-5"}>{children}</div>
+        <div
+          className={
+            // Flush rows run edge to edge. The card is `overflow-visible` with a 32px radius, so a
+            // hovered last row painted square corners outside it: clip to the card's own bottom
+            // corners (`inherit`), leaving the top edge (under the header separator) and the
+            // middle rows square.
+            flush
+              ? "overflow-hidden rounded-b-[inherit] border-t border-separator"
+              : "px-4 pb-4 sm:px-5"
+          }
+        >
+          {children}
+        </div>
       ) : null}
     </Card>
   );
@@ -156,7 +136,7 @@ export function SettingsRow({
         {description ? <span className="type-small block text-muted">{description}</span> : null}
       </span>
       {value !== undefined ? (
-        <span className="min-w-0 truncate text-end text-sm text-muted">{value}</span>
+        <span className="min-w-0 truncate text-end type-small text-muted">{value}</span>
       ) : null}
       {trailing}
       {to ? (
@@ -171,7 +151,7 @@ export function SettingsRow({
         <Link
           className={clsx(
             cls,
-            "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+            "transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
           )}
           to={to}
         >
@@ -228,14 +208,39 @@ export function SettingsFields({
   );
 }
 
+const subscribeOnline = (cb: () => void) => {
+  window.addEventListener("online", cb);
+  window.addEventListener("offline", cb);
+  return () => {
+    window.removeEventListener("online", cb);
+    window.removeEventListener("offline", cb);
+  };
+};
+
+/**
+ * An inline load error that tells the truth (backlog E8): a request that got no answer while
+ * the browser is online is a server problem, not "You're offline". Only a browser that really
+ * is offline gets the offline wording; every other category reads as the platform words it.
+ */
+export function SettingsErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+  const shown = useMemo(
+    () =>
+      classifyError(error) === "network" && online
+        ? Object.assign(new Error("server unreachable"), { name: "ServerError", statusCode: 500 })
+        : error,
+    [error, online],
+  );
+  return <ErrorNote error={shown} onRetry={onRetry} />;
+}
+
 export function ReadOnlyNote({ children }: { children?: ReactNode }) {
   const t = useT();
-  return (
-    <p className="type-small flex items-center gap-1.5 rounded-md bg-surface-secondary px-3 py-2 text-muted">
-      <CircleInfo aria-hidden className="size-3.5 shrink-0" />
-      {children ?? t("console.settings.kit.readOnly")}
-    </p>
-  );
+  return <Notice kind="info">{children ?? t("console.settings.kit.readOnly")}</Notice>;
 }
 
 /**
@@ -279,9 +284,15 @@ export function ContextualSaveBar({
             >
               <CircleInfo aria-hidden className="size-4 shrink-0" />
               <p className="flex-1 font-medium">{t("console.settings.kit.unsavedChanges")}</p>
-              <Button className="text-chalk" size="sm" variant="ghost" onPress={onDiscard}>
-                {t("console.settings.kit.discard")}
-              </Button>
+              {/* Retyping edits is cheap: press twice, no dialog (ui.md, "Confirming"). */}
+              <ConfirmPressButton
+                armedLabel={t("console.confirmPress.discard")}
+                className="text-chalk"
+                label={t("console.settings.kit.discard")}
+                size="sm"
+                variant="ghost"
+                onConfirm={onDiscard}
+              />
               <Button isPending={saving} size="sm" onPress={onSave}>
                 {t("console.settings.kit.save")}
               </Button>

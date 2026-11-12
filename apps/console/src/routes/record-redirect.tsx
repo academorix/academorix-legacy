@@ -49,7 +49,7 @@ export function RecordRedirect() {
   return (
     <div aria-live="polite" className="flex items-center justify-center gap-2 p-10 text-muted">
       <Spinner size="sm" />
-      <span className="text-sm">{t("console.records.opening")}</span>
+      <span className="type-small">{t("console.records.opening")}</span>
     </div>
   );
 }

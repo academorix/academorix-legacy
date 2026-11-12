@@ -7,6 +7,8 @@ import {
 import { APIError, middleware } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
+import { coded } from "./errors";
+
 /*
  * Read-only academies (owner decision 2026-10-03). When an academy's 15-day trial ends without a
  * chosen plan, every READ keeps working and every WRITE is refused here — one middleware every
@@ -72,7 +74,7 @@ export function refusedWhileReadOnly(call: {
  */
 export const humanOnly = middleware({ target: { expose: true, auth: true } }, async (req, next) => {
   if (getAuthData()?.method === "api_key")
-    throw APIError.permissionDenied("API keys can't use this endpoint");
+    throw coded.permissionDenied("api_key_not_allowed", "API keys can't use this endpoint");
   return next(req);
 });
 
@@ -90,7 +92,7 @@ export const readOnlyGuard = middleware(
       if (refusedWhileSuspended({ tags: meta.api.tags, tenantStatus: a?.tenantStatus }))
         throw suspendedError();
       if (refusedForReadKey({ method: meta.method, access: a?.apiKeyAccess }))
-        throw APIError.permissionDenied("This API key is read-only");
+        throw coded.permissionDenied("api_key_read_only", "This API key is read-only");
       if (
         refusedWhileReadOnly({
           method: meta.method,

@@ -1,6 +1,7 @@
 import { Heading, Hr, Img, Section } from "@react-email/components";
 
 import { color } from "../tokens";
+import { DARK_HOOK } from "./dark-mode";
 import { Cta, Paragraph } from "./parts";
 
 /**
@@ -28,6 +29,7 @@ export function Blocks({ blocks }: { blocks: EmailBlock[] }) {
             <Heading
               key={i}
               as="h2"
+              className={DARK_HOOK.text}
               style={{
                 margin: "0 0 16px",
                 fontWeight: 700,
@@ -70,6 +72,7 @@ export function Blocks({ blocks }: { blocks: EmailBlock[] }) {
           return (
             <Hr
               key={i}
+              className={DARK_HOOK.rule}
               style={{
                 borderColor: color.border,
                 margin: "20px 0",

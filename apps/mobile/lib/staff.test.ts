@@ -1,11 +1,13 @@
 import type { ModuleKey } from "@academorix/api";
-import type { Role } from "@academorix/domain";
+import { STAFF_PUSH_COPY, type Role } from "@academorix/domain";
+import en from "@academorix/i18n/locales/en.json";
 import { describe, expect, it } from "vitest";
 
 import {
   mergeAlerts,
   openIncidentCount,
   staffLockRequired,
+  staffNotificationKeys,
   staffTabs,
   workspaceProfiles,
 } from "./staff";
@@ -117,5 +119,29 @@ describe("mergeAlerts", () => {
       "ntf_c",
     ]);
     expect(mergeAlerts([undefined, []])).toEqual([]);
+  });
+});
+
+describe("staffNotificationKeys (row 15.12)", () => {
+  it("reads every staff kind from the catalogue", () => {
+    for (const kind of Object.keys(STAFF_PUSH_COPY)) {
+      const keys = staffNotificationKeys({ category: "staff", kind });
+      expect(keys).toEqual({
+        title: `notifications.staff.${kind}.title`,
+        body: `notifications.staff.${kind}.body`,
+      });
+      expect(en[keys!.title as keyof typeof en]).toBe(
+        STAFF_PUSH_COPY[kind as keyof typeof STAFF_PUSH_COPY].title,
+      );
+      expect(en[keys!.body as keyof typeof en]).toBe(
+        STAFF_PUSH_COPY[kind as keyof typeof STAFF_PUSH_COPY].body,
+      );
+    }
+  });
+  it("leaves other categories and unknown kinds as the server wrote them", () => {
+    expect(staffNotificationKeys({ category: "safeguarding", kind: "incident_reported" })).toBe(
+      null,
+    );
+    expect(staffNotificationKeys({ category: "staff", kind: "toString" })).toBeNull();
   });
 });

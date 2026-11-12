@@ -1,4 +1,5 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
+import { postgresStore } from "@academorix/workflows";
 import { describe, expect, it, beforeAll } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -6,6 +7,7 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { AcademyRollupRow, ScopeRow } from "./entities";
 import { markRollupDirty, recordConcern } from "./rollups";
 import { getOrm } from "./orm";
+import { provisionRunId } from "./workflows";
 
 /*
  * Tenant isolation, both layers: tenant B gets zero rows / not_found for tenant A's data on
@@ -209,5 +211,179 @@ describe("tenancy isolation — organization roll-ups", () => {
     const conn = orm.em.fork().getConnection();
     expect((await conn.execute("SELECT count(*)::int AS n FROM academy_rollups"))[0]?.n).toBe(0);
     expect((await conn.execute("SELECT count(*)::int AS n FROM rollup_concerns"))[0]?.n).toBe(0);
+  });
+});
+
+/*
+ * Workflow runs (BL 14.15, migration 31): `workflow_runs`, `workflow_steps` and
+ * `workflow_outbox` are tenant-owned with system rows (`tenant_id NULL`) behind their own
+ * policy. Tenant B can't list, read, cancel, update or delete A's run through the runs view or
+ * its own database context; a `system` flag from a member is refused as not_found; an unwrapped
+ * query sees nothing, system rows included. `workflow_queue` is global by design (ids and times).
+ */
+describe("tenancy isolation — workflow runs", () => {
+  let A: Awaited<ReturnType<typeof provision>>;
+  let B: Awaited<ReturnType<typeof provision>>;
+  let runId: string;
+  let systemRunId: string;
+  const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
+
+  beforeAll(async () => {
+    A = await provision("wa");
+    B = await provision("wb");
+    const n = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "branch", parentId: A.rootScopeId, name: "West Campus" },
+      { authData: A.owner },
+    );
+    runId = provisionRunId(n.id);
+    systemRunId = `iso-system:${testSlug("s")}`;
+    const at = new Date();
+    await postgresStore(await getOrm()).inTenant(null, (tx) =>
+      tx.insertRun({
+        id: systemRunId,
+        workflow: "provision-scope-node",
+        tenantId: null,
+        parentRunId: null,
+        actor: "system",
+        state: "done",
+        input: {},
+        result: null,
+        error: null,
+        createdAt: at,
+        updatedAt: at,
+      }),
+    );
+  });
+
+  it("A's owner reads its own run and step timeline", async () => {
+    const d = await tenancy.workflowRun({ id: runId }, { authData: A.owner });
+    expect(d.run).toMatchObject({ id: runId, service: "tenancy", state: "done", system: false });
+    expect(d.steps.map((s) => [s.step, s.state])).toEqual([
+      ["announce-created", "done"],
+      ["activate", "done"],
+    ]);
+    const mine = await tenancy.workflowRuns({ view: "recent" }, { authData: A.owner });
+    expect(mine.items.map((r) => r.id)).toContain(runId);
+    expect(mine.items.every((r) => !r.system)).toBe(true);
+  });
+
+  it("list: B's runs view holds none of A's runs", async () => {
+    for (const view of ["recent", "stuck"] as const) {
+      const r = await tenancy.workflowRuns({ view }, { authData: B.owner });
+      expect(r.items.map((x) => x.id)).not.toContain(runId);
+      expect(r.items.map((x) => x.id)).not.toContain(systemRunId);
+    }
+  });
+
+  it("get: B reading A's run is not_found", async () => {
+    await expect(tenancy.workflowRun({ id: runId }, { authData: B.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("cancel: B cancelling A's run is not_found and A's run is untouched", async () => {
+    await expect(
+      tenancy.cancelWorkflowRun({ idempotencyKey: idem(), id: runId }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const d = await tenancy.workflowRun({ id: runId }, { authData: A.owner });
+    expect(d.run.state).toBe("done");
+  });
+
+  it("update / delete: B's database context changes none of A's run, steps or events", async () => {
+    const orm = await getOrm();
+    const touched = await withTenant(orm, { tenantID: B.tenantId }, async (em) => [
+      ...(await em.execute<{ id: string }[]>(
+        "UPDATE workflow_runs SET state = 'cancelled' WHERE id = ? RETURNING id",
+        [runId],
+      )),
+      ...(await em.execute<{ id: string }[]>(
+        "DELETE FROM workflow_steps WHERE run_id = ? RETURNING run_id AS id",
+        [runId],
+      )),
+      ...(await em.execute<{ id: string }[]>(
+        "DELETE FROM workflow_outbox WHERE run_id = ? RETURNING id",
+        [runId],
+      )),
+    ]);
+    expect(touched).toEqual([]);
+    const counts = await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.execute<{ runs: number; steps: number; events: number }[]>(
+        `SELECT (SELECT count(*)::int FROM workflow_runs WHERE id = ? AND state = 'done') AS runs,
+                (SELECT count(*)::int FROM workflow_steps WHERE run_id = ?) AS steps,
+                (SELECT count(*)::int FROM workflow_outbox WHERE run_id = ?) AS events`,
+        [runId, runId, runId],
+      ),
+    );
+    expect(counts[0]).toEqual({ runs: 1, steps: 2, events: 4 });
+  });
+
+  it("a row naming another tenant can't be written from B's context", async () => {
+    const orm = await getOrm();
+    await expect(
+      withTenant(orm, { tenantID: B.tenantId }, (em) =>
+        em.execute(
+          `INSERT INTO workflow_runs (id, workflow, tenant_id, actor, state, input, created_at, updated_at)
+           VALUES (?, 'provision-scope-node', ?::uuid, 'system', 'running', '{}'::jsonb, now(), now())`,
+          [`iso-forged:${testSlug("f")}`, fromPublicId("tenant", A.tenantId)],
+        ),
+      ),
+    ).rejects.toThrow(/row-level security/);
+  });
+
+  it("system runs: invisible to an academy, a member's system flag is not_found, operators only", async () => {
+    const orm = await getOrm();
+    const seen = await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.execute<{ n: number }[]>("SELECT count(*)::int AS n FROM workflow_runs WHERE id = ?", [
+        systemRunId,
+      ]),
+    );
+    expect(seen[0]?.n).toBe(0);
+    await expect(
+      tenancy.workflowRun({ id: systemRunId }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      tenancy.workflowRuns({ view: "recent", system: true }, { authData: A.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const noFactor = authAs({ tenantID: null, operator: true });
+    await expect(
+      tenancy.workflowRun({ id: systemRunId, system: true }, { authData: noFactor }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const d = await tenancy.workflowRun({ id: systemRunId, system: true }, { authData: operator });
+    expect(d.run).toMatchObject({ id: systemRunId, system: true, actor: "system" });
+    // System scope is not a tenant bypass: the operator's system view holds no academy run.
+    const sys = await tenancy.workflowRuns(
+      { view: "recent", system: true },
+      { authData: operator },
+    );
+    expect(sys.items.map((r) => r.id)).not.toContain(runId);
+    await expect(
+      tenancy.workflowRun({ id: runId, system: true }, { authData: operator }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    // The operator-system tag opens the system view only: an operator who is also A's owner
+    // still gets not_found for A's runs outside an impersonation session (spec 046, 3.5).
+    const operatorInA = { ...A.owner, operator: true, secondFactor: "totp" as const };
+    await expect(
+      tenancy.workflowRun({ id: runId }, { authData: operatorInA }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(tenancy.workflowRuns({}, { authData: operatorInA })).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("authorisation: a coach can't see or cancel the academy's runs", async () => {
+    const coach = authAs({ tenantID: A.tenantId, grants: [grant("coach", A.rootPath)] });
+    await expect(tenancy.workflowRuns({}, { authData: coach })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    await expect(
+      tenancy.cancelWorkflowRun({ idempotencyKey: idem(), id: runId }, { authData: coach }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+  });
+
+  it("RLS fail-closed: unwrapped queries see zero runs, steps and events", async () => {
+    const orm = await getOrm();
+    const conn = orm.em.fork().getConnection();
+    for (const table of ["workflow_runs", "workflow_steps", "workflow_outbox"])
+      expect((await conn.execute(`SELECT count(*)::int AS n FROM ${table}`))[0]?.n).toBe(0);
   });
 });

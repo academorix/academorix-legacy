@@ -1,23 +1,91 @@
-import { PICTOGRAMS, UI_PICTOGRAMS } from "@academorix/brand/pictograms";
+import {
+  AVATAR_BOX,
+  AVATAR_RADIUS,
+  avatarDrawing,
+  avatarNodeClass,
+  avatarPageDefs,
+  type AvatarBadge,
+  type AvatarNode,
+  type AvatarSeason,
+} from "@academorix/brand/avatars";
 import { SPORT_PATTERNS } from "@academorix/brand/sport-patterns";
 import {
   DEFAULT_AVATAR_GEOMETRY,
   DEFAULT_AVATAR_PATTERN,
   ROLE_AVATAR_BOX,
   ROLE_AVATAR_RADIUS,
+  avatarToday,
   defaultAvatar,
   defaultAvatarSlash,
+  earnedAvatarBadge,
   type AvatarShape,
   type DefaultAvatarInput,
 } from "@academorix/domain";
+import { useAvatarSeason } from "@academorix/api/react";
+import { useTenant } from "@academorix/tenancy";
 import clsx from "clsx";
-import { createElement, useId } from "react";
+import {
+  createContext,
+  createElement,
+  useContext,
+  useId,
+  useMemo,
+  type ReactNode,
+  type SVGProps,
+} from "react";
 
-const SHAPES: Record<string, readonly Record<string, string>[]> = {
-  ...PICTOGRAMS,
-  ...UI_PICTOGRAMS,
-};
 const BOX = ROLE_AVATAR_BOX;
+
+interface AvatarPage {
+  /** The page defines every avatar gradient once (`AvatarDefs`). */
+  defs: boolean;
+  kitColour: string | null;
+  season: AvatarSeason | null;
+}
+
+const AvatarPageContext = createContext<AvatarPage>({ defs: false, kitColour: null, season: null });
+
+/**
+ * Mount once per page, under the tenant (the shell does): defines every avatar gradient in one
+ * hidden `<svg>` with the academy's kit colour, so a list of a hundred avatars repeats nothing
+ * and no ids clash, and hands every `RoleAvatar` the academy's colour and today's seasonal theme.
+ * Without it each avatar carries its own gradients under a unique id.
+ */
+export function AvatarDefs({ children }: { children: ReactNode }) {
+  const { tenant } = useTenant();
+  const season = useAvatarSeason();
+  const kitColour = tenant?.brandColor ?? null;
+  const defs = useMemo(() => avatarPageDefs(kitColour), [kitColour]);
+  const value = useMemo(() => ({ defs: true, kitColour, season }), [kitColour, season]);
+  return (
+    <AvatarPageContext.Provider value={value}>
+      <svg aria-hidden className="pointer-events-none absolute size-0" focusable="false">
+        <defs>{renderNodes(defs)}</defs>
+      </svg>
+      {children}
+    </AvatarPageContext.Provider>
+  );
+}
+
+/** SVG attribute names → React prop names (only the ones the drawing uses). */
+const PROP: Record<string, string> = {
+  "stroke-width": "strokeWidth",
+  "stroke-linecap": "strokeLinecap",
+  "stroke-linejoin": "strokeLinejoin",
+  "fill-rule": "fillRule",
+  "stop-color": "stopColor",
+  "stop-opacity": "stopOpacity",
+};
+
+function renderNodes(nodes: readonly AvatarNode[]): ReactNode[] {
+  return nodes.map((n, i) => {
+    const props: Record<string, unknown> = { key: i };
+    for (const [k, v] of Object.entries(n.attrs)) props[PROP[k] ?? k] = v;
+    const cls = avatarNodeClass(n);
+    if (cls) props.className = cls;
+    return createElement(n.tag, props, n.children ? renderNodes(n.children) : undefined);
+  });
+}
 
 export interface RoleAvatarProps extends DefaultAvatarInput {
   /** The person's name: the accessible name. Never drawn, never hashed. */
@@ -27,15 +95,27 @@ export interface RoleAvatarProps extends DefaultAvatarInput {
   /** Hide it from assistive tech where the name is already beside it in a labelled control. */
   decorative?: boolean;
   className?: string;
+  /**
+   * The seasonal theme: the academy's of today by default (`AvatarDefs`), null for none (a
+   * builder previewing without one), or a given theme (the contact sheet, a settings preview).
+   */
+  season?: AvatarSeason | null;
+  /** A badge to show. Without one, an athlete's birthday or first fortnight earns one. */
+  badge?: AvatarBadge | null;
+  /** Only where the screen may already show it: the birthday badge. */
+  dateOfBirth?: string | null;
+  /** The day the athlete joined: the new-joiner badge. */
+  joinedOn?: string | null;
+  /** The academy's colour for the kit; the page's by default. */
+  kitColour?: string | null;
 }
 
 /**
- * The default avatar for a person without a photo (ACA-503, `docs/standards/ui.md` "Avatars"):
- * a tinted tile, the sport's surface lines, the role or sport pictogram (or `initials`) and the
- * leaning slash. `seed` is the person's stable public id and picks the tint, so the same person
- * looks the same everywhere; without it the role's own tint shows. The art is decorative; the
- * image is named by the person. The slash mirrors in RTL (two polygons, one hidden per
- * direction, so no script reads `dir`).
+ * The default avatar for a person without a photo (`docs/standards/ui.md` "Avatars"): their
+ * character (`@academorix/brand/avatars`), built by them (`avatar`) or picked from their stable
+ * id (`seed`). A row that is not one person passes `initials` and gets the lettered tile. Under
+ * 40 px the stylesheet swaps in the simplified drawing (`avatars.css`). The art is decorative;
+ * the image is named by the person.
  */
 export function RoleAvatar({
   name,
@@ -43,30 +123,85 @@ export function RoleAvatar({
   seed,
   sportKey,
   initials,
+  avatar,
+  choice,
   shape = "squircle",
   decorative = false,
   className,
+  season,
+  badge,
+  dateOfBirth,
+  joinedOn,
+  kitColour,
 }: RoleAvatarProps) {
-  const clip = useId();
-  const a = defaultAvatar({ role, seed, sportKey, initials });
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const page = useContext(AvatarPageContext);
+  const a = defaultAvatar({ role, seed, sportKey, initials, avatar, choice });
+  const theme = a.seasonOff ? null : season === undefined ? page.season : season;
+  const earned =
+    badge !== undefined
+      ? badge
+      : role === "athlete" && !a.badgeOff
+        ? earnedAvatarBadge({ today: avatarToday(new Date()), dateOfBirth, joinedOn })
+        : null;
+  const drawing = useMemo(
+    () =>
+      a.initials
+        ? null
+        : avatarDrawing(a.character, {
+            gradients: page.defs && kitColour === undefined ? "page" : `av${id}`,
+            kitColour: kitColour === undefined ? page.kitColour : kitColour,
+            detail: "auto",
+            mask: shape,
+            season: theme,
+            badge: earned,
+          }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [JSON.stringify(a.character), a.initials, page, kitColour, shape, theme, earned, id],
+  );
+  const svgProps: SVGProps<SVGSVGElement> = {
+    "aria-hidden": decorative || undefined,
+    "aria-label": decorative ? undefined : name,
+    role: decorative ? undefined : "img",
+  };
+
+  if (drawing) {
+    const B = AVATAR_BOX;
+    return (
+      <svg
+        {...svgProps}
+        className={clsx("acx-avatar size-8 shrink-0 overflow-visible", className)}
+        viewBox={`0 0 ${B} ${B}`}
+      >
+        <defs>
+          {renderNodes(page.defs && kitColour === undefined ? [] : drawing.defs)}
+          <clipPath id={`${id}-mask`}>
+            {shape === "circle" ? (
+              <circle cx={B / 2} cy={B / 2} r={B / 2} />
+            ) : (
+              <rect height={B} rx={AVATAR_RADIUS} width={B} />
+            )}
+          </clipPath>
+        </defs>
+        <g clipPath={`url(#${id}-mask)`}>{renderNodes(drawing.body)}</g>
+        {drawing.frame.length ? null : <Hairline box={B} radius={AVATAR_RADIUS} shape={shape} />}
+        {renderNodes(drawing.frame)}
+      </svg>
+    );
+  }
+
   const g = DEFAULT_AVATAR_GEOMETRY[shape];
   const color = (c: { token: string }) => `var(${c.token})`;
   return (
-    <svg
-      aria-hidden={decorative || undefined}
-      aria-label={decorative ? undefined : name}
-      className={clsx("size-8 shrink-0", className)}
-      role={decorative ? undefined : "img"}
-      viewBox={`0 0 ${BOX} ${BOX}`}
-    >
-      <clipPath id={clip}>
+    <svg {...svgProps} className={clsx("size-8 shrink-0", className)} viewBox={`0 0 ${BOX} ${BOX}`}>
+      <clipPath id={`${id}-mask`}>
         {shape === "circle" ? (
           <circle cx={BOX / 2} cy={BOX / 2} r={BOX / 2} />
         ) : (
           <rect height={BOX} rx={ROLE_AVATAR_RADIUS} width={BOX} />
         )}
       </clipPath>
-      <g clipPath={`url(#${clip})`}>
+      <g clipPath={`url(#${id}-mask)`}>
         <rect fill={color(a.tint.ground)} height={BOX} width={BOX} />
         <g
           fill="none"
@@ -81,32 +216,17 @@ export function RoleAvatar({
             <path d={layer.d} key={i} opacity={layer.opacity} strokeDasharray={layer.dash} />
           ))}
         </g>
-        {a.initials ? (
-          <text
-            className="font-display font-extrabold"
-            dominantBaseline="central"
-            fill={color(a.tint.ink)}
-            fontSize={g.initials.size}
-            textAnchor="middle"
-            x={g.initials.x}
-            y={g.initials.y}
-          >
-            {a.initials}
-          </text>
-        ) : (
-          <g
-            fill="none"
-            stroke={color(a.tint.ink)}
-            strokeLinecap="square"
-            strokeLinejoin="miter"
-            strokeWidth={2}
-            transform={`translate(${g.glyph.x} ${g.glyph.y}) scale(${g.glyph.scale})`}
-          >
-            {(SHAPES[a.pictogram] ?? []).map(({ tag, ...attrs }, i) =>
-              createElement(tag!, { key: i, ...attrs }),
-            )}
-          </g>
-        )}
+        <text
+          className="font-display font-extrabold"
+          dominantBaseline="central"
+          fill={color(a.tint.ink)}
+          fontSize={g.initials.size}
+          textAnchor="middle"
+          x={g.initials.x}
+          y={g.initials.y}
+        >
+          {a.initials}
+        </text>
         <polygon
           className="rtl:hidden"
           fill={color(a.tint.slash)}
@@ -118,27 +238,33 @@ export function RoleAvatar({
           points={defaultAvatarSlash(shape, true)}
         />
       </g>
-      {shape === "circle" ? (
-        <circle
-          className="stroke-border"
-          cx={BOX / 2}
-          cy={BOX / 2}
-          fill="none"
-          r={BOX / 2 - 1}
-          strokeWidth={2}
-        />
-      ) : (
-        <rect
-          className="stroke-border"
-          fill="none"
-          height={BOX - 2}
-          rx={ROLE_AVATAR_RADIUS}
-          strokeWidth={2}
-          width={BOX - 2}
-          x={1}
-          y={1}
-        />
-      )}
+      <Hairline box={BOX} radius={ROLE_AVATAR_RADIUS} shape={shape} />
     </svg>
+  );
+}
+
+/** The hairline `border` token around the tile, so a pale ground still reads on a light page. */
+function Hairline({ box, radius, shape }: { box: number; radius: number; shape: AvatarShape }) {
+  const w = box / 66;
+  return shape === "circle" ? (
+    <circle
+      className="stroke-border"
+      cx={box / 2}
+      cy={box / 2}
+      fill="none"
+      r={box / 2 - w / 2}
+      strokeWidth={w}
+    />
+  ) : (
+    <rect
+      className="stroke-border"
+      fill="none"
+      height={box - w}
+      rx={radius - w / 2}
+      strokeWidth={w}
+      width={box - w}
+      x={w / 2}
+      y={w / 2}
+    />
   );
 }

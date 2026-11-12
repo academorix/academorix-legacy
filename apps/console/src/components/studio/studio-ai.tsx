@@ -92,7 +92,7 @@ export function StudioAiBar({
           {proposal.ops.length ? (
             <>
               <p className="type-small">{proposal.summary || tr("console.studio.ai.noSummary")}</p>
-              <p className="text-xs text-muted">
+              <p className="type-caption text-muted">
                 {tr("console.studio.ai.changes", { n: proposal.ops.length })}
                 {proposal.skipped
                   ? ` · ${tr("console.studio.ai.skipped", { n: proposal.skipped })}`

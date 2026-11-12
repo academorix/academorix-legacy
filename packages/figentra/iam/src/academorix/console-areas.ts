@@ -43,6 +43,12 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   // Facility bookings are an academy-wide calendar.
   { id: "bookings", what: "facility bookings", paths: ["/schedule/facility-bookings"], anyOf: [W] },
   {
+    id: "facility-hires",
+    what: "recurring hires",
+    paths: ["/schedule/facility-hires"],
+    anyOf: [W],
+  },
+  {
     id: "attendance",
     what: "attendance",
     paths: ["/attendance"],
@@ -114,6 +120,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   },
   { id: "awards", what: "awards", paths: ["/development/awards"], anyOf: [W, "awards.issue"] },
   { id: "goals", what: "goals", paths: ["/development/goals"], anyOf: [W, "goals.view"] },
+  // Row 2.34: curricula are read by every coach in Studio; gradings ride on /development.
+  {
+    id: "curricula",
+    what: "curricula",
+    paths: ["/development/curricula"],
+    anyOf: [W, "studio.use"],
+  },
   { id: "studio", what: "Coach Studio", paths: ["/studio"], anyOf: [W, "studio.use"] },
   {
     id: "messages",
@@ -356,6 +369,12 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     what: "the audit log",
     paths: ["/settings/audit"],
     anyOf: ["audit.view"],
+  },
+  {
+    id: "settings-workflows",
+    what: "background processes",
+    paths: ["/settings/workflows"],
+    anyOf: ["workflows.view"],
   },
   {
     id: "settings-invoicing",

@@ -5,17 +5,31 @@ import {
   useDecideGoal,
   useDropGoal,
   useExtendGoal,
+  useFileUpload,
 } from "@academorix/api/react";
-import { GOAL_CHEER_MAX, validateCheer, validateCheckIn } from "@academorix/domain";
+import {
+  GOAL_CHEER_MAX,
+  GOAL_CHECK_IN_MAX_PHOTOS,
+  validateCheer,
+  validateCheckIn,
+  type Id,
+} from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Button, Input, Label, TextArea, TextField } from "heroui-native";
-import { useState, type ReactNode } from "react";
-import { ScrollView, Text } from "react-native";
+import { NumberField } from "heroui-native-pro";
+import { Camera, ImagePlus, Trash2 } from "lucide-react-native";
+import { useRef, useState, type ReactNode } from "react";
+import { Linking, ScrollView, Text, View } from "react-native";
 
+import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/permission-primer";
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/lib/i18n";
+import { discardLocal, pickImage, type ImageSource } from "@/lib/media";
+import { uploadSourceFromUri } from "@/lib/upload-source";
 import { validationMessage } from "@/lib/validation-messages";
 
 import type { GoalAction } from "./goal-actions";
@@ -101,41 +115,197 @@ function Submit({
 const success = () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
 /**
- * Check in on a goal: a value (performance goals, when numbers are shown), a note, the day.
- * A check-in commitment counts the check-in itself, so it asks for no value.
+ * Up to three photos for a check-in (row 2.33): taken or chosen, kept on the phone until the
+ * check-in is saved, then uploaded through the files service. Shown only where the server says
+ * a photo may be added (`can.attachPhoto` — the minors photo-consent rule).
+ */
+function CheckInPhotoPicker({
+  photos,
+  onChange,
+  disabled,
+}: {
+  photos: readonly string[];
+  onChange: (next: string[]) => void;
+  disabled: boolean;
+}) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const [primer, setPrimer] = useState(false);
+  const label = t("mobile.goals.checkIn.photos");
+  const full = photos.length >= GOAL_CHECK_IN_MAX_PHOTOS;
+
+  const pick = async (source: ImageSource) => {
+    setBusy(true);
+    const r = await pickImage(source, { purpose: "goal-photo" });
+    setBusy(false);
+    if (r.ok) {
+      onChange([...photos, r.uri]);
+      void Haptics.selectionAsync();
+      return;
+    }
+    if (r.reason === "denied")
+      toast.show({
+        label:
+          source === "camera" ? t("mobile.photoField.cameraOff") : t("mobile.photoField.photosOff"),
+        description: t("mobile.photoField.turnOn"),
+        actionLabel: t("mobile.header.settings"),
+        onActionPress: () => void Linking.openSettings(),
+      });
+    else if (r.reason === "unavailable") {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      toast.show({
+        variant: "danger",
+        label:
+          source === "camera"
+            ? t("mobile.photoField.noCamera")
+            : t("mobile.photoField.photosFailed"),
+      });
+    }
+  };
+
+  // First use of the camera: the primer before the OS prompt (spec 057 V.34).
+  const takePhoto = () =>
+    void primerStatus("camera").then((s) =>
+      s === "undetermined" || s === "denied" ? setPrimer(true) : pick("camera"),
+    );
+
+  return (
+    <View className="gap-2">
+      <PermissionPrimerModal
+        kind="camera"
+        visible={primer}
+        onClose={() => setPrimer(false)}
+        onGranted={() => void pick("camera")}
+      />
+      <Text className="font-body-semibold text-sm text-foreground">{label}</Text>
+      {photos.length ? (
+        <View className="flex-row flex-wrap gap-3">
+          {photos.map((uri, n) => (
+            <View key={uri} className="items-center gap-1">
+              <Image
+                source={{ uri }}
+                style={{ width: 72, height: 72, borderRadius: 6 }}
+                contentFit="cover"
+                accessibilityLabel={t("mobile.goals.checkIn.photoA11y", {
+                  n: n + 1,
+                  total: photos.length,
+                })}
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                isIconOnly
+                isDisabled={disabled}
+                onPress={() => {
+                  discardLocal(uri);
+                  onChange(photos.filter((p) => p !== uri));
+                }}
+                accessibilityLabel={t("mobile.goals.checkIn.photoRemoveA11y", { n: n + 1 })}
+              >
+                <Icon as={Trash2} size={18} color="danger" />
+              </Button>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <View className="flex-row gap-2">
+        <Button
+          className="flex-1"
+          variant="secondary"
+          size="sm"
+          isDisabled={busy || disabled || full}
+          onPress={takePhoto}
+          accessibilityLabel={t("mobile.photoField.takeA11y", { label: label.toLowerCase() })}
+        >
+          <Icon as={Camera} size={16} />
+          <Button.Label className="font-body-semibold">{t("mobile.photoField.take")}</Button.Label>
+        </Button>
+        <Button
+          className="flex-1"
+          variant="secondary"
+          size="sm"
+          isDisabled={busy || disabled || full}
+          onPress={() => void pick("library")}
+          accessibilityLabel={t("mobile.photoField.chooseA11y", { label: label.toLowerCase() })}
+        >
+          <Icon as={ImagePlus} size={16} />
+          <Button.Label className="font-body-semibold">
+            {t("mobile.photoField.choose")}
+          </Button.Label>
+        </Button>
+      </View>
+      <Text className="font-body text-xs text-muted">
+        {t("mobile.goals.checkIn.photosHint", { count: GOAL_CHECK_IN_MAX_PHOTOS })}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * Check in on a goal: a value (performance goals, when numbers are shown), a note, the day and,
+ * where the server allows it, up to three photos. A check-in commitment counts the check-in
+ * itself, so it asks for no value.
  */
 export function CheckInForm({
   goal,
   onDone,
 }: DoneProps & {
-  goal: Pick<GoalView, "id" | "type" | "title" | "numbersHidden" | "startedOn" | "target">;
+  goal: Pick<GoalView, "id" | "type" | "title" | "numbersHidden" | "startedOn" | "target" | "can">;
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const m = useCheckInGoal();
+  const upload = useFileUpload({ purpose: "goal_photo" });
   const today = todayIso();
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
   const [date, setDate] = useState(today);
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // Local photo → its uploaded file, so a retry after a refusal never uploads twice.
+  const uploaded = useRef(new Map<string, Id<"file">>());
   const askValue = goal.type === "performance" && !goal.numbersHidden;
+  const canPhoto = goal.can.attachPhoto;
 
-  const submit = () => {
+  const submit = async () => {
     const parsed = askValue && value.trim() ? Number(value.replace(",", ".")) : null;
     if (parsed !== null && Number.isNaN(parsed))
       return setProblem(t("mobile.goals.checkIn.badValue"));
     const input = { value: parsed, note: note.trim() || null, date };
-    if (input.value === null && !input.note) return setProblem(t("mobile.goals.checkIn.empty"));
-    const invalid = validateCheckIn(input, {
-      startedOn: goal.startedOn > today ? today : goal.startedOn,
-      today,
-    });
+    const picked = canPhoto ? photos : [];
+    if (input.value === null && !input.note && picked.length === 0)
+      return setProblem(t("mobile.goals.checkIn.empty"));
+    const invalid = validateCheckIn(
+      { ...input, photoCount: picked.length },
+      { startedOn: goal.startedOn > today ? today : goal.startedOn, today },
+    );
     if (invalid) return setProblem(validationMessage(t, invalid));
     setProblem(null);
+    const photoFileIds: Id<"file">[] = [];
+    if (picked.length) {
+      setUploading(true);
+      try {
+        for (const uri of picked) {
+          let id = uploaded.current.get(uri);
+          if (!id) {
+            id = (await upload.upload(await uploadSourceFromUri(uri, "goal-photo"))).id;
+            uploaded.current.set(uri, id);
+          }
+          photoFileIds.push(id);
+        }
+      } catch (e) {
+        setUploading(false);
+        return setProblem(errorText(e));
+      }
+      setUploading(false);
+    }
     m.mutate(
-      { goalId: goal.id, ...input },
+      { goalId: goal.id, ...input, ...(photoFileIds.length ? { photoFileIds } : {}) },
       {
         onSuccess: () => {
+          for (const uri of picked) discardLocal(uri);
           success();
           onDone();
           toast.show({ variant: "success", label: t("mobile.goals.checkIn.saved") });
@@ -148,20 +318,25 @@ export function CheckInForm({
   return (
     <Frame title={t("mobile.goals.checkIn.title")} description={goal.title}>
       {askValue ? (
-        <TextField>
+        <NumberField
+          value={value.trim() === "" ? Number.NaN : Number(value.replace(",", "."))}
+          onChange={(n) => setValue(Number.isNaN(n) ? "" : String(n))}
+          formatOptions={{ maximumFractionDigits: 3 }}
+        >
           <Label className="font-body-semibold">
             {goal.target.unit
               ? t("mobile.goals.checkIn.valueUnit", { unit: goal.target.unit })
               : t("mobile.goals.checkIn.value")}
           </Label>
-          <Input
-            value={value}
-            onChangeText={setValue}
-            keyboardType="decimal-pad"
-            placeholder={t("mobile.goals.checkIn.valuePlaceholder")}
-            className="font-body"
-          />
-        </TextField>
+          <NumberField.Group>
+            <NumberField.DecrementButton accessibilityLabel={t("mobile.goals.form.less")} />
+            <NumberField.Input
+              placeholder={t("mobile.goals.checkIn.valuePlaceholder")}
+              className="font-body"
+            />
+            <NumberField.IncrementButton accessibilityLabel={t("mobile.goals.form.more")} />
+          </NumberField.Group>
+        </NumberField>
       ) : null}
       <TextField>
         <Label className="font-body-semibold">{t("mobile.goals.checkIn.note")}</Label>
@@ -181,8 +356,19 @@ export function CheckInForm({
         minimumDate={goal.startedOn < today ? goal.startedOn : today}
         maximumDate={today}
       />
+      {canPhoto ? (
+        <CheckInPhotoPicker
+          photos={photos}
+          onChange={setPhotos}
+          disabled={uploading || m.isPending}
+        />
+      ) : null}
       <Problem text={problem} />
-      <Submit label={t("mobile.goals.checkIn.save")} pending={m.isPending} onPress={submit} />
+      <Submit
+        label={t("mobile.goals.checkIn.save")}
+        pending={uploading || m.isPending}
+        onPress={() => void submit()}
+      />
     </Frame>
   );
 }

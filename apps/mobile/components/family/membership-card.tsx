@@ -33,6 +33,7 @@ export function MembershipCard({ child }: { child: ChildSummary }) {
           lastName={athlete.lastName}
           photoUrl={athlete.photoUrl}
           seed={athlete.id}
+          avatar={athlete.avatar}
           size="sm"
         />
         <View className="flex-1">

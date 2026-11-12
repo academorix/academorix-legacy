@@ -16,7 +16,8 @@ import { Link } from "react-router";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
-import { SummariseChip, useAssistantContext } from "./assistant";
+import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useAssistantContext } from "./assistant";
 import { EventRow } from "./event-row";
 import { formatShortDate, formatWeekday } from "./format";
 import { moduleOn } from "@/lib/config";
@@ -99,7 +100,6 @@ export function CoachDashboard() {
           <PageHeader
             actions={
               <>
-                <SummariseChip prompt="What needs my attention today?" />
                 {moduleOn("raiseConcern") ? (
                   <Button
                     className="min-h-11 sm:min-h-9"
@@ -127,6 +127,7 @@ export function CoachDashboard() {
         widgets={widgets}
       >
         <OnboardingResumeCard />
+        <GetAppsCard />
       </DashboardStudio>
       <AttendanceRegisterDrawer session={register} onClose={() => setRegister(null)} />
       {moduleOn("raiseConcern") ? (
@@ -379,7 +380,7 @@ function FormGuide({ form }: { form: readonly ("win" | "draw" | "loss")[] }) {
       {form.map((o, i) => (
         <abbr
           key={i}
-          className={`inline-flex size-7 items-center justify-center rounded-md text-sm font-semibold no-underline ${tone[o]}`}
+          className={`inline-flex size-7 items-center justify-center rounded-md type-small font-semibold no-underline ${tone[o]}`}
           title={t(`console.analytics.coach.outcome.${o}`)}
         >
           {t(`console.analytics.coach.outcomeShort.${o}`)}

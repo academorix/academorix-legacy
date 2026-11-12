@@ -41,7 +41,7 @@ export default function StoryIllustration({ surface }: { surface: string }) {
             <li key={item.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
               <span className="flex min-w-0 items-center gap-2.5 text-muted">
                 <Pictogram name={item.pictogram} size={16} />
-                <span className="truncate text-sm text-foreground">
+                <span className="truncate type-small text-foreground">
                   {label("nav.item", item.id, item.label)}
                 </span>
               </span>

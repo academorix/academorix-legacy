@@ -1,5 +1,5 @@
 import type { AutomationView } from "@academorix/api";
-import { useMarketingAutomations } from "@academorix/api/react";
+import { useMarketingAutomations, useSetAutomationStatus } from "@academorix/api/react";
 import type { AutomationStatus } from "@academorix/domain";
 import { CircleCheck, CirclePause, CircleXmark, Pencil, Plus } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
@@ -16,7 +16,14 @@ import {
   useFormatNumber,
   useMayManageMarketing,
 } from "./shared";
-import { ResourceTable, useResource, type ResourceColumn } from "../crud";
+import {
+  bulkConfirm,
+  ResourceTable,
+  runBulk,
+  useResource,
+  type BulkAction,
+  type ResourceColumn,
+} from "../crud";
 
 /*
  * /marketing/automations — set it once: when someone joins a saved audience, wait, then send a
@@ -65,6 +72,31 @@ export function AutomationsView() {
     module: "M10",
     list,
   });
+
+  // Switch on, pause or archive many at once; each automation's `can.*` (the server's) decides.
+  const setStatus = useSetAutomationStatus();
+  const move = (
+    status: Exclude<AutomationStatus, "draft">,
+    label: string,
+    applies: (a: AutomationView) => boolean,
+    tone?: "danger",
+  ): BulkAction<AutomationView> => ({
+    id: status,
+    label,
+    ...(tone ? { tone } : {}),
+    confirm: (picked) => bulkConfirm(t, label, picked.filter(applies).length, tone ?? "default"),
+    onAction: (picked) =>
+      runBulk(t, picked, (a) => setStatus.mutateAsync({ automationId: a.id, status }), {
+        applies,
+      }),
+  });
+  const bulkActions: readonly BulkAction<AutomationView>[] = mayManage
+    ? [
+        move("active", t("marketing.automation.switchOn"), (a) => a.can.activate),
+        move("paused", t("marketing.automation.pause"), (a) => a.can.pause),
+        move("archived", t("marketing.automation.archive"), (a) => a.can.archive, "danger"),
+      ]
+    : [];
 
   const columns = useMemo<readonly ResourceColumn<AutomationView>[]>(
     () => [
@@ -153,6 +185,7 @@ export function AutomationsView() {
       <Card className="p-0">
         <ResourceTable
           resource={automations}
+          bulkActions={bulkActions}
           getRowId={(a) => a.id}
           ariaLabel={t("marketing.automation.pageTitle")}
           csvFilename="automations"

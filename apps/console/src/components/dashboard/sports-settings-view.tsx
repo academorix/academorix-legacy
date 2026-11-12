@@ -8,7 +8,7 @@ import {
   TERMINOLOGY_KEYS,
   type Terminology,
 } from "@academorix/domain";
-import { ArrowLeft, CircleInfo, Lock, Pencil } from "@gravity-ui/icons";
+import { ArrowLeft, Lock, Pencil } from "@gravity-ui/icons";
 import {
   Button,
   Card,
@@ -34,7 +34,9 @@ import { EnumCombobox } from "./pickers";
 import { SportTag } from "./programme";
 import { useSportList } from "./refine";
 import { EnabledChip, ViewOnlyNote } from "./structure-kit";
-import { ErrorNote, PageHeader, Panel } from "./ui";
+import { ErrorNote, Panel } from "./ui";
+import { KpiStrip, MetricKpi } from "./analytics";
+import { Notice } from "@/components/platform";
 
 /*
  * Tenant sport overlay: switch sports on/off (inline — a toggle), relabel their words
@@ -75,19 +77,15 @@ export function SportsSettingsView() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        actions={data && !data.canManage ? <ViewOnlyNote /> : null}
-        description={
-          data ? (
-            <span className="type-data">
-              {t("console.sportsSettings.enabledCount", { enabled, total: data.sports.length })}
-            </span>
-          ) : (
-            t("console.sportsSettings.subtitle")
-          )
-        }
-        title={t("settings.item.sports")}
-      />
+      {/* The page header (icon, title, what it controls) is the settings one, in SportsInSettings. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="type-data text-muted">
+          {data
+            ? t("console.sportsSettings.enabledCount", { enabled, total: data.sports.length })
+            : null}
+        </p>
+        {data && !data.canManage ? <ViewOnlyNote /> : null}
+      </div>
       <p className="type-small max-w-2xl text-muted">{t("console.sportsSettings.behaviourNote")}</p>
       <Tabs defaultSelectedKey="sports">
         <Tabs.ListContainer>
@@ -274,13 +272,9 @@ function SportDetail({ row, canManage }: { row: AdminSportRow; canManage: boolea
         </Tabs.ListContainer>
         <Tabs.Panel className="space-y-4 pt-4" id="overview">
           {blocked ? (
-            <p className="type-small flex items-start gap-1.5 rounded-md bg-surface-secondary px-3 py-2">
-              <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted" />
-              <span>
-                <span className="font-semibold">{t("console.sportsSettings.cantSwitchOff")} </span>
-                {row.disableBlockedReason}
-              </span>
-            </p>
+            <Notice kind="info" title={t("console.sportsSettings.cantSwitchOff")}>
+              {row.disableBlockedReason}
+            </Notice>
           ) : null}
           <div>
             <p className="type-label mb-2 text-muted">{t("console.sportsSettings.capabilities")}</p>
@@ -300,26 +294,22 @@ function SportDetail({ row, canManage }: { row: AdminSportRow; canManage: boolea
               )}
             </ul>
           </div>
-          <dl className="grid grid-cols-3 gap-3 text-sm">
-            <div>
-              <dt className="type-label text-muted">
-                {t("console.athletes.enrollments.enrolled")}
-              </dt>
-              <dd className="type-data mt-1 font-semibold">{row.activeEnrollments}</dd>
-            </div>
-            <div>
-              <dt className="type-label text-muted">{t("console.analytics.coach.teams")}</dt>
-              <dd className="type-data mt-1 font-semibold">{row.teamCount}</dd>
-            </div>
-            <div className="min-w-0">
-              <dt className="type-label text-muted">{t("console.plan.page.branches")}</dt>
-              <dd className="mt-1">
-                {row.branches.join(", ") || (
-                  <span className="text-muted">{t("console.athletes.list.none")}</span>
-                )}
-              </dd>
-            </div>
-          </dl>
+          {/* Enrolled / teams on the KPI primitive (E23); the branch list stays a plain fact. */}
+          <KpiStrip label={row.name}>
+            <MetricKpi
+              label={t("console.athletes.enrollments.enrolled")}
+              value={row.activeEnrollments}
+            />
+            <MetricKpi label={t("console.analytics.coach.teams")} value={row.teamCount} />
+          </KpiStrip>
+          <div className="min-w-0 type-small">
+            <p className="type-label text-muted">{t("console.plan.page.branches")}</p>
+            <p className="mt-1">
+              {row.branches.join(", ") || (
+                <span className="text-muted">{t("console.athletes.list.none")}</span>
+              )}
+            </p>
+          </div>
         </Tabs.Panel>
         <Tabs.Panel className="space-y-3 pt-4" id="terminology">
           <div className="flex items-center justify-between gap-2">
@@ -339,7 +329,7 @@ function SportDetail({ row, canManage }: { row: AdminSportRow; canManage: boolea
               </Button>
             ) : null}
           </div>
-          <dl className="divide-y divide-separator text-sm">
+          <dl className="divide-y divide-separator type-small">
             {TERMINOLOGY_KEYS.map((k) => (
               <div key={k} className="flex justify-between gap-3 py-2">
                 <dt className="text-muted">{t(TERM_LABEL[k])}</dt>
@@ -431,7 +421,7 @@ function PlayerCardPanel() {
 
   const commit = (next: number | null) =>
     save.mutate(
-      { hideNumbersUnderAge: next },
+      { settings: { hideNumbersUnderAge: next } },
       {
         onSuccess: () =>
           notify.success(
@@ -462,7 +452,7 @@ function PlayerCardPanel() {
               isSelected={limit !== null}
               onChange={(on) => commit(on ? (limit ?? 10) : null)}
             >
-              <Switch.Content className="text-sm font-semibold">
+              <Switch.Content className="type-small font-semibold">
                 <Switch.Control>
                   <Switch.Thumb />
                 </Switch.Control>

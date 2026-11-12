@@ -28,4 +28,4 @@ export {
   type ScopeComboboxProps,
   type ScopeMultiComboboxProps,
 } from "./scope-combobox";
-export { ALL, groupOptions, matchesQuery, SEARCH_THRESHOLD, type PickerOption } from "./types";
+export { ALL, groupOptions, matchesQuery, type PickerOption } from "./types";

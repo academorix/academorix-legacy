@@ -38,6 +38,17 @@ export function hasRoleOn(a: Pick<AuthData, "grants">, role: string, scopePath: 
   return a.grants.some((g) => g.role === role && isWithin(scopePath, g.scopePath));
 }
 
+/**
+ * History imports (backlog J2) are for the academy's owners and admins only: the caller holds one
+ * of those roles anywhere (the door) / over this node (each team or session in the file).
+ */
+export function isOwnerOrAdmin(a: Pick<AuthData, "grants">): boolean {
+  return a.grants.some((g) => g.role === "owner" || g.role === "admin");
+}
+export function isOwnerOrAdminOn(a: Pick<AuthData, "grants">, scopePath: string): boolean {
+  return hasRoleOn(a, "owner", scopePath) || hasRoleOn(a, "admin", scopePath);
+}
+
 /** `check(caller, permission, object)` with the caller's relationship sets filled in. */
 export function allowedOn(
   a: AuthData,

@@ -1,6 +1,6 @@
 # Durable workflows — design brief (2026-10-14, post-launch)
 
-Status: library slice built (`packages/figentra/workflows`, linear builder + timers + async steps + compensation + outbox + system runs); adopters, console view, `.when`/`.parallel`/hooks/sub-workflows next. Backlog 14.15 — **P1, first post-launch track** (13.2 messaging fallback is its first
+Status: library built (`packages/figentra/workflows`: builder with `.when`, `.parallel`, `.workflow` sub-workflows and hooks, timers, async steps, compensation, outbox, system runs, `startIn`); adopters and the console runs view are tracked in 14.15. Backlog 14.15 — **P1, first post-launch track** (13.2 messaging fallback is its first
 workflow; no interim hand-rolled fallback). Not for launch week. Reference studied: Medusa v2 `workflows-sdk` +
 `orchestration` + `workflow-engine-{inmemory,redis}` + `locking-postgres` (archive at
 `~/Downloads/2026/archive/medusa-develop/packages/`).
@@ -166,7 +166,11 @@ with literal values. After, `encore.workflows: true` in its `figentra.yaml` gene
 - `completeAsyncStep(key, output)` for async steps; works with provider fakes (14.16) for webhooks.
 - `assertCompensated(runId, [steps])`, `assertStepAttempts(runId, step, n)`.
 - Crash test: kill between commit and next step → the tick/sweeper finishes the run exactly once.
-- Isolation test: tenant B can't list, read, retry or cancel tenant A's runs.
+  **Built** on the Postgres store (`services/platform/tenancy/workflows.test.ts`: a dead request,
+  dead workers after each claim, events lost before publish, a replayed start).
+- Isolation test: tenant B can't list, read, retry or cancel tenant A's runs. **Built** for both
+  adopters (`isolation.test.ts` in notifications and tenancy: runs view, B's own database
+  context, system rows, unwrapped queries).
 
 ## What we copy, change, skip (from Medusa)
 
@@ -182,9 +186,17 @@ with literal values. After, `encore.workflows: true` in its `figentra.yaml` gene
 ## First adopters (in order)
 
 1. Messaging fallback (13.2): WhatsApp → wait 10 min for `delivered` (async step) → SMS → email.
-2. Scope-node provisioning: replaces the hand-written `provisioning` state + sweeper.
+   **Built** (`services/platform/notifications/workflows.ts`, `message-fallback`).
+2. Scope-node provisioning: replaces the hand-written `provisioning` state + sweeper. **Built**
+   (`services/platform/tenancy/workflows.ts`, `provision-scope-node`; the reconcile cron is gone).
 3. Enrolment → invoice → payment (async step on the Stripe webhook), with compensation on payment failure.
+   Open: needs the owner's call on what a failed or voided first payment undoes (the membership?
+   the placement?) and how long the payment step waits before dunning owns it.
 4. Journeys (12.14) and onboarding runs on top.
+
+The console's Settings → Background processes (`/settings/workflows`) lists stuck runs (failed,
+or running / compensating and not moved for 15 minutes) from every adopting service, with the
+step timeline and cancel (`workflows.view` / `workflows.manage`; system runs for operators).
 
 ## Delivery
 

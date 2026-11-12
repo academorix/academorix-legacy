@@ -62,8 +62,8 @@ export function BrandPanel({ held }: { held: boolean }) {
             key={slide.id}
             accessibilityLabel={t("auth.carousel.slideOf", { n: index + 1, total: count })}
             className="gap-6"
-            entering={reduceMotion ? undefined : FadeIn.duration(400)}
-            exiting={reduceMotion ? undefined : FadeOut.duration(200)}
+            entering={reduceMotion ? undefined : FadeIn.springify().damping(20)}
+            exiting={reduceMotion ? undefined : FadeOut.springify().damping(20)}
           >
             <View className="size-16 items-center justify-center rounded-2xl bg-background">
               <Pictogram name={slide.pictogram} size={32} color="link" />

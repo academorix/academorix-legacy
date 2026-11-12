@@ -10,13 +10,12 @@ import { ScrollView, Text, View } from "react-native";
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Pill } from "@/components/ui/pill";
-import { QueryPending } from "@/components/ui/screen";
+import { QueryPending, usePullRefresh } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { DataNum, Title } from "@/components/ui/typography";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
-import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * Answer a place offer (a native formSheet). Accepting places the child and issues the first
@@ -33,6 +32,7 @@ export default function OfferSheet() {
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState("");
   const o = q.data?.offers.find((x) => x.id === id);
+  const refresh = usePullRefresh(() => q.refetch());
 
   if (q.isPending) return <QueryPending query={q} rows={3} />;
   if (!o)
@@ -85,7 +85,7 @@ export default function OfferSheet() {
   const open = o.state === "sent" && o.can.respond;
   return (
     <ScrollView
-      {...verticalScrollProps()}
+      {...refresh}
       contentContainerClassName="gap-4 px-5 pb-10 pt-6"
       keyboardShouldPersistTaps="handled"
     >

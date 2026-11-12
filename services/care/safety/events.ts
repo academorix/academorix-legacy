@@ -37,3 +37,22 @@ export interface SafetyAlertV1 {
 export const safetyAlert = new Topic<SafetyAlertV1>("safety-alert", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `safety.consent-changed` v1 — a Consent Centre decision changed (ids and the decision only; no
+ * names, no note). Assistant deletes its stored AI drafts about a child when the "ai" consent is
+ * withdrawn (C9, review F9).
+ */
+export interface ConsentChangedV1 {
+  version: 1;
+  tenantId: string;
+  athleteId: string;
+  /** A Consent Centre kind (`photo` … `ai`). */
+  kind: string;
+  granted: boolean;
+  occurredAt: string;
+}
+
+export const consentChanged = new Topic<ConsentChangedV1>("consent-changed", {
+  deliveryGuarantee: "at-least-once",
+});

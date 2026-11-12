@@ -6,11 +6,9 @@
  * version only, so a draft never reaches a family.
  */
 
-interface Idempotent {
-  idempotencyKey: string;
-}
-
 /** `{ en: "Name", ar: "الاسم" }`. */
+import type { Idempotent } from "./idempotency";
+
 export type FormLocalizedText = Record<string, string>;
 
 export type FormFieldKind =

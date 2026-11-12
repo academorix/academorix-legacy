@@ -20,6 +20,13 @@ import {
   parseDayPassQr,
 } from "./day-passes";
 import {
+  deskBranches,
+  inDeskBranch,
+  kioskAutoSignOutMinutes,
+  kioskIdleState,
+  resolveDeskBranch,
+} from "./desk-settings";
+import {
   arrivalState,
   countArrivals,
   isDeskStage,
@@ -368,5 +375,55 @@ describe("day pass QR", () => {
     expect(parseDayPassQr("academorix://pickup?code=123456")).toBeNull();
     expect(parseDayPassQr("ath_01JQABC")).toBeNull();
     expect(parseDayPassQr("academorix://day-pass?id=dps_1;drop")).toBeNull();
+  });
+});
+
+describe("desk settings (spec 057 V.28)", () => {
+  const nodes = [
+    { id: "scp_root", type: "academy", name: "Elite", path: "elite" },
+    { id: "scp_mar", type: "branch", name: "Marina", path: "elite.marina" },
+    { id: "scp_dt", type: "branch", name: "Downtown", path: "elite.downtown" },
+    { id: "scp_old", type: "branch", name: "Old", path: "elite.old", status: "archived" },
+    { id: "scp_u9", type: "team", name: "U9", path: "elite.downtown.u9" },
+  ];
+
+  it("lists the live branch nodes by name", () => {
+    expect(deskBranches(nodes).map((b) => b.id)).toEqual(["scp_dt", "scp_mar"]);
+  });
+
+  it("opens on the saved branch, else the first; a stale id never selects", () => {
+    const branches = deskBranches(nodes);
+    expect(resolveDeskBranch("scp_mar", branches)?.id).toBe("scp_mar");
+    expect(resolveDeskBranch("", branches)?.id).toBe("scp_dt");
+    expect(resolveDeskBranch("scp_other_tenant", branches)?.id).toBe("scp_dt");
+    expect(resolveDeskBranch(null, branches)?.id).toBe("scp_dt");
+  });
+
+  it("does not filter when there is nothing to choose", () => {
+    expect(resolveDeskBranch("scp_dt", deskBranches(nodes).slice(0, 1))).toBeNull();
+    expect(resolveDeskBranch("scp_dt", [])).toBeNull();
+  });
+
+  it("keeps rows of the branch's subtree only", () => {
+    expect(inDeskBranch("elite.downtown.u9", "elite.downtown")).toBe(true);
+    expect(inDeskBranch("elite.marina.u9", "elite.downtown")).toBe(false);
+    expect(inDeskBranch("elite.marina.u9", null)).toBe(true);
+  });
+
+  it("reads the sign-out minutes inside the setting's bounds", () => {
+    expect(kioskAutoSignOutMinutes(30)).toBe(30);
+    expect(kioskAutoSignOutMinutes(undefined)).toBe(15);
+    expect(kioskAutoSignOutMinutes(0)).toBe(15);
+    expect(kioskAutoSignOutMinutes(241)).toBe(15);
+    expect(kioskAutoSignOutMinutes(2.5)).toBe(15);
+    expect(kioskAutoSignOutMinutes("20")).toBe(15);
+  });
+
+  it("warns in the last minute and expires at the limit", () => {
+    const min = 60_000;
+    expect(kioskIdleState(0, 5 * min, 15).state).toBe("active");
+    expect(kioskIdleState(0, 14 * min + 1, 15)).toEqual({ state: "warning", remainingMs: min - 1 });
+    expect(kioskIdleState(0, 15 * min, 15)).toEqual({ state: "expired", remainingMs: 0 });
+    expect(kioskIdleState(10 * min, 0, 15)).toEqual({ state: "active", remainingMs: 15 * min });
   });
 });

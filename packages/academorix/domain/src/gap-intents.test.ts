@@ -1,0 +1,557 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  approvalDecidedIntent,
+  assessmentPublishedIntents,
+  bookingIntents,
+  caseUpdatedIntents,
+  closureIntent,
+  disputeOpenedIntents,
+  documentUpdateIntents,
+  expenseIntent,
+  injuryStatusIntents,
+  inviteAcceptedIntent,
+  invoiceVoidedIntent,
+  membershipPausedIntent,
+  operatorActionIntent,
+  organizationMemberIntent,
+  planCancelledIntent,
+  privateSessionIntents,
+  returnToPlayIntents,
+  roleChangedIntent,
+  subscriptionPaymentFailedIntent,
+  transferIntents,
+  trialEndedIntent,
+} from "./gap-intents";
+import {
+  defaultPreference,
+  isMandatory,
+  NOTIFICATION_CHANNELS,
+  shouldDeliver,
+  type NotificationCategory,
+  type NotificationChannel,
+  type NotificationIntent,
+  type Preference,
+} from "./notifications";
+import {
+  DETAIL_FREE_KINDS,
+  KIND_CHANNELS,
+  KIND_ONLY_EMAIL_KINDS,
+  kindChannels,
+  kindKeyOf,
+} from "./notification-policy";
+
+const AT = "2026-11-11T10:00:00.000Z";
+const U1 = "usr_01JUSERONE000000000000000";
+const U2 = "usr_01JUSERTWO000000000000000";
+const ATH = "ath_01JATHLETE0000000000000000";
+const NOW = new Date("2026-11-11T10:00:00.000Z"); // 14:00 in Dubai: outside quiet hours
+
+/** One of every intent the gaps audit added, with a child's name nowhere to be passed. */
+const all = (): NotificationIntent[] => [
+  trialEndedIntent({ recipientUserId: U1, tenantKey: "ten_1", endedAt: AT }),
+  subscriptionPaymentFailedIntent({ recipientUserId: U1, unpaidSince: AT }),
+  ...(["trial_extended", "plan_changed", "credit_applied", "went_live"] as const).map((action) =>
+    operatorActionIntent({
+      recipientUserId: U1,
+      dedupeKey: `${action}:1`,
+      action,
+      plan: "growth",
+      trialEndsAt: "2026-12-01T00:00:00.000Z",
+      amountMinor: 10000,
+      currency: "AED",
+      at: AT,
+    }),
+  ),
+  closureIntent({
+    recipientUserId: U1,
+    dedupeKey: "e:1",
+    change: "started",
+    eraseAfter: AT,
+    at: AT,
+  }),
+  closureIntent({ recipientUserId: U1, dedupeKey: "e:2", change: "cancelled", at: AT }),
+  ...(["granted", "changed", "revoked"] as const).map((change) =>
+    roleChangedIntent({
+      recipientUserId: U1,
+      dedupeKey: change,
+      change,
+      role: "head_coach",
+      at: AT,
+    }),
+  ),
+  inviteAcceptedIntent({
+    recipientUserId: U1,
+    inviteId: "sinv_1",
+    inviteeName: "Dana Haddad",
+    role: "coach",
+    at: AT,
+  }),
+  approvalDecidedIntent({ recipientUserId: U1, approvalId: "apr_1", outcome: "approved", at: AT }),
+  ...(["requested", "proposed", "accepted", "cancelled", "no_show"] as const).flatMap((change) =>
+    privateSessionIntents({
+      bookingId: "pvb_1",
+      dedupeKey: `pb.${change}:1`,
+      change,
+      startsAt: AT,
+      guardianUserIds: [U1],
+      coachUserIds: [U2],
+      at: AT,
+    }),
+  ),
+  ...(["confirmed", "cancelled"] as const).flatMap((kind) =>
+    bookingIntents({
+      kind,
+      bookingId: "bk_1",
+      dedupeKey: `bk.${kind}:1`,
+      eventId: "evt_1",
+      title: "U10 training",
+      startsAt: AT,
+      athleteId: ATH,
+      guardianUserIds: [U1],
+      at: AT,
+    }),
+  ),
+  ...assessmentPublishedIntents({
+    assessmentId: "asm_1",
+    athleteId: ATH,
+    recipientUserIds: [U1],
+    at: AT,
+  }),
+  ...disputeOpenedIntents({
+    disputeId: "dsp_1",
+    amountMinor: 25000,
+    currency: "AED",
+    dueBy: "2026-11-20T00:00:00.000Z",
+    recipientUserIds: [U1],
+    at: AT,
+  }),
+  invoiceVoidedIntent({ recipientUserId: U1, invoiceId: "inv_1", athleteId: ATH, at: AT }),
+  planCancelledIntent({ recipientUserId: U1, planId: "pln_1", at: AT }),
+  membershipPausedIntent({
+    recipientUserId: U1,
+    membershipId: "mem_1",
+    athleteId: ATH,
+    from: "2026-11-15",
+    until: "2026-11-29",
+    at: AT,
+  }),
+  ...(["approved", "rejected", "paid"] as const).map((change) =>
+    expenseIntent({ recipientUserId: U1, expenseId: "exp_1", change, at: AT }),
+  ),
+  ...(["step", "cleared"] as const).flatMap((status) =>
+    returnToPlayIntents({
+      recordId: "inc_1:1",
+      athleteId: ATH,
+      status,
+      recipientUserIds: [U1, U2],
+      at: AT,
+    }),
+  ),
+  ...injuryStatusIntents({
+    recordId: "inj_1",
+    athleteId: ATH,
+    status: "injured",
+    recipientUserIds: [U1],
+    at: AT,
+  }),
+  ...(["signed", "uploaded"] as const).flatMap((change) =>
+    documentUpdateIntents({
+      documentId: "doc_1",
+      athleteId: ATH,
+      change,
+      recipientUserIds: [U1],
+      at: AT,
+    }),
+  ),
+  ...caseUpdatedIntents({ caseId: "case_1", version: 3, recipientUserIds: [U1], at: AT }),
+  organizationMemberIntent({
+    recipientUserId: U1,
+    memberId: "acm_1",
+    change: "added",
+    role: "admin",
+    at: AT,
+  }),
+  organizationMemberIntent({ recipientUserId: U1, memberId: "acm_1", change: "removed", at: AT }),
+  ...(["requested", "approved", "declined"] as const).flatMap((change) =>
+    transferIntents({
+      transferId: "trf_1",
+      change,
+      teamName: "U12",
+      athleteId: ATH,
+      recipientUserIds: [U1],
+      at: AT,
+    }),
+  ),
+];
+
+describe("gap intents: copy and privacy", () => {
+  it("builds one intent per case, each with a title and a body of at most 90 characters", () => {
+    const intents = all();
+    expect(intents.length).toBeGreaterThan(40);
+    for (const i of intents) {
+      expect(i.title.length, i.kind).toBeGreaterThan(0);
+      expect(i.body.length, `${i.kind}: ${i.body}`).toBeLessThanOrEqual(90);
+    }
+  });
+
+  it("a person who is both guardian and coach gets one private-session notice", () => {
+    const intents = privateSessionIntents({
+      bookingId: "pvb_1",
+      dedupeKey: "k",
+      change: "accepted",
+      startsAt: AT,
+      guardianUserIds: [U1, U1],
+      coachUserIds: [U1, U2],
+      at: AT,
+    });
+    expect(intents.map((i) => i.recipientUserId).sort()).toEqual([U1, U2].sort());
+    expect(new Set(intents.map((i) => i.dedupeKey)).size).toBe(2);
+  });
+
+  it("special-category notices carry no name, label, diagnosis or detail", () => {
+    const detailFree: readonly string[] = [...DETAIL_FREE_KINDS, ...KIND_ONLY_EMAIL_KINDS];
+    const special = all().filter((i) => detailFree.includes(kindKeyOf(i)));
+    expect(special.length).toBeGreaterThan(5);
+    for (const i of special) {
+      const text = JSON.stringify([i.title, i.body, i.data]);
+      expect(text, i.kind).not.toMatch(
+        /athleteFirstName|documentLabel|diagnos|concuss|sprain|clinician|reference|restriction/i,
+      );
+      expect(Object.keys(i.data).sort().join(), i.kind).toMatch(
+        /^(athleteId,)?(change|status|caseId|concernId|documentId|athleteId)/,
+      );
+    }
+    // A case notice never ties a child to the push.
+    const c = caseUpdatedIntents({
+      caseId: "case_1",
+      version: 1,
+      recipientUserIds: [U1],
+      at: AT,
+    })[0]!;
+    expect(c.athleteId ?? null).toBeNull();
+    expect(c.body).not.toMatch(/ath_/);
+  });
+
+  it("dedupe keys are built on the record and the recipient: a redelivery notifies once", () => {
+    const a = returnToPlayIntents({
+      recordId: "r:1",
+      athleteId: ATH,
+      status: "step",
+      recipientUserIds: [U1],
+      at: AT,
+    });
+    const b = returnToPlayIntents({
+      recordId: "r:1",
+      athleteId: ATH,
+      status: "step",
+      recipientUserIds: [U1],
+      at: AT,
+    });
+    expect(a[0]!.dedupeKey).toBe(b[0]!.dedupeKey);
+    const next = returnToPlayIntents({
+      recordId: "r:2",
+      athleteId: ATH,
+      status: "step",
+      recipientUserIds: [U1],
+      at: AT,
+    });
+    expect(next[0]!.dedupeKey).not.toBe(a[0]!.dedupeKey);
+    // Recipients are de-duplicated and blanks dropped.
+    expect(
+      assessmentPublishedIntents({
+        assessmentId: "a",
+        athleteId: ATH,
+        recipientUserIds: [U1, U1, ""],
+        at: AT,
+      }),
+    ).toHaveLength(1);
+  });
+
+  it("the operator credit names the amount; the role notice names the role key only", () => {
+    const credit = operatorActionIntent({
+      recipientUserId: U1,
+      dedupeKey: "c",
+      action: "credit_applied",
+      amountMinor: 10000,
+      currency: "AED",
+      at: AT,
+    });
+    expect(credit.body).toMatch(/100/);
+    const role = roleChangedIntent({
+      recipientUserId: U1,
+      dedupeKey: "g",
+      change: "granted",
+      role: "front_desk",
+      at: AT,
+    });
+    expect(role.body).toContain("front desk");
+    expect(role.data).toEqual({ change: "granted", role: "front_desk" });
+  });
+});
+
+/** The kinds the gaps audit added: the only ones the cap may list. */
+const ADDED_KINDS = [
+  "schedule.private_session_update",
+  "schedule.booking_confirmed",
+  "schedule.booking_cancelled",
+  "progress.return_to_play_update",
+  "progress.injury_status",
+  "payments.invoice_voided",
+  "payments.plan_cancelled",
+  "payments.membership_paused",
+  "announcements.transfer_update",
+  "documents.document_update",
+  "staff.approval_decided",
+  "staff.expense_decided",
+  "staff.expense_paid",
+  "staff.card_suggestion_proposed",
+  "staff.message_reported",
+  "account.trial_ended",
+  "account.subscription_payment_failed",
+  "account.operator_action",
+  "account.closure_update",
+  "account.role_changed",
+  "account.invite_accepted",
+  "account.organization_member_changed",
+];
+
+/** Every safeguarding kind: all were mandatory on in-app + push + email before the audit. */
+const SAFEGUARDING_KINDS = [
+  "pickup_notice",
+  "incident_reported",
+  "concern_update",
+  "welfare_check",
+  "pickup_blocked",
+  "late_pickup",
+  "emergency_alert",
+  "concern_raised",
+];
+
+/** An intent of any kind with no channel list of its own (the payload doesn't matter here). */
+const bare = (key: string, over: Partial<NotificationIntent> = {}): NotificationIntent => {
+  const [category, kind] = key.split(".") as [NotificationCategory, string];
+  return {
+    category,
+    kind,
+    recipientUserId: U1,
+    dedupeKey: `bare:${key}`,
+    title: "t",
+    body: "b",
+    createdAt: AT,
+    data: {},
+    ...over,
+  } as unknown as NotificationIntent;
+};
+
+const sent = (
+  i: NotificationIntent,
+  prefs: Preference = defaultPreference(U1),
+  channelAvailable: Partial<Record<NotificationChannel, boolean>> = {},
+): NotificationChannel[] =>
+  shouldDeliver(i, prefs, NOW, { pushPermitted: true, channelAvailable })
+    .decisions.filter((d) => d.action === "send")
+    .map((d) => d.channel)
+    .sort();
+
+/** Everything a person can switch off, switched off (and the child paused). */
+const allMuted = (): Preference => {
+  const p = defaultPreference(U1);
+  for (const category of Object.keys(p.matrix) as NotificationCategory[])
+    for (const channel of NOTIFICATION_CHANNELS) p.matrix[category][channel] = false;
+  p.children[ATH] = { paused: true };
+  return p;
+};
+
+describe("channel policy per kind", () => {
+  const channelsFor = (i: NotificationIntent): NotificationChannel[] => sent(i);
+
+  it("the cap lists only the kinds the audit added: an older kind has none", () => {
+    expect(Object.keys(KIND_CHANNELS).sort()).toEqual([...ADDED_KINDS].sort());
+    for (const channels of Object.values(KIND_CHANNELS)) expect(channels).toContain("in_app");
+    for (const key of [
+      "schedule.session_created",
+      "payments.payment_received",
+      "payments.dispute_opened",
+      "documents.clearance_expiring",
+      "staff.clearance_due",
+      "account.trial_reminder",
+      "marketing.promotion",
+      ...SAFEGUARDING_KINDS.map((k) => `safeguarding.${k}`),
+    ])
+      expect(kindChannels(bare(key)), key).toBeNull();
+  });
+
+  it("new special-category kinds never email", () => {
+    for (const key of DETAIL_FREE_KINDS) expect(KIND_CHANNELS[key], key).not.toContain("email");
+  });
+
+  it("every safeguarding kind reaches in-app, push and email, whatever the person muted", () => {
+    for (const kind of SAFEGUARDING_KINDS) {
+      const i = bare(`safeguarding.${kind}`, { athleteId: ATH });
+      expect(isMandatory(i), kind).toBe(true);
+      expect(sent(i), kind).toEqual(["email", "in_app", "push"]);
+      const plan = shouldDeliver(i, allMuted(), NOW, { pushPermitted: true });
+      expect(
+        plan.decisions.filter((d) => d.action === "send").map((d) => [d.channel, d.reason]),
+        kind,
+      ).toEqual([
+        ["in_app", "mandatory"],
+        ["push", "mandatory"],
+        ["email", "mandatory"],
+      ]);
+    }
+    // The kinds the review named, spelled out so a rename can't drop one silently.
+    for (const key of KIND_ONLY_EMAIL_KINDS)
+      expect(sent(bare(key), allMuted()), key).toEqual(["email", "in_app", "push"]);
+  });
+
+  it("a case update follows the mandatory rule (no channel list of its own)", () => {
+    const c = caseUpdatedIntents({ caseId: "case_1", version: 1, recipientUserIds: [U1], at: AT });
+    expect(c[0]!.channels).toBeUndefined();
+    expect(sent(c[0]!, allMuted())).toEqual(["email", "in_app", "push"]);
+  });
+
+  it("sms and whatsapp still flow for an older kind when the academy has them and the member turned them on", () => {
+    const p = defaultPreference(U1);
+    p.matrix.payments.sms = true;
+    p.matrix.schedule.whatsapp = true;
+    p.matrix.safeguarding.sms = true;
+    p.matrix.safeguarding.whatsapp = true;
+    const on = { sms: true, whatsapp: true };
+    expect(sent(bare("payments.payment_due"), p, on)).toContain("sms");
+    expect(sent(bare("payments.payment_due"), p, on)).not.toContain("whatsapp");
+    expect(sent(bare("schedule.session_changed"), p, on)).toContain("whatsapp");
+    expect(sent(bare("safeguarding.emergency_alert"), p, on)).toEqual([
+      "email",
+      "in_app",
+      "push",
+      "sms",
+      "whatsapp",
+    ]);
+    // Not set up by the academy, or not turned on by the member: nothing goes.
+    expect(sent(bare("payments.payment_due"), p, { sms: false })).not.toContain("sms");
+    expect(sent(bare("payments.payment_due"), defaultPreference(U1), on)).not.toContain("sms");
+    // A new kind keeps its cap.
+    p.matrix.schedule.sms = true;
+    expect(sent(bare("schedule.booking_confirmed"), p, on)).toEqual(["in_app", "push"]);
+  });
+
+  it("older kinds keep the email and push they had", () => {
+    for (const key of [
+      "schedule.session_created",
+      "schedule.fixture_result",
+      "schedule.coach_session_reminder",
+      "schedule.session_waitlist_offer",
+      "schedule.fixture_moved",
+      "payments.order_updated",
+      "payments.return_updated",
+      "payments.case_updated",
+      "documents.clearance_expiring",
+      "staff.clearance_due",
+      "account.file_quarantined",
+    ])
+      expect(sent(bare(key)), key).toContain("email");
+    for (const key of [
+      "payments.payment_received",
+      "payments.dispute_opened",
+      "account.trial_reminder",
+      "account.subscription_unpaid",
+      "account.provider_paused",
+    ])
+      expect(sent(bare(key)), key).toEqual(["email", "in_app", "push"]);
+  });
+
+  it("a per-child email opt-in works for RSVP, attendance and progress", () => {
+    for (const key of [
+      "rsvp.rsvp_reminder",
+      "rsvp.rsvp_summary",
+      "attendance.marked_absent",
+      "attendance.marked_late",
+      "progress.assessment_published",
+      "progress.report_ready",
+    ]) {
+      const i = bare(key, { athleteId: ATH });
+      const category = i.category as "rsvp" | "attendance" | "progress";
+      expect(sent(i), key).toEqual(["in_app", "push"]);
+      const p = defaultPreference(U1);
+      p.children[ATH] = { matrix: { [category]: { email: true } } };
+      expect(sent(i, p), key).toEqual(["email", "in_app", "push"]);
+    }
+  });
+
+  it("new financial and account matters email; new time-sensitive things push", () => {
+    for (const k of [
+      "payments.invoice_voided",
+      "payments.plan_cancelled",
+      "payments.membership_paused",
+      "account.trial_ended",
+      "account.subscription_payment_failed",
+      "account.operator_action",
+      "account.closure_update",
+      "account.role_changed",
+    ] as const)
+      expect(KIND_CHANNELS[k], k).toContain("email");
+    for (const k of [
+      "schedule.booking_confirmed",
+      "schedule.private_session_update",
+      "staff.approval_decided",
+      "progress.return_to_play_update",
+    ] as const)
+      expect(KIND_CHANNELS[k], k).toContain("push");
+  });
+
+  it("applies the cap: a family notice that only allows in-app and push never emails", () => {
+    const booking = bookingIntents({
+      kind: "confirmed",
+      bookingId: "b",
+      dedupeKey: "d",
+      eventId: "e",
+      title: "t",
+      startsAt: AT,
+      athleteId: ATH,
+      guardianUserIds: [U1],
+      at: AT,
+    })[0]!;
+    expect(channelsFor(booking)).toEqual(["in_app", "push"]);
+    const rtp = returnToPlayIntents({
+      recordId: "r",
+      athleteId: ATH,
+      status: "cleared",
+      recipientUserIds: [U1],
+      at: AT,
+    })[0]!;
+    expect(channelsFor(rtp)).toEqual(["in_app", "push"]);
+    // Even with the email cell switched on for the child, and without the builder's own list.
+    const p = defaultPreference(U1);
+    p.matrix.progress.email = true;
+    for (const key of DETAIL_FREE_KINDS)
+      expect(sent(bare(key, { athleteId: ATH }), p), key).not.toContain("email");
+  });
+
+  it("new billing notices go in-app and by email; a dispute keeps its push", () => {
+    const trial = trialEndedIntent({ recipientUserId: U1, tenantKey: "t", endedAt: AT });
+    expect(channelsFor(trial)).toEqual(["email", "in_app"]);
+    // Mandatory inside the cap: muting can't take the email away.
+    expect(sent(trial, allMuted())).toEqual(["email", "in_app"]);
+    const dispute = disputeOpenedIntents({
+      disputeId: "d",
+      amountMinor: 100,
+      currency: "AED",
+      dueBy: AT,
+      recipientUserIds: [U1],
+      at: AT,
+    })[0]!;
+    expect(channelsFor(dispute)).toEqual(["email", "in_app", "push"]);
+  });
+
+  it("mandatory kinds stay mandatory and an intent's own channels still win", () => {
+    expect(isMandatory({ category: "safeguarding", kind: "pickup_notice" })).toBe(true);
+    expect(isMandatory({ category: "payments", kind: "membership_suspended" })).toBe(true);
+    expect(isMandatory({ category: "account", kind: "trial_ended" })).toBe(true);
+    expect(isMandatory({ category: "staff", kind: "incident_reported_staff" })).toBe(true);
+    const i = trialEndedIntent({ recipientUserId: U1, tenantKey: "t", endedAt: AT });
+    const narrowed = { ...i, channels: ["in_app"] as NotificationChannel[] };
+    expect(channelsFor(narrowed)).toEqual(["in_app"]);
+  });
+});

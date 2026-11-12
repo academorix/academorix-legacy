@@ -116,6 +116,7 @@ export const upsertGuardianLink = api(
 export async function saveGuardianLinkAs(
   a: ReturnType<typeof tenantCaller>,
   req: Omit<UpsertGuardianLinkRequest, "idempotencyKey"> & { idempotencyKey: string },
+  opts: { holdInvites?: boolean } = {},
 ): Promise<GuardianViewWire> {
   const orm = await getOrm();
   const athlete = await withTenant(orm, a, async (em) => {
@@ -167,7 +168,9 @@ export async function saveGuardianLinkAs(
   });
   if (isNew) {
     await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
-    await inviteGuardians(a.tenantID, athlete.id, { userId: a.userID, name: a.displayName }, a);
+    await inviteGuardians(a.tenantID, athlete.id, { userId: a.userID, name: a.displayName }, a, {
+      hold: opts.holdInvites,
+    });
   }
   await recordAudit(a, a.tenantID, {
     action: "guardian_link.saved",
@@ -177,6 +180,8 @@ export async function saveGuardianLinkAs(
       id: `${athlete.id}:${g.userId}`,
       label: `${g.firstName} ${g.lastName}`,
       athleteId: athlete.id,
+      // Guardian 360's History (12.28): the link also shows on the guardian's record.
+      parent: { type: "guardian", id: g.userId },
     },
     changes: [
       {
@@ -255,6 +260,7 @@ export const removeGuardianLink = api(
               id: `${athlete.id}:${req.userId}`,
               label: null,
               athleteId: athlete.id,
+              parent: { type: "guardian", id: req.userId },
             },
             changes: [{ field: "userId", before: req.userId, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
@@ -323,6 +329,7 @@ export const setConsents = api(
               id: `${athlete.id}:${target}`,
               label: null,
               athleteId: athlete.id,
+              parent: { type: "guardian", id: target },
             },
             changes: CONSENT_KINDS.filter((k) => before[k] !== after[k]).map((k) => ({
               field: k,
@@ -393,6 +400,7 @@ export const setGuardianPreferences = api(
               id: `${athlete.id}:${target}`,
               label: null,
               athleteId: athlete.id,
+              parent: { type: "guardian", id: target },
             },
             changes: [
               { field: "communication", before, after: req.communication, class: "internal" },

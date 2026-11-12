@@ -38,8 +38,8 @@ export function CardAvatarControl({ x, name }: { x: PlayerCardExtras; name: stri
   return (
     <section aria-label={t("console.playerCard.avatar.title")} className="flex flex-col gap-3">
       <div>
-        <h3 className="text-sm font-semibold">{t("console.playerCard.avatar.title")}</h3>
-        <p className="text-xs text-muted">{t("console.playerCard.avatar.help")}</p>
+        <h3 className="type-small font-semibold">{t("console.playerCard.avatar.title")}</h3>
+        <p className="type-caption text-muted">{t("console.playerCard.avatar.help")}</p>
       </div>
       <FileDropzone
         accept={IMAGES}

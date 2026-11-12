@@ -67,7 +67,7 @@ export function PresenceAvatars({ view, className }: { view: RoomView; className
           <li>
             <span
               aria-hidden
-              className="inline-flex size-8 items-center justify-center rounded-full bg-surface-secondary text-xs font-medium ring-2 ring-background"
+              className="inline-flex size-8 items-center justify-center rounded-full bg-surface-secondary type-caption font-medium ring-2 ring-background"
             >
               +{hidden}
             </span>
@@ -94,7 +94,7 @@ function ParticipantAvatar({ p }: { p: ParticipantWire }) {
       >
         <span
           aria-hidden
-          className="inline-flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-background"
+          className="inline-flex size-8 items-center justify-center rounded-full type-caption font-semibold text-white ring-2 ring-background"
           style={{ background: participantColour(p.colour) }}
         >
           {initials(p.name)}

@@ -85,6 +85,21 @@ describe("the academy a link names (V.14)", () => {
     });
   });
 
+  it("reads the invite an invitee is signing in to accept (the sign-in page's next)", () => {
+    const next = encodeURIComponent("/invite/accept?token=ten_ab.cd");
+    expect(hintOfLink(link(`https://app.academorix.com/sign-in?next=${next}`), origin)).toEqual({
+      invite: "ten_ab.cd",
+    });
+    // Only the invite page of the same origin counts; any other destination names nothing.
+    for (const other of ["/schedule", "//evil.example/invite/accept?token=ten_ab.cd"])
+      expect(
+        hintOfLink(
+          link(`https://app.academorix.com/sign-in?next=${encodeURIComponent(other)}`),
+          origin,
+        ),
+      ).toBeNull();
+  });
+
   it("names nothing for the console itself, our own hosts or junk", () => {
     expect(hintOfLink(link("https://app.academorix.com/sign-in"), origin)).toBeNull();
     expect(

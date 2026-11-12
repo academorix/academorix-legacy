@@ -96,14 +96,17 @@ export function Carousel({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="relative grid min-h-0 flex-1">
+      {/* The slide may be taller than the room it has (a short window, a tall visual). It then
+          starts at the top and is cut off at the bottom with a fade: centring it would push the
+          heading up over the panel's label and the visual down over the controls. */}
+      <div className="relative grid min-h-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]">
         <AnimatePresence initial={false} mode="wait">
           <motion.div
             key={slide.id}
             animate={{ opacity: 1, x: 0 }}
             aria-label={t("auth.carousel.slideOf", { n: index + 1, total: count })}
             aria-roledescription={t("auth.carousel.slide")}
-            className="flex min-h-0 flex-col justify-center gap-10 xl:gap-12"
+            className="flex min-h-0 flex-col gap-8 [justify-content:safe_center] xl:gap-10 [@media(min-height:60rem)]:xl:gap-12"
             exit={reducedMotion ? { opacity: 1 } : { opacity: 0, x: -dx }}
             initial={reducedMotion ? false : { opacity: 0, x: dx }}
             role="group"
@@ -113,7 +116,7 @@ export function Carousel({
               <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">
                 {t(slide.title)}
               </h2>
-              <p className="max-w-[34rem] text-lg leading-relaxed text-muted xl:text-xl">
+              <p className="max-w-[34rem] type-body-lg leading-relaxed text-muted xl:type-h3">
                 {t(slide.body)}
               </p>
             </div>
@@ -194,7 +197,11 @@ export function Carousel({
               </button>
             ))}
           </div>
-          <span aria-hidden className="ms-auto font-mono text-xs text-muted tabular-nums" dir="ltr">
+          <span
+            aria-hidden
+            className="ms-auto font-mono type-data text-muted tabular-nums"
+            dir="ltr"
+          >
             {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
           </span>
         </div>

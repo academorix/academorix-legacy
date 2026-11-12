@@ -1,8 +1,16 @@
-import { isApiError, newIdempotencyKey, type AccessGrantView } from "@academorix/api";
 import {
+  isApiError,
+  newIdempotencyKey,
+  type AccessGrantView,
+  type AcademySignIn,
+  type StaffInviteView,
+} from "@academorix/api";
+import {
+  useAcademySignIns,
   useAccessGrants,
   useAdminStructure,
   useChangeAccessGrant,
+  useCustomRoles,
   useGiveAccessGrant,
   useRevokeAccessGrant,
   useStaffInvites,
@@ -22,27 +30,30 @@ import {
   type AcademorixPermission,
   type AcademorixRole,
 } from "@academorix/iam";
-import { useTenancyContext } from "@academorix/tenancy";
-import { Plus } from "@gravity-ui/icons";
+import { useCan, useTenancyContext } from "@academorix/tenancy";
+import { CircleCheck, CircleXmark, Clock, Plus } from "@gravity-ui/icons";
+import { StatusChip } from "@/components/platform/status";
 import { Button, Chip, Tabs } from "@heroui/react";
-import { LifecycleChip } from "@/components/platform";
+import { LifecycleChip, ResourceKpis } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useSearchParams } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { Bound } from "../commerce/kit";
 import { ResourceTable } from "../crud/resource-table";
-import type { FieldValue, FormField, FormValues, ResourceColumn } from "../crud/types";
+import { runBulk } from "../crud/run-bulk";
+import type { BulkAction, FieldValue, FormField, FormValues, ResourceColumn } from "../crud/types";
 import { useResource } from "../crud/use-resource";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { useConsoleList, type StaffRecord } from "../refine";
 import { RoleAvatar } from "../role-avatar";
 import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { ApiKeysPanel } from "./api-keys-card";
+import { CustomRolesCard, useRoleLabel } from "./custom-roles-card";
 import { InvitesCard } from "./invites-card";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 
@@ -68,6 +79,8 @@ interface AccessPerson {
   userId: string;
   name: string;
   email: string | null;
+  /** Teams from the staff record (names), when the person has one. */
+  teams?: readonly string[];
 }
 
 /** A server grant as `@academorix/iam` reads it. */
@@ -88,9 +101,6 @@ type Drawer =
   | { kind: "explain"; person: AccessPerson }
   | { kind: "member"; person: AccessPerson };
 
-const roleLabel = (r: string) =>
-  academorixIam.isRole(r) ? ACADEMORIX_ROLES[r].label : r.replace(/_/g, " ");
-
 function useScopes() {
   const { model } = useTenancyContext();
   const scopes = model?.scopes ?? [];
@@ -108,6 +118,13 @@ const STATUS_WORD = {
   expired: "console.settings.users.status.expired",
 } as const;
 
+// Tone + icon per grant state (S7): active, not started yet, expired.
+const GRANT_ICON = {
+  active: CircleCheck,
+  scheduled: Clock,
+  expired: CircleXmark,
+} as const;
+
 function GrantChip({
   grant,
   scopes,
@@ -122,6 +139,7 @@ function GrantChip({
   disabled: boolean;
 }) {
   const t = useT();
+  const roleLabel = useRoleLabel();
   const status = grantStatus(grant, now);
   const what = grant.role
     ? roleLabel(grant.role)
@@ -142,15 +160,15 @@ function GrantChip({
       type="button"
       onClick={onPress}
     >
-      <Chip color={status === "active" ? "default" : "warning"} size="sm" variant="soft">
-        <Chip.Label>
-          {text}
-          {word ? ` — ${word}` : ""}
-          {grant.expiresAt && status === "active"
+      <StatusChip
+        icon={GRANT_ICON[status]}
+        label={`${text}${word ? ` — ${word}` : ""}${
+          grant.expiresAt && status === "active"
             ? t("console.settings.users.until", { date: grant.expiresAt.slice(0, 10) })
-            : ""}
-        </Chip.Label>
-      </Chip>
+            : ""
+        }`}
+        tone={status === "active" ? "success" : "warning"}
+      />
     </button>
   );
 }
@@ -246,6 +264,7 @@ export function UsersAccessContent() {
 /** Members: everyone with access, as a table (name, email, roles, scopes, status), filters, drawers. */
 function MembersPanel() {
   const t = useT();
+  const roleLabel = useRoleLabel();
   const me = useConsoleSession().me;
   const staff = useConsoleList<StaffRecord>("staff");
   const { scopes, root } = useScopes();
@@ -259,9 +278,11 @@ function MembersPanel() {
         userId: s.staff.userId as string,
         name: s.staff.displayName,
         email: s.email,
+        teams: s.teams.map((x) => x.name),
       });
     if (me)
       known.set(me.user.id as string, {
+        ...known.get(me.user.id as string),
         userId: me.user.id as string,
         name: `${me.user.firstName} ${me.user.lastName}`.trim(),
         email: me.user.email,
@@ -292,6 +313,45 @@ function MembersPanel() {
   );
   const canManage = useAllowed("users-access", "create");
   const [drawer, setDrawer] = useState<Drawer | null>(null);
+  // The member drawer's extras come from hooks this page already uses: the invites list, and
+  // (for people who may read the audit log) the academy's recent sign-ins.
+  const invitesQ = useStaffInvites();
+  const canAudit = useCan("audit.view", null);
+  const signIns = useAcademySignIns({}, canAudit);
+  // Bulk "remove access": revoke every grant the selected members hold. Your own row is skipped
+  // so you can't lock yourself out here; iam re-checks each revoke (and refuses the last owner).
+  const revoke = useRevokeAccessGrant();
+  const removable = (r: MemberRow) =>
+    r.grants.length > 0 && r.person.userId !== (me?.user.id as string | undefined);
+  const bulkActions: readonly BulkAction<MemberRow>[] = canManage
+    ? [
+        {
+          id: "revoke",
+          label: t("console.settings.users.bulkRevoke"),
+          tone: "danger",
+          confirm: (picked) => ({
+            title: t("console.settings.users.bulkRevokeTitle", {
+              count: picked.filter(removable).length,
+            }),
+            body: t("console.settings.users.bulkRevokeBody"),
+            confirmLabel: t("console.settings.users.bulkRevoke"),
+            tone: "danger",
+          }),
+          onAction: (picked) =>
+            runBulk(
+              t,
+              picked,
+              async (r) => {
+                for (const g of r.grants) await revoke.mutateAsync(g.id);
+              },
+              {
+                applies: removable,
+                done: (count) => t("console.settings.users.bulkRevoked", { count }),
+              },
+            ),
+        },
+      ]
+    : [];
 
   const resource = useResource<MemberRow>({
     noun: t("console.settings.users.member"),
@@ -394,8 +454,36 @@ function MembersPanel() {
     label: t(MEMBER_STATUS[s].key),
   }));
 
+  const byStatus = (s: MemberRow["status"]) => (r: readonly MemberRow[]) =>
+    r.filter((x) => x.status === s).length;
+
   return (
     <>
+      {/* HeroUI Pro KPI group over the same rows the table shows (backlog E23). */}
+      <ResourceKpis
+        items={[
+          { id: "total", label: t("console.settings.users.members"), value: (r) => r.length },
+          {
+            id: "active",
+            label: t(MEMBER_STATUS.active.key),
+            value: byStatus("active"),
+          },
+          {
+            id: "scheduled",
+            label: t(MEMBER_STATUS.scheduled.key),
+            value: byStatus("scheduled"),
+          },
+          {
+            id: "expired",
+            label: t(MEMBER_STATUS.expired.key),
+            value: byStatus("expired"),
+            warn: "warning",
+          },
+          { id: "none", label: t(MEMBER_STATUS.none.key), value: byStatus("none") },
+        ]}
+        label={t("console.settings.users.kpi.label")}
+        rows={list.data ? rows : null}
+      />
       <ResourceTable
         ariaLabel={t("console.settings.users.members")}
         columns={columns}
@@ -440,7 +528,7 @@ function MembersPanel() {
           },
         ]}
         search={(r) => `${r.person.name} ${r.person.email ?? ""} ${roleNames(r)} ${scopeNames(r)}`}
-        selectable={false}
+        bulkActions={bulkActions}
         onView={(r) => setDrawer({ kind: "member", person: r.person })}
       />
 
@@ -468,6 +556,18 @@ function MembersPanel() {
           <MemberDrawer
             canManage={canManage}
             grants={grants.filter((g) => g.subjectId === drawer.person.userId)}
+            invites={(invitesQ.data?.invites ?? []).filter(
+              (i) =>
+                !!drawer.person.email &&
+                i.email.toLowerCase() === drawer.person.email.toLowerCase(),
+            )}
+            lastSignIn={
+              !canAudit
+                ? "hidden"
+                : (signIns.data?.pages
+                    .flatMap((pg) => pg.items)
+                    .find((i) => i.userId === drawer.person.userId) ?? null)
+            }
             now={now}
             person={drawer.person}
             scopes={scopes}
@@ -481,10 +581,30 @@ function MembersPanel() {
   );
 }
 
-/** The assignment drawer: a member's grants (role @ scope, end date), add / edit, explain. */
+/** What a person can do, from their current roles: the highest level per permission group. */
+export function permissionSummary(grants: readonly AcademorixGrant[], now: Date) {
+  const best = new Map<string, { group: (typeof API_KEY_GROUPS)[number]; level: string }>();
+  for (const g of grants) {
+    if (!g.role || grantStatus(g, now) !== "active") continue;
+    for (const [group, level] of roleGroups(g.role)) {
+      const cur = best.get(group.id);
+      if (!cur || level === "full") best.set(group.id, { group, level });
+    }
+  }
+  return [...best.values()];
+}
+
+/**
+ * The member drawer (backlog E17): who they are, their roles and where each applies, what those
+ * roles let them do, the teams they belong to, their last sign-in and the invites sent to their
+ * address; add / edit a grant and "Explain access" stay one press away. Everything comes from
+ * hooks the page already holds (grants, staff list, invites, the academy's sign-ins).
+ */
 function MemberDrawer({
   person,
   grants,
+  invites,
+  lastSignIn,
   scopes,
   now,
   canManage,
@@ -494,6 +614,9 @@ function MemberDrawer({
 }: {
   person: AccessPerson;
   grants: readonly AcademorixGrant[];
+  invites: readonly StaffInviteView[];
+  /** `hidden`: the caller may not read sign-ins; `null`: none in the recent list. */
+  lastSignIn: AcademySignIn | "hidden" | null;
   scopes: readonly ScopeNode[];
   now: Date;
   canManage: boolean;
@@ -501,7 +624,12 @@ function MemberDrawer({
   onEdit: (g: AcademorixGrant) => void;
   onExplain: () => void;
 }) {
-  const t = useT();
+  const { t, formatLocale } = useI18n();
+  const when = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium", timeStyle: "short" });
+  const day = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" });
+  const permissions = permissionSummary(grants, now);
+  const section = "space-y-2";
+  const heading = "type-label text-muted";
   return (
     <ResourceDrawer
       primary={
@@ -511,24 +639,118 @@ function MemberDrawer({
       subtitle={person.email ?? undefined}
       title={person.name}
     >
-      <div className="space-y-3">
-        <h3 className="type-label text-muted">{t("console.settings.users.assignments")}</h3>
-        {grants.length === 0 ? (
-          <p className="type-small text-muted">{t("console.settings.users.noAccess")}</p>
-        ) : (
-          <span className="flex flex-wrap gap-1.5">
-            {grants.map((g) => (
-              <GrantChip
-                key={g.id}
-                disabled={!canManage}
-                grant={g}
-                now={now}
-                scopes={scopes}
-                onPress={() => onEdit(g)}
-              />
-            ))}
-          </span>
-        )}
+      <div className="space-y-6">
+        <section aria-label={t("console.settings.users.assignments")} className={section}>
+          <h3 className={heading}>{t("console.settings.users.assignments")}</h3>
+          {grants.length === 0 ? (
+            <p className="type-small text-muted">{t("console.settings.users.noAccess")}</p>
+          ) : (
+            <span className="flex flex-wrap gap-1.5">
+              {grants.map((g) => (
+                <GrantChip
+                  key={g.id}
+                  disabled={!canManage}
+                  grant={g}
+                  now={now}
+                  scopes={scopes}
+                  onPress={() => onEdit(g)}
+                />
+              ))}
+            </span>
+          )}
+        </section>
+
+        <section aria-label={t("console.settings.users.drawer.permissions")} className={section}>
+          <h3 className={heading}>{t("console.settings.users.drawer.permissions")}</h3>
+          {permissions.length === 0 ? (
+            <p className="type-small text-muted">
+              {t("console.settings.users.drawer.permissionsNone")}
+            </p>
+          ) : (
+            <>
+              <span className="flex flex-wrap gap-1.5">
+                {permissions.map(({ group, level }) => (
+                  <Chip key={group.id} size="sm" variant="soft">
+                    <Chip.Label>
+                      {t("console.settings.users.roleCan", {
+                        group: t.dynamic(`console.settings.apiKeys.group.${group.id}`, group.label),
+                        level: t(
+                          level === "full"
+                            ? "console.settings.users.roleLevel.manage"
+                            : "console.settings.users.roleLevel.view",
+                        ),
+                      })}
+                    </Chip.Label>
+                  </Chip>
+                ))}
+              </span>
+              <p className="type-small text-muted">
+                {t("console.settings.users.drawer.permissionsHelp")}
+              </p>
+            </>
+          )}
+        </section>
+
+        {person.teams && person.teams.length > 0 ? (
+          <section aria-label={t("console.settings.users.drawer.teams")} className={section}>
+            <h3 className={heading}>{t("console.settings.users.drawer.teams")}</h3>
+            <span className="flex flex-wrap gap-1.5">
+              {person.teams.map((name) => (
+                <Chip key={name} size="sm" variant="soft">
+                  <Chip.Label>{name}</Chip.Label>
+                </Chip>
+              ))}
+            </span>
+          </section>
+        ) : null}
+
+        <section aria-label={t("console.settings.users.drawer.signIn")} className={section}>
+          <h3 className={heading}>{t("console.settings.users.drawer.signIn")}</h3>
+          <p className="type-small">
+            {lastSignIn === "hidden" ? (
+              <span className="text-muted">{t("console.settings.users.drawer.signInHidden")}</span>
+            ) : lastSignIn === null ? (
+              <span className="text-muted">{t("console.settings.users.drawer.signInNone")}</span>
+            ) : (
+              <>
+                {when.format(new Date(lastSignIn.at))}
+                {[lastSignIn.browser, lastSignIn.os].filter(Boolean).length > 0 ? (
+                  <span className="text-muted">
+                    {" · "}
+                    {[lastSignIn.browser, lastSignIn.os].filter(Boolean).join(" · ")}
+                  </span>
+                ) : null}
+              </>
+            )}
+          </p>
+        </section>
+
+        <section aria-label={t("console.settings.users.drawer.invites")} className={section}>
+          <h3 className={heading}>{t("console.settings.users.drawer.invites")}</h3>
+          {invites.length === 0 ? (
+            <p className="type-small text-muted">
+              {t("console.settings.users.drawer.invitesNone")}
+            </p>
+          ) : (
+            <ul className="space-y-1">
+              {invites.map((i) => (
+                <li key={i.id} className="type-small">
+                  <span className="font-medium">
+                    {t.dynamic(`console.settings.users.drawer.inviteStatus.${i.status}`, i.status)}
+                  </span>
+                  <span className="text-muted">
+                    {" · "}
+                    {t("console.settings.users.drawer.inviteRow", {
+                      role: t.dynamic(`console.onb.staff.role.${i.role}`, i.role),
+                      by: i.invitedByName,
+                      date: day.format(new Date(i.createdAt)),
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </ResourceDrawer>
   );
@@ -536,6 +758,15 @@ function MemberDrawer({
 
 /** Roles: the role catalogue, each with what it can do per permission group (Manage / View). */
 function RolesPanel() {
+  return (
+    <div className="space-y-6">
+      <CustomRolesCard />
+      <BuiltInRoles />
+    </div>
+  );
+}
+
+function BuiltInRoles() {
   const t = useT();
   return (
     <SettingsCard
@@ -618,6 +849,8 @@ function GrantDrawer({
     note: grant?.note ?? "",
   };
   const t = useT();
+  const roleLabel = useRoleLabel();
+  const customRoles = useCustomRoles().data ?? [];
   const [values, setValues] = useState<FormValues>(initial);
   const [errors, setErrors] = useState<string[]>([]);
   const [refused, setRefused] = useState<string | null>(null);
@@ -637,10 +870,13 @@ function GrantDrawer({
       label: t("console.settings.users.role"),
       kind: "select",
       required: true,
-      options: STAFF_ROLE_KEYS.filter((r) => roleAllowedFor(businessType, r)).map((r) => ({
-        id: r,
-        label: ACADEMORIX_ROLES[r].label,
-      })),
+      options: [
+        ...STAFF_ROLE_KEYS.filter((r) => roleAllowedFor(businessType, r)).map((r) => ({
+          id: r as string,
+          label: ACADEMORIX_ROLES[r].label,
+        })),
+        ...customRoles.map((r) => ({ id: `custom:${r.id}`, label: r.name })),
+      ],
     },
     { name: "scope", label: t("console.settings.users.where"), kind: "scope", required: true },
     {
@@ -654,7 +890,10 @@ function GrantDrawer({
   ];
   // A grant's role and place are fixed once given (the server edits only the end date, note
   // and conditions): to change either, revoke it and give a new one.
-  const shown = grant ? fields.filter((f) => f.name !== "role" && f.name !== "scope") : fields;
+  const isCustom = String(grant?.role ?? values.role ?? "").startsWith("custom:");
+  const shown = (
+    grant ? fields.filter((f) => f.name !== "role" && f.name !== "scope") : fields
+  ).filter((f) => !(isCustom && f.name === "conditions")); // a custom role has no conditions (ADR 0032)
 
   const toGrant = (): Omit<AcademorixGrant, "id"> => {
     const path = scopes.find((n) => n.id === values.scope)?.path ?? "";
@@ -666,7 +905,7 @@ function GrantDrawer({
       subjectId: person.userId,
       role: values.role as AcademorixRole,
       scopePath: path,
-      conditions: (values.conditions as AcademorixCondition[] | null) ?? [],
+      conditions: isCustom ? [] : ((values.conditions as AcademorixCondition[] | null) ?? []),
       expiresAt: exp,
       note: typeof values.note === "string" && values.note.trim() ? values.note.trim() : null,
     };
@@ -717,10 +956,13 @@ function GrantDrawer({
         isDirty={dirty}
         onSubmit={async () => {
           const g = toGrant();
-          const problems = academorixIam.validateGrant({
-            ...g,
-            id: grant?.id ?? "new",
-          } as AcademorixGrant);
+          // A custom role isn't in the catalog: the server checks it exists and that you hold it.
+          const problems = String(g.role).startsWith("custom:")
+            ? []
+            : academorixIam.validateGrant({
+                ...g,
+                id: grant?.id ?? "new",
+              } as AcademorixGrant);
           setErrors(problems);
           setRefused(null);
           if (problems.length) return;

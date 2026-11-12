@@ -7,11 +7,11 @@ import {
   useId,
   useRef,
   useState,
-  type KeyboardEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
 
+import { shouldAskOnEscape } from "./escape-model";
 import { LayerProvider, useLayerController, useOptionalOverlayLayer } from "./layer";
 import { BOTTOM_SNAP_POINTS, OVERLAY_WIDTH, useOverlayPlacement, type OverlaySize } from "./sizes";
 import { StackedOverlayProvider } from "./stacked-context";
@@ -100,7 +100,7 @@ export function OverlaySheet({
     else onOpenChange(false);
   }, [onOpenChange]);
 
-  const { layer, promptElement, reset } = useLayerController({
+  const { layer, promptElement, promptOpen, reset } = useLayerController({
     id,
     depth,
     presentation: "overlay",
@@ -168,17 +168,37 @@ export function OverlaySheet({
     if (isOpen) setSnap(1);
   }, [isOpen]);
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    // A dirty layer isn't keyboard-dismissable; Esc asks instead.
-    // Esc inside an open picker (combobox list, menu) closes that picker, not the layer.
-    const t = e.target as HTMLElement | null;
-    if (e.key === "Escape" && t?.closest('[aria-expanded="true"]')) return;
-    if (e.key === "Escape" && layer.isDirty) {
-      e.preventDefault();
-      e.stopPropagation();
-      layer.requestClose();
-    }
+  // E19: Escape on a dirty layer asks instead of doing nothing. A window listener (not a handler
+  // on the dialog) so it works wherever focus is, including the dialog itself or the body. Only
+  // the top layer listens (a layer below a stacked one is inert), and Escape inside an open
+  // picker (combobox list, menu) closes that picker, not the layer.
+  const { isDirty } = layer;
+  const requestClose = layer.requestClose;
+  // Focus inside the dialog: react-aria's overlay Escape shortcut stops the event before it
+  // reaches the window, so the content wrapper's own handler (below) catches it first. This window
+  // listener covers focus on the body.
+  const escapeAsks = isOpen && isDirty && !stackedOpen && !promptOpen;
+  const onDialogKeyDown = (e: {
+    key: string;
+    target: EventTarget;
+    preventDefault(): void;
+    stopPropagation(): void;
+  }) => {
+    if (!shouldAskOnEscape(escapeAsks, e.key, e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    requestClose();
   };
+  useEffect(() => {
+    if (!escapeAsks) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || !shouldAskOnEscape(true, e.key, e.target)) return;
+      e.preventDefault();
+      requestClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [escapeAsks, requestClose]);
 
   const Root = nested ? Sheet.NestedRoot : Sheet;
   const width = full ? undefined : OVERLAY_WIDTH[size];
@@ -234,20 +254,26 @@ export function OverlaySheet({
             data-overlay-depth={depth}
             data-overlay-size={size}
           >
-            {/* Esc on a dirty layer asks first (bubbles here before the Modal's handler). */}
-            <div className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
-              {bottom ? <Sheet.Handle /> : null}
-              <CloseBridgeSlot capture={captureClose} />
-              <LayerProvider layer={layer}>
-                <StackedOverlayProvider depth={depth} onAnyOpenChange={setStackedOpen}>
-                  {children}
-                </StackedOverlayProvider>
-              </LayerProvider>
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              {/* The content goes inert behind the in-drawer confirmation (E19). */}
+              <div
+                className="flex min-h-0 flex-1 flex-col"
+                inert={promptOpen || undefined}
+                onKeyDown={onDialogKeyDown}
+              >
+                {bottom ? <Sheet.Handle /> : null}
+                <CloseBridgeSlot capture={captureClose} />
+                <LayerProvider layer={layer}>
+                  <StackedOverlayProvider depth={depth} onAnyOpenChange={setStackedOpen}>
+                    {children}
+                  </StackedOverlayProvider>
+                </LayerProvider>
+              </div>
+              {promptElement}
             </div>
           </Sheet.Dialog>
         </Sheet.Content>
       </Sheet.Backdrop>
-      {promptElement}
     </Root>
   );
 }

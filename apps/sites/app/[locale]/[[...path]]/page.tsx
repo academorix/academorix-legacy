@@ -1,19 +1,36 @@
 import {
-  SITE_LOCALES,
   sitePage,
   siteSeoFor,
   siteText,
+  upcomingSiteEvents,
   type SiteLocale,
   type SitePage,
 } from "@academorix/domain";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
+import { NotFoundView } from "@/components/not-found";
 import { Section, SiteAnchor } from "@/components/sections";
 import { LABELS, LANGUAGE_NAMES } from "@/lib/labels";
-import { academyLd, ldJson } from "@/lib/ld";
-import { currentSite, requestHost, type PublicSite } from "@/lib/site";
-import { httpsUrl, localeFor, localizeHref, pathFrom } from "@/lib/site-url";
+import { academyLd, breadcrumbLd, eventsLd, ldJson, pageTrail } from "@/lib/ld";
+import {
+  languageAlternates,
+  movedTo,
+  ogLocale,
+  pageLocales,
+  pageUrl,
+  shareImage,
+  siteOrigin,
+} from "@/lib/seo";
+import { currentSite, requestHost, siteIndexable, type PublicSite } from "@/lib/site";
+import {
+  DEFAULT_SEGMENT,
+  NOT_FOUND_VIEW_PATH,
+  httpsUrl,
+  localeFor,
+  localizeHref,
+  pathFrom,
+} from "@/lib/site-url";
 
 /*
  * Every page of every academy site (ADR-0021): host → published document → the page at this
@@ -36,64 +53,145 @@ async function resolve(params: Props["params"]): Promise<Resolved | null> {
   const fallback = found.site.defaultLocale;
   const locale = localeFor(segment, fallback);
   const page = sitePage(found.site, pathFrom(path));
-  return locale && page ? { found, page, locale, fallback } : null;
+  if (!locale || !page) return null;
+  // A host under an apex the sites have left answers a permanent redirect to the primary host.
+  const target = movedTo(
+    found,
+    await requestHost(),
+    localizeHref(page.path, locale, segment === DEFAULT_SEGMENT ? locale : fallback),
+  );
+  if (target) permanentRedirect(target);
+  return { found, page, locale, fallback };
 }
 
-/** Languages this page has a title in (the default language always). */
-const pageLocales = (page: SitePage, fallback: SiteLocale): SiteLocale[] =>
-  SITE_LOCALES.filter((l) => l === fallback || !!page.title[l]?.trim());
+/** The site and language when the visited path is the not-found view, else null. */
+async function notFoundView(
+  params: Props["params"],
+): Promise<{ found: PublicSite; locale: SiteLocale } | null> {
+  const { locale: segment, path } = await params;
+  if (pathFrom(path) !== NOT_FOUND_VIEW_PATH) return null;
+  const found = await currentSite();
+  const locale = found ? localeFor(segment, found.site.defaultLocale) : null;
+  return found && locale ? { found, locale } : null;
+}
+
+/** A miss: never indexed; on a known site the tab still says where the visitor is. */
+async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
+  const robots = { index: false, follow: false };
+  const found = await currentSite();
+  if (!found) return { robots };
+  const locale = localeFor((await params).locale, found.site.defaultLocale);
+  const labels = LABELS[locale ?? found.site.defaultLocale];
+  return { title: `${labels.notFoundTitle} · ${found.academy.name}`, robots };
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await resolve(params);
-  if (!r) return { robots: { index: false, follow: false } };
+  if (!r) return notFoundMetadata(params);
   const { found, page, locale, fallback } = r;
   const seo = siteSeoFor(found.site, page, locale);
-  const host = await requestHost();
-  const og = httpsUrl(seo.ogImage);
+  // Every absolute URL is on the primary host, whichever host was asked (audit C1).
+  const origin = siteOrigin(found.primaryHost);
+  const url = pageUrl(origin, page.path, locale, fallback);
+  const image = shareImage({
+    ogImage: httpsUrl(seo.ogImage),
+    logo: httpsUrl(found.academy.logoUrl),
+    origin,
+  });
+  const languages = pageLocales(page, fallback);
   return {
-    metadataBase: host ? new URL(`https://${host}`) : undefined,
+    metadataBase: new URL(origin),
     title: seo.title,
     description: seo.description || undefined,
-    robots: seo.noIndex ? { index: false, follow: false } : undefined,
+    // Closed when the academy says so, and always outside production (audit C2).
+    robots: seo.noIndex || !siteIndexable() ? { index: false, follow: false } : undefined,
     alternates: {
-      canonical: localizeHref(page.path, locale, fallback),
-      languages: Object.fromEntries(
-        pageLocales(page, fallback).map((l) => [l, localizeHref(page.path, l, fallback)]),
-      ),
+      canonical: url,
+      languages: languageAlternates(origin, page, fallback),
     },
     openGraph: {
       type: "website",
       title: seo.title,
       description: seo.description || undefined,
       siteName: found.academy.name,
-      locale,
-      url: localizeHref(page.path, locale, fallback),
-      images: og ? [{ url: og, width: 1200, height: 630 }] : undefined,
+      locale: ogLocale(locale, found.academy.country),
+      alternateLocale: languages
+        .filter((l) => l !== locale)
+        .map((l) => ogLocale(l, found.academy.country)),
+      url,
+      images: [{ url: image.url, width: image.width, height: image.height }],
+    },
+    twitter: {
+      card: image.card,
+      title: seo.title,
+      description: seo.description || undefined,
+      images: [image.url],
     },
   };
 }
 
+/**
+ * This page's JSON-LD (row 11.4): the academy on the home page, a breadcrumb trail on every
+ * other page, and one SportsEvent per upcoming event the page lists. Public content only.
+ */
+function ldNodes(r: Resolved, now: Date): object[] {
+  const { found, page, locale, fallback } = r;
+  // Ids and URLs on the primary host: one organization, not one per host (audit C1).
+  const origin = siteOrigin(found.primaryHost);
+  const abs = (path: string) => {
+    const href = localizeHref(path, locale, fallback);
+    return `${origin}${href === "/" ? "/" : href}`;
+  };
+  const events = upcomingSiteEvents(
+    page.sections.flatMap((s) => (s.kind === "events" ? s.items : [])),
+    now,
+  );
+  const trail = pageTrail({
+    site: found.site,
+    path: page.path,
+    locale,
+    abs,
+    home: LABELS[locale].home,
+  });
+  return [
+    ...(page.path === "/"
+      ? academyLd({
+          name: found.academy.name,
+          logo: httpsUrl(found.academy.logoUrl),
+          origin,
+          url: abs("/"),
+          site: found.site,
+          locale,
+        })
+      : []),
+    ...(trail.length > 1 ? [breadcrumbLd(trail)] : []),
+    ...eventsLd({
+      events,
+      organizer: { name: found.academy.name, origin, url: abs("/") },
+      pageUrl: abs(page.path),
+      abs,
+      locale,
+      fallback,
+    }),
+  ];
+}
+
 export default async function SitePageRoute({ params }: Props) {
+  // The not-found view itself, asked for by the Worker entry to fill a 404 answer.
+  const view = await notFoundView(params);
+  if (view) return <NotFoundView found={view.found} locale={view.locale} />;
   const r = await resolve(params);
   if (!r) notFound();
   const { found, page, locale, fallback } = r;
   const labels = LABELS[locale];
-  const ctx = { locale, fallback, labels };
+  const now = new Date();
+  const ctx = { locale, fallback, labels, now };
   const logo = httpsUrl(found.academy.logoUrl);
   const { header, footer } = found.site.menus;
   const languages = pageLocales(page, fallback);
   const first = page.sections[0];
   const firstHeading = !!first && "title" in first && !!siteText(first.title, locale, fallback);
-  const host = page.path === "/" ? await requestHost() : null;
-  const ld = host
-    ? academyLd({
-        name: found.academy.name,
-        logo,
-        url: `https://${host}${localizeHref("/", locale, fallback)}`,
-        site: found.site,
-        locale,
-      })
-    : null;
+  const ld = ldNodes(r, now);
 
   return (
     <>
@@ -120,7 +218,7 @@ export default async function SitePageRoute({ params }: Props) {
 
       <main className="frame" id="content">
         {/* A string child: React writes it verbatim (only `</script` is neutralised), no HTML. */}
-        {ld ? <script type="application/ld+json">{ldJson(ld)}</script> : null}
+        {ld.length ? <script type="application/ld+json">{ldJson(ld)}</script> : null}
         {/* A page whose first section has no heading still gets an h1, for screen readers. */}
         {firstHeading ? null : (
           <h1 className="visually-hidden">{siteText(page.title, locale, fallback)}</h1>

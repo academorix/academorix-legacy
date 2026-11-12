@@ -16,6 +16,7 @@ import { identity } from "@/lib/identity";
 import { landingUrl } from "@/lib/landing";
 
 import { signupCallbackURL, type PendingSignup } from "./pending";
+import { Notice } from "@/components/platform";
 
 /*
  * Sign-up step 1 — the account: first/last name, work email, and a password (the Platform
@@ -177,10 +178,9 @@ export function AccountStep({
         </TextField>
 
         {magicLink ? (
-          <p className="type-small flex items-start gap-2 rounded-md bg-surface-secondary p-3">
-            <Envelope aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <Notice icon={Envelope} kind="info">
             {t("console.signup.magicLinkNote")}
-          </p>
+          </Notice>
         ) : (
           <PasswordField
             isRequired
@@ -215,12 +215,9 @@ export function AccountStep({
         </Button>
 
         {serverError ? (
-          <p
-            className="type-small rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-            role="alert"
-          >
+          <Notice kind="danger" role="alert">
             {serverError}
-          </p>
+          </Notice>
         ) : null}
 
         <Button fullWidth isPending={register.isPending} type="submit">

@@ -18,6 +18,8 @@ import {
   ALLOWED_FILE_TYPES,
   MAX_ATTACHMENTS,
   MAX_FILE_BYTES,
+  MAX_SVG_BYTES,
+  SVG_MIME,
   validateFile,
   type FileDraft,
   type Id,
@@ -25,7 +27,7 @@ import {
 } from "@academorix/domain";
 
 import { ApiError, isApiError } from "./errors";
-import { newIdempotencyKey } from "./idempotency";
+import { newIdempotencyKey, type Idempotent } from "./idempotency";
 
 /** What a file is for — the service rejects any other value (`services/platform/files/api.ts` PURPOSES). */
 export const UPLOAD_PURPOSES = [
@@ -48,6 +50,8 @@ export const UPLOAD_PURPOSES = [
   "staff_document",
   "entity_document",
   "medical_media",
+  "studio_prop_image",
+  "goal_photo",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
@@ -67,6 +71,12 @@ export const UPLOAD_ACCEPTED_MIME: readonly string[] = Object.keys(ALLOWED_FILE_
 export const UPLOAD_IMAGE_MIME: readonly string[] = UPLOAD_ACCEPTED_MIME.filter((m) =>
   m.startsWith("image/"),
 );
+/**
+ * SVG (backlog V10): accepted by the academy logo slots only, while the `branding.svgLogo` flag is
+ * on. The service stores a sanitised copy and refuses a file it cannot make safe.
+ */
+export const UPLOAD_SVG_MIME = SVG_MIME;
+export const UPLOAD_SVG_MAX_BYTES = MAX_SVG_BYTES;
 /** Longest file name the service accepts. */
 export const UPLOAD_MAX_NAME_LENGTH = 120;
 
@@ -116,10 +126,6 @@ export type FileInput = FileDraft | FileRef;
 export const isFileRef = (f: FileInput): f is FileRef =>
   "id" in f && typeof f.id === "string" && "status" in f;
 
-interface Idempotent {
-  idempotencyKey: string;
-}
-
 export interface FilesApi {
   /** Ask for an upload slot: type + size are checked first; answers a signed PUT URL (15 min). */
   requestUpload(
@@ -159,6 +165,7 @@ const EXT_MIME: Readonly<Record<string, string>> = {
   heic: "image/heic",
   heif: "image/heic",
   webp: "image/webp",
+  svg: SVG_MIME,
 };
 
 /** The file's MIME type; browsers leave HEIC (and some others) blank, so fall back to the extension. */
@@ -182,15 +189,19 @@ export function mimeAccepted(mime: string, accept: readonly string[]): boolean {
  */
 export function checkUploadFile(
   file: { name: string; type: string; size: number },
-  limits: { accept?: readonly string[]; maxSizeBytes?: number } = {},
+  limits: { accept?: readonly string[]; maxSizeBytes?: number; allowSvg?: boolean } = {},
 ): UploadRejection | null {
   const name = file.name.trim();
   if (!name || name.length > UPLOAD_MAX_NAME_LENGTH || /[\\/]/.test(name)) return "name";
   const mime = mimeOf(file);
-  if (!ALLOWED_FILE_TYPES[mime]) return "type";
+  const svg = mime === SVG_MIME && limits.allowSvg === true;
+  if (!svg && !ALLOWED_FILE_TYPES[mime]) return "type";
   if (limits.accept && !mimeAccepted(mime, limits.accept)) return "type";
   if (!(file.size > 0)) return "empty";
-  const max = Math.min(limits.maxSizeBytes ?? UPLOAD_MAX_BYTES, UPLOAD_MAX_BYTES);
+  const max = Math.min(
+    limits.maxSizeBytes ?? UPLOAD_MAX_BYTES,
+    svg ? UPLOAD_SVG_MAX_BYTES : UPLOAD_MAX_BYTES,
+  );
   if (file.size > max) return "size";
   return null;
 }
@@ -233,6 +244,7 @@ export type PutBytes = (
 /** The XMLHttpRequest surface used below (this package is also compiled by the DOM-less services). */
 interface Xhr {
   status: number;
+  responseText: string;
   upload: {
     addEventListener(
       t: "progress",
@@ -269,6 +281,9 @@ export const putWithProgress: PutBytes = (url, body, mime, { onProgress, signal 
         signal?.removeEventListener("abort", onAbort);
         onProgress?.(1);
         resolve();
+      } else if (xhr.status === 415 || xhr.status === 422) {
+        // The service refused the content itself (an SVG it cannot make safe): say why.
+        fail(new ApiError("invalid_argument", refusalMessage(xhr.responseText)));
       } else fail(new ApiError("unavailable", "The upload didn't go through — try again"));
     });
     xhr.addEventListener("error", () =>
@@ -279,8 +294,21 @@ export const putWithProgress: PutBytes = (url, body, mime, { onProgress, signal 
     xhr.send(body);
   });
 
+/** The `message` of a refused upload's JSON body, or a plain fallback. */
+function refusalMessage(body: string): string {
+  try {
+    const m = (JSON.parse(body) as { message?: unknown }).message;
+    if (typeof m === "string" && m.trim()) return m;
+  } catch {
+    // not JSON: fall through
+  }
+  return "This file can't be used. Try another one";
+}
+
 export interface UploadOptions {
   purpose: UploadPurpose;
+  /** The academy logo slots, with `branding.svgLogo` on: let an SVG through to the service. */
+  allowSvg?: boolean;
   /** 0…1 over the byte transfer (hashing / confirming are quick and not reported). */
   onProgress?: (fraction: number) => void;
   signal?: AbortSignal;
@@ -312,7 +340,10 @@ export async function uploadFileVia(
   const mime = mimeOf(file);
   const name = file.name.trim();
   const sha256 = await (opts.hash ?? sha256Hex)(file);
-  const why = validateFile({ name, mime, sizeBytes: file.size, sha256 });
+  const why = validateFile(
+    { name, mime, sizeBytes: file.size, sha256 },
+    { allowSvg: opts.allowSvg === true && opts.purpose === "brand_logo" },
+  );
   if (why) throw new ApiError("invalid_argument", why);
   aborted();
   const key = opts.idempotencyKey ?? newIdempotencyKey();

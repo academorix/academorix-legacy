@@ -24,6 +24,8 @@ const MAX_ARC_HEIGHT = 6;
 
 export interface ReplayEvent {
   id: string;
+  /** Who took it: the figure drawn at the spot (row 12.25), when they have a consented avatar. */
+  athleteId?: string;
   from: { x: number; y: number };
   result: EventResult;
   sessionId: string;
@@ -85,16 +87,9 @@ export function bezierPoints([a, b, c]: [V3, V3, V3], upTo: number, n = SAMPLES)
 
 const f = (n: number) => (Math.round(n * 100) / 100).toString();
 
-/** The replay frame at `ms` as standalone SVG markup. */
-export function replaySvg(
-  config: EventMapConfig,
-  ordered: readonly ReplayEvent[],
-  ms: number,
-  camera: ReplayCamera,
-): string {
+/** The frame's projected box: the court's corners, the arcs' headroom and a margin. */
+function frameBox(config: EventMapConfig, camera: ReplayCamera) {
   const { w, d } = config.area;
-  const ground = surfaceOf(config.surface).ground;
-  const paint = GROUND_PAINT[ground];
   const p = projector(config, camera);
   const corners = (
     [
@@ -110,6 +105,58 @@ export function replaySvg(
   const m = Math.max(w, d) * 0.06;
   const [minX, maxX] = [Math.min(...xs) - m, Math.max(...xs) + m];
   const [minY, maxY] = [Math.min(...ys) - m, Math.max(...ys) + m];
+  return { p, corners, minX, maxX, minY, maxY };
+}
+
+/** A shooter's figure over the frame, in percent of the frame (feet at `x`, `y`). */
+export interface ReplayFigure {
+  /** The event it belongs to. */
+  id: string;
+  athleteId: string;
+  x: number;
+  y: number;
+  /** Width and height of the figure, in percent of the frame's width. */
+  size: number;
+}
+
+/** Figures in the current frame: whoever took the latest event, standing on its spot. */
+export function replayFigures(
+  config: EventMapConfig,
+  ordered: readonly ReplayEvent[],
+  ms: number,
+  camera: ReplayCamera,
+): ReplayFigure[] {
+  let i = -1;
+  ordered.forEach((_, k) => {
+    if (flight(k, ms) > 0) i = k;
+  });
+  const e = ordered[i];
+  if (!e?.athleteId) return [];
+  const { w, d } = config.area;
+  const { p, minX, maxX, minY, maxY } = frameBox(config, camera);
+  const [sx, sy] = p([e.from.x * w, e.from.y * d, 0]);
+  return [
+    {
+      id: e.id,
+      athleteId: e.athleteId,
+      x: ((sx - minX) / (maxX - minX)) * 100,
+      y: ((sy - minY) / (maxY - minY)) * 100,
+      size: ((Math.max(w, d) * 0.08) / (maxX - minX)) * 100,
+    },
+  ];
+}
+
+/** The replay frame at `ms` as standalone SVG markup. */
+export function replaySvg(
+  config: EventMapConfig,
+  ordered: readonly ReplayEvent[],
+  ms: number,
+  camera: ReplayCamera,
+): string {
+  const { w, d } = config.area;
+  const ground = surfaceOf(config.surface).ground;
+  const paint = GROUND_PAINT[ground];
+  const { p, corners, minX, maxX, minY, maxY } = frameBox(config, camera);
   const r = Math.max(w, d) * 0.012;
   const line = (pts: [number, number][]) => pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ");
   const out: string[] = [

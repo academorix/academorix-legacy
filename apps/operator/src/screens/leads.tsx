@@ -1,11 +1,13 @@
 import type { OperatorLead } from "@academorix/api";
 import { useOperatorLeads } from "@academorix/api/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { KPI } from "@heroui-pro/react/kpi";
+import { useState } from "react";
 import { Link } from "react-router";
 
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
+import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { Empty, LoadError, Loading, PageHeader } from "@/ui";
+import { Empty, LoadError, Loading, PageHeader, RefreshAction, SearchBox, Toolbar } from "@/ui";
 
 const STAGES = ["setup", "exploring", "activated", "lapsed"] as const;
 
@@ -17,9 +19,11 @@ const STAGES = ["setup", "exploring", "activated", "lapsed"] as const;
 export function LeadsScreen() {
   const { t, format } = useI18n();
   const q = useOperatorLeads();
+  const [search, setSearch] = useState("");
   if (q.isPending) return <Loading />;
   if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
   const leads = q.data;
+  const shown = leads.filter((l) => matchesAcademy(search, l));
   const count = (n: number | null) => (n === null ? "—" : format.number(n));
 
   const columns: DataGridColumn<OperatorLead>[] = [
@@ -59,30 +63,31 @@ export function LeadsScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.leads.title")} />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.leads.note")}
+        title={t("ops.leads.title")}
+      />
+      <KpiTiles>
         {STAGES.map((s) => (
-          <KPI key={s} className="min-w-0 bg-surface">
-            <KPI.Header>
-              <KPI.Title className="truncate">{t(`ops.leads.stage.${s}`)}</KPI.Title>
-            </KPI.Header>
-            <KPI.Content className="grid-cols-1">
-              <span className="text-2xl leading-tight tabular-nums">
-                {format.number(leads.filter((l) => l.stage === s).length)}
-              </span>
-            </KPI.Content>
-          </KPI>
+          <KpiTile
+            key={s}
+            label={t(`ops.leads.stage.${s}`)}
+            value={format.number(leads.filter((l) => l.stage === s).length)}
+          />
         ))}
-      </div>
-      <p className="text-xs text-muted">{t("ops.leads.note")}</p>
-      {leads.length === 0 ? (
+      </KpiTiles>
+      <Toolbar>
+        <SearchBox label={t("ops.tenants.search")} value={search} onChange={setSearch} />
+      </Toolbar>
+      {shown.length === 0 ? (
         <Empty>{t("ops.leads.empty")}</Empty>
       ) : (
         <DataGrid<OperatorLead>
           aria-label={t("ops.leads.title")}
           columns={columns}
           contentClassName="min-w-[820px]"
-          data={[...leads]}
+          data={shown}
           getRowId={(l) => l.tenantId}
           scrollContainerClassName="overflow-auto"
           variant="secondary"

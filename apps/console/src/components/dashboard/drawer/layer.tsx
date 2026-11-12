@@ -9,7 +9,7 @@ import {
 } from "react";
 
 import { useT } from "@/lib/i18n";
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { InlineConfirm } from "@/components/platform/inline-confirm";
 import type { OverlayPlacement, OverlaySize } from "./sizes";
 import { whenOverlaysIdle } from "./transition-gate";
 
@@ -139,21 +139,27 @@ export function useLayerController({
     [id, depth, presentation, size, placement, isDirty, setDirty, guard, release],
   );
 
+  // E19: the question is asked inside the layer that owns the form (OverlaySheet renders this
+  // as the last child of its dialog), never as a centred dialog over it.
   const promptElement = (
-    <ConfirmDialog
+    <InlineConfirm
+      body={discard.body}
+      confirmLabel={discard.confirmLabel}
       isOpen={prompt}
-      spec={discard}
+      title={discard.title}
+      tone={discard.tone}
+      onCancel={() => {
+        setPrompt(false);
+        if (dirtyRef.current) pending.current = null;
+      }}
       onConfirm={() => {
         dirtyRef.current = false;
         setDirtyState(false);
+        setPrompt(false);
         const run = pending.current;
         pending.current = null;
-        // Let the alert dialog leave before the sheet starts its own exit.
+        // Let the prompt leave before the sheet starts its own exit.
         setTimeout(() => run?.(), 0);
-      }}
-      onOpenChange={(open) => {
-        setPrompt(open);
-        if (!open && dirtyRef.current) pending.current = null;
       }}
     />
   );
@@ -163,7 +169,7 @@ export function useLayerController({
     released.current = false;
   }, []);
 
-  return { layer, promptElement, reset };
+  return { layer, promptElement, promptOpen: prompt, reset };
 }
 
 export function LayerProvider({ layer, children }: { layer: OverlayLayer; children: ReactNode }) {

@@ -1,6 +1,7 @@
 import type { EventSummary } from "@academorix/api";
 import {
   useAttendance,
+  useLockAttendance,
   useRejectAttendance,
   useSaveAttendance,
   useTeam,
@@ -21,6 +22,8 @@ import { ReasonDialog } from "../reason-dialog";
 import { formatShortDate, formatTimeRange } from "../format";
 import { useHolds } from "@/lib/access";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { Notice } from "@/components/platform";
+import { AttendanceCorrectionDialog, type CorrectionTarget } from "./attendance-correction";
 
 /*
  * An attendance register for one session: the team's roster, one status per athlete,
@@ -86,7 +89,9 @@ function Register({ session }: { session: EventSummary }) {
   const team = useTeam(session.team.id);
   const save = useSaveAttendance();
   const reject = useRejectAttendance();
+  const lock = useLockAttendance();
   const [sendingBack, setSendingBack] = useState(false);
+  const [correcting, setCorrecting] = useState<CorrectionTarget | null>(null);
   // Conditions allowed: a coach takes his own teams' registers (the server checks the team).
   const canTake = useHolds()("attendance.take");
   const layer = useOverlayLayer();
@@ -117,6 +122,9 @@ function Register({ session }: { session: EventSummary }) {
   const done = roster.filter((r) => marks[r.athlete.id]).length;
   // The server decides who may send a register back (head coach / manager), only from submitted.
   const canSendBack = sheet.data?.state === "submitted" && sheet.data.canConfirm === true;
+  // The server decides who may confirm + lock, and who may correct a mark after submit.
+  const canLock = sheet.data?.state === "submitted" && sheet.data.canConfirm === true;
+  const canCorrect = submitted && sheet.data?.canCorrect === true;
   const sentBackNote = sheet.data?.state === "draft" ? (sheet.data.rejectReason ?? null) : null;
 
   const write = (submit: boolean) => {
@@ -177,6 +185,22 @@ function Register({ session }: { session: EventSummary }) {
               },
             ]
           : []),
+        ...(canLock
+          ? [
+              {
+                label: t("console.ops.schedule.attendance.lock"),
+                isDisabled: lock.isPending,
+                onPress: () =>
+                  lock.mutate(
+                    { idempotencyKey: crypto.randomUUID(), eventId: session.event.id },
+                    {
+                      onSuccess: () => notify.success(t("console.ops.schedule.attendance.locked2")),
+                      onError: (e) => notify.danger(errorText(e)),
+                    },
+                  ),
+              },
+            ]
+          : []),
         ...(canSendBack
           ? [
               {
@@ -203,17 +227,16 @@ function Register({ session }: { session: EventSummary }) {
       ) : (
         <div className="space-y-3">
           {sentBackNote ? (
-            <p
-              className="type-small rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-              role="status"
-            >
+            <Notice kind="danger" role="status">
               {t("console.ops.schedule.attendance.needsCorrection", { reason: sentBackNote })}
-            </p>
+            </Notice>
           ) : null}
           {submitted ? (
-            <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
-              {t("console.ops.schedule.attendance.locked")}
-            </p>
+            <Notice kind="info">
+              {canCorrect
+                ? t("console.ops.schedule.attendance.lockedCorrectable")
+                : t("console.ops.schedule.attendance.locked")}
+            </Notice>
           ) : canTake ? (
             <Button
               className="min-h-11 sm:min-h-9"
@@ -262,7 +285,7 @@ function Register({ session }: { session: EventSummary }) {
                             aria-label={`${t(s.label)}: ${name}`}
                             aria-pressed={on}
                             className={clsx(
-                              "grid size-11 place-items-center rounded-md border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:size-9",
+                              "grid size-11 place-items-center rounded-md border type-small font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:size-9",
                               on
                                 ? "border-(--mark) bg-surface-secondary"
                                 : "border-separator text-muted hover:bg-surface-secondary",
@@ -278,6 +301,23 @@ function Register({ session }: { session: EventSummary }) {
                         );
                       })}
                     </div>
+                    {canCorrect && marks[r.athlete.id] ? (
+                      <Button
+                        aria-label={t("console.ops.schedule.attendance.correct.open", { name })}
+                        className="min-h-11 sm:min-h-9"
+                        size="sm"
+                        variant="tertiary"
+                        onPress={() =>
+                          setCorrecting({
+                            athleteId: r.athlete.id,
+                            name,
+                            status: marks[r.athlete.id]!,
+                          })
+                        }
+                      >
+                        {t("console.ops.schedule.attendance.correct.action")}
+                      </Button>
+                    ) : null}
                   </li>
                 );
               })}
@@ -285,6 +325,11 @@ function Register({ session }: { session: EventSummary }) {
           )}
         </div>
       )}
+      <AttendanceCorrectionDialog
+        eventId={session.event.id}
+        target={correcting}
+        onClose={() => setCorrecting(null)}
+      />
       <ReasonDialog
         body={t("console.ops.schedule.attendance.sendBackBody")}
         confirmLabel={t("console.ops.schedule.attendance.sendBack")}

@@ -147,7 +147,7 @@ const statusPath = (runId: string) => `/ops/seed-demo/runs/${runId}`;
  * Queue a run, or answer the one in flight. The single-flight lock is the database's partial
  * unique index (`demo_seed_runs_one_active`), so two instances racing answer the same run.
  */
-async function enqueue(mode: DemoRunMode, attempt = 0): Promise<DemoRunQueued> {
+export async function enqueue(mode: DemoRunMode, attempt = 0): Promise<DemoRunQueued> {
   const runId = randomUUID();
   const now = new Date().toISOString();
   const record: DemoSeedRunRecord = {

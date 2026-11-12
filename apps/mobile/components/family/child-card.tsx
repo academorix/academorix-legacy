@@ -48,6 +48,7 @@ export function ChildCard({ child, width }: { child: ChildSummary; width?: numbe
           lastName={athlete.lastName}
           photoUrl={athlete.photoUrl}
           seed={athlete.id}
+          avatar={athlete.avatar}
           sportKey={sports[0]}
           size="lg"
         />

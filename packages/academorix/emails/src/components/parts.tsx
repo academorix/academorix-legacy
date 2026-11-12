@@ -2,25 +2,35 @@ import { Button, Heading, Link, Section, Text } from "@react-email/components";
 import type { ReactNode } from "react";
 
 import { frameCopy, type EmailLocale } from "../i18n";
-import { color, radius } from "../tokens";
-import { useBrand } from "./brand";
-import { DARK_HOOK } from "./dark-mode";
+import { color, font } from "../tokens";
+import { useBrand, useRtl } from "./brand";
+import { DANGER_CTA, DARK_HOOK } from "./dark-mode";
 
 /*
- * Body parts in the brand kit's email style (email/<lang>/*.html): 26px/700 heading, 16px/26px
- * copy in graphite, a ruled facts table, one button style (volt with the graphite keyline; the
- * danger tone only for a failed payment), a quiet note box. Every template is built from these —
- * no template sets its own type sizes or colours for body copy.
+ * Body parts of the one email design (docs/EMAILS.md "The design"): a bold italic heading, short
+ * 16px copy, one full-width button with small print under it, a who row, numbered steps, a
+ * summary block for facts and a quiet note. Every template is built from these; no template
+ * sets its own type sizes or colours for body copy. The who row, the steps and the summary are
+ * slots: a template uses one only where it has the content.
  */
 
+/** Corner radius of the boxes inside the card (note, who row, summary) and of the button. */
+const BOX_RADIUS = 12;
+
+/** The heading: the product's bold italic display style; upright in Arabic, which has no italic. */
 export function Title({ children }: { children: ReactNode }) {
+  const rtl = useRtl();
   return (
     <Heading
       as="h1"
+      className={DARK_HOOK.text}
       style={{
-        margin: "0 0 16px",
-        fontWeight: 700,
-        fontSize: 26,
+        margin: "0 0 12px",
+        // The heading font where the reader has it; otherwise the system's bold italic.
+        fontFamily: rtl ? font.arabic : font.display,
+        fontWeight: 800,
+        fontStyle: rtl ? "normal" : "italic",
+        fontSize: 28,
         lineHeight: "34px",
         color: color.graphite,
       }}
@@ -33,8 +43,9 @@ export function Title({ children }: { children: ReactNode }) {
 export function Paragraph({ children, muted }: { children: ReactNode; muted?: boolean }) {
   return (
     <Text
+      className={muted ? DARK_HOOK.muted : DARK_HOOK.text}
       style={{
-        margin: "0 0 18px",
+        margin: "0 0 16px",
         fontSize: 16,
         lineHeight: "26px",
         color: muted ? color.muted : color.graphite,
@@ -48,13 +59,16 @@ export function Paragraph({ children, muted }: { children: ReactNode; muted?: bo
 /** Small print under an action ("The link works once, for 15 minutes"). */
 export function Small({ children }: { children: ReactNode }) {
   return (
-    <Text style={{ margin: "12px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}>
+    <Text
+      className={DARK_HOOK.muted}
+      style={{ margin: "10px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}
+    >
       {children}
     </Text>
   );
 }
 
-/** Primary call to action — volt with the graphite keyline, graphite label (the kit's button). */
+/** The one call to action: full width, in the sender's colour (danger only for a failed payment). */
 export function Cta({
   href,
   children,
@@ -67,18 +81,20 @@ export function Cta({
   const danger = tone === "danger";
   const brand = useBrand();
   return (
-    <Section style={{ margin: "8px 0 0" }}>
+    <Section style={{ margin: "20px 0 0" }}>
       <Button
         className={danger ? DARK_HOOK.ctaDanger : DARK_HOOK.cta}
         href={href}
         style={{
-          // #13: a plain fill (no gradient), so a recolouring client rewrites fill and label together.
-          // #65: the academy's button colour (contrast-checked palette), else volt.
-          backgroundColor: danger ? color.danger : brand.accent,
-          color: danger ? "#ffffff" : brand.accentForeground,
-          border: `2px solid ${danger ? color.danger : brand.accentBorder}`,
-          borderRadius: radius + 2,
-          padding: "12px 20px",
+          display: "block",
+          textAlign: "center",
+          // A plain fill (no gradient), so a recolouring client rewrites fill and label together.
+          // The label is picked from the fill by contrast (`brandOf`); volt without an academy.
+          backgroundColor: danger ? DANGER_CTA.fill : brand.accent,
+          color: danger ? DANGER_CTA.label : brand.accentForeground,
+          border: `2px solid ${danger ? DANGER_CTA.fill : brand.accentBorder}`,
+          borderRadius: BOX_RADIUS,
+          padding: "14px 18px",
           fontWeight: 700,
           fontSize: 16,
           lineHeight: "16px",
@@ -109,7 +125,10 @@ export function LinkFallback({
   const t = frameCopy(locale);
   const brand = useBrand();
   return (
-    <Text style={{ margin: "16px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}>
+    <Text
+      className={DARK_HOOK.muted}
+      style={{ margin: "10px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}
+    >
       {t.buttonFallback}{" "}
       <Link
         className={DARK_HOOK.link}
@@ -122,26 +141,172 @@ export function LinkFallback({
   );
 }
 
+/** Up to two initials of a name, for the who row's avatar. */
+export function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = [words[0], words.length > 1 ? words[words.length - 1] : undefined]
+    .map((w) => (w ? [...w][0] : ""))
+    .join("");
+  return letters.toLocaleUpperCase();
+}
+
+/**
+ * Who this is from, as a person: initials, name and a line under it ("Invited you"). Only where
+ * the template knows a real name; the initials stand in for a photo, which is never sent.
+ */
+export function Who({ name, line }: { name: string; line?: string | null }) {
+  const brand = useBrand();
+  const rtl = useRtl();
+  return (
+    <Section
+      className={DARK_HOOK.note}
+      bgcolor={color.surfaceSecondary}
+      style={{
+        backgroundColor: color.surfaceSecondary,
+        borderRadius: BOX_RADIUS,
+        padding: 12,
+        margin: "0 0 4px",
+      }}
+    >
+      <table role="presentation" cellPadding={0} cellSpacing={0} border={0}>
+        <tbody>
+          <tr>
+            <td style={{ width: 40, verticalAlign: "middle" }}>
+              <div
+                className={DARK_HOOK.soft}
+                style={{
+                  width: 40,
+                  height: 40,
+                  lineHeight: "40px",
+                  borderRadius: "50%",
+                  textAlign: "center",
+                  fontSize: 14,
+                  fontWeight: 700,
+                  backgroundColor: brand.soft,
+                  color: brand.softForeground,
+                }}
+              >
+                {initialsOf(name)}
+              </div>
+            </td>
+            <td
+              style={{
+                verticalAlign: "middle",
+                // rtl-physical: Outlook/Gmail have no logical padding; the gap after the avatar
+                ...(rtl ? { paddingRight: 12 } : { paddingLeft: 12 }),
+              }}
+            >
+              <Text
+                className={DARK_HOOK.text}
+                style={{
+                  margin: 0,
+                  fontSize: 14,
+                  lineHeight: "20px",
+                  fontWeight: 600,
+                  color: color.graphite,
+                }}
+              >
+                {name}
+              </Text>
+              {line ? (
+                <Text
+                  className={DARK_HOOK.muted}
+                  style={{ margin: 0, fontSize: 13, lineHeight: "18px", color: color.muted }}
+                >
+                  {line}
+                </Text>
+              ) : null}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </Section>
+  );
+}
+
+/** What happens next, as numbered steps. Only steps the template can truthfully promise. */
+export function Steps({ items }: { items: readonly string[] }) {
+  const brand = useBrand();
+  const rtl = useRtl();
+  return (
+    <table
+      role="presentation"
+      width="100%"
+      cellPadding={0}
+      cellSpacing={0}
+      border={0}
+      style={{ margin: "20px 0 0" }}
+    >
+      <tbody>
+        {items.map((item, i) => (
+          <tr key={i}>
+            <td style={{ width: 22, verticalAlign: "top", paddingBottom: 10 }}>
+              <div
+                className={DARK_HOOK.soft}
+                style={{
+                  width: 22,
+                  height: 22,
+                  lineHeight: "22px",
+                  borderRadius: "50%",
+                  textAlign: "center",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  backgroundColor: brand.soft,
+                  color: brand.softForeground,
+                }}
+              >
+                {i + 1}
+              </div>
+            </td>
+            <td
+              className={DARK_HOOK.text}
+              align={rtl ? "right" : "left"}
+              style={{
+                verticalAlign: "top",
+                paddingBottom: 10,
+                // rtl-physical: Outlook/Gmail have no logical padding; the gap after the number
+                ...(rtl ? { paddingRight: 10 } : { paddingLeft: 10 }),
+                fontSize: 14,
+                lineHeight: "22px",
+                color: color.graphite,
+              }}
+            >
+              {item}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /** A quiet boxed note ("Didn't ask for this? …"). */
 export function Note({ children }: { children: ReactNode }) {
   return (
     <Section
+      className={DARK_HOOK.note}
       bgcolor={color.surfaceSecondary}
       style={{
         backgroundColor: color.surfaceSecondary,
-        borderRadius: radius,
+        borderRadius: BOX_RADIUS,
         padding: "12px 16px",
         margin: "20px 0 0",
       }}
     >
-      <Text style={{ margin: 0, fontSize: 14, lineHeight: "22px", color: color.graphite }}>
+      <Text
+        className={DARK_HOOK.text}
+        style={{ margin: 0, fontSize: 14, lineHeight: "22px", color: color.graphite }}
+      >
         {children}
       </Text>
     </Section>
   );
 }
 
-/** A label/value table (session details, invoice summary): ruled rows, value at the end edge. */
+/**
+ * A summary block: label and value rows in one quiet box (invoice, session, sign-in details),
+ * value at the end edge.
+ */
 export function Facts({
   rows,
   locale,
@@ -151,44 +316,65 @@ export function Facts({
   locale?: EmailLocale;
 }) {
   const rtl = locale === "ar";
-  const cell = {
-    padding: "10px 0",
-    borderBottom: `1px solid ${color.border}`,
-    fontSize: 15,
-    lineHeight: "21px",
-  } as const;
+  const cell = (last: boolean) =>
+    ({
+      padding: "10px 0",
+      borderBottom: last ? 0 : `1px solid ${color.border}`,
+      fontSize: 15,
+      lineHeight: "21px",
+    }) as const;
   return (
-    <table
-      role="presentation"
-      width="100%"
-      cellPadding={0}
-      cellSpacing={0}
-      border={0}
-      style={{ margin: "0 0 22px", borderCollapse: "collapse" }}
+    <Section
+      className={DARK_HOOK.note}
+      bgcolor={color.surfaceSecondary}
+      style={{
+        backgroundColor: color.surfaceSecondary,
+        borderRadius: BOX_RADIUS,
+        padding: "4px 16px",
+        margin: "0 0 18px",
+      }}
     >
-      <tbody>
-        {rows.map(([label, value]) => (
-          <tr key={label}>
-            <td align={rtl ? "right" : "left"} style={{ ...cell, color: color.muted }}>
-              {label}
-            </td>
-            <td
-              // `align` for Outlook (the end edge per direction); `text-align: end` elsewhere.
-              align={rtl ? "left" : "right"}
-              style={{
-                ...cell,
-                color: color.graphite,
-                textAlign: "end",
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              {/* Amounts, IDs and dates keep their own direction inside Arabic mail. */}
-              <span dir="auto">{value}</span>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+      <table
+        role="presentation"
+        width="100%"
+        cellPadding={0}
+        cellSpacing={0}
+        border={0}
+        style={{ borderCollapse: "collapse" }}
+      >
+        <tbody>
+          {rows.map(([label, value], i) => {
+            const last = i === rows.length - 1;
+            return (
+              <tr key={label}>
+                <td
+                  align={rtl ? "right" : "left"}
+                  className={`${DARK_HOOK.rule} ${DARK_HOOK.muted}`}
+                  style={{ ...cell(last), color: color.muted }}
+                >
+                  {label}
+                </td>
+                <td
+                  // `align` for Outlook (the end edge per direction); `text-align: end` elsewhere.
+                  align={rtl ? "left" : "right"}
+                  className={`${DARK_HOOK.rule} ${DARK_HOOK.text}`}
+                  style={{
+                    ...cell(last),
+                    color: color.graphite,
+                    fontWeight: 600,
+                    textAlign: "end",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {/* Amounts, IDs and dates keep their own direction inside Arabic mail. */}
+                  <span dir="auto">{value}</span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Section>
   );
 }
 

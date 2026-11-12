@@ -141,7 +141,15 @@ export interface AiSettings {
   /** Staff with settings.tenant.view only (null / [] for everyone else). */
   provider: string | null;
   monthlyCap: number | null;
-  providers: readonly { id: string; configured: boolean; secretName: string }[];
+  providers: readonly {
+    id: string;
+    configured: boolean;
+    secretName: string;
+    /** The model id calls use (operator flag, else the default). */
+    model: string;
+    /** From the last real call or the operator's check; "not_callable" = the account can't use it. */
+    modelStatus: "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown";
+  }[];
   usage: {
     since: Iso;
     calls: number;
@@ -157,11 +165,22 @@ export interface UpdateAiSettingsInput {
   enabled: boolean;
   provider: "bedrock" | "anthropic";
   monthlyCap: number | null;
+  /** Turning AI on: the AI notice version the admin accepted (`AI_NOTICE_VERSION`). */
+  acceptedNotice?: string;
 }
 
 /** Stable server refusals the apps key their copy on. */
 export const AI_OFF_MESSAGE = "Academorix AI is turned off for this academy";
 export const AI_CAP_MESSAGE = "This academy has used this month's AI allowance";
+/** The provider refused the model (access denied / unknown model): never the provider's text. */
+export const AI_MODEL_UNAVAILABLE_MESSAGE = "AI model not available";
+/** The model declined the request (stop_reason "refusal"). */
+export const AI_REFUSED_MESSAGE = "AI declined this request";
+/** C9: the athlete a capability is about has no AI "yes" in the Consent Centre. */
+export const AI_CONSENT_MISSING_MESSAGE =
+  "Academorix AI isn't allowed for this athlete: a guardian (or the athlete, from 18) can allow it in the Consent Centre";
+/** The platform kill switch (`ai.engine`) is off. */
+export const AI_PLATFORM_OFF_MESSAGE = "Academorix AI is not available right now";
 
 /** Why the engine didn't answer — one id per message the apps show (and the fix they offer). */
 export type AiFailure =
@@ -171,10 +190,23 @@ export type AiFailure =
   | "rate"
   | "denied"
   | "notFound"
+  /** The model can't be called right now, or the platform switch is off: "try again later". */
+  | "unavailable"
+  /** C9: no AI consent for the athlete this is about. */
+  | "noConsent"
+  /** The model declined this request: "I can't help with that". */
+  | "refused"
   | "generic";
 
 export function aiFailure(code: string, message: string): AiFailure {
   if (code === "failed_precondition" && message === AI_OFF_MESSAGE) return "off";
+  if (
+    code === "failed_precondition" &&
+    (message === AI_MODEL_UNAVAILABLE_MESSAGE || message === AI_PLATFORM_OFF_MESSAGE)
+  )
+    return "unavailable";
+  if (code === "failed_precondition" && message === AI_CONSENT_MISSING_MESSAGE) return "noConsent";
+  if (code === "failed_precondition" && message === AI_REFUSED_MESSAGE) return "refused";
   if (code === "failed_precondition" && /not configured/.test(message)) return "notConfigured";
   if (code === "resource_exhausted") return message === AI_CAP_MESSAGE ? "cap" : "rate";
   if (code === "invalid_argument" && /safeguarding or medical/.test(message)) return "denied";
@@ -191,7 +223,15 @@ export function assistantLocale(locale: string): AssistantLocale {
   return l === "ar" || l === "ru" ? l : "en";
 }
 
+/** Whether Academorix AI is available to the caller (DPIA C10), and why not. */
+export interface AssistantAvailability {
+  available: boolean;
+  reason: "minor_athlete" | "platform_off" | "academy_off" | null;
+}
+
 export interface AssistantApi {
+  /** Whether AI is available to the caller: never for an athlete under 18; else the switches. */
+  assistantAvailability(): Promise<AssistantAvailability>;
   /** Runs one AI capability; the answer is a draft the person reviews (never saved here). */
   assistantRun(input: AssistantRunInput): Promise<AssistantRunResult>;
   /** Whether AI is on for this academy, and (staff) provider, secrets and usage. */

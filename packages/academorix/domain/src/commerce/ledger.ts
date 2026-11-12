@@ -1,6 +1,6 @@
 import type { Id, Iso, IsoDate } from "../ids";
 import { isIsoDate } from "../athletes";
-import { assertMinor } from "./amounts";
+import { assertMinor, providerStepMinor, roundToStepMinor } from "./amounts";
 import type { CreditGrantId, LedgerTxnId } from "./ids";
 
 /*
@@ -20,6 +20,9 @@ import type { CreditGrantId, LedgerTxnId } from "./ids";
  *   promotions           expense   — make-up / promo credit we gave away
  *   adjustments          expense   — manual wallet adjustments (either sign)
  *   breakage             income    — credit that expired unused
+ *   deferred_revenue     liability — pack money taken for sessions not yet used (spec 058 E.17):
+ *                                    a pack sale moves net revenue here; consumption recognises it,
+ *                                    a correction reverses, expired paid units become breakage
  *   opening_balances     equity    — balances migrated from another system (2.29): the other
  *                                    side of an opening invoice or opening wallet credit
  *
@@ -42,6 +45,9 @@ import type { CreditGrantId, LedgerTxnId } from "./ids";
  *   platform_fees        expense   — Academorix's application fee on each card payment
  *   processing_fees      expense   — Stripe's processing fee (the academy is the seller and pays it)
  *   (payouts)            Dr bank, Cr cash when Stripe pays the balance out to the academy's bank
+ *   refunds_payable      liability — a refund to be paid out by the academy by hand (cash, bank
+ *                                    transfer, card terminal); cleared when staff record the payout
+ *   disputes             expense   — funds a card dispute took from the Stripe balance (reversed on a win)
  */
 
 export type SystemAccount =
@@ -52,6 +58,7 @@ export type SystemAccount =
   | "promotions"
   | "adjustments"
   | "breakage"
+  | "deferred_revenue"
   | "opening_balances"
   | "vat_input"
   | "payroll_expense"
@@ -60,7 +67,9 @@ export type SystemAccount =
   | "cash_desk"
   | "terminal_clearing"
   | "platform_fees"
-  | "processing_fees";
+  | "processing_fees"
+  | "refunds_payable"
+  | "disputes";
 
 export type LedgerAccount =
   | SystemAccount
@@ -90,7 +99,16 @@ export type LedgerTxnKind =
   | "platform_fee"
   | "processing_fee"
   | "payout"
-  | "payout_reversed";
+  | "payout_reversed"
+  | "revenue_deferred"
+  | "revenue_recognised"
+  | "revenue_reversed"
+  | "deferred_breakage"
+  | "refund_to_payout"
+  | "refund_paid_out"
+  | "payment_reversal"
+  | "invoice_credit"
+  | "dispute_funds";
 
 export interface LedgerEntry {
   account: LedgerAccount;
@@ -237,9 +255,12 @@ export const cardPaymentEntries = (
  * top). `bps` is the academy's plan rate (`payFeeBpsFor`, academy-plans.ts); rounded half up,
  * never above the payment.
  */
-export function academorixPayFee(amountMinor: number, bps: number): number {
+export function academorixPayFee(amountMinor: number, bps: number, currency?: string): number {
   assertMinor(amountMinor);
-  return Math.min(amountMinor, Math.floor((amountMinor * bps + 5_000) / 10_000));
+  const fee = Math.min(amountMinor, Math.floor((amountMinor * bps + 5_000) / 10_000));
+  // KWD / BHD / OMR: the application fee must end in 0 too (never above the payment).
+  const step = providerStepMinor(currency);
+  return Math.min(amountMinor, roundToStepMinor(fee, step));
 }
 
 /**
@@ -319,6 +340,20 @@ export const manualPaymentEntries = (
 ];
 
 /**
+ * A card payment that cannot be applied to its invoice (already paid, void, more than is due):
+ * the money is in the academy's Stripe balance, so it is booked as wallet credit owed to the payer
+ * (Dr cash, Cr wallet) until staff refund it or the family uses it.
+ */
+export const unappliedCardPaymentEntries = (
+  payerUserId: string,
+  amount: number,
+  currency: string,
+): LedgerEntry[] => [
+  { account: "cash", amountMinor: amount, currency },
+  { account: walletAccount(payerUserId), amountMinor: -amount, currency },
+];
+
+/**
  * Void an unpaid invoice: the exact reverse of `invoiceIssuedEntries` (posted as an
  * `invoice_issued` transaction with the opposite signs — history is never edited).
  */
@@ -340,9 +375,59 @@ export function invoiceVoidBlocker(status: string, paidMinor: number): string | 
   if (status === "paid") return "This invoice is paid — refund it instead";
   if (!["issued", "overdue", "partially_paid"].includes(status))
     return "Only an open invoice can be voided";
-  if (paidMinor > 0) return "Payments were taken on this invoice — refund them first";
+  if (paidMinor > 0)
+    return "Payments were taken on this invoice — refund them first, or credit its unpaid balance";
   return null;
 }
+
+/**
+ * A refund the academy pays out by hand (cash, bank transfer, card terminal): the credit note's
+ * net + VAT are owed to the payer (Dr refunds, Dr vat, Cr refunds_payable) until staff record the
+ * payout. No money has moved yet.
+ */
+export const refundToPayoutEntries = (
+  net: number,
+  tax: number,
+  currency: string,
+): LedgerEntry[] => [
+  { account: "refunds", amountMinor: net, currency },
+  { account: "vat", amountMinor: tax, currency },
+  { account: "refunds_payable", amountMinor: -(net + tax), currency },
+];
+
+/** Staff paid the refund out: the liability is cleared against the till, the bank or the terminal. */
+export const refundPaidOutEntries = (
+  amount: number,
+  currency: string,
+  from: "cash_desk" | "bank" | "terminal_clearing",
+): LedgerEntry[] => [
+  { account: "refunds_payable", amountMinor: amount, currency },
+  { account: from, amountMinor: -amount, currency },
+];
+
+/**
+ * Reverse a payment recorded in error (cash / transfer / terminal): the exact opposite of
+ * `manualPaymentEntries` / `deskPaymentEntries`, so the invoice owes the amount again.
+ */
+export const paymentReversalEntries = (
+  payerUserId: string,
+  amount: number,
+  currency: string,
+  from: "cash_desk" | "bank" | "terminal_clearing",
+): LedgerEntry[] => [
+  { account: receivableAccount(payerUserId), amountMinor: amount, currency },
+  { account: from, amountMinor: -amount, currency },
+];
+
+/** A card dispute took `amount` from the Stripe balance (`reinstated`: it was returned on a win). */
+export const disputeFundsEntries = (
+  amount: number,
+  currency: string,
+  reinstated = false,
+): LedgerEntry[] => [
+  { account: "disputes", amountMinor: reinstated ? -amount : amount, currency },
+  { account: "cash", amountMinor: reinstated ? amount : -amount, currency },
+];
 
 export const walletPaymentEntries = (
   payerUserId: string,
@@ -389,6 +474,51 @@ export const creditExpiryEntries = (
   { account: walletAccount(payerUserId), amountMinor: amount, currency },
   { account: "breakage", amountMinor: -amount, currency },
 ];
+
+// --- deferred revenue (spec 058 E.17) ----------------------------------------------------------
+
+/** A pack sale: the net price leaves earned revenue and waits as a liability until sessions are used. */
+export const deferRevenueEntries = (amount: number, currency: string): LedgerEntry[] => [
+  { account: "revenue", amountMinor: amount, currency },
+  { account: "deferred_revenue", amountMinor: -amount, currency },
+];
+
+/** Sessions used (consumed or forfeited): the liability becomes earned revenue again. */
+export const recogniseRevenueEntries = (amount: number, currency: string): LedgerEntry[] => [
+  { account: "deferred_revenue", amountMinor: amount, currency },
+  { account: "revenue", amountMinor: -amount, currency },
+];
+
+/** A correction undoes a recognition: back to the liability. */
+export const reverseRecognitionEntries = (amount: number, currency: string): LedgerEntry[] => [
+  { account: "revenue", amountMinor: amount, currency },
+  { account: "deferred_revenue", amountMinor: -amount, currency },
+];
+
+/** Paid units that expired unused: the liability is released as breakage income. */
+export const deferredBreakageEntries = (amount: number, currency: string): LedgerEntry[] => [
+  { account: "deferred_revenue", amountMinor: amount, currency },
+  { account: "breakage", amountMinor: -amount, currency },
+];
+
+/**
+ * The slice of a lot's deferred amount for `units` more units used or expired. Whole units use
+ * `floor(deferred × units / total)`; the last units of the lot take what is left, so the lot's
+ * postings always sum to its deferred amount exactly (no rounding drift).
+ */
+export function deferredShare(lot: {
+  totalUnits: number;
+  deferredMinor: number;
+  settledUnits: number;
+  settledMinor: number;
+  units: number;
+}): number {
+  if (!Number.isSafeInteger(lot.units) || lot.units <= 0)
+    throw new LedgerError("Units must be a positive whole number");
+  const after = lot.settledUnits + lot.units;
+  if (after >= lot.totalUnits) return Math.max(0, lot.deferredMinor - lot.settledMinor);
+  return Math.floor((lot.deferredMinor * lot.units) / lot.totalUnits);
+}
 
 // --- wallet credit grants -----------------------------------------------------------------
 
@@ -510,6 +640,7 @@ const SYSTEM_ACCOUNTS: readonly SystemAccount[] = [
   "promotions",
   "adjustments",
   "breakage",
+  "deferred_revenue",
   "opening_balances",
   "vat_input",
   "payroll_expense",
@@ -519,6 +650,8 @@ const SYSTEM_ACCOUNTS: readonly SystemAccount[] = [
   "terminal_clearing",
   "platform_fees",
   "processing_fees",
+  "refunds_payable",
+  "disputes",
 ];
 const PARTY_ACCOUNT = /^(wallet|receivable|expense|payable|wages_payable):.+$/;
 const TXN_KINDS: readonly LedgerTxnKind[] = [
@@ -539,6 +672,15 @@ const TXN_KINDS: readonly LedgerTxnKind[] = [
   "processing_fee",
   "payout",
   "payout_reversed",
+  "revenue_deferred",
+  "revenue_recognised",
+  "revenue_reversed",
+  "deferred_breakage",
+  "refund_to_payout",
+  "refund_paid_out",
+  "payment_reversal",
+  "invoice_credit",
+  "dispute_funds",
 ];
 
 /** A ledger account code, or null when the string isn't one. */

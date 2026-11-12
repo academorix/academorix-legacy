@@ -234,7 +234,7 @@ export function ReportChart({ data, currency }: { data: ReportData; currency: st
       return top ? (
         <ol className="space-y-2">
           {data.funnel.steps.map((s) => (
-            <li key={s.id} className="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 text-sm">
+            <li key={s.id} className="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 type-small">
               <span>{s.label}</span>
               <span className="h-5 rounded-e-[4px] bg-surface-secondary">
                 <span
@@ -266,12 +266,12 @@ function CohortGrid({ data }: { data: ReportData & { key: "retention" } }) {
   const t = useT();
   return (
     <div className="overflow-x-auto">
-      <table className="type-data w-full min-w-[520px] text-sm">
+      <table className="type-data w-full min-w-[520px] type-small">
         <caption className="type-small mb-2 text-start text-muted">
           {t("console.ops.reports.chart.cohortCaption")}
         </caption>
         <thead>
-          <tr className="text-xs text-muted">
+          <tr className="type-caption text-muted">
             <th className="py-1 text-start font-semibold" scope="col">
               {t("console.ops.reports.chart.cohort")}
             </th>

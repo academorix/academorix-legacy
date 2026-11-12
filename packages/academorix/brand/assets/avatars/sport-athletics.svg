@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 132" role="img" aria-label="Default avatar: Sport: Athletics">
-<clipPath id="mask"><rect width="132" height="132" rx="36"/></clipPath>
-<g clip-path="url(#mask)">
-<rect width="132" height="132" fill="#3A7411"/>
-<g transform="scale(0.55)" fill="none" stroke="#1B3F0B" stroke-width="3.5" opacity="0.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M120 12h240a108 108 0 0 1 108 108v0a108 108 0 0 1 -108 108h-240a108 108 0 0 1 -108 -108v0a108 108 0 0 1 108 -108z M120 28h240a92 92 0 0 1 92 92v0a92 92 0 0 1 -92 92h-240a92 92 0 0 1 -92 -92v0a92 92 0 0 1 92 -92z M120 44h240a76 76 0 0 1 76 76v0a76 76 0 0 1 -76 76h-240a76 76 0 0 1 -76 -76v0a76 76 0 0 1 76 -76z M120 60h240a60 60 0 0 1 60 60v0a60 60 0 0 1 -60 60h-240a60 60 0 0 1 -60 -60v0a60 60 0 0 1 60 -60z M120 76h240a44 44 0 0 1 44 44v0a44 44 0 0 1 -44 44h-240a44 44 0 0 1 -44 -44v0a44 44 0 0 1 44 -44z M300 12v64M300 164v64"/><path d="M180 12v64" stroke-dasharray="4 4"/></g>
-<g transform="translate(30 30) scale(3)" fill="none" stroke="#F5F5F4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 6h13v4H8zM10 10v11M19 10v11M8 21h4M17 21h4M3 13h2M3 17h2"/></g>
-<polygon points="100,122 110,122 116,92 106,92" fill="#B5FF56"/>
-</g>
-</svg>

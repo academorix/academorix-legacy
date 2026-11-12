@@ -59,12 +59,15 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { SearchFilter } from "@/components/dashboard/filters";
 import { notify } from "@/components/platform/notify";
+import { KpiStrip } from "@/components/dashboard/analytics/kpi-strip";
+import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
 import {
   fieldClass,
   minutesLabel,
+  SaveStateChip,
   SelectInput,
   SessionAttach,
   TextArea,
@@ -117,7 +120,7 @@ function DrillTile({ drill, disabled }: { drill: StudioDrillView; disabled: bool
       {...attributes}
       {...listeners}
     >
-      <p className="text-sm font-semibold">{drill.title}</p>
+      <p className="type-small font-semibold">{drill.title}</p>
       <p className="type-small text-muted">
         {DRILL_CATEGORY_LABEL[drill.category]} · {drill.durationMin} min ·{" "}
         {INTENSITY_LABEL[drill.intensity as IntensityLevel]}
@@ -179,7 +182,7 @@ function BlockRow({
       ) : null}
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-end gap-2">
-          <span className="type-data w-12 pb-1.5 text-sm text-muted tabular-nums">
+          <span className="type-data w-12 pb-1.5 type-data text-muted tabular-nums">
             {Math.floor(start / 60)}:{String(start % 60).padStart(2, "0")}
           </span>
           <SelectInput
@@ -254,7 +257,7 @@ function BlockRow({
           ) : null}
           <input
             aria-label={t("console.studio.plan.notesFor", { title: block.title })}
-            className="min-w-48 flex-1 rounded-field bg-transparent px-1.5 py-0.5 text-sm text-field-foreground outline-none transition-colors placeholder:text-field-placeholder hover:bg-field focus:bg-field focus-visible:ring-2 focus-visible:ring-focus"
+            className="min-w-48 flex-1 rounded-field bg-transparent px-1.5 py-0.5 type-small text-field-foreground outline-none transition-colors placeholder:text-field-placeholder hover:bg-field focus:bg-field focus-visible:ring-2 focus-visible:ring-focus"
             disabled={readOnly}
             maxLength={500}
             placeholder={t("console.studio.plan.notesPlaceholder")}
@@ -401,17 +404,18 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
   );
 
   const statusChip = (
-    <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
-      <Chip.Label aria-live="polite">
-        {readOnly
+    <SaveStateChip
+      label={
+        readOnly
           ? t("console.studio.common.readOnly")
           : save.isPending
             ? t("console.studio.common.saving")
             : dirty
               ? t("console.studio.common.unsaved")
-              : t("console.studio.common.allSaved")}
-      </Chip.Label>
-    </Chip>
+              : t("console.studio.common.allSaved")
+      }
+      state={readOnly ? "readOnly" : save.isPending ? "saving" : dirty ? "unsaved" : "saved"}
+    />
   );
 
   const headerActions = !readOnly ? (
@@ -467,39 +471,38 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-4">
             <Card className="gap-3 p-4">
-              <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-                <p>
-                  <span className="text-2xl font-semibold tabular-nums">
-                    {minutesLabel(totals.minutes)}
-                  </span>
-                  {plan.session ? (
-                    <span className="type-small ms-2 text-muted">
-                      {t("console.studio.plan.ofSession", { minutes: plan.session.minutes })}
-                    </span>
-                  ) : null}
-                </p>
-                <p className="type-small text-muted">
-                  {t("console.studio.plan.load")}{" "}
-                  <span className="font-semibold text-foreground tabular-nums">{totals.load}</span>{" "}
-                  · {t("console.studio.plan.avgIntensity")}{" "}
-                  <span className="font-semibold text-foreground tabular-nums">
-                    {totals.avgIntensity}
-                  </span>{" "}
-                  / 5
-                </p>
-                {plan.session &&
-                totals.minutes !== plan.session.minutes &&
-                !readOnly &&
-                blocks.length ? (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onPress={() => setBlocks(fitToSession(blocks, plan.session!.minutes))}
-                  >
-                    {t("console.studio.plan.fitTo", { minutes: plan.session.minutes })}
-                  </Button>
-                ) : null}
-              </div>
+              {/* Session totals on the KPI primitive (E23). */}
+              <KpiStrip label={t("console.studio.plan.totals")}>
+                <MetricKpi
+                  detail={
+                    plan.session
+                      ? t("console.studio.plan.ofSession", { minutes: plan.session.minutes })
+                      : undefined
+                  }
+                  display={minutesLabel(totals.minutes)}
+                  label={t("console.studio.plan.minutes")}
+                  value={totals.minutes}
+                />
+                <MetricKpi label={t("console.studio.plan.load")} value={totals.load} />
+                <MetricKpi
+                  display={`${totals.avgIntensity} / 5`}
+                  label={t("console.studio.plan.averageIntensity")}
+                  value={totals.avgIntensity}
+                />
+              </KpiStrip>
+              {plan.session &&
+              totals.minutes !== plan.session.minutes &&
+              !readOnly &&
+              blocks.length ? (
+                <Button
+                  className="self-start"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setBlocks(fitToSession(blocks, plan.session!.minutes))}
+                >
+                  {t("console.studio.plan.fitTo", { minutes: plan.session.minutes })}
+                </Button>
+              ) : null}
               <div
                 aria-label={t("console.studio.plan.minutesByPhase")}
                 className="flex h-3 overflow-hidden rounded-full bg-surface-secondary"
@@ -670,7 +673,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
         </div>
         <DragOverlay dropAnimation={null}>
           {dragging?.type === "drill" ? (
-            <span className="inline-flex rounded-lg bg-surface px-3 py-2 text-sm font-semibold shadow-lg ring-1 ring-border">
+            <span className="inline-flex rounded-lg bg-surface px-3 py-2 type-small font-semibold shadow-lg ring-1 ring-border">
               {dragging.drill.title}
             </span>
           ) : null}

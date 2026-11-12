@@ -7,6 +7,7 @@ import { Fragment } from "react";
 import { Text, View } from "react-native";
 
 import { InvoicePdfButton } from "@/components/commerce/invoice-pdf-button";
+import { PayLinkButton } from "@/components/commerce/pay-link-button";
 import { PayOfflineNote } from "@/components/commerce/pay-offline-note";
 import { WalletPayButton } from "@/components/commerce/wallet-pay-button";
 import { isPayable } from "@/components/family/money";
@@ -29,9 +30,12 @@ export default function InvoiceDetail() {
   const { me } = useSignedIn();
   const q = useInvoice(id as Id<"invoice">);
   const family = useFamily();
-  // No card payments (no Stripe test key, or the academy doesn't take cards): no Pay button —
-  // the family pays the academy directly and the academy records it.
-  const cardsReady = useCardPayments().state === "ready";
+  // The in-app card form (a Stripe test key only, `lib/stripe.ts`). When it isn't ready but the
+  // academy takes cards, Pay opens the payer's pay link in the browser; when the academy takes no
+  // cards, no Pay button: the family pays the academy directly and the academy records it.
+  const cards = useCardPayments();
+  const cardsReady = cards.state === "ready";
+  const payInBrowser = !cardsReady && cards.academyTakesCards;
 
   return (
     <>
@@ -65,6 +69,7 @@ export default function InvoiceDetail() {
                       lastName={child.athlete.lastName}
                       photoUrl={child.athlete.photoUrl}
                       seed={child.athlete.id}
+                      avatar={child.athlete.avatar}
                       size="sm"
                     />
                     <Text className="font-body-medium text-sm text-foreground">
@@ -148,6 +153,13 @@ export default function InvoiceDetail() {
                           {t("mobile.invoice.pay", { amount: formatMoney(inv.amountDue) })}
                         </Button.Label>
                       </Button>
+                    ) : payInBrowser ? (
+                      <PayLinkButton
+                        amount={inv.amountDue}
+                        invoiceId={inv.id}
+                        overdue={overdue}
+                        isPaid={async () => (await q.refetch()).data?.status === "paid"}
+                      />
                     ) : (
                       <View testID="invoice.howToPay">
                         <PayOfflineNote what="invoice" />

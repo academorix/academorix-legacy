@@ -1,6 +1,7 @@
 import { useStudioBoards, useStudioLineups, useStudioPlans } from "@academorix/api/react";
 import { formation, surface } from "@academorix/domain";
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
+import { SearchX } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -65,6 +66,15 @@ export default function CoachPlans() {
   const wide = useIsWide();
   const [selectedPlanId, setSelectedPlanId] = useState<PlanId | null>(null);
   const shownPlanId = selectedPlanId ?? plans.data?.[0]?.id ?? null;
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const matches = <T extends { title: string }>(rows: readonly T[] | undefined): T[] =>
+    (rows ?? []).filter((r) => !needle || r.title.toLowerCase().includes(needle));
+  const shownLineups = matches(lineups.data);
+  const shownPlans = matches(plans.data);
+  const shownBoards = matches(boards.data);
+  const noMatch =
+    !loading && !!needle && !shownLineups.length && !shownPlans.length && !shownBoards.length;
 
   if (empty)
     return (
@@ -78,9 +88,10 @@ export default function CoachPlans() {
   const master = (
     <Screen onRefresh={() => Promise.all([boards.refetch(), plans.refetch(), lineups.refetch()])}>
       {loading ? <QueryPending query={[boards, plans, lineups]} rows={4} /> : null}
-      {lineups.data?.length ? (
+      {noMatch ? <Empty compact icon={SearchX} title={t("mobile.coach.plans.noMatch")} /> : null}
+      {shownLineups.length ? (
         <Section title={t("mobile.coach.plans.lineups")} pictogram="programme-team">
-          {lineups.data.map((l) => (
+          {shownLineups.map((l) => (
             <Row
               key={l.id}
               badge={
@@ -98,9 +109,9 @@ export default function CoachPlans() {
           ))}
         </Section>
       ) : null}
-      {plans.data?.length ? (
+      {shownPlans.length ? (
         <Section title={t("mobile.coach.plans.sessionPlans")} pictogram="session">
-          {plans.data.map((p) => (
+          {shownPlans.map((p) => (
             <Row
               key={p.id}
               badge={
@@ -122,9 +133,9 @@ export default function CoachPlans() {
           ))}
         </Section>
       ) : null}
-      {boards.data?.length ? (
+      {shownBoards.length ? (
         <Section title={t("mobile.coach.plans.boards")} pictogram="class">
-          {boards.data.map((b) => (
+          {shownBoards.map((b) => (
             <Row
               key={b.id}
               badge={
@@ -154,21 +165,29 @@ export default function CoachPlans() {
   );
 
   return (
-    <MasterDetail
-      master={master}
-      detail={
-        shownPlanId ? (
-          <PlanDetailPane key={shownPlanId} id={shownPlanId} />
-        ) : (
-          <DetailPlaceholder>
-            <Empty
-              illustration="empty-week"
-              title={t("mobile.coach.plans.noneSelectedTitle")}
-              description={t("mobile.coach.plans.noneSelectedBody")}
-            />
-          </DetailPlaceholder>
-        )
-      }
-    />
+    <>
+      {/* Native header search under the large title, as on the roster (row 4.24). */}
+      <Stack.SearchBar
+        placeholder={t("mobile.coach.plans.search")}
+        onChangeText={(e) => setQuery(e.nativeEvent.text)}
+        onCancelButtonPress={() => setQuery("")}
+      />
+      <MasterDetail
+        master={master}
+        detail={
+          shownPlanId ? (
+            <PlanDetailPane key={shownPlanId} id={shownPlanId} />
+          ) : (
+            <DetailPlaceholder>
+              <Empty
+                illustration="empty-week"
+                title={t("mobile.coach.plans.noneSelectedTitle")}
+                description={t("mobile.coach.plans.noneSelectedBody")}
+              />
+            </DetailPlaceholder>
+          )
+        }
+      />
+    </>
   );
 }

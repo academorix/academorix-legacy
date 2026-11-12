@@ -9,6 +9,12 @@ import type { AttendanceStatus } from "../schedule";
 
 export type UnitOutcome = "release" | "forfeit";
 export type ExtrasMode = "preauthorized" | "review" | "strict";
+/**
+ * When a pay-as-you-go session is paid (spec 058 E.22): `online` at booking, `on_arrival` at the
+ * desk when the athlete turns up, `invoice_after` on an invoice raised after attendance.
+ */
+export type PaygMode = "online" | "on_arrival" | "invoice_after";
+export const PAYG_MODES: readonly PaygMode[] = ["online", "on_arrival", "invoice_after"];
 
 export interface BookingPolicy {
   /** `booking.cancelWindowHours`: cancel at least this long before the start to get units back. */
@@ -30,6 +36,8 @@ export interface BookingPolicy {
   extrasMode: ExtrasMode;
   /** `payg.unpaid`: book PAYG before it is paid, or not. */
   paygUnpaid: "block" | "permit";
+  /** `payg.mode`: when pay-as-you-go money is taken. */
+  paygMode: PaygMode;
 }
 
 export const DEFAULT_BOOKING_POLICY: BookingPolicy = {
@@ -44,6 +52,7 @@ export const DEFAULT_BOOKING_POLICY: BookingPolicy = {
   parentOverride: false,
   extrasMode: "review",
   paygUnpaid: "block",
+  paygMode: "invoice_after",
 };
 
 const HOUR = 3_600_000;
@@ -105,6 +114,7 @@ export const BOOKING_POLICY_SETTINGS = {
   parentOverride: "funding.parentOverride",
   extrasMode: "extras.mode",
   paygUnpaid: "payg.unpaid",
+  paygMode: "payg.mode",
 } as const;
 
 /** Bounds shared by the settings definitions and every published policy version. */
@@ -147,6 +157,7 @@ export function bookingPolicy(
     parentOverride: pick("parentOverride", (v) => typeof v === "boolean"),
     extrasMode: pick("extrasMode", oneOf(EXTRAS_MODES)),
     paygUnpaid: pick("paygUnpaid", oneOf(["block", "permit"])),
+    paygMode: pick("paygMode", oneOf(PAYG_MODES)),
   };
 }
 
@@ -157,3 +168,31 @@ export const bookingPolicyFromSettings = (value: (key: string) => unknown): Book
       Object.entries(BOOKING_POLICY_SETTINGS).map(([field, key]) => [field, value(key)]),
     ),
   );
+
+/**
+ * Spec 058 E.22: may a PAYG booking go ahead? Paying online at booking is the payment itself, so
+ * it always may; the other two modes leave the session unpaid at booking, which `payg.unpaid`
+ * (`permit`) must allow.
+ */
+export const paygBookingAllowed = (p: BookingPolicy): boolean =>
+  p.paygMode === "online" || p.paygUnpaid === "permit";
+
+/**
+ * Spec 058 E.22: when the PAYG invoice is raised. `booking` = at the booking (online mode);
+ * `attendance` = when the register marks the athlete present or late (on arrival, after).
+ */
+export const paygInvoiceMoment = (p: BookingPolicy): "booking" | "attendance" =>
+  p.paygMode === "online" ? "booking" : "attendance";
+
+/**
+ * Spec 058 E.22: what a cancel or an academy cancel does to PAYG money already invoiced.
+ * Money follows the units: given back when the units come back, kept when they are forfeited.
+ * An academy cancel always gives it back (the units always come back).
+ */
+export function paygMoneyOnCancel(
+  kind: "family" | "academy",
+  unitsOutcome: UnitOutcome,
+): "refund" | "keep" {
+  if (kind === "academy") return "refund";
+  return unitsOutcome === "release" ? "refund" : "keep";
+}

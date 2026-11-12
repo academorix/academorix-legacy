@@ -1,7 +1,13 @@
 import { newIdempotencyKey, type AdminOrderRow } from "@academorix/api";
-import { notify } from "@/components/platform";
+import { notify, Notice } from "@/components/platform";
 import { useIssueRefund, useOrder } from "@academorix/api/react";
-import { formatMoney, REFUND_REASONS, type OrderId, type OrderStatus } from "@academorix/domain";
+import {
+  formatMoney,
+  REFUND_REASONS,
+  type OrderId,
+  type OrderStatus,
+  type RefundDestination,
+} from "@academorix/domain";
 import { useEffect, useMemo } from "react";
 
 import { useT } from "@/lib/i18n";
@@ -9,7 +15,9 @@ import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { CreateFlow, defineCreateFlow, type FlowMode } from "../flows";
 import { money, useCommerceLabels } from "./kit";
+import { DESTINATION_KEY, refundDestinationOptions } from "./refund-destinations";
 import { fieldHelp } from "../help/registry";
+import { CheckingLine } from "../ui";
 
 /*
  * Issue refund — a drawer-tier CreateFlow with a Review step (it moves money). Used at
@@ -28,6 +36,9 @@ export interface RefundFlowValues {
   note: string;
   /** Filled from the order detail (what's still refundable). */
   refundableMinor: number | null;
+  /** Filled from the order detail: what was taken by card and at the desk (cash / transfer / terminal). */
+  paidCardMinor: number | null;
+  paidDeskMinor: number | null;
   currency: string | null;
   idempotencyKey: string;
 }
@@ -53,30 +64,51 @@ export const refundableOrders = (rows: readonly AdminOrderRow[]) =>
 function RefundableNote({
   orderId,
   current,
+  destination,
   set,
 }: {
   orderId: string | null;
   current: number | null;
-  set: (name: "refundableMinor" | "currency", v: number | string | null) => void;
+  destination: string | null;
+  set: (
+    name: "refundableMinor" | "currency" | "paidCardMinor" | "paidDeskMinor" | "destination",
+    v: number | string | null,
+  ) => void;
 }) {
   const t = useT();
   const order = useOrder((orderId as OrderId | null) ?? null);
   const refundable = order.data?.refundable ?? null;
+  const card = order.data?.paidByCard.amountMinor ?? null;
+  const desk = order.data ? (order.data.paidAtDesk?.amountMinor ?? 0) : null;
   useEffect(() => {
     if (!refundable || refundable.amountMinor === current) return;
     set("refundableMinor", refundable.amountMinor);
     set("currency", refundable.currency);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refundable?.amountMinor, refundable?.currency]);
+  // How it was paid decides where a refund can go (the server refuses a card refund on a
+  // desk-paid invoice, review finding 5).
+  useEffect(() => {
+    set("paidCardMinor", card);
+    set("paidDeskMinor", desk);
+    // A destination the new order can't take (another order picked) goes back to "the way it
+    // was paid", so the server never gets a choice the dialog no longer offers.
+    if (destination && !refundDestinationOptions(card, desk).includes(destination as never))
+      set("destination", "original");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card, desk]);
   if (!orderId) return null;
   if (!order.data)
-    return <p className="type-small text-muted">{t("console.commerce.refunds.flow.checking")}</p>;
+    return <CheckingLine>{t("console.commerce.refunds.flow.checking")}</CheckingLine>;
   return (
-    <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
+    <Notice kind="info">
       {t("console.commerce.refunds.flow.paidOnOrder")}{" "}
       <span className="type-data">
         {money({
-          amountMinor: order.data.paidByCard.amountMinor + order.data.paidFromWallet.amountMinor,
+          amountMinor:
+            order.data.paidByCard.amountMinor +
+            order.data.paidFromWallet.amountMinor +
+            (order.data.paidAtDesk?.amountMinor ?? 0),
           currency: order.data.currency,
         })}
       </span>
@@ -86,7 +118,7 @@ function RefundableNote({
       {order.data.refunds.some((r) => r.status === "pending_approval")
         ? ` ${t("console.commerce.refunds.flow.pendingCount")}`
         : ""}
-    </p>
+    </Notice>
   );
 }
 
@@ -109,10 +141,13 @@ function useRefundFlow() {
         initialValues: (d) => ({
           orderId: d.presetOrderId,
           amountMinor: null,
-          destination: "card",
+          // The way it was paid (the server picks the channel that covers it, else wallet credit).
+          destination: "original",
           reason: null,
           note: "",
           refundableMinor: d.presetRefundable?.amountMinor ?? null,
+          paidCardMinor: null,
+          paidDeskMinor: null,
           currency:
             d.presetRefundable?.currency ??
             d.orders.find((o) => o.id === d.presetOrderId)?.total.currency ??
@@ -158,10 +193,17 @@ function useRefundFlow() {
                   label: t("console.commerce.refunds.flow.destination"),
                   kind: "select" as const,
                   required: true,
-                  options: [
-                    { id: "card", label: t("console.commerce.refunds.flow.card") },
-                    { id: "wallet", label: t("console.commerce.refunds.flow.wallet") },
-                  ],
+                  options: refundDestinationOptions(v.paidCardMinor, v.paidDeskMinor).map((id) => ({
+                    id,
+                    label: t(DESTINATION_KEY[id]),
+                  })),
+                  description:
+                    v.destination &&
+                    v.destination !== "card" &&
+                    v.destination !== "wallet" &&
+                    v.destination !== "original"
+                      ? t("console.money.refund.manualHint")
+                      : undefined,
                 },
                 {
                   name: "reason",
@@ -187,6 +229,7 @@ function useRefundFlow() {
             render: ({ values, set }) => (
               <RefundableNote
                 current={values.refundableMinor}
+                destination={values.destination}
                 orderId={values.orderId}
                 set={(n, v) => set(n, v as never)}
               />
@@ -252,12 +295,16 @@ export function IssueRefundFlow({
         const r = await issue.mutateAsync({
           orderId: v.orderId as OrderId,
           amountMinor: v.amountMinor!,
-          destination: v.destination as "card" | "wallet",
+          destination: v.destination as RefundDestination | "original",
           reason: v.reason as (typeof REFUND_REASONS)[number]["code"],
           note: v.note.trim(),
           idempotencyKey: v.idempotencyKey,
         });
-        if (r.status === "pending_approval")
+        if (r.payout?.status === "pending")
+          notify.success(t("console.money.refund.toast.payoutDue"), {
+            description: t("console.money.refund.toast.payoutDueBody", { amount: money(r.amount) }),
+          });
+        else if (r.status === "pending_approval")
           notify.success(t("console.commerce.refunds.flow.toast.requested"), {
             description: t("console.commerce.refunds.flow.toast.requestedDescription", {
               amount: money(r.amount),

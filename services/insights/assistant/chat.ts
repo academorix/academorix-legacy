@@ -3,6 +3,8 @@ import { api, APIError } from "encore.dev/api";
 import { ai } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
+import { checkDraft } from "./checks";
+import { assertNotMinorAthlete } from "./minors";
 import { guard } from "../../lib/errors";
 import {
   ASK_TASK,
@@ -11,15 +13,17 @@ import {
   systemPrompt,
   type AssistantLocale,
 } from "./capabilities";
+import type { BuiltContext } from "./context";
 
 /*
  * `/assistant/chat` — the console Assistant's streaming chat (api.streamInOut: a WebSocket after
  * the handshake; the console's session cookie authenticates it). The client sends one `ask`
  * frame per question (with the conversation so far, kept by the client — nothing is stored
- * here) and receives the engine's frames: `delta` text as it is written, then `done` (the
- * metered call id + model) or `error` (a stable code + message).
+ * here) and receives the answer once it has passed the output checks (checks.ts, as
+ * `assistantRun`): one `delta` with the text, then `done` (the metered call id + model), or
+ * `error` (a stable code + message; CHAT_HELD when the answer failed the checks twice).
  *
- * The page's record (athlete / session / thread) is added through the same allow-listed
+ * The page's record (athlete / session) is added through the same allow-listed
  * builders as the cards; safeguarding and medical kinds are refused.
  */
 
@@ -31,7 +35,7 @@ export interface ChatInFrame {
   locale?: string;
 }
 
-interface ChatOutFrame {
+export interface ChatOutFrame {
   /** delta | done | error */
   t: string;
   text?: string;
@@ -42,6 +46,35 @@ interface ChatOutFrame {
 }
 
 const MAX_TURNS = 12;
+/** The engine's prompt limit (platform/ai MAX_PROMPT): the chat prompt never passes it. */
+export const ENGINE_MAX_PROMPT = 24_000;
+
+/** The answer failed the output checks twice: nothing of it is shown. */
+export const CHAT_HELD =
+  "Academorix AI couldn't answer that safely. Try asking another way, or look it up in the app";
+
+/** One generation from the engine: the full text, then its `done` frame, or an `error` frame. */
+export type ChatAttempt = { text: string; done: ChatOutFrame } | { error: ChatOutFrame };
+
+/**
+ * The chat's answer through the same output checks as `assistantRun` (checks.ts, docs/AI.md
+ * §2.6): special-category terms the model introduced, rating phrases, the wrong language. The
+ * engine's text is held until it is complete and checked, then sent as one `delta` + `done`;
+ * an answer that fails is regenerated once, then refused with CHAT_HELD (nothing of it shown).
+ * Pure apart from `attempt`, so it is tested without a provider.
+ */
+export async function checkedAnswer(
+  attempt: () => Promise<ChatAttempt>,
+  sent: string,
+  locale: string,
+): Promise<ChatOutFrame[]> {
+  for (let n = 1; n <= 2; n++) {
+    const a = await attempt();
+    if ("error" in a) return [a.error];
+    if (checkDraft(a.text, sent, locale, n).pass) return [{ t: "delta", text: a.text }, a.done];
+  }
+  return [{ t: "error", code: "failed_precondition", message: CHAT_HELD }];
+}
 
 /** The chat prompt: the task, the page's allow-listed facts (if any), then the conversation. */
 export function chatPrompt(ask: string, ctx: { facts: unknown } | null): string {
@@ -52,26 +85,132 @@ export function chatPrompt(ask: string, ctx: { facts: unknown } | null): string 
   ].join("\n\n");
 }
 
-/** The question with the conversation so far (validated; at most 12 earlier turns). */
-export function transcript(f: ChatInFrame): string {
+/**
+ * The question with the conversation so far (validated; at most 12 earlier turns). `budget`: the
+ * characters the transcript may use; the oldest turns are dropped first so the whole chat prompt
+ * stays within the engine's limit (a long conversation never turns into an error).
+ */
+export function transcript(f: ChatInFrame, budget = Number.POSITIVE_INFINITY): string {
   const question = (f.question ?? "").trim();
   if (!question || question.length > ASSISTANT_MAX_PROMPT)
     throw APIError.invalidArgument(`Ask a question under ${ASSISTANT_MAX_PROMPT} characters`);
-  const turns = (f.history ?? [])
+  const all = (f.history ?? [])
     .slice(-MAX_TURNS)
     .filter((h) => (h.role === "user" || h.role === "assistant") && typeof h.text === "string")
     .map(
       (h) =>
         `${h.role === "user" ? "User" : "Assistant"}: ${h.text.slice(0, ASSISTANT_MAX_PROMPT)}`,
     );
+  // Newest first while they fit (the framing below is counted generously).
+  let left = budget - question.length - 64;
+  const turns: string[] = [];
+  for (let i = all.length - 1; i >= 0; i--) {
+    left -= all[i]!.length + 1;
+    if (left < 0) break;
+    turns.unshift(all[i]!);
+  }
   return [
     ...(turns.length ? [`Conversation so far:\n${turns.join("\n")}`] : []),
     `Question: ${question}`,
   ].join("\n\n");
 }
 
+/** One engine generation for the chat (the live one streams through `ai.stream`). */
+export type ChatGenerate = (req: {
+  system: string;
+  prompt: string;
+  contextRecords: number;
+}) => Promise<ChatAttempt>;
+
+/** What one `ask` needs from outside; the handler passes the live ones, tests pass fakes. */
+export interface ChatDeps {
+  /** DPIA C10: throws for an athlete under 18. */
+  notMinor: () => Promise<void>;
+  /** The page's record through the allow-listed builders (C9 inside). */
+  context: (kind: string | null, recordId: string | null) => Promise<BuiltContext | null>;
+  generate: ChatGenerate;
+}
+
+/** The live engine call: one `ai.stream` generation, collected whole. */
+const streamGenerate: ChatGenerate = async ({ system, prompt, contextRecords }) => {
+  const up = await ai.stream();
+  try {
+    await up.send({
+      t: "generate",
+      capability: "assistant.chat",
+      system,
+      prompt,
+      maxOutputTokens: 1200,
+      contextRecords,
+    });
+    let text = "";
+    for await (const out of up) {
+      if (out.t === "delta") {
+        text += out.text ?? "";
+        continue;
+      }
+      if (out.t === "done")
+        return {
+          text,
+          done: {
+            t: "done",
+            ...(out.id !== undefined ? { id: out.id } : {}),
+            ...(out.model !== undefined ? { model: out.model } : {}),
+          },
+        };
+      return {
+        error: {
+          t: "error",
+          code: out.code ?? "internal",
+          message: out.message ?? "the assistant failed",
+        },
+      };
+    }
+    return { error: { t: "error", code: "unavailable", message: "the assistant failed" } };
+  } finally {
+    await up.close();
+  }
+};
+
+const LIVE: ChatDeps = {
+  notMinor: () => assertNotMinorAthlete(),
+  context: (kind, recordId) => guard(() => chatContext(kind, recordId)),
+  generate: streamGenerate,
+};
+
+/**
+ * One `ask` frame → the frames the person receives. In order: the locale and question are
+ * validated, the minors rule (C10) refuses before anything is read, the record's facts are built
+ * (C9), the prompt is capped to the engine's limit, and the answer passes the output checks (C2,
+ * `checkedAnswer`) before any of it is sent. Every failure is one `error` frame.
+ */
+export async function answerAsk(f: ChatInFrame, deps: ChatDeps = LIVE): Promise<ChatOutFrame[]> {
+  try {
+    const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
+    if (!ASSISTANT_LOCALES.includes(locale))
+      throw APIError.invalidArgument("locale must be en, ar or ru");
+    transcript(f); // validate the question before anything is read
+    await deps.notMinor(); // DPIA C10: no AI for athletes under 18
+    const ctx = await deps.context(
+      f.context?.kind?.trim() || null,
+      f.context?.recordId?.trim() || null,
+    );
+    // The conversation gets what the task and the record's facts leave of the engine's limit.
+    const prompt = chatPrompt(transcript(f, ENGINE_MAX_PROMPT - chatPrompt("", ctx).length), ctx);
+    const system = systemPrompt(locale);
+    return await checkedAnswer(
+      () => deps.generate({ system, prompt, contextRecords: ctx?.records ?? 0 }),
+      prompt,
+      locale,
+    );
+  } catch (e) {
+    const err = e instanceof APIError ? e : APIError.internal("the assistant failed");
+    return [{ t: "error", code: err.code, message: err.message }];
+  }
+}
+
 export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
-  { expose: true, auth: true, path: "/assistant/chat" },
+  { expose: true, auth: true, path: "/assistant/chat", sensitive: true },
   async (stream) => {
     const send = async (f: ChatOutFrame) => {
       try {
@@ -84,39 +223,7 @@ export const assistantChat = api.streamInOut<ChatInFrame, ChatOutFrame>(
       tenantCaller();
       for await (const f of stream) {
         if (f.t !== "ask") continue;
-        try {
-          const locale = (f.locale ?? "en").slice(0, 2) as AssistantLocale;
-          if (!ASSISTANT_LOCALES.includes(locale))
-            throw APIError.invalidArgument("locale must be en, ar or ru");
-          const ask = transcript(f);
-          const ctx = await guard(() =>
-            chatContext(f.context?.kind?.trim() || null, f.context?.recordId?.trim() || null),
-          );
-          const up = await ai.stream();
-          await up.send({
-            t: "generate",
-            capability: "assistant.chat",
-            system: systemPrompt(locale),
-            prompt: chatPrompt(ask, ctx),
-            maxOutputTokens: 1200,
-            contextRecords: ctx?.records ?? 0,
-          });
-          for await (const out of up) {
-            await send({
-              t: out.t,
-              ...(out.text !== undefined ? { text: out.text } : {}),
-              ...(out.id !== undefined ? { id: out.id } : {}),
-              ...(out.model !== undefined ? { model: out.model } : {}),
-              ...(out.code !== undefined ? { code: out.code } : {}),
-              ...(out.message !== undefined ? { message: out.message } : {}),
-            });
-            if (out.t !== "delta") break;
-          }
-          await up.close();
-        } catch (e) {
-          const err = e instanceof APIError ? e : APIError.internal("the assistant failed");
-          await send({ t: "error", code: err.code, message: err.message });
-        }
+        for (const frame of await answerAsk(f)) await send(frame);
       }
     } catch {
       // dropped connection / no tenant

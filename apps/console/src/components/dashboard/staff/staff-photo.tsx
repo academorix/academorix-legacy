@@ -31,7 +31,13 @@ export function StaffPhoto({ row }: { row: AdminStaffRow }) {
             src={url.data.url}
           />
         ) : (
-          <RoleAvatar className="size-16" name={name} role="coach" seed={row.staff.userId} />
+          <RoleAvatar
+            avatar={row.avatar}
+            className="size-16"
+            name={name}
+            role="coach"
+            seed={row.staff.userId}
+          />
         )}
         {photoId ? (
           <Button

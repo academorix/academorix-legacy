@@ -1,7 +1,7 @@
 import { ACADEMY_PLANS } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { monthlyRevenueMinor, revenueSummary } from "./ops-metrics";
+import { growthSeries, monthlyRevenueMinor, revenueSummary } from "./ops-metrics";
 import type { OperatorSubscriptionWire } from "./wire";
 
 const now = new Date("2026-10-17T00:00:00Z");
@@ -63,6 +63,41 @@ describe("revenueSummary", () => {
       trialsEndingSoon: 1,
       readOnly: 2,
       churned: 1,
+    });
+  });
+});
+
+describe("growthSeries", () => {
+  const at = new Date("2026-11-11T00:00:00Z");
+  it("counts sign-ups and billed academies per UTC month with running totals", () => {
+    const g = growthSeries(
+      [
+        { createdAt: "2025-01-05T00:00:00Z" },
+        { createdAt: "2025-12-31T23:59:59Z" },
+        { createdAt: "2026-01-01T00:00:00Z" },
+        { createdAt: "2026-11-02T00:00:00Z" },
+        { createdAt: "2026-11-09T00:00:00Z" },
+        { createdAt: "not a date" },
+      ],
+      [
+        { billingStatus: "active", billingStartedAt: "2026-11-03T00:00:00Z" },
+        { billingStatus: "past_due", billingStartedAt: "2025-06-01T00:00:00Z" },
+        { billingStatus: "canceled", billingStartedAt: "2026-11-03T00:00:00Z" },
+        { billingStatus: null, billingStartedAt: "2026-11-03T00:00:00Z" },
+      ],
+      at,
+    );
+    expect(g.months).toHaveLength(12);
+    expect(g.months[0]!.month).toBe("2025-12");
+    expect(g.months[11]!.month).toBe("2026-11");
+    expect(g.earlierSignups).toBe(1);
+    expect(g.months[0]).toMatchObject({ signups: 1, academies: 2, billedTotal: 1 });
+    expect(g.months[1]).toMatchObject({ month: "2026-01", signups: 1, academies: 3 });
+    expect(g.months[11]).toMatchObject({
+      signups: 2,
+      academies: 5,
+      billingStarted: 1,
+      billedTotal: 2,
     });
   });
 });

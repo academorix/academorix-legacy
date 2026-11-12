@@ -6,6 +6,8 @@ import { warn } from "encore.dev/log";
 
 import { careFiles } from "./bucket";
 import { uploadSlots, type UploadSlot } from "./cache";
+import { svgRenders } from "./svg-raster";
+import { sanitizeSvg, SVG_MIME, SVG_REFUSAL_MESSAGE } from "./svg-sanitize";
 
 /*
  * Row 20.2: a browser can't PUT to a signed GCS URL — the Encore-managed bucket has no CORS rule
@@ -42,7 +44,17 @@ export async function storeUpload(
     return { status: 415, message: "The file type doesn't match what was declared" };
   if (!body || body.length !== slot.sizeBytes)
     return { status: 400, message: "The uploaded file doesn't match what was declared" };
-  await careFiles.upload(slot.objectKey, body, { contentType: slot.mime });
+  let bytes = body;
+  if (slot.mime === SVG_MIME) {
+    // Backlog V10: an SVG is never stored as sent. What lands in the bucket is the sanitiser's
+    // rebuilt copy; a file it refuses, or one the renderer cannot draw, stores nothing.
+    const clean = sanitizeSvg(body);
+    if (!clean.ok) return { status: 422, message: SVG_REFUSAL_MESSAGE[clean.reason] };
+    if (!(await svgRenders(clean.svg)))
+      return { status: 422, message: SVG_REFUSAL_MESSAGE.malformed };
+    bytes = clean.svg;
+  }
+  await careFiles.upload(slot.objectKey, bytes, { contentType: slot.mime });
   await uploadSlots.delete({ token });
   return { status: 200 };
 }

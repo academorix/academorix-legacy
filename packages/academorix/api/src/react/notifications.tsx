@@ -1,4 +1,4 @@
-import type { AnnouncementAudience, Notification } from "@academorix/domain";
+import type { AnnouncementAudience, BackgroundJobKind, Id, Notification } from "@academorix/domain";
 import { useEffect, useRef } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -20,6 +20,8 @@ import { optimisticUpdate, type OptimisticContext } from "./optimistic";
  */
 
 export const notificationKeys = {
+  /** Everything of the member's own: inbox, counts, jobs, preferences. */
+  all: ["notifications"] as const,
   inbox: (q?: NotificationQuery) => ["notifications", "inbox", q ?? {}] as const,
   counts: ["notifications", "counts"] as const,
   jobs: ["notifications", "jobs"] as const,
@@ -58,7 +60,8 @@ export const useNotificationCounts = (enabled = true) => {
 /**
  * The caller's background jobs (rows 20.3 / 20.14) for the bell's "Running" group: polls every
  * 2 s while one runs, every minute otherwise. When a job finishes, the inbox, the sample state
- * and the console's lists refresh (what the job made shows up everywhere).
+ * and the console's lists refresh (what the job made shows up everywhere); a finished import or
+ * export refreshes every open read (its rows can land on any list: athletes, teams, invoices …).
  */
 export const useBackgroundJobs = (enabled = true) => {
   const api = useApi();
@@ -70,14 +73,22 @@ export const useBackgroundJobs = (enabled = true) => {
     refetchInterval: (query) =>
       query.state.data?.items.some((j) => j.status === "running") ? 2_000 : 60_000,
   });
-  const running = useRef<ReadonlySet<string>>(new Set());
+  const running = useRef<ReadonlyMap<string, BackgroundJobKind>>(new Map());
   const items = q.data?.items;
   useEffect(() => {
     if (!items) return;
-    const now = new Set(items.filter((j) => j.status === "running").map((j) => j.id));
-    const finished = [...running.current].some((id) => !now.has(id));
+    const now = new Map(
+      items.filter((j) => j.status === "running").map((j) => [j.id, j.kind] as const),
+    );
+    const finished = [...running.current].filter(([id]) => !now.has(id)).map(([, kind]) => kind);
     running.current = now;
-    if (!finished) return;
+    if (!finished.length) return;
+    // An import's rows (or an export's side effect, e.g. a pay run moving to exported) can show on
+    // any open page: refresh every active read.
+    if (finished.some((k) => k === "import" || k === "export")) {
+      void qc.invalidateQueries({ refetchType: "active" });
+      return;
+    }
     void qc.invalidateQueries({ queryKey: ["notifications", "inbox"] });
     void qc.invalidateQueries({ queryKey: notificationKeys.counts });
     void qc.invalidateQueries({ queryKey: ["onboarding"] });
@@ -89,6 +100,24 @@ export const useBackgroundJobs = (enabled = true) => {
 export const useJob = (jobId: string | null) => {
   const q = useBackgroundJobs(jobId !== null);
   return { ...q, job: jobId ? q.data?.items.find((j) => j.id === jobId) : undefined };
+};
+/**
+ * Row 20.14: what an import / export hook calls once the server took the work — the jobs poll
+ * and the inbox refetch now, so the bell's "Running" group shows the job at once (and a small
+ * import that already finished shows its notification).
+ */
+export const useFollowJobs = () => {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: notificationKeys.all });
+};
+/**
+ * The file a finished export made (row 20.14): a freshly signed GET URL (5 minutes), asked on
+ * press — only the member who started the export can read it, and it is kept one day. A read,
+ * so no idempotency key; `failed_precondition` while the virus check still runs.
+ */
+export const useJobFileDownload = () => {
+  const api = useApi();
+  return useMutation({ mutationFn: (fileId: string) => api.downloadUrl(fileId as Id<"file">) });
 };
 export const useNotificationPreferences = () => {
   const api = useApi();

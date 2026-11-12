@@ -14,11 +14,13 @@ export const EXPIRY_DEFAULT: ExpiryDays = 14;
 export const EMAIL_LANGUAGES = ["en", "ar", "ru"] as const;
 export type EmailLanguage = (typeof EMAIL_LANGUAGES)[number];
 
+/** Backlog L13: "" for no offer, else a founding offer key (`@academorix/domain` FOUNDING_OFFERS). */
 export interface InviteForm {
   email: string;
   note: string;
   ttlDays: number;
   language: EmailLanguage;
+  offer?: string;
 }
 
 export type InviteProblem = "email" | "note";
@@ -36,6 +38,7 @@ export function issueInput(form: InviteForm): {
   note?: string;
   ttlDays: number;
   language: EmailLanguage;
+  offer?: string;
 } {
   const note = form.note.trim();
   return {
@@ -43,18 +46,45 @@ export function issueInput(form: InviteForm): {
     ...(note ? { note } : {}),
     ttlDays: form.ttlDays,
     language: form.language,
+    ...(form.offer ? { offer: form.offer } : {}),
   };
 }
 
-export const INVITE_FILTERS = ["all", "open", "redeemed", "revoked", "expired"] as const;
+export const INVITE_FILTERS = [
+  "all",
+  "open",
+  "expiring",
+  "redeemed",
+  "revoked",
+  "expired",
+] as const;
 export type InviteFilter = (typeof INVITE_FILTERS)[number];
 
-export function visibleInvites<T extends { status: string }>(
+/** An open invite counts as expiring within this many days. */
+export const EXPIRING_DAYS = 7;
+
+/** `expiring`: open invites that lapse within a week (and have not lapsed yet). */
+export function visibleInvites<T extends { status: string; expiresAt?: string }>(
   invites: readonly T[],
   filter: InviteFilter,
+  now: number = Date.now(),
 ): T[] {
+  if (filter === "expiring") {
+    const horizon = now + EXPIRING_DAYS * 86_400_000;
+    return invites.filter((i) => {
+      const at = i.expiresAt ? Date.parse(i.expiresAt) : NaN;
+      return i.status === "open" && at >= now && at <= horizon;
+    });
+  }
   return invites.filter((i) => filter === "all" || i.status === filter);
 }
+
+/**
+ * A redeemed invite that carried a founding offer may hold a place the academy never used (founding
+ * failed after the code was redeemed). The server decides whether one is held; this only offers it.
+ */
+export const canReleaseOfferPlace = (invite: { status: string; offer?: string | null }): boolean =>
+  invite.status === "redeemed" && Boolean(invite.offer);
 
 /** Only an open invite can be revoked (the server ignores the rest). */
 export const canRevoke = (invite: { status: string }): boolean => invite.status === "open";

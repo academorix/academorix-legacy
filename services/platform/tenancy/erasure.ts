@@ -1,15 +1,27 @@
-import { withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import { api, APIError, type Header } from "encore.dev/api";
+import { info } from "encore.dev/log";
+import { Subscription } from "encore.dev/pubsub";
+import { settings } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { requireFreshSecondFactor } from "../../lib/step-up";
+import { systemAuditMessage } from "../../lib/system-audit";
+import { parseVatPeriod } from "../../lib/vat-period";
+import { auditRecorded } from "../audit/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow, type Tenant } from "./entities";
-import { tenantErasureRequested } from "./events";
+import { ERASURE_SERVICES } from "./erasure-services";
+import { anonymiseErasedTenantGrant } from "./founding-grants";
+import {
+  tenantErasureHandled,
+  tenantErasureRequested,
+  type TenantErasureHandledV1,
+} from "./events";
 import { getOrm } from "./orm";
 
 /*
@@ -23,13 +35,23 @@ import { getOrm } from "./orm";
  *   POST /tenancy/close                      the owner (settings.ownership.transfer) types the academy name
  *   POST /tenancy/close/cancel               the owner brings it back (works while read-only)
  *   POST /internal/tenancy/erasure/request   a platform operator, with a reason (support checks the roster)
- *   POST /internal/tenancy/erasure/sweep     cron (jobs.ts): closing → erasing + `due` after the grace period
+ *   POST /internal/tenancy/erasure/sweep     cron (jobs.ts): closing → erasing + `due` after the grace period;
+ *                                            also flips an erasing academy whose receipts are all in
+ *   POST /internal/tenancy/erasure/retention-targets  academies erasing / erased + their retention
+ *                                            periods, for the carve-out retention sweeps
+ *
+ * Completion: each service reports `tenancy.tenant-erasure-handled` v1 after its `due` run; the
+ * subscription below records a receipt per service (tenant_erasure_receipts) and, once every
+ * service in ERASURE_SERVICES has one, flips `erasing` → `erased` (audited, idempotent).
  *
  * The owner path also needs a fresh second factor (lib/step-up.ts): one proved at sign-in or with
  * POST /identity/me/step-up in the last ten minutes. The operator path is checked by support.
  */
 
 export const GRACE_DAYS = 30;
+
+/** The statutory floors (docs/policies/tenant-erasure.md): an academy may lengthen, never shorten. */
+export const RETENTION_FLOORS = { financial: 5, safeguarding: 7, audit: 7 } as const;
 const DAY_MS = 86_400_000;
 
 export interface ClosureWire {
@@ -217,13 +239,19 @@ export const erasureDue = (t: Pick<Tenant, "status" | "eraseAfter">, now: Date):
  * published. The rows are locked FOR UPDATE (a concurrent cancel waits) and `due` is published
  * before the status commits: a failed publish rolls the flip back and the next run retries; a
  * failed commit after a publish republishes the same `dedupeKey`, which handlers dedupe on.
+ * The academy's retention periods are read first and kept on the row: its settings are erased
+ * with it, and the carve-out retention sweeps need them for years afterwards. A Settings
+ * Service outage fails the run (retried next hour) rather than losing a lengthened period.
+ *
+ * It also finishes any `erasing` academy whose receipts are all in (a lost subscription run).
  */
 export const erasureSweep = api(
   { expose: false, method: "POST", path: "/internal/tenancy/erasure/sweep" },
-  async (): Promise<{ due: number }> =>
+  async (): Promise<{ due: number; erased: number }> =>
     guard(async () => {
       const now = new Date();
-      return withGlobal(await getOrm(), async (em) => {
+      const orm = await getOrm();
+      const dueIds = await withGlobal(orm, async (em) => {
         const rows = (
           await em.find(
             TenantRow,
@@ -232,6 +260,11 @@ export const erasureSweep = api(
           )
         ).filter((t) => erasureDue(t, now));
         for (const t of rows) {
+          const keep = await retentionSnapshot(t.id as string);
+          t.retentionFinancialYears = keep.financial;
+          t.retentionVatPeriod = keep.vatPeriod;
+          t.retentionSafeguardingYears = keep.safeguarding;
+          t.retentionAuditYears = keep.audit;
           await tenantErasureRequested.publish({
             version: 1,
             dedupeKey: `erasure:${t.id}:${t.closingAt?.toISOString() ?? "unknown"}:due`,
@@ -244,7 +277,176 @@ export const erasureSweep = api(
           t.status = "erasing";
         }
         await em.flush();
-        return { due: rows.length };
+        return rows.map((t) => t.id as string);
       });
+      // L13 confirming read: their founding offer places stay taken ("the first ten" is ten ever);
+      // once `erasing` has committed, the grants keep ids only (granted_by → erased). Idempotent,
+      // so a lost run is redone next sweep.
+      for (const id of dueIds) await anonymiseErasedTenantGrant(id);
+      const due = dueIds.length;
+      const erasing = await withGlobal(orm, (em) => em.find(TenantRow, { status: "erasing" }));
+      let erased = 0;
+      for (const t of erasing) if (await flipIfComplete(t.id as string)) erased++;
+      return { due, erased };
+    }),
+);
+
+/** The retention periods in force for an academy (its settings, never below the floors). */
+async function retentionSnapshot(tenantId: string) {
+  const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "retention." });
+  const years = (key: string, floor: number): number => {
+    const v = Number(entries.find((e) => e.key === key)?.value);
+    return Number.isInteger(v) ? Math.max(floor, v) : floor;
+  };
+  const vat = await settings.tenantValuesInternal({ tenantId, prefix: "tax." });
+  return {
+    financial: years("retention.financial.years", RETENTION_FLOORS.financial),
+    vatPeriod: parseVatPeriod(vat.entries.find((e) => e.key === "tax.vat.period")?.value),
+    safeguarding: years("retention.safeguarding.yearsAfterClose", RETENTION_FLOORS.safeguarding),
+    audit: years("retention.audit.years", RETENTION_FLOORS.audit),
+  };
+}
+
+const SERVICE_NAME = /^[a-z][a-z0-9-]*$/;
+const TABLE_NAME = /^[a-z_][a-z0-9_]*$/;
+
+/**
+ * Subscription handler: record one service's receipt (upsert on tenant + service, so a
+ * redelivery changes nothing) and flip the academy when that was the last one. Reports from
+ * services outside ERASURE_SERVICES are ignored.
+ */
+export async function onErasureHandled(msg: TenantErasureHandledV1): Promise<boolean> {
+  if (msg.version !== 1) return false;
+  if (
+    !SERVICE_NAME.test(msg.service) ||
+    !(ERASURE_SERVICES as readonly string[]).includes(msg.service)
+  )
+    return false;
+  const uuid = fromPublicId("tenant", msg.tenantId);
+  const retained = msg.retained.filter((t) => TABLE_NAME.test(t));
+  await withGlobal(await getOrm(), (em) =>
+    em.execute(
+      `INSERT INTO tenant_erasure_receipts (tenant_id, service, deleted, anonymised, retained, handled_at)
+       VALUES (?::uuid, ?, ?, ?, ?::text[], ?::timestamptz)
+       ON CONFLICT (tenant_id, service) DO UPDATE
+         SET deleted = EXCLUDED.deleted, anonymised = EXCLUDED.anonymised,
+             retained = EXCLUDED.retained, handled_at = EXCLUDED.handled_at`,
+      [
+        uuid,
+        msg.service,
+        Math.max(0, Math.trunc(msg.deleted)),
+        Math.max(0, Math.trunc(msg.anonymised)),
+        `{${retained.join(",")}}`,
+        msg.occurredAt,
+      ],
+    ),
+  );
+  return flipIfComplete(msg.tenantId);
+}
+
+/**
+ * `erasing` -> `erased` when every expected service has a receipt. The tenant row is locked, so
+ * two receipts arriving together flip it once; an academy in any other state is left alone
+ * (`closing`: the sweep has not committed yet and re-evaluates; `erased`: already done).
+ * Counts only are logged; the flip is audited on the academy's own chain.
+ */
+export async function flipIfComplete(tenantId: string): Promise<boolean> {
+  const uuid = fromPublicId("tenant", tenantId);
+  const flipped = await withGlobal(await getOrm(), async (em) => {
+    const t = await em.findOne(
+      TenantRow,
+      { id: tenantId as never },
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
+    );
+    if (!t || t.status !== "erasing") return null;
+    const got = await em.execute<{ service: string }[]>(
+      `SELECT service FROM tenant_erasure_receipts WHERE tenant_id = ?::uuid`,
+      [uuid],
+    );
+    const have = new Set(got.map((r) => r.service));
+    if (!ERASURE_SERVICES.every((s) => have.has(s))) return null;
+    t.status = "erased";
+    t.erasedAt = new Date();
+    await em.flush();
+    return t.erasedAt;
+  });
+  if (!flipped) return false;
+  info("tenant-erasure: every service reported, academy erased", {
+    tenantId,
+    services: ERASURE_SERVICES.length,
+  });
+  await auditRecorded.publish(
+    systemAuditMessage(tenantId, "Tenant erasure", {
+      action: "tenant.erased",
+      scopePath: "root",
+      target: { type: "settings", id: `${tenantId}:closure`, label: "Academy closure" },
+      changes: [{ field: "status", before: "erasing", after: "erased", class: "public" }],
+      reason: "Every service reported its erasure",
+      dedupeKey: `erasure:${tenantId}:erased`,
+    }),
+  );
+  return true;
+}
+
+export const _erasureReceipts = new Subscription(tenantErasureHandled, "tenancy-erasure-receipts", {
+  handler: async (msg) => {
+    await onErasureHandled(msg);
+  },
+});
+
+export interface RetentionTargetWire {
+  tenantId: string;
+  status: string;
+  /** `erase_after`: the day `due` was published; the sweeps count their periods from the rows' own dates. */
+  erasingSince: string | null;
+  erasedAt: string | null;
+  financialYears: number;
+  /** `quarterly` or `monthly`: how each financial record's VAT period is taken (owner decision P-7). */
+  vatPeriod: string;
+  safeguardingYears: number;
+  auditYears: number;
+}
+
+/** Platform `retention.purge.enabled`; off when settings can't answer (nothing is purged on a guess). */
+async function retentionPurgeOn(tenantId: string): Promise<boolean> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "retention." });
+    return entries.find((e) => e.key === "retention.purge.enabled")?.value === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Internal: the academies the carve-out retention sweeps (commerce / finance ledger, safety
+ * safeguarding, audit log) work for: only `erasing` / `erased`, with the periods snapshotted
+ * when erasure began (never below the statutory floors). Ids and numbers only.
+ */
+export const retentionTargets = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/erasure/retention-targets" },
+  async (): Promise<{ targets: RetentionTargetWire[] }> =>
+    guard(async () => {
+      const rows = await withGlobal(await getOrm(), (em) =>
+        em.find(TenantRow, { status: { $in: ["erasing", "erased"] } }),
+      );
+      // Off until the owner turns retention purges on (platform `retention.purge.enabled`):
+      // no target means every carve-out sweep deletes nothing.
+      const first = rows[0];
+      if (!first || !(await retentionPurgeOn(first.id as string))) return { targets: [] };
+      return {
+        targets: rows.map((t) => ({
+          tenantId: t.id as string,
+          status: t.status,
+          erasingSince: t.eraseAfter?.toISOString() ?? null,
+          erasedAt: t.erasedAt?.toISOString() ?? null,
+          financialYears: Math.max(RETENTION_FLOORS.financial, t.retentionFinancialYears ?? 0),
+          vatPeriod: parseVatPeriod(t.retentionVatPeriod),
+          safeguardingYears: Math.max(
+            RETENTION_FLOORS.safeguarding,
+            t.retentionSafeguardingYears ?? 0,
+          ),
+          auditYears: Math.max(RETENTION_FLOORS.audit, t.retentionAuditYears ?? 0),
+        })),
+      };
     }),
 );

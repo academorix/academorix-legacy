@@ -15,6 +15,7 @@
  *   never generated from a person's photo.
  */
 import type { Id } from "./ids";
+import type { EquipmentKind } from "./studio/schema";
 
 // --- avatar provider contract ---------------------------------------------------------------
 
@@ -112,6 +113,45 @@ export interface PropProvider {
   readonly key: string;
   create(req: PropRequest): Promise<{ providerRef: string; model: AvatarAsset }>;
 }
+
+export const isStudioPropKind = (v: unknown): v is StudioPropKind =>
+  typeof v === "string" && (STUDIO_PROP_KINDS as readonly string[]).includes(v);
+
+/** Longest prop name (it travels on the board as the placed prop's label). */
+export const STUDIO_PROP_NAME_MAX = 60;
+
+/** Reference images a prop can be made from (the files service's image types). */
+export const STUDIO_PROP_IMAGE_MIME = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/**
+ * The equipment a placed prop is on the board: where its image can't be shown (the mobile board,
+ * an export, an athlete's shared view) this glyph is drawn instead.
+ */
+export const PROP_EQUIPMENT_KIND: Readonly<Record<StudioPropKind, EquipmentKind>> = {
+  kit: "mannequin",
+  ball: "ball",
+  cones: "cone",
+  trophy: "pole",
+};
+
+export type PropCheck =
+  | { ok: true }
+  | { ok: false; reason: "unknown_kind" | "no_name" | "name_too_long" | "not_an_image" };
+
+/** May a prop be requested from this image? The image is of an object, never a person. */
+export function checkPropRequest(input: { kind: unknown; name: string; mime: string }): PropCheck {
+  if (!isStudioPropKind(input.kind)) return { ok: false, reason: "unknown_kind" };
+  const name = input.name.trim();
+  if (!name) return { ok: false, reason: "no_name" };
+  if (name.length > STUDIO_PROP_NAME_MAX) return { ok: false, reason: "name_too_long" };
+  if (!(STUDIO_PROP_IMAGE_MIME as readonly string[]).includes(input.mime))
+    return { ok: false, reason: "not_an_image" };
+  return { ok: true };
+}
+
+/** A prop provider's result must be a GLB before it is stored. */
+export const isPropModel = (model: AvatarAsset): boolean =>
+  model.mime === "model/gltf-binary" && model.bytes.length > 0;
 
 // --- local fakes ----------------------------------------------------------------------------
 

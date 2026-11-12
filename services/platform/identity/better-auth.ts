@@ -8,7 +8,9 @@ import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "be
 import { info } from "encore.dev/log";
 import pg from "pg";
 
-import { envConfig } from "../../lib/env-config";
+import { ALL_SITE_APEXES, envConfig } from "../../lib/env-config";
+import { isSiteHost } from "../../lib/site-hosts";
+import { fakeProviders } from "../../lib/provider-mode";
 import { authRateLimitStorage, CLIENT_IP_HEADER, emailRateLimitPlugin } from "./auth-rate-limit";
 import { signupAttempts } from "./cache";
 import { SIGNUP_CLOSED_MESSAGE, accountExists, signupAllowed } from "./signup-gate";
@@ -25,13 +27,15 @@ import {
   twilioVerify,
   uaePassCredentials,
 } from "./secrets";
-import { uaePassOAuth } from "./uae-pass";
+import { uaePassOAuth, uaePassRequestPlugin } from "./uae-pass";
 import { recordUaePassProfile } from "./uae-pass-verification";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
+import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
-import { noteSignIn } from "./sign-in-alert";
+import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
+import { siteOriginGuardPlugin } from "./site-origin-guard";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { refuseDeletedAccount } from "./account-deleted-check";
 
@@ -101,6 +105,9 @@ export function isTrustedCallbackURL(url: string): boolean {
     return false;
   }
   if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+  // An academy website is public, academy-written content under our domain: never a place a
+  // sign-in may land, even though `https://*.academorix.com` is trusted (ADR-0021 §4).
+  if (isSiteHost(u.hostname, ALL_SITE_APEXES)) return false;
   return authTrustedOrigins().some((o) => {
     const star = o.indexOf("://*.");
     if (star < 0) return u.origin === o;
@@ -115,6 +122,31 @@ export function resetPageURL(): string {
   const url = new URL("/reset-password", envConfig().authUrl).toString();
   if (!isTrustedCallbackURL(url)) throw new Error("the sign-in origin is not a trusted origin");
   return url;
+}
+
+/**
+ * The ops console's origin (ADR 0014: `ops.` host, own operator session), per environment. The
+ * only origin besides the sign-in host a reset link may open on; everything else gets the
+ * sign-in host's page.
+ */
+export function opsOrigin(): string {
+  const name = envConfig().name;
+  if (name === "production") return "https://ops.academorix.com";
+  if (name === "staging") return "https://staging.ops.academorix.com";
+  return "http://localhost:3300";
+}
+
+/**
+ * The reset page for a request that came from `origin` (the browser's `Origin` header): the ops
+ * host's own `/reset-password` when it is exactly the configured ops origin, else the sign-in
+ * host's page. An unknown origin never reaches an email.
+ */
+export function resetPageURLFor(origin: string | null | undefined): string {
+  if (origin && origin === opsOrigin()) {
+    const url = new URL("/reset-password", origin).toString();
+    if (isTrustedCallbackURL(url)) return url;
+  }
+  return resetPageURL();
 }
 
 /** The iOS / Android app id (apps/mobile app.json); native Apple ID tokens carry it as `aud`. */
@@ -191,8 +223,21 @@ function create() {
       // origin — never a caller-supplied address. The link is a credential: never logged.
       resetPasswordTokenExpiresIn: RESET_PASSWORD_TTL_SECONDS,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, token }) => {
-        const url = new URL(resetPageURL());
+      sendResetPassword: async ({ user, token, url: betterAuthUrl }) => {
+        // The requested page (`callbackURL`) counts only when it is the ops host's own origin;
+        // anything else falls back to the sign-in host's page.
+        let requestedOrigin: string | null = null;
+        try {
+          const cb = new URL(betterAuthUrl).searchParams.get("callbackURL");
+          requestedOrigin = cb ? new URL(cb).origin : null;
+        } catch {
+          requestedOrigin = null;
+        }
+        // The ops host's page is for operators: an account that isn't on the roster gets the
+        // sign-in host's page even when the request asked for ops.
+        const onOps =
+          requestedOrigin !== null && (await isOperatorCached(toPublicId("user", user.id)));
+        const url = new URL(resetPageURLFor(onOps ? requestedOrigin : null));
         url.searchParams.set("token", token);
         await sendAuthEmail({ to: user.email, kind: "reset_password", url: url.toString() });
       },
@@ -257,6 +302,8 @@ function create() {
             };
           },
           after: async (session) => {
+            // The phone app's sessions are marked as such on the row (desktop-sign-in.ts reads it).
+            await markAppSession({ id: session.id }, sessionClientOf(session.userAgent));
             await noteSignIn(session);
           },
         },
@@ -307,6 +354,8 @@ function create() {
         : {}),
     },
     plugins: [
+      // ADR-0021 §4: an academy website is never an Origin or a callback of sign-in.
+      siteOriginGuardPlugin(),
       // Spec 044: the layered password rule on every route that sets a password.
       passwordPolicyPlugin(),
       // L.6: per-address limits on the email routes (`rateLimit` above is the per-network one).
@@ -357,7 +406,8 @@ function create() {
       // code is unused. Off without the Verify secrets. No sign-up on verify: an account exists
       // first, and a signed-in user attaches a number with `updatePhoneNumber`. Staff keep
       // password/passkey + TOTP: a phone sign-in records no second factor (second-factor.ts).
-      ...(twilioVerify()
+      // A preview's fake Verify (phone-verify.ts, row 14.25) mounts it without the secrets.
+      ...(twilioVerify() || fakeProviders()
         ? [
             phoneNumber({
               phoneNumberValidator: isE164,
@@ -377,10 +427,17 @@ function create() {
             }),
           ]
         : []),
-      // UAE PASS sign-in (backlog 16.3): on only where both UaePass secrets are set.
+      // UAE PASS sign-in (backlog 16.3): on only where both UaePass secrets are set. Row 16.4:
+      // the request plugin keeps a sign-in / link's authorize params to `ui_locales` (en / ar)
+      // and `acr_values`; the provider refuses SOP1 profiles (`?error=uaepass_sop1`).
       ...(() => {
-        const uaePass = uaePassOAuth(uaePassCredentials(), undefined, recordUaePassProfile);
-        return uaePass ? [genericOAuth({ config: [uaePass] })] : [];
+        const uaePass = uaePassOAuth(
+          uaePassCredentials(),
+          undefined,
+          recordUaePassProfile,
+          `${baseURL}${plan.basePath}/error`,
+        );
+        return uaePass ? [uaePassRequestPlugin(), genericOAuth({ config: [uaePass] })] : [];
       })(),
       // Better Auth dashboard (users, sessions, activity at dash.better-auth.com) — only where
       // the BetterAuthApiKey secret is set; it shares auth data with Better Auth Infrastructure.

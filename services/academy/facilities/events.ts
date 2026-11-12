@@ -51,6 +51,11 @@ export interface BookingCreatedV1 {
   quote: { currency: string; totalMinor: number; minutes: number } | null;
   /** A member hire waits for payment through a commerce order. */
   awaitsPayment: boolean;
+  /**
+   * A refundable deposit taken with the hire, integer minor units (row 2.34). commerce adds it
+   * as its own order line; absent or 0 = none. Additive, so the event stays v1.
+   */
+  depositMinor?: number;
   occurredAt: string;
 }
 

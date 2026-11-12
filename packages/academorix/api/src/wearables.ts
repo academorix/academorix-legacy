@@ -22,9 +22,7 @@ import type {
   WeeklyLoad,
 } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /** One athlete's Footbar link, as the family / athlete / coach sees it. */
 export interface WearableConnectionView {

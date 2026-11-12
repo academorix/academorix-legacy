@@ -1,10 +1,12 @@
 import type { OperatorGrant } from "@academorix/api";
 import { useOperatorGrants } from "@academorix/api/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
+import { useState } from "react";
 import { Link } from "react-router";
 
+import { matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { Empty, LoadError, Loading, PageHeader } from "@/ui";
+import { Empty, LoadError, Loading, PageHeader, RefreshAction, SearchBox, Toolbar } from "@/ui";
 
 /*
  * Support access (spec 046, row 20.19 "support & audit"): every active grant a member or academy
@@ -14,8 +16,10 @@ import { Empty, LoadError, Loading, PageHeader } from "@/ui";
 export function SupportScreen() {
   const { t, format } = useI18n();
   const q = useOperatorGrants();
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
+  const [search, setSearch] = useState("");
+  const shown = (q.data ?? []).filter((g) =>
+    matchesText(search, g.tenantName, g.impersonatedName, g.grantorName, g.reason),
+  );
 
   const columns: DataGridColumn<OperatorGrant>[] = [
     {
@@ -55,16 +59,26 @@ export function SupportScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.support.title")} />
-      <p className="text-xs text-muted">{t("ops.support.note")}</p>
-      {q.data.length === 0 ? (
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.support.note")}
+        title={t("ops.support.title")}
+      />
+      <Toolbar>
+        <SearchBox label={t("ops.support.search")} value={search} onChange={setSearch} />
+      </Toolbar>
+      {q.isPending ? (
+        <Loading />
+      ) : q.isError ? (
+        <LoadError onRetry={() => void q.refetch()} />
+      ) : shown.length === 0 ? (
         <Empty>{t("ops.support.empty")}</Empty>
       ) : (
         <DataGrid<OperatorGrant>
           aria-label={t("ops.support.title")}
           columns={columns}
           contentClassName="min-w-[820px]"
-          data={[...q.data]}
+          data={shown}
           getRowId={(g) => g.id}
           scrollContainerClassName="overflow-auto"
           variant="secondary"

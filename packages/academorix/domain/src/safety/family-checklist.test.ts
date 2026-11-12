@@ -15,6 +15,7 @@ const base: FamilyChecklistInput = {
     medical_sharing: none,
     data_sharing: none,
     marketing: none,
+    ai: none,
   },
 };
 
@@ -49,5 +50,23 @@ describe("familyChecklist", () => {
       "signForms",
       "photoConsent",
     ]);
+  });
+
+  it("never asks an adult athlete for an ID document where the academy does not collect them (U6)", () => {
+    const adult = {
+      audience: "athlete_self" as const,
+      hasEmergencyContact: false,
+      pickupPeople: 0,
+      pendingSignatures: 0,
+      documents: [],
+      consents: { ...base.consents },
+    };
+    expect(familyChecklist({ ...adult, identityDocuments: false }).map((x) => x.id)).not.toContain(
+      "idDocument",
+    );
+    expect(familyChecklist({ ...adult, identityDocuments: true }).map((x) => x.id)).toContain(
+      "idDocument",
+    );
+    expect(familyChecklist(adult).map((x) => x.id)).toContain("idDocument");
   });
 });

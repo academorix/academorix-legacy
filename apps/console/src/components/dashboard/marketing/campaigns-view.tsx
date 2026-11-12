@@ -1,5 +1,10 @@
 import type { CampaignSummary } from "@academorix/api";
-import { useCampaigns, useMarketingOverview } from "@academorix/api/react";
+import {
+  useApi,
+  useCampaigns,
+  useCancelCampaign,
+  useMarketingOverview,
+} from "@academorix/api/react";
 import { CAMPAIGN_STATES, type CampaignState } from "@academorix/domain";
 import { Plus } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
@@ -10,7 +15,14 @@ import { useT } from "@/lib/i18n";
 
 import { ALL } from "../filters";
 import { EnumCombobox } from "../pickers";
-import { ResourceTable, useResource, type ResourceColumn } from "../crud";
+import {
+  bulkConfirm,
+  ResourceTable,
+  runBulk,
+  useResource,
+  type BulkAction,
+  type ResourceColumn,
+} from "../crud";
 import { PageHeader } from "../ui";
 import { ResourceKpis, type KpiSpec } from "@/components/platform";
 import {
@@ -49,6 +61,39 @@ export function CampaignsView() {
     module: "M10",
     list: { ...q, data: q.data?.items },
   });
+  // Bulk cancel: the list row carries no version, so each cancel reads the campaign first and
+  // sends the version it saw (a change in between answers `aborted`). The server's `can.cancel`
+  // decides; drafts, approvals and scheduled sends are the only states that can be cancelled.
+  const api = useApi();
+  const cancel = useCancelCampaign();
+  const cancellable = (r: CampaignSummary) =>
+    r.state === "draft" || r.state === "awaiting_approval" || r.state === "scheduled";
+  const bulkActions: readonly BulkAction<CampaignSummary>[] = mayManage
+    ? [
+        {
+          id: "cancel",
+          label: t("marketing.campaign.bulkCancel"),
+          tone: "danger",
+          confirm: (picked) =>
+            bulkConfirm(
+              t,
+              t("marketing.campaign.bulkCancel"),
+              picked.filter(cancellable).length,
+              "danger",
+            ),
+          onAction: (picked) =>
+            runBulk(
+              t,
+              picked,
+              async (r) => {
+                const d = await api.campaign(r.id);
+                return cancel.mutateAsync({ campaignId: d.id, version: d.version });
+              },
+              { applies: cancellable },
+            ),
+        },
+      ]
+    : [];
   const columns: readonly ResourceColumn<CampaignSummary>[] = [
     {
       id: "name",
@@ -205,7 +250,7 @@ export function CampaignsView() {
           getRowId={(r) => r.id}
           initialSort={{ column: "when", direction: "descending" }}
           resource={campaigns}
-          selectable={false}
+          bulkActions={bulkActions}
           onView={(r) => void navigate(`/marketing/campaigns/${r.id}`)}
         />
         {q.data?.nextCursor || cursor ? (

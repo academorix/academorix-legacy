@@ -4,7 +4,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import type { GrantData } from "../../lib/auth-data";
 import { grantsCache } from "./cache";
-import { GrantRow, GrantVersion, type Grant } from "./entities";
+import { customRoleIdOf, isCustomRole, resolvable } from "./custom-roles-core";
+import { CustomRoleRow, GrantRow, GrantVersion, type Grant } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -95,11 +96,20 @@ export function asIamGrant(
 
 /** Validation problems for a grant before it is stored (unknown role, bad dates, …). */
 export function validateGrant(g: GrantWire): string[] {
+  // A custom role (ADR 0032) isn't in the catalog; its existence is checked where it is given.
+  if (isCustomRole(g.role)) {
+    // ADR 0032 §4: a custom role carries no conditions (they would be dropped on resolve).
+    if (g.conditions?.length) return ["A custom role can't be limited by conditions"];
+    return g.startsAt && g.expiresAt && g.expiresAt <= g.startsAt
+      ? ["The end must be after the start"]
+      : [];
+  }
   return academorixIam.validateGrant(asIamGrant(g));
 }
 
 /** Restricted permissions a grant would confer unconditionally (the giver must hold them there). */
 export function restrictedIn(g: GrantWire): string[] {
+  if (isCustomRole(g.role)) return []; // a custom role can't hold a restricted permission
   // Only what the grant confers unconditionally: a coach's on-duty medical read is narrowed by
   // its condition; the DSL role's case access is not.
   const perms = academorixIam.permissionsOf(asIamGrant(g));
@@ -124,6 +134,23 @@ export async function bumpVersion(
     [tenantId, userId],
   );
   return Number(row!.version);
+}
+
+/**
+ * A custom-role grant becomes one plain permission grant per permission (same scope and dates);
+ * a role that no longer exists resolves to nothing. Other grants pass through.
+ */
+export function expandCustom(g: GrantData, roles: Map<string, string[]>): GrantData[] {
+  if (!isCustomRole(g.role)) return [g];
+  return (roles.get(customRoleIdOf(g.role)) ?? []).map((permission) => ({
+    id: `${g.id}:${permission}`,
+    role: null,
+    permission,
+    scopePath: g.scopePath,
+    conditions: [],
+    startsAt: g.startsAt,
+    expiresAt: g.expiresAt,
+  }));
 }
 
 export interface Resolved {
@@ -154,7 +181,14 @@ export async function resolveGrants(userId: string, tenantId: string): Promise<R
         { subjectUserId: userId as never, revokedAt: null },
         { orderBy: { scopePath: "asc" }, filters: { scope: false } },
       );
-      grants = rows.map(grantData);
+      const roles = new Map<string, string[]>();
+      const ids = [
+        ...new Set(rows.filter((r) => isCustomRole(r.role)).map((r) => customRoleIdOf(r.role!))),
+      ];
+      if (ids.length)
+        for (const cr of await em.find(CustomRoleRow, { id: { $in: ids as never[] } }))
+          roles.set(cr.id, resolvable(cr.permissions));
+      grants = rows.flatMap((r) => expandCustom(grantData(r), roles));
       try {
         await grantsCache.set(
           { tenant: tenantId, user: userId },

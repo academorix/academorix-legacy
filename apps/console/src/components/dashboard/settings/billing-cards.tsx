@@ -15,16 +15,21 @@ import {
 } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
 import { Button, Label, Link, ProgressBar } from "@heroui/react";
+import { useLocation } from "react-router";
 
 import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
+import { heldUntilLabel, planPrice } from "@/lib/plan-price";
 
 import { useDaysLabel } from "../plan/plan-banner";
+import { KpiStrip } from "../analytics/kpi-strip";
+import { MetricKpi } from "../analytics/metric-kpi";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { SettingsRow, SettingsRows } from "./kit";
 import { pricingQuote, useCheckoutReturn } from "./plan-shared";
+import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
  * Settings → Billing (S.10, L.39): how the academy pays Academorix. The plan record
@@ -37,6 +42,9 @@ import { pricingQuote, useCheckoutReturn } from "./plan-shared";
  * which opens a support case with category Billing in the help panel. AI top-up packs: purchased
  * credits left (spent after the allowance, 12 months) and, for billing managers on a paid plan,
  * the packs on sale (`POST /tenancy/billing/ai-top-up` → Stripe Checkout, back to ?checkout=done).
+ * L13: while the server says a founding offer applies to the academy's plan, the price row shows the
+ * server's offer figure and the date it is held until (`planPrice`, the rule Settings → Plan and
+ * onboarding use), so it matches what Stripe Checkout charged.
  */
 
 const SUB_TONE: Record<string, StatusTone> = {
@@ -58,6 +66,10 @@ export function SubscriptionRows() {
   const plan = useAcademyPlan();
   const billing = useAcademyBilling();
   const portal = useAcademyBillingPortal();
+  // The Plan and Subscription rows open the plan page; on that page they are plain rows (no
+  // chevron that goes nowhere).
+  const onPlanPage = useLocation().pathname.startsWith("/settings/plan");
+  const planLink = onPlanPage ? undefined : "/settings/plan";
   useCheckoutReturn(() => {
     void plan.refetch();
     void billing.refetch();
@@ -77,11 +89,24 @@ export function SubscriptionRows() {
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
   const interval = sub?.interval ?? "month";
-  const minor =
+  const figure =
     v.plan !== null && isAcademyPlanId(v.plan) && v.plan !== "enterprise"
-      ? quotedPeriodMinor(pricingQuote(v), v.plan, interval)
+      ? planPrice(
+          v.offer,
+          v.plan,
+          interval,
+          quotedPeriodMinor(pricingQuote(v), v.plan, interval),
+          v.pricing.currency,
+        )
       : null;
-  const price = minor === null ? null : formatMoney(money(minor, v.pricing.currency), locale);
+  const price = figure ? formatMoney(money(figure.amountMinor, figure.currency), locale) : null;
+  const heldDate = figure?.source === "offer" ? heldUntilLabel(figure.lockedUntil, locale) : null;
+  const held =
+    figure?.source !== "offer"
+      ? undefined
+      : heldDate
+        ? t("console.plan.page.offerHeldUntil", { date: heldDate })
+        : t("console.plan.page.offerHeld");
   const status =
     v.status === "trialing"
       ? t("console.plan.page.statusTrialing", { days: days(v.daysLeft ?? 0) })
@@ -93,7 +118,7 @@ export function SubscriptionRows() {
   const openPortal = async () => {
     try {
       const r = await portal.mutateAsync({
-        returnUrl: `${window.location.origin}/settings/plan`,
+        returnUrl: flowReturnUrl("/settings/plan"),
       });
       window.location.assign(r.url);
     } catch (e) {
@@ -106,11 +131,12 @@ export function SubscriptionRows() {
       <SettingsRow
         description={v.plan === null ? t("console.plan.page.customBody") : undefined}
         label={t("console.plan.page.plan")}
-        to="/settings/plan"
+        to={planLink}
         value={v.plan === null ? t("console.plan.page.custom") : v.name}
       />
       {price ? (
         <SettingsRow
+          description={held}
           label={t("console.settings.billing.price")}
           value={
             interval === "year"
@@ -135,10 +161,11 @@ export function SubscriptionRows() {
           description={t("console.settings.billing.notConfiguredBody")}
           label={t("console.settings.billing.subscription")}
           trailing={
+            // Billing not set up is a state to act on: warning with an icon, not grey (S7).
             <StatusChip
-              icon={CircleInfo}
+              icon={CircleExclamation}
               label={t("console.settings.billing.notConfigured")}
-              tone="default"
+              tone="warning"
             />
           }
         />
@@ -198,7 +225,7 @@ export function SubscriptionRows() {
         <SettingsRow
           description={t("console.settings.billing.noSubscriptionBody")}
           label={t("console.settings.billing.subscription")}
-          to="/settings/plan"
+          to={planLink}
           value={t("console.settings.billing.noSubscription")}
         />
       )}
@@ -251,7 +278,7 @@ function MeterRow({
       {pct === null ? (
         <div className="flex items-center justify-between gap-3">
           <span className="font-medium">{label}</span>
-          <span className="text-sm text-muted">{text}</span>
+          <span className="type-small text-muted">{text}</span>
         </div>
       ) : (
         <ProgressBar
@@ -262,7 +289,7 @@ function MeterRow({
         >
           <div className="flex items-center justify-between gap-3">
             <Label className="font-medium">{label}</Label>
-            <ProgressBar.Output className="text-sm text-muted" />
+            <ProgressBar.Output className="type-small text-muted" />
           </div>
           <ProgressBar.Track>
             <ProgressBar.Fill />
@@ -285,24 +312,58 @@ export function UsageRows() {
     );
   if (plan.isError) return <ErrorNote error={plan.error} onRetry={() => void plan.refetch()} />;
   const { usage, limits } = plan.data;
+  // The HeroUI Pro KPI group (backlog E23): what is in use against the plan's limit.
   return (
-    <SettingsRows>
-      <MeterRow
+    <KpiStrip className="rounded-none border-0 shadow-none" label={t("console.plan.page.usage")}>
+      <UsageKpi
         label={t("console.plan.page.athletes")}
         limit={limits?.athletes}
         used={usage.athletes}
       />
-      <MeterRow
+      <UsageKpi
         label={t("console.plan.page.branches")}
         limit={limits?.branches}
         used={usage.branches}
       />
-      <MeterRow
+      <UsageKpi
         label={t("console.plan.page.staff")}
         limit={limits?.staffLogins}
         used={usage.staffLogins}
       />
-    </SettingsRows>
+    </KpiStrip>
+  );
+}
+
+/** One plan limit as a KPI: the figure in use, the limit under it, a bar that warns near the cap. */
+function UsageKpi({
+  label,
+  used,
+  limit,
+}: {
+  label: string;
+  used: number | null;
+  limit: number | null | undefined;
+}) {
+  const { t } = useI18n();
+  const ratio = used !== null && limit ? used / limit : null;
+  const detail =
+    used === null
+      ? t("console.plan.page.notCounted")
+      : limit === undefined
+        ? t("console.plan.page.usedOnly", { used })
+        : limit === null
+          ? t("console.plan.page.unlimited")
+          : t("console.plan.page.of", { used, limit });
+  return (
+    <MetricKpi
+      detail={detail}
+      label={label}
+      progress={ratio === null ? undefined : Math.min(1, ratio)}
+      tone={
+        ratio === null ? undefined : ratio >= 1 ? "danger" : ratio >= 0.8 ? "warning" : undefined
+      }
+      value={used}
+    />
   );
 }
 
@@ -365,11 +426,10 @@ function AiTopUpRows({ topUps, canBuy }: { topUps: AiTopUpsView; canBuy: boolean
     new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
   const purchase = async (pack: AiTopUpsView["packs"][number]["id"]) => {
     try {
-      const back = `${window.location.origin}/settings/billing`;
       const r = await buy.mutateAsync({
         pack,
-        successUrl: `${back}?checkout=done`,
-        cancelUrl: `${back}?checkout=cancelled`,
+        successUrl: flowReturnUrl("/settings/billing?checkout=done"),
+        cancelUrl: flowReturnUrl("/settings/billing?checkout=cancelled"),
       });
       window.location.assign(r.checkoutUrl);
     } catch (e) {
@@ -396,7 +456,7 @@ function AiTopUpRows({ topUps, canBuy }: { topUps: AiTopUpsView; canBuy: boolean
                 label={t("console.settings.billing.ai.pack", { count: p.credits })}
                 trailing={
                   <span className="flex items-center gap-3">
-                    <span className="text-sm tabular-nums">{price}</span>
+                    <span className="type-data tabular-nums">{price}</span>
                     <Button
                       aria-label={t("console.settings.billing.ai.buyLabel", {
                         count: p.credits,
@@ -468,7 +528,7 @@ function InvoiceRow({ invoice: i, locale }: { invoice: AcademyBillingInvoice; lo
       label={i.number ?? t("console.settings.billing.invoice")}
       trailing={
         <span className="flex flex-wrap items-center justify-end gap-2">
-          <span className="text-sm tabular-nums">
+          <span className="type-data tabular-nums">
             {formatMoney(i.status === "paid" ? i.amountPaid : i.amountDue, locale)}
           </span>
           <StatusChip
@@ -483,7 +543,7 @@ function InvoiceRow({ invoice: i, locale }: { invoice: AcademyBillingInvoice; lo
           {i.hostedUrl ? (
             <Link
               aria-label={t("console.settings.billing.viewInvoice", { number: i.number ?? "" })}
-              className="text-sm"
+              className="type-small"
               href={i.hostedUrl}
               rel="noopener noreferrer"
               target="_blank"
@@ -494,7 +554,7 @@ function InvoiceRow({ invoice: i, locale }: { invoice: AcademyBillingInvoice; lo
           {i.pdfUrl ? (
             <Link
               aria-label={t("console.settings.billing.downloadInvoice", { number: i.number ?? "" })}
-              className="text-sm"
+              className="type-small"
               href={i.pdfUrl}
               rel="noopener noreferrer"
               target="_blank"

@@ -14,12 +14,17 @@ import {
 const kinds = Object.keys(STAFF_PUSH_COPY) as StaffNotificationKind[];
 
 describe("staff notifications", () => {
-  it("has the five kinds from Requirement 10.1", () => {
+  it("has the five kinds from Requirement 10.1, plus the follow-ups of the gaps audit", () => {
     expect([...kinds].sort()).toEqual([
+      "approval_decided",
       "approval_requested",
+      "card_suggestion_proposed",
       "clearance_due",
+      "expense_decided",
+      "expense_paid",
       "expense_submitted",
       "incident_reported_staff",
+      "message_reported",
       "registration_submitted",
     ]);
   });

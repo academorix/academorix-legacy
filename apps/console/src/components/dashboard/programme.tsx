@@ -77,7 +77,7 @@ export function SportTag({ sportKey, className }: { sportKey: SportKey; classNam
   return (
     <span
       className={clsx(
-        "inline-flex h-6 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold whitespace-nowrap",
+        "inline-flex h-6 items-center gap-1.5 rounded-sm px-2 type-caption font-semibold whitespace-nowrap",
         TAG[p],
         className,
       )}

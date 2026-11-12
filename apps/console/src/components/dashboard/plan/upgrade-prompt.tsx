@@ -8,6 +8,7 @@ import { useT } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 
 import { isHttpError } from "../refine/http-error";
+import { Notice } from "@/components/platform";
 
 /*
  * The academy's Academorix plan refused a write — a limit (a 3rd branch in the trial, a 4th
@@ -43,32 +44,28 @@ export function UpgradePrompt({
   const t = useT();
   const navigate = useNavigate();
   return (
-    <div
-      className="flex flex-col gap-3 rounded-md border border-warning/40 bg-warning-soft p-4 text-warning-soft-foreground sm:flex-row sm:items-start"
+    <Notice
       data-testid="upgrade-prompt"
+      icon={Rocket}
+      kind="warning"
       role="alert"
+      title={t(readOnly ? "console.plan.readOnly.title" : "console.plan.limit.title")}
     >
-      <Rocket aria-hidden className="mt-0.5 size-5 shrink-0" />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="font-semibold">
-          {t(readOnly ? "console.plan.readOnly.title" : "console.plan.limit.title")}
-        </p>
-        <p className="type-small">{message}</p>
-        <div className="flex flex-wrap items-center gap-3 pt-2">
-          <Button size="sm" onPress={() => void navigate("/settings/plan")}>
-            {t("console.plan.limit.seePlans")}
-          </Button>
-          <Link
-            className="type-small inline-flex items-center gap-1"
-            href={landingUrl("/pricing")}
-            rel="noopener"
-            target="_blank"
-          >
-            {t("console.plan.limit.comparePlans")}
-            <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
-          </Link>
-        </div>
+      <p>{message}</p>
+      <div className="flex flex-wrap items-center gap-3 pt-2">
+        <Button size="sm" onPress={() => void navigate("/settings/plan")}>
+          {t("console.plan.limit.seePlans")}
+        </Button>
+        <Link
+          className="type-small inline-flex items-center gap-1"
+          href={landingUrl("/pricing")}
+          rel="noopener"
+          target="_blank"
+        >
+          {t("console.plan.limit.comparePlans")}
+          <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
+        </Link>
       </div>
-    </div>
+    </Notice>
   );
 }

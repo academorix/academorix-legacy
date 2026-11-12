@@ -1,4 +1,7 @@
 import type { ModuleKey } from "@academorix/api";
+import type { Me, Persona } from "@academorix/domain";
+
+import { PERSONAS } from "./persona";
 
 /*
  * Where a notification tap or an incoming link lands (spec 050, 16.4–16.5).
@@ -7,6 +10,8 @@ import type { ModuleKey } from "@academorix/api";
  *   URL, "//host", no url) opens the inbox, so a crafted payload can't send the app off-site.
  * - A route whose module is off here opens "Coming soon" instead (`hiddenModuleAt`).
  * - A link opened while signed out is remembered and resumed once sign-in completes.
+ * - A push names its academy and persona (`notificationTarget`); a tap switches to them first
+ *   when the member holds them, else opens the inbox (`planNotificationTap`, spec 054 10.2).
  */
 
 /** Paths that open without a session: never worth resuming. */
@@ -33,6 +38,101 @@ export function notificationPath(data: unknown): string {
   if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//"))
     return "/notifications";
   return url;
+}
+
+/** What a notification tap asks for: the path, and the academy and persona it belongs to. */
+export interface NotificationTarget {
+  path: string;
+  /** The academy the push came from (`data.tenantId`); null = the active one. */
+  tenantId: string | null;
+  /** The persona whose screens the path opens (`data.persona`, else read off the path). */
+  persona: Persona | null;
+}
+
+const PERSONA_ROOTS: readonly [string, Persona][] = (
+  Object.entries(PERSONAS) as [Persona, (typeof PERSONAS)[Persona]][]
+).map(([p, meta]) => [meta.root, p]);
+
+const isPersona = (v: unknown): v is Persona =>
+  typeof v === "string" && Object.prototype.hasOwnProperty.call(PERSONAS, v);
+
+/** The persona whose tab set a path lives under (`/staff/expense/x` → staff), else null. */
+export function personaOfPath(path: string): Persona | null {
+  const p = path.split("?")[0] ?? path;
+  return PERSONA_ROOTS.find(([root]) => p === root || p.startsWith(`${root}/`))?.[1] ?? null;
+}
+
+/**
+ * A push payload as a target (spec 054 Requirement 10.2). The notifications service sends
+ * `{ notificationId, deepLink, consoleLink, tenantId, persona }` — ids only. An unknown persona
+ * or a malformed academy id is dropped (never trusted); the path follows `notificationPath`.
+ */
+export function notificationTarget(data: unknown): NotificationTarget {
+  const d = data as
+    | { deepLink?: unknown; url?: unknown; tenantId?: unknown; persona?: unknown }
+    | null
+    | undefined;
+  const path = notificationPath(data);
+  // A link that was refused (off-site, malformed) opens the inbox where the member already is:
+  // nothing else the push says is followed.
+  const asked = d?.deepLink ?? d?.url;
+  if (asked !== undefined && asked !== null && asked !== path)
+    return { path, tenantId: null, persona: null };
+  const tenantId =
+    typeof d?.tenantId === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(d.tenantId)
+      ? d.tenantId
+      : null;
+  return { path, tenantId, persona: isPersona(d?.persona) ? d.persona : personaOfPath(path) };
+}
+
+/** What to do for a tap: switch academy and / or persona first (null = stay), then open `path`. */
+export interface TapPlan {
+  tenantId: string | null;
+  persona: Persona | null;
+  path: string;
+}
+
+const INBOX: TapPlan = { tenantId: null, persona: null, path: "/notifications" };
+
+/**
+ * Spec 054 Requirement 10.2 (row 15.12): a tap switches to the academy the push names when the
+ * member belongs there (checked against `/identity/me`; the server checks again on the switch)
+ * and to the persona that owns the screen when the member holds it there. Anything else opens
+ * the inbox in the current academy, saying nothing about why (design: "push for an academy the
+ * person left"). Persona is presentation; every read behind the path is re-checked server-side.
+ */
+export function planNotificationTap(
+  target: NotificationTarget,
+  me: Pick<Me, "activeTenantId" | "personas" | "memberships">,
+  current: Persona | null,
+): TapPlan {
+  let tenantId: string | null = null;
+  let personas = me.personas;
+  if (target.tenantId && target.tenantId !== me.activeTenantId) {
+    const membership = me.memberships.find((m) => m.tenant.id === target.tenantId);
+    if (!membership) return INBOX;
+    tenantId = membership.tenant.id;
+    personas = membership.personas;
+  }
+  if (!target.persona) return { tenantId, persona: null, path: target.path };
+  if (!personas.includes(target.persona)) return INBOX;
+  const persona = tenantId !== null || target.persona !== current ? target.persona : null;
+  return { tenantId, persona, path: target.path };
+}
+
+const PENDING_TAP_TTL_MS = 10 * 60_000;
+let pendingTap: { target: NotificationTarget; at: number } | null = null;
+
+/** A tap that arrived signed out: its academy and persona, applied once sign-in completes. */
+export function rememberTap(target: NotificationTarget, now = Date.now()): void {
+  pendingTap = { target, at: now };
+}
+
+/** The remembered tap, once (a stale one is dropped, like a pending link). */
+export function takePendingTap(now = Date.now()): NotificationTarget | null {
+  const kept = pendingTap && now - pendingTap.at <= PENDING_TAP_TTL_MS ? pendingTap.target : null;
+  pendingTap = null;
+  return kept;
 }
 
 export type RouteTarget = string | { pathname: "/coming-soon"; params: { module: ModuleKey } };
@@ -96,8 +196,11 @@ const PRIVATE_PREFIXES = [
   "/safety/concern",
   // The coach's session safety page: pickup verification, incidents and concerns.
   "/safety/session",
-  // Staff mode's Incidents tab (spec 054 D3).
+  // Staff mode's Incidents tab (spec 054 D3), an incident opened from a staff push, and the
+  // medical clearance screen (row 15.12).
   "/staff/incidents",
+  "/staff/incident/",
+  "/staff/clearance",
 ];
 
 export function needsPrivacyCover(path: string, lockOn: boolean): boolean {

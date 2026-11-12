@@ -6,6 +6,12 @@ import type {
   WebhookEndpointView,
 } from "@academorix/api";
 import type { AuditTargetType } from "@academorix/audit";
+import {
+  INTEGRATIONS,
+  type IntegrationCapability,
+  type IntegrationDefinition,
+  type IntegrationId,
+} from "@academorix/domain/integrations";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 /*
@@ -15,24 +21,10 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
  * Pure data + status mappers, no React, so a node test can import it.
  */
 
-export type ConnectorId =
-  | "stripe"
-  | "footbar"
-  | "calendar"
-  | "unifonic"
-  | "twilio"
-  | "whatsapp"
-  | "resend"
-  | "webhooks"
-  | "accounting";
+/** Ids and categories come from the domain catalogue (`INTEGRATIONS`); this layer adds copy. */
+export type ConnectorId = IntegrationId;
 
-export type ConnectorCategory =
-  | "payments"
-  | "performance"
-  | "scheduling"
-  | "messaging"
-  | "developer"
-  | "finance";
+export type ConnectorCategory = IntegrationDefinition["category"];
 
 /** `soon` = listed so the academy sees the roadmap, nothing to configure yet. */
 export type ConnectorStatus = "connected" | "attention" | "off" | "soon" | "unknown";
@@ -42,6 +34,8 @@ export interface Connector {
   /** Product name — never translated. */
   name: string;
   category: ConnectorCategory;
+  /** What the domain says connecting it unlocks (feature gates ask `isCapabilityUnlocked`). */
+  unlocks: readonly IntegrationCapability[];
   description: AcademorixMessageKey;
   capabilities: readonly AcademorixMessageKey[];
   /** Permissions: what academy data the app can see or change once connected (absent while `soon`). */
@@ -65,11 +59,12 @@ const keys = (id: string, part: string, n: number) =>
 const caps = (id: string, n: number) => keys(id, "cap", n);
 const access = (id: string, n: number) => keys(id, "access", n);
 
-export const CONNECTORS: readonly Connector[] = [
-  {
-    id: "stripe",
+/** Console-only layer per integration id: copy keys, access, danger, audit and config page. */
+type ConnectorExtras = Omit<Connector, "id" | "category" | "unlocks" | "soon">;
+
+const EXTRAS: Record<ConnectorId, ConnectorExtras> = {
+  stripe: {
     name: "Stripe",
-    category: "payments",
     description: k("stripe", "description"),
     capabilities: caps("stripe", 3),
     access: access("stripe", 2),
@@ -77,10 +72,8 @@ export const CONNECTORS: readonly Connector[] = [
     auditTarget: "connect_account",
     danger: "console.settings.connectors.stripe",
   },
-  {
-    id: "footbar",
+  footbar: {
     name: "Footbar",
-    category: "performance",
     description: k("footbar", "description"),
     capabilities: caps("footbar", 3),
     access: access("footbar", 2),
@@ -88,10 +81,8 @@ export const CONNECTORS: readonly Connector[] = [
     auditTarget: "wearable_connection",
     danger: "console.settings.connectors.footbar",
   },
-  {
-    id: "calendar",
+  calendar: {
     name: "Google Calendar / Outlook",
-    category: "scheduling",
     description: k("calendar", "description"),
     capabilities: caps("calendar", 2),
     access: access("calendar", 2),
@@ -99,10 +90,8 @@ export const CONNECTORS: readonly Connector[] = [
     auditTarget: "calendar_connection",
     danger: "console.settings.connectors.calendar",
   },
-  {
-    id: "unifonic",
+  unifonic: {
     name: "Unifonic",
-    category: "messaging",
     description: k("unifonic", "description"),
     capabilities: caps("sms", 2),
     access: access("sms", 2),
@@ -110,10 +99,8 @@ export const CONNECTORS: readonly Connector[] = [
     auditTarget: "provider_config",
     danger: "console.settings.connectors.sms",
   },
-  {
-    id: "twilio",
+  twilio: {
     name: "Twilio",
-    category: "messaging",
     description: k("twilio", "description"),
     capabilities: caps("sms", 2),
     access: access("sms", 2),
@@ -121,26 +108,18 @@ export const CONNECTORS: readonly Connector[] = [
     auditTarget: "provider_config",
     danger: "console.settings.connectors.sms",
   },
-  {
-    id: "whatsapp",
+  whatsapp: {
     name: "WhatsApp",
-    category: "messaging",
     description: k("whatsapp", "description"),
     capabilities: caps("whatsapp", 2),
-    soon: true,
   },
-  {
-    id: "resend",
+  resend: {
     name: "Resend",
-    category: "messaging",
     description: k("resend", "description"),
     capabilities: caps("resend", 2),
-    soon: true,
   },
-  {
-    id: "webhooks",
+  webhooks: {
     name: "Zapier / Webhooks",
-    category: "developer",
     description: k("webhooks", "description"),
     capabilities: caps("webhooks", 2),
     access: access("webhooks", 2),
@@ -148,15 +127,40 @@ export const CONNECTORS: readonly Connector[] = [
     auditTarget: "webhook_endpoint",
     danger: "console.settings.connectors.webhooks",
   },
-  {
-    id: "accounting",
+  accounting: {
     name: "Xero / QuickBooks",
-    category: "finance",
     description: k("accounting", "description"),
     capabilities: caps("accounting", 2),
-    soon: true,
   },
+};
+
+/** Directory display order (the domain catalogue order drives capability order instead). */
+const DISPLAY_ORDER: readonly ConnectorId[] = [
+  "stripe",
+  "footbar",
+  "calendar",
+  "unifonic",
+  "twilio",
+  "whatsapp",
+  "resend",
+  "webhooks",
+  "accounting",
 ];
+
+export const CONNECTORS: readonly Connector[] = DISPLAY_ORDER.flatMap((id) => {
+  const i = INTEGRATIONS.find((x) => x.id === id);
+  return i
+    ? [
+        {
+          id: i.id,
+          category: i.category,
+          unlocks: i.unlocks,
+          ...(i.soon ? { soon: true } : {}),
+          ...EXTRAS[i.id],
+        } satisfies Connector,
+      ]
+    : [];
+});
 
 export const connectorById = (id: string | undefined): Connector | undefined =>
   CONNECTORS.find((c) => c.id === id);

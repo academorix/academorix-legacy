@@ -1,10 +1,10 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { buildPkpass } from "./apple";
 import { recordAudit } from "./audit-publish";
@@ -82,12 +82,14 @@ export const issuePass = api(
       try {
         fromPublicId("athlete", req.athleteId);
       } catch {
-        throw APIError.invalidArgument("not an athlete id");
+        throw coded.invalidArgument("wallet_athlete_id_invalid", "not an athlete id");
       }
       const locale = req.locale;
-      if (!isLocale(locale)) throw APIError.invalidArgument("unsupported locale");
+      if (!isLocale(locale))
+        throw coded.invalidArgument("wallet_locale_unsupported", "unsupported locale");
       const rootPath = rootPathOf(a.grantedPaths);
-      if (!rootPath) throw APIError.failedPrecondition("the academy has no root scope");
+      if (!rootPath)
+        throw coded.failedPrecondition("wallet_no_root_scope", "the academy has no root scope");
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `issue:${a.userID}:${req.athleteId}`, key: req.idempotencyKey },
@@ -95,13 +97,13 @@ export const issuePass = api(
           // Only the athlete or their guardian holds the pass; anyone else gets not_found (no leak).
           const rel = await people.relationships();
           if (rel.athleteId !== req.athleteId && !rel.childIds.includes(req.athleteId))
-            throw APIError.notFound("athlete not found");
+            throw coded.notFound("wallet_athlete_not_found", "athlete not found");
           const [{ athletes }, { tenants }] = await Promise.all([
             people.athleteSummaries({ ids: [req.athleteId] }),
             tenancy.tenantSummaries({ ids: [a.tenantID] }),
           ]);
           const athlete = athletes[0];
-          if (!athlete) throw APIError.notFound("athlete not found");
+          if (!athlete) throw coded.notFound("wallet_athlete_not_found", "athlete not found");
 
           const token = newPassToken();
           const now = new Date();
@@ -199,7 +201,7 @@ export const revokePass = api(
       try {
         fromPublicId("walletPass", req.id);
       } catch {
-        throw APIError.invalidArgument("not a wallet pass id");
+        throw coded.invalidArgument("wallet_pass_id_invalid", "not a wallet pass id");
       }
       return idempotent(
         idempotencyStore,
@@ -208,7 +210,7 @@ export const revokePass = api(
           const { row, changed } = await withTenant(await getOrm(), a, async (em) => {
             const r = await em.findOne(WalletPassRow, { id: req.id as never });
             if (!r || (!seesAll(a) && (r.holderUserId as string) !== a.userID))
-              throw APIError.notFound("wallet pass not found");
+              throw coded.notFound("wallet_pass_not_found", "wallet pass not found");
             if (r.status === "revoked") return { row: r, changed: false };
             r.status = "revoked";
             r.revokedAt = new Date();
@@ -247,13 +249,14 @@ export const resolvePass = api(
   async (req: { token: string }): Promise<ResolvedPassWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!TOKEN_SHAPE.test(req.token)) throw APIError.notFound("pass not found");
+      if (!TOKEN_SHAPE.test(req.token))
+        throw coded.notFound("wallet_pass_not_found", "pass not found");
       return withTenant(await getOrm(), a, async (em) => {
         const r = await em.findOne(WalletPassRow, {
           tokenHash: hashToken(req.token),
           status: "active",
         });
-        if (!r) throw APIError.notFound("pass not found");
+        if (!r) throw coded.notFound("wallet_pass_not_found", "pass not found");
         return {
           passId: r.id as string,
           kind: r.kind as PassKind,

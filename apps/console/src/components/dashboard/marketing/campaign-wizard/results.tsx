@@ -12,7 +12,9 @@ import { SummaryTable } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { ErrorNote, RowsSkeleton } from "../../ui";
-import { Metric, useChannelLabel, useFormatDateTime, useFormatNumber } from "../shared";
+import { KpiStrip } from "../../analytics/kpi-strip";
+import { MetricKpi } from "../../analytics/metric-kpi";
+import { useChannelLabel, useFormatDateTime, useFormatNumber } from "../shared";
 
 /*
  * Campaign results (2.1 Results, 5.1): sent, delivered, failed, opened, clicked, unsubscribed
@@ -61,21 +63,21 @@ export function CampaignResultsPanel({
         {polling ? `${t("marketing.results.live")} · ` : ""}
         {t("marketing.results.updated", { time: when(q.data.updatedAt) })}
       </p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-        <Metric label={t("marketing.results.recipients")} value={n(r.recipients)} />
+      <KpiStrip label={t("marketing.results.metricsLabel")}>
+        <MetricKpi label={t("marketing.results.recipients")} value={r.recipients} />
         {MEASURES.map((m) => (
-          <Metric
+          <MetricKpi
             key={m}
-            hint={
+            detail={
               m === "conversions"
                 ? t("marketing.results.conversionsHint", { days: CONVERSION_WINDOW_DAYS })
                 : undefined
             }
             label={t(`marketing.results.${m}`)}
-            value={n(r[m])}
+            value={r[m]}
           />
         ))}
-      </div>
+      </KpiStrip>
 
       {channels.length ? (
         <div className="space-y-1">

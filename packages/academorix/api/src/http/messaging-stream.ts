@@ -2,8 +2,9 @@ import { Reconnector, type SocketOpener } from "@academorix/collaboration";
 
 /*
  * The messaging stream `/messaging/stream` (`api.streamOut`, services/comms/messaging/stream.ts):
- * `hello` on connect, then a `message` or `read` frame (thread id, message id — ids only) for
- * each committed write in a thread the caller is a member of, and `ping` as a keep-alive. The
+ * `hello` on connect, then a `message`, `read`, `delivered` or `update` frame (thread id,
+ * message id — ids only) for each committed write in a thread the caller is a member of
+ * (`delivered` goes to the senders whose messages reached a device), and `ping` as a keep-alive. The
  * tenant and user are the session's; the client sends nothing.
  *
  * One connection shared by every subscriber: opened on the first, closed after the last,
@@ -13,8 +14,11 @@ import { Reconnector, type SocketOpener } from "@academorix/collaboration";
  */
 
 export interface MessagingEvent {
-  /** `update`: a reaction or an edit on an existing message. */
-  kind: "message" | "read" | "update";
+  /**
+   * `update`: a reaction, an edit or a link preview on an existing message. `delivered`: a
+   * member's device received the caller's messages in the thread.
+   */
+  kind: "message" | "read" | "delivered" | "update";
   threadId: string;
   messageId?: string;
 }
@@ -32,11 +36,11 @@ export interface MessagingFeed {
   close(): void;
 }
 
-/** A `message` / `read` / `update` frame, or null for `hello` / `ping` / anything malformed. */
+/** A thread frame, or null for `hello` / `ping` / anything malformed. */
 export function parseMessagingFrame(data: unknown): MessagingEvent | null {
   if (typeof data !== "object" || data === null) return null;
   const f = data as Record<string, unknown>;
-  if (f.t !== "message" && f.t !== "read" && f.t !== "update") return null;
+  if (f.t !== "message" && f.t !== "read" && f.t !== "delivered" && f.t !== "update") return null;
   if (typeof f.threadId !== "string" || !f.threadId) return null;
   return {
     kind: f.t,

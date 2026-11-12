@@ -35,12 +35,12 @@ export function PoweredBy({
   } as CSSProperties;
   return (
     <p
-      className={clsx("flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs", className)}
+      className={clsx("flex items-center gap-1.5 rounded-md px-2 py-1.5 type-caption", className)}
       data-testid="powered-by"
       style={style}
     >
       <span>{t("theming.poweredBy")}</span>
-      <Wordmark className="h-3.5 text-sm" />
+      <Wordmark className="h-3.5 type-small" />
     </p>
   );
 }

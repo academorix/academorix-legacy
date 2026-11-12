@@ -1,5 +1,5 @@
 import type { Id } from "@academorix/domain";
-import { Calendar, MapPin, Plus } from "@gravity-ui/icons";
+import { ArrowUpFromLine, Calendar, MapPin, Plus } from "@gravity-ui/icons";
 import { useAgenda, type AgendaView, type UseAgendaReturn } from "@heroui-pro/react/agenda";
 import { Button } from "@heroui/react";
 import { useEvent } from "@academorix/api/react";
@@ -21,6 +21,7 @@ import { useI18n } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { WORKSPACE_HINT } from "@/lib/workspace-hint";
 
+import { useAllowed } from "../athletes/use-allowed";
 import { useMediaQuery } from "../crud/use-media-query";
 import { ALL, FilterSelect } from "../filters";
 import { TeamFilterSelect } from "../pickers";
@@ -44,6 +45,7 @@ import {
   toWall,
   wallToLocal,
 } from "./time";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 /*
  * Schedule (M5) — HeroUI Pro Agenda (day / week / month) + a resource view (lanes per
@@ -80,7 +82,10 @@ const viewOptions = (
 /** `view` pins the opening view (Schedule › Training is the list view at /schedule/training). */
 export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const { t, formatLocale } = useI18n();
+  const allOf = useAllOfLevel();
   const navigate = useNavigate();
+  // Presentation only: the history import is for owners and admins, and the server decides.
+  const canImportHistory = useAllowed("tenant-settings", "edit");
   const narrow = !useMediaQuery("(min-width: 900px)");
   // `?view=resources|map|…` deep-links a view (Facilities & resources → the resource view).
   const [params] = useSearchParams();
@@ -339,7 +344,7 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   const filters = (
     <>
       <FilterSelect
-        allLabel={t("console.ops.schedule.filter.allBranches")}
+        allLabel={allOf("branch", t("console.ops.schedule.filter.allBranches"))}
         className="w-full"
         label={t("console.ops.schedule.filter.branch")}
         options={data?.branches.map((b) => ({ id: b.scopeId, label: b.name })) ?? []}
@@ -351,7 +356,7 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
         }}
       />
       <TeamFilterSelect
-        allLabel={t("console.ops.schedule.filter.allTeams")}
+        allLabel={allOf("team", t("console.ops.schedule.filter.allTeams"))}
         className="w-full"
         label={t("console.ops.schedule.filter.team")}
         teams={teamOptions}
@@ -393,6 +398,21 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
           >
             <Calendar aria-hidden className="size-4" />
           </Button>
+          {canImportHistory
+            ? (["sessions", "attendance"] as const).map((kind) => (
+                <Button
+                  key={kind}
+                  isIconOnly={narrow}
+                  aria-label={t(`console.schedule.history.${kind}.title`)}
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => void navigate(`/schedule/calendar/import-${kind}`)}
+                >
+                  <ArrowUpFromLine aria-hidden className="size-4" />
+                  {narrow ? null : t(`console.schedule.history.${kind}.action`)}
+                </Button>
+              ))
+            : null}
           {data?.canManage ? (
             <Button size="sm" onPress={() => void navigate("new")}>
               <Plus aria-hidden className="size-4" />{" "}
@@ -541,6 +561,7 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
         pending={pending}
         timeZone={data?.timeZone ?? tz}
         onClose={() => setPending(null)}
+        onStale={() => void board.refetch()}
       />
       <SubscribeDrawer isOpen={subscribeOpen} onOpenChange={setSubscribeOpen} />
     </PageShell>

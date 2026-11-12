@@ -5,8 +5,9 @@ import {
   MAX_GUARDIAN_IMPORT_ROWS,
   REQUIRED_GUARDIAN_IMPORT_COLUMNS,
 } from "@academorix/domain";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
+import { HoldInvitesOption, SendHeldInvitesButton } from "@/components/platform/hold-invites";
 import { ImportDrawer, type ImportCheck } from "@/components/platform/import-drawer";
 import { useT } from "@/lib/i18n";
 
@@ -20,6 +21,7 @@ import { useT } from "@/lib/i18n";
 export function ImportGuardiansRoute() {
   const t = useT();
   const { mutateAsync } = useImportGuardians();
+  const [held, setHeld] = useState(false);
 
   const fields = useMemo(
     () =>
@@ -51,9 +53,17 @@ export function ImportGuardiansRoute() {
         };
       }}
       commit={async (csv, idempotencyKey) => {
-        const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return { created: r.created.length, skipped: r.invalid };
+        const r = await mutateAsync({ csv, dryRun: false, idempotencyKey, holdInvites: held });
+        return {
+          created: r.created.length,
+          skipped: r.invalid,
+          failed: r.failed,
+          jobId: r.jobId,
+          queued: r.queued,
+        };
       }}
+      completeExtra={held ? <SendHeldInvitesButton /> : null}
+      confirmExtra={<HoldInvitesOption held={held} onChange={setHeld} />}
       copy={{
         willCreate: (count) => t("console.guardians.import.willCreate", { count }),
         willSkip: (count) => t("console.guardians.import.willSkip", { count }),

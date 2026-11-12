@@ -1,22 +1,10 @@
+import { markInk } from "@academorix/domain";
 import { useThemeColor } from "heroui-native";
 import { Text, View } from "react-native";
 import Svg, { Path, Polygon } from "react-native-svg";
 
 import { Image } from "@/components/ui/styled";
 import { useI18n } from "@/lib/i18n";
-
-/** Ink or white on an academy colour, by relative luminance (WCAG). */
-function textOn(hex: string): string {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return "#FFFFFF";
-  const n = parseInt(m[1]!, 16);
-  const lin = (c: number) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
-  return 1.05 / (L + 0.05) >= (L + 0.05) / 0.05 ? "#FFFFFF" : "#080906";
-}
 
 /**
  * The academy crest slot (Brand System · Academy theming): Academorix supplies the frame — an
@@ -39,7 +27,7 @@ export function Crest({
   const frame = useThemeColor("foreground");
   const width = (height * 64) / 72;
   const u = height / 72;
-  const ink = textOn(color);
+  const ink = markInk(color);
   return (
     <View
       accessible

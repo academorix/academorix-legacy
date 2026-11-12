@@ -1,9 +1,18 @@
-import type { ApprovalKind, IsoDate } from "@academorix/domain";
+import {
+  deskBranches,
+  kioskAutoSignOutMinutes,
+  resolveDeskBranch,
+  type ApprovalKind,
+  type Id,
+  type IsoDate,
+} from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useEffectiveSettings, useSaveSetting } from "./settings-fw";
 
 /*
  * Front desk (M9) hooks. Reads sit under "frontDesk"; a desk write refreshes the desk plus
@@ -12,7 +21,8 @@ import { useApi } from "./api-context";
  */
 
 export const frontDeskKeys = {
-  board: (date?: IsoDate) => ["frontDesk", "board", date ?? "today"] as const,
+  board: (date?: IsoDate, branchScopeId?: string | null) =>
+    ["frontDesk", "board", date ?? "today", branchScopeId ?? "all"] as const,
   lookup: (q: string) => ["frontDesk", "lookup", q] as const,
   visitors: (date?: IsoDate) => ["frontDesk", "visitors", date ?? "today"] as const,
   venues: (date?: IsoDate) => ["frontDesk", "venues", date ?? "today"] as const,
@@ -55,16 +65,84 @@ function useDeskWrite<K extends keyof AcademorixClient>(method: K, extra: readon
 }
 
 // --- reads ------------------------------------------------------------------------------------
-/** Today's board; polls while mounted so arrivals from the gate and the app show up. */
-export const useReceptionBoard = (date?: IsoDate, enabled = true) => {
+/**
+ * Today's board; polls while mounted so arrivals from the gate and the app show up.
+ * `branchScopeId` narrows it to the desk's branch (`useDeskBranch`).
+ */
+export const useReceptionBoard = (
+  date?: IsoDate,
+  enabled = true,
+  branchScopeId?: Id<"scope"> | null,
+) => {
   const api = useApi();
   return useQuery({
-    queryKey: frontDeskKeys.board(date),
-    queryFn: () => api.receptionBoard(date ? { date } : undefined),
+    queryKey: frontDeskKeys.board(date, branchScopeId),
+    queryFn: () =>
+      api.receptionBoard(
+        date || branchScopeId
+          ? { ...(date ? { date } : {}), ...(branchScopeId ? { branchScopeId } : {}) }
+          : undefined,
+      ),
     refetchInterval: 20_000,
     enabled,
   });
 };
+
+const DEFAULT_BRANCH_KEY = "frontDesk.defaultBranch";
+const KIOSK_SIGN_OUT_KEY = "frontDesk.kiosk.autoSignOutMinutes";
+
+/**
+ * The branch this member's desk opens on (`frontDesk.defaultBranch`, spec 057 V.28) and the
+ * picker's save. `nodes` is the selectable part of the scope tree (`useActiveScope().selectable`):
+ * a saved branch outside it never selects. With fewer than two branches `branch` is null — no
+ * picker and no filter. `ready` is false until the saved choice is known, so the board is
+ * not fetched for the wrong branch first.
+ */
+export function useDeskBranch(
+  nodes: readonly { id: string; type: string; name: string; path: string; status?: string }[],
+  enabled = true,
+) {
+  const branches = useMemo(() => deskBranches(nodes), [nodes]);
+  const choosing = enabled && branches.length > 1;
+  const set = useEffectiveSettings(choosing ? "user" : null);
+  const save = useSaveSetting();
+  // The pick shows at once; the saved value takes over when the settings refetch lands.
+  const [picked, setPicked] = useState<string | null>(null);
+  const entry = set.data?.entries.find((e) => e.key === DEFAULT_BRANCH_KEY);
+  const branch = resolveDeskBranch(picked ?? entry?.value, branches);
+  const choose = (id: string, onError?: (e: unknown) => void) => {
+    if (!branches.some((b) => b.id === id) || id === branch?.id) return;
+    setPicked(id);
+    save.mutate(
+      { scope: "user", key: DEFAULT_BRANCH_KEY, value: id, expectedVersion: entry?.rowVersion },
+      {
+        onError: (e) => {
+          setPicked(null);
+          onError?.(e);
+        },
+      },
+    );
+  };
+  return {
+    branches,
+    branch,
+    branchId: (branch?.id ?? null) as Id<"scope"> | null,
+    ready: !choosing || !set.isPending,
+    choose,
+    saving: save.isPending,
+  };
+}
+
+/**
+ * Minutes an unused shared desk / kiosk session lasts (`frontDesk.kiosk.autoSignOutMinutes`):
+ * the desk branch's value when it overrides the academy's, else the academy's, else 15.
+ */
+export function useKioskAutoSignOutMinutes(branchId: string | null, enabled = true): number {
+  const node = useEffectiveSettings(enabled && branchId ? `node:${branchId}` : null);
+  const base = useEffectiveSettings(enabled ? "user" : null);
+  const at = (s: typeof base) => s.data?.entries.find((e) => e.key === KIOSK_SIGN_OUT_KEY)?.value;
+  return kioskAutoSignOutMinutes(at(node) ?? at(base));
+}
 /** Walk-in search; idle under 2 characters. */
 export const useWalkInLookup = (q: string) => {
   const api = useApi();

@@ -6,12 +6,7 @@ import {
   tenantColumns,
   tenantFilters,
 } from "@academorix/db";
-import type {
-  CalendarBreak,
-  OccurrenceException,
-  RatioRule,
-  RsvpSettings,
-} from "@academorix/domain";
+import type { OccurrenceException, RatioRule, RsvpSettings } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -137,21 +132,6 @@ export interface SeasonWindow {
   endsOn: string;
 }
 
-/** The academy's zone, current season window and breaks (the conflict engine's calendar). */
-export const CalendarRow = defineEntity({
-  name: "CalendarRow",
-  tableName: "calendar_settings",
-  filters: tenantFilters(),
-  properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
-    timeZone: p.text(),
-    season: p.json<SeasonWindow | null>().nullable(),
-    breaks: p.json<CalendarBreak[]>().defaultRaw("'[]'"),
-    version: p.integer(),
-    updatedAt: ts(),
-  },
-});
-
 /** Read model: safety's supervision-ratio rules for the tenant (defaults until safety syncs). */
 export const RatioRulesRow = defineEntity({
   name: "RatioRulesRow",
@@ -227,6 +207,10 @@ export const EventRow = defineEntity({
     lastChasedAt: ts().nullable(),
     /** Spec 057 V.41: the one automatic smart RSVP reminder went out (smart-reminder.ts). */
     autoRemindedAt: ts().nullable(),
+    /** History import (J2): the session's id in the old system; unique per tenant. */
+    externalId: p.text().nullable(),
+    /** Set when the session was loaded as history: it was never announced to anyone. */
+    importedAt: ts().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
   },
@@ -432,7 +416,6 @@ export const ENTITIES = [
   RosterRow,
   PersonLinkRow,
   ResourceRow,
-  CalendarRow,
   RatioRulesRow,
   SeriesRow,
   EventRow,

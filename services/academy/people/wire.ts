@@ -10,6 +10,17 @@ export interface MoneyWire {
   currency: string;
 }
 
+/** A character avatar: preset ids only (`AvatarConfigWire` in @academorix/domain). */
+export interface AvatarWire {
+  style: string | null;
+  head: string | null;
+  skin: string | null;
+  hair: string | null;
+  expression: string | null;
+  background: string | null;
+  extras: string[];
+}
+
 export interface AthleteWire {
   id: string;
   firstName: string;
@@ -17,9 +28,15 @@ export interface AthleteWire {
   dateOfBirth: string;
   gender: string;
   photoUrl: string | null;
+  /** The chosen character avatar; null = the athlete's default. Shown wherever they are. */
+  avatar?: AvatarWire | null;
+  /** The day the athlete joined the academy (drives the "new joiner" badge). */
+  joinedOn?: string;
   status: string;
   personId: string | null;
   medicalNotes: string | null;
+  /** Optimistic lock of the profile fields: pass it back to `updateAthlete` as `expectedVersion`. */
+  version: number;
 }
 
 export interface TeamRefWire {
@@ -293,7 +310,13 @@ export interface AthleteProfileWire {
   eligibility: AthleteEligibilityWire;
   /** staff | guardian | coach | self */
   viewer: string;
-  can: { editConsents: boolean; editPreferences: boolean; addDocument: boolean };
+  can: {
+    editConsents: boolean;
+    editPreferences: boolean;
+    addDocument: boolean;
+    /** The athlete's guardians and the athlete themself may change their avatar. */
+    editAvatar: boolean;
+  };
 }
 
 export interface EligibilityPreviewWire {
@@ -382,7 +405,16 @@ export interface ImportResultWire {
     invalid: number;
   };
   dryRun: boolean;
+  /** Public athlete ids a commit created inside the request (empty on a dry run or when queued). */
   created: string[];
+  /** Rows that were not created, each with a reason safe to show (empty on a dry run). */
+  failed: { line: number; reason: string }[];
+  /** Rows whose athlete was created but whose invite or notices did not all go out. */
+  incomplete: { line: number; reason: string }[];
+  /** The commit's background job (row 20.14), to follow in the notification centre; null on a dry run. */
+  jobId: string | null;
+  /** True when the commit runs in the background: `created` is empty and the job reports the rest. */
+  queued: boolean;
 }
 
 export interface ArchiveResultWire {

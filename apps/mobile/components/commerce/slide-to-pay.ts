@@ -11,3 +11,18 @@ export function canSlideToPay(input: {
 }): boolean {
   return input.flagOn === true && !input.isRTL && !input.screenReader;
 }
+
+/**
+ * The hold-to-pay pilot (row 4.34, HeroUI Pro `ProgressButton`) covers the case the slide
+ * can't: under RTL the Pro SlideButton is unverified, so the same `earlyAccess` flag shows a
+ * press-and-hold button there instead. A hold can't be done with a screen reader, and its
+ * fill is an animation, so a screen reader or Reduce Motion keeps the ordinary button.
+ */
+export function canHoldToPay(input: {
+  flagOn: boolean;
+  isRTL: boolean;
+  screenReader: boolean;
+  reduceMotion: boolean;
+}): boolean {
+  return input.flagOn === true && input.isRTL && !input.screenReader && !input.reduceMotion;
+}

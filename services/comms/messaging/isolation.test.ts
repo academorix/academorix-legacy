@@ -1,3 +1,5 @@
+import { withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 import { messaging } from "~encore/clients";
 
@@ -67,9 +69,47 @@ describe("messaging isolation", () => {
     ).toBe("not_found");
   });
 
+  it("groups, team conversations and delivery marks (2.70): B reaches nothing of A", async () => {
+    expect(
+      await code(messaging.markDelivered({ threadId: threadA }, { authData: B.guardian })),
+    ).toBe("not_found");
+    // B's own delivery acknowledgement never moves anything in A.
+    expect(await messaging.markDelivered({}, { authData: B.guardian })).toEqual({ threads: 0 });
+    expect(
+      await code(
+        messaging.startGroup(
+          { idempotencyKey: idem(), subject: "Cross team", teamId: A.u10.id, body: "x" },
+          { authData: B.headCoach },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        messaging.startGroup(
+          {
+            idempotencyKey: idem(),
+            subject: "Cross group",
+            userIds: [A.guardian.userID, A.otherGuardian.userID],
+            body: "x",
+          },
+          { authData: B.headCoach },
+        ),
+      ),
+    ).toBe("not_found");
+    const inbox = await messaging.messageInbox({}, { authData: A.guardian });
+    expect(inbox.threads.map((t) => t.subject)).not.toContain("Cross group");
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
-    for (const t of ["threads", "thread_members", "messages", "message_hidden", "message_reports"])
+    for (const t of [
+      "threads",
+      "thread_members",
+      "messages",
+      "message_hidden",
+      "message_reports",
+      "message_links",
+    ])
       expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
         t,
         n: 0,
@@ -80,6 +120,29 @@ describe("messaging isolation", () => {
     const em = (await getOrm()).em.fork();
     await expect(em.find(MessageRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(ThreadRow, {})).rejects.toThrow(/filter 'tenant'/);
+  });
+
+  it("message_reads: A's read receipts are invisible to B and fail closed without a tenant", async () => {
+    // The guardian opens A's thread: a receipt is written for the staff message.
+    await messaging.messageThread({ threadId: threadA }, { authData: A.guardian });
+    const since = new Date(Date.now() - 86_400_000).toISOString();
+    const a = await messaging.engagementForReports({ tenantId: A.tenantId, since });
+    expect(a.reads.length).toBeGreaterThan(0);
+    const b = await messaging.engagementForReports({ tenantId: B.tenantId, since });
+    expect(b.reads).toEqual([]);
+    expect(b.episodes).toEqual([]);
+
+    // B marking A's thread read is not_found and leaves no receipt behind.
+    expect(
+      await code(messaging.markThreadRead({ threadId: threadA }, { authData: B.guardian })),
+    ).toBe("not_found");
+
+    const orm = await getOrm();
+    const count = (em: EntityManager) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM message_reads`);
+    expect((await withTenant(orm, B.guardian, count))[0]!.n).toBe("0");
+    expect((await count(orm.em.fork()))[0]!.n).toBe("0");
+    expect(Number((await withTenant(orm, A.guardian, count))[0]!.n)).toBeGreaterThan(0);
   });
 
   it("stream: B's connection on T2 hears nothing when A publishes to T1", async () => {

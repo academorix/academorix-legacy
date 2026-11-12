@@ -2,18 +2,10 @@ import { useDeclineSignature, useSignatureRequest, useSignDocument } from "@acad
 import { validateSignature, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import {
-  Button,
-  Checkbox,
-  FieldError,
-  Input,
-  Label,
-  TextField,
-  useThemeColor,
-} from "heroui-native";
+import { Button, FieldError, Input, Label, TextField, useThemeColor } from "heroui-native";
 import { FileCheck2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { useToast } from "@/lib/toast";
@@ -21,6 +13,7 @@ import { SignaturePad } from "@/components/care/signature-pad";
 import { TemplateText } from "@/components/care/template-text";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { CheckField } from "@/components/ui/check-field";
 import { Pill } from "@/components/ui/pill";
 import { QueryState } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
@@ -170,24 +163,18 @@ export default function SignForm() {
                     <Eyebrow className="px-1">{t("mobile.documents.signForm.signature")}</Eyebrow>
                     <SignaturePad onChange={onDraw} />
                   </View>
-                  <Pressable
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: agreed }}
+                  <CheckField
+                    checked={agreed}
+                    onCheckedChange={setAgreed}
                     accessibilityLabel={t("mobile.documents.signForm.agree", {
                       athlete: doc.athleteName,
                     })}
-                    onPress={() => setAgreed((x) => !x)}
-                    className="flex-row items-start gap-3"
+                    className="items-start"
                   >
-                    <Checkbox
-                      isSelected={agreed}
-                      onSelectedChange={setAgreed}
-                      accessibilityLabel={t("mobile.documents.signForm.agreeA11y")}
-                    />
                     <Text className="flex-1 font-body text-sm text-foreground">
                       {t("mobile.documents.signForm.agree", { athlete: doc.athleteName })}
                     </Text>
-                  </Pressable>
+                  </CheckField>
                   <Text selectable className="px-1 font-body text-xs text-muted">
                     {t("mobile.documents.signForm.documentFingerprint", {
                       hash: doc.documentHash.slice(0, 16),

@@ -44,7 +44,7 @@ import { newPublicId, withScope, withTenant } from "@academorix/db";
 import { resolvePermissions } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { scheduling } from "~encore/clients";
+import { config, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller, toIamGrants } from "../../lib/authz";
@@ -87,6 +87,8 @@ export interface PricingWire {
   hourlyMinor: number;
   peakHourlyMinor: number | null;
   peak: PeakWindowWire[];
+  /** A refundable deposit taken with a hire (once for a recurring hire); absent or 0 = none. */
+  depositMinor?: number;
 }
 export interface PublicRulesWire {
   enabled: boolean;
@@ -180,6 +182,21 @@ export interface BookingViewWire {
   timeZone: string;
   orderNumber: string | null;
   canCancel: boolean;
+  /** Set on an occurrence of a recurring hire. */
+  seriesId: string | null;
+  /** The refundable deposit this booking carries (null = none). */
+  deposit: DepositWire | null;
+}
+export interface DepositWire {
+  amountMinor: number;
+  currency: string;
+  /** pending | held | released | kept */
+  status: string;
+  settledAt: string | null;
+  /** Why it was kept. */
+  note: string | null;
+  /** The caller may release or keep it now (`facilities.manage`, after the hire ended). */
+  canSettle: boolean;
 }
 export interface BookingCheckWire {
   issues: { kind: string; severity: string; message: string; withId?: string }[];
@@ -187,7 +204,7 @@ export interface BookingCheckWire {
   needsAcknowledgement: boolean;
   reason: string | null;
 }
-interface CustomerInput {
+export interface CustomerInput {
   kind: string;
   label?: string;
   userId?: string;
@@ -195,7 +212,7 @@ interface CustomerInput {
   email?: string | null;
   phone?: string | null;
 }
-interface BookingDraftWire {
+export interface BookingDraftWire {
   resourceId: string;
   kind: string;
   title: string;
@@ -206,7 +223,7 @@ interface BookingDraftWire {
 }
 
 /** Shape-check a booking draft before any query; throws `InvalidInputError` (-> invalid_argument). */
-function checkDraftShape(d: BookingDraftWire) {
+export function checkDraftShape(d: BookingDraftWire) {
   parseId("resource", d.resourceId);
   requireMaxLength(d.kind, 16, "kind");
   requireMaxLength(d.title, 120, "title");
@@ -216,7 +233,7 @@ function checkDraftShape(d: BookingDraftWire) {
 
 // --- context ----------------------------------------------------------------------------------
 
-interface Ctx {
+export interface Ctx {
   resources: (SchedulingResource & { scopePath: string })[];
   sessions: ScheduleSlot[];
   rosters: Record<string, Id<"athlete">[]>;
@@ -230,6 +247,8 @@ interface Ctx {
   bookingRows: Booking[];
   currency: string;
   publicBookingEnabled: boolean;
+  /** Capability `facilities.hireDeposits`: with it off no hire carries a deposit. */
+  depositsOn: boolean;
 }
 
 function profileOf(p: Profile): FacilityProfile {
@@ -256,7 +275,7 @@ function blockOf(b: Block): FacilityBlock {
   };
 }
 
-function bookingOf(b: Booking): FacilityBooking {
+export function bookingOf(b: Booking): FacilityBooking {
   const customer: FacilityBooking["customer"] =
     b.customerKind === "member"
       ? { kind: "member", userId: b.customerUserId as Id<"user">, name: b.customerName }
@@ -294,7 +313,7 @@ function bookingOf(b: Booking): FacilityBooking {
  * service's profiles, live blocks and live bookings — for the whole tenant (a clash with a
  * space the caller can't see still blocks).
  */
-async function loadCtx(
+export async function loadCtx(
   em: EntityManager,
   a: AuthData & { tenantID: string },
   from: Date,
@@ -314,6 +333,11 @@ async function loadCtx(
     }),
     readFacilitySettings(em, a.tenantID),
   ]);
+  // Deposits move money: off unless the capability is on for this academy (fails closed).
+  const depositsOn = await config
+    .capabilityFlag({ key: "facilities.hireDeposits" })
+    .then((f) => f.on)
+    .catch(() => false);
   const rosters: Record<string, Id<"athlete">[]> = {};
   for (const s of occ.sessions)
     rosters[s.teamId] ??= Array.from(
@@ -351,10 +375,11 @@ async function loadCtx(
     bookingRows,
     currency: settings.currency,
     publicBookingEnabled: settings.publicBookingEnabled,
+    depositsOn,
   };
 }
 
-const checkCtx = (c: Ctx, publicBooking = false): FacilityCheckContext => ({
+export const checkCtx = (c: Ctx, publicBooking = false): FacilityCheckContext => ({
   resources: c.resources,
   profiles: c.profiles,
   blocks: c.blocks,
@@ -367,15 +392,15 @@ const checkCtx = (c: Ctx, publicBooking = false): FacilityCheckContext => ({
   publicBooking,
 });
 
-function facilityOr404(c: Ctx, id: string) {
+export function facilityOr404(c: Ctx, id: string) {
   const r = c.resources.find((x) => x.id === id);
   if (!r || !isFacility(r)) throw APIError.notFound("facility not found");
   return r;
 }
 
 const depthOf = (c: Ctx, r: SchedulingResource) => resourceAncestors(r.id, c.resources).length;
-const labelOf = (c: Ctx, r: SchedulingResource) => describeResource(r, c.resources);
-function branchNameOf(c: Ctx, r: SchedulingResource) {
+export const labelOf = (c: Ctx, r: SchedulingResource) => describeResource(r, c.resources);
+export function branchNameOf(c: Ctx, r: SchedulingResource) {
   const top = [r.id, ...resourceAncestors(r.id, c.resources)].at(-1);
   return c.resources.find((x) => x.id === top)?.name ?? "";
 }
@@ -425,7 +450,20 @@ function facilityView(c: Ctx, r: SchedulingResource): FacilityViewWire {
   };
 }
 
-function bookingView(c: Ctx, row: Booking, a: AuthData): BookingViewWire {
+/** The deposit a booking carries, as the caller sees it (null = none). */
+export function depositWire(c: Ctx, row: Booking, a: AuthData): DepositWire | null {
+  if (!row.depositMinor || row.depositStatus === "none") return null;
+  return {
+    amountMinor: row.depositMinor,
+    currency: row.quote?.currency ?? c.currency,
+    status: row.depositStatus,
+    settledAt: row.depositSettledAt?.toISOString() ?? null,
+    note: row.depositNote ?? null,
+    canSettle: row.depositStatus === "held" && can(a, "facilities.manage", row.scopePath),
+  };
+}
+
+export function bookingView(c: Ctx, row: Booking, a: AuthData): BookingViewWire {
   const b = bookingOf(row);
   const r = c.resources.find((x) => x.id === b.resourceId);
   const mine = b.customer.kind === "member" && b.customer.userId === a.userID;
@@ -442,10 +480,12 @@ function bookingView(c: Ctx, row: Booking, a: AuthData): BookingViewWire {
     canCancel:
       b.status !== "cancelled" &&
       (can(a, "facilities.book", row.scopePath) || (mine && familyMayCancel(b, rules, new Date()))),
+    seriesId: row.seriesId ?? null,
+    deposit: depositWire(c, row, a),
   };
 }
 
-function checkWire(check: BookingCheck): BookingCheckWire {
+export function checkWire(check: BookingCheck): BookingCheckWire {
   return {
     issues: check.issues.map((i) => ({ ...i })),
     blocked: check.blocked,
@@ -454,7 +494,10 @@ function checkWire(check: BookingCheck): BookingCheckWire {
   };
 }
 
-async function publishOccupancy(a: AuthData & { tenantID: string }, rows: (Booking | Block)[]) {
+export async function publishOccupancy(
+  a: AuthData & { tenantID: string },
+  rows: (Booking | Block)[],
+) {
   for (const row of rows) {
     const isBooking = "headcount" in row;
     await facilityOccupancyChanged.publish({
@@ -475,7 +518,7 @@ async function publishOccupancy(a: AuthData & { tenantID: string }, rows: (Booki
   }
 }
 
-async function lock(em: EntityManager, tenantId: string) {
+export async function lock(em: EntityManager, tenantId: string) {
   await em.execute("select pg_advisory_xact_lock(hashtext(?))", [`facilities:${tenantId}`]);
 }
 
@@ -992,7 +1035,7 @@ export const facilityBookings = api(
     }),
 );
 
-function preview(c: Ctx, d: BookingDraftWire, publicBooking = false) {
+export function preview(c: Ctx, d: BookingDraftWire, publicBooking = false) {
   const r = facilityOr404(c, d.resourceId);
   const issues = checkBooking(
     {
@@ -1009,7 +1052,10 @@ function preview(c: Ctx, d: BookingDraftWire, publicBooking = false) {
     d.kind === "hire" && pricing && d.start < d.end
       ? quoteFacility(pricing, d.start, d.end, c.timeZone)
       : null;
-  return { r, check: summarizeBookingIssues(issues), quote };
+  // A hire of a priced space carries the space's refundable deposit (row 2.34).
+  const depositMinor =
+    c.depositsOn && d.kind === "hire" && quote ? (pricing?.depositMinor ?? 0) : 0;
+  return { r, check: summarizeBookingIssues(issues), quote, depositMinor };
 }
 
 /** What a booking would hit, and its price (no writes). `facilities.book`. */
@@ -1017,7 +1063,13 @@ export const previewFacilityBooking = api(
   { expose: true, auth: true, method: "POST", path: "/facilities/bookings/preview" },
   async (
     d: BookingDraftWire,
-  ): Promise<{ check: BookingCheckWire; quote: QuoteWire | null; label: string }> =>
+  ): Promise<{
+    check: BookingCheckWire;
+    quote: QuoteWire | null;
+    label: string;
+    /** The refundable deposit this hire would carry, integer minor units (0 = none). */
+    depositMinor: number;
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "facilities.book", null);
@@ -1030,12 +1082,13 @@ export const previewFacilityBooking = api(
           check: checkWire(p.check),
           quote: p.quote as QuoteWire | null,
           label: labelOf(c, p.r),
+          depositMinor: p.depositMinor,
         };
       });
     }),
 );
 
-function resolveCustomer(input: CustomerInput, a: AuthData, source: "console" | "family") {
+export function resolveCustomer(input: CustomerInput, a: AuthData, source: "console" | "family") {
   if (input.kind === "internal")
     return {
       kind: "internal",
@@ -1098,7 +1151,10 @@ async function createBooking(
     if (d.kind === "hire" && !p.quote && opts.source === "family")
       throw APIError.failedPrecondition("this space has no price yet");
     const awaitsPayment =
-      d.kind === "hire" && customer.kind === "member" && !!p.quote && p.quote.totalMinor > 0;
+      d.kind === "hire" &&
+      customer.kind === "member" &&
+      !!p.quote &&
+      p.quote.totalMinor + p.depositMinor > 0;
     const row = em.create(BookingRow, {
       id: newPublicId("facilityBooking"),
       tenantId: a.tenantID as never,
@@ -1126,10 +1182,23 @@ async function createBooking(
       cancelledAt: null,
       cancelReason: null,
       version: 1,
+      seriesId: null,
+      depositMinor: p.depositMinor,
+      // A member pays the deposit on the hire's order; an external hirer's is taken at the desk.
+      depositStatus: p.depositMinor > 0 ? (awaitsPayment ? "pending" : "held") : "none",
+      depositSettledAt: null,
+      depositSettledBy: null,
+      depositNote: null,
     });
     await em.flush();
     return { row, view: bookingView(c, row, a), label: labelOf(c, p.r) };
   });
+  await afterCreate(a, row, label);
+  return view;
+}
+
+/** Occupancy, the booking-created event (commerce prices a member hire), audit, live change. */
+export async function afterCreate(a: AuthData & { tenantID: string }, row: Booking, label: string) {
   await publishOccupancy(a, [row]);
   await bookingCreated.publish({
     version: 1,
@@ -1153,6 +1222,7 @@ async function createBooking(
         }
       : null,
     awaitsPayment: row.status === "pending_payment",
+    depositMinor: row.depositMinor,
     occurredAt: new Date().toISOString(),
   });
   await recordAudit(a, a.tenantID, {
@@ -1160,18 +1230,22 @@ async function createBooking(
     scopePath: row.scopePath,
     target: { type: "facility_booking", id: row.id, label: `${label} · ${row.title}` },
     changes: [
-      { field: "span", after: { start: d.start, end: d.end }, class: "public" },
+      {
+        field: "span",
+        after: { start: row.startsAt.toISOString(), end: row.endsAt.toISOString() },
+        class: "public",
+      },
       { field: "customer", after: row.customerKind, class: "internal" },
       { field: "quote", after: row.quote?.totalMinor ?? null, class: "public" },
+      { field: "depositMinor", after: row.depositMinor, class: "public" },
     ],
-    idempotencyKey: opts.idempotencyKey,
+    dedupeKey: `facility_booking.created:${row.id}`,
   });
   await announce(
     recordChanged.publish(
       recordChange(a.tenantID, row.scopePath, "facility_booking", row.id, "create"),
     ),
   );
-  return view;
 }
 
 /** Hold or hire a space (checked against sessions, blocks and hours). `facilities.book`. */
@@ -1195,7 +1269,7 @@ export const createFacilityBooking = api(
     }),
 );
 
-function cancelRow(b: Booking, reason: string) {
+export function cancelRow(b: Booking, reason: string) {
   if (b.status === "cancelled") return false;
   if (b.orderId && b.orderPaid)
     throw APIError.failedPrecondition(
@@ -1205,10 +1279,12 @@ function cancelRow(b: Booking, reason: string) {
   b.cancelledAt = new Date();
   b.cancelReason = reason;
   b.version += 1;
+  // An unpaid deposit goes with the voided order; a held one stays to be released or kept.
+  if (b.depositStatus === "pending") b.depositStatus = "none";
   return true;
 }
 
-async function afterCancel(a: AuthData & { tenantID: string }, b: Booking, reason: string) {
+export async function afterCancel(a: AuthData & { tenantID: string }, b: Booking, reason: string) {
   await bookingCancelled.publish({
     version: 1,
     dedupeKey: `booking-cancelled:${b.id}`,
@@ -1685,6 +1761,8 @@ export const confirmBookingPayment = api(
         if (!b) throw APIError.notFound("booking not found");
         const wasPending = b.status === "pending_payment";
         b.orderPaid = true;
+        // The order carried the refundable deposit: it is now held until the hire ends.
+        if (b.depositStatus === "pending") b.depositStatus = "held";
         if (wasPending) {
           b.status = "confirmed";
           b.version += 1;

@@ -65,10 +65,23 @@ export const ID_PREFIX = {
   studioFormation: "fmn",
   /** Coach Studio: one tagged shot / event on an event map (row 12.24). */
   mapEvent: "mev",
+  /** Coach Studio: a prop asset (kit, ball, cones, trophy) made from a reference image (row 12.25). */
+  studioProp: "prp",
   /** Facilities: a booking of a space — an internal hold or an external hire. */
   facilityBooking: "fbk",
   /** Facilities: a blackout date range or maintenance window on a space. */
   facilityBlock: "fbl",
+  /** Facilities: a recurring hire (weekly rule; its occurrences are bookings). Row 2.34. */
+  hireSeries: "fhs",
+  /** Competition: a ladder, a player's place on it, and a challenge between two players. */
+  ladder: "ldr",
+  ladderPlayer: "ldp",
+  ladderChallenge: "ldc",
+  /** Coach Studio: a curriculum (ordered units of library drills). */
+  curriculum: "cur",
+  /** Development: a grading session and one student entered in it. */
+  gradingSession: "gds",
+  gradingCandidate: "gdc",
   /** Academorix ID: a cross-academy link request / consented share on a person. */
   personLink: "plk",
   /** Development: a performance-test session (a battery run for a team, results in bulk). */
@@ -109,6 +122,8 @@ export const ID_PREFIX = {
   fixture: "fxt",
   /** IAM: an access grant (a role or one permission on a scope path). */
   grant: "grt",
+  /** IAM: an academy-defined role (ADR 0032). */
+  customRole: "rol",
   /** Audit: one event on a tenant's hash chain. */
   auditEvent: "aud",
   /** Identity: a user's membership of an academy (tenant). */
@@ -160,6 +175,10 @@ export const ID_PREFIX = {
   paymentMethod: "pmt",
   /** Commerce: a provider payment attempt (Stripe PaymentIntent) for an invoice. */
   paymentIntent: "pit",
+  /** Commerce: one provider outcome (succeeded / failed) for a payment intent, kept for reports. */
+  paymentAttempt: "pat",
+  /** Commerce: a finance alert (an unmatched payment, a drift) staff must look at. */
+  financeAlert: "fal",
   /** Finance: an expense or reimbursement claim. */
   expense: "exp",
   /** Finance: an expense category. */
@@ -233,6 +252,14 @@ export const ID_PREFIX = {
   entitlementGrant: "egr",
   /** Commerce (spec 058 E.10): how one session booking is funded (quoted terms locked). */
   bookingFunding: "bfd",
+  /** Commerce (spec 058 E.16): an attended session no reservation, allowance or lot covered. */
+  extraSession: "exs",
+  /** Commerce (spec 058 E.16): a payer's recorded agreement to pay for extra sessions. */
+  extraAuthorization: "exa",
+  /** Commerce (spec 058 E.28 / E.31): an offline attendance conflict or unresolved reservation. */
+  entitlementException: "eex",
+  /** People (spec 058 E.21): a guest athlete's visit record (consents, expiry). */
+  guestVisit: "gst",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
   assistantRequest: "air",
   /** AI engine (services/platform/ai): one metered model call (usage + audit; never its text). */

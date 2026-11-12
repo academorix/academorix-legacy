@@ -6,6 +6,7 @@ import {
   wipeableQueueStorage,
   createMutationQueue,
   nextDelayMs,
+  observedAtOf,
   type QueueEntry,
   type QueuePayload,
   type QueueStorage,
@@ -290,8 +291,8 @@ describe("mutation queue (brief 03)", () => {
     const result = await q.flush();
     expect(result.sent).toBe(2);
     expect(sent).toHaveLength(2);
-    expect(sent[0]!.payload.eventId).toBe("evt_test01");
-    expect(sent[1]!.payload.eventId).toBe("evt_test02");
+    expect(sent[0]!.payload).toMatchObject({ eventId: "evt_test01" });
+    expect(sent[1]!.payload).toMatchObject({ eventId: "evt_test02" });
   });
 
   // ——— Error Classification ——————————————————————————————————————————————
@@ -464,6 +465,52 @@ describe("mutation queue (brief 03)", () => {
     expect(q.conflicts()).toHaveLength(0);
     expect(q.pending()).toHaveLength(1);
     expect(q.pending()[0]!.attempts).toBe(0);
+  });
+
+  // ——— Observed time (stale-mark rule) ————————————————————————————————————
+
+  it("a mark carries when it was made, not when it is sent; retry keeps that time", async () => {
+    const q = createQueue();
+    await q.load();
+    now = Date.UTC(2026, 10, 12, 17, 0);
+    await q.enqueue(validAttendanceMark());
+    const madeAt = observedAtOf(q.pending()[0]!);
+    expect(madeAt).toBe("2026-11-12T17:00:00.000Z");
+
+    // An hour later the server refuses it (someone corrected the mark at 17:20).
+    now = Date.UTC(2026, 10, 12, 18, 0);
+    senderErrors.push(new ApiError("aborted", "someone else updated this athlete's mark"));
+    await q.flush();
+    expect(q.conflicts()).toHaveLength(1);
+    await q.retry(q.conflicts()[0]!.key);
+    expect(observedAtOf(q.pending()[0]!)).toBe(madeAt);
+
+    // A new mark for the same athlete replaces the entry and carries its own time.
+    await q.enqueue({ ...validAttendanceMark(), status: "late" } as QueuePayload);
+    expect(q.pending()).toHaveLength(1);
+    expect(observedAtOf(q.pending()[0]!)).toBe("2026-11-12T18:00:00.000Z");
+  });
+
+  it("an RSVP carries the invitation version it answered; a bad one is rejected", async () => {
+    const q = createQueue();
+    await q.load();
+    await q.enqueue({ ...validRsvpRespond(), expectedVersion: 3 } as QueuePayload);
+    expect(q.pending()[0]!.payload).toMatchObject({ kind: "rsvp.respond", expectedVersion: 3 });
+    // Entries saved by an older build have no version and still load.
+    await q.enqueue({ ...validRsvpRespond(), athleteId: "ath_test03" } as QueuePayload);
+    expect(q.pending()).toHaveLength(2);
+    await expect(
+      q.enqueue({ ...validRsvpRespond(), expectedVersion: -1 } as QueuePayload),
+    ).rejects.toThrow();
+    await expect(
+      q.enqueue({ ...validRsvpRespond(), expectedVersion: "3" } as unknown as QueuePayload),
+    ).rejects.toThrow();
+
+    // Someone else answered first: the replay is refused and waits in the conflict list.
+    senderErrors.push(new ApiError("aborted", "this RSVP changed on another device"));
+    await q.flush();
+    expect(q.conflicts()).toHaveLength(1);
+    expect(q.conflicts()[0]!.conflict?.code).toBe("aborted");
   });
 
   // ——— Discard ————————————————————————————————————————————————————

@@ -4,16 +4,37 @@
   "private": true,
   "type": "module",
   "description": "Form definitions for Academorix apps: defineForm (zod schema + coded field list + steps), zod and server ApiError → per-field error mapping, a HeroUI v3 web adapter and a HeroUI Native adapter (react-hook-form bindings), and the shared landing form schemas.",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
-    ".": "./src/index.ts",
-    "./schemas": "./src/schemas/index.ts",
-    "./stored": "./src/core/stored-form.ts",
-    "./web": "./src/web/index.ts",
-    "./native": "./src/native/index.ts"
+    ".": {
+      "academorix-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./schemas": {
+      "academorix-source": "./src/schemas/index.ts",
+      "types": "./dist/schemas/index.d.mts",
+      "default": "./dist/schemas/index.mjs"
+    },
+    "./stored": {
+      "academorix-source": "./src/core/stored-form.ts",
+      "types": "./dist/core/stored-form.d.mts",
+      "default": "./dist/core/stored-form.mjs"
+    },
+    "./web": {
+      "academorix-source": "./src/web/index.ts",
+      "types": "./dist/web/index.d.mts",
+      "default": "./dist/web/index.mjs"
+    },
+    "./native": {
+      "academorix-source": "./src/native/index.ts",
+      "types": "./dist/native/index.d.mts",
+      "default": "./dist/native/index.mjs"
+    }
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "oxlint -c ../../../.oxlintrc.json . && node ../../../ci/scripts/check-rtl.mjs src",
@@ -55,6 +76,7 @@
     "@types/react-dom": "19.3.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "tsdown": "0.15.12",
     "typescript": "~6.0.3",
     "vitest": "^4.1.11"
   }

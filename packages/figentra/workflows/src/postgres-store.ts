@@ -109,6 +109,10 @@ function pgTx(em: EntityManager): StoreTx {
       const [r] = await q(`SELECT * FROM workflow_runs WHERE id = ?`, [id]);
       return r ? runOf(r) : null;
     },
+    async lockRun(id) {
+      const [r] = await q(`SELECT * FROM workflow_runs WHERE id = ? FOR UPDATE`, [id]);
+      return r ? runOf(r) : null;
+    },
     async updateRun(id, p) {
       await q(
         `UPDATE workflow_runs SET
@@ -249,16 +253,20 @@ export function postgresStore(orm: MikroORM): WorkflowStore {
         ? withSystem(orm, (em) => fn(pgTx(em)))
         : withTenant(orm, { tenantID: tenantId }, (em) => fn(pgTx(em)));
     },
-    claim(now, leaseMs, limit) {
+    inEm(em) {
+      return pgTx(em);
+    },
+    claim(now, leaseMs, limit, runId) {
       return withGlobal(orm, async (em) => {
         const rows = await em.execute<Row[]>(
           `UPDATE workflow_queue q SET claims = q.claims + 1, lease_until = ?
            FROM (SELECT run_id, step, kind FROM workflow_queue
                  WHERE due_at <= ? AND (lease_until IS NULL OR lease_until <= ?)
+                   AND (?::text IS NULL OR run_id = ?::text)
                  ORDER BY due_at LIMIT ? FOR UPDATE SKIP LOCKED) c
            WHERE q.run_id = c.run_id AND q.step = c.step AND q.kind = c.kind
            RETURNING q.*`,
-          [new Date(now.getTime() + leaseMs), now, now, limit],
+          [new Date(now.getTime() + leaseMs), now, now, runId ?? null, runId ?? null, limit],
         );
         return rows.map(queueOf);
       });

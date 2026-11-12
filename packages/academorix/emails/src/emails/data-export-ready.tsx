@@ -1,6 +1,7 @@
 import { Layout } from "../components/layout";
 import { Cta, Facts, Note, Paragraph, Title } from "../components/parts";
 import { bilingual, type EmailLocale } from "../i18n";
+import { personName } from "../names";
 
 /**
  * The member asked for a copy of their personal data (spec 057 V.30, `POST /identity/me/data-export`).
@@ -68,7 +69,7 @@ export default function DataExportReadyEmail(p: DataExportReadyEmailProps) {
       eyebrow={{ label: t.eyebrow, tone: "warning" }}
     >
       <Title>{t.title}</Title>
-      <Paragraph>{t.greeting(p.firstName)}</Paragraph>
+      <Paragraph>{t.greeting(personName(p.firstName))}</Paragraph>
       <Paragraph>{t.body}</Paragraph>
       <Facts locale={p.locale} rows={[[t.expires, p.expiresAt]]} />
       <Cta href={p.url}>{t.cta}</Cta>

@@ -30,6 +30,7 @@ import {
   type Classified,
   type Step,
 } from "@/lib/sign-in";
+import { TextDivider } from "@/ui";
 
 /*
  * Operator sign-in on `ops.` (ADR-0015). Email first, then the password, then — because every
@@ -379,11 +380,7 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
 
           {typeof window.PublicKeyCredential !== "undefined" ? (
             <>
-              <div className="flex items-center gap-3 text-xs text-muted" role="separator">
-                <span className="h-px flex-1 bg-separator" />
-                {t("auth.signIn.or")}
-                <span className="h-px flex-1 bg-separator" />
-              </div>
+              <TextDivider>{t("auth.signIn.or")}</TextDivider>
               <Button
                 fullWidth
                 isPending={busy === "passkey"}

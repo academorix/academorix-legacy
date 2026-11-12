@@ -4,6 +4,7 @@ import { newIdempotencyKey } from "../idempotency";
 import type { StaffApi, StaffInviteRole, TeamDraft } from "../staff";
 import type { Id } from "@academorix/domain";
 import { useApi } from "./api-context";
+import { notificationKeys } from "./notifications";
 import { usePageWrite } from "./page-write";
 
 /*
@@ -38,7 +39,10 @@ export const useSaveTeam = () => {
   });
 };
 
-/** Team CSV import (row 12.28): the dry run and the commit; a commit refreshes the team lists. */
+/**
+ * Team CSV import (row 12.28): the dry run and the commit; a commit refreshes the team lists and
+ * the notification centre (row 20.14: the commit is a background job, shown under "Running").
+ */
 export const useImportTeams = () => {
   const api = useApi();
   const qc = useQueryClient();
@@ -53,6 +57,7 @@ export const useImportTeams = () => {
         : Promise.all([
             qc.invalidateQueries({ queryKey: ["admin"] }),
             qc.invalidateQueries({ queryKey: ["myTeams"] }),
+            qc.invalidateQueries({ queryKey: notificationKeys.all }),
           ]),
   });
 };
@@ -128,8 +133,11 @@ export const useCreateStaffInvite = () => {
   });
 };
 
-/** Staff CSV import (row 12.28): dry run + commit; refreshes the admin reads (invite list). */
-export const useImportStaffInvites = () => usePageWrite("importStaffInvites", []);
+/**
+ * Staff CSV import (row 12.28): dry run + commit; refreshes the admin reads (invite list) and
+ * the notification centre (row 20.14: the commit is a background job, shown under "Running").
+ */
+export const useImportStaffInvites = () => usePageWrite("importStaffInvites", ["notifications"]);
 
 export const useRevokeStaffInvite = () => {
   const api = useApi();

@@ -4,7 +4,10 @@ Record identity and collaboration for every record type (spec 056 §14, §16; de
 A record is `type + public id` (`athlete` + `ath_…`); this service never reads the record
 itself — the owning screen decides who opens it. Record types and display-id codes live in
 `@academorix/domain` (`RECORD_TYPES`): athlete `ATH`, team `TEM`, session `SES`, document
-`DOC`, invoice `INV`, order `ORD`, staff (and coaches) `STF`, season `SEA`.
+`DOC`, invoice `INV`, order `ORD`, staff (and coaches) `STF`, season `SEA`, board `BRD`,
+guardian `GRD`. A guardian has no record row of their own: the guardian record is their user id
+(`usr_…`), so any `usr_…` id is numbered `GRD-…` here — the console's Guardian 360 (12.28) is
+the only screen that shows it, and opening it is still the owning screen's call.
 
 | Endpoint                                               | Contract method          | Who                 |
 | ------------------------------------------------------ | ------------------------ | ------------------- |

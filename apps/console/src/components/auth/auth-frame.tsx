@@ -85,6 +85,8 @@ export function AuthFrame({
         data-auth-frame={academy ? "academy" : context}
         id="main"
       >
+        {/* Desktop app, macOS: the empty top edge drags the window (hidden everywhere else). */}
+        <div aria-hidden className="titlebar-strip" data-tauri-drag-region />
         <div className="relative isolate flex min-h-dvh min-w-0 flex-col px-4 py-6 sm:px-8 lg:px-10 lg:py-8 xl:px-14">
           {/* Brand programme field behind the form column: a faint texture at the top corner. */}
           <div
@@ -157,7 +159,7 @@ function BrandPanel({
     >
       {/* The stage: inset, rounded, lit; the aside is sticky so a long form scrolls past it. */}
       <div
-        className="auth-stage flex h-full overflow-hidden rounded-[1.75rem] text-foreground ring-1 ring-foreground/5"
+        className="auth-stage flex h-full overflow-hidden rounded-3xl text-foreground ring-1 ring-foreground/5"
         style={glow}
       >
         <div
@@ -169,8 +171,8 @@ function BrandPanel({
             <AcademyPanel academy={academy} />
           ) : (
             <>
-              <p className="mb-8 flex items-center gap-2.5 text-sm font-semibold text-muted">
-                <span aria-hidden className="block h-4 w-1.5 -skew-x-12 rounded-[1px] bg-accent" />
+              <p className="mb-8 flex items-center gap-2.5 type-small font-semibold text-muted">
+                <span aria-hidden className="block h-4 w-1.5 -skew-x-12 rounded-xs bg-accent" />
                 {t("auth.panel.kicker")}
               </p>
               <Carousel context={context} held={held} slides={SLIDES[context]} />
@@ -209,7 +211,7 @@ function AcademyHeading({ academy }: { academy: AuthAcademy }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <AcademyLogo academy={academy} size={36} />
-      <span className="truncate text-lg font-semibold">{academy.name}</span>
+      <span className="truncate type-body-lg font-semibold">{academy.name}</span>
     </div>
   );
 }
@@ -229,7 +231,7 @@ function AcademyPanel({ academy }: { academy: AuthAcademy }) {
         {academy.brandColor ? (
           <span
             aria-hidden
-            className="block h-10 w-2.5 -skew-x-12 rounded-[2px]"
+            className="block h-10 w-2.5 -skew-x-12 rounded-xs"
             style={{ background: academy.brandColor }}
           />
         ) : null}
@@ -238,7 +240,7 @@ function AcademyPanel({ academy }: { academy: AuthAcademy }) {
         <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">
           {t("auth.frame.academyWelcome", { name: academy.name })}
         </h2>
-        <p className="max-w-[34rem] text-lg leading-relaxed text-muted xl:text-xl">
+        <p className="max-w-[34rem] type-body-lg leading-relaxed text-muted xl:type-h3">
           {t("auth.frame.academyBody")}
         </p>
       </div>
@@ -277,7 +279,7 @@ export function LanguageSwitch() {
             key={l.code}
             aria-pressed={active}
             className={clsx(
-              "min-h-8 rounded-full px-2.5 text-xs sm:px-3 font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
+              "min-h-8 rounded-full px-2.5 type-caption sm:px-3 font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
               active
                 ? "bg-background text-foreground shadow-xs"
                 : "text-muted hover:text-foreground",

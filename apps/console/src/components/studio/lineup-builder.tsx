@@ -119,7 +119,7 @@ function SlotTarget({
             : t("console.studio.lineup.slotEmpty", { role })
         }
         className={clsx(
-          "flex size-10 items-center justify-center rounded-full border-2 text-sm font-extrabold shadow",
+          "flex size-10 items-center justify-center rounded-full border-2 type-small font-extrabold shadow",
           player
             ? "border-foreground bg-accent text-accent-foreground"
             : "border-dashed border-white/80 bg-black/25 text-white",
@@ -163,7 +163,7 @@ function BenchItem({ player, readOnly }: { player: StudioPlayer; readOnly: boole
       <span className="type-data w-7 text-muted tabular-nums">
         {player.number !== null ? `#${player.number}` : ""}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{player.name}</span>
+      <span className="min-w-0 flex-1 truncate type-small font-semibold">{player.name}</span>
       <PlayerStatus compact p={player} />
     </li>
   );
@@ -435,7 +435,9 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                   />
                 ))}
               {squadQ.isLoading ? (
-                <li className="type-small text-muted">{t("console.studio.lineup.loadingSquad")}</li>
+                <li>
+                  <RowsSkeleton label={t("console.studio.lineup.loadingSquad")} rows={3} />
+                </li>
               ) : null}
             </DropList>
           </Card>
@@ -465,7 +467,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                 })}
               </div>
               {!fm ? (
-                <p className="absolute inset-x-0 top-1/2 text-center text-sm font-semibold text-white">
+                <p className="absolute inset-x-0 top-1/2 text-center type-small font-semibold text-white">
                   {t("console.studio.lineup.pickFormation")}
                 </p>
               ) : null}
@@ -604,7 +606,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                   value={l.notes ?? ""}
                   onChange={(v) => setL({ ...l, notes: v || null })}
                 />
-                <label className="flex items-start gap-2 text-sm">
+                <label className="flex items-start gap-2 type-small">
                   <input
                     checked={shared}
                     className="mt-1 accent-(--accent)"
@@ -630,7 +632,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
         </div>
         <DragOverlay dropAnimation={null}>
           {dragging ? (
-            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-semibold text-accent-foreground shadow-lg">
+            <span className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1 type-small font-semibold text-accent-foreground shadow-lg">
               {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
             </span>
           ) : null}

@@ -1,5 +1,11 @@
-import { useMyReferral, useMySecurity, useMyVerificationChecks } from "@academorix/api/react";
+import {
+  useAssistantAvailability,
+  useMyReferral,
+  useMySecurity,
+  useMyVerificationChecks,
+} from "@academorix/api/react";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
+import { useQueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { router, type Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
@@ -35,6 +41,7 @@ import { staffLockRequired } from "@/lib/staff";
  */
 export default function Settings() {
   const { me, persona } = useSession();
+  const queryClient = useQueryClient();
   // 7.7: staff see the academy's branding read-only (it is edited in the console).
   const staff = !!me?.consoleRole || persona === "coach";
   const payer = persona === "family" || persona === "athlete";
@@ -58,6 +65,11 @@ export default function Settings() {
   const privateOn = useRouteOn("/private-sessions");
   const paymentMethodsOn = useRouteOn("/payment-methods") && payer;
   const groups = (s: SettingsSection) => groupsInSection(USER_SETTING_GROUPS, s, persona);
+  // An adult athlete decides their own Academorix AI consent (C9); never offered under 18 (C10).
+  const selfAthleteId = persona === "athlete" ? (me?.athleteId ?? null) : null;
+  const aiAvailability = useAssistantAvailability(!!selfAthleteId).data;
+  const aiConsentRow =
+    !!selfAthleteId && !!aiAvailability && aiAvailability.reason !== "minor_athlete";
   const personaGroups = groups("persona");
   // Turning a lock on proves the person can pass it first, so nobody locks themselves out.
   const toggleBiometric = async (key: "unlock" | "payments", on: boolean) => {
@@ -73,7 +85,10 @@ export default function Settings() {
   };
 
   return (
-    <Screen contentClassName="gap-10">
+    <Screen
+      contentClassName="gap-10"
+      onRefresh={() => queryClient.refetchQueries({ type: "active" })}
+    >
       {/* 1. Account: personal setup, Academorix ID, sign-in and security, linked academies. */}
       <SettingsBlock title={t("mobile.settings.section.account")}>
         {/* Spec 045: finish the personal setup; the security reminder. */}
@@ -313,6 +328,17 @@ export default function Settings() {
             description={t("mobile.settings.privacyChoicesDescription")}
             href="/consent"
           />
+          {aiConsentRow && selfAthleteId ? (
+            <NavRow
+              testID="settings.aiConsent"
+              label={t("mobile.settings.aiConsent")}
+              description={t("mobile.settings.aiConsentDescription")}
+              href={{
+                pathname: "/safety/consents/[athleteId]",
+                params: { athleteId: selfAthleteId, self: "1" },
+              }}
+            />
+          ) : null}
         </ListGroup>
         <UserSettings groups={groups("privacy")} />
         <DataExportRow />

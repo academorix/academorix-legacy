@@ -24,18 +24,19 @@ import {
   TextArea,
   TextField,
 } from "heroui-native";
-import { CircleCheck } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { Illustration } from "@/components/brand/illustration";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { errorText } from "@/components/safety/labels";
 import { PhotoField } from "@/components/shared/photo-field";
 import { RtpProgress } from "@/components/safety/rtp-progress";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { SearchableSelect } from "@/components/ui/searchable-select";
+import { optionsQueryState } from "@/components/ui/searchable-state";
 import { discardLocal, isLocalUri } from "@/lib/media";
 import { verticalScrollProps } from "@/lib/scroll";
 import { uploadSourceFromUri } from "@/lib/upload-source";
@@ -175,23 +176,24 @@ export default function ReportIncidentSheet() {
           </Text>
         </View>
 
-        <View className="gap-2">
-          <Eyebrow className="px-1">{t("mobile.safety.athlete")}</Eyebrow>
-          {eventId ? (
-            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-              {roster.map((r) => (
-                <FilterChip
-                  key={r.athleteId}
-                  label={r.name}
-                  selected={athleteId === r.athleteId}
-                  onPress={() => setAthleteId(r.athleteId)}
-                />
-              ))}
-            </View>
-          ) : (
+        {eventId ? (
+          // The session roster can be long: the searchable picker, not a wrap of chips (M4).
+          <SearchableSelect
+            isRequired
+            {...optionsQueryState(session)}
+            label={t("mobile.safety.athlete")}
+            options={roster.map((r) => ({ value: r.athleteId, label: r.name }))}
+            value={athleteId}
+            onChange={(id) => {
+              if (id) setAthleteId(id as Id<"athlete">);
+            }}
+          />
+        ) : (
+          <View className="gap-2">
+            <Eyebrow className="px-1">{t("mobile.safety.athlete")}</Eyebrow>
             <AthleteName athleteId={athleteId} />
-          )}
-        </View>
+          </View>
+        )}
 
         <View className="gap-2">
           <Eyebrow className="px-1">{t("mobile.safety.report.whatHappened")}</Eyebrow>
@@ -329,7 +331,7 @@ function Done({ incident: i }: { incident: IncidentView }) {
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-8">
       <View accessible accessibilityRole="alert" className="items-center gap-2">
-        <Icon as={CircleCheck} size={48} color="success" />
+        <Illustration name="attendance" width={160} />
         <Title className="text-center">{t("mobile.safety.report.sentTitle")}</Title>
         <Text className="text-center font-body text-sm text-muted">
           {t("mobile.safety.report.sentBody", { name: i.athleteName })}

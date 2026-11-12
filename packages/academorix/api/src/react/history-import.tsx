@@ -1,0 +1,21 @@
+import { usePageWrite } from "./page-write";
+
+/*
+ * History import for a migrating academy (history-import.ts). A dry run changes nothing, but every
+ * call goes through the same write hook: a fresh idempotency key unless one is passed, then the
+ * affected lists refresh.
+ */
+
+/** Past sessions (owner only): refreshes the schedule. */
+export const useImportSessionHistory = () => usePageWrite("importSessionHistory", ["schedule"]);
+/** Marks of imported sessions (owner only): refreshes registers and attendance. */
+export const useImportAttendanceHistory = () =>
+  usePageWrite("importAttendanceHistory", ["schedule", "attendance", "registers"]);
+/** "Send invites": releases the invites an import held back. */
+export const useSendHeldFamilyInvites = () =>
+  usePageWrite("sendHeldFamilyInvites", ["invites", "athletes"]);
+/** Bulk "set season" for teams. */
+export const useSetTeamsSeason = () => usePageWrite("setTeamsSeason", ["myTeams", "team"]);
+/** Start a membership for an existing athlete, optionally without the first invoice. */
+export const useStartAthleteMembership = () =>
+  usePageWrite("startAthleteMembership", ["memberships", "commerce", "athletes"]);

@@ -16,7 +16,16 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
-import { Empty, LoadError, Loading, MultiChoice, PageHeader, ReasonDialog, Section } from "@/ui";
+import {
+  Empty,
+  LoadError,
+  Loading,
+  MultiChoice,
+  PageHeader,
+  ReasonDialog,
+  RefreshAction,
+  Section,
+} from "@/ui";
 
 /*
  * Operators and the operator trail (ACA-505, roster `roster` only; the server answers `not_found`
@@ -92,12 +101,15 @@ export function OperatorsScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.operators.title")}>
-        <Button size="sm" variant="primary" onPress={() => setEdit({ kind: "add" })}>
-          {t("ops.operators.add")}
-        </Button>
-      </PageHeader>
-      <p className="text-xs text-muted">{t("ops.operators.note")}</p>
+      <PageHeader
+        actions={
+          <Button size="sm" variant="primary" onPress={() => setEdit({ kind: "add" })}>
+            {t("ops.operators.add")}
+          </Button>
+        }
+        description={t("ops.operators.note")}
+        title={t("ops.operators.title")}
+      />
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -218,12 +230,11 @@ export function TrailScreen() {
   ];
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.trail.title")}>
-        <Button size="sm" variant="secondary" onPress={() => void q.refetch()}>
-          {t("ops.health.refresh")}
-        </Button>
-      </PageHeader>
-      <p className="text-xs text-muted">{t("ops.trail.note")}</p>
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.trail.note")}
+        title={t("ops.trail.title")}
+      />
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (

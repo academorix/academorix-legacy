@@ -67,7 +67,12 @@ export function ImportOpeningBalancesRoute() {
       }}
       commit={async (csv, idempotencyKey) => {
         const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return { created: r.invoices + r.credits, skipped: r.invalid };
+        return {
+          created: r.invoices + r.credits,
+          skipped: r.invalid,
+          jobId: r.jobId,
+          queued: r.queued,
+        };
       }}
       copy={{
         willCreate: (count) => t("console.finance.openingBalances.willCreate", { count }),

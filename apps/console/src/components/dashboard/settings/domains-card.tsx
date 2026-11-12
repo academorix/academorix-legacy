@@ -8,6 +8,7 @@ import {
 import {
   useAddCustomDomain,
   useCustomDomains,
+  useDomainConnectOffer,
   useRemoveCustomDomain,
   useVerifyCustomDomain,
 } from "@academorix/api/react";
@@ -91,6 +92,36 @@ function DomainTimeline({ d, format }: { d: CustomDomainView; format: (iso: stri
   );
 }
 
+/*
+ * One-click DNS setup (E15): when the domain's DNS provider supports Domain Connect and is on the
+ * platform's allow-list, the server answers an apply URL; the member approves the two records at
+ * the provider, then presses "Check DNS". The manual records below stay for everyone.
+ */
+function ConnectOffer({ d }: { d: CustomDomainView }) {
+  const { t } = useI18n();
+  const offer = useDomainConnectOffer(d.id, d.stage === "added");
+  const data = offer.data;
+  if (d.stage !== "added" || !data?.offered || !data.applyUrl) return null;
+  const url = data.applyUrl;
+  return (
+    <div className="space-y-2 rounded-lg border border-separator bg-surface-secondary p-3">
+      <p className="type-small">
+        {data.providerName
+          ? t("console.settings.domains.connect.titleNamed", { provider: data.providerName })
+          : t("console.settings.domains.connect.title")}
+      </p>
+      <p className="type-small text-muted">{t("console.settings.domains.connect.help")}</p>
+      <Button
+        size="sm"
+        variant="primary"
+        onPress={() => window.open(url, "_blank", "noopener,noreferrer")}
+      >
+        {t("console.settings.domains.connect.action")}
+      </Button>
+    </div>
+  );
+}
+
 export function CustomDomainsBody() {
   const { t, formatLocale } = useI18n();
   const list = useCustomDomains();
@@ -160,6 +191,9 @@ export function CustomDomainsBody() {
 
   return (
     <div className="divide-y divide-separator">
+      <p className="type-small px-4 py-3 text-muted sm:px-5">
+        {t("console.settings.domains.explain")}
+      </p>
       {list.data.domains.length === 0 ? (
         <EmptyState
           className="py-6"
@@ -182,6 +216,7 @@ export function CustomDomainsBody() {
 
             <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
               <div className="min-w-0 space-y-3">
+                {d.stage === "added" ? <ConnectOffer d={d} /> : null}
                 {d.stage !== "live" ? (
                   <p className="type-small text-muted">
                     {t("console.settings.domains.instructions")}

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError, MaintenanceError, NotAvailableError } from "../errors";
-import { HttpApiError, isReportableError } from "./errors";
+import { APIError as EncoreAPIError, ErrCode } from "../generated/encore-client";
+import { HttpApiError, isReportableError, toApiError } from "./errors";
 
 describe("isReportableError", () => {
   it("reports server faults", () => {
@@ -37,5 +38,38 @@ describe("isReportableError", () => {
     expect(isReportableError(new MaintenanceError(null))).toBe(false);
     expect(isReportableError(new NotAvailableError("Thing"))).toBe(false);
     expect(isReportableError(new ApiError("not_found", "x"))).toBe(false);
+  });
+});
+
+describe("toApiError with a stable code", () => {
+  it("keeps the message, leaves details empty and exposes the code", () => {
+    const e = toApiError(
+      new EncoreAPIError(400, {
+        code: ErrCode.InvalidArgument,
+        message: "name must be at most 120 characters",
+        details: { fields: [{ field: "code", message: "invalid_input" }] },
+      }),
+    ) as HttpApiError;
+    expect(e.message).toBe("name must be at most 120 characters");
+    expect(e.details).toEqual([]);
+    expect(e.errorCode).toBe("invalid_input");
+  });
+
+  it("keeps real field errors, including a real field named code", () => {
+    const e = toApiError(
+      new EncoreAPIError(400, {
+        code: ErrCode.InvalidArgument,
+        message: "x",
+        details: {
+          fields: [
+            { field: "name", message: "too long" },
+            { field: "code", message: "auth.twoFactor.invalid" },
+            { field: "code", message: "invalid_input" },
+          ],
+        },
+      }),
+    ) as HttpApiError;
+    expect(e.details.map((d) => d.field)).toEqual(["name", "code"]);
+    expect(e.errorCode).toBe("invalid_input");
   });
 });

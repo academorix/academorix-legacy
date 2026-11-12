@@ -9,6 +9,7 @@ import { toPublicId } from "@academorix/db";
 
 import { tenantRoot, type Tx } from "../op";
 import { lockAthleteUnits, postUnits } from "./consumption";
+import { settleLot } from "./deferred";
 import { grantUnits } from "./units";
 
 /*
@@ -32,8 +33,8 @@ import { grantUnits } from "./units";
  *       next cycle's end (`carryover:<membership>:<nextStart>`, granted once). The carried units
  *       leave the old lot as the `expire` txn `carryover:<grant>`; the rest expire as usual.
  *
- * INTEGRATION(spec 058 E.17): a paid pack's expired units become deferred_breakage on the money
- * ledger once deferred revenue lands; this slice moves units only.
+ * Spec 058 E.17: a paid pack's expired units release their deferred revenue as breakage income on
+ * the money ledger (`deferred_breakage`, key `breakage:<grant>:<day>`; `deferred.ts`).
  */
 
 const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
@@ -145,6 +146,12 @@ export async function expireUnits(tx: Tx): Promise<number> {
     );
     if (!posted.fresh) continue;
     expired += left;
+    await settleLot(tx, {
+      grantUuid: lot.id,
+      units: left,
+      kind: "deferred_breakage",
+      key: `breakage:${lot.id}:${tx.today}`,
+    });
     await tx.audit({
       action: "session_units.expired",
       scopePath: root,

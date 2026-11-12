@@ -78,6 +78,25 @@ export interface StudioPlayerWire {
   availabilityNote: string | null;
   medicalStatus?: string | null;
   eligibility: string | null;
+  /**
+   * The stylised avatar's render (row 12.25), a file id the client signs through `downloadUrl`.
+   * Set only while the athlete's photo consent stands and an avatar exists; null otherwise.
+   */
+  avatarFileId?: string | null;
+}
+
+/** A Studio prop asset (row 12.25): a kit, ball, cones or trophy from an image→3D provider. */
+export interface StudioPropWire {
+  id: string;
+  kind: string;
+  name: string;
+  /** The reference image of the object; the client signs it through `downloadUrl`. */
+  imageFileId: string;
+  /** The provider's model (GLB). */
+  modelFileId: string;
+  createdBy: string;
+  createdAt: string;
+  canEdit: boolean;
 }
 
 export interface StudioSquadWire {
@@ -279,4 +298,54 @@ export interface BatchSummaryWire {
   opCount: number;
   byType: Record<string, number>;
   elementIds: string[];
+}
+
+// --- curricula (row 2.34) ------------------------------------------------------------------------
+
+export interface CurriculumDrillWire {
+  drillId: string;
+  /** Overrides the drill's own duration in this unit. */
+  durationMin: number | null;
+  notes: string | null;
+}
+
+export interface CurriculumUnitWire {
+  id: string;
+  title: string;
+  focus: string;
+  drills: CurriculumDrillWire[];
+}
+
+/** A drill a unit names, as the library has it now. */
+export interface CurriculumDrillInfoWire {
+  id: string;
+  title: string;
+  category: string;
+  durationMin: number;
+  intensity: number;
+}
+
+export interface CurriculumSummaryWire {
+  id: string;
+  sportKey: string;
+  title: string;
+  level: string;
+  ageGroup: string;
+  status: string;
+  units: number;
+  drillCount: number;
+  minutes: number;
+  updatedByName: string;
+  updatedAt: string;
+  version: number;
+}
+
+export interface CurriculumViewWire extends CurriculumSummaryWire {
+  content: { summary: string; units: CurriculumUnitWire[] };
+  /** Every library drill the units name (one missing here has left the library). */
+  library: CurriculumDrillInfoWire[];
+  /** Per unit, in order: drills and minutes. */
+  totals: { unitId: string; drills: number; minutes: number }[];
+  archivedAt: string | null;
+  canEdit: boolean;
 }

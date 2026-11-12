@@ -4,6 +4,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 import { settings } from "~encore/clients";
+import { fakeProviders, PREVIEW_ACCOUNTS, PREVIEW_SIGNING } from "../../lib/provider-mode";
 import { readAppSecret } from "../../lib/secrets";
 
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
@@ -54,8 +55,24 @@ function keyring(): Keyring {
   return ring;
 }
 
+/**
+ * A preview's fake managed accounts (services/lib/provider-mode.ts): sends are recorded
+ * (providers/preview.ts) and delivery callbacks verify against the fixed preview values.
+ */
+const PREVIEW_MANAGED: Readonly<Record<SmsProviderId, SmsCredentials>> = {
+  unifonic: {
+    appSid: PREVIEW_ACCOUNTS.unifonicAppSid,
+    webhookSecret: PREVIEW_SIGNING.unifonicWebhookSecret,
+  },
+  twilio: {
+    accountSid: PREVIEW_ACCOUNTS.twilioAccountSid,
+    authToken: PREVIEW_SIGNING.twilioAuthToken,
+  },
+};
+
 /** Academorix's own provider account for the managed model, or null when not configured here. */
 export function managedCredentials(provider: SmsProviderId): SmsCredentials | null {
+  if (fakeProviders()) return PREVIEW_MANAGED[provider];
   if (provider === "unifonic") {
     const appSid = readAppSecret(unifonicAppSid);
     return appSid ? { appSid, webhookSecret: readAppSecret(unifonicWebhookSecret) ?? "" } : null;

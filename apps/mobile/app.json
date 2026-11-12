@@ -90,6 +90,7 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
         "android.permission.READ_CALENDAR",
         "android.permission.WRITE_CALENDAR",
         "android.permission.USE_BIOMETRIC",
@@ -144,6 +145,13 @@
         }
       ],
       [
+        "expo-audio",
+        {
+          "microphonePermission": "Academorix uses the microphone to record a voice message, only while you hold a recording open in a conversation.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
         "expo-calendar",
         {
           "calendarPermission": "Academorix adds your child's sessions and matches to your calendar, only when you tap Add to calendar.",
@@ -171,7 +179,7 @@
       [
         "@stripe/stripe-react-native",
         {
-          "enableGooglePay": false
+          "enableGooglePay": true
         }
       ]
     ],

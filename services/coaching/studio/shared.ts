@@ -8,7 +8,8 @@ import {
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
-import { scheduling } from "~encore/clients";
+import { warn } from "encore.dev/log";
+import { development, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -370,4 +371,30 @@ export async function squadPlayers(
       };
     })
     .sort((x, y) => x.name.localeCompare(y.name));
+}
+
+/**
+ * The squad with each athlete's stylised avatar render (row 12.25) for board tokens, the roster
+ * and replay figures. Development answers only for athletes whose photo consent stands and who
+ * have an avatar, so a minor without consent, or one whose consent was withdrawn (the avatar and
+ * both files are deleted), gets `null` and is drawn as today's token. The caller has already
+ * checked that its user may read this team's squad; the file is signed per viewer by
+ * platform/files. If development can't answer, everyone falls back to the plain token.
+ */
+export async function withAvatars(
+  tenantId: string,
+  players: StudioPlayerWire[],
+): Promise<StudioPlayerWire[]> {
+  if (players.length === 0) return players;
+  let renders = new Map<string, string>();
+  try {
+    const out = await development.cardAvatarRendersInternal({
+      tenantId,
+      athleteIds: players.map((p) => p.athleteId),
+    });
+    renders = new Map(out.renders.map((r) => [r.athleteId, r.renderFileId]));
+  } catch (e) {
+    warn("studio: avatar renders unavailable", { error: String(e) });
+  }
+  return players.map((p) => ({ ...p, avatarFileId: renders.get(p.athleteId) ?? null }));
 }

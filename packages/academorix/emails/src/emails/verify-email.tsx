@@ -1,6 +1,7 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
 import { bilingual, senderOf, type EmailLocale } from "../i18n";
+import { personName } from "../names";
 
 /** Account: confirm the address after sign-up (Better Auth `sendVerificationEmail`). */
 export interface VerifyEmailProps {
@@ -58,7 +59,7 @@ export default function VerifyEmail(p: VerifyEmailProps) {
       mandatoryReason={t.reason}
     >
       <Title>{t.title}</Title>
-      <Paragraph>{t.greeting(p.firstName)}</Paragraph>
+      <Paragraph>{t.greeting(personName(p.firstName))}</Paragraph>
       <Paragraph>{t.body}</Paragraph>
       <Cta href={p.url}>{t.cta}</Cta>
       <LinkFallback locale={p.locale} href={p.url} label={t.cta} />

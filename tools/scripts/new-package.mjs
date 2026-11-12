@@ -3,8 +3,8 @@
 //
 //   node tools/scripts/new-package.mjs <dir> <@academorix/name> "<one-line purpose>" [--testing] [--dry-run]
 //
-// Writes package.json, tsconfig.json, turbo.json, README.md, AGENTS.md and src/{index,contracts,core}
-// (+ src/testing with --testing). Refuses to touch an existing directory. Prints what to do next
+// Writes package.json, tsconfig.json, tsdown.config.ts, vitest.config.ts, turbo.json, README.md, AGENTS.md
+// and src/{index,contracts,core} (+ src/testing with --testing). Refuses to touch an existing directory. Prints what to do next
 // (pnpm install, the workspace glob when the directory is not covered by pnpm-workspace.yaml).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -33,6 +33,11 @@ if (existsSync(dir)) {
 }
 const up = relative(dir, root) || ".";
 
+const hybrid = (source, dist) => ({
+  "academorix-source": source,
+  types: `${dist}.d.mts`,
+  default: `${dist}.mjs`,
+});
 const pkg = {
   name,
   version: "0.1.0",
@@ -40,18 +45,23 @@ const pkg = {
   type: "module",
   description: purpose,
   sideEffects: false,
-  main: "./src/index.ts",
-  types: "./src/index.ts",
-  exports: { ".": "./src/index.ts", ...(testing ? { "./testing": "./src/testing/index.ts" } : {}) },
+  main: "./dist/index.mjs",
+  types: "./dist/index.d.mts",
+  // Hybrid exports (structure-v2 Wave D): dev tools read src/ through `academorix-source`, builds read dist/.
+  exports: {
+    ".": hybrid("./src/index.ts", "./dist/index"),
+    ...(testing ? { "./testing": hybrid("./src/testing/index.ts", "./dist/testing/index") } : {}),
+  },
   imports: { "#contracts": "./src/contracts/index.ts", "#core/*": "./src/core/*.ts" },
   scripts: {
+    build: "tsdown",
     typecheck: "tsc --noEmit",
     test: "vitest run --passWithNoTests",
     lint: `oxlint -c ${up}/.oxlintrc.json .`,
     format: `oxfmt -c ${up}/.oxfmtrc.json .`,
     "format:check": `oxfmt -c ${up}/.oxfmtrc.json --check .`,
   },
-  devDependencies: { typescript: "~6.0.3", vitest: "^3.2.4" },
+  devDependencies: { tsdown: "0.15.12", typescript: "~6.0.3", vitest: "^4.1.11" },
 };
 const files = {
   "package.json": JSON.stringify(pkg, null, 2) + "\n",
@@ -67,6 +77,28 @@ const files = {
       null,
       2,
     ) + "\n",
+  "tsdown.config.ts": `import { defineConfig } from "tsdown";
+
+// Structure Wave D (docs/plans/structure-v2.md): builds resolve dist/; dev tools resolve src/ through the
+// \`academorix-source\` export condition. Unbundled: one output file per source file.
+export default defineConfig({
+  entry: [${testing ? '"src/index.ts", "src/testing/index.ts"' : '"src/index.ts"'}],
+  format: "esm",
+  platform: "neutral",
+  unbundle: true,
+  fixedExtension: true,
+  dts: true,
+  clean: true,
+});
+`,
+  "vitest.config.ts": `import { defineConfig } from "vitest/config";
+
+// Structure Wave D: workspace packages resolve to src/ in tests through the \`academorix-source\` export
+// condition. No \`module\` condition (see services/vite.config.ts): Vitest also hands these to Node.
+export default defineConfig({
+  ssr: { resolve: { conditions: ["academorix-source", "node", "development|production"] } },
+});
+`,
   "turbo.json":
     JSON.stringify(
       { $schema: "https://turborepo.com/schema.json", extends: ["//"], tags: ["lib"] },

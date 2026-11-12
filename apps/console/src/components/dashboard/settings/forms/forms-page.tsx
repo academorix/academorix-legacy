@@ -46,7 +46,7 @@ import { Bound } from "../../commerce/kit";
 import { ConfirmDialog } from "../../crud/confirm-dialog";
 import type { FieldValue, FormField, FormValues } from "../../crud/types";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../../drawer";
-import { ErrorNote } from "../../ui";
+import { ErrorNote, FormSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../kit";
 import {
   FIELD_KINDS,
@@ -331,8 +331,8 @@ export function FormEditorPage() {
   const { key = "" } = useParams();
   const lang = editLanguage(locale);
   const locales = useMemo(() => [lang, "en"], [lang]);
-  const draft = useFormDraft(key);
-  const published = usePublishedForm(key);
+  const draft = useFormDraft(key || null);
+  const published = usePublishedForm(key ? { key } : null);
   const save = useSaveFormDraft();
   const publish = usePublishForm();
   const discard = useDiscardFormDraft();
@@ -431,9 +431,7 @@ export function FormEditorPage() {
       title={title}
     >
       {!doc ? (
-        <p className="type-small text-muted" role="status">
-          {t("console.settings.forms.loading")}
-        </p>
+        <FormSkeleton label={t("console.settings.forms.loading")} />
       ) : (
         <>
           <SettingsCard title={t("console.settings.forms.form")}>
@@ -869,7 +867,7 @@ function FieldEditor({
       {locked ? (
         <div>
           <p className="type-label">{t("console.settings.forms.key")}</p>
-          <code className="text-sm" dir="ltr">
+          <code className="type-small" dir="ltr">
             {f.key}
           </code>
           <p className="type-small text-muted">{t("console.settings.forms.keyLocked")}</p>

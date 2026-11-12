@@ -1,4 +1,9 @@
-import { initPaymentSheet, initStripe, presentPaymentSheet } from "@stripe/stripe-react-native";
+import {
+  handleNextAction,
+  initPaymentSheet,
+  initStripe,
+  presentPaymentSheet,
+} from "@stripe/stripe-react-native";
 
 /*
  * Card payments through Stripe's PaymentSheet, TEST MODE ONLY.
@@ -14,7 +19,35 @@ export const STRIPE_KEY = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
 
 export const stripeKeyIsTest = STRIPE_KEY.startsWith("pk_test_");
 
+/**
+ * The Apple Merchant ID, a build-time public value (`EXPO_PUBLIC_APPLE_MERCHANT_ID`, set by the
+ * owner once the Apple account has one). Empty = Apple Pay is off and the build stays card only.
+ * app.config.ts reads the same variable for the iOS entitlement.
+ */
+export const APPLE_MERCHANT_ID = process.env.EXPO_PUBLIC_APPLE_MERCHANT_ID ?? "";
+
 export type CardPayments = "ready" | "not_set_up";
+
+/** Wallet inputs for the sheet: where the academy sells and in which currency. */
+export interface SheetWallet {
+  merchantCountryCode: string;
+  currencyCode: string;
+}
+
+/** Merchant country by billing currency (the academy's region); the product is UAE first. */
+const COUNTRY_BY_CURRENCY: Record<string, string> = {
+  AED: "AE",
+  SAR: "SA",
+  QAR: "QA",
+  KWD: "KW",
+  BHD: "BH",
+  OMR: "OM",
+  EGP: "EG",
+  JOD: "JO",
+  GBP: "GB",
+  USD: "US",
+  EUR: "DE",
+};
 
 /** The build-time answer (no Member Config yet). Screens use `useCardPayments()`. */
 export const cardPayments: CardPayments = stripeKeyIsTest ? "ready" : "not_set_up";
@@ -25,12 +58,33 @@ export const cardPayments: CardPayments = stripeKeyIsTest ? "ready" : "not_set_u
  * method; otherwise the build's env key. Still test mode only: a live key is never "ready".
  */
 export function resolveCardPayments(
-  payments: { status: string; publishableKey: string | null; methods: string[] } | null | undefined,
-): { state: CardPayments; key: string } {
+  payments:
+    | { status: string; publishableKey: string | null; methods: string[]; currencies?: string[] }
+    | null
+    | undefined,
+  academyCurrency?: string | null,
+): {
+  state: CardPayments;
+  key: string;
+  wallet: SheetWallet | null;
+  /**
+   * The academy takes cards (its Payment Config lists `card`), whatever this build can do: when
+   * the in-app form is not ready, the app opens the payer's pay link in the browser instead.
+   */
+  academyTakesCards: boolean;
+} {
   const remote = payments?.status === "ok" ? payments : null;
   const key = remote?.publishableKey || STRIPE_KEY;
   const cardOn = remote ? remote.methods.includes("card") : true;
-  return { state: key.startsWith("pk_test_") && cardOn ? "ready" : "not_set_up", key };
+  const state: CardPayments = key.startsWith("pk_test_") && cardOn ? "ready" : "not_set_up";
+  // A wallet shows only when the academy has `applePay` switched on (payments.methods). Without
+  // the server's answer the build offers card only.
+  const walletOn = state === "ready" && !!remote && remote.methods.includes("applePay");
+  const currencyCode = (remote?.currencies?.[0] || academyCurrency || "AED").toUpperCase();
+  const wallet: SheetWallet | null = walletOn
+    ? { currencyCode, merchantCountryCode: COUNTRY_BY_CURRENCY[currencyCode] ?? "AE" }
+    : null;
+  return { state, key, wallet, academyTakesCards: !!remote && remote.methods.includes("card") };
 }
 
 export type SheetResult = { ok: true } | { ok: false; cancelled: boolean; message: string };
@@ -67,6 +121,21 @@ async function present(
 export interface SheetAccount {
   publishableKey: string;
   stripeAccountId?: string | null;
+  /** From `useCardPayments()`: present only when the academy enabled wallets. */
+  wallet?: SheetWallet | null;
+}
+
+/**
+ * Wallet params for the sheet. Google Pay follows the academy switch (test environment: this
+ * build only takes test keys); Apple Pay also needs the Merchant ID, else it is left out.
+ */
+function walletParams(a: SheetAccount) {
+  if (!a.wallet) return {};
+  const { merchantCountryCode, currencyCode } = a.wallet;
+  return {
+    googlePay: { merchantCountryCode, testEnv: true, currencyCode },
+    ...(APPLE_MERCHANT_ID ? { applePay: { merchantCountryCode } } : {}),
+  };
 }
 
 const pointSdkAt = (a: SheetAccount) =>
@@ -74,16 +143,40 @@ const pointSdkAt = (a: SheetAccount) =>
     publishableKey: a.publishableKey,
     stripeAccountId: a.stripeAccountId ?? undefined,
     urlScheme: "academorix",
+    ...(APPLE_MERCHANT_ID ? { merchantIdentifier: APPLE_MERCHANT_ID } : {}),
   });
 
 /** Confirm a PaymentIntent (the card part of a payment) in Stripe's sheet. */
 export async function payWithSheet(paymentIntentClientSecret: string, account: SheetAccount) {
   await pointSdkAt(account);
-  return present(await initPaymentSheet({ ...BASE, paymentIntentClientSecret }));
+  return present(
+    await initPaymentSheet({ ...BASE, ...walletParams(account), paymentIntentClientSecret }),
+  );
+}
+
+/**
+ * A saved card that needs the bank's check (3-D Secure, `requires_action`): Stripe's own screen
+ * finishes it. The webhook settles the invoice; `ok` only means the check was passed.
+ */
+export async function finishCardAction(
+  paymentIntentClientSecret: string,
+  account: SheetAccount,
+): Promise<SheetResult> {
+  await pointSdkAt(account);
+  const r = await handleNextAction(paymentIntentClientSecret, BASE.returnURL);
+  if (r.error)
+    return {
+      ok: false,
+      cancelled: r.error.code === "Canceled",
+      message: r.error.localizedMessage ?? r.error.message,
+    };
+  return { ok: true };
 }
 
 /** Save a card: confirm a SetupIntent in Stripe's sheet. */
 export async function saveCardWithSheet(setupIntentClientSecret: string, account: SheetAccount) {
   await pointSdkAt(account);
-  return present(await initPaymentSheet({ ...BASE, setupIntentClientSecret }));
+  return present(
+    await initPaymentSheet({ ...BASE, ...walletParams(account), setupIntentClientSecret }),
+  );
 }

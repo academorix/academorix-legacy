@@ -1,0 +1,264 @@
+import {
+  useDeskVerifyPickup,
+  useEffectiveSettings,
+  useReceptionBoard,
+} from "@academorix/api/react";
+import type { VerifyPickupResult } from "@academorix/api";
+import { PICKUP_CODE_LENGTH, type Id } from "@academorix/domain";
+import { useCan } from "@academorix/tenancy";
+import { Button, Description, Input, Label, TextField } from "heroui-native";
+import { CircleCheck, CloudOff, DoorOpen, QrCode, ShieldX } from "lucide-react-native";
+import { useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+
+import { FilterChip } from "@/components/coach/filter-chip";
+import { QrScanner } from "@/components/safety/qr-scanner";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
+import { Icon } from "@/components/ui/icon";
+import { QueryPending } from "@/components/ui/screen";
+import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
+import * as Haptics from "@/lib/haptics";
+import { useI18n } from "@/lib/i18n";
+import { pickupFallbackText } from "@/lib/pickup-fallback";
+import { verticalScrollProps } from "@/lib/scroll";
+import { useSharedDesk } from "@/lib/shared-desk";
+import { deskActionAllowed } from "@/lib/shared-desk-policy";
+import { useToast } from "@/lib/toast";
+
+/*
+ * Pickup at the desk (spec 054 wave 2, OD-5). Scan the collector's QR (or type the one-time code)
+ * for a session; the server decides the release. Pickup is never queued: offline the screen
+ * refuses and shows the academy's written fallback instruction instead, because a release made
+ * "later" is no release at all.
+ */
+export default function DeskPickupScreen() {
+  const { t } = useI18n();
+  const online = useIsOnline();
+  const allowedHere = deskActionAllowed(useSharedDesk(), "pickupRelease");
+  const allowed = useCan("reception.checkin") && allowedHere;
+  const board = useReceptionBoard(undefined, allowed);
+  // The "user" Effective Set carries the academy's values and is what the shared-desk policy reads.
+  const settings = useEffectiveSettings("user");
+  const verify = useDeskVerifyPickup();
+  const { toast } = useToast();
+  const [eventId, setEventId] = useState<Id<"event"> | null>(null);
+  const [code, setCode] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const [result, setResult] = useState<VerifyPickupResult | null>(null);
+
+  if (!allowedHere) return <Empty icon={DoorOpen} title={t("mobile.sharedDesk.actionOff")} />;
+  if (!allowed)
+    return (
+      <Empty
+        icon={DoorOpen}
+        title={t("mobile.frontDesk.noAccessTitle")}
+        description={t("mobile.frontDesk.noAccessDescription")}
+      />
+    );
+
+  // Offline: refuse, never queue; the academy's written instruction is the fallback (OD-5).
+  if (!online)
+    return (
+      <View className="flex-1 gap-4 bg-background px-5 pt-6" testID="desk.pickup.offline">
+        <View
+          accessibilityRole="alert"
+          className="gap-3 rounded-md border-2 border-warning bg-warning-soft p-4"
+        >
+          <View className="flex-row items-center gap-2">
+            <Icon as={CloudOff} size={22} color="warning-soft-foreground" />
+            <Title className="flex-1 text-lg text-warning-soft-foreground">
+              {t("mobile.desk.pickup.offlineTitle")}
+            </Title>
+          </View>
+          <Text className="font-body text-base text-foreground">
+            {t("mobile.desk.pickup.offlineBody")}
+          </Text>
+        </View>
+        <View className="gap-2 rounded-md border border-border bg-surface p-4">
+          <Eyebrow>{t("mobile.desk.pickup.fallbackHeading")}</Eyebrow>
+          <Text testID="desk.pickup.fallback" className="font-body text-base text-foreground">
+            {pickupFallbackText(settings.data?.entries)}
+          </Text>
+        </View>
+      </View>
+    );
+
+  if (board.isPending) return <QueryPending query={board} rows={3} />;
+  const sessions = (board.data?.sessions ?? []).filter((s) => s.canCheckIn && !s.cancelled);
+  const chosen = sessions.find((s) => s.eventId === eventId) ?? sessions[0] ?? null;
+
+  const submit = (presented: string) => {
+    if (!chosen) return;
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    verify.mutate(
+      { eventId: chosen.eventId, presented: { kind: "code", code: presented } },
+      {
+        onSuccess: (r) => {
+          void Haptics.notificationAsync(
+            r.outcome === "released"
+              ? Haptics.NotificationFeedbackType.Success
+              : Haptics.NotificationFeedbackType.Error,
+          );
+          setResult(r);
+        },
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          toast.show({
+            variant: "danger",
+            label: t("mobile.safety.verify.couldntVerify"),
+            description: e instanceof Error ? e.message : undefined,
+          });
+        },
+      },
+    );
+  };
+
+  if (result) {
+    const released = result.outcome === "released";
+    const state = t(released ? "mobile.safety.verify.released" : "mobile.safety.verify.blocked");
+    return (
+      <ScrollView
+        {...verticalScrollProps()}
+        contentContainerClassName="flex-grow items-center justify-center gap-6 px-6 py-10"
+        testID="desk.pickup.result"
+      >
+        <View
+          accessible
+          accessibilityRole="alert"
+          accessibilityLabel={t("mobile.safety.verify.resultA11y", {
+            state,
+            athlete: result.athleteName ?? "",
+            reason: result.reason,
+          })}
+          className={`w-full items-center gap-4 rounded-md border-2 p-6 ${released ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
+        >
+          <Icon
+            as={released ? CircleCheck : ShieldX}
+            size={64}
+            color={released ? "success-soft-foreground" : "danger-soft-foreground"}
+            strokeWidth={2}
+          />
+          <Title
+            className={`text-center text-4xl leading-[44px] ${released ? "text-success-soft-foreground" : "text-danger-soft-foreground"}`}
+          >
+            {state}
+          </Title>
+          {result.athleteName ? (
+            <DataNum className="text-center text-xl">{result.athleteName}</DataNum>
+          ) : null}
+          <Text className="text-center font-body text-base text-foreground">{result.reason}</Text>
+        </View>
+        {!released ? (
+          <Text className="text-center font-body-semibold text-base text-foreground">
+            {t("mobile.safety.verify.keepChild")}
+            {result.alerted ? ` ${t("mobile.safety.verify.alerted")}` : ""}
+          </Text>
+        ) : null}
+        <Button
+          size="lg"
+          className="w-full"
+          testID="desk.pickup.next"
+          accessibilityLabel={t("mobile.safety.verify.next")}
+          onPress={() => {
+            setResult(null);
+            setCode("");
+          }}
+        >
+          <Button.Label className="font-body-semibold">
+            {t("mobile.safety.verify.next")}
+          </Button.Label>
+        </Button>
+      </ScrollView>
+    );
+  }
+
+  const ready = code.length === PICKUP_CODE_LENGTH;
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      className="flex-1 bg-background"
+    >
+      <ScrollView
+        {...verticalScrollProps()}
+        contentContainerClassName="gap-5 px-5 pb-10 pt-4"
+        keyboardShouldPersistTaps="handled"
+      >
+        {sessions.length ? (
+          <View className="gap-2">
+            <Eyebrow className="px-1">{t("mobile.desk.pickup.session")}</Eyebrow>
+            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
+              {sessions.map((s) => (
+                <FilterChip
+                  key={s.eventId}
+                  label={`${s.teamName} · ${s.title}`}
+                  selected={chosen?.eventId === s.eventId}
+                  onPress={() => setEventId(s.eventId)}
+                />
+              ))}
+            </View>
+          </View>
+        ) : (
+          <Empty
+            compact
+            icon={DoorOpen}
+            title={t("mobile.frontDesk.emptyTitle")}
+            description={t("mobile.frontDesk.emptyDescription")}
+          />
+        )}
+        <Button
+          size="lg"
+          isDisabled={!chosen || verify.isPending}
+          accessibilityLabel={t("mobile.safety.verify.scanA11y")}
+          testID="desk.pickup.scan"
+          onPress={() => setScanning(true)}
+        >
+          <Icon as={QrCode} size={18} color="accent-foreground" />
+          <Button.Label className="font-body-semibold">
+            {t("mobile.safety.verify.scan")}
+          </Button.Label>
+        </Button>
+        <QrScanner
+          visible={scanning}
+          onClose={() => setScanning(false)}
+          onCode={(scanned) => {
+            setScanning(false);
+            setCode(scanned);
+            submit(scanned);
+          }}
+        />
+        <TextField>
+          <Label>{t("mobile.safety.verify.codeLabel")}</Label>
+          <Input
+            testID="desk.pickup.codeInput"
+            value={code}
+            onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, PICKUP_CODE_LENGTH))}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            textContentType="oneTimeCode"
+            maxLength={PICKUP_CODE_LENGTH}
+            placeholder="000000"
+            accessibilityLabel={t("mobile.safety.verify.codeA11y")}
+            className="text-center font-body-semibold text-4xl tracking-[10px]"
+            style={{ fontVariant: ["tabular-nums"], minHeight: 72 }}
+          />
+          <Description>{t("mobile.safety.verify.codeHint")}</Description>
+        </TextField>
+        <Button
+          size="lg"
+          variant="secondary"
+          isDisabled={!ready || !chosen || verify.isPending}
+          accessibilityLabel={t("mobile.safety.verify.verifyCode")}
+          testID="desk.pickup.verify"
+          onPress={() => submit(code)}
+        >
+          {verify.isPending ? <ButtonSpinner /> : null}
+          <Button.Label className="font-body-semibold">
+            {t("mobile.safety.verify.verifyCode")}
+          </Button.Label>
+        </Button>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

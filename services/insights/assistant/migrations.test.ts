@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
@@ -19,5 +23,42 @@ describe("assistant migrations", () => {
 
   it("entities and migrations agree", async () => {
     expect(await schemaDrift(await getOrm())).toBe("");
+  });
+});
+
+describe("known_tenants backfill (migration 3, review F5)", () => {
+  it("adds every academy that has saved prompts, waitlist entries or drafts", async () => {
+    const orm = await getOrm();
+    const tenant = newPublicId("tenant");
+    const uuid = fromPublicId("tenant", tenant);
+    // A draft written before known_tenants was kept for it (as before this migration).
+    await withTenant(orm, { tenantID: tenant }, (em) =>
+      em.execute(
+        `INSERT INTO ai_drafts (id, tenant_id, asker_id, capability, locale, status, checks, model, created_at)
+         VALUES (?::uuid, ?::uuid, ?::uuid, 'test', 'en', 'generated', '[]', 'test-model', now())`,
+        [
+          fromPublicId("aiDraft", newPublicId("aiDraft")),
+          uuid,
+          fromPublicId("user", newPublicId("user")),
+        ],
+      ),
+    );
+    const conn = orm.em.fork().getConnection();
+    const known = async () =>
+      (
+        await conn.execute<{ n: number }[]>(
+          "SELECT count(*)::int AS n FROM known_tenants WHERE tenant_id = ?",
+          [uuid],
+        )
+      )[0]!.n;
+    expect(await known()).toBe(0);
+    const sql = readFileSync(
+      join(__dirname, "migrations", "3_known_tenants_backfill.up.sql"),
+      "utf8",
+    );
+    await conn.execute(sql);
+    expect(await known()).toBe(1);
+    await conn.execute(sql); // idempotent
+    expect(await known()).toBe(1);
   });
 });

@@ -34,6 +34,10 @@ import RegistrationNoticeEmail, {
   subject as registrationNoticeSubject,
   type RegistrationNoticeEmailProps,
 } from "./emails/registration-notice";
+import EventNoticeEmail, {
+  subject as eventNoticeSubject,
+  type EventNoticeEmailProps,
+} from "./emails/event-notice";
 import StaffNoticeEmail, {
   subject as staffNoticeSubject,
   type StaffNoticeEmailProps,
@@ -136,6 +140,11 @@ import StaffInviteEmail, {
   type StaffInviteEmailProps,
   type StaffInviteRole,
 } from "./emails/staff-invite";
+import StaffTaskEmail, {
+  subject as staffTaskSubject,
+  type StaffTaskEmailProps,
+  type StaffTaskKind,
+} from "./emails/staff-task";
 import TrialReminderEmail, {
   subject as trialReminderSubject,
   type TrialReminderEmailProps,
@@ -149,9 +158,16 @@ export { color, font, radius } from "./tokens";
 export { oklchToHex, parseOklch } from "./oklch";
 export { EMAIL_LOCALES, emailLocale, type EmailLocale } from "./i18n";
 export { Blocks } from "./components/blocks";
+export { EVENT_NOTICE_KINDS, type EventNoticeKind } from "./emails/event-notice";
+export {
+  SAFEGUARDING_NOTICE_KINDS,
+  type SafeguardingNoticeKind,
+  type StaffNoticeKind,
+} from "./emails/staff-notice";
 export type { EmailBlock } from "./components/blocks";
 export type { Academy, AcademyContact } from "./components/layout";
 export { brandOf, type EmailBrand } from "./components/brand";
+export { personName } from "./names";
 export type {
   AcademyInviteEmailProps,
   AcademyWelcomeEmailProps,
@@ -183,6 +199,9 @@ export type {
   StaffInviteEmailProps,
   StaffInviteRole,
   StaffNoticeEmailProps,
+  EventNoticeEmailProps,
+  StaffTaskEmailProps,
+  StaffTaskKind,
   TrialReminderEmailProps,
   VerifyEmailProps,
 };
@@ -216,12 +235,14 @@ export {
   SignInAttemptsEmail,
   StaffInviteEmail,
   StaffNoticeEmail,
+  EventNoticeEmail,
+  StaffTaskEmail,
   TrialReminderEmail,
   VerifyEmail,
 };
 
 export interface EmailTemplates {
-  // Academy → family / staff (academy frame, "Powered by Academorix")
+  // Academy → family / staff (academy frame, signed "by ACADEMORIX")
   announcement: AnnouncementEmailProps;
   "session-change": SessionChangeEmailProps;
   "payment-due": PaymentDueEmailProps;
@@ -233,6 +254,7 @@ export interface EmailTemplates {
   digest: DigestEmailProps;
   "report-digest": ReportDigestEmailProps;
   "staff-invite": StaffInviteEmailProps;
+  "staff-task": StaffTaskEmailProps;
   "family-invite": FamilyInviteEmailProps;
   "lead-message": LeadMessageEmailProps;
   "marketing-campaign": MarketingCampaignEmailProps;
@@ -240,6 +262,7 @@ export interface EmailTemplates {
   "new-message": NewMessageEmailProps;
   "registration-notice": RegistrationNoticeEmailProps;
   "staff-notice": StaffNoticeEmailProps;
+  "event-notice": EventNoticeEmailProps;
   // Academorix's own (account, security, plan)
   "verify-email": VerifyEmailProps;
   "magic-link": MagicLinkEmailProps;
@@ -275,6 +298,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   digest: DigestEmail,
   "report-digest": ReportDigestEmail,
   "staff-invite": StaffInviteEmail,
+  "staff-task": StaffTaskEmail,
   "family-invite": FamilyInviteEmail,
   "lead-message": LeadMessageEmail,
   "marketing-campaign": MarketingCampaignEmail,
@@ -282,6 +306,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "new-message": NewMessageEmail,
   "registration-notice": RegistrationNoticeEmail,
   "staff-notice": StaffNoticeEmail,
+  "event-notice": EventNoticeEmail,
   "verify-email": VerifyEmail,
   "magic-link": MagicLinkEmail,
   "one-time-code": OneTimeCodeEmail,
@@ -312,6 +337,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   digest: digestSubject,
   "report-digest": reportDigestSubject,
   "staff-invite": staffInviteSubject,
+  "staff-task": staffTaskSubject,
   "family-invite": familyInviteSubject,
   "lead-message": leadMessageSubject,
   "marketing-campaign": marketingCampaignSubject,
@@ -319,6 +345,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "new-message": newMessageSubject,
   "registration-notice": registrationNoticeSubject,
   "staff-notice": staffNoticeSubject,
+  "event-notice": eventNoticeSubject,
   "verify-email": verifyEmailSubject,
   "magic-link": magicLinkSubject,
   "one-time-code": oneTimeCodeSubject,

@@ -1,11 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import type { AcademorixClient } from "../client";
 import {
   cacheOptions,
   endpointKey,
+  infiniteKey,
   invalidationKeys,
+  pageParams,
   withIdempotencyKey,
   type EndpointSpec,
 } from "../endpoint-registry";
@@ -18,28 +26,83 @@ import { useApi } from "./api-context";
  * rule lives here once instead of in every domain file.
  *
  *   useEndpointQuery(spec, params, call)       `[resource, op, params]` key; `sensitive` → gcTime 0
+ *   useEndpointInfiniteQuery(spec, params, call)  cursor list, page by page (`nextCursor`, limit ≤ 100)
  *   useEndpointMutation(spec, call)            idempotency key added here; declared invalidations
  *   useEndpointStream(spec, params, open)      latest event over the realtime connection, or null
  *
  * Tenant and scope are never in `params`: `validateRegistry()` rejects them before generation.
  */
 
+export interface EndpointQueryOptions<O = unknown> {
+  enabled?: boolean;
+  /** Keep the last result on screen while the next `params` load (paged and filtered lists). */
+  keepPrevious?: boolean;
+  /** Milliseconds a result stays fresh; the query client's default when unset. */
+  staleTime?: number;
+  /** `false` for a read whose failure is an answer (a preview, a check), not a blip. */
+  retry?: boolean;
+  /** `false` for an audited read: opening it again is a new access, never a background refetch. */
+  refetchOnWindowFocus?: boolean;
+  /** Poll: a fixed interval in milliseconds, or one decided from the last result (`false` stops). */
+  refetchInterval?: number | ((data: O | undefined) => number | false);
+}
+
 export function useEndpointQuery<P extends object, O>(
   spec: EndpointSpec,
   params: P,
   call: (api: AcademorixClient, params: P) => Promise<O>,
-  opts: { enabled?: boolean } = {},
+  opts: EndpointQueryOptions<O> = {},
 ) {
   const api = useApi();
+  const poll = opts.refetchInterval;
   return useQuery({
     queryKey: endpointKey(spec, params),
     queryFn: () => call(api, params),
     enabled: opts.enabled,
+    ...(opts.keepPrevious ? { placeholderData: keepPreviousData } : {}),
+    ...(opts.staleTime !== undefined ? { staleTime: opts.staleTime } : {}),
+    ...(opts.retry !== undefined ? { retry: opts.retry } : {}),
+    ...(opts.refetchOnWindowFocus === undefined
+      ? {}
+      : { refetchOnWindowFocus: opts.refetchOnWindowFocus }),
+    ...(poll === undefined
+      ? {}
+      : {
+          refetchInterval:
+            typeof poll === "function"
+              ? (q: { state: { data: O | undefined } }) => poll(q.state.data)
+              : poll,
+        }),
     ...cacheOptions(spec),
   });
 }
 
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+/**
+ * A cursor list read page by page: `fetchNextPage()` sends the last page's `nextCursor`, and
+ * `hasNextPage` turns false once it is null. `params` never carries a cursor of its own.
+ */
+export function useEndpointInfiniteQuery<P extends object, O extends { nextCursor: string | null }>(
+  spec: EndpointSpec,
+  params: P,
+  call: (api: AcademorixClient, params: P) => Promise<O>,
+  opts: Pick<EndpointQueryOptions<O>, "enabled" | "staleTime"> = {},
+) {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: infiniteKey(spec, params),
+    queryFn: ({ pageParam }) => call(api, pageParams(params, pageParam)),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last: O) => last.nextCursor,
+    enabled: opts.enabled,
+    ...(opts.staleTime !== undefined ? { staleTime: opts.staleTime } : {}),
+    ...cacheOptions(spec),
+  });
+}
+
+/** The input without its idempotency key; distributes over a union, so a `kind` still narrows. */
+type WithoutKey<T> = T extends unknown
+  ? Omit<T, "idempotencyKey"> & { idempotencyKey?: string }
+  : never;
 
 export function useEndpointMutation<I extends { idempotencyKey: string }, O>(
   spec: EndpointSpec,

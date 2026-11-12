@@ -27,7 +27,7 @@ export const AI_PAGES: PageDoc[] = [
     seo: {
       title: "Academorix AI: assistants for sports academies",
       description:
-        "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts, sources shown, people decide.",
+        "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts that name the record they used; people decide.",
     },
     sections: [
       {
@@ -37,7 +37,7 @@ export const AI_PAGES: PageDoc[] = [
         eyebrow: "Academorix AI",
         title: "AI built for the people who coach kids",
         titleMark: "coach kids",
-        lede: "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft that shows the record it came from, and a person decides what happens next.",
+        lede: "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft, labelled as AI-generated, and a person decides what happens next.",
         specBadge: "Academorix AI · Beta · On every plan",
         ctas: [
           { label: "Start free trial", href: START_TRIAL_HREF, variant: "primary" },
@@ -65,11 +65,14 @@ export const AI_PAGES: PageDoc[] = [
             specs: [
               {
                 code: "1.1",
-                text: "Only data your academy already holds: sessions, attendance, assessments and messages",
+                text: "Only data your academy already holds: sessions, attendance, assessments and, for billing questions, balances and invoices, plus what you type",
               },
               { code: "1.2", text: "A fixed list of facts for each kind of request" },
               { code: "1.3", text: "Safeguarding and medical records are never read" },
-              { code: "1.4", text: "Children are named by first name only" },
+              {
+                code: "1.4",
+                text: "Only children whose family allowed AI are included; what you type is sent as you typed it",
+              },
             ],
           },
           {
@@ -80,14 +83,14 @@ export const AI_PAGES: PageDoc[] = [
             specs: [
               { code: "2.1", text: "Who is asking: a coach, an owner, a guardian or an athlete" },
               { code: "2.2", text: "Only the academy, branches and teams they can see" },
-              { code: "2.3", text: "The record on screen, shown as the answer's source" },
+              { code: "2.3", text: "The record on screen, named beside the answer" },
               { code: "2.4", text: "The sport's own attributes and scales" },
             ],
           },
           {
-            label: "Remove personal details",
-            title: "Strip what a model never needs",
-            body: "Before anything leaves Academorix, contact details and numbers that identify a person are replaced with placeholders. Only a count of what was removed is kept.",
+            label: "Remove contact details",
+            title: "Strip contact details and ID numbers",
+            body: "Before anything leaves Academorix, email addresses and long numbers (phone, card, ID, IBAN) are replaced with placeholders. Children appear by first name; their age, teams, attendance and assessment values are sent. Only a count of what was removed is kept.",
             illustrationStep: 3,
             specs: [
               { code: "3.1", text: "Email addresses removed" },
@@ -97,19 +100,19 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             label: "Draft the output",
-            title: "Draft something useful, source attached",
+            title: "Draft something useful",
             body: "What comes out is a draft: a brief before a session, a summary for a family or a suggestion for a coach, labelled as AI-generated and open for editing before anyone uses it.",
             illustrationStep: 4,
             specs: [
               { code: "4.1", text: "A brief, a summary or a suggestion, never a verdict" },
               { code: "4.2", text: "Written in English, Arabic or Russian" },
-              { code: "4.3", text: "The record it is about shown as its source" },
+              { code: "4.3", text: "The record it is about named beside it" },
             ],
           },
           {
             label: "Check before it's shown",
             title: "Check it before anyone uses it",
-            body: "Suggestions are checked against your academy's own data before they reach a screen. Anything that does not fit is dropped, not guessed.",
+            body: "Before a draft reaches a screen, it is checked for health or safeguarding terms that weren't in the request, for grading or ranking a child, and for the right language. A draft that fails is held back.",
             illustrationStep: 5,
             specs: [
               {
@@ -147,7 +150,7 @@ export const AI_PAGES: PageDoc[] = [
               { code: "7.1", text: "Child data minimised: only what a request needs" },
               {
                 code: "7.2",
-                text: "AI inference runs in the EU; AI providers listed as sub-processors",
+                text: "AI requests go to Anthropic (the Claude API), listed as a sub-processor, and are processed in the United States",
               },
               { code: "7.3", text: "Not used to train AI models" },
               {
@@ -172,11 +175,11 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             q: "Will it make decisions about my athletes?",
-            a: "No. It never selects, rates or grades a child on its own. It drafts and suggests, shows its source, and a coach or owner decides.",
+            a: "No. It never selects, rates or grades a child on its own. It drafts and suggests, says which screen it was asked about, and a coach or owner decides.",
           },
           {
             q: "What data does it read?",
-            a: "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and messages. It never reads safeguarding or medical records.",
+            a: "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, session balances and invoices. Whatever you type is sent too. Message text is never sent. It never reads safeguarding or medical records.",
           },
           {
             q: "Who can see what it produces?",
@@ -184,7 +187,7 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: "No. Requests are processed in the EU, personal details are removed before they are sent, and nothing is used to train AI models.",
+            a: "No. Requests go to Anthropic's Claude API and are processed in the United States, email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.",
           },
           {
             q: "Which languages does it write in?",
@@ -204,7 +207,7 @@ export const AI_PAGES: PageDoc[] = [
         outputsTitle: "What comes out the other end",
         outputsTitleMark: "other end",
         outputsLede:
-          "Seven kinds of output, each an editable draft that shows its source and that a person checks.",
+          "Six kinds of output, each an editable draft, labelled as AI-generated, that a person checks.",
         outputs: [
           {
             title: "Coach brief",
@@ -226,7 +229,7 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             title: "Athlete progress and drills",
-            body: "An encouraging progress note for the athlete, and three simple drills aimed at what they're working on.",
+            body: "For athletes aged 18 and over: an encouraging progress note, and three simple drills aimed at what they're working on.",
             icon: "chartLine",
             badge: "Athletes",
           },
@@ -237,19 +240,13 @@ export const AI_PAGES: PageDoc[] = [
             badge: "Families",
           },
           {
-            title: "Message summaries and translation",
-            body: "A long conversation summed up in a few lines, or its latest messages translated, keeping who said what.",
-            icon: "comments",
-            badge: "Families",
-          },
-          {
             title: "Ask the assistant",
             body: "A question about the record on screen, answered from that record, or a pointer to where in the app to look.",
             icon: "sparkles",
             badge: "Everyone",
           },
         ],
-        note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU.",
+        note: "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and requests are processed by Anthropic's Claude API in the United States.",
       },
     ],
   },

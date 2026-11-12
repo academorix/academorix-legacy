@@ -194,7 +194,7 @@ export function CoachOverviewTab({ file: f, row }: { file: StaffFile; row: Admin
         <DrawerSection title={t("console.staff.tab.achievements")}>
           <ul className="space-y-1.5">
             {f.achievements.slice(0, 3).map((a) => (
-              <li key={a.id} className="flex items-center gap-2 text-sm">
+              <li key={a.id} className="flex items-center gap-2 type-small">
                 <Cup aria-hidden className="size-3.5 text-muted" />
                 <bdi dir="auto">{a.title}</bdi>
                 <span className="type-small text-muted">· {formatDate(a.achievedOn)}</span>

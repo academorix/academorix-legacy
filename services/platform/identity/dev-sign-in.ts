@@ -28,8 +28,26 @@ export type { EncoreEnvironment } from "@academorix/backend-kit/dev-only";
 /** Whether this environment may mint dev sessions: local cloud + development / test only. */
 export const devSignInAllowed = localDevOnly;
 
+/*
+ * Test world for row 20.7 (money moments need an enrolled second factor, lib/step-up.ts): the
+ * seeded staff have no passkey or authenticator, so a local tool that exports or reads payouts
+ * asks for a session that counts as signed in with one (`secondFactor: true`). The session is
+ * stamped `secondFactor = "totp"` only — never `secondFactorAt`, so the fresh step-up a
+ * destructive action needs (`requireFreshSecondFactor`) is still asked for. Outside Encore's
+ * local cloud (development / test) this answers null and the endpoint itself is `not_found`;
+ * the production rule is untouched.
+ */
+export function devSessionFactor(
+  env: { cloud: string; type: string },
+  asked: boolean | undefined,
+): "totp" | null {
+  return asked === true && devSignInAllowed(env) ? "totp" : null;
+}
+
 interface DevSignInRequest {
   email: string;
+  /** Local only: the session counts as signed in with a second factor (see devSessionFactor). */
+  secondFactor?: boolean;
 }
 
 interface DevSignInResult {
@@ -42,7 +60,8 @@ export const devSignIn = api(
   // Public on purpose: it is how a local tool gets a session. Outside local it is a 404.
   { expose: true, auth: false, method: "POST", path: "/dev/sign-in", sensitive: true },
   async (req: DevSignInRequest): Promise<DevSignInResult> => {
-    if (!devSignInAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    const env = appMeta().environment;
+    if (!devSignInAllowed(env)) throw APIError.notFound("not found");
     const email = normalizeEmail(req.email ?? "");
     const user = await db.queryRow<{ id: string }>`
       SELECT id FROM "user" WHERE lower(email) = ${email}`;
@@ -50,7 +69,11 @@ export const devSignIn = api(
     const ctx = await getAuth().$context;
     const session = await ctx.internalAdapter.createSession(user.id);
     if (!session) throw APIError.internal("could not create a session");
-    info("dev session minted", { emailDomain: email.split("@")[1] ?? "" });
+    const factor = devSessionFactor(env, req.secondFactor);
+    // After the create hook, which stamps the factor of the endpoint that made the session (none).
+    if (factor)
+      await db.exec`UPDATE session SET "secondFactor" = ${factor} WHERE id = ${session.id}`;
+    info("dev session minted", { emailDomain: email.split("@")[1] ?? "", factor: !!factor });
     return { token: session.token, userId: toPublicId("user", user.id) };
   },
 );

@@ -4,6 +4,7 @@ import { Cube } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
+import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
@@ -34,21 +35,21 @@ export function SandboxBanner() {
   }
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-warning/30 bg-warning-soft px-4 py-2 text-warning-soft-foreground"
+    <Notice
+      actions={
+        live ? (
+          <Button isPending={switching} size="sm" variant="secondary" onPress={() => void goLive()}>
+            {t("console.sandbox.banner.goLive")}
+          </Button>
+        ) : null
+      }
       data-testid="sandbox-banner"
-      role="status"
+      icon={Cube}
+      kind="warning"
+      layout="banner"
     >
-      <Cube aria-hidden className="size-4 shrink-0" />
-      <p className="type-small min-w-0 flex-1">
-        <span className="font-medium">{t("console.sandbox.banner.title")}</span>{" "}
-        {t("console.sandbox.banner.text")}
-      </p>
-      {live ? (
-        <Button isPending={switching} size="sm" variant="secondary" onPress={() => void goLive()}>
-          {t("console.sandbox.banner.goLive")}
-        </Button>
-      ) : null}
-    </div>
+      <span className="font-medium">{t("console.sandbox.banner.title")}</span>{" "}
+      {t("console.sandbox.banner.text")}
+    </Notice>
   );
 }

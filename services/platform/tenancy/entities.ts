@@ -75,8 +75,17 @@ export const TenantRow = defineEntity({
     businessType: p.text(),
     logoUrl: p.text().nullable(),
     brandColor: p.text(),
-    /** Spec 043 Tenant Theme Input (null = baseline), gated by `academyBranding` (theme.ts). */
-    theme: p.json<Record<string, unknown>>().nullable(),
+    /**
+     * RETIRED (row 2.8): the Tenant Theme Input is the settings key `branding.theme`. This column
+     * only holds a not-yet-moved value; theme-store.ts copies it into the key on first read or
+     * write, then clears it. A later migration drops it once every row is null.
+     */
+    theme: p
+      .json<Record<string, unknown>>()
+      .nullable()
+      .comment(
+        "RETIRED (row 2.8): moved to the settings key branding.theme; holds only a not-yet-moved value",
+      ),
     reportingCurrency: p.text(),
     sports: p
       .json<{ sportKey: string; enabled: boolean; terminology?: Record<string, string> }[]>()
@@ -89,7 +98,7 @@ export const TenantRow = defineEntity({
     dataRegion: p.text().default("primary"),
     /** A sandbox academy: the live academy it belongs to (tenancy/sandbox.ts); null = live. */
     sandboxOf: publicIdRef("tenant").nullable(),
-    /** active | setup | suspended | closing | erasing (docs/policies/tenant-erasure.md). */
+    /** active | setup | suspended | closing | erasing | erased (docs/policies/tenant-erasure.md). */
     status: p.text(),
     /** Closure requested at (status `closing` only); erasure starts no earlier than `eraseAfter`. */
     closingAt: p.datetime().columnType("timestamptz").nullable(),
@@ -98,6 +107,14 @@ export const TenantRow = defineEntity({
     closureReason: p.text().nullable(),
     /** owner | operator. */
     closureSource: p.text().nullable(),
+    /** When every service had reported its erasure (status `erased`). */
+    erasedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** Retention periods in force when erasure began (the academy's settings are erased with it). */
+    retentionFinancialYears: p.integer().nullable(),
+    /** tax.vat.period at erasure start: quarterly (default) or monthly. */
+    retentionVatPeriod: p.text().nullable(),
+    retentionSafeguardingYears: p.integer().nullable(),
+    retentionAuditYears: p.integer().nullable(),
     /** Where a self-served academy is based (ISO 3166-1 alpha-2); null when we provisioned it. */
     country: p.text().nullable(),
     /** The language a self-served academy started in (en | ar). */
@@ -123,6 +140,10 @@ export const TenantPlanRow = defineEntity({
     trialEndsAt: p.datetime().columnType("timestamptz").nullable(),
     /** The last trial-day reminder sent (10, 14); null = none yet. */
     trialReminderDay: p.integer().nullable(),
+    /** L13: the founding offer key (`@academorix/domain` FOUNDING_OFFERS) from the invite, or null. */
+    offer: p.text().nullable(),
+    /** When the offer was granted (at founding); null without one. */
+    offerGrantedAt: p.datetime().columnType("timestamptz").nullable(),
     startedAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
   },
@@ -140,6 +161,10 @@ export const BusinessEntityRow = defineEntity({
     country: p.text(),
     type: p.text(),
     vatNumber: p.text().nullable(),
+    /** unconfirmed (default) | not_registered | registered: only `registered` charges VAT. */
+    vatStatus: p.text().default("unconfirmed"),
+    /** `registered` charges VAT on invoices issued on or after this day; null = always. */
+    vatEffectiveFrom: p.date().nullable(),
     crNumber: p.text().nullable(),
     address: p.text(),
     bankName: p.text().nullable(),

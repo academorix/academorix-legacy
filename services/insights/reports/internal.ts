@@ -1,10 +1,17 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
-import type { AttendanceSubmittedV1 } from "../../academy/attendance/events";
-import type { InvoiceChangedV1, RefundChangedV1 } from "../../money/commerce/events";
+import type {
+  AttendanceHistoryImportedV1,
+  AttendanceSubmittedV1,
+} from "../../academy/attendance/events";
+import type {
+  InvoiceChangedV1,
+  PaymentAttemptRecordedV1,
+  RefundChangedV1,
+} from "../../money/commerce/events";
 import type { AthleteRegisteredV1, EnrollmentChangedV1 } from "../../academy/people/events";
-import type { SessionChangedV1 } from "../../academy/scheduling/events";
+import type { SessionChangedV1, SessionHistoryImportedV1 } from "../../academy/scheduling/events";
 import { guard } from "../../lib/errors";
 import {
   RptAthleteRow,
@@ -13,6 +20,7 @@ import {
   RptInvoiceRow,
   RptLeadRow,
   RptMarkRow,
+  RptPaymentAttemptRow,
   RptPersonRow,
   RptRefundRow,
   RptSessionRow,
@@ -143,6 +151,41 @@ export async function applySessionChanged(em: Em, m: SessionChangedV1) {
     },
   );
   await em.flush();
+}
+
+/** History import (J2): imported past sessions. They are over, so a non-cancelled one is completed. */
+export async function applySessionHistoryImported(em: Em, m: SessionHistoryImportedV1) {
+  for (const s of m.sessions)
+    await upsert(
+      em,
+      RptSessionRow,
+      { eventId: s.eventId },
+      {
+        tenantId: m.tenantId,
+        teamId: s.teamId,
+        title: s.title,
+        startsAt: new Date(s.startsAt),
+        endsAt: new Date(s.endsAt),
+        status: s.status === "cancelled" ? "cancelled" : "completed",
+        venue: s.venue,
+        homeAway: null,
+        updatedAt: new Date(),
+      },
+    );
+  await em.flush();
+}
+
+/** History import (J2): the imported marks, on confirmed registers. */
+export async function applyAttendanceHistoryImported(em: Em, m: AttendanceHistoryImportedV1) {
+  for (const r of m.registers)
+    await applyRegister(
+      em,
+      m.tenantId,
+      r.eventId,
+      true,
+      r.marks.map((x) => ({ athleteId: x.athleteId, status: x.status, rsvp: null })),
+      new Date(m.occurredAt),
+    );
 }
 
 /**
@@ -284,6 +327,25 @@ export async function applyInvoiceChanged(em: Em, m: InvoiceChangedV1) {
       reportingAmountMinor:
         fx && previousReportingDue !== null ? previousReportingDue - fx.amountDueMinor : null,
     });
+  await em.flush();
+}
+
+/** Upsert one payment attempt (keyed on its id — redelivery-safe; an attempt never changes). */
+export async function applyPaymentAttempt(em: Em, m: PaymentAttemptRecordedV1) {
+  await upsert(
+    em,
+    RptPaymentAttemptRow,
+    { attemptId: m.attemptId },
+    {
+      tenantId: m.tenantId,
+      invoiceId: m.invoiceId,
+      outcome: m.outcome,
+      declineCode: m.declineCode,
+      amountMinor: m.amount.amountMinor,
+      currency: m.amount.currency,
+      attemptedAt: new Date(m.occurredAt),
+    },
+  );
   await em.flush();
 }
 

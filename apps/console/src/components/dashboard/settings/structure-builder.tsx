@@ -21,6 +21,7 @@ import { ScopePicker } from "../tenancy/scope-picker";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard } from "./kit";
 import { EnumCombobox } from "../pickers";
 import { useT } from "@/lib/i18n";
+import { Notice } from "@/components/platform";
 
 /*
  * Settings → Structure: the levels the academy uses, what it calls them, and the tree.
@@ -195,7 +196,7 @@ export function StructureLevelsCard() {
                         setEnabled((e) => (v ? [...e, l.key] : e.filter((k) => k !== l.key)))
                       }
                     >
-                      <Switch.Content className="text-sm">
+                      <Switch.Content className="type-small">
                         <Switch.Control>
                           <Switch.Thumb />
                         </Switch.Control>
@@ -279,17 +280,13 @@ function LevelChangeReview({
     >
       <div className="space-y-5">
         {blocked ? (
-          <div className="rounded-lg border border-separator bg-surface-secondary p-3" role="alert">
-            <p className="flex items-center gap-2 font-semibold">
-              <TriangleExclamation aria-hidden className="size-4 text-warning" />
-              {t("console.settings.structure.blocked")}
-            </p>
-            <ul className="type-small mt-1.5 list-disc space-y-0.5 ps-9 text-muted">
+          <Notice kind="warning" role="alert" title={t("console.settings.structure.blocked")}>
+            <ul className="list-disc space-y-0.5 ps-5">
               {preview.blocked.map((b) => (
                 <li key={b}>{b}</li>
               ))}
             </ul>
-          </div>
+          </Notice>
         ) : null}
         <ReviewList
           empty={t("console.settings.structure.noCreated")}
@@ -343,12 +340,12 @@ function ReviewList({
 }) {
   return (
     <section aria-label={title}>
-      <h3 className="mb-1.5 text-sm font-semibold">{title}</h3>
+      <h3 className="mb-1.5 type-small font-semibold">{title}</h3>
       {items.length ? (
         <ul className="divide-y divide-separator rounded-lg border border-separator">
           {items.map((i) => (
             <li key={i.key} className="px-3 py-2">
-              <span className="block text-sm font-medium">{i.title}</span>
+              <span className="block type-small font-medium">{i.title}</span>
               <span className={`type-small block text-muted ${i.mono ? "font-mono" : ""}`}>
                 {i.detail}
               </span>

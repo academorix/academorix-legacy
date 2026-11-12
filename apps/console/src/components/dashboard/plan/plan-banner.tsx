@@ -5,6 +5,7 @@ import { Clock, CreditCard, Lock } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
+import { Notice } from "@/components/platform/notice";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 
@@ -36,21 +37,22 @@ export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manag
   const navigate = useNavigate();
   if (view.status === "active" && view.billingStatus === "past_due")
     return (
-      <div
-        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-warning/40 bg-warning-soft px-4 py-2 text-warning-soft-foreground sm:px-6"
+      <Notice
+        actions={
+          manager ? (
+            <Button size="sm" variant="primary" onPress={() => void navigate("/settings/plan")}>
+              {t("console.plan.pastDue.action")}
+            </Button>
+          ) : null
+        }
         data-testid="past-due-banner"
+        icon={CreditCard}
+        kind="warning"
+        layout="banner"
         role="alert"
       >
-        <CreditCard aria-hidden className="size-4 shrink-0" />
-        <p className="type-small min-w-0 flex-1">
-          {t(manager ? "console.plan.pastDue.banner" : "console.plan.pastDue.bannerOther")}
-        </p>
-        {manager ? (
-          <Button size="sm" variant="primary" onPress={() => void navigate("/settings/plan")}>
-            {t("console.plan.pastDue.action")}
-          </Button>
-        ) : null}
-      </div>
+        {t(manager ? "console.plan.pastDue.banner" : "console.plan.pastDue.bannerOther")}
+      </Notice>
     );
   if (view.status !== "trialing" && view.status !== "read_only") return null;
   const readOnly = view.status === "read_only";
@@ -61,26 +63,25 @@ export function PlanBannerView({ view, manager }: { view: AcademyPlanView; manag
       });
   const Icon = readOnly ? Lock : Clock;
   return (
-    <div
-      className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 sm:px-6 ${
-        readOnly
-          ? "border-warning/40 bg-warning-soft text-warning-soft-foreground"
-          : "border-separator bg-accent-soft text-accent-soft-foreground"
-      }`}
+    <Notice
+      actions={
+        manager ? (
+          <Button
+            size="sm"
+            variant={readOnly ? "primary" : "secondary"}
+            onPress={() => void navigate("/settings/plan")}
+          >
+            {t("console.plan.choosePlan")}
+          </Button>
+        ) : null
+      }
       data-testid={readOnly ? "read-only-banner" : "trial-banner"}
+      icon={Icon}
+      kind={readOnly ? "warning" : "tip"}
+      layout="banner"
       role={readOnly ? "alert" : "status"}
     >
-      <Icon aria-hidden className="size-4 shrink-0" />
-      <p className="type-small min-w-0 flex-1">{message}</p>
-      {manager ? (
-        <Button
-          size="sm"
-          variant={readOnly ? "primary" : "secondary"}
-          onPress={() => void navigate("/settings/plan")}
-        >
-          {t("console.plan.choosePlan")}
-        </Button>
-      ) : null}
-    </div>
+      {message}
+    </Notice>
   );
 }

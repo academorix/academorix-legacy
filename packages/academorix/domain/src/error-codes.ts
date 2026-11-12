@@ -1,0 +1,71 @@
+/*
+ * Stable machine-readable error codes. A 4xx from the API keeps Encore's coarse code (`not_found`,
+ * `invalid_argument` …) and the human message, and adds one of these in
+ * `details.fields[{ field: "code", message: <code> }]`, so a client can translate it
+ * (`error.code.<code>` in the i18n catalogue) whatever the English wording. Codes are
+ * snake_case, never renamed, and added here before a service throws them (`services/lib/errors.ts`).
+ */
+export const ERROR_CODE_FIELD = "code";
+
+export const ERROR_CODES = [
+  // shared (services/lib)
+  "sign_in_required",
+  "no_active_tenant",
+  "missing_permission",
+  "invalid_cursor",
+  "invalid_date",
+  "invalid_scope_path",
+  "invalid_id",
+  "invalid_input",
+  "idempotency_key_required",
+  "idempotency_key_invalid",
+  "step_up_required",
+  "api_key_not_allowed",
+  "api_key_read_only",
+  // audit
+  "audit_action_unknown",
+  "audit_retention_unknown",
+  "audit_scope_outside_access",
+  "audit_target_type_unknown",
+  "audit_target_id_invalid",
+  "audit_reason_required",
+  "audit_event_not_found",
+  // webhooks
+  "webhook_endpoint_not_found",
+  "webhook_delivery_not_found",
+  "webhook_description_too_long",
+  "webhook_url_invalid",
+  "webhook_events_invalid",
+  "webhook_endpoint_limit",
+  "webhook_endpoint_disabled",
+  "webhook_status_unknown",
+  // wallet
+  "wallet_athlete_id_invalid",
+  "wallet_locale_unsupported",
+  "wallet_no_root_scope",
+  "wallet_athlete_not_found",
+  "wallet_pass_id_invalid",
+  "wallet_pass_not_found",
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export function isErrorCode(v: unknown): v is ErrorCode {
+  return typeof v === "string" && (ERROR_CODES as readonly string[]).includes(v);
+}
+
+/** The stable code carried in an error's `details`, if any. */
+export function errorCodeOf(details: unknown): ErrorCode | undefined {
+  const list = Array.isArray(details)
+    ? details
+    : details &&
+        typeof details === "object" &&
+        Array.isArray((details as { fields?: unknown }).fields)
+      ? (details as { fields: unknown[] }).fields
+      : [];
+  for (const d of list) {
+    const f = d as { field?: unknown; message?: unknown };
+    if (f && f.field === ERROR_CODE_FIELD && isErrorCode(f.message)) return f.message;
+  }
+  return undefined;
+}

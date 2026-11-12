@@ -1,0 +1,26 @@
+{
+  "providerId": "academorix.com",
+  "providerName": "Academorix",
+  "serviceId": "custom-domain",
+  "serviceName": "Academorix custom domain",
+  "version": 1,
+  "logoUrl": "https://academorix.com/logo.svg",
+  "description": "Connects a subdomain of yours to your Academorix workspace: a TXT record that proves you own it and a CNAME that routes it to us.",
+  "variableDescription": "txtValue is the ownership token shown in the console; target is the Academorix host the CNAME points at.",
+  "syncBlock": false,
+  "hostRequired": true,
+  "records": [
+    {
+      "type": "TXT",
+      "host": "_academorix",
+      "data": "%txtValue%",
+      "ttl": 3600
+    },
+    {
+      "type": "CNAME",
+      "host": "@",
+      "pointsTo": "%target%",
+      "ttl": 3600
+    }
+  ]
+}

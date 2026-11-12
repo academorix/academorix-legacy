@@ -4,14 +4,13 @@ import type { LeadView } from "@academorix/api";
 import { useMe, useMoveLead, useUpdateLead } from "@academorix/api/react";
 import { sport, type Id, type LeadId } from "@academorix/domain";
 import { CircleCheck, Person } from "@gravity-ui/icons";
-import { Chip } from "@heroui/react";
 import { useMemo } from "react";
 
 import { useI18n } from "@/lib/i18n";
 
 import { errorMessage, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatShortDate } from "../format";
-import { FollowUpChip, useEnrollmentLabels } from "./kit";
+import { FollowUpChip, LeadStageChip, useEnrollmentLabels } from "./kit";
 
 /*
  * /enrollment/leads?view=list — the same leads as the board (the page's search and filters
@@ -21,19 +20,6 @@ import { FollowUpChip, useEnrollmentLabels } from "./kit";
  * lead, only where the server's rules allow it) and "Assign to me" (updateLead). A row opens
  * the lead drawer, like a card on the board.
  */
-
-const STAGE_COLOR: Record<
-  LeadView["stage"],
-  "default" | "accent" | "warning" | "success" | "danger"
-> = {
-  new: "accent",
-  contacted: "default",
-  trial_booked: "warning",
-  trial_done: "warning",
-  offer: "accent",
-  won: "success",
-  lost: "danger",
-};
 
 const childAge = (dob: string | null) => {
   if (!dob) return null;
@@ -100,9 +86,7 @@ function useColumns(): readonly ResourceColumn<LeadView>[] {
         value: (l) => labels.leadStage(l.stage),
         cell: (l) => (
           <span className="flex flex-wrap items-center gap-1">
-            <Chip color={STAGE_COLOR[l.stage]} size="sm" variant="soft">
-              <Chip.Label>{labels.leadStage(l.stage)}</Chip.Label>
-            </Chip>
+            <LeadStageChip stage={l.stage} />
             <FollowUpChip state={l.followUp} />
           </span>
         ),

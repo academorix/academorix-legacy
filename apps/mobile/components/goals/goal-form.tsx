@@ -12,7 +12,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button, CloseButton, Input, Label, TextArea, TextField } from "heroui-native";
-import { NumberStepper, Segment, Stepper } from "heroui-native-pro";
+import { NumberField, NumberStepper, Segment, Stepper } from "heroui-native-pro";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -363,18 +363,25 @@ function Steps({
               </View>
             )}
             {metric ? (
-              <TextField isRequired>
+              <NumberField
+                isRequired
+                value={d.metricTarget.trim() === "" ? Number.NaN : metricNumber}
+                onChange={(n) => set({ metricTarget: Number.isNaN(n) ? "" : String(n) })}
+                formatOptions={{ maximumFractionDigits: 3 }}
+              >
                 <Label className="font-body-semibold">
                   {t("mobile.goals.form.targetUnit", { unit: metric.unit })}
                 </Label>
-                <Input
-                  value={d.metricTarget}
-                  onChangeText={(v) => set({ metricTarget: v })}
-                  keyboardType="decimal-pad"
-                  placeholder={metric.latest === null ? "" : String(metric.latest)}
-                  className="font-body"
-                />
-              </TextField>
+                <NumberField.Group>
+                  <NumberField.DecrementButton accessibilityLabel={t("mobile.goals.form.less")} />
+                  <NumberField.Input
+                    placeholder={metric.latest === null ? "" : String(metric.latest)}
+                    className="font-body"
+                    accessibilityLabel={t("mobile.goals.form.targetUnit", { unit: metric.unit })}
+                  />
+                  <NumberField.IncrementButton accessibilityLabel={t("mobile.goals.form.more")} />
+                </NumberField.Group>
+              </NumberField>
             ) : null}
           </View>
         ) : null}

@@ -5,10 +5,12 @@ import decodeHeic from "heic-decode";
 import sharp from "sharp";
 
 import { publishBrandAsset } from "./brand-assets";
-import { careFiles, variantKey } from "./bucket";
+import { careFiles, variantKey, variantMime } from "./bucket";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, type FileDeriveV1 } from "./events";
 import { getOrm } from "./orm";
+import { isLogoIconVariant, renderSvgLogoVariants, type LogoIconVariant } from "./svg-raster";
+import { isSanitizedSvg, SVG_MIME } from "./svg-sanitize";
 
 /*
  * Image derivatives (row 2.64, §10.10). A roster, a coach card or an academy header must not pull
@@ -23,20 +25,36 @@ import { getOrm } from "./orm";
  * (`heic-decode`, a libheif WASM — the prebuilt sharp has no HEVC decoder), then rendered like any
  * other image. The pixel decode carries no metadata boxes, so a HEIC variant is EXIF / GPS free by
  * construction, and every client gets WebP it can render.
+ *
+ * An SVG academy logo (backlog V10, `branding.svgLogo`) gets the same two WebP sizes plus a PNG
+ * set (favicons, Apple touch, maskable, email: `svg-raster.ts`). The stored SVG is the sanitiser's
+ * output; it is checked again here and never rendered otherwise.
  */
 
 export const VARIANTS = ["256", "1024"] as const;
-export type Variant = (typeof VARIANTS)[number];
-export const isVariant = (v: string): v is Variant => (VARIANTS as readonly string[]).includes(v);
+export type Variant = (typeof VARIANTS)[number] | LogoIconVariant;
+export const isVariant = (v: string): v is Variant =>
+  (VARIANTS as readonly string[]).includes(v) || isLogoIconVariant(v);
 
 const DERIVED_PURPOSES: ReadonlySet<string> = new Set([
   "profile_photo",
   "brand_logo",
   "activity_attachment",
+  // A Studio prop's reference image is drawn small on the board and in the prop list.
+  "studio_prop_image",
+  // Messages (2.70): an image attachment and a link preview's image render through a variant,
+  // so a chat bubble never loads a full-size original and no EXIF / GPS reaches another member.
+  "message",
+  "link_preview",
+  // A goal check-in photo (row 2.33): often a child, so the shown copy carries no EXIF / GPS.
+  "goal_photo",
 ]);
 
 export const isDerivable = (f: Pick<FileEntity, "purpose" | "mime">): boolean =>
-  DERIVED_PURPOSES.has(f.purpose) && f.mime.startsWith("image/");
+  DERIVED_PURPOSES.has(f.purpose) &&
+  f.mime.startsWith("image/") &&
+  // SVG is accepted for academy logos only; anywhere else it is never rendered.
+  (f.mime !== SVG_MIME || f.purpose === "brand_logo");
 
 /** One bounded WebP. sharp writes no metadata unless asked, so EXIF / GPS / XMP never carry over. */
 export const renderVariant = (bytes: Buffer, px: number): Promise<Buffer> =>
@@ -105,7 +123,12 @@ export async function deriveFile(tenantId: string, fileId: string): Promise<Vari
   const original = await careFiles.download(f.objectKey);
   const rendered: [Variant, Buffer][] = [];
   try {
-    if (isHeic(original, f.mime)) {
+    if (f.mime === SVG_MIME) {
+      // Only what the sanitiser itself wrote reaches the renderer.
+      if (!isSanitizedSvg(original)) throw new Error("stored svg is not sanitised");
+      for (const r of await renderSvgLogoVariants(original, VARIANTS))
+        if (isVariant(r.name)) rendered.push([r.name, r.bytes]);
+    } else if (isHeic(original, f.mime)) {
       const pixels = await heicDecoder(original);
       for (const v of VARIANTS) rendered.push([v, await renderPixelsVariant(pixels, Number(v))]);
     } else {
@@ -121,7 +144,7 @@ export async function deriveFile(tenantId: string, fileId: string): Promise<Vari
     return [];
   }
   for (const [v, bytes] of rendered)
-    await careFiles.upload(variantKey(f.objectKey, v), bytes, { contentType: "image/webp" });
+    await careFiles.upload(variantKey(f.objectKey, v), bytes, { contentType: variantMime(v) });
   const done = rendered.map(([v]) => v);
   const row = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const r = await em.findOne(FileRow, { id: fileId as never });

@@ -3,11 +3,13 @@ import { info, warn } from "encore.dev/log";
 import { notifications, tenancy } from "~encore/clients";
 import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 
+import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { requireOperatorFlag } from "./policy";
 import { rosterOf } from "./operator";
+import { logOperatorAction } from "./trail";
 
 /*
  * Operator-issued academy invites (invite-only sign-up, row sec-invite-only). Same gate as the
@@ -25,18 +27,42 @@ export interface AcademyInviteWire {
   id: string;
   email: string | null;
   note: string;
+  /** The founding offer the invite carries (backlog L13), or null. */
+  offer: string | null;
   createdBy: string;
   createdAt: string;
   expiresAt: string;
   status: "open" | "redeemed" | "revoked" | "expired";
 }
 
-async function gate(): Promise<string> {
+async function gate(): Promise<AuthData> {
   const a = caller();
   requireOperatorFlag(a);
   const roster = await rosterOf(a.userID);
   if (!roster?.capabilities.includes("support")) throw APIError.notFound("not found");
-  return a.userID;
+  return a;
+}
+
+/**
+ * L13 review (finding 3): an invite that carries a founding offer is a price grant, so it lands in
+ * the operator trail (platform-wide: no academy exists yet) with the operator as actor, the invite
+ * id and the offer key. No email address, academy name or amount. Not best effort (L13 re-review):
+ * the caller revokes the invite and fails the request when this throws, so no offer invite exists
+ * without its record.
+ */
+export async function trailOfferInvite(
+  a: AuthData,
+  invite: { id: string; offer: string | null },
+  write: typeof logOperatorAction = logOperatorAction,
+): Promise<boolean> {
+  if (!invite.offer) return false;
+  await write(
+    a,
+    null,
+    "academy_invite.offer_granted",
+    `Academy invite ${invite.id} issued with the ${invite.offer} founding offer`,
+  );
+  return true;
 }
 
 export const operatorAcademyInvites = api(
@@ -56,6 +82,8 @@ interface IssueInviteRequest {
   ttlDays?: number;
   /** The language of the founder's email: `en` (default), `ar` or `ru`. */
   language?: string;
+  /** A founding offer key (L13, `@academorix/domain` FOUNDING_OFFERS); tenancy checks it. */
+  offer?: string | null;
 }
 
 export type InviteEmailSend = (req: {
@@ -110,7 +138,8 @@ export const issueAcademyInvite = api(
     req: IssueInviteRequest,
   ): Promise<{ invite: AcademyInviteWire; code: string; emailSent: boolean }> =>
     guard(async () => {
-      const operatorId = await gate();
+      const a = await gate();
+      const operatorId = a.userID;
       // The founder gets their account from this address (invite-only sign-up), so it is required.
       if (!req.email || !req.email.trim())
         throw APIError.invalidArgument(
@@ -121,11 +150,27 @@ export const issueAcademyInvite = api(
         email: req.email,
         note: req.note,
         ttlDays: req.ttlDays,
+        offer: req.offer ?? null,
       });
+      try {
+        await trailOfferInvite(a, r.invite);
+      } catch (e) {
+        // No offer invite without its record: take it back (its place is freed) and fail.
+        await tenancy.opsRevokeAcademyInvite({ id: r.invite.id }).catch(() => undefined);
+        warn("support: founding offer invite revoked, operator trail not written", {
+          operator: a.userID,
+          invite: r.invite.id,
+          error: e instanceof Error ? e.constructor.name : "error",
+        });
+        throw APIError.unavailable(
+          "The invitation could not be recorded, so it was not issued. Try again in a moment.",
+        );
+      }
       const emailSent = await emailAcademyInvite(r.invite, r.code, req.language);
       info("support: operator issued an academy invite", {
         operator: operatorId,
         invite: r.invite.id,
+        offer: r.invite.offer,
         emailSent,
       });
       return { ...r, emailSent };
@@ -136,9 +181,49 @@ export const revokeAcademyInvite = api(
   { expose: true, auth: true, method: "DELETE", path: "/support/operator/academy-invites/:id" },
   async (req: { id: string }): Promise<{ revoked: boolean }> =>
     guard(async () => {
-      const operatorId = await gate();
+      const a = await gate();
+      const operatorId = a.userID;
       const r = await tenancy.opsRevokeAcademyInvite({ id: req.id });
+      // L13 re-review: revoking an offer invite frees a founding place, so it is recorded too.
+      if (r.offer)
+        await logOperatorAction(
+          a,
+          null,
+          "academy_invite.offer_revoked",
+          `Academy invite ${req.id} with the ${r.offer} founding offer revoked`,
+        );
       info("support: operator revoked an academy invite", { operator: operatorId, invite: req.id });
+      return { revoked: r.revoked };
+    }),
+);
+
+/**
+ * L13 re-review: free a founding offer place held by a grant no academy's plan holds: the academy
+ * was never created (founding failed after the invite was redeemed), or its plan record does not
+ * carry the offer. Operator + support capability, a reason, recorded in the operator trail.
+ * Answers whether a place was freed.
+ */
+export const releaseFoundingOfferPlace = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/academy-invites/:id/release-offer-place",
+  },
+  async (req: { id: string; reason: string }): Promise<{ released: boolean }> =>
+    guard(async () => {
+      const a = await gate();
+      const reason = (req.reason ?? "").trim();
+      if (reason.length < 10 || reason.length > 500)
+        throw APIError.invalidArgument("Give a reason of 10 to 500 characters");
+      const r = await tenancy.opsReleaseOrphanGrant({ inviteId: req.id });
+      if (r.released)
+        await logOperatorAction(
+          a,
+          null,
+          "academy_invite.offer_place_released",
+          `Founding offer place of invite ${req.id} released: ${reason}`,
+        );
       return r;
     }),
 );

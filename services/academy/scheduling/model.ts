@@ -19,7 +19,6 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import type { AuthData } from "../../lib/auth-data";
 import {
   BusyRow,
-  CalendarRow,
   EventRow,
   FacilitySlotRow,
   PersonLinkRow,
@@ -34,6 +33,8 @@ import {
   type Series,
   type Team,
 } from "./entities";
+import { DEFAULT_CALENDAR_TIME_ZONE } from "./settings-definitions";
+import { readCalendarSettings } from "./settings-read";
 import type {
   ConflictWire,
   ResourceWire,
@@ -46,7 +47,7 @@ import type {
 
 export const MINUTE = 60_000;
 export const DAY = 86_400_000;
-export const DEFAULT_TIME_ZONE = "Asia/Dubai";
+export const DEFAULT_TIME_ZONE = DEFAULT_CALENDAR_TIME_ZONE;
 
 // --- row → domain / wire ---------------------------------------------------------------------
 
@@ -226,14 +227,14 @@ export interface TenantCalendar {
   breaks: CalendarBreak[];
 }
 
-export async function loadCalendar(em: EntityManager, tenantId: string): Promise<TenantCalendar> {
-  const c = await em.findOne(CalendarRow, { tenantId: tenantId as never });
-  const timeZone = c?.timeZone ?? DEFAULT_TIME_ZONE;
-  const breaks = (c?.breaks ?? []) as CalendarBreak[];
+export async function loadCalendar(tenantId: string): Promise<TenantCalendar> {
+  const c = await readCalendarSettings(tenantId);
+  const timeZone = c.timeZone;
+  const breaks = c.breaks as CalendarBreak[];
   return {
     timeZone,
     breaks,
-    season: c?.season
+    season: c.season
       ? {
           seasonId: c.season.seasonId ?? "",
           name: c.season.name,
@@ -290,7 +291,7 @@ export async function loadEngine(
   const hi = new Date(to.getTime() + DAY);
   const [resRows, calendar, teamRows, events, facility, busy, ratio] = await Promise.all([
     em.find(ResourceRow, { archivedAt: null }, { orderBy: { sortOrder: "asc" } }),
-    loadCalendar(em, tenantId),
+    loadCalendar(tenantId),
     em.find(TeamRow, {}),
     em.find(EventRow, { status: { $ne: "cancelled" }, startsAt: { $lt: hi }, endsAt: { $gt: lo } }),
     em.find(FacilitySlotRow, { live: true, startsAt: { $lt: hi }, endsAt: { $gt: lo } }),

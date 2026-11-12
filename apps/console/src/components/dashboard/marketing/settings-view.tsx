@@ -11,12 +11,15 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import { useT } from "@/lib/i18n";
+import { ClockField } from "@/components/platform/clock-field";
+import { ConfirmPressButton } from "@/components/platform/confirm-press-button";
 import { notify } from "@/components/platform/notify";
 import { useFieldErrors } from "@/components/platform/use-field-errors";
 
 import { SettingsCard } from "../settings/kit";
 import { ErrorNote, PageHeader, FormSkeleton } from "../ui";
 import { ProviderStatusChip, useErrorText } from "./shared";
+import { Notice } from "@/components/platform";
 
 /*
  * /marketing/settings (7.1–7.4): the academy's marketing settings — email sender, consent
@@ -46,7 +49,7 @@ export function MarketingSettingsPage() {
         helper={t("marketing.sms.movedHint")}
         title={t("marketing.sms.title")}
       >
-        <Link className="text-link text-sm" to={SMS_SETTINGS_HREF}>
+        <Link className="text-link type-small" to={SMS_SETTINGS_HREF}>
           {t("marketing.sms.manage")}
         </Link>
       </SettingsCard>
@@ -247,26 +250,22 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
         title={t("marketing.settings.policy")}
       >
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField
+          <ClockField
+            errorMessage={errors.quietStart || fe.errorOf("quietHours.start")}
             isDisabled={readOnly}
             isInvalid={!!errors.quietStart || !!fe.errorOf("quietHours.start")}
+            label={t("marketing.settings.quietStart")}
             value={d.quietStart}
             onChange={set("quietStart")}
-          >
-            <Label>{t("marketing.settings.quietStart")}</Label>
-            <Input inputMode="numeric" maxLength={5} placeholder="21:00" />
-            <FieldError>{errors.quietStart || fe.errorOf("quietHours.start")}</FieldError>
-          </TextField>
-          <TextField
+          />
+          <ClockField
+            errorMessage={errors.quietEnd || fe.errorOf("quietHours.end")}
             isDisabled={readOnly}
             isInvalid={!!errors.quietEnd || !!fe.errorOf("quietHours.end")}
+            label={t("marketing.settings.quietEnd")}
             value={d.quietEnd}
             onChange={set("quietEnd")}
-          >
-            <Label>{t("marketing.settings.quietEnd")}</Label>
-            <Input inputMode="numeric" maxLength={5} placeholder="08:00" />
-            <FieldError>{errors.quietEnd || fe.errorOf("quietHours.end")}</FieldError>
-          </TextField>
+          />
           <TextField
             isDisabled={readOnly}
             isInvalid={!!errors.frequencyCap || !!fe.errorOf("frequencyCap")}
@@ -293,23 +292,21 @@ function SettingsForm({ settings }: { settings: MarketingSettingsView }) {
       </SettingsCard>
 
       {serverError ? (
-        <p
-          className="rounded-md bg-danger-soft px-3 py-2 type-small text-danger-soft-foreground"
-          role="alert"
-        >
+        <Notice kind="danger" role="alert">
           {serverError}
-        </p>
+        </Notice>
       ) : null}
 
       {readOnly ? null : (
         <div className="flex justify-end gap-2">
-          <Button
+          {/* Throws away edits you can retype: press twice, no dialog (ui.md, "Confirming"). */}
+          <ConfirmPressButton
+            armedLabel={t("console.confirmPress.discard")}
             isDisabled={!dirty || save.isPending}
+            label={t("marketing.common.discard")}
             variant="secondary"
-            onPress={() => setD(initial)}
-          >
-            {t("marketing.common.discard")}
-          </Button>
+            onConfirm={() => setD(initial)}
+          />
           <Button isDisabled={!dirty || !valid} isPending={save.isPending} type="submit">
             {t("marketing.settings.save")}
           </Button>

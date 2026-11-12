@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatWhen, useSafetyLabels } from "./kit";
+import { useAllOfLevel } from "@academorix/tenancy";
 
 type Translate = ReturnType<typeof useT>;
 type Labels = ReturnType<typeof useSafetyLabels>;
@@ -26,7 +27,7 @@ function ConsentMark({ row, kind }: { row: ConsentReportRow; kind: ConsentCenter
   const label = labels.consentKind(kind);
   return s.granted ? (
     <span
-      className="inline-flex items-center gap-1 text-sm text-success"
+      className="inline-flex items-center gap-1 type-small text-success"
       title={
         s.at
           ? `${t("console.care.safety.consentReport.grantedBy", {
@@ -40,7 +41,7 @@ function ConsentMark({ row, kind }: { row: ConsentReportRow; kind: ConsentCenter
       <span className="sr-only"> — {label}</span>
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 text-sm text-muted">
+    <span className="inline-flex items-center gap-1 type-small text-muted">
       <CircleXmark aria-hidden className="size-3.5" />
       <span>
         {s.at
@@ -88,6 +89,7 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<ConsentR
 
 export function ConsentReportView() {
   const tr = useT();
+  const allOf = useAllOfLevel();
   const labels = useSafetyLabels();
   const cols = useMemo(() => columns(tr, labels), [tr, labels]);
   const list = useConsentReport();
@@ -139,7 +141,7 @@ export function ConsentReportView() {
               display={
                 <>
                   {t.granted}
-                  <span className="text-base text-muted"> / {t.total}</span>
+                  <span className="type-body text-muted"> / {t.total}</span>
                 </>
               }
               label={labels.consentKind(k)}
@@ -161,7 +163,7 @@ export function ConsentReportView() {
           {
             id: "team",
             label: tr("console.care.safety.consentReport.team"),
-            allLabel: tr("console.care.safety.consentReport.allTeams"),
+            allLabel: allOf("team", tr("console.care.safety.consentReport.allTeams")),
             options: [
               ...teams.map((t) => ({ id: t, label: t })),
               { id: "__none", label: tr("console.care.safety.consentReport.noTeam") },

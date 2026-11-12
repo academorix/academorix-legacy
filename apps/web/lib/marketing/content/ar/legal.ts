@@ -422,8 +422,9 @@ export const STRINGS: Record<string, string> = {
     "Better Stack — صفحة الحالة الخاصة بنا (status.academorix.com).",
   "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on. Processed in the EU.":
     "Amazon Web Services (Amazon Bedrock) — Academorix AI، فقط عندما تفعّله الأكاديمية. يُعالَج في الاتحاد الأوروبي.",
-  "Anthropic — Academorix AI, only when an academy chooses it as its AI provider.":
-    "Anthropic — Academorix AI، فقط عندما تختاره الأكاديمية مزوّداً للذكاء الاصطناعي لديها.",
+  // 2026-11-11: the Claude API in the US is the AI sub-processor (owner's native read approved).
+  "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.":
+    "Anthropic — Academorix AI (واجهة Claude البرمجية)، فقط عندما تفعّله الأكاديمية. يُعالَج في الولايات المتحدة، ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي.",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).":
     "Amazon Web Services (Amazon Textract) — قراءة المستندات الممسوحة ضوئياً التي تستوردها الأكاديمية. تُعالَج في الاتحاد الأوروبي (أيرلندا).",
   "Intercom — in-app support chat for academy staff. Hosted in the EU.":

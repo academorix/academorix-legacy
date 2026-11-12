@@ -4,12 +4,12 @@ import { ROLE_AVATARS, avatarRoleFor, avatarRoleForAny, roleAvatarSlash } from "
 
 describe("role avatars", () => {
   it("maps every access role and persona to the brand table", () => {
-    expect(avatarRoleFor("owner")).toBe("admin");
-    expect(avatarRoleFor("admin")).toBe("admin");
-    expect(avatarRoleFor("branch_manager")).toBe("admin");
-    for (const r of ["head_coach", "coach", "front_desk", "finance", "medical", "viewer"] as const)
-      expect(avatarRoleFor(r)).toBe("coach");
-    expect(avatarRoleFor("staff")).toBe("coach");
+    expect(avatarRoleFor("owner")).toBe("owner");
+    for (const r of ["admin", "branch_manager", "front_desk", "finance", "viewer"] as const)
+      expect(avatarRoleFor(r)).toBe("admin");
+    expect(avatarRoleFor("medical")).toBe("medical");
+    expect(avatarRoleFor("head_coach")).toBe("coach");
+    expect(avatarRoleFor("staff")).toBe("admin");
     expect(avatarRoleFor("coach")).toBe("coach");
     expect(avatarRoleFor("parent_guardian")).toBe("guardian");
     expect(avatarRoleFor("family")).toBe("guardian");
@@ -19,7 +19,9 @@ describe("role avatars", () => {
   });
 
   it("picks the broadest grant, and staff when there is none", () => {
-    expect(avatarRoleForAny(["coach", "owner"])).toBe("admin");
+    expect(avatarRoleForAny(["coach", "owner"])).toBe("owner");
+    expect(avatarRoleForAny(["coach", "front_desk"])).toBe("admin");
+    expect(avatarRoleForAny(["coach", "medical"])).toBe("medical");
     expect(avatarRoleForAny(["parent_guardian", "head_coach"])).toBe("coach");
     expect(avatarRoleForAny(["athlete", "parent_guardian"])).toBe("guardian");
     expect(avatarRoleForAny([null])).toBe("coach");

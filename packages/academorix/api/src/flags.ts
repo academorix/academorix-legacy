@@ -56,7 +56,7 @@ export interface ModuleFlag {
 
 export const MODULE_FLAGS = {
   // --- academy ----------------------------------------------------------------------
-  structure: { label: "Organizations & branches", pilot: true },
+  structure: { label: "Organisations & branches", pilot: true },
   regions: { label: "Regions", pilot: true },
   seasons: { label: "Seasons", pilot: true },
   sports: { label: "Sports & terminology", pilot: true },
@@ -82,7 +82,7 @@ export const MODULE_FLAGS = {
   teams: { label: "Teams", pilot: true },
   rosters: { label: "Rosters", pilot: true },
   trials: { label: "Trials", pilot: true },
-  enrollment: { label: "Enrollment & CRM", pilot: true },
+  enrollment: { label: "Enrolment & CRM", pilot: true },
   // --- schedule & attendance --------------------------------------------------------
   schedule: { label: "Schedule & matches", pilot: true },
   privateSessions: { label: "Private sessions", pilot: true },
@@ -300,6 +300,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * SVG academy logos (backlog V10). With it on, the logo slots accept an SVG; the files service
+   * stores a sanitised copy (never the bytes sent) and PNG copies for favicons, app icons and
+   * email. OFF everywhere, development included: the sanitiser needs an independent security
+   * review first (`services/platform/files/README.md`, "SVG logos"). A Platform Operator can then
+   * turn it on for one academy or for all. With it off an SVG is refused exactly as before.
+   */
+  "branding.svgLogo": {
+    label: "SVG academy logos",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Early-access previews for a pilot academy or one user (support turns it on without a
    * release). Off by default everywhere; a screen behind it still relies on the API to allow
    * each action.
@@ -339,6 +354,50 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Studio props (row 12.25): the Props tab in a Coach Studio board, which makes a prop (kit,
+   * ball, cones, trophy) from a picture of an object. Only the local fake provider exists, so it
+   * is on in development and off in staging / production until the owner picks an image-to-3D
+   * provider; a Platform Operator can turn it on for one academy. With it off the tab is hidden.
+   */
+  "studio.props": {
+    label: "Coach Studio props",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Take payment in the mobile Desk tab (row 15.50, spec 054 wave 2): record a cash or
+   * card-terminal payment against an invoice, or start a product order, from the staff app. Money
+   * moves, so it is on in development and off in staging / production until the desk flow is
+   * signed off on a device; a Platform Operator can turn it on for one academy. The server still
+   * decides every payment (`payments.record_desk`, the cashier's open till).
+   */
+  "frontDesk.mobilePayments": {
+    label: "Front desk: take payment in the app",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Refundable deposits on facility hires (row 2.34): a priced space may carry a deposit that is
+   * charged with the hire's order and later refunded to the hirer's wallet or kept. Money moves,
+   * so it is on in development and off in staging / production until the owner signs the flow
+   * off; a Platform Operator can turn it on for one academy. With it off no hire carries a
+   * deposit (the server ignores a space's deposit) and the deposit field is hidden.
+   */
+  "facilities.hireDeposits": {
+    label: "Facility hires: refundable deposits",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
    * Walkthrough stories (spec 053): the first-visit tour dialog, the page-title info button and
    * Preferences → Tours. Off in production until the en / ar / ru copy is reviewed (O8).
    */
@@ -348,6 +407,93 @@ export const CAPABILITY_FLAGS = {
     type: "boolean",
     default: { development: true, staging: false, production: false },
     tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Platform-wide kill switch for Academorix AI (docs/AI.md §2.12, AI phase 0): with it off, the
+   * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
+   * every academy, whatever its own Settings → AI switch says. On by default everywhere, so
+   * nothing changes until a Platform Operator flips it globally, without a deploy. An academy
+   * cannot override it (its own switch is `ai_settings.enabled`).
+   */
+  "ai.engine": {
+    label: "Academorix AI (platform)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The model id Academorix AI calls on Amazon Bedrock (the Anthropic Messages API on
+   * `bedrock-runtime`), read per call so a Platform Operator can switch it without a deploy when
+   * an account cannot call the default. Global only. Must be a model that endpoint serves.
+   */
+  "ai.bedrock.model": {
+    label: "Academorix AI: Bedrock model id",
+    kind: "capability",
+    type: "string",
+    default: {
+      development: "eu.anthropic.claude-sonnet-5-5",
+      staging: "eu.anthropic.claude-sonnet-5-5",
+      production: "eu.anthropic.claude-sonnet-5-5",
+    },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Where Claude API inference runs (`inference_geo`). Owner decision 2026-11-11: Academorix is
+   * UAE-based and the US is the accepted location outside the UAE, so "us" (priced at 1.1x the
+   * standard rate). The only other value the API offers is "global" (any geography). Global only.
+   */
+  "ai.anthropic.inferenceGeo": {
+    label: "Academorix AI: Claude API inference location (us | global)",
+    kind: "capability",
+    type: "string",
+    default: { development: "us", staging: "us", production: "us" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The operator's acknowledgement that the AI assessment (DPIA) was revised for inference in any
+   * geography. `ai.anthropic.inferenceGeo` may be set to "global" only while this is on, and ai
+   * runs "global" only while both say so (DPIA condition 2: a change of location needs the
+   * assessment revised first). Global only; off everywhere.
+   */
+  "ai.anthropic.globalAssessed": {
+    label: "Academorix AI: assessment revised for global inference",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /** The model id on the Claude API (Anthropic): the launch provider (owner decision 2026-11-11). */
+  "ai.anthropic.model": {
+    label: "Academorix AI: Anthropic API model id",
+    kind: "capability",
+    type: "string",
+    default: {
+      development: "claude-sonnet-5-5",
+      staging: "claude-sonnet-5-5",
+      production: "claude-sonnet-5-5",
+    },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Amazon Bedrock as an AI provider. Owner decision 2026-11-11: Academorix AI launches on the
+   * Claude API (Anthropic), because Claude on Bedrock is not available to the owner's AWS
+   * accounts. Off everywhere: Settings → AI lists the Claude API only, saving "bedrock" is
+   * refused, and an academy stored as "bedrock" runs on the Claude API. A Platform Operator turns
+   * it on globally. Academies can't override it.
+   */
+  "ai.provider.bedrock": {
+    label: "Academorix AI: Amazon Bedrock provider",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
     userOverridable: false,
   },
   /**

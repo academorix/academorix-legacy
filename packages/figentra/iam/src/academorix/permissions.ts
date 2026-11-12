@@ -31,6 +31,17 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "iam.grants.view": { group: "Users & access", label: "See staff and their access" },
   "iam.grants.manage": { group: "Users & access", label: "Give, change and revoke access" },
   "audit.view": { group: "Users & access", label: "Read the audit log" },
+  "workflows.view": {
+    group: "Users & access",
+    label: "See background processes",
+    description:
+      "The workflow runs view (BL 14.15): stuck or recent runs, their steps and error codes. Never a run's data.",
+  },
+  "workflows.manage": {
+    group: "Users & access",
+    label: "Cancel a stuck background process",
+    description: "Cancelling a run undoes its finished steps first; the cancel is audited.",
+  },
   "audit.reveal_pii": {
     group: "Users & access",
     label: "Reveal personal data in the audit log",

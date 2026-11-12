@@ -8,6 +8,8 @@ import type {
   StepId,
 } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Onboarding (spec 045, `services/platform/onboarding`): the personal journey (every member) and the
  * academy journey (the founder's first run), resumable on any device, plus "start with sample
@@ -31,6 +33,8 @@ export interface JourneyRunView {
   journey: JourneyId;
   status: RunStatus;
   currentStep: StepId | null;
+  /** The step the member last had on screen (resume); null until one is recorded. */
+  lastStep: StepId | null;
   steps: readonly StepId[];
   completed: readonly StepId[];
   skipped: readonly StepId[];
@@ -50,7 +54,12 @@ export interface JourneySummary {
   status: RunStatus;
   nextStep: StepId | null;
   autoOpen: boolean;
+  /** Finished steps, INCLUDING skipped ones (`completed + skipped`). A skipped step is not done. */
   done: number;
+  /** Steps completed (not skipped). */
+  completed: number;
+  /** Steps skipped ("later"). */
+  skipped: number;
   total: number;
   /** Security was put off — the settings screen shows a reminder. */
   securityReminder: boolean;
@@ -79,10 +88,6 @@ export interface OnboardingSummary {
   sample: SampleDataState;
 }
 
-interface Idempotent {
-  idempotencyKey: string;
-}
-
 export interface OnboardingApi {
   /** `GET /onboarding/summary` — both journeys and the sample state (gates, banners, resume). */
   onboardingSummary(): Promise<OnboardingSummary>;
@@ -101,6 +106,13 @@ export interface OnboardingApi {
   /** `PUT /onboarding/runs/:runId/steps/:stepId/skip` */
   skipOnboardingStep(
     input: Idempotent & { runId: string; stepId: StepId },
+  ): Promise<JourneyRunView>;
+  /**
+   * `PUT /onboarding/runs/:runId/position` — record the step on screen (resume). Changes
+   * `lastStep` only; a complete run ignores it; the step must belong to the run's journey.
+   */
+  saveOnboardingPosition(
+    input: Idempotent & { runId: string; step: StepId },
   ): Promise<JourneyRunView>;
   /** `PUT /onboarding/runs/:runId/finish-later` */
   finishOnboardingLater(input: Idempotent & { runId: string }): Promise<JourneyRunView>;

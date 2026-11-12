@@ -103,7 +103,7 @@ function draft<T>(value: T, locale: Locale): T {
 function untranslated<D extends AnyDoc>(en: D, locale: Locale): D {
   const dict = DICTIONARIES[locale];
   if (sanityDisabled) return dict ? draftDoc(en, dict).value : en;
-  return { ...en, translationPending: true };
+  return { ...en, translationPending: true, englishFallback: true };
 }
 
 /** Every document of a type in `locale` (one per English document — every page exists in every locale). */
@@ -256,6 +256,7 @@ export async function getLibrary<T extends LibraryType>(
       docs = (await fetchLibrary(type, DEFAULT_LOCALE)).map((d) => ({
         ...d,
         translationPending: true,
+        englishFallback: true,
       }));
   }
   return sortLibrary<T>(docs).map((d) => localizeHrefs(d, locale));
@@ -282,7 +283,10 @@ export async function getLibraryEntry<T extends LibraryType>(
   if (locale === DEFAULT_LOCALE) return null;
   const en = await fetchOne(DEFAULT_LOCALE);
   if (!en.doc) return null;
-  return localizeHrefs({ ...(toLibraryDoc(en.doc) as Lib<T>), translationPending: true }, locale);
+  return localizeHrefs(
+    { ...(toLibraryDoc(en.doc) as Lib<T>), translationPending: true, englishFallback: true },
+    locale,
+  );
 }
 
 export {

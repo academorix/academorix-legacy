@@ -24,6 +24,7 @@ import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { EventDetailPane } from "@/components/event/event-detail";
 import { EventCard } from "@/components/event-card";
 import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
+import { TrialSessions } from "@/components/coach/trial-sessions";
 import { CoachPrivateSessions } from "@/components/private-sessions/coach-private-sessions";
 import { SnapshotCards } from "@/components/reports/snapshot-cards";
 import { DetailPlaceholder, MasterDetail, useIsWide } from "@/components/ui/adaptive";
@@ -37,6 +38,7 @@ import { RsvpBar } from "@/components/viz/rsvp-bar";
 import { dayLabel, relativeFromNow, time, timeRange, weekdayDayMonth } from "@/lib/format";
 import { PROGRAMMES, programmeOf, sportPictogram } from "@/lib/programme";
 import { CoachFixturesLink } from "@/components/development/coach-fixtures-link";
+import { CoachGradingsLink } from "@/components/development/coach-gradings-link";
 import { localizedSport } from "@/lib/domain-labels";
 import type { T } from "@/lib/message";
 import { useI18n } from "@/lib/i18n";
@@ -280,6 +282,34 @@ function WeekLink({ count }: { count: number }) {
   );
 }
 
+/** Pitch-side test entry (offline-queued), reached from Today. */
+function TestsLink() {
+  const { t } = useI18n();
+  const { pending, conflicts } = useQueue();
+  const waiting = [...pending, ...conflicts].filter((e) => e.payload.kind === "test.record").length;
+  return (
+    <PressableFeedback
+      testID="today.recordTests"
+      accessibilityRole="button"
+      accessibilityLabel={t("mobile.tests.linkA11y")}
+      onPress={() => router.push("/tests")}
+      className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
+    >
+      <Pictogram name="report" size={24} color="muted" />
+      <View className="flex-1 gap-1">
+        <Text className="font-body-semibold text-base text-foreground">
+          {t("mobile.tests.title")}
+        </Text>
+        <Text className="font-body text-sm text-muted">{t("mobile.tests.linkSub")}</Text>
+        {waiting > 0 ? (
+          <Pill label={t("mobile.tests.waiting", { count: waiting })} tone="warning" />
+        ) : null}
+      </View>
+      <Icon as={ChevronRight} mirror size={18} color="muted" />
+    </PressableFeedback>
+  );
+}
+
 /** C1 — the coach's day: what's next, what needs doing, what's coming. */
 export default function CoachToday() {
   const { t } = useI18n();
@@ -404,6 +434,8 @@ export default function CoachToday() {
             {d.atRisk ? <AtRiskList athletes={d.atRisk} /> : null}
             {d.workload ? <WorkloadCard workload={d.workload} /> : null}
 
+            <TrialSessions now={now} />
+
             <CoachPrivateSessions now={now} />
 
             <WeekLink count={d.upcoming.length} />
@@ -416,6 +448,9 @@ export default function CoachToday() {
 
             {/* Fixtures & results (Competition) — enter scores once a match has started. */}
             <CoachFixturesLink />
+            <CoachGradingsLink />
+
+            <TestsLink />
 
             {d.upcoming.length ? (
               <Section

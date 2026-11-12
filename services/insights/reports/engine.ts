@@ -42,6 +42,7 @@ import {
   RptLeadRow,
   RptMarkRow,
   RptPersonRow,
+  RptPaymentAttemptRow,
   RptRefundRow,
   RptSessionRow,
   RptSettingsRow,
@@ -123,6 +124,8 @@ export interface Store {
   }[];
   /** Processed refunds (failed / rejected / pending ones aren't money out). */
   refunds: { invoiceId: string | null; amountMinor: number; currency: string; at: Date }[];
+  /** Provider outcomes for card payment intents (succeeded / failed), by invoice. */
+  paymentAttempts: { invoiceId: string; outcome: "succeeded" | "failed"; at: Date }[];
   leads: {
     stage: string;
     source: string;
@@ -241,6 +244,11 @@ export async function loadStore(em: Em, visible: (scopePath: string) => boolean)
         amountMinor: r.reportingAmountMinor,
       }),
       at: r.processedAt ?? r.updatedAt,
+    })),
+    paymentAttempts: (await em.find(RptPaymentAttemptRow, {})).map((a) => ({
+      invoiceId: a.invoiceId,
+      outcome: a.outcome as "succeeded" | "failed",
+      at: a.attemptedAt,
     })),
     leads: (await em.find(RptLeadRow, {})).map((l) => ({
       stage: l.stage,

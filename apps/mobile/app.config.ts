@@ -92,25 +92,70 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
   ? [["@sentry/react-native/expo", { url: "https://sentry.io/" }]]
   : [];
 
+/**
+ * Intercom Messenger (spec 046, row 4.15). The plugin needs the workspace's mobile keys, set by a
+ * human per EAS environment (`EXPO_PUBLIC_INTERCOM_APP_ID`, `EXPO_PUBLIC_INTERCOM_IOS_API_KEY`,
+ * `EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY`); without them the plugin is left out and the chat stays
+ * off. At runtime the Messenger only boots behind flag + guardian + consent (lib/support-chat-runtime).
+ */
+const intercomPlugin = (): NonNullable<ExpoConfig["plugins"]> => {
+  const appId = process.env.EXPO_PUBLIC_INTERCOM_APP_ID;
+  const iosApiKey = process.env.EXPO_PUBLIC_INTERCOM_IOS_API_KEY;
+  const androidApiKey = process.env.EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY;
+  return appId && iosApiKey && androidApiKey
+    ? [["@intercom/intercom-react-native", { appId, iosApiKey, androidApiKey }]]
+    : [];
+};
+
+/**
+ * Stripe PaymentSheet wallets. Google Pay is on; Apple Pay needs the owner's Apple Merchant ID
+ * (`EXPO_PUBLIC_APPLE_MERCHANT_ID`, a public build value): with it the plugin gets the
+ * merchantIdentifier and the iOS build the `com.apple.developer.in-app-payments` entitlement.
+ * Empty = neither is set, so the build compiles and the sheet shows card (and Google Pay) only.
+ */
+const APPLE_MERCHANT_ID = process.env.EXPO_PUBLIC_APPLE_MERCHANT_ID ?? "";
+const stripePlugin = (plugins: ExpoConfig["plugins"]): NonNullable<ExpoConfig["plugins"]> =>
+  (plugins ?? []).map((p) =>
+    Array.isArray(p) && p[0] === "@stripe/stripe-react-native"
+      ? [
+          p[0],
+          {
+            ...(p[1] as Record<string, unknown>),
+            enableGooglePay: true,
+            ...(APPLE_MERCHANT_ID ? { merchantIdentifier: APPLE_MERCHANT_ID } : {}),
+          },
+        ]
+      : p,
+  );
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const app = config as ExpoConfig;
   // A function plugin is applied directly: ExpoConfig["plugins"] only types string entries.
   const base: ExpoConfig = withMlKitModels(
     withUaePass({
       ...app,
-      plugins: [...(app.plugins ?? []), ...sentryPlugin, ...googleSignIn()],
+      plugins: [
+        ...stripePlugin(app.plugins),
+        ...sentryPlugin,
+        ...googleSignIn(),
+        ...intercomPlugin(),
+      ],
       ios: {
         ...app.ios,
         // NFC Tag Reading is off on iOS until the App ID has the capability (needs an Apple Admin);
         // the gate screen falls back to QR. Set ACADEMORIX_IOS_NFC=1 in the EAS env to turn it on.
-        entitlements:
-          process.env.ACADEMORIX_IOS_NFC === "1"
+        entitlements: {
+          ...(process.env.ACADEMORIX_IOS_NFC === "1"
             ? app.ios?.entitlements
             : Object.fromEntries(
                 Object.entries(app.ios?.entitlements ?? {}).filter(
                   ([k]) => !k.startsWith("com.apple.developer.nfc"),
                 ),
-              ),
+              )),
+          ...(APPLE_MERCHANT_ID
+            ? { "com.apple.developer.in-app-payments": [APPLE_MERCHANT_ID] }
+            : {}),
+        },
         googleServicesFile: firebaseFile(
           process.env.GOOGLE_SERVICE_INFO_PLIST,
           "./GoogleService-Info.plist",
@@ -135,10 +180,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       bundleIdentifier: "app.academorix.mobile.dev",
       appleTeamId: process.env.APPLE_TEAM_ID,
       associatedDomains: [],
-      // NFC Tag Reading needs a paid team; the gate screen falls back to QR without it.
+      // NFC Tag Reading and Apple Pay need a paid team; the gate falls back to QR, the sheet to card.
       entitlements: Object.fromEntries(
         Object.entries(base.ios?.entitlements ?? {}).filter(
-          ([k]) => !k.startsWith("com.apple.developer.nfc"),
+          ([k]) =>
+            !k.startsWith("com.apple.developer.nfc") && k !== "com.apple.developer.in-app-payments",
         ),
       ),
     },

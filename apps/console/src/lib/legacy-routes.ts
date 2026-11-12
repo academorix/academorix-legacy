@@ -45,13 +45,13 @@ export const LEGACY_PREFIXES: readonly (readonly [legacy: string, canonical: str
 ];
 
 /** Competition's own pages (task 3.5); any other "/competition/…" was a competitions URL. */
-const COMPETITION_PAGES = new Set(["competitions", "fixtures", "standings", "history"]);
+const COMPETITION_PAGES = new Set(["competitions", "fixtures", "standings", "history", "ladders"]);
 
 /** React Router paths (relative to the console root) that only redirect. */
 export const LEGACY_ROUTE_PATHS: readonly string[] = [
   "schedule",
   "finance",
-  // Ranks below competition/{competitions,fixtures,standings,history}: only old URLs land here.
+  // Ranks below competition/{competitions,fixtures,standings,history,ladders}: only old URLs land here.
   "competition/*",
   ...LEGACY_PREFIXES.map(([legacy]) => `${legacy.slice(1)}/*`),
 ];

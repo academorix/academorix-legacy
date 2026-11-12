@@ -46,6 +46,7 @@ import {
   type Injury as InjuryEntity,
   type InjuryEntryEntity,
 } from "./entities";
+import { markCardPrompt } from "./card-prompt";
 import { medicalAccessed, medicalStatusChanged } from "./events";
 import { getOrm } from "./orm";
 import type {
@@ -74,6 +75,12 @@ import type {
  * Every read is audited (`record.viewed`); non-guardian content reads reach the family's access
  * log through `medical-accessed`. Athlete names, guardians and teams come from safety's care
  * read model (`safety.careContext`); sessions from scheduling.
+ *
+ * Saves replace a whole document, so each one names the version its form loaded
+ * (`expectedVersion`; the card inside a profile save: `expectedCardVersion`). A stale one is
+ * `aborted` and nothing is written: a second editor never silently drops an allergy or a
+ * medication. The version is a counter, not medical data; the conflict is told to the caller
+ * only (no presence, no notice, nothing new in the audit chain or the logs).
  */
 
 type Em = EntityManager;
@@ -370,6 +377,7 @@ export const medicalCard = api(
                 ...cardFields(card),
                 updatedAt: iso(card?.updatedAt) ?? new Date(0).toISOString(),
                 updatedBy: card?.updatedBy ?? "",
+                version: card?.version ?? 0,
               }
             : null,
         canEdit: guardian,
@@ -407,9 +415,38 @@ function cleanCard(c: CardInput): CardInput {
   };
 }
 
-async function writeCard(em: Em, a: Caller, athleteId: string, c: CardInput): Promise<void> {
+const STALE = "someone else changed this medical record — reload and try again";
+
+function checkVersion(expected: number, current: number): void {
+  if (!Number.isInteger(expected) || expected < 0)
+    throw APIError.invalidArgument("expectedVersion must be the version the form loaded");
+  if (expected !== current) throw APIError.aborted(STALE);
+}
+
+/** One writer per athlete's record at a time, so two saves can't both pass the version check. */
+async function lockRecord(em: Em, a: Caller, athleteId: string): Promise<void> {
+  await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
+    `medical:${a.tenantID}:${athleteId}`,
+  ]);
+}
+
+/** Replace the card, only from the version the caller's form loaded (0 = no card yet). */
+async function writeCard(
+  em: Em,
+  a: Caller,
+  athleteId: string,
+  c: CardInput,
+  expectedVersion: number,
+): Promise<void> {
   const cur = await em.findOne(CardRow, { athleteId: athleteId as never });
-  if (cur) Object.assign(cur, { ...c, updatedAt: new Date(), updatedBy: a.userID });
+  checkVersion(expectedVersion, cur?.version ?? 0);
+  if (cur)
+    Object.assign(cur, {
+      ...c,
+      version: cur.version + 1,
+      updatedAt: new Date(),
+      updatedBy: a.userID,
+    });
   else
     em.create(CardRow, {
       athleteId: athleteId as never,
@@ -418,16 +455,25 @@ async function writeCard(em: Em, a: Caller, athleteId: string, c: CardInput): Pr
         Card,
         "allergies" | "conditions" | "medications" | "emergencyContacts" | "bloodType"
       >),
+      version: 1,
       updatedAt: new Date(),
       updatedBy: a.userID as never,
     });
 }
 
-/** Guardians keep their child's card current (validated + audited, special category). */
+/**
+ * Guardians keep their child's card current (validated + audited, special category). The save
+ * replaces the card, so it names the version the form loaded: a stale one is `aborted`.
+ */
 export const updateMedicalCard = api(
   { expose: true, auth: true, method: "PUT", path: "/medical/cards/:athleteId" },
   async (
-    req: CardInput & { idempotencyKey: Header<"Idempotency-Key">; athleteId: string },
+    req: CardInput & {
+      idempotencyKey: Header<"Idempotency-Key">;
+      athleteId: string;
+      /** `card.version` as the form loaded it (0 when the card was never saved). */
+      expectedVersion: number;
+    },
   ): Promise<MedicalCardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -438,7 +484,12 @@ export const updateMedicalCard = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "updateMedicalCard", key: req.idempotencyKey },
         async () => {
-          await withTenant(await getOrm(), a, (em) => writeCard(em, a, x.id, c));
+          await withTenant(await getOrm(), a, async (em) => {
+            await lockRecord(em, a, x.id);
+            await writeCard(em, a, x.id, c, req.expectedVersion);
+            // Saving the card answers the first-sign-in prompt (J3): only that, and when.
+            await markCardPrompt(em, a, x.id, "confirmed");
+          });
           await recordAudit(a, a.tenantID, {
             action: "medical_card.updated",
             scopePath: x.scopePath,
@@ -479,6 +530,8 @@ async function profileView(
           immunisations: p?.immunisations ?? [],
           emergencyPlan: p?.emergencyPlan ?? null,
           clinicalNotes: notes?.notes ?? "",
+          version: p?.version ?? 0,
+          cardVersion: rec.card?.version ?? 0,
         },
         access,
       );
@@ -508,6 +561,8 @@ async function profileView(
               ? { ...profile.emergencyPlan, steps: [...profile.emergencyPlan.steps] }
               : null,
             clinicalNotes: profile.clinicalNotes,
+            version: profile.version,
+            cardVersion: profile.cardVersion,
           }
         : null,
       status: s.status,
@@ -556,6 +611,10 @@ export const updateMedicalProfile = api(
     immunisations: ImmunisationWire[];
     emergencyPlan: EmergencyPlanWire | null;
     clinicalNotes: string;
+    /** `profile.version` as the form loaded it (0 when the profile was never saved). */
+    expectedVersion: number;
+    /** `profile.cardVersion` as the form loaded it; required when `card` is sent. */
+    expectedCardVersion?: number;
   }): Promise<MedicalProfileViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -563,6 +622,8 @@ export const updateMedicalProfile = api(
       if (!can(a, "medical.profile.edit", x.scopePath))
         throw APIError.permissionDenied("missing permission medical.profile.edit");
       const card = req.card ? cleanCard(req.card) : null;
+      if (card && req.expectedCardVersion === undefined)
+        throw APIError.invalidArgument("a card needs the version the form loaded");
       const why =
         validateImmunisations(req.immunisations) ?? validateEmergencyPlan(req.emergencyPlan);
       if (why) throw APIError.invalidArgument(why);
@@ -573,8 +634,11 @@ export const updateMedicalProfile = api(
         { tenant: a.tenantID, op: "updateMedicalProfile", key: req.idempotencyKey },
         async () => {
           await withTenant(await getOrm(), a, async (em) => {
-            if (card) await writeCard(em, a, x.id, card);
+            await lockRecord(em, a, x.id);
             const p = await em.findOne(ProfileRow, { athleteId: x.id as never });
+            // Both checks before either write: a refused save changes nothing at all.
+            checkVersion(req.expectedVersion, p?.version ?? 0);
+            if (card) await writeCard(em, a, x.id, card, req.expectedCardVersion!);
             const next = {
               immunisations: req.immunisations.map((i) => ({
                 name: i.name.trim(),
@@ -588,6 +652,7 @@ export const updateMedicalProfile = api(
                     hospital: req.emergencyPlan.hospital?.trim() || null,
                   }
                 : null,
+              version: (p?.version ?? 0) + 1,
               updatedAt: new Date(),
               updatedBy: a.userID as never,
             };

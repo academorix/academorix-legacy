@@ -78,7 +78,7 @@ export function ElementInspector({
   if (selection.length > 1)
     return (
       <div className="space-y-3">
-        <p className="text-sm font-semibold">
+        <p className="type-small font-semibold">
           {t("console.studio.inspector.selected", { count: selection.length })}
         </p>
         <p className="type-small text-muted">{t("console.studio.inspector.groupHint")}</p>
@@ -122,7 +122,9 @@ export function ElementInspector({
           />
           {el.athleteId ? (
             <div className="rounded-lg bg-surface-secondary p-2">
-              <p className="text-sm font-semibold">{squad.get(el.athleteId)?.name ?? el.label}</p>
+              <p className="type-small font-semibold">
+                {squad.get(el.athleteId)?.name ?? el.label}
+              </p>
               {squad.get(el.athleteId) ? <PlayerStatus p={squad.get(el.athleteId)!} /> : null}
               {!readOnly ? (
                 <>
@@ -345,7 +347,7 @@ export function ElementInspector({
       {/* Per-step patches: visible, zone size, note text */}
       {activeStep && activeStep > 0 && selection.length === 1 && onStepPatch ? (
         <div className="space-y-2 rounded-lg border border-border p-3">
-          <h3 className="text-sm font-semibold">
+          <h3 className="type-small font-semibold">
             {t("console.studio.inspector.atStep", { n: activeStep })}
           </h3>
           <p className="type-small text-muted">{t("console.studio.inspector.atStepHint")}</p>
@@ -468,7 +470,7 @@ export function LayersPanel({
             key={l.id}
             className="flex items-center gap-1 rounded-md px-1 py-0.5 hover:bg-surface-secondary"
           >
-            <span className="min-w-0 flex-1 truncate text-sm">{l.name}</span>
+            <span className="min-w-0 flex-1 truncate type-small">{l.name}</span>
             <Button
               isIconOnly
               aria-label={

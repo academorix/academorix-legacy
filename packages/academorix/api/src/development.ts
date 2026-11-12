@@ -6,9 +6,12 @@
 import type {
   AttributeValues,
   Award,
+  AwardAutoRule,
   AwardTemplate,
   CertificateView,
   Gender,
+  GradingOutcome,
+  GradingSessionStatus,
   Id,
   Iso,
   IsoDate,
@@ -29,10 +32,7 @@ import type {
 } from "@academorix/domain";
 
 import type { TeamRef } from "./client";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 // --- performance tests -------------------------------------------------------------------------
 
@@ -301,12 +301,121 @@ export type ProspectDraft = Pick<
 
 export interface AwardTemplateView extends AwardTemplate {
   issuedCount: number;
+  /** When set, the award issues by itself (row 2.34); null = issued by hand. */
+  autoRule: AwardAutoRule | null;
 }
 
 export type AwardTemplateDraft = Pick<
   AwardTemplate,
   "kind" | "name" | "description" | "sportKey" | "levels" | "oncePerPeriod" | "certificate"
-> & { id?: Id<"awardTemplate">; active?: boolean };
+> & {
+  id?: Id<"awardTemplate">;
+  active?: boolean;
+  /** null clears the rule; omitted keeps the template's current one. */
+  autoRule?: AwardAutoRule | null;
+};
+
+/** Certificates as one printable PDF (row 2.34). */
+export interface CertificatesPdf {
+  filename: string;
+  contentType: "application/pdf";
+  /** Base64. */
+  content: string;
+  count: number;
+}
+
+/** The PDF bytes of a `CertificatesPdf` (its `content` is base64). */
+export const certificatesPdfBytes = (file: CertificatesPdf): Uint8Array<ArrayBuffer> =>
+  Uint8Array.from(atob(file.content), (c) => c.charCodeAt(0));
+
+// --- gradings (row 2.34) ----------------------------------------------------------------------
+
+export interface GradeLadderView {
+  /** The card attribute that holds the grade ("belt"). */
+  attribute: string;
+  /** "" when the sport has no stripes. */
+  stripesAttribute: string;
+  maxStripes: number;
+  /** Lowest first. */
+  order: readonly string[];
+}
+
+export interface GradingSessionRow {
+  id: Id<"gradingSession">;
+  teamId: Id<"team">;
+  teamName: string;
+  sportKey: SportKey;
+  title: string;
+  heldOn: IsoDate;
+  examinerName: string;
+  status: GradingSessionStatus;
+  createdByName: string;
+  createdAt: Iso;
+  completedAt: Iso | null;
+  version: number;
+  tally: { candidates: number; passed: number; failed: number; absent: number; pending: number };
+  /** Planned, and the caller runs gradings for this team. */
+  canManage: boolean;
+}
+
+export interface GradingCandidateView {
+  id: Id<"gradingCandidate">;
+  enrollmentId: Id<"enrollment">;
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  fromGrade: string;
+  fromStripes: number;
+  outcome: GradingOutcome;
+  toGrade: string | null;
+  note: string | null;
+  /** The grading certificate a pass issued. */
+  awardId: Id<"award"> | null;
+  decidedByName: string | null;
+  decidedAt: Iso | null;
+}
+
+export interface GradingSessionDetail {
+  session: GradingSessionRow;
+  ladder: GradeLadderView;
+  candidates: readonly GradingCandidateView[];
+}
+
+export interface GradingReadiness {
+  enrollmentId: Id<"enrollment">;
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  grade: string | null;
+  stripes: number;
+  maxStripes: number;
+  next: string | null;
+  readyToGrade: boolean;
+  /** Why they can't be entered yet; null when they can. */
+  blocker: string | null;
+  /** Already entered in a planned grading. */
+  inSessionId: Id<"gradingSession"> | null;
+}
+
+export interface GradingReadinessList {
+  teamId: Id<"team">;
+  /** null when the team's sport has no grades. */
+  ladder: GradeLadderView | null;
+  /** Ready to grade first. */
+  students: readonly GradingReadiness[];
+}
+
+export interface GradingHistoryEntry {
+  candidateId: Id<"gradingCandidate">;
+  sessionId: Id<"gradingSession">;
+  title: string;
+  heldOn: IsoDate;
+  teamName: string;
+  fromGrade: string;
+  toGrade: string | null;
+  outcome: Exclude<GradingOutcome, "pending">;
+  /** Staff only. */
+  note: string | null;
+  awardId: Id<"award"> | null;
+}
 
 export interface AwardView extends Award {
   templateName: string;
@@ -477,4 +586,56 @@ export interface DevelopmentApi {
   revokeAward(input: Idempotent & { awardId: Id<"award">; reason: string }): Promise<AwardView>;
   /** The shareable certificate — refused (`failed_precondition`) without a minor's consent. */
   shareAward(awardId: Id<"award">): Promise<AwardShare>;
+  /** Live certificates as one printable PDF (staff; at most 200). */
+  exportCertificatesPdf(query: {
+    awardIds?: readonly Id<"award">[];
+    templateId?: Id<"awardTemplate">;
+    athleteId?: Id<"athlete">;
+    teamId?: Id<"team">;
+  }): Promise<CertificatesPdf>;
+
+  // gradings (row 2.34)
+  gradings(query?: {
+    teamId?: Id<"team">;
+    status?: GradingSessionStatus;
+  }): Promise<readonly GradingSessionRow[]>;
+  grading(id: Id<"gradingSession">): Promise<GradingSessionDetail>;
+  gradingReadiness(teamId: Id<"team">): Promise<GradingReadinessList>;
+  athleteGradings(athleteId: Id<"athlete">): Promise<readonly GradingHistoryEntry[]>;
+  /** The team's coaches / staff with `playercard.assess`; students must be ready to grade. */
+  createGrading(
+    input: Idempotent & {
+      teamId: Id<"team">;
+      title: string;
+      heldOn: IsoDate;
+      examinerName?: string;
+      enrollmentIds?: readonly Id<"enrollment">[];
+    },
+  ): Promise<GradingSessionDetail>;
+  updateGrading(
+    input: Idempotent & {
+      id: Id<"gradingSession">;
+      version: number;
+      title?: string;
+      heldOn?: IsoDate;
+      examinerName?: string;
+      add?: readonly Id<"enrollment">[];
+      remove?: readonly Id<"gradingCandidate">[];
+    },
+  ): Promise<GradingSessionDetail>;
+  /** A pass moves the card to the next grade and issues the certificate; it is final. */
+  recordGradingResult(
+    input: Idempotent & {
+      id: Id<"gradingSession">;
+      candidateId: Id<"gradingCandidate">;
+      outcome: Exclude<GradingOutcome, "pending">;
+      note?: string | null;
+    },
+  ): Promise<GradingSessionDetail>;
+  completeGrading(
+    input: Idempotent & { id: Id<"gradingSession">; version: number },
+  ): Promise<GradingSessionDetail>;
+  cancelGrading(
+    input: Idempotent & { id: Id<"gradingSession">; version: number; reason: string },
+  ): Promise<GradingSessionDetail>;
 }

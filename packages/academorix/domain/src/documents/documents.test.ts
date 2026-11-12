@@ -37,6 +37,20 @@ describe("files", () => {
     expect(validateFile({ name: "a/b.png", mime: "image/png", sizeBytes: 1 })).toMatch(/slashes/);
     expect(validateFile({ name: "e.png", mime: "image/png", sizeBytes: 0 })).toMatch(/empty/);
   });
+
+  it("refuses SVG unless the caller allows it (the academy logo slot), then caps it at 512 KB", () => {
+    const svg = { name: "crest.svg", mime: "image/svg+xml", sizeBytes: 2048 };
+    expect(validateFile(svg)).toMatch(/PDF or an image/);
+    expect(validateFile(svg, { allowSvg: false })).toMatch(/PDF or an image/);
+    expect(validateFile(svg, { allowSvg: true })).toBeNull();
+    expect(validateFile({ ...svg, sizeBytes: 512 * 1024 + 1 }, { allowSvg: true })).toMatch(
+      /512 KB/,
+    );
+    // allowSvg never widens anything else.
+    expect(
+      validateFile({ name: "x.html", mime: "text/html", sizeBytes: 10 }, { allowSvg: true }),
+    ).toMatch(/PDF or an image/);
+  });
 });
 
 describe("verification", () => {

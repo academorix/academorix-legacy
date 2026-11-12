@@ -14,6 +14,7 @@ import { Pill } from "@/components/ui/pill";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { staffNotificationKeys } from "@/lib/staff";
 
 import { CATEGORY_ICON, CATEGORY_SHORT } from "./labels";
 
@@ -36,6 +37,10 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
   const { toast } = useToast();
   const unread = n.readAt === null && n.archivedAt === null;
   const archived = n.archivedAt !== null;
+  // Staff kinds are kind-only copy: read them in the app's language (row 15.12).
+  const staffKeys = staffNotificationKeys(n);
+  const title = staffKeys ? t(staffKeys.title) : n.title;
+  const body = staffKeys ? t(staffKeys.body) : n.body;
 
   const open = () => {
     if (unread) mark.mutate({ ids: [n.id], action: "read" });
@@ -71,8 +76,8 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
   const a11y = [
     unread ? t("mobile.notifications.row.unread") : null,
     t(CATEGORY_SHORT[n.category]),
-    n.title,
-    n.body,
+    title,
+    body,
     childName ? t("mobile.notifications.row.about", { name: childName }) : null,
     relativeFromNow(n.createdAt),
   ]
@@ -148,14 +153,14 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
                   numberOfLines={2}
                   className={`flex-1 text-base text-foreground ${unread ? "font-body-bold" : "font-body-semibold"}`}
                 >
-                  {n.title}
+                  {title}
                 </Text>
                 {unread ? (
                   <View accessible={false} className="size-2.5 rounded-full bg-link" />
                 ) : null}
               </View>
               <Text numberOfLines={3} className="font-body text-sm text-muted">
-                {n.body}
+                {body}
               </Text>
               <View className="mt-1 flex-row flex-wrap items-center gap-2">
                 <Text className="font-body-medium text-xs text-muted">
@@ -181,7 +186,7 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
                     variant={i === 0 ? "primary" : "secondary"}
                     isDisabled={act.isPending}
                     onPress={() => void run(a.kind)}
-                    accessibilityLabel={`${a.label}: ${n.title}`}
+                    accessibilityLabel={`${a.label}: ${title}`}
                   >
                     <Button.Label className="font-body-semibold">{a.label}</Button.Label>
                   </Button>

@@ -6,6 +6,7 @@ import {
   formatMoney,
   MESSAGE_EMAIL_WINDOW_MS,
   NOTIFICATION_CATEGORIES,
+  notificationPersona,
   buildIcs,
   nextRetryAt,
   recordDelivery,
@@ -27,7 +28,10 @@ import {
   type Academy,
   type AcademyContact,
   type EmailLocale,
+  type EventNoticeKind,
   type RenderedEmail,
+  type SafeguardingNoticeKind,
+  type StaffTaskKind,
 } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -48,6 +52,8 @@ import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import { managedLimit, managedUsed, overQuota } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
+import { DEFAULT_TIME_ZONE, familyCopy, hasFamilyCopy, type FamilyContext } from "./family-copy";
+import { staffCopy } from "./templates";
 import { financeEmailPolicyFrom } from "./finance-email";
 import { callbackDataFor, sendWhatsApp, whatsappAvailable } from "./whatsapp-send";
 import {
@@ -57,7 +63,10 @@ import {
   type DeliveryE,
   type NotificationE,
 } from "./entities";
+import { announce, memberChange } from "../../lib/realtime/changes";
+import { recordChanged } from "../live/events";
 import { getOrm } from "./orm";
+import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflows";
 
 /*
  * The pipeline: intent → shouldDeliver(recipient's preferences) → one inbox row (deduped on
@@ -240,6 +249,9 @@ export async function deliverIntent(
 ): Promise<DeliverResult> {
   fromPublicId("user", intent.recipientUserId);
   const sandboxNonStaff = await sandboxNonStaffRecipient(tenantId, intent.recipientUserId);
+  // U3: a family notice is stored (the inbox row) in the recipient's language, with its times in
+  // the academy's zone; the producer's text stays when no built-in copy fits.
+  const words = await familyWords(tenantId, intent);
   const orm = await getOrm();
   const r = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     await rememberTenant(em, tenantId);
@@ -262,7 +274,7 @@ export async function deliverIntent(
       sandboxNonStaff,
     });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
-    const n = toNotification(intent, newPublicId("notification"));
+    const n = toNotification(words ? { ...intent, ...words } : intent, newPublicId("notification"));
     const inserted = await em.execute<{ id: string }[]>(
       `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, athlete_id, data, deep_link,
                                   actions, mandatory, in_inbox, dedupe_key, created_at)
@@ -314,6 +326,14 @@ export async function deliverIntent(
     await em.flush();
     return { notificationId: n.id, duplicate: false, decisions };
   });
+  // Their open console and app refetch the inbox and the badge at once: the recipient's own
+  // connections only, an id and nothing else (live/events.ts, `userId`). Best effort.
+  if (r.notificationId)
+    await announce(
+      recordChanged.publish(
+        memberChange(tenantId, intent.recipientUserId, "notification", r.notificationId, "create"),
+      ),
+    );
   if (r.notificationId) await dispatchDue(tenantId, { notificationId: r.notificationId, now });
   return r;
 }
@@ -506,6 +526,59 @@ export async function recipientLocale(
   return emailLocale(guardian ?? account ?? academy.defaultLocale);
 }
 
+const ZONE_TTL_MS = 5 * 60_000;
+const zoneCache = new Map<string, { zone: string; until: number }>();
+
+/**
+ * The academy's IANA time zone (tenancy `academyProfile`: its first region's, else its country's).
+ * Unreadable ⇒ the pilot country's zone (`DEFAULT_TIME_ZONE`, Asia/Dubai). Cached for minutes:
+ * it changes rarely and a burst of notices for one academy asks once.
+ */
+export async function academyZone(tenantId: string): Promise<string> {
+  const hit = zoneCache.get(tenantId);
+  if (hit && hit.until > Date.now()) return hit.zone;
+  const zone = await tenancy
+    .academyProfile({ tenantId })
+    .then((r) => r.academy?.timezone ?? null)
+    .catch(() => null);
+  if (!zone) return DEFAULT_TIME_ZONE; // not cached: try again next time
+  zoneCache.set(tenantId, { zone, until: Date.now() + ZONE_TTL_MS });
+  return zone;
+}
+
+/** The language, digits and zone a family notice is rendered with for one recipient (never throws). */
+export async function familyContext(
+  tenantId: string,
+  userId: string,
+  academy?: AcademyInfo,
+): Promise<FamilyContext> {
+  const info = academy ?? (await academyOf(tenantId));
+  const [locale, digits, timeZone] = await Promise.all([
+    recipientLocale(tenantId, userId, info).catch(() => emailLocale(info.defaultLocale)),
+    recipientDigits(tenantId, userId),
+    academyZone(tenantId),
+  ]);
+  return { locale, digits, timeZone };
+}
+
+/** The built-in family wording for an intent, in its recipient's language; null = keep the producer's. */
+async function familyWords(
+  tenantId: string,
+  intent: NotificationIntent,
+): Promise<{ title: string; body: string } | null> {
+  if (!hasFamilyCopy(intent.category, intent.kind)) return null;
+  try {
+    return familyCopy(
+      intent.category,
+      intent.kind,
+      intent.data,
+      await familyContext(tenantId, intent.recipientUserId),
+    );
+  } catch {
+    return null;
+  }
+}
+
 /** A campaign's email blocks from intent data (JSON); anything invalid falls back to the body. */
 export function campaignBlocks(raw: unknown): EmailBlock[] | null {
   if (typeof raw !== "string" || !raw) return null;
@@ -655,7 +728,120 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "messages.message",
   "messages.mention",
   "staff.incident_reported_staff",
+  // Safeguarding: the mandatory email says only what kind of notice it is (no child, no detail).
+  "safeguarding.emergency_alert",
+  "safeguarding.concern_raised",
+  "safeguarding.pickup_blocked",
+  "safeguarding.late_pickup",
+  "safeguarding.welfare_check",
+  "safeguarding.concern_update",
+  // System notices: the email is fixed by the kind, never an academy's wording.
+  "account.trial_ended",
+  "account.subscription_payment_failed",
+  "account.operator_action",
+  "account.closure_update",
+  "account.role_changed",
+  "account.organization_member_changed",
+  "payments.dispute_opened",
+  "payments.invoice_voided",
+  "payments.plan_cancelled",
+  "payments.membership_paused",
 ]);
+
+/**
+ * Which `event-notice` email a notification becomes, and the one system value it shows. Pure so it
+ * is tested; the detail is a plan key, a date, an amount or a role key, never typed text.
+ */
+export function eventNoticeOf(
+  key: string,
+  d: Record<string, unknown>,
+  locale: EmailLocale,
+  digits: Digits = "latn",
+): { kind: EventNoticeKind; detail: string | null; path: string; mandatory: boolean } {
+  const role = str(d.role)?.replace(/_/g, " ") ?? null;
+  switch (key) {
+    case "account.trial_ended":
+      return { kind: "trial_ended", detail: null, path: "/settings/billing", mandatory: true };
+    case "account.subscription_payment_failed":
+      return {
+        kind: "subscription_payment_failed",
+        detail: null,
+        path: "/settings/billing",
+        mandatory: true,
+      };
+    case "account.operator_action": {
+      const action = str(d.action);
+      if (action === "trial_extended")
+        return {
+          kind: "trial_extended",
+          detail: str(d.trialEndsAt) ? day(d.trialEndsAt, locale, digits) : null,
+          path: "/settings/billing",
+          mandatory: true,
+        };
+      if (action === "plan_changed")
+        return {
+          kind: "plan_changed",
+          detail: str(d.plan),
+          path: "/settings/billing",
+          mandatory: true,
+        };
+      if (action === "credit_applied")
+        return {
+          kind: "credit_applied",
+          detail: typeof d.amountMinor === "number" ? money(d, digits) : null,
+          path: "/settings/billing",
+          mandatory: true,
+        };
+      return { kind: "went_live", detail: null, path: "/", mandatory: true };
+    }
+    case "account.closure_update":
+      return d.change === "cancelled"
+        ? { kind: "closure_cancelled", detail: null, path: "/settings", mandatory: true }
+        : {
+            kind: "closure_started",
+            detail: str(d.eraseAfter) ? day(d.eraseAfter, locale, digits) : null,
+            path: "/settings",
+            mandatory: true,
+          };
+    case "account.role_changed":
+      return {
+        kind:
+          d.change === "revoked"
+            ? "role_revoked"
+            : d.change === "changed"
+              ? "role_changed"
+              : "role_granted",
+        detail: role,
+        path: "/",
+        mandatory: true,
+      };
+    case "account.organization_member_changed":
+      return d.change === "removed"
+        ? { kind: "organization_removed", detail: null, path: "/", mandatory: true }
+        : { kind: "organization_added", detail: role, path: "/", mandatory: true };
+    case "payments.dispute_opened":
+      return {
+        kind: "dispute_opened",
+        detail: str(d.dueBy) ? day(d.dueBy, locale, digits) : null,
+        path: "/",
+        mandatory: false,
+      };
+    case "payments.invoice_voided":
+      return { kind: "invoice_voided", detail: null, path: "/", mandatory: false };
+    case "payments.plan_cancelled":
+      return { kind: "plan_cancelled", detail: null, path: "/", mandatory: false };
+    default:
+      return {
+        kind: "membership_paused",
+        detail:
+          str(d.from) && str(d.until)
+            ? `${day(d.from, locale, digits)} – ${day(d.until, locale, digits)}`
+            : null,
+        path: "/",
+        mandatory: false,
+      };
+  }
+}
 
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
@@ -714,6 +900,11 @@ export async function emailFor(
         payerFirstName: first,
         kind: "payment",
         amount: money(d, digits),
+        // A part payment's receipt: the balance still owed (money audit J-L10).
+        balance:
+          typeof d.balanceMinor === "number" && d.balanceMinor > 0
+            ? money({ amountMinor: d.balanceMinor, currency: d.currency }, digits)
+            : null,
         reference: str(d.number) ?? str(d.invoiceId),
         url,
         preferencesUrl,
@@ -724,7 +915,7 @@ export async function emailFor(
         payerFirstName: first,
         kind: d.approved === true ? "refund_approved" : "refund_declined",
         amount: money(d, digits),
-        reference: str(d.refundId),
+        reference: str(d.creditNoteNumber) ?? str(d.refundId),
         url,
         preferencesUrl,
       });
@@ -824,6 +1015,68 @@ export async function emailFor(
         payUrl: str(d.invoiceId)?.startsWith("inv_")
           ? notificationLink(`/pay/${String(d.invoiceId)}`)
           : url,
+      });
+    case "safeguarding.emergency_alert":
+    case "safeguarding.concern_raised":
+    case "safeguarding.pickup_blocked":
+    case "safeguarding.late_pickup":
+    case "safeguarding.welfare_check":
+    case "safeguarding.concern_update":
+      // Mandatory on email like every safeguarding notice, and kind only: the title and body
+      // (a child's name, a time, a count, the alert's text) stay in the app, where access is
+      // checked and logged. No preferences link: it can't be turned off.
+      return renderEmail("staff-notice", {
+        ...frame,
+        kind: n.kind as SafeguardingNoticeKind,
+        recipientFirstName: first,
+        url,
+        preferencesUrl: null,
+      });
+    case "staff.approval_requested":
+    case "staff.expense_submitted":
+      // Kind only, like the staff push: nothing about who asked or what for.
+      return renderEmail("staff-notice", {
+        ...frame,
+        kind: n.kind as "approval_requested" | "expense_submitted",
+        recipientFirstName: first,
+        url: `${APP_URL}${n.deepLink?.console ?? "/notifications"}`,
+        preferencesUrl,
+      });
+    case "account.trial_ended":
+    case "account.subscription_payment_failed":
+    case "account.operator_action":
+    case "account.closure_update":
+    case "account.role_changed":
+    case "account.organization_member_changed":
+    case "payments.dispute_opened":
+    case "payments.invoice_voided":
+    case "payments.plan_cancelled":
+    case "payments.membership_paused": {
+      // The generic notice: system values only (a plan, a date, an amount, a role key); the
+      // notice's own title and body (which an academy's copy could shape) never ride along.
+      const e = eventNoticeOf(key, d, locale, digits);
+      return renderEmail("event-notice", {
+        ...frame,
+        kind: e.kind,
+        detail: e.detail,
+        recipientFirstName: first,
+        url:
+          e.kind === "invoice_voided" ||
+          e.kind === "plan_cancelled" ||
+          e.kind === "membership_paused"
+            ? url
+            : `${APP_URL}${e.kind === "dispute_opened" ? (n.deepLink?.console ?? "/notifications") : e.path}`,
+        preferencesUrl: e.mandatory ? null : preferencesUrl,
+      });
+    }
+    case "staff.clearance_due":
+      // Spec 054 B5: kind-only, in the recipient's language; the record opens in the console.
+      return renderEmail("staff-task", {
+        ...frame,
+        recipientFirstName: first,
+        kind: n.kind as StaffTaskKind,
+        url: `${APP_URL}${n.deepLink?.console ?? "/notifications"}`,
+        preferencesUrl,
       });
     case "marketing.promotion":
       // Spec 048: the academy's own words (already personalised by marketing) with the
@@ -935,9 +1188,10 @@ async function continueFallback(
 }
 
 /**
- * Meta reported "not on WhatsApp" (or another undeliverable error) after the send returned
- * `sent`: run the SMS → email chain for that delivery now. Only for a transactional delivery
- * still `sent`; the caller keeps the final-failure path otherwise.
+ * A WhatsApp send that returned `sent` was not delivered — Meta reported "not on WhatsApp" (or
+ * another undeliverable error; a send with no receipt never falls back): run the SMS → email chain
+ * for that delivery now. Called only by the `message-fallback` workflow's `fallback` step
+ * (workflows.ts, BL 14.15), inside the run's transaction, for a transactional delivery.
  */
 export async function fallbackAfterAsyncFailure(
   em: EntityManager,
@@ -966,6 +1220,54 @@ export async function fallbackAfterAsyncFailure(
   applyOutcome(dl, out, now);
   return out;
 }
+
+/**
+ * The words one channel sends: the academy's published copy for the recipient's language (2.47),
+ * else — for a staff kind — the kind-only staff copy in that language (row 15.12, templates.ts),
+ * else the producer's text. `context` resolves the language once, only when it is needed.
+ */
+export async function channelText(
+  em: EntityManager,
+  n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data">,
+  channel: string,
+  context: Parameters<typeof renderCopy>[3],
+): Promise<{ title: string; body: string; overridden: boolean }> {
+  const copy = await renderCopy(em, n, channel, context);
+  if (copy.overridden) return copy;
+  if (n.category !== "staff") {
+    // U3: the built-in family wording in the recipient's language, times in the academy's zone.
+    if (!hasFamilyCopy(n.category, n.kind)) return copy;
+    const c = await context();
+    const family = familyCopy(n.category, n.kind, n.data, {
+      locale: c.locale,
+      timeZone: c.timeZone ?? DEFAULT_TIME_ZONE,
+      digits: c.digits ?? "latn",
+    });
+    return family ? { ...family, overridden: false } : copy;
+  }
+  const staff = staffCopy(n.category, n.kind, (await context()).locale);
+  return staff ? { ...staff, overridden: false } : copy;
+}
+
+/**
+ * A push's `data` (spec 050 16.4, spec 054 B5): ids only, never a name. The app opens
+ * `deepLink`; `tenantId` is the academy it came from (the app switches to it only when the
+ * member belongs there, checked against `/identity/me` and again by `identity.switchTenant`) and
+ * `persona` the experience that owns the screen (`staff` for a staff kind).
+ */
+export function pushData(
+  tenantId: string,
+  n: Pick<NotificationE, "id" | "category" | "deepLink">,
+): Record<string, string | null> {
+  return {
+    notificationId: n.id,
+    deepLink: n.deepLink?.mobile ?? null,
+    consoleLink: n.deepLink?.console ?? null,
+    tenantId,
+    persona: notificationPersona(n.category as Parameters<typeof notificationPersona>[0]),
+  };
+}
+registerFallbackHops(fallbackAfterAsyncFailure);
 
 const attempt = async (
   em: EntityManager,
@@ -998,6 +1300,8 @@ async function attemptOn(
     return {
       locale: c?.locale ?? emailLocale(academy.defaultLocale),
       academyName: academy.name,
+      timeZone: await academyZone(tenantId),
+      digits: c?.digits ?? ("latn" as const),
     };
   };
   if (channel === "push") {
@@ -1005,18 +1309,15 @@ async function attemptOn(
       userId: dl.recipientUserId as never,
       revokedAt: null,
     });
-    const copy = await renderCopy(em, n, "push", context);
+    const copy = await channelText(em, n, "push", context);
     const out = await sendPush({
       tokens: devices.map((x) => x.token),
       title: copy.title,
       academyLabel: devices.length ? await pushLabel(tenantId, dl.recipientUserId) : null,
       platforms: Object.fromEntries(devices.map((x) => [x.token, x.platform])),
       body: copy.body,
-      data: {
-        notificationId: n.id,
-        deepLink: n.deepLink?.mobile ?? null,
-        consoleLink: n.deepLink?.console ?? null,
-      },
+      data: pushData(tenantId, n),
+      inbox: { tenantId, userId: dl.recipientUserId as string },
     });
     for (const x of devices) if (out.deadTokens.includes(x.token)) x.revokedAt = now;
     return out;
@@ -1035,6 +1336,8 @@ async function attemptOn(
       : await renderCopy(em, n, "email", async () => ({
           locale: c.locale,
           academyName: academy.name,
+          timeZone: await academyZone(tenantId),
+          digits: c.digits ?? ("latn" as const),
         }));
     // An academy's own email copy goes out in the announcement frame (headline + intro) instead
     // of the kind's built-in layout; attachments (calendar invite, invoice PDF) are unchanged.
@@ -1111,7 +1414,7 @@ async function messageText(
   channel: "sms" | "whatsapp",
   context: Parameters<typeof renderCopy>[3],
 ): Promise<string> {
-  const { body } = await renderCopy(em, n, channel, context);
+  const { body } = await channelText(em, n, channel, context);
   const pay = await reminderPayLink(tenantId, n);
   if (!n.deepLink && !pay) return body;
   try {
@@ -1335,7 +1638,8 @@ export async function dispatchDue(
 ): Promise<number> {
   const now = opts.now ?? new Date();
   const orm = await getOrm();
-  return withTenant(orm, { tenantID: tenantId }, async (em) => {
+  const fallbacks: string[] = [];
+  const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const where: Record<string, unknown> = opts.deliveryId
       ? { id: opts.deliveryId }
       : {
@@ -1362,6 +1666,13 @@ export async function dispatchDue(
         out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
       }
       applyOutcome(dl, out, now);
+      // BL 14.15: a transactional WhatsApp send waits for its receipt in a durable run (10 min;
+      // SMS / email only on a `failed` receipt) — started in this transaction, so it exists iff
+      // the send is recorded.
+      if (out.status === "sent" && dl.channel === "whatsapp" && note.category !== "marketing") {
+        await startFallbackIn(em, tenantId, dl.id);
+        fallbacks.push(dl.id);
+      }
       await publishDelivery(
         tenantId,
         dl,
@@ -1375,6 +1686,9 @@ export async function dispatchDue(
     await em.flush();
     return n;
   });
+  // Park each new run on its receipt now, so the 10 minutes count from the send.
+  if (fallbacks.length) await driveFallbacks(fallbacks);
+  return sent;
 }
 
 /** A digest as one short text (SMS / WhatsApp): counts per section, titles, the inbox link. */
@@ -1474,6 +1788,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
           title: `${batch.count} update${batch.count === 1 ? "" : "s"} from ${academy.name}`,
           body: batch.sections.map((s) => `${s.label}: ${s.items.length}`).join(" · "),
           data: { deepLink: "/notifications" },
+          inbox: { tenantId, userId: batch.recipientUserId as string },
         });
       } else {
         // SMS / WhatsApp: one text per recipient × send time through the real provider path.

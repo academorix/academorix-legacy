@@ -11,6 +11,14 @@ import { defineSettings } from "@academorix/settings";
  * `messaging.editWindowMinutes` (2.70): how long after sending the sender may edit a message
  * (0–1440, default 15; 0 turns editing off). The original and every revision are kept as
  * evidence either way. Read at runtime through `./settings-read.ts`.
+ *
+ * `messaging.pushPreviews` (2.70): whether a message's push / email / SMS carries the first 90
+ * characters and the thread subject (default on). Off: the notification names the sender and
+ * says "New message" only. An attachment's name is never included either way.
+ *
+ * `messaging.linkPreviews` (2.70): whether the server fetches a preview (title, description,
+ * image) for an https link in a message (default off: the academy turns it on). The linked
+ * site receives the URL only.
  */
 
 export default defineSettings("messaging", {
@@ -68,6 +76,39 @@ export default defineSettings("messaging", {
     group: "messaging",
     order: 1,
     ui: { min: 0, max: 1440, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
+  "messaging.pushPreviews": {
+    type: "boolean",
+    default: true,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.messaging.pushPreviews",
+      description: "setting.messaging.pushPreviews.description",
+    },
+    keywords: ["message", "push", "notification", "preview", "privacy"],
+    page: "general",
+    group: "messaging",
+    order: 2,
+    surfaces: ["console"],
+  },
+  "messaging.linkPreviews": {
+    type: "boolean",
+    // Off until the academy turns it on: the server fetches a third-party page (launch batch G).
+    default: false,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.messaging.linkPreviews",
+      description: "setting.messaging.linkPreviews.description",
+    },
+    keywords: ["message", "link", "preview", "url", "privacy"],
+    page: "general",
+    group: "messaging",
+    order: 3,
     surfaces: ["console"],
   },
 });

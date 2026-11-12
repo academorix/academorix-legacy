@@ -74,7 +74,7 @@ export function SessionDrawer({
           key="session-drawer"
           animate={{ opacity: 1, x: 0 }}
           aria-label={t("console.ops.schedule.sessionDetails")}
-          className="m-2 ms-0 w-[360px] max-w-[40%] shrink-0 overflow-y-auto rounded-[calc(var(--radius)*2)] shadow-overlay"
+          className="m-2 ms-0 w-[360px] max-w-[40%] shrink-0 overflow-y-auto rounded-xl shadow-overlay"
           data-slot="session-drawer"
           exit={{ opacity: 0, x: reduce ? 0 : 24 }}
           initial={{ opacity: 0, x: reduce ? 0 : 24 }}

@@ -1,4 +1,4 @@
-import { ResourceKpis } from "@/components/platform";
+import { ResourceKpis, Notice } from "@/components/platform";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { notify } from "@/components/platform/notify";
 import type { DisputeView, FileRef } from "@academorix/api";
@@ -407,12 +407,9 @@ function DisputeDetail({ id }: { id: string | undefined }) {
       >
         <div className="space-y-6">
           {open && d.submitBlocker ? (
-            <p
-              className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-              role="note"
-            >
+            <Notice kind="warning">
               {t("console.commerce.disputes.cantSubmit", { reason: d.submitBlocker })}
-            </p>
+            </Notice>
           ) : null}
           <DrawerFacts
             items={[
@@ -442,7 +439,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                 const has = d.evidence.some((e) => e.kind === k);
                 const Icon = has ? CircleCheck : CircleDashed;
                 return (
-                  <li key={k} className="flex items-center gap-2 text-sm">
+                  <li key={k} className="flex items-center gap-2 type-small">
                     <Icon
                       aria-hidden
                       className={has ? "size-4 text-success" : "size-4 text-muted"}
@@ -466,7 +463,7 @@ function DisputeDetail({ id }: { id: string | undefined }) {
                 {d.evidence.map((e, i) => (
                   <li
                     key={`${e.name}-${i}`}
-                    className="flex flex-wrap items-center gap-x-3 px-3 py-2 text-sm"
+                    className="flex flex-wrap items-center gap-x-3 px-3 py-2 type-small"
                   >
                     <span className="font-medium">{e.name}</span>
                     <span className="text-muted">{L.evidence(e.kind)}</span>

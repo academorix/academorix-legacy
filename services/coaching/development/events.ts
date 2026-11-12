@@ -23,6 +23,8 @@ export interface CardUpdatedV1 {
   /** The card moved up a tier ("bronze" → "silver"), when it did. */
   evolvedTo: string | null;
   assessmentId: string;
+  /** The athlete's own login, when they have one (notifications tells them too). */
+  athleteUserId?: string | null;
   occurredAt: string;
 }
 

@@ -312,6 +312,10 @@ async function persistSecret(
 
 export async function writeValue(a: AuthData, input: WriteInput): Promise<EffectiveEntryWire> {
   const def = definitionOf(input.key);
+  // A key its module writes through its own endpoint (with checks of its own) is never
+  // written here: not by PUT / DELETE /settings/values, not by the sandbox copy.
+  if (def.writtenBy)
+    throw APIError.failedPrecondition(`${def.key} is changed through ${def.writtenBy}`);
   const sel = parseSelector(input.scope);
   if (!(def.scopes as readonly string[]).includes(sel.scope))
     throw APIError.invalidArgument(`${def.key} cannot be set at the ${sel.scope} scope`);

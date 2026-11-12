@@ -178,6 +178,61 @@ export const removeOperatorRoster = api(
     }),
 );
 
+/**
+ * Recovery for an operator who lost their second factor (backlog D9). An operator holding `roster`
+ * clears another roster member's two-step and passkeys, with a reason (10-500 characters). Never
+ * for someone off the roster (`not_found`, so a non-operator's account cannot be probed), never
+ * for oneself (`failed_precondition`: use the account's own security page or ask a colleague).
+ * Identity deletes the factors and ends the target's sessions and tells them by email; the
+ * action is written to the operator trail (target name + reason, never an address or a factor).
+ */
+export const resetOperatorFactor = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/roster/:userId/reset-factor",
+  },
+  async (
+    req: Idem & { userId: string; reason: string },
+  ): Promise<{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }> =>
+    guard(async () => {
+      const a = await withCapability("roster");
+      const reason = validReason(req.reason);
+      if (req.userId === a.userID)
+        throw APIError.failedPrecondition(
+          "You can't reset your own second factor. Ask another operator with roster access.",
+        );
+      const target = await rosterOf(req.userId);
+      if (!target) throw APIError.notFound("operator not found");
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          op: `resetOperatorFactor:${a.userID}:${req.userId}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const r = await identity.resetOperatorFactor({ userId: req.userId });
+          const [name] = (await namesOf([req.userId])).values();
+          await logOperatorAction(
+            a,
+            null,
+            "operator.factor_reset",
+            `${name || target.name || req.userId}: two-step and passkeys cleared — ${reason}`,
+          );
+          info("support: operator reset another operator's second factor", {
+            operator: a.userID,
+            target: req.userId,
+            totpRemoved: r.totpRemoved,
+            passkeysRemoved: r.passkeysRemoved,
+          });
+          return r;
+        },
+      );
+    }),
+);
+
 // --- Operator trail ------------------------------------------------------------------------------
 
 export const operatorTrail = api(

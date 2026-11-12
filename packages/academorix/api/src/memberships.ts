@@ -8,6 +8,8 @@ import type {
   Money,
 } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Memberships (Finance › Memberships) — every athlete's membership with its plan, status,
  * renewal date, payer and balance, and the desk's actions on it: pause, resume, cancel (now or
@@ -18,10 +20,6 @@ import type {
  * with `orders.manage` act (owner, admin, branch manager, front desk, finance); coaches never
  * open /finance. Every change is audited.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export interface MembershipRow {
   membership: Membership;
@@ -61,6 +59,24 @@ export type MembershipChange =
   | { kind: "change_plan"; planId: Id<"plan"> };
 
 export interface MembershipsApi {
+  /**
+   * `POST /commerce/admin/memberships` — start a membership on a plan for an athlete already in
+   * the academy, from `startsOn` (may be past). `skipFirstInvoice` is the explicit option for a
+   * member paid up elsewhere: no first invoice, the cycle that contains today becomes current,
+   * the first bill is the next renewal. Audited with `note`. One live membership per plan.
+   */
+  startAthleteMembership(
+    input: Idempotent & {
+      athleteId: Id<"athlete">;
+      planId: Id<"plan">;
+      startsOn: IsoDate;
+      /** Defaults to the athlete's payer. */
+      payerUserId?: Id<"user">;
+      skipFirstInvoice?: boolean;
+      /** Why (audit trail), up to 200 characters. */
+      note?: string;
+    },
+  ): Promise<Membership>;
   /** `GET /billing/memberships` — every membership in the caller's workspace. */
   adminMemberships(query?: { status?: MembershipStatus }): Promise<MembershipsBoard>;
   /** Pause / resume / cancel / change plan (state only — nothing is charged). */

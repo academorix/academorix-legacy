@@ -1,6 +1,8 @@
 import { formatDateTime } from "@/components/dashboard/format";
 import { isApiError, type CommerceBulkResult } from "@academorix/api";
-import { notify } from "@/components/platform";
+import { notify, Notice } from "@/components/platform";
+import { isSecondFactorRequired, moneyErrorCode } from "@/components/platform/errors";
+import { ENTITY_SETTINGS_PATH, goTo, moneyErrorSentence } from "@/components/platform/notify";
 import {
   CASE_CATEGORY_LABELS,
   DISPUTE_REASON_LABELS,
@@ -161,7 +163,7 @@ export function PermButton({
     <Tooltip delay={200}>
       <Tooltip.Trigger
         aria-label={`${label ?? (typeof children === "string" ? children : t("console.commerce.kit.action"))} — ${a.reason}`}
-        className="inline-flex rounded-[var(--radius)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Button
           isDisabled
@@ -182,12 +184,7 @@ export function PermButton({
 /** A page the role can't read: a calm note instead of a permission error. */
 export function NoAccess({ what }: { what: string }) {
   const t = useT();
-  return (
-    <p className="type-small flex items-center gap-1.5 rounded-md bg-surface-secondary px-3 py-2 text-muted">
-      <CircleInfo aria-hidden className="size-3.5 shrink-0" />
-      {t("console.commerce.kit.noAccess", { what })}
-    </p>
-  );
+  return <Notice kind="info">{t("console.commerce.kit.noAccess", { what })}</Notice>;
 }
 
 // --- money & errors ----------------------------------------------------------------------------
@@ -201,6 +198,8 @@ export function MoneyText({ value, dashZero }: { value: Money | null; dashZero?:
 }
 
 export function errorText(e: unknown): string {
+  const plain = moneyErrorSentence(e);
+  if (plain) return plain;
   if (isApiError(e)) {
     if (e.code === "aborted")
       return "This record changed while you were working — reload and try again.";
@@ -255,6 +254,8 @@ export function useCommerceToasts() {
   const t = useT();
   return useMemo(() => {
     const errorTextT = (e: unknown): string => {
+      const plain = moneyErrorSentence(e);
+      if (plain) return plain;
       if (isApiError(e)) {
         if (e.code === "aborted") return t("console.commerce.kit.error.aborted");
         if (e.code === "permission_denied")
@@ -264,8 +265,23 @@ export function useCommerceToasts() {
       return t("console.commerce.kit.error.generic");
     };
     const toastErrorT = (e: unknown, title?: string) => {
+      // Row 20.7: a payroll / ledger export refused for want of a second factor opens the
+      // security enrolment prompt (notify.apiError) instead of this toast.
+      if (isSecondFactorRequired(e)) {
+        notify.apiError(e);
+        return;
+      }
       notify.danger(title ?? t("console.commerce.kit.error.couldntSave"), {
         description: errorTextT(e),
+        // Issuing refused for incomplete business details: the way there.
+        ...(moneyErrorCode(e) === "invoicing_entity_incomplete"
+          ? {
+              action: {
+                label: t("console.money.error.completeEntity"),
+                onPress: () => goTo(ENTITY_SETTINGS_PATH),
+              },
+            }
+          : {}),
       });
     };
     const bulkToastT = (r: CommerceBulkResult, verb: string, fallbackVerb = verb) => {
@@ -707,7 +723,7 @@ export function Facts({ items }: { items: readonly { label: string; value: React
       {items.map((f) => (
         <div key={f.label} className="min-w-0">
           <dt className="type-label text-muted">{f.label}</dt>
-          <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{f.value}</dd>
+          <dd className="mt-0.5 type-small [overflow-wrap:anywhere]">{f.value}</dd>
         </div>
       ))}
     </dl>

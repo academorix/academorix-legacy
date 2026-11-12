@@ -7,7 +7,7 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 ## 1. Sources of truth (in order)
 
 1. **Brand** — `packages/academorix/brand` (`README.md`, `LOGO.md`, `tokens.css`, `native.css`,
-   `patterns.css`, `assets/logos`, `assets/illustrations`, `pictograms.ts`, `sport-patterns`,
+   `patterns.css`, `assets/logos`, `illustrations.ts`, `illustrations.css`, `pictograms.ts`, `sport-patterns`,
    `card-frames`). Generated from the brand kit; never hand-edit the token files.
 2. **Academy theming** — `packages/figentra/theming` turns an academy's colour into the full token set
    (oklch scales, light + dark, AA contrast gate). Never compute colours in a screen.
@@ -26,7 +26,7 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 | Console + desktop (`apps/console`, `apps/operator`) | `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
-| Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts | live web fonts in email |
+| Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast |
 
 ## 3. Choosing a component (stop at the first that fits)
 
@@ -39,19 +39,39 @@ component docs). A screen that invents its own style is a review BLOCK, even if 
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
-+ drawers (`sm md lg xl full`); toasts → `notify`; status → `LifecycleChip` / `EligibilityChip` /
++ drawers (`sm md lg xl full`); toasts → `notify`; tips, inline notices and shell banners → `Notice` (kind `tip · info · success · warning · danger`, icon + soft tint, optional dismiss; never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
-`dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → `ConfirmDialog`; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
+`dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
 `ShortcutKbd` from one shortcut table (`SHORTCUTS`, global ones bound once by `useShortcuts` in the shell; ⌘↵ on a page / drawer / dialog primary by `useShortcut`, innermost wins); right-click
-/ long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker; files → HeroUI Pro dropzone via
+/ long-press → `ContextMenu` with the same actions as the visible `•••` menu; colour input → HeroUI Pro colour picker
+(suggested colours beside it → `SwatchPicker`, HeroUI `ColorSwatchPicker`, `components/platform/swatch-picker`); a time of day → HeroUI v3 `TimeField`, a date range →
+HeroUI v3 `DateRangePicker` (from `@heroui/react`: the installed HeroUI Pro has neither; owner
+decision 2026-11-11), never a browser `<input type="time">` or two loose date fields; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
 inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
 token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
+Inviting people to the apps → `AppLinks` (store buttons with QR codes + the desktop download),
+`GetAppsCard` (dashboard, dismissed per person) and `AppBanner` (a phone's browser, 30 days) from
+`components/dashboard/apps/get-apps`; links only from `lib/landing` (`phoneAppUrl`,
+`desktopDownloadUrl`), never a hand-written store or installer URL. The installer links themselves
+have one source, the landing's `APP_LINKS` (`apps/web/lib/marketing/site.ts`).
+Several choices from a short fixed set (sports, age groups) → `MultiChoiceCards` (HeroUI Pro
+`CheckboxButtonGroup`, `components/platform/multi-choice-cards`; `card` or `chip` size), never
+hand-made `aria-pressed` buttons.
+A section that opens and closes under a header, with actions beside it → `DisclosureSection`
+(HeroUI `Disclosure`, `components/platform/disclosure-section`), never a hand-made `aria-expanded`
+button.
 
 ## 4. Visual rules
 
 - **Tokens only.** `bg-surface`, `text-muted`, `bg-accent`, `border-default` … No hex, rgb or arbitrary
   Tailwind colours outside token files and charts (`check-platform` enforces it in the console).
+- **Readable accent.** Volt (`--accent`) is a fill with `accent-foreground` on it; on a light surface it is 1.2:1, so it
+  is never text, an icon, a border or a ring there. Use `text-mark` / `border-mark` / `ring-mark` (the readable accent,
+  AA-gated), `text-link` for links and `text-warning-text` for amber text. Fields carry a 1px edge in both modes
+  (`apps/console/src/styles.css`, gated by `dark-field-borders.test.mjs`). The `status-contrast` test gates every pair.
+- **Navigation.** Pressing a group in the sidebar only opens or closes it (accordion, one open); only a page navigates.
+  The collapsed rail opens a flyout of links. Language is shown in its own script, never as a flag (a flag is a country).
 - **Brand identity.** Volt accent on Paper (light) / Night (dark), Graphite/Chalk text, Amber for signal.
   Academy accent replaces Volt inside an academy; **the Academorix logo never takes the academy colour**
   (rules in `LOGO.md`).
@@ -73,40 +93,211 @@ token-drawn preview (`components/platform/choice-cards`), never a bare segmented
 - **Type.** Barlow Condensed 800/900 for display and page titles, Barlow for UI and body, Changa/Tajawal
   for Arabic, Latin digits by default. Use the type tokens/classes; never set a font family in a screen.
 - **Radius** `--radius` (4px, tight) and the token scale; **spacing** from the token scale; **elevation**
-  from tokens. Density (`comfortable · compact · dense`) comes from the preference, never per page.
-- **Illustrations and icons.** Spot illustrations from `@academorix/brand/assets/illustrations` (light +
-  dark pair) on empty states, first-run and onboarding; tinted with the accent through CSS, never
-  recoloured by hand. Icons: `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms; flags from `country-flag-icons`. No new icon
-  libraries, no emoji as icons, no stock illustration packs.
-- **Avatars.** A person shows their photo only where the screen already shows one (photo consent,
-  7.8); otherwise the default avatar, never a grey circle, a stock silhouette or a one-off tile. Console:
-  `RoleAvatar` (`components/dashboard/role-avatar`); mobile: `Avatar` / `RoleAvatar` (`components/ui`);
-  same props on both (`name`, `role`, `seed`, `sportKey`, `initials`, `shape`, `decorative`), drawn from
-  `defaultAvatar()` in `@academorix/domain`. The set and a contact sheet are in `@academorix/brand`
-  (`assets/avatars`, `docs/generated/avatars.html`), generated, never hand-edited.
-  - **Which art:** `role` is `avatarRoleFor(role | persona)` and picks the figure (athlete, guardian,
-    coach / staff, admin). Pass `sportKey` when the screen has the person's sport: an athlete then wears
-    that sport's pictogram and everyone gets that sport's surface lines, both read from `sport(key).card`.
-    No sport, or an unknown one, is the neutral avatar. Never branch on a sport key.
-  - **Which tint:** `seed` is the person's stable public id (athlete id for athletes, user id for
-    guardians and staff). The tint is a hash of it, so one person looks the same on every screen and
-    device. Never pass a name, an email or a phone number (the picker refuses them and falls back to the
-    role's tint). No seed at hand: leave it out.
-  - **Initials** only where the row is not one person or the design calls for letters (a household):
-    pass `initials` (two characters at most); they replace the pictogram in the tint's ink.
+  from tokens. Density (`comfortable · compact · dense`) comes from the preference, never per page. It is
+  one token set (`DENSITY_TOKENS` in `components/platform/density-tokens.ts`, mirrored as `--density-*` in
+  `styles.css`; a unit test keeps them equal): spacing (`stack`), control height, row height, card padding
+  and type step. Cards, forms, lists, menus, tables and settings pages read the tokens, so a screen never
+  hard-codes padding that density should own (use `px-(--density-card-p)` and friends).
+- **Surface levels (dark mode).** Page `bg-background`, cards and grouped rows `bg-surface`, anything nested
+  inside a card (chips, toggles, pads, badges) `bg-surface-secondary`, a third level `bg-surface-tertiary`;
+  never `bg-surface` inside `bg-surface`. **Motion (mobile):** Reanimated springs (interruptible), not timing
+  curves, except linear progress that tracks real time; honour reduced motion.
+- **Account drawer.** The account menu is a drawer (a bottom sheet on phones), not a popover: identity
+  block, then My profile and Sign-in and security (pages), Preferences, My notifications and Privacy
+  choices (views inside the drawer, each with a back control), Switch academy, Help, Keyboard shortcuts,
+  Sign out (danger colour). Light/dark and language live in Preferences only. `/me/notifications` and the
+  preferences shortcut are deep links that open the drawer on that view. The header keeps the bell and
+  shows the assistant as icon plus word; it carries no language switch.
+- **Sidebar "Automatic".** Full sidebar at 1280px and wider, the icon rail below it; while the rail shows,
+  hovering or focusing it expands it until pointer and focus leave. Expanded and Icons only never react
+  to hover (`resolveSidebarShown`).
+- **Illustrations** (owner decision, 2026-11-11; replaces the thin-outline spot drawings). One set, in
+  `@academorix/brand/illustrations` (`ILLUSTRATION_ART`, the only source), drawn inline by
+  `SpotIllustration` (console, web) and `Illustration` (mobile). No screen, email or PDF draws its own;
+  a missing subject is added to the set first, in this grammar:
+  1. **Solid filled shapes, no outlines.** Weight comes from filled forms. The only strokes are thick
+     cut-outs inside a shape (a tick, a line of text, a seam): stroke 10–16 on the 240 px-high canvas
+     (14–16 for a tick), miter joins, butt caps, ending inside the shape or flush with its edge.
+  2. **Everything leans forward.** The whole drawing sits in one group with `skewX(-10)`, the logo's
+     slant (`ILLUSTRATION_LEAN`). In right-to-left layouts the illustration is mirrored.
+  3. **Two colours: brand lime on near-black, plus darker limes for depth.** Colours come only from the
+     illustration tokens in `@academorix/brand/illustrations.css` (`--illustration-primary`,
+     `--illustration-shade-1`, `--illustration-shade-2`, `--illustration-backdrop`,
+     `--illustration-cutout`, and `--illustration-panel` for a panel behind it): ink shapes on a pale
+     lime panel in the light theme, lime on near-black in the dark theme. Never a hex in a screen or a
+     drawing; the brand lime stays lime inside an academy (it does not take the academy colour).
+  4. **One motif: slanted bars.** Three short horizontal speed bars of unequal length trail the object
+     on its left; four tall thin backdrop bars sit behind in the backdrop colour. Same bars, same place,
+     in every illustration (`ILLUSTRATION_MOTIF`).
+  5. **One clear object, not a scene.** No people as stick figures, no text inside, readable at 120 px,
+     same optical size across the set (object inside x 78–206, y 44–206 of the 280 × 240 canvas).
+     Decorative by default (`aria-hidden`); pass a label only when the picture alone carries meaning.
+
+  Use: empty states, first-run, onboarding steps and error pages. The tokens file, the static SVGs
+  (`assets/illustrations`, for design, docs and email) and the contact sheet
+  (`docs/generated/illustrations.html`) are generated from `illustrations.ts`, never hand-edited;
+  redraw with `UPDATE_ILLUSTRATION_SET=1` (brand README, "Illustrations"). Diagrams that explain a mechanism (the
+  Engine on the AI page) and UI snippets in walkthrough stories are not illustrations.
+  A sport's drawing and the drawing of where it is played come from `sport(key).illustration` in
+  `@academorix/domain` (`sport-*`, `surface-*`), never from comparing a sport key. Academorix AI has its
+  own subjects (`ai-sidekick`, `ai-credits`, `ai-paused`): the mark is a plain ball with three speed
+  bars, in the brand lime like every drawing. `ci/scripts/check-illustrations.mjs` (part of each app's
+  `lint`; `pnpm illustrations:check` for the shared packages' `src`, run by CI with the `ci/scripts`
+  tests) fails when a file writes its own `<svg>` (or `<svg/>`), makes one with `createElement("svg")`,
+  imports a `.svg` file or imports `react-native-svg` (any deep path) unless
+  `ci/scripts/illustration-allowlist.json` lists it with the reason it is not an illustration (the set's
+  renderer, a logo, a pictogram, a chart, a QR code, a signature, a board, a UI preview, a small UI
+  glyph). On a short phone (under 700 pt tall) mobile `Illustration` draws heroes at 70 % (never below
+  96 pt), so a hero above a form never crowds it once the keyboard is up.
+- **Icons.** `@gravity-ui/icons` on web/console, `lucide-react-native` on mobile, plus brand pictograms;
+  flags from `country-flag-icons`. No new icon libraries, no emoji as icons, no stock illustration packs.
+- **Avatars** (owner decisions, 2026-11-11: characters drawn by us, no third-party avatar library, so no
+  licence or attribution; two looks, and each person builds their own). A person shows their photo
+  only where the screen already shows one (photo consent, 7.8) and a real photo, where one exists and
+  is allowed, always wins; otherwise their **character**, never a grey circle, a stock silhouette or a
+  one-off tile. Console: `RoleAvatar` (`components/dashboard/role-avatar`), with `AvatarDefs` mounted
+  once in the shell; mobile: `Avatar` / `RoleAvatar` (`components/ui`); same props on both (`name`,
+  `role`, `seed`, `sportKey`, `avatar`, `initials`, `shape`, `decorative`, `season`, `badge`).
+  `defaultAvatar()` in `@academorix/domain` decides who wears what; `@academorix/brand/avatars` is the
+  only drawing source (web inline SVG with gradients defined once per page, mobile react-native-svg
+  with its own prefixed gradients). `avatars.css`, the static SVGs and the contact sheet
+  (`docs/generated/avatars.html`) are generated, never hand-edited (brand README, "Avatars"). No
+  screen, email or PDF draws its own; a new part is added to the set first, in this grammar:
+  1. **Two looks, one geometry.** `soft3d` (radial-gradient shading, forehead highlight, rosy cheeks,
+     soft ground shadow) and `flat` (the same shapes in solid fills, a slight forward lean). A part is
+     drawn once, in materials (`skin`, `hair`, `kit` …), so it exists in both looks; a test fails if
+     it does not.
+  2. **Friendly, never a likeness.** A real neck and collar, eyes with a glint, light brows, a smile,
+     grin, calm face or wink. Nothing that reads as a photo or as a particular person, ever: athletes
+     are children. A character is never generated from, traced over or matched to a photo, a name, a
+     date of birth, a gender field or any other personal data. (Stylised player avatars made from a
+     consented photo, 12.25, are a different feature and stay on the player card.)
+  3. **Built from parts, all allow-listed.** Head (4), skin (6), hair and headwear (18: short, crop,
+     fade, curly, afro, side part, long straight, long wavy, bob, bun, ponytail, braids, bald, cap,
+     hijab in two colours, headband, swim cap), hair colour (6), expression (4), background (6).
+     Facial hair (3) and glasses (2) are adult parts. **No part implies a gender**; every hair and
+     outfit option is offered to everyone. A default never assigns a head covering, a shaved head or
+     sports headwear: those are only chosen.
+  4. **The role is the outfit, never a choice.** Coach: track top and whistle. Guardian: polo collar.
+     Front desk and office staff (`admin`): lanyard. Medical: tunic with a cross badge. Owner: jacket
+     with a crest pin. Athlete: the kit of their sport, `sport(key).card.avatarKit` (football,
+     swimming, tennis, basketball, a gi with the belt colour, volleyball, handball, padel, athletics,
+     gymnastics; the training top without a sport), never `if (sportKey === …)`; an athlete may wear
+     the generic training or fitness top instead. The kit colour is the academy's brand colour.
+  5. **Small sizes simplify.** Under 40 px the cheeks, highlights, brows and buttons go, the eyes and
+     mouth are drawn bolder and the bust is enlarged. Check every new part at 32 px on the contact
+     sheet in both looks.
+  - **Who changes what.** Everyone gets a character from their stable id (`seed`: athlete id for
+    athletes, user id for everyone else; never a name, an email or a phone number). A **member**
+    (guardian, coach, staff, owner) may change the look, face, skin, hair (and colour), expression,
+    facial hair and glasses: console "My profile", mobile Me › "Your avatar". An **athlete** may change
+    all of that except the adult parts, plus the kit colourway or a generic top, the belt colour, the
+    background and whether their badge shows; their guardians edit it in the family app (child profile
+    › "Avatar"), and an athlete with their own login edits their own. Presets only: no free text, no
+    upload. The server checks every value against the allow-list (`parseAvatarConfig`) and refuses
+    the rest; reads ignore anything unknown. The builder has steps for look, face, hair, outfit and
+    extras, a large live preview and "Surprise me".
+  - **Everywhere they appear.** Read models other people see carry the avatar (staff lists, rosters,
+    family views, message threads); pass it as `avatar`. Without it the person's default shows.
+  - **Seasonal themes** (`activeAvatarSeason`): a background, a small prop in a top corner and a ring,
+    inside a date window. The academy turns them on or off and picks which apply (settings
+    `avatars.seasonal.*`; default New Year, its country's national day, season kick-off; Ramadan,
+    Eid, the anniversary, Halloween and winter holidays are opt-in). A person may switch them off for
+    themself. Never a flag, emblem, script or religious text.
+  - **Badges**: a ring frame and a corner ribbon, one at a time, never more. Birthday (from a date of
+    birth the viewer may already see) and new joiner (first 14 days) are awarded; captain, player of
+    the week, perfect attendance and champion are drawn and wait for the awards system.
+  - **Initials** only where the row is not one person (a household): pass `initials` (two characters
+    at most) for the lettered tile. A person never gets initials instead of a character.
   - **Sizes and masks:** 24, 32, 40 and 64 px (console `size-6 · 8 · 10 · 16`; mobile `sm · md · lg ·
-    xl`). Rounded square by default; `shape="circle"` where the row's photos are round. Do not crop,
-    recolour, rotate or add a badge inside the tile; status goes beside it as a chip.
-  - **Never:** a flag, a crest or an academy colour in an avatar; a face, skin tone, hair, gendered or
-    ethnic figure, or any likeness of a person; a new tint outside `AVATAR_TINTS`; initials or colours
-    derived from a name. The accessible name is the person's name; the art is decorative.
-  - Stylised player avatars made from a consented photo (12.25) are a different feature and stay on the
-    player card. Teams (`TeamAvatar`) and live collaborators (`PresenceAvatars`) keep their own tiles.
+    xl`), larger in the builder. Rounded square by default; `shape="circle"` where the row's photos
+    are round. Status that is not a badge goes beside the avatar as a chip.
+  - **Never:** a flag, a crest or the academy colour on a member's outfit; a part, tone or theme outside
+    the set; a face or colours derived from a name. The accessible name is the person's name; the art
+    is decorative.
+  - Teams (`TeamAvatar`) and live collaborators (`PresenceAvatars`) keep their own tiles.
 - **Layout.** `PageShell` + one `PageHeader` per page; settings pages use the centred settings column;
   wide two-column steps (form + context panel) for onboarding and focus flows.
+- **First-run welcome (desktop app only).** `components/onboarding/desktop-welcome` is the one welcome
+  pattern, shown once per install before sign-in, in the app's own default window (sized from the screen: 1050 × 656 on a small laptop up to
+  1440 × 900; the pages compose at both), never on the web.
+  - **Opening:** under five seconds: the sport pictograms cut quickly, then gather into the
+    Academorix mark. Any key or click skips it; under reduced motion it is the mark alone, faded. CSS /
+    SVG / `motion` only, never a video file.
+  - **Every page:** two columns. Start side: a small `Chip`, a two-line `type-display` heading, one or
+    two `text-muted` sentences. End side: a bento of cards that show the real thing with small samples
+    built from console components and the brand illustrations (a sample is `inert` and `aria-hidden`,
+    carries no real name, and prints numbers through `formatMoney`).
+  - **Chrome:** Back is a round icon button at the top start from page two; Skip is quiet text at the top
+    end; progress is short dashes at the bottom centre, the active one longer; the primary action sits at
+    the bottom end with a Return hint (`ShortcutKbd`), a secondary action to its start side.
+  - **Timing:** a page that only tells may move on by itself after six seconds while the active dash
+    fills; hover or focus pauses it and reduced motion turns it off. A page that asks for a decision
+    never moves by itself.
+  - **Motion:** restrained and purposeful, transform and opacity only, 200 to 400 ms, staggered,
+    interruptible, none under reduced motion. A page slides in the reading direction (mirrored in RTL);
+    its start column and its cards enter in sequence; each sample does the one thing it shows (a figure
+    counts up, an alert arrives, a badge appears, a preview follows its switch).
+  - **Samples look like the platform:** an alert is drawn as that system draws one (macOS: rounded
+    translucent card, app icon, app name, time; Windows: a toast), never with a name.
+  - **Live state:** a page that shows a system permission reads it on entry and whenever the window
+    regains the focus, and shows what the system says now (on / not decided / refused), never what it
+    remembers having asked.
+  - **Hand-over:** the app boots under the welcome (inert, its dialogs and toasts hidden), so the next
+    screen is there when the welcome ends: no loader in between.
+  - **Sound:** with the opening, on the first run only, at a modest level: a quiet tick on each
+    pictogram cut and one strike the instant the mark lands, scheduled on the same timeline as the
+    picture (Web Audio), so they cannot drift. It follows the computer's volume, never plays under reduced motion, and
+    "Play sounds" in Preferences (on by default) turns it off. No other screen makes a sound.
+  - **Asking:** a permission is asked only by a button on a page that explains why, with "Not now"
+    beside it; when the OS will not show its prompt the page says so (and offers the OS's settings only
+    where the app is listed there). A consent choice is two selectable cards of equal weight, none
+    preselected, and Continue is disabled until one is chosen. Camera, microphone and location are never
+    asked up front: a feature asks at the moment it first needs one.
 - **Motion** from tokens; respect reduced motion. The console sets the reduced-motion, fallback
   focus-ring and tabular-figure baseline once in `apps/console/src/styles.css` (audit:
   `docs/audits/console-ui-polish.md`); screens never re-implement it.
+- **Cursors.** The hand means "click does something". Every control shows it: buttons and icon
+  buttons, toggles, switches, checkboxes, radios, tabs, segmented controls, menu rows and options,
+  filter chips and tags, accordion and disclosure headers, links and cards that are links, and table
+  or grid rows that open or select something. Text fields show the text cursor; a disabled control
+  never shows the hand (HeroUI's disabled controls take no pointer events, so the surface's arrow
+  shows; anything else gets `not-allowed`); drag handles show grab, then grabbing while held; resize
+  handles show the resize cursor for their axis; nothing that does nothing shows the hand. HeroUI v3
+  and Pro set this on their own components (`--cursor-interactive`, `--cursor-disabled`); the gap
+  Tailwind v4's preflight leaves (a plain `<button>`, `<summary>`, a role-only control, a hoverable
+  row) is filled once per app at zero specificity — the `Cursors` block in
+  `apps/console/src/styles.css`, mirrored in `apps/operator/src/styles.css` and
+  `apps/web/styles/globals.css` (`apps/sites/styles/site.css` for the plain academy site). Screens
+  never hand-write `cursor-pointer`; a drag handle writes only `cursor-grab` (the global rule closes
+  the hand while it is held). `check-cursors` fails on `onClick` or `cursor-pointer` on a plain
+  `<div>` / `<span>` / `<li>` without a role.
+
+### Desktop shell feel
+
+Inside the desktop app the console behaves like an app, not a web page. All of it hangs off
+`html[data-desktop]` (set by `lib/desktop-feel.ts` in the app only), so the web console is untouched;
+a screen never re-implements any of it.
+
+- No rubber-band overscroll of the page, no pinch-zoom (View → Zoom in / out / Actual size stay).
+- Chrome (navigation, buttons, tabs, table headers, menus) cannot be selected or dragged; content text
+  and fields stay selectable. Images and links are not dragged out of the window.
+- A right-click shows the system's Cut / Copy / Paste only on a field or on selected text, the page's
+  own `ContextMenu` where there is one, and nothing elsewhere (Inspect in development builds only).
+- Cursors are the console's own: the hand on buttons, switches, tabs, menu rows and every other
+  clickable control, as on the web. Focus rings for keyboard focus only (the console's baseline).
+- The window: minimum size enforced, size and position remembered, and its own background is the
+  theme's ground (Night / Paper) before the page paints, so there is no white flash.
+- Any link that is not the console's opens in the system browser; the window only ever shows console
+  routes (the shell's navigation guard, not each screen).
+- macOS title bar: an overlay, so the console's header sits level with the window buttons. They stay
+  on the left in every language and are hidden in native full screen, so the inset is physical and
+  conditional; a screen never writes it itself. Whatever is in the window's top-left corner takes one
+  class from `styles.css`: `titlebar-pad-top` (a block starts below the buttons: the sidebar header),
+  `titlebar-pad-lights` (a top row starts beside them: the welcome's header) or `titlebar-nav` (the top
+  bar, when it reaches the corner). `data-tauri-drag-region` marks what drags the window (the top bar,
+  the sidebar header, a `titlebar-strip` on sign-in and onboarding); controls inside are not part of
+  it. One switch turns it off: `OVERLAY_TITLE_BAR` in `apps/console/src-tauri/src/shell.rs`.
 
 ## 5. Behaviour every screen has
 
@@ -118,6 +309,137 @@ ru). Toggles, checkboxes and radio cards use the shared control so one click alw
 A write that should answer at once (mark read, a toggle, an appearance change) patches the cache with
 `optimisticUpdate` from `@academorix/api/react`, which rolls back on error; never hand-roll `onMutate`.
 
+**Message bubbles** (row 2.70; console `care/message-parts.tsx`, mobile `components/messages/`):
+pictures from the files service's WebP variant (`1024` in a bubble, `256` for a thumbnail), never the
+original and never cached; a voice message is a Play button + length that signs its URL only on Play
+(the console uses the browser's own `<audio controls>`); a link preview is a bordered card (title,
+description, site with a globe icon, the server-copied thumbnail) that opens the link in a new tab /
+the in-app browser; my messages end with ticks and the word (one tick Sent, two Delivered, two in
+`text-link` Read); presence is a small success dot plus the words "Online" / "Online now: …"; a
+message waiting in the offline queue shows a clock and "Waiting to send", a refused one a danger icon,
+the reason, and Discard / Try again.
+
+### Confirming (one rule)
+
+Ask by what the mistake costs, not by how the button looks.
+
+| The action | Confirm with | Examples |
+| --- | --- | --- |
+| **Irreversible or affecting other people:** deletes data, revokes a key, link, session or passkey, cancels or refunds, sends, publishes | `ConfirmDialog` (danger tone). The title names the thing; the body says what is lost and who is affected; the button repeats the verb ("Revoke link", not "OK") | remove a passkey, revoke a calendar feed link, delete a comment, archive a form |
+| **Discard-style, cheap to redo:** throws away your own unsaved edits on the page you are looking at, or a scan or draft you can redo in seconds | The inline press-again button, `ConfirmPressButton` (first press says "Press again to discard", disarms after 4 s or on blur). No dialog | Discard in the settings save bar, discard an OCR scan |
+| **Leaving a dirty page or drawer** (link, Back, Esc, backdrop) | In a drawer or sheet: `InlineConfirm`, asked inside the overlay that owns the form (the drawer dims and goes inert behind it; Escape or Cancel returns to the form), never a centred dialog over the drawer. On a page: the `ContextualSaveBar` prompt ("Discard unsaved changes?") | any form with edits |
+| **Reversible with Undo** | Neither: do it and offer Undo in the toast | archive a row, mark read |
+
+If you cannot say what a mistake costs, it is not cheap: use the dialog. Never use press-again for
+anything the other tiers list, and never stack a dialog on a press-again.
+
+The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`,
+`ConfirmPressButton`); a screen does not build its own discard prompt.
+
+### Choosing a value: always the searchable picker
+
+Every control that picks a value from a list is a searchable combobox, however short the list (owner
+decision, 2026-11-11). Typing filters the list (case and diacritic insensitive, Arabic and Russian
+included), section headers stay, the arrow keys move, Esc closes, "No matches" shows when nothing fits, an
+optional field has a clear button, and the chosen value shows when the control is closed. The search input
+is 16px on narrow screens so the page never zooms, and the popover stays above the on-screen keyboard.
+
+- Console: `EnumCombobox` / `EntityCombobox` / `ScopeCombobox` / `TeamCombobox` from
+  `components/dashboard/pickers` (all render `SelectField`); `defineForm` selects render a searchable
+  `ComboBox` in `@academorix/forms`.
+- Ops console: `Picker` from `apps/operator/src/components/picker.tsx`.
+- Not value pickers, so they stay menus: action menus (row `•••`, bulk actions, account menu, share and
+  export menus). Two to five mutually exclusive view options stay a segmented control.
+- A raw `<select>`, HeroUI `Select` or Pro `NativeSelect` fails lint (`apps/console/scripts/check-pickers.mjs`,
+  run by the console and operator `lint` scripts).
+- Mobile (`apps/mobile`): `SearchableSelect` from `components/ui/searchable-select.tsx` (HeroUI Native
+  Pro `ComboBox`). New screens use it; existing chip rows that pick from an unbounded list (rosters,
+  teams, orders) move to it as they are touched (`docs/plans/ui-component-map-2026-11-11.md` §3a). Two
+  to five fixed options may stay `ChoiceChip` / `FilterChip`. Several people from a list the server
+  searches (message recipients) use `SearchableMultiSelect` from
+  `components/ui/searchable-multi-select.tsx` (Native Pro `Autocomplete`, chosen values as a `TagGroup`
+  with remove buttons). Both take the options' query state (`optionsQueryState(query)` from
+  `components/ui/searchable-state.ts` gives `isLoading` / `isError`): the open list shows a spinner row
+  or a "couldn't load" row instead of the items, never "No matches" for a list that hasn't arrived. A
+  chosen value missing from the current options is kept, never dropped by the next change.
+- Mobile view switches (two to five mutually exclusive views or modes, such as People / Whole team in
+  a new message): `ViewSegment` from `components/ui/view-segment.tsx` (Native Pro `Segment`, selection
+  haptic), the twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move
+  to it as they are touched.
+
+### Editors with a live result (brand editor)
+
+A settings page whose controls change something the person needs to see (Settings → Branding) is
+two panes: grouped controls on the left, a sticky preview on the right under the header, with its
+own scroll when taller than the window. The preview is drawn from the unsaved draft, so a change
+shows at once and nothing needs a scroll up. Tabs in the preview switch the surface (console,
+parent app, coach app, email). Below 1180 px the preview becomes a collapsible section above the
+controls. Use `SettingsPage wide` for such a page; ordinary settings pages keep the normal width.
+
+### Guided journeys: four step states
+
+A guided journey (onboarding) shows each step as one of four states, decided by `stepState` in
+`@academorix/domain`, never from "is it before the current step": **done** (a tick), **to finish**
+(a hollow ring and the words "to finish", visible and not only for screen readers: the step was put
+off, or finished with nothing done), **current** (`aria-current="step"`), and **upcoming**. Colour is
+never the only signal. "Skip for now" and "I'll do it later" both record a skip; nothing that was not
+done is recorded as complete. The progress bar, the resume card ("3 done, 2 to finish") and the
+finish pages read the same function. The named steps are `StepProgress` (HeroUI Pro `Stepper`,
+`components/platform/step-progress`), fed each step's state; its "to finish" step shows a ring glyph and
+the words under the name. The journey frame wears the theme runtime's colours (Academorix's
+until the academy has saved its branding). Quiet-hours style times use the HeroUI `TimeField`
+(the installed HeroUI Pro has none), never a browser `<input type="time">`.
+
+## 5a. Inline help (the info icon)
+
+An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`
+(`apps/console/src/components/platform/inline-help.tsx`). It is a 16px muted icon button placed
+immediately after the label text, on the same line (after it in RTL reading order too), named
+"About <label>". It opens a Popover card (keyboard and touch friendly, Escape closes, focus returns)
+with a lime accent bar and the heading font: a small tinted tile with the `ui-info` brand pictogram
+beside the title (decorative), the title (the label), then the optional **what it is**
+(one or two sentences), **what it changes**, **example / recommended**, and **Learn more**. Never put
+the icon on a line of its own or below the field; for a label another control renders, wrap the field
+in `LabelAdornment`. Section titles use the same primitive beside the title. Text comes from the
+existing description (what it is) and hint (what it changes); do not invent facts. A bare Tooltip
+with an info icon is not allowed. Enforced by `apps/console/scripts/check-info-icons.mjs`.
+
+**Why is this locked?** A lock on a row or value that the person cannot change (an always-on
+notification, a setting the academy enforces) is `LockedReason` from the same file, never a bare lock
+glyph. It is the same 16px muted icon button and the same Popover card, with a lock icon, named "Why
+<label> is locked"; the card's title says the state ("Always on") and its body gives the reason the
+server sends (fall back to the catalogue's general reason). Put it right after the label, like
+`InlineHelp`. A lock inside a pressable row (a notification in the bell, a clickable table row) stays a
+labelled glyph, because a button cannot sit inside another button; the row's own detail explains it.
+
+## 5b. Logo handover
+
+`LogoHandover` (`apps/console/src/components/platform/logo-handover.tsx`, mounted once in the console
+shell) plays when a person first enters an academy's workspace: the Academorix mark appears centred,
+then settles into the small "by Academorix" lockup while the academy crest takes the lead with the
+academy name beneath it, then the overlay fades out (about 1.6 s, transform and opacity only). It plays
+once per academy per device (`localStorage`, key includes the tenant id; without storage, once per page
+load) and never for an academy on the Academorix baseline with no logo. It is decorative (`aria-hidden`),
+takes no focus, is skipped by a click, tap or Escape, removes itself, and the console underneath is
+already loading, so it never blocks. Under reduced motion there is no scale or movement: a plain
+0.8 s opacity fade of the final lockup. The lockup is drawn in the fixed Academorix colours (as
+`PoweredBy`). Web console only; the decision logic is `src/lib/logo-handover.ts`.
+
+## 5c. Celebration (confetti, once)
+
+The end of a guided journey ("Your academy is ready", "You're all set") celebrates once: a single
+confetti burst of brand-palette pieces (theme tokens `accent`, `success`, `warning`, `foreground`
+only, never hex), thrown from the top centre, falling and fading within about 1.8 s (transform and
+opacity only), drawn as a decorative `aria-hidden` layer that takes no pointer events and no focus,
+and removes itself. It plays only when the run completed in this session (the person pressed the last
+step's Continue or Skip), never when the finish page is opened again, and never twice for one run.
+Under reduced motion nothing moves: the pennant sits still and a static tick shows beside the title. The
+page leads with the academy's logo and name in the academy's colour and the small "by Academorix"
+lockup (as 5b, drawn in the pinned Academorix colours); "What's ready" lists done steps with a tick and
+steps "to finish" with a hollow ring, the words and a "Finish now" button that reopens the step inside
+the journey; next steps are cards with one primary. Component: `Celebration` with `burst`
+(`apps/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`.
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /
@@ -127,7 +449,10 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 - AGENTS.md rule 11 points every agent here.
 - Builder agents (`.claude/agents/{console,mobile}-builder.md`) and workflow prompts list this file first.
-- Console lint: `apps/console/scripts/check-platform.mjs` (ratchet, D17).
+- Console lint: `apps/console/scripts/check-platform.mjs` (ratchet, D17), `check-info-icons.mjs`
+  (no standalone info icon outside the inline help primitive), `check-pickers.mjs` (no raw select,
+  console and operator) and `check-cursors.mjs` (no click handler or hand cursor on a plain element;
+  console, operator and web).
 - Review: every UI PR goes through `platform-reviewer` against this file and the spec 051 checklist
   before merge; a new visual pattern not covered here is a BLOCK until this file is updated.
 - New pattern needed? Change this file in the same PR (or first), so the next screen reuses it.

@@ -2,11 +2,10 @@ import { CHANGELOG_PATH, latestRelease, WHATS_NEW_ID } from "@academorix/domain"
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
-import { Sparkles } from "lucide-react-native";
 import { useEffect } from "react";
 import { Linking, ScrollView, Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { Illustration } from "@/components/brand/illustration";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -39,9 +38,7 @@ export default function WhatsNew() {
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-10 pt-8">
       <View className="items-center gap-3">
-        <View className="size-16 items-center justify-center rounded-full bg-accent-soft">
-          <Icon as={Sparkles} size={30} />
-        </View>
+        <Illustration name="news-feed" width={160} />
         <Title className="text-center">{t("whatsNew.title")}</Title>
         <Text className="text-center font-body text-sm text-muted">
           {t("whatsNew.subtitle", { version: note.version })}

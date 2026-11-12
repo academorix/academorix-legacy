@@ -1,9 +1,9 @@
 import { isWithin } from "@academorix/domain";
 import { resolvePermissions, type AcademorixPermission } from "@academorix/iam";
-import { APIError } from "encore.dev/api";
 import { getAuthData } from "~encore/auth";
 
 import type { AuthData } from "./auth-data";
+import { coded } from "./errors";
 import { toIamGrants } from "./grants";
 
 export { toIamGrants };
@@ -11,14 +11,15 @@ export { toIamGrants };
 /** The caller's AuthData; throws unauthenticated when absent (auth: true endpoints never hit that). */
 export function caller(): AuthData {
   const a = getAuthData();
-  if (!a) throw APIError.unauthenticated("sign in required");
+  if (!a) throw coded.unauthenticated("sign_in_required", "sign in required");
   return a;
 }
 
 /** The caller, who must have entered a tenant. */
 export function tenantCaller(): AuthData & { tenantID: string } {
   const a = caller();
-  if (!a.tenantID) throw APIError.failedPrecondition("no active tenant; switch tenant first");
+  if (!a.tenantID)
+    throw coded.failedPrecondition("no_active_tenant", "no active tenant; switch tenant first");
   return a as AuthData & { tenantID: string };
 }
 
@@ -38,7 +39,7 @@ export function requirePermission(
   scopePath: string | null,
 ): void {
   if (!can(a, permission, scopePath))
-    throw APIError.permissionDenied(`missing permission ${permission}`);
+    throw coded.permissionDenied("missing_permission", `missing permission ${permission}`);
 }
 
 /** A client-supplied scope filter is honoured only inside the caller's grants. */

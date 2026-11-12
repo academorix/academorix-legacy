@@ -44,6 +44,8 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   desk: { section: "persona", personas: ["staff"] },
   coaching: { section: "persona", personas: ["coach"] },
   attendance: { section: "persona", personas: ["coach"] },
+  // a coach's free / busy overlay on the agenda (row 2.8); console-only for now
+  calendar: { section: "persona", personas: ["coach"] },
   // privacy and data
   analytics: { section: "privacy" },
   profile: { section: "privacy", personas: ["athlete"] },

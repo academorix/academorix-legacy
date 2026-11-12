@@ -1,17 +1,11 @@
-import {
-  applyAiOps,
-  formationsFor,
-  STUDIO_AI_TOOL_NAME,
-  studioAiToolInputSchema,
-  surface,
-  type BoardContent,
-} from "@academorix/domain";
+import { applyAiOps, STUDIO_AI_TOOL_NAME, studioAiToolInputSchema } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
-import { ai } from "~encore/clients";
+import { ai, safety } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { boardFacts, linkedAthleteIds } from "./ai-facts";
 import { idempotencyStore } from "./cache";
 import { requireStaff, validContent } from "./shared";
 import type { BoardContentWire } from "./wire";
@@ -91,27 +85,8 @@ export function studioSystemPrompt(locale: string): string {
   ].join("\n");
 }
 
-/** The board as the model sees it: ids, kinds, roles, positions. Exported for the test. */
-export function boardFacts(b: BoardContent) {
-  const s = surface(b.surfaceId);
-  return {
-    surface: { id: s.id, field: s.field },
-    formationId: b.formationId,
-    formations: formationsFor(s.format).map((f) => f.id),
-    tokens: b.tokens.map((t) => ({
-      id: t.id,
-      kind: t.kind,
-      label: t.label,
-      role: t.role,
-      x: t.x,
-      y: t.y,
-    })),
-    equipment: b.equipment.map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y })),
-    zones: b.zones.map((z) => ({ id: z.id, label: z.label })),
-    arrows: b.arrows.map((a) => ({ id: a.id, type: a.type, from: a.fromTokenId, to: a.toTokenId })),
-    steps: b.frames.length,
-  };
-}
+/** The board facts (C9 consent applied to linked athletes): see ai-facts.ts. */
+export { boardFacts };
 
 /** The tool input, leniently: a summary string and an ops array (each op is checked by applyAiOps). */
 export function readProposal(input: string | undefined): { summary: string; ops: unknown[] } {
@@ -129,7 +104,7 @@ export function readProposal(input: string | undefined): { summary: string; ops:
 }
 
 export const proposeStudioBoardChanges = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/ai/proposals" },
+  { expose: true, auth: true, method: "POST", path: "/studio/ai/proposals", sensitive: true },
   async (req: ProposeRequest): Promise<StudioAiProposalWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -146,11 +121,17 @@ export const proposeStudioBoardChanges = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "proposeStudioBoardChanges", key: req.idempotencyKey },
         async () => {
+          // C9: a linked athlete's name and shirt number go to the model only with a current AI
+          // "yes" (asked on every call, so a withdrawal counts at once); otherwise the slot role.
+          const linked = linkedAthleteIds(content);
+          const consented = new Set(
+            linked.length ? (await safety.aiConsents({ athleteIds: linked })).allowed : [],
+          );
           const res = await ai.generate({
             capability: STUDIO_AI_CAPABILITY,
             system: studioSystemPrompt(locale),
             prompt: [
-              `Board (JSON): ${JSON.stringify(boardFacts(content))}`,
+              `Board (JSON): ${JSON.stringify(boardFacts(content, consented))}`,
               `The coach asks:`,
               instruction,
             ].join("\n\n"),

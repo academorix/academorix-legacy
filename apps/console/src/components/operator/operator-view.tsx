@@ -62,7 +62,7 @@ export function OperatorView() {
         >
           <ShieldKeyhole aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />
           <div className="space-y-2">
-            <p className="text-sm font-semibold">{t("support.operator.factorRequired")}</p>
+            <p className="type-small font-semibold">{t("support.operator.factorRequired")}</p>
             <p className="type-small text-muted">{t("support.operator.factorRequiredBody")}</p>
             <Link
               className="type-small inline-block font-semibold underline-offset-4 hover:underline"
@@ -116,7 +116,7 @@ function TenantsPanel() {
         id: "plan",
         header: t("support.operator.column.plan"),
         cell: (a: OperatorTenant) => (
-          <span className="text-sm">
+          <span className="type-small">
             {a.plan ?? "—"}
             {a.planStatus ? (
               <span className="type-small block text-muted">{a.planStatus}</span>
@@ -127,7 +127,7 @@ function TenantsPanel() {
       {
         id: "status",
         header: t("support.operator.column.status"),
-        cell: (a: OperatorTenant) => <span className="text-sm">{a.status}</span>,
+        cell: (a: OperatorTenant) => <span className="type-small">{a.status}</span>,
       },
       {
         id: "usage",
@@ -183,7 +183,7 @@ function GrantsPanel() {
         header: t("support.grant.scope"),
         cell: (g: OperatorGrant) => (
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className="text-sm font-medium">{t(`support.grant.scope.${g.scope}`)}</span>
+            <span className="type-small font-medium">{t(`support.grant.scope.${g.scope}`)}</span>
             {g.special ? (
               <ToneChip
                 icon={ShieldExclamation}
@@ -213,7 +213,7 @@ function GrantsPanel() {
         id: "reason",
         header: t("support.operator.column.reason"),
         cell: (g: OperatorGrant) => (
-          <span className="line-clamp-3 max-w-72 break-words text-sm" dir="auto">
+          <span className="line-clamp-3 max-w-72 break-words type-small" dir="auto">
             {g.reason}
           </span>
         ),
@@ -223,7 +223,7 @@ function GrantsPanel() {
         header: t("support.operator.column.expires"),
         align: "end" as const,
         cell: (g: OperatorGrant) => (
-          <span className="type-data whitespace-nowrap text-sm">
+          <span className="type-data whitespace-nowrap type-small">
             {format.dateTime(g.expiresAt)}
           </span>
         ),

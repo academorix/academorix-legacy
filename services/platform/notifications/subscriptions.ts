@@ -1,8 +1,11 @@
 import {
   coachSessionIntents,
+  entitlementNoticeIntent,
   formatMoney,
+  invoiceVoidedIntent,
   membershipSuspendedIntent,
   notificationIntent,
+  type NoticeSession,
   type NotificationChannel,
   type NotificationIntent,
 } from "@academorix/domain";
@@ -20,11 +23,13 @@ import {
   type ConsecutiveAbsenceDetectedV1,
 } from "../../academy/attendance/events";
 import {
+  entitlementNotice,
   invoiceChanged,
   membershipSuspended,
   refundChanged,
   sessionUnitsExpiring,
   walletCredited,
+  type EntitlementNoticeV1,
   type InvoiceChangedV1,
   type MembershipSuspendedV1,
   type RefundChangedV1,
@@ -53,6 +58,10 @@ import { getOrm } from "./orm";
  *   commerce.refund-changed    payments: refund_requested / refund_decided / refund_failed
  *   commerce.wallet-credited   payments: wallet_credit_added
  *   commerce.session-units-expiring  payments: session_units_expiring → the lot's payer
+ *   commerce.entitlement-notice  schedule: booking_confirmed / booking_cancelled / booking_changed;
+ *                              payments: session_units_low / session_allowance_renewed /
+ *                              extra_session_approval / extra_session_charged → the payer
+ *                              (spec 058 E.29; copy in the payer's language, see copy.ts)
  *   scheduling.session-changed schedule: session_created / session_changed / session_cancelled; rsvp: rsvp_reminder
  *                              → the athletes' guardians (guardian_links read model); a moved or
  *                              cancelled one also → the session's coaches (in-app + push)
@@ -68,6 +77,13 @@ import { getOrm } from "./orm";
  */
 
 const money = (m: { amountMinor: number; currency: string }) => formatMoney(m);
+
+/**
+ * U3: raw values the built-in family copy (family-copy.ts) formats per recipient — an invoice
+ * number, a phase, a destination, an audience mark. A spread, so the shared payload types
+ * (packages/domain) need no change; the producer's own English text below stays the fallback.
+ */
+const more = (extra: Record<string, string | number>) => extra;
 
 export async function guardiansOf(
   tenantId: string,
@@ -130,6 +146,8 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
   const base = { recipientUserId: m.payerUserId, athleteId: m.athleteId, createdAt: m.occurredAt };
   const data = {
     invoiceId: m.invoiceId,
+    // The invoice number, never the internal id, in the email (money audit D-L4).
+    number: m.number,
     amountMinor: m.amountDue.amountMinor,
     currency: m.amountDue.currency,
     dueOn: m.dueOn,
@@ -141,7 +159,7 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
       dedupeKey: `invoice_issued:${m.invoiceId}`,
       title: `Invoice ${m.number}`,
       body: `${money(m.total)} — due ${m.dueOn}.`,
-      data,
+      data: { ...data, ...more({ number: m.number, totalMinor: m.total.amountMinor }) },
     });
   else if (m.kind === "paid")
     intent = notificationIntent("payments", "payment_received", {
@@ -161,6 +179,26 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         ? {}
         : { channels: ["in_app", "push"] as NotificationChannel[] }),
     });
+  else if (m.kind === "payment_received" && m.paid)
+    // Money audit J-L10: a receipt for a part payment too — the amount paid, the balance left and
+    // the invoice number. Deduped on this payment's own event key.
+    intent = notificationIntent("payments", "payment_received", {
+      ...base,
+      dedupeKey: m.dedupeKey,
+      title: "Payment received",
+      body: `Thanks — we received ${money(m.paid)} for ${m.number}. Balance left: ${money(m.amountDue)}.`,
+      data: {
+        invoiceId: m.invoiceId,
+        paymentId: m.dedupeKey,
+        amountMinor: m.paid.amountMinor,
+        currency: m.paid.currency,
+        number: m.number,
+        balanceMinor: m.amountDue.amountMinor,
+      },
+      ...((await receiptsByEmail(m.tenantId, m.payerUserId))
+        ? {}
+        : { channels: ["in_app", "push"] as NotificationChannel[] }),
+    });
   else if (m.kind === "payment_failed")
     intent = notificationIntent("payments", "payment_failed", {
       ...base,
@@ -171,6 +209,7 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         invoiceId: m.invoiceId,
         amountMinor: m.amountDue.amountMinor,
         currency: m.amountDue.currency,
+        ...more({ number: m.number }),
       },
     });
   else if (m.kind === "reminder" && m.autopayOn)
@@ -180,7 +219,7 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
       dedupeKey: m.dedupeKey,
       title: `${m.number}: card payment on ${m.autopayOn}`,
       body: `We'll charge ${money(m.amountDue)} to your saved card on ${m.autopayOn}. Pay before then or change your card in the app.`,
-      data: { ...data, autopayOn: m.autopayOn },
+      data: { ...data, autopayOn: m.autopayOn, ...more({ number: m.number }) },
     });
   else if (m.kind === "reminder" || m.kind === "overdue")
     intent = notificationIntent("payments", "payment_due", {
@@ -191,7 +230,26 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
           ? `${m.number} is overdue`
           : `${m.number} is due ${m.dayOffset === 0 ? "today" : "soon"}`,
       body: `${money(m.amountDue)} due on ${m.dueOn}.`,
-      data,
+      data: {
+        ...data,
+        ...more({
+          number: m.number,
+          phase:
+            m.dayOffset > 0 || m.kind === "overdue"
+              ? "overdue"
+              : m.dayOffset === 0
+                ? "today"
+                : "soon",
+        }),
+      },
+    });
+  else if (m.kind === "voided" && m.amountDue.amountMinor > 0)
+    // An unpaid invoice was voided: nothing is owed on it any more (one notice per invoice).
+    intent = invoiceVoidedIntent({
+      recipientUserId: m.payerUserId,
+      invoiceId: m.invoiceId,
+      athleteId: m.athleteId,
+      at: m.occurredAt,
     });
   if (intent) await deliverIntent(m.tenantId, intent);
 }
@@ -210,6 +268,8 @@ export async function onRefunds(m: RefundChangedV1): Promise<void> {
     refundId: m.refundId,
     amountMinor: m.amount.amountMinor,
     currency: m.amount.currency,
+    // The credit note number is the reference the family sees (money audit D-L1), never refund_….
+    ...(m.creditNoteNumber ? { creditNoteNumber: m.creditNoteNumber } : {}),
   };
   const intent =
     m.kind === "failed"
@@ -235,9 +295,21 @@ export async function onRefunds(m: RefundChangedV1): Promise<void> {
             title: m.kind === "processed" ? "Refund issued" : "Refund request declined",
             body:
               m.kind === "processed"
-                ? `${money(m.amount)} is on its way ${m.destination === "card" ? "to your card (5–10 days)" : "to your wallet"}.`
+                ? m.destination === "card"
+                  ? `${money(m.amount)} is on its way to your card (5–10 days).`
+                  : m.destination === "wallet"
+                    ? `${money(m.amount)} is on its way to your wallet.`
+                    : `${money(m.amount)} has been paid back to you by the academy.`
                 : "Your refund request was declined. Open the order for details.",
-            data: { ...data, approved: m.kind === "processed" },
+            data: {
+              ...data,
+              approved: m.kind === "processed",
+              ...(m.kind === "processed"
+                ? m.destination === "card" || m.destination === "wallet"
+                  ? more({ destination: m.destination })
+                  : {}
+                : {}),
+            },
           });
   await deliverIntent(m.tenantId, intent);
 }
@@ -294,6 +366,41 @@ export async function onUnitsExpiring(m: SessionUnitsExpiringV1): Promise<void> 
     }),
   );
 }
+
+/**
+ * Handler of `notifications-entitlement-notices` (exported for tests). A funded booking's
+ * confirmed / cancelled notice is THE booking notice (scheduling's seat notice is skipped for it,
+ * see scheduling-notices.ts), so it carries the seat fields too: the session's title and start,
+ * read here from scheduling. A failed read keeps the funding's own start and the word "Session".
+ */
+export async function onEntitlementNotice(m: EntitlementNoticeV1): Promise<void> {
+  const { tenantId, ...notice } = m;
+  let session: NoticeSession | null = null;
+  if (
+    (notice.kind === "booking_confirmed" || notice.kind === "booking_cancelled") &&
+    notice.sessionId
+  )
+    try {
+      const info = await scheduling.sessionInfo(
+        { eventId: notice.sessionId },
+        { authData: authAs({ tenantID: tenantId, name: "Notifications" }) },
+      );
+      session = { title: info.event.title, startsAt: info.event.startsAt };
+    } catch (e) {
+      warn("funded booking's session not resolved", {
+        error: e instanceof Error ? e.constructor.name : "error",
+      });
+    }
+  const intent = entitlementNoticeIntent(notice, session);
+  if (!intent) return; // a notice missing its kind's fields is dropped, never sent half-empty
+  await deliverIntent(tenantId, intent);
+}
+
+export const _entitlementNotices = new Subscription(
+  entitlementNotice,
+  "notifications-entitlement-notices",
+  { handler: onEntitlementNotice },
+);
 
 export const _unitsExpiring = new Subscription(
   sessionUnitsExpiring,
@@ -455,6 +562,41 @@ export async function onAbsences(m: AttendanceSubmittedV1): Promise<void> {
       );
 }
 
+/**
+ * Late marks on a submitted register (notification gaps audit, "Later"): the athlete's guardians
+ * hear "marked late", in-app and push, no minutes and no session detail. The dedupe key is the
+ * session, the athlete and the guardian, so a re-confirmed register never repeats it.
+ * Handler of `notifications-late-marks`.
+ */
+export async function onLateMarks(m: AttendanceSubmittedV1): Promise<void> {
+  const late = (m.marks ?? []).filter((x) => x.status === "late").map((x) => x.athleteId);
+  if (late.length === 0) return;
+  const guardians = await guardiansOf(m.tenantId, late);
+  for (const [athleteId, users] of guardians)
+    for (const userId of users)
+      await deliverIntent(
+        m.tenantId,
+        notificationIntent("attendance", "marked_late", {
+          recipientUserId: userId,
+          athleteId,
+          createdAt: m.occurredAt,
+          dedupeKey: `late:${m.eventId}:${athleteId}:${userId}`,
+          channels: ["in_app", "push"],
+          title: "Marked late",
+          body: "Your child was marked late today.",
+          data: { eventId: m.eventId, title: "Session" },
+        }),
+      ).catch((e: unknown) =>
+        warn("late notice not delivered", {
+          error: e instanceof Error ? e.constructor.name : "error",
+        }),
+      );
+}
+
+export const _lateMarks = new Subscription(attendanceSubmitted, "notifications-late-marks", {
+  handler: onLateMarks,
+});
+
 export const _absences = new Subscription(attendanceSubmitted, "notifications-absences", {
   handler: onAbsences,
 });
@@ -502,7 +644,7 @@ export async function onAbsenceStreak(m: ConsecutiveAbsenceDetectedV1): Promise<
         dedupeKey: `${m.dedupeKey}:${userId}`,
         title: `Missed ${m.count} sessions in a row`,
         body: `Your child has missed ${m.count} ${m.teamName} sessions in a row. Let the coach know if anything's wrong.`,
-        data,
+        data: { ...data, ...more({ audience: "guardian" }) },
       }),
     );
   for (const userId of m.coachUserIds)

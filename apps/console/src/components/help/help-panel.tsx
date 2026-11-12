@@ -5,37 +5,38 @@ import {
   ArrowUpRightFromSquare,
   BookOpen,
   ChevronLeft,
+  ChevronRight,
   CircleQuestion,
   Comment,
   ListUl,
-  LockOpen,
   Magnifier,
   ShieldKeyhole,
+  Smartphone,
   Xmark,
 } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Button } from "@heroui/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
+import { AppLinks } from "@/components/dashboard/apps/get-apps";
 import { OverlaySheet, useOverlayLayer } from "@/components/dashboard/drawer";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { useI18n } from "@/lib/i18n";
 
 import { ContactSupportForm } from "./contact-form";
-import { GrantAccessForm } from "./grant-access";
 import { MyRequests, RequestThread } from "./my-requests";
 
 /*
  * Help & support (spec 046, criteria 6.1, 6.2, 6.6, 7.3): a top-bar button on every console
  * route opens this panel — articles for the current page (or, when there are none, the Help
  * Centre search instead of an empty list), the Help Centre, Contact support, My requests (the
- * member's tickets and their threads, row 2.50), Grant support access and the Support access
- * page. Opening it records `help_opened`.
+ * member's tickets and their threads, row 2.50), Grant support access, the Support access page
+ * and Get the apps (also the account menu's entry). Opening it records `help_opened`.
  */
 
-type View = "home" | "contact" | "grant" | "requests" | "ticket";
+type View = "home" | "contact" | "requests" | "ticket" | "apps";
 
 const EXTERNAL = "noopener noreferrer";
 
@@ -49,10 +50,13 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: IntercomIdenti
   const [opening, setOpening] = useState(0);
   // Settings → Billing's "Contact billing" opens straight on the form with its category.
   const [contact, setContact] = useState<SupportTicketCategory | null>(null);
+  // The account menu's "Get the apps" opens straight on that view.
+  const [first, setFirst] = useState<View>("home");
   const show = useCallback(
-    (category: "panel" | "story", to: SupportTicketCategory | null = null) => {
+    (category: "panel" | "story", to: SupportTicketCategory | null = null, view: View = "home") => {
       setOpening((n) => n + 1);
       setContact(to);
+      setFirst(view);
       setOpen(true);
       track("help_opened", { route: pathname, category });
     },
@@ -62,9 +66,13 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: IntercomIdenti
   useEffect(() => {
     const onOpen = (e: Event) => {
       const d = (
-        e as CustomEvent<{ category?: "panel" | "story"; contact?: SupportTicketCategory }>
+        e as CustomEvent<{
+          category?: "panel" | "story";
+          contact?: SupportTicketCategory;
+          view?: "apps";
+        }>
       ).detail;
-      show(d?.category ?? "panel", d?.contact ?? null);
+      show(d?.category ?? "panel", d?.contact ?? null, d?.view === "apps" ? "apps" : "home");
     };
     window.addEventListener(OPEN_HELP_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_HELP_EVENT, onOpen);
@@ -83,7 +91,14 @@ export function HelpButton({ wide, chat }: { wide: boolean; chat: IntercomIdenti
       >
         <CircleQuestion aria-hidden className="size-4" />
       </Button>
-      <HelpPanel key={opening} chat={chat} contact={contact} isOpen={open} onOpenChange={setOpen} />
+      <HelpPanel
+        key={opening}
+        chat={chat}
+        contact={contact}
+        first={first}
+        isOpen={open}
+        onOpenChange={setOpen}
+      />
     </>
   );
 }
@@ -93,26 +108,28 @@ function HelpPanel({
   onOpenChange,
   chat,
   contact,
+  first,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   chat: IntercomIdentity | null;
   contact: SupportTicketCategory | null;
+  first: View;
 }) {
   const { t } = useI18n();
-  const [view, setView] = useState<View>(contact ? "contact" : "home");
+  const [view, setView] = useState<View>(contact ? "contact" : first);
   const [ticketId, setTicketId] = useState<string | null>(null);
   const title =
     view === "contact"
       ? t("support.ticket.title")
-      : view === "grant"
-        ? t("support.grant.title")
-        : view === "requests" || view === "ticket"
-          ? t("support.requests.title")
+      : view === "requests" || view === "ticket"
+        ? t("support.requests.title")
+        : view === "apps"
+          ? t("console.apps.title")
           : t("support.help.title");
 
   return (
-    <OverlaySheet ariaLabel={title} isOpen={isOpen} size="sm" onOpenChange={onOpenChange}>
+    <OverlaySheet ariaLabel={title} isOpen={isOpen} size="md" onOpenChange={onOpenChange}>
       <HelpPanelContent
         chat={chat}
         contact={contact}
@@ -189,20 +206,79 @@ function HelpPanelContent({
           <Xmark aria-hidden className="size-4" />
         </Button>
       </Sheet.Header>
-      <Sheet.Body className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <Sheet.Body className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
         {view === "contact" ? (
           <ContactSupportForm initialCategory={contact} onDone={done} />
-        ) : view === "grant" ? (
-          <GrantAccessForm onDone={done} />
         ) : view === "requests" ? (
           <MyRequests enabled={enabled} onOpen={onOpenTicket} />
         ) : view === "ticket" && ticketId ? (
           <RequestThread id={ticketId} />
+        ) : view === "apps" ? (
+          <div className="space-y-4">
+            <p className="type-small text-muted">{t("console.apps.body")}</p>
+            <AppLinks area="help" />
+          </div>
         ) : (
           <HelpHome chat={chat} enabled={enabled} onClose={done} onView={onView} />
         )}
       </Sheet.Body>
     </>
+  );
+}
+
+const TINTS = {
+  accent: "bg-accent-soft text-accent-soft-foreground",
+  success: "bg-success-soft text-success-soft-foreground",
+  warning: "bg-warning-soft text-warning-soft-foreground",
+} as const;
+
+/**
+ * A full-width action card: a tinted icon tile, a title and a one-line description. Tints are
+ * the soft semantic pairs (AA-gated); the icon and the words carry the meaning, not the tint.
+ */
+function ActionCard({
+  title,
+  description,
+  icon,
+  tint,
+  onPress,
+  to,
+  testId,
+}: {
+  title: string;
+  description: string;
+  icon: ReactNode;
+  tint: keyof typeof TINTS;
+  onPress: () => void;
+  /** A page: the card is a link. */
+  to?: string;
+  testId: string;
+}) {
+  const body = (
+    <>
+      <span
+        aria-hidden
+        className={`grid size-12 shrink-0 place-items-center rounded-lg ${TINTS[tint]}`}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="type-body block font-semibold">{title}</span>
+        <span className="type-small block text-muted">{description}</span>
+      </span>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
+    </>
+  );
+  const cls =
+    "flex min-h-16 w-full items-center gap-4 rounded-xl border border-separator bg-surface p-3 text-start transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus";
+  return to ? (
+    <Link className={cls} data-testid={testId} to={to} onClick={onPress}>
+      {body}
+    </Link>
+  ) : (
+    <button className={cls} data-testid={testId} type="button" onClick={onPress}>
+      {body}
+    </button>
   );
 }
 
@@ -223,7 +299,7 @@ function HelpHome({
   const data = help.data;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <section aria-labelledby="help-articles" className="space-y-2">
         <h3 className="type-label text-muted" id="help-articles">
           {t("support.help.articles")}
@@ -237,7 +313,7 @@ function HelpHome({
             {data.articles.map((a) => (
               <li key={a.id}>
                 <a
-                  className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
+                  className="type-body flex min-h-11 items-center gap-2 rounded-md px-2 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9"
                   href={a.url}
                   rel={EXTERNAL}
                   target="_blank"
@@ -265,7 +341,7 @@ function HelpHome({
             <p className="type-small text-muted">{t("support.help.noArticles")}</p>
             {data ? (
               <a
-                className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+                className="inline-flex min-h-11 items-center gap-2 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
                 href={data.searchUrl}
                 rel={EXTERNAL}
                 target="_blank"
@@ -278,7 +354,7 @@ function HelpHome({
         )}
         {data ? (
           <a
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+            className="inline-flex min-h-11 items-center gap-2 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
             href={data.helpCentreUrl}
             rel={EXTERNAL}
             target="_blank"
@@ -289,39 +365,42 @@ function HelpHome({
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <Button
-          className="min-h-11 justify-start sm:min-h-9"
-          variant="secondary"
+      <section aria-label={t("support.help.actions")} className="flex flex-col gap-3">
+        <ActionCard
+          description={t("support.help.contactHint")}
+          icon={<Comment aria-hidden className="size-5" />}
+          testId="help-contact"
+          tint="accent"
+          title={t("support.help.contact")}
           onPress={() => onView("contact")}
-        >
-          <Comment aria-hidden className="size-4" />
-          {t("support.help.contact")}
-        </Button>
-        <Button
-          className="min-h-11 justify-start sm:min-h-9"
-          variant="secondary"
+        />
+        <ActionCard
+          description={t("support.help.requestsHint")}
+          icon={<ListUl aria-hidden className="size-5" />}
+          testId="help-requests"
+          tint="success"
+          title={t("support.requests.title")}
           onPress={() => onView("requests")}
-        >
-          <ListUl aria-hidden className="size-4" />
-          {t("support.requests.title")}
-        </Button>
-        <Button
-          className="min-h-11 justify-start sm:min-h-9"
-          variant="secondary"
-          onPress={() => onView("grant")}
-        >
-          <LockOpen aria-hidden className="size-4" />
-          {t("support.help.grantAccess")}
-        </Button>
-        <Link
-          className="inline-flex min-h-11 items-center gap-2 px-1 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+        />
+        <ActionCard
+          description={t("console.apps.banner.body")}
+          icon={<Smartphone aria-hidden className="size-5" />}
+          testId="help-get-apps"
+          tint="accent"
+          title={t("console.apps.menu")}
+          onPress={() => onView("apps")}
+        />
+        {/* One entry for "grant support access" and "support access": the page lists the grants
+            and has Grant support access as its primary action. */}
+        <ActionCard
+          description={t("support.help.accessHint")}
+          icon={<ShieldKeyhole aria-hidden className="size-5" />}
+          testId="help-support-access"
+          tint="warning"
+          title={t("support.help.manageAccess")}
           to="/help/support-access"
-          onClick={onClose}
-        >
-          <ShieldKeyhole aria-hidden className="size-4" />
-          {t("support.help.manageAccess")}
-        </Link>
+          onPress={onClose}
+        />
       </section>
 
       {chat?.enabled ? (

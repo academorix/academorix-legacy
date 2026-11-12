@@ -1,0 +1,89 @@
+import { DEFAULT_EXPENSE_POLICY } from "@academorix/domain";
+import { defineSettings } from "@academorix/settings";
+
+/*
+ * Expenses and payroll settings (spec 049 task 9, row 2.8) as Settings Service keys: data only
+ * (the Settings Service's registry and `pnpm settings:gen` import it). They replace the former
+ * `finance_settings` row; finance reads them with `settings.tenantValuesInternal` and writes them
+ * through `PATCH /finance/settings` (./settings.ts), which keeps the expenses.manage check, the
+ * validation and the finance audit entry. `operatorOnly` closes the generic `PUT /settings/values`
+ * path for academy members, as marketing does for its own keys.
+ *
+ * An empty string is "not set" for the two WPS ids (the wire type says `null`).
+ */
+
+const OWNED = {
+  operatorOnly: true,
+  permission: { tenant: "settings.tenant.edit" },
+  scopes: ["tenant"],
+  sensitivity: "public",
+  page: "finance",
+  surfaces: ["console"],
+  ui: { customPage: "finance" },
+} as const;
+
+export const wholeMinorError = (v: unknown): string | null =>
+  Number.isSafeInteger(v) && (v as number) >= 0
+    ? null
+    : "Amounts are whole minor units, zero or more";
+
+export const wpsEmployerIdError = (v: unknown): string | null =>
+  v === "" || (typeof v === "string" && /^\d{13}$/.test(v)) ? null : "Employer MOL id is 13 digits";
+
+export const wpsRoutingCodeError = (v: unknown): string | null =>
+  v === "" || (typeof v === "string" && /^\d{9}$/.test(v)) ? null : "Routing code is 9 digits";
+
+export default defineSettings("finance", {
+  "finance.expenses.approvalThresholdMinor": {
+    ...OWNED,
+    type: "integer",
+    default: DEFAULT_EXPENSE_POLICY.approvalThresholdMinor,
+    validate: wholeMinorError,
+    i18n: {
+      label: "setting.finance.expenses.approvalThresholdMinor",
+      description: "setting.finance.expenses.approvalThresholdMinor.description",
+    },
+    keywords: ["expense", "approval", "threshold", "owner", "admin"],
+    group: "expenses",
+    order: 1,
+  },
+  "finance.expenses.receiptRequiredOverMinor": {
+    ...OWNED,
+    type: "integer",
+    default: DEFAULT_EXPENSE_POLICY.receiptRequiredOverMinor,
+    validate: wholeMinorError,
+    i18n: {
+      label: "setting.finance.expenses.receiptRequiredOverMinor",
+      description: "setting.finance.expenses.receiptRequiredOverMinor.description",
+    },
+    keywords: ["expense", "receipt", "required"],
+    group: "expenses",
+    order: 2,
+  },
+  "finance.payroll.wpsEmployerId": {
+    ...OWNED,
+    type: "string",
+    default: "",
+    validate: wpsEmployerIdError,
+    i18n: {
+      label: "setting.finance.payroll.wpsEmployerId",
+      description: "setting.finance.payroll.wpsEmployerId.description",
+    },
+    keywords: ["wps", "mol", "employer", "payroll"],
+    group: "payroll",
+    order: 1,
+  },
+  "finance.payroll.wpsEmployerRoutingCode": {
+    ...OWNED,
+    type: "string",
+    default: "",
+    validate: wpsRoutingCodeError,
+    i18n: {
+      label: "setting.finance.payroll.wpsEmployerRoutingCode",
+      description: "setting.finance.payroll.wpsEmployerRoutingCode.description",
+    },
+    keywords: ["wps", "routing", "bank", "payroll"],
+    group: "payroll",
+    order: 2,
+  },
+});

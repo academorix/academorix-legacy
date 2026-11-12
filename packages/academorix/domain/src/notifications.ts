@@ -1,4 +1,5 @@
 import type { Iso } from "./ids";
+import { kindChannels } from "./notification-policy";
 
 /**
  * Notification center — the domain rules.
@@ -178,6 +179,14 @@ export interface NotificationPayloads {
       title: string;
       offerExpiresAt: Iso;
     };
+    /** Spec 058 E.29: the academy cancelled a booked session; units back (+ a make-up lot). */
+    booking_changed: {
+      bookingId: string;
+      sessionId: string;
+      change: "academy_cancelled";
+      makeUp: boolean;
+      units: number;
+    };
     /** Competition: a fixture of the recipient's team moved. */
     fixture_moved: {
       fixtureId: string;
@@ -186,6 +195,45 @@ export interface NotificationPayloads {
       endsAt?: Iso;
       venue?: string;
       opponent?: string;
+    };
+    /**
+     * A private session moved along: requested, proposed, accepted, cancelled or marked no-show.
+     * `audience` says whose copy it is (the guardian's or the coach's). No child name, no price.
+     */
+    private_session_update: {
+      bookingId: string;
+      change: "requested" | "proposed" | "accepted" | "cancelled" | "no_show";
+      startsAt: Iso;
+      audience: "guardian" | "coach";
+    };
+    /**
+     * A seat on a bookable session was taken for the athlete — ONE notice per booking. With the
+     * academy's `booking.funding` off it is scheduling's seat notice (the seat fields only); a
+     * funded booking's notice comes from commerce instead (spec 058 E.29) and adds what pays for
+     * it and the cancellation deadline.
+     */
+    booking_confirmed: {
+      bookingId: string;
+      eventId: string;
+      startsAt: Iso;
+      title: string;
+      source?: "allowance" | "credits" | "payg";
+      units?: number;
+      amountMinor?: number;
+      currency?: string;
+      cancelDeadline?: Iso;
+    };
+    /**
+     * A seat on a bookable session was given back — ONE notice per cancel. A funded booking's
+     * notice (commerce, spec 058 E.29) adds whether its session units came back or were used.
+     */
+    booking_cancelled: {
+      bookingId: string;
+      eventId: string;
+      startsAt: Iso;
+      title: string;
+      outcome?: "released" | "forfeited";
+      units?: number;
     };
   };
   rsvp: {
@@ -221,6 +269,13 @@ export interface NotificationPayloads {
     award_issued: { awardId: string; athleteId: string; level: string };
     /** Wearables: the Footbar link stopped working — the guardian who connected it reconnects. */
     wearable_reconnect: { connectionId: string; athleteId: string; provider: string };
+    /**
+     * Return-to-play: a step was recorded or the athlete was cleared. A status word only: never a
+     * diagnosis, a restriction or a note.
+     */
+    return_to_play_update: { athleteId: string; status: "step" | "cleared" };
+    /** An injury or clearance status word changed (`injured` / `available`): the word only. */
+    injury_status: { athleteId: string; status: "injured" | "available" };
   };
   payments: {
     invoice_issued: { invoiceId: string; amountMinor: number; currency: string; dueOn: string };
@@ -236,6 +291,8 @@ export interface NotificationPayloads {
     payment_received: {
       invoiceId: string;
       paymentId: string;
+      /** A part payment: what is still owed on the invoice after it (integer minor units). */
+      balanceMinor?: number;
       amountMinor: number;
       currency: string;
       /** Invoice number for the receipt email. */
@@ -244,7 +301,14 @@ export interface NotificationPayloads {
     refund_issued: { invoiceId: string; amountMinor: number; currency: string };
     // commerce (agent-commerce) — additive
     refund_requested: { refundId: string; orderId?: string; amountMinor: number; currency: string };
-    refund_decided: { refundId: string; approved: boolean; amountMinor: number; currency: string };
+    refund_decided: {
+      refundId: string;
+      approved: boolean;
+      amountMinor: number;
+      currency: string;
+      /** The credit note's number: the reference the family sees (never the internal id). */
+      creditNoteNumber?: string;
+    };
     /** The card refund couldn't be returned to the card; the academy follows up. No card details. */
     refund_failed: { refundId: string; orderId?: string; amountMinor: number; currency: string };
     wallet_credit_added: {
@@ -262,10 +326,35 @@ export interface NotificationPayloads {
       expiresOn: string;
       daysLeft: number;
     };
+    /** Spec 058 E.29: a child's usable session units fell to the academy's low mark. */
+    session_units_low: { available: number };
+    /** Spec 058 E.29: a membership renewed and granted this cycle's sessions. */
+    session_allowance_renewed: { grantId: string; units: number; cycleEnd?: string };
+    /** Spec 058 E.29: an extra session waits for the payer's authorization (AC-02). */
+    extra_session_approval: {
+      extraId: string;
+      sessionId: string;
+      amountMinor?: number;
+      currency?: string;
+    };
+    /** Spec 058 E.29: an authorized extra session was invoiced (the charge receipt). */
+    extra_session_charged: {
+      extraId: string;
+      sessionId: string;
+      invoiceId?: string;
+      amountMinor: number;
+      currency: string;
+    };
     order_updated: { orderId: string; status: string };
     return_updated: { returnId: string; orderId: string; status: string };
     case_updated: { caseId: string; status: string };
     dispute_opened: { disputeId: string; amountMinor: number; currency: string; dueBy: Iso };
+    /** Staff voided the invoice: nothing is owed on it any more. */
+    invoice_voided: { invoiceId: string };
+    /** Staff cancelled the payment plan: the remaining instalments are no longer collected. */
+    plan_cancelled: { planId: string };
+    /** Staff paused the membership (freeze or injury pause) for a window of days. */
+    membership_paused: { membershipId: string; from: string; until: string };
     /**
      * A membership was suspended for an unpaid invoice (dunning) and the sessions it had
      * reserved were cancelled. Mandatory, to the payer. No child name: the app shows whose.
@@ -282,6 +371,12 @@ export interface NotificationPayloads {
     place_offer: { offerId: string; teamName: string; status: string; expiresAt: Iso };
     /** Enrollment (from people.registration-decided): a registration was accepted, waitlisted or declined. */
     registration_decided: { registrationId: string; decision: string; teamName?: string };
+    /** A transfer to another team was requested or decided; the team name only. */
+    transfer_update: {
+      transferId: string;
+      change: "requested" | "approved" | "declined";
+      teamName?: string;
+    };
   };
   /** Documents & forms (agent-care) — its own category so muting announcements never mutes these. */
   documents: {
@@ -315,6 +410,8 @@ export interface NotificationPayloads {
       documentLabel?: string;
       dueOn?: string;
     };
+    /** A document was uploaded or signed; the status word only, no label, no file name. */
+    document_update: { documentId: string; athleteId: string; change: "signed" | "uploaded" };
   };
   messages: {
     message: { threadId: string; fromName: string };
@@ -331,6 +428,14 @@ export interface NotificationPayloads {
     clearance_due: { athleteId: string; clearanceId: string };
     /** Follows the safeguarding rules: mandatory and urgent. */
     incident_reported_staff: { incidentId: string };
+    /** The requester hears the outcome of their request (approved or declined). */
+    approval_decided: { approvalId: string; outcome: "approved" | "declined" };
+    expense_decided: { expenseId: string; outcome: "approved" | "rejected" };
+    expense_paid: { expenseId: string };
+    /** A coach proposed changes to a player card: the reviewing coach opens it. */
+    card_suggestion_proposed: { suggestionId: string; athleteId: string };
+    /** A message was reported: the person who oversees messages opens it (no text here). */
+    message_reported: { reportId: string };
   };
   safeguarding: {
     pickup_notice: {
@@ -374,6 +479,26 @@ export interface NotificationPayloads {
     file_quarantined: { fileId: string; purpose: string; verdict: "infected" | "unscannable" };
     /** An Academorix operator replied to the member's support request (row 2.50); no body. */
     support_ticket_replied: { ticketId: string };
+    /** The 15-day trial ended without a plan: the academy is read-only until one is chosen. */
+    trial_ended: { endedAt: Iso };
+    /** The first Academorix subscription payment failed (the card is retried). */
+    subscription_payment_failed: { failedAt: Iso };
+    /** An Academorix operator changed the academy's account (trial, plan, credit, go-live). */
+    operator_action: {
+      action: "trial_extended" | "plan_changed" | "credit_applied" | "went_live";
+      plan?: string;
+      trialEndsAt?: Iso;
+      amountMinor?: number;
+      currency?: string;
+    };
+    /** The academy's closure started (30 days' grace) or was cancelled. */
+    closure_update: { change: "started" | "cancelled"; eraseAfter?: Iso };
+    /** A role was given, changed or taken away. The role key only. */
+    role_changed: { change: "granted" | "changed" | "revoked"; role: string };
+    /** A staff invite was accepted (to the person who invited). */
+    invite_accepted: { role: string };
+    /** Someone was added to or removed from the organization. */
+    organization_member_changed: { change: "added" | "removed"; role?: string };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -452,6 +577,11 @@ export type StaffNotificationKind = keyof NotificationPayloads["staff"] & string
 /**
  * Kind-only copy for staff pushes (spec 054 Requirement 10.3): no child's name, no medical detail,
  * no amount — it says what kind of thing needs attention; the record opens on tap.
+ *
+ * This is the English text stored on the inbox row (the producer's default). What a recipient
+ * reads is in their language: notifications renders push and email from `STAFF_TEMPLATE_COPY`
+ * (services/platform/notifications/templates.ts, en / ar / ru), and the apps show the row from
+ * the `notifications.staff.<kind>.title|body` catalogue keys.
  */
 export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; body: string }> = {
   approval_requested: { title: "Approval needed", body: "A request is waiting for your decision." },
@@ -462,6 +592,14 @@ export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; bod
   },
   clearance_due: { title: "Clearance due", body: "An athlete's clearance needs recording." },
   incident_reported_staff: { title: "Incident reported", body: "Open the app to read the report." },
+  approval_decided: { title: "Request decided", body: "Open the app to see the decision." },
+  expense_decided: { title: "Expense decided", body: "Open the app to see the decision." },
+  expense_paid: { title: "Expense paid", body: "Your expense claim was paid." },
+  card_suggestion_proposed: {
+    title: "Card suggestion",
+    body: "A player card has a suggestion to review.",
+  },
+  message_reported: { title: "Message reported", body: "A message was reported for review." },
 };
 
 /** One staff push per recipient (recipients resolved server-side from grants in the record's scope). */
@@ -729,6 +867,7 @@ export function shouldDeliver(
   const urgent = isUrgent(intent);
   const quiet = inQuietHours(prefs.quietHours, prefs.timezone, now);
   const child = intent.athleteId ? prefs.children[intent.athleteId] : undefined;
+  const cap = kindChannels(intent);
 
   const decisions = NOTIFICATION_CHANNELS.map((channel): ChannelDecision => {
     if (intent.channels && !intent.channels.includes(channel))
@@ -737,6 +876,11 @@ export function shouldDeliver(
       return { channel, action: "skip", reason: "sandbox" };
     if (!(ctx.channelAvailable?.[channel] ?? CHANNEL_INFO[channel].available))
       return { channel, action: "skip", reason: "channel_unavailable" };
+    // The per-kind cap covers only the kinds added with it (notification-policy.ts): a kind that
+    // existed before has none, so its matrix cells, SMS / WhatsApp and the mandatory forcing
+    // below are untouched.
+    if (!intent.channels && cap && !cap.includes(channel))
+      return { channel, action: "skip", reason: "not_requested" };
     if (intent.category === "marketing" && !ctx.marketingConsent?.[channel])
       return { channel, action: "skip", reason: "no_consent" };
     if (channel === "push" && ctx.pushPermitted === false)
@@ -936,6 +1080,16 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
   }),
+  "schedule.booking_confirmed": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  // A funded cancel (units back or used) opens the wallet; a seat-only cancel, the session.
+  "schedule.booking_cancelled": (d) =>
+    d.outcome
+      ? { mobile: "/wallet", console: "/finance/entitlements" }
+      : { mobile: `/events/${s(d.eventId)}`, console: `/schedule/events/${s(d.eventId)}` },
+  "schedule.booking_changed": () => ({ mobile: "/wallet", console: "/finance/entitlements" }),
   "schedule.session_waitlist_offer": (d) => ({
     mobile: `/events/${s(d.eventId)}`,
     console: `/schedule/events/${s(d.eventId)}`,
@@ -1012,6 +1166,19 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   "payments.wallet_credit_added": () => ({ mobile: "/wallet", console: "/wallets" }),
   "payments.session_units_expiring": () => ({ mobile: "/wallet", console: "/wallets" }),
+  "payments.session_units_low": () => ({ mobile: "/packs", console: "/finance/entitlements" }),
+  "payments.session_allowance_renewed": () => ({
+    mobile: "/wallet",
+    console: "/finance/entitlements",
+  }),
+  "payments.extra_session_approval": (d) => ({
+    mobile: `/extras/${s(d.extraId)}`,
+    console: "/finance/exceptions",
+  }),
+  "payments.extra_session_charged": (d) => ({
+    mobile: d.invoiceId ? `/invoices/${s(d.invoiceId)}` : "/wallet",
+    console: "/finance/exceptions",
+  }),
   "payments.order_updated": (d) => ({
     mobile: `/orders/${s(d.orderId)}`,
     console: `/orders/${s(d.orderId)}`,
@@ -1025,15 +1192,6 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "payments.membership_suspended": (d) => ({
     mobile: d.invoiceId ? `/invoices/${s(d.invoiceId)}` : "/notifications",
     console: "/finance/memberships",
-  }),
-  // Staff tasks (spec 054 B5): ids only; the record opens in the console.
-  "staff.registration_submitted": () => ({
-    mobile: "/notifications",
-    console: "/enrollment/registrations",
-  }),
-  "staff.incident_reported_staff": () => ({
-    mobile: "/notifications",
-    console: "/health/incidents",
   }),
   "announcements.announcement": () => ({ mobile: "/announcements", console: "/announcements" }),
   "messages.message": (d) => ({
@@ -1089,7 +1247,35 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: "/notifications/preferences",
     console: "/notifications/preferences",
   }),
+  // Staff push (spec 054 B5): ids only. The mobile link is the record under the app's staff mode
+  // (a tap switches the app to the staff persona and the academy the push came from first,
+  // apps/mobile/lib/deep-link.ts); the console link is a route the console has today.
+  "staff.approval_requested": (d) => ({
+    mobile: `/staff/approval/${s(d.approvalId)}`,
+    console: `/front-desk/approvals?id=${s(d.approvalId)}`,
+  }),
+  "staff.expense_submitted": (d) => ({
+    mobile: `/staff/expense/${s(d.expenseId)}`,
+    console: "/finance/expenses",
+  }),
+  "staff.registration_submitted": (d) => ({
+    mobile: `/staff/registration/${s(d.registrationId)}`,
+    console: "/enrollment/registrations",
+  }),
+  "staff.clearance_due": (d) => ({
+    mobile: `/staff/clearance/${s(d.athleteId)}`,
+    console: `/health/medical?athlete=${s(d.athleteId)}`,
+  }),
+  "staff.incident_reported_staff": (d) => ({
+    mobile: `/staff/incident/${s(d.incidentId)}`,
+    console: "/health/incidents",
+  }),
 };
+
+/** The persona whose screens a notification's mobile link opens; null = any persona. */
+export function notificationPersona(category: NotificationCategory): "staff" | null {
+  return category === "staff" ? "staff" : null;
+}
 
 export function deepLinkFor(n: {
   category: NotificationCategory;

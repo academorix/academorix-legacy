@@ -20,7 +20,11 @@ import { db } from "./db";
  * per-account lockout), so the attempts are limited here, per user. Refused inside an
  * Impersonation Session (an operator never proves the member's factor) and for a member with no
  * second factor turned on — including one mid-enrolment, whose verify would finish enabling it.
- * A passkey-only member signs in again with the passkey instead (a sign-in with a factor counts).
+ * A verified code also records which factor it was (`secondFactor`: totp / backup_code) so a
+ * password sign-in is upgraded in place — the Operator Console accepts it like a sign-in with a
+ * code (lib/support-access.ts) — and only a code Better Auth verified gets here: the session is
+ * never touched on a refusal. A passkey is proved by signing in with it (a sign-in with a factor
+ * counts; Better Auth verifies the assertion and the session hook stamps the factor).
  *
  * shortcut: the mobile app's JWT carries no secondFactorAt (auth.ts), so a step-up only helps
  * cookie / bearer sessions; add a claim when a mobile flow needs it.
@@ -65,14 +69,15 @@ export const stepUp = api(
           if (!row) throw APIError.unauthenticated("the session has ended; sign in again");
           if (!row.totp) throw APIError.failedPrecondition(STEP_UP_NO_FACTOR);
           const headers = new Headers({ authorization: `Bearer ${row.token}` });
+          const factor = TOTP.test(code) ? "totp" : "backup_code";
           try {
-            if (TOTP.test(code)) await getAuth().api.verifyTOTP({ headers, body: { code } });
+            if (factor === "totp") await getAuth().api.verifyTOTP({ headers, body: { code } });
             else await getAuth().api.verifyBackupCode({ headers, body: { code } });
           } catch {
             throw APIError.permissionDenied(STEP_UP_BAD_CODE);
           }
           const stamped = await db.queryRow<{ at: Date }>`
-            UPDATE session SET "secondFactorAt" = now()
+            UPDATE session SET "secondFactorAt" = now(), "secondFactor" = ${factor}
             WHERE id = ${a.sessionID} AND "userId" = ${uid}
             RETURNING "secondFactorAt" AS at`;
           if (!stamped) throw APIError.unauthenticated("the session has ended; sign in again");

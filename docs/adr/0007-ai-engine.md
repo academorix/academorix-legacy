@@ -1,5 +1,15 @@
 # 0007 — The AI engine: `services/platform/ai` (os tier) on the Vercel AI SDK core, Bedrock by default; capabilities in `services/insights/assistant`
 
+> **Amended 2026-11-11 (owner decision).** Academorix AI launches on the **Claude API** (Anthropic,
+> `AnthropicApiKey`), not Amazon Bedrock: Claude on Bedrock is not available to either of the owner's
+> AWS accounts. Bedrock stays in code behind the operator-only flag `ai.provider.bedrock` (off); an
+> academy stored as "bedrock" runs on the Claude API. Inference is pinned to the US
+> (`inference_geo: "us"`, operator flag `ai.anthropic.inferenceGeo`, 1.1x price): the Claude API offers
+> only "us" and "global", and the US is the accepted location outside the UAE. The model id is the
+> operator flag `ai.anthropic.model` (default `claude-sonnet-5-5`). The Bedrock text below (Mantle
+> endpoint, "inference stays in Ireland") is historical and was never what `config.ts` did: that path
+> uses `bedrock-runtime` with the EU geo profile.
+
 - Status: Accepted
 - Date: 2026-10-11
 - Deciders: the owner ("implement all" AI entry points, TASKLIST §8 row 14 / S.39, S.36, S.91)

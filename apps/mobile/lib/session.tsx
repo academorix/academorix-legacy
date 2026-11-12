@@ -30,6 +30,7 @@ import { storyGate } from "./story-gate";
 import { clearFirstRun } from "./first-run-store";
 import { clearToursStore } from "./tours-store";
 import { resetPerUserState } from "./session-reset";
+import { wipeDeskBoard } from "./desk-board-device";
 import { wipeOfflineQueue } from "./queue-device";
 import { clearBiometricUnlock } from "./biometric-keys";
 import { push } from "./push";
@@ -73,6 +74,12 @@ interface SessionValue {
   /** Signs out — or, inside a support session, only ends that session. */
   signOut: () => Promise<void>;
   setPersona: (p: Persona) => Promise<void>;
+  /**
+   * Reads `me` again after the active academy changed (a push tap's switch, row 15.12) and picks
+   * the persona: `prefer` when the member holds it there (remembered for the academy), else the
+   * one this device remembered. Resolves the persona the app is now in.
+   */
+  reload: (prefer?: Persona | null) => Promise<Persona | null>;
   /** True while an operator's Impersonation Session token is pinned (spec 046, 3.8). */
   support: boolean;
   /**
@@ -124,6 +131,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         forgetMemberConfig,
         closeRealtime: () => backend?.realtime.close(),
         wipeOfflineQueue: opts?.signingOut ? wipeOfflineQueue : undefined,
+        wipeDeskBoard,
       }),
     [qc],
   );
@@ -283,6 +291,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [me],
   );
 
+  const reload = useCallback(
+    async (prefer?: Persona | null): Promise<Persona | null> => {
+      const next = await qc.fetchQuery({
+        queryKey: queryKeys.me,
+        queryFn: () => api.me(),
+        staleTime: 0,
+      });
+      const preferred = prefer && next.personas.includes(prefer) ? prefer : null;
+      // A support session neither reads nor rewrites this device's remembered persona.
+      const keep = !supportRef.current && next.activeTenantId;
+      const remembered = keep ? await store.get(personaStoreKey(next.activeTenantId)) : null;
+      const { persona: p, picked } = resolvePersona(next.personas, preferred ?? remembered);
+      setMe(next);
+      setPersonaState(p);
+      setPersonaPicked(picked || supportRef.current);
+      if (preferred && keep) await store.set(personaStoreKey(next.activeTenantId), preferred);
+      return p;
+    },
+    [qc],
+  );
+
   const value = useMemo(
     () => ({
       status,
@@ -295,6 +324,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       verifyTwoFactor,
       signOut,
       setPersona,
+      reload,
       support,
       enterSupportSession,
       endSupportSession,
@@ -310,6 +340,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       verifyTwoFactor,
       signOut,
       setPersona,
+      reload,
       support,
       enterSupportSession,
       endSupportSession,

@@ -1,6 +1,7 @@
 import { Layout } from "../components/layout";
 import { Cta, Facts, InlineLink, Note, Paragraph, Title } from "../components/parts";
 import { bilingual, type EmailLocale } from "../i18n";
+import { personName } from "../names";
 
 /**
  * Security alert: a sign-in from a browser / device this account hasn't used before. The device
@@ -81,7 +82,7 @@ export default function NewSignInEmail(p: NewSignInEmailProps) {
       eyebrow={{ label: t.eyebrow, tone: "warning" }}
     >
       <Title>{t.title}</Title>
-      <Paragraph>{t.greeting(p.firstName)}</Paragraph>
+      <Paragraph>{t.greeting(personName(p.firstName))}</Paragraph>
       <Paragraph>{t.body}</Paragraph>
       <Facts
         locale={p.locale}

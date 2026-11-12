@@ -33,6 +33,7 @@ import { formatTimeRange } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { ProgressMeter, ToneChip, formatWhen, useSafetyLabels } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { Notice } from "@/components/platform";
 type Translate = ReturnType<typeof useT>;
 
 /*
@@ -50,7 +51,7 @@ function RollCallSummary({ b }: { b: EmergencyBroadcastView }) {
   const r = b.rollCall;
   return (
     <div className="space-y-1.5">
-      <p aria-live="polite" className="flex flex-wrap items-baseline gap-x-2 text-sm">
+      <p aria-live="polite" className="flex flex-wrap items-baseline gap-x-2 type-small">
         <span className="type-data font-semibold">
           {r.acknowledged} / {r.total}
         </span>
@@ -299,14 +300,14 @@ const broadcastFlow = (t: Translate, labels: ReturnType<typeof useSafetyLabels>)
           data.length === 0 ? (
             <p className="type-small text-muted">{t("console.care.safety.emergency.noSessions")}</p>
           ) : (
-            <p aria-live="polite" className="type-small rounded-md bg-surface-secondary px-3 py-2">
+            <Notice kind="info">
               {t("console.care.safety.emergency.upTo")}{" "}
               <strong className="type-data">{recipientsOf(values.eventIds, data)}</strong>{" "}
               {t("console.care.safety.emergency.recipientsAcross", {
                 count: recipientsOf(values.eventIds, data),
                 sessions: values.eventIds.length,
               })}
-            </p>
+            </Notice>
           ),
         validate: (v, d) => {
           const why = validateBroadcast({
@@ -390,7 +391,7 @@ function RecipientList({
           <span className="min-w-0 flex-1">
             <span className="block font-medium">{r.name}</span>
             <span className="type-small block text-muted capitalize">{r.role}</span>
-            {r.ack?.note ? <span className="mt-0.5 block text-sm">“{r.ack.note}”</span> : null}
+            {r.ack?.note ? <span className="mt-0.5 block type-small">“{r.ack.note}”</span> : null}
           </span>
           {r.ack ? (
             <span className="type-small text-muted">
@@ -518,7 +519,7 @@ function RollCall({ id }: { id: string | null }) {
           <DrawerSection
             title={`${t("console.care.safety.emergency.stepSessions")} (${b.sessions.length})`}
           >
-            <ul className="space-y-1 text-sm">
+            <ul className="space-y-1 type-small">
               {b.sessions.map((s) => (
                 <li key={s.id}>
                   {s.title} · {s.teamName}{" "}

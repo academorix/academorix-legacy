@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 132" role="img" aria-label="Default avatar: Sport: Karate">
-<clipPath id="mask"><rect width="132" height="132" rx="36"/></clipPath>
-<g clip-path="url(#mask)">
-<rect width="132" height="132" fill="#3A7411"/>
-<g transform="scale(0.55)" fill="none" stroke="#1B3F0B" stroke-width="3.5" opacity="0.6" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 12h456v216h-456z"/><path d="M12 12v216M60 12v216M108 12v216M156 12v216M204 12v216M252 12v216M300 12v216M348 12v216M396 12v216M444 12v216M12 12h456M12 60h456M12 108h456M12 156h456M12 204h456" opacity="0.5"/><path d="M144 48h192v144h-192zM216 120h16M248 120h16"/></g>
-<g transform="translate(30 30) scale(3)" fill="none" stroke="#F5F5F4" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 8H3v4h6M15 8h6v4h-6M9 6h6v8H9zM10 14l-3.5 7M14 14l3.5 7"/></g>
-<polygon points="100,122 110,122 116,92 106,92" fill="#B5FF56"/>
-</g>
-</svg>

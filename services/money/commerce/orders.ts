@@ -72,6 +72,12 @@ export interface Draft {
   externalRef?: string | null;
 }
 
+/**
+ * Server-resolved unit prices by product id (spec 058 E.25: a session pack's price version in
+ * effect). Never request input — only commerce's own code passes it to `createOrder`.
+ */
+export type PriceOverrides = ReadonlyMap<string, number>;
+
 export interface Priced {
   lines: OrderLineJson[];
   labels: (string | null)[];
@@ -205,6 +211,7 @@ export async function priceDraft(
   settings: Settings,
   today: string,
   policy: TaxPolicy,
+  overrides?: PriceOverrides,
 ): Promise<Priced> {
   const problems: { field: string; message: string; shape?: true }[] = [];
   const currency = issuer.currency;
@@ -247,7 +254,7 @@ export async function priceDraft(
       problems.push({ field: `lines.${idx}.variant`, message: "Choose a size" });
     if (p && l.variant && p.variants.length > 0 && !p.variants.includes(l.variant))
       problems.push({ field: `lines.${idx}.variant`, message: "Unknown size", shape: true });
-    let unit = p?.priceMinor ?? l.unitMinor ?? 0;
+    let unit = (p ? overrides?.get(p.id) : undefined) ?? p?.priceMinor ?? l.unitMinor ?? 0;
     let description = p?.name ?? l.description ?? "Item";
     if (kind === "membership" && l.prorateFrom && settings.prorateFirstPeriod) {
       const start = `${l.prorateFrom.slice(0, 8)}01`;
@@ -307,6 +314,7 @@ export async function priceDraft(
     })),
     rateBps,
     policy,
+    currency,
   );
   return {
     lines: base.map((b, i) => ({
@@ -317,7 +325,8 @@ export async function priceDraft(
       variant: b.l.variant ?? null,
       athleteId: b.l.athleteId ?? null,
       quantity: b.q,
-      unitMinor: b.unit,
+      // Rounded to the provider step for KWD / BHD / OMR (a no-op elsewhere).
+      unitMinor: tax.lines[i]!.grossMinor / b.q,
       discountMinor: tax.lines[i]!.discountMinor,
       netMinor: tax.lines[i]!.netMinor,
       taxMinor: tax.lines[i]!.taxMinor,
@@ -339,6 +348,7 @@ export async function createOrder(
   d: Draft & { submit: boolean },
   issuer: Issuer,
   settings: Settings,
+  overrides?: PriceOverrides,
 ): Promise<Order> {
   const { em } = tx;
   const priced = await priceDraft(
@@ -348,6 +358,7 @@ export async function createOrder(
     settings,
     tx.today,
     await salesPolicyAt(tx.actor, d.scopeId),
+    overrides,
   );
   if (priced.problems.length > 0) throw APIError.invalidArgument(priced.problems[0]!.message);
   if (priced.promo?.message) throw APIError.invalidArgument(priced.promo.message);

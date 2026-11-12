@@ -51,6 +51,8 @@ export interface JourneyRunWire {
   journey: JourneyId;
   status: RunStatus;
   currentStep: string | null;
+  /** The step the member last had on screen (resume); null until one is recorded. */
+  lastStep: string | null;
   /** The journey's steps, in order. */
   steps: string[];
   completed: string[];
@@ -112,6 +114,7 @@ export function toWire(row: JourneyRun): JourneyRunWire {
     journey: s.journey,
     status: s.status,
     currentStep: s.currentStep,
+    lastStep: row.lastStep ?? null,
     steps: [...JOURNEY_STEPS[s.journey]],
     completed: [...s.completed],
     skipped: [...s.skipped],
@@ -173,6 +176,7 @@ export async function startRun(a: AuthData & { tenantID: string }, journey: Jour
         journey,
         status: "not_started",
         currentStep: init.currentStep,
+        lastStep: null,
         completedSteps: [],
         skippedSteps: [...init.skipped],
         answers: {},
@@ -194,6 +198,32 @@ export async function readRun(a: AuthData & { tenantID: string }, runId: string)
     const row = await em.findOne(JourneyRunRow, { id: runId });
     if (!row) throw APIError.notFound("journey run not found");
     assertAccess(a, row);
+    return toWire(row);
+  });
+}
+
+/**
+ * Record the step on screen. Touches `lastStep` only: status, steps, answers, draft, `deferredAt`
+ * and `updatedAt` stay as they were. A complete run ignores it (returned unchanged), as drafts do.
+ */
+export async function savePosition(
+  a: AuthData & { tenantID: string },
+  runId: string,
+  step: string,
+): Promise<JourneyRunWire> {
+  return withTenant(await getOrm(), a, async (em) => {
+    const row = await em.findOne(
+      JourneyRunRow,
+      { id: runId },
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
+    );
+    if (!row) throw APIError.notFound("journey run not found");
+    assertAccess(a, row);
+    const stepId = stepIdOf(row.journey as JourneyId, step);
+    if (row.status !== "complete" && row.lastStep !== stepId) {
+      row.lastStep = stepId;
+      await em.flush();
+    }
     return toWire(row);
   });
 }

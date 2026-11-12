@@ -6,6 +6,7 @@ import { Pressable, Text } from "react-native";
 
 import { useI18n } from "@/lib/i18n";
 
+import { GlassSurface } from "./ui/glass";
 import { Icon } from "./ui/icon";
 
 /*
@@ -18,19 +19,23 @@ function ComposeButton() {
   const inline = NativeTabs.BottomAccessory.usePlacement() === "inline";
   const label = t("mobile.messages.new");
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={() => {
-        void Haptics.selectionAsync();
-        router.push("/messages/new");
-      }}
-      className="flex-1 flex-row items-center justify-center gap-2 px-4"
-    >
-      <Icon as={SquarePen} size={20} />
-      {/* Inline (tab bar minimised) leaves room for the glyph only. */}
-      {inline ? null : <Text className="font-body-semibold text-sm text-foreground">{label}</Text>}
-    </Pressable>
+    <GlassSurface interactive className="flex-1" style={{ flex: 1 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={() => {
+          void Haptics.selectionAsync();
+          router.push("/messages/new");
+        }}
+        className="flex-1 flex-row items-center justify-center gap-2 px-4"
+      >
+        <Icon as={SquarePen} size={20} />
+        {/* Inline (tab bar minimised) leaves room for the glyph only. */}
+        {inline ? null : (
+          <Text className="font-body-semibold text-sm text-foreground">{label}</Text>
+        )}
+      </Pressable>
+    </GlassSurface>
   );
 }
 

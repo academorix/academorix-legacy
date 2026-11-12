@@ -1,6 +1,6 @@
 import { formatBps, formatDate } from "@/components/dashboard/format";
 import { isApiError, type InvoicingEntityView, type ZatcaProfile } from "@academorix/api";
-import { EmptyState, notify, SummaryTable } from "@/components/platform";
+import { EmptyState, notify, SummaryTable, Notice } from "@/components/platform";
 import {
   useAdminOrders,
   useInvoicingSettings,
@@ -12,7 +12,8 @@ import {
   useZatcaSandboxCheck,
 } from "@academorix/api/react";
 import { parseZatcaQr, ZATCA_QR_TAGS, type OrderId } from "@academorix/domain";
-import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
+import { CircleCheck, CircleExclamation, Clock } from "@gravity-ui/icons";
+import { StatusChip } from "@/components/platform/status";
 import { Button, Chip } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Outlet } from "react-router";
@@ -28,6 +29,7 @@ import {
   SettingsPage,
 } from "../settings/kit";
 import { BusinessEntitiesCard } from "../settings/organization-page";
+import { VatStatusCard } from "../settings/vat-status";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { Bound, fieldErrors, humanize, money, useCommerceToasts } from "./kit";
 
@@ -64,20 +66,13 @@ function Warn({ items, label }: { items: readonly string[]; label: string }) {
       </p>
     );
   return (
-    <div
-      className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-      role="note"
-    >
-      <p className="flex items-center gap-1.5 font-semibold">
-        <TriangleExclamation aria-hidden className="size-3.5" />
-        {t("console.commerce.settings.invoicing.warn.missing", { label })}
-      </p>
+    <Notice kind="warning" title={t("console.commerce.settings.invoicing.warn.missing", { label })}>
       <ul className="mt-1 list-disc ps-5">
         {items.map((m) => (
           <li key={m}>{m}</li>
         ))}
       </ul>
-    </div>
+    </Notice>
   );
 }
 
@@ -184,6 +179,16 @@ const ONBOARDING: Record<ZatcaProfile["onboarding"], string> = {
   production_csid: "Production CSID — live",
 };
 
+// ZATCA onboarding: tone + icon per step (S7); not started is a warning, not a grey pill.
+const ONBOARDING_STYLE: Record<
+  ZatcaProfile["onboarding"],
+  { tone: "success" | "warning" | "accent"; icon: typeof CircleCheck }
+> = {
+  not_started: { tone: "warning", icon: CircleExclamation },
+  compliance_csid: { tone: "accent", icon: Clock },
+  production_csid: { tone: "success", icon: CircleCheck },
+};
+
 function ZatcaCard({ entity, editable }: { entity: InvoicingEntityView; editable: boolean }) {
   const t = useT();
   const { errorText } = useCommerceToasts();
@@ -239,18 +244,13 @@ function ZatcaCard({ entity, editable }: { entity: InvoicingEntityView; editable
           <span className="type-label text-muted">
             {t("console.commerce.settings.invoicing.zatca.onboarding")}
           </span>
-          <Chip
-            color={base.onboarding === "production_csid" ? "success" : "default"}
-            size="sm"
-            variant="soft"
-          >
-            <Chip.Label>
-              {t.dynamic(
-                `console.commerce.settings.invoicing.onboarding.${camel(base.onboarding)}`,
-                ONBOARDING[base.onboarding],
-              )}
-            </Chip.Label>
-          </Chip>
+          <StatusChip
+            {...ONBOARDING_STYLE[base.onboarding]}
+            label={t.dynamic(
+              `console.commerce.settings.invoicing.onboarding.${camel(base.onboarding)}`,
+              ONBOARDING[base.onboarding],
+            )}
+          />
         </div>
         <Warn
           items={entity.zatcaMissing}
@@ -412,13 +412,15 @@ function ZatcaOnboardingCard({
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Chip color={csid ? "success" : "default"} size="sm" variant="soft">
-            <Chip.Label>
-              {csid
+          <StatusChip
+            icon={csid ? CircleCheck : CircleExclamation}
+            label={
+              csid
                 ? t("console.commerce.settings.invoicing.onboard.live")
-                : t("console.commerce.settings.invoicing.onboard.notOnboarded")}
-            </Chip.Label>
-          </Chip>
+                : t("console.commerce.settings.invoicing.onboard.notOnboarded")
+            }
+            tone={csid ? "success" : "warning"}
+          />
           <span className="type-small text-muted">
             {t("console.commerce.settings.invoicing.onboard.environment", { environment })}
           </span>
@@ -885,6 +887,7 @@ export function InvoicingSettingsPage() {
       {!s.can.edit ? (
         <ReadOnlyNote>{t("console.commerce.settings.invoicing.readOnly")}</ReadOnlyNote>
       ) : null}
+      <VatStatusCard editable={s.can.edit} />
       <BusinessEntitiesCard />
       <SettingsCard
         flush
@@ -972,7 +975,7 @@ export function InvoicingSettingsPage() {
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="text-muted">{k}</dt>
-              <dd className="type-data text-base">{v}</dd>
+              <dd className="type-data type-body">{v}</dd>
             </div>
           ))}
         </dl>

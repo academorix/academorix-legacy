@@ -12,7 +12,15 @@ import { ResourceKpis, type KpiSpec } from "@/components/platform";
 
 import { ALL } from "../filters";
 import { EnumCombobox } from "../pickers";
-import { ResourceTable, useResource, type ResourceColumn, type RowAction } from "../crud";
+import {
+  bulkConfirm,
+  ResourceTable,
+  runBulk,
+  useResource,
+  type BulkAction,
+  type ResourceColumn,
+  type RowAction,
+} from "../crud";
 import { ToneChip } from "../tone-chip";
 import { ErrorNote, PageHeader } from "../ui";
 import { useErrorText, useFormatDateTime, useMayManageMarketing } from "./shared";
@@ -141,6 +149,22 @@ export function MarketingReferralsView() {
     onAction: (r) => giveReward(r, side),
   });
 
+  const owed = (side: Side) => (r: ReferralView) =>
+    r[side === "referrer" ? "referrerReward" : "refereeReward"] === "owed";
+  const sideBulk = (side: Side): BulkAction<ReferralView> => ({
+    id: `apply-${side}`,
+    label: t(`marketing.referrals.apply.${side}`),
+    confirm: (picked) =>
+      bulkConfirm(t, t(`marketing.referrals.apply.${side}`), picked.filter(owed(side)).length),
+    onAction: (picked) =>
+      runBulk(t, picked, (r) => apply.mutateAsync({ referralId: r.id, side, version: r.version }), {
+        applies: owed(side),
+      }),
+  });
+  const bulkActions: readonly BulkAction<ReferralView>[] = mayManage
+    ? [sideBulk("referrer"), sideBulk("referee")]
+    : [];
+
   const totals = q.data?.totals;
   const kpis: readonly KpiSpec<ReferralView>[] = useMemo(
     () => [
@@ -223,7 +247,7 @@ export function MarketingReferralsView() {
             initialSort={{ column: "created", direction: "descending" }}
             resource={referrals}
             rowActions={[sideAction("referrer"), sideAction("referee")]}
-            selectable={false}
+            bulkActions={bulkActions}
           />
         )}
         {q.data?.nextCursor || cursor ? (

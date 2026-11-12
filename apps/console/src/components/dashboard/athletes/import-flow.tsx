@@ -6,8 +6,9 @@ import {
   MAX_IMPORT_ROWS,
   REQUIRED_IMPORT_COLUMNS,
 } from "@academorix/domain";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
+import { HoldInvitesOption, SendHeldInvitesButton } from "@/components/platform/hold-invites";
 import { ImportDrawer, type ImportCheck } from "@/components/platform/import-drawer";
 import { useT } from "@/lib/i18n";
 
@@ -21,6 +22,7 @@ export function ImportAthletesRoute() {
   const t = useT();
   const importer = useImportAthletes();
   const track = useTrack();
+  const [held, setHeld] = useState(false);
   // `mutateAsync` is stable per render of the hook owner; the drawer reads it through a ref.
   const { mutateAsync } = importer;
 
@@ -74,11 +76,21 @@ export function ImportAthletesRoute() {
         };
       }}
       commit={async (csv, idempotencyKey) => {
-        const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        // One event per athlete created; the result carries ids only, so no sport.
+        const r = await mutateAsync({ csv, dryRun: false, idempotencyKey, holdInvites: held });
+        // One event per athlete created inside the request; the result carries ids only, so no
+        // sport. A queued import (row 20.14) creates them in the background, untracked here.
         r.created.forEach(() => track("athlete_registered", { sport: "none", source: "import" }));
-        return { created: r.created.length, skipped: r.report.invalid };
+        return {
+          created: r.created.length,
+          skipped: r.report.invalid,
+          failed: r.failed,
+          incomplete: r.incomplete,
+          jobId: r.jobId,
+          queued: r.queued,
+        };
       }}
+      completeExtra={held ? <SendHeldInvitesButton /> : null}
+      confirmExtra={<HoldInvitesOption held={held} onChange={setHeld} />}
       copy={{
         willCreate: (count) => `${count} ${t("console.athletes.import.willCreate", { count })}`,
         willSkip: (count) => `${count} ${t("console.athletes.import.willSkip", { count })}`,

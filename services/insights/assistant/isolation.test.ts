@@ -1,10 +1,12 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
+import { AI_NOTICE_VERSION } from "@academorix/domain";
 import { ai, assistant, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { AiDraftRow, AiFeedbackRow, AssistantRequestRow } from "./entities";
+import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
 
 /*
@@ -146,7 +148,13 @@ describe("AI drafts", () => {
 
   it("stores each answer with its check results; only the asker reads it or leaves feedback", async () => {
     await ai.updateAiSettings(
-      { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: null },
+      {
+        idempotencyKey: idem(),
+        acceptedNotice: AI_NOTICE_VERSION,
+        enabled: true,
+        provider: "anthropic",
+        monthlyCap: null,
+      },
       { authData: A.owner },
     );
     const r = await runAsk(A.owner);
@@ -225,5 +233,40 @@ describe("AI drafts", () => {
     expect((await count()).drafts).toBeGreaterThan(0);
     await assistant.purgeOldDrafts({ at: new Date(Date.now() + 91 * day).toISOString() });
     expect(await count()).toEqual({ drafts: 0, feedback: 0 });
+  });
+});
+
+describe("saved prompt retention (DPIA C7)", () => {
+  it("keeps saved prompts for 90 days, then the daily purge deletes them", async () => {
+    const R = await academy("asstret");
+    await ask(R.coach, { prompt: "Draft a reminder for Saturday" });
+    const orm = await getOrm();
+    const count = () =>
+      withTenant(orm, { tenantID: R.tenantId }, (em) => em.count(AssistantRequestRow, {}));
+    expect(await count()).toBe(1);
+    const day = 86_400_000;
+    await assistant.purgeOldPrompts({ at: new Date(Date.now() + 89 * day).toISOString() });
+    expect(await count()).toBe(1);
+    await assistant.purgeOldPrompts({ at: new Date(Date.now() + 91 * day).toISOString() });
+    expect(await count()).toBe(0);
+  });
+});
+
+describe("member account erased (DPIA C8)", () => {
+  it("deletes the member's saved prompts and waitlist entry in every academy; others stay", async () => {
+    const E = await academy("asster");
+    await ask(E.coach, { prompt: "Draft a team update", notify: true });
+    await ask(E.owner, { prompt: "Draft a welcome message" });
+    const orm = await getOrm();
+    const mine = (userId: string) =>
+      withTenant(orm, { tenantID: E.tenantId }, (em) => em.count(AssistantRequestRow, { userId }));
+    expect(await mine(E.coach.userID)).toBe(1);
+    await onAccountErased({ version: 1, userId: E.coach.userID });
+    expect(await mine(E.coach.userID)).toBe(0);
+    expect(await mine(E.owner.userID)).toBe(1);
+    // Idempotent: a redelivery deletes nothing more.
+    expect(await onAccountErased({ version: 1, userId: E.coach.userID })).toMatchObject({
+      prompts: 0,
+    });
   });
 });

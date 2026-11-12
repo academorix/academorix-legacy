@@ -1,5 +1,7 @@
 import type { Id, Region, ScopeNode } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Regions — the scope tree's optional "region" level (`platform/tenancy` scope types):
  * academy / organization → region → branch. A region is a scope node, so grants, filters and
@@ -10,10 +12,6 @@ import type { Id, Region, ScopeNode } from "@academorix/domain";
  * branch under a region) plus `updateRegion` / `archiveRegion` / `saveBillingRegion` here. Owners and admins only (`structure.edit`);
  * everyone else with the workspace reads. Coaches never open /regions.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 export interface RegionBranch {
   scopeId: Id<"scope">;

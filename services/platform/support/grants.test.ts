@@ -251,6 +251,10 @@ describe("support grants", () => {
       await support.reinstateTenant(req("Chargeback resolved"), { authData: W.operator }),
     ).toEqual({ status: "active" });
     expect((await tenancy.planState({ tenantId: W.tenantId })).suspended).toBeUndefined();
+    // Both land in the operator trail with their reasons (the academy page and the trail screen).
+    const { log } = await support.operatorTenant({ id: W.tenantId }, { authData: W.operator });
+    expect(log.find((e) => e.action === "tenant.suspended")?.body).toBe("Chargeback under review");
+    expect(log.find((e) => e.action === "tenant.reinstated")?.body).toBe("Chargeback resolved");
   });
 
   it("6.3: a ticket is created with an id", async () => {

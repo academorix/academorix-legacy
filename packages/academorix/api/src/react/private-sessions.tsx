@@ -1,46 +1,30 @@
-import type { Id } from "@academorix/domain";
-import { useQuery } from "@tanstack/react-query";
+import { endpointKeys } from "../generated/query-keys";
 
-import { useApi } from "./api-context";
-import { usePageWrite } from "./page-write";
+/*
+ * Private sessions. Bookings place commerce orders, so those writes refresh "commerce" too;
+ * a coach's days away (spec 057 V.27) refresh the schedule.
+ *
+ * Generated (row 14.4): the hooks come from `generated/hooks/private-sessions.ts`
+ * (`pnpm gen:hooks`); this file keeps the names screens import.
+ * `useAvailabilityExceptions({ staffId })` reads one coach's days away; null until loaded.
+ */
 
-/* Private sessions. Bookings place commerce orders, so writes refresh "commerce" too. */
+export {
+  useAcceptPrivateSessionMutation as useAcceptPrivateSession,
+  useAddAvailabilityExceptionMutation as useAddAvailabilityException,
+  useAvailabilityExceptions,
+  useCancelPrivateBookingMutation as useCancelPrivateBooking,
+  useCreatePrivateBookingMutation as useCreatePrivateBooking,
+  useMarkPrivateNoShowMutation as useMarkPrivateNoShow,
+  usePrivateSessions,
+  useProposePrivateSessionMutation as useProposePrivateSession,
+  useRemoveAvailabilityExceptionMutation as useRemoveAvailabilityException,
+  useRequestPrivateSessionMutation as useRequestPrivateSession,
+  useSavePrivateAvailabilityMutation as useSavePrivateAvailability,
+  useSavePrivateCoachMutation as useSavePrivateCoach,
+} from "../generated/hooks/private-sessions";
 
 export const privateSessionKeys = {
-  board: ["privateSessions", "board"] as const,
-  exceptions: (staffId: string) => ["privateSessions", "exceptions", staffId] as const,
+  board: endpointKeys.privateSessions.privateSessions(),
+  exceptions: (staffId: string) => endpointKeys.privateSessions.availabilityExceptions({ staffId }),
 };
-
-export const usePrivateSessions = () => {
-  const api = useApi();
-  return useQuery({ queryKey: privateSessionKeys.board, queryFn: () => api.privateSessions() });
-};
-export const useCreatePrivateBooking = () =>
-  usePageWrite("createPrivateBooking", ["privateSessions", "commerce"]);
-export const useCancelPrivateBooking = () =>
-  usePageWrite("cancelPrivateBooking", ["privateSessions", "commerce"]);
-export const useMarkPrivateNoShow = () =>
-  usePageWrite("markPrivateNoShow", ["privateSessions", "commerce"]);
-export const useRequestPrivateSession = () =>
-  usePageWrite("requestPrivateSession", ["privateSessions"]);
-export const useProposePrivateSession = () =>
-  usePageWrite("proposePrivateSession", ["privateSessions"]);
-export const useAcceptPrivateSession = () =>
-  usePageWrite("acceptPrivateSession", ["privateSessions", "commerce"]);
-export const useSavePrivateCoach = () => usePageWrite("savePrivateCoach", ["privateSessions"]);
-export const useSavePrivateAvailability = () =>
-  usePageWrite("savePrivateAvailability", ["privateSessions"]);
-
-/** A coach's days away (spec 057 V.27); `staffId` null = not loaded yet. */
-export const useAvailabilityExceptions = (staffId: Id<"staff"> | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: privateSessionKeys.exceptions(staffId ?? ""),
-    queryFn: () => api.availabilityExceptions({ staffId: staffId! }),
-    enabled: !!staffId,
-  });
-};
-export const useAddAvailabilityException = () =>
-  usePageWrite("addAvailabilityException", ["privateSessions", "schedule"]);
-export const useRemoveAvailabilityException = () =>
-  usePageWrite("removeAvailabilityException", ["privateSessions", "schedule"]);

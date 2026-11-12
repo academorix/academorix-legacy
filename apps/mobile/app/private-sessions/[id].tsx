@@ -22,6 +22,7 @@ import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { INVOICE, PRIVATE_BOOKING } from "@/components/status";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
+import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
@@ -102,15 +103,6 @@ function Detail({ b }: { b: PrivateBookingView }) {
         },
         (e: unknown) => toastFailure(toast, t("mobile.privateSessions.couldntCancel"), e),
       );
-  const confirmCancel = () =>
-    Alert.alert(
-      pending ? t("mobile.privateSessions.withdrawTitle") : t("mobile.privateSessions.cancelTitle"),
-      quote,
-      [
-        { text: t("mobile.privateSessions.keep"), style: "cancel" },
-        { text: cancelLabel, style: "destructive", onPress: doCancel },
-      ],
-    );
   // Accepting books it; a priced one raises the invoice the server quoted.
   const acceptNote = b.price
     ? t("mobile.privateSessions.acceptPrice", { price: formatMoney(b.price) })
@@ -246,14 +238,20 @@ function Detail({ b }: { b: PrivateBookingView }) {
       {b.can.cancel ? (
         <View className="gap-2">
           {quote ? <Text className="px-1 font-body text-xs text-muted">{quote}</Text> : null}
-          <Button
-            variant="danger-soft"
-            onPress={confirmCancel}
+          <MorphConfirmButton
+            testID="privateSession.cancel"
+            direction="top"
             isDisabled={cancel.isPending}
-            accessibilityLabel={cancelLabel}
-          >
-            <Button.Label>{cancelLabel}</Button.Label>
-          </Button>
+            label={cancelLabel}
+            prompt={`${
+              pending
+                ? t("mobile.privateSessions.withdrawTitle")
+                : t("mobile.privateSessions.cancelTitle")
+            }${quote ? ` ${quote}` : ""}`}
+            confirmLabel={cancelLabel}
+            keepLabel={t("mobile.privateSessions.keep")}
+            onConfirm={doCancel}
+          />
         </View>
       ) : null}
       {b.can.markNoShow ? (

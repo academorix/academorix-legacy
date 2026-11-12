@@ -36,6 +36,8 @@ interface ScopeState {
 }
 
 const Ctx = createContext<ScopeState | null>(null);
+/** For headers that read the scope when there is one (never throws outside the shell). */
+export const SettingsScopeContext = Ctx;
 const KEY = "academorix.settings.scope";
 
 function read(): string | null {

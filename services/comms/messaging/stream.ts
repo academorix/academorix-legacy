@@ -15,8 +15,8 @@ const PING_MS = 25_000;
 const MAX_LIFETIME_MS = 30 * 60_000;
 
 /**
- * The messaging stream: `hello`, then a `message` or `read` frame (ids only) for each
- * committed write in the caller's tenant where the caller is a thread member, and `ping`
+ * The messaging stream: `hello`, then a `message`, `read`, `update` or `delivered` frame (ids
+ * only) for each committed write in the caller's tenant where the caller is a thread member, and `ping`
  * every 25 s. Auth is the session (cookie on the console's same-site WebSocket, bearer on
  * mobile); the tenant and user are AuthData's — the client sends nothing.
  */

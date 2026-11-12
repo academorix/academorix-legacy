@@ -8,11 +8,14 @@ import type {
   WalkInMatch,
 } from "@academorix/api";
 import {
+  useDeskBranch,
   useDeskCheckIn,
   useDeskVerifyPickup,
+  useKioskAutoSignOutMinutes,
   useReceptionBoard,
   useWalkInLookup,
 } from "@academorix/api/react";
+import { useActiveScope } from "@academorix/tenancy";
 import type { Id, SessionPhase } from "@academorix/domain";
 import { formatMoney, parsePickupQr } from "@academorix/domain";
 import { CircleCheck, CreditCard, PersonPlus, ShieldExclamation, Ticket } from "@gravity-ui/icons";
@@ -26,9 +29,11 @@ import { ModuleChip } from "../crud";
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { PageShell } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { DeskBranchSelect, DeskIdleNotice } from "./desk-settings";
 import { ArrivalPill, timeOf, useDeskCan } from "./kit";
 import { PickupCameraScan } from "./pickup-scan";
 import { TillPanel } from "./till-panel";
+import { useDeskIdleSignOut } from "@/lib/desk-idle";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -44,7 +49,13 @@ export function ReceptionView() {
   const t = useT();
   const allowed = useDeskCan("reception.use");
   const navigate = useNavigate();
-  const board = useReceptionBoard(undefined, allowed.can);
+  // The desk opens on the member's default branch (spec 057 V.28); the picker saves a change.
+  const { selectable } = useActiveScope();
+  const desk = useDeskBranch(selectable, allowed.can);
+  const board = useReceptionBoard(undefined, allowed.can && desk.ready, desk.branchId);
+  // An unused desk signs out after the academy's (or this branch's) kiosk time.
+  const idleMinutes = useKioskAutoSignOutMinutes(desk.branchId, allowed.can);
+  const idle = useDeskIdleSignOut(idleMinutes, allowed.can);
   const [q, setQ] = useState("");
 
   if (!allowed.can)
@@ -62,6 +73,7 @@ export function ReceptionView() {
       actions={
         <>
           <ModuleChip module="M9" status="live" />
+          <DeskBranchSelect desk={desk} />
           {b?.can.visitors ? (
             <Button
               variant="secondary"
@@ -94,6 +106,7 @@ export function ReceptionView() {
       variant="list"
     >
       <div className="space-y-6">
+        <DeskIdleNotice idle={idle} minutes={idleMinutes} />
         {b ? (
           <KpiStrip label={t("console.rest.reception.glance")}>
             <MetricKpi label={t("console.rest.reception.expected")} value={b.totals.expected} />

@@ -9,6 +9,7 @@ import type {
   Enrollment,
   EventKind,
   Id,
+  ImportJobFields,
   Invoice,
   InvoiceStatus,
   Me,
@@ -76,6 +77,8 @@ import type {
   CustomAttributeType,
   CustomAttributeValidation,
   CustomAttributeValue,
+  AvatarConfig,
+  AvatarConfigWire,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
@@ -93,55 +96,7 @@ import type {
   SessionMovePreview,
   SessionMoveResult,
 } from "./scheduling";
-
-import type { AuditApi } from "./audit";
-import type { EnrollmentApi } from "./enrollment";
-import type { DevelopmentApi } from "./development";
-import type { CoachNotesApi } from "./coach-notes";
-import type { GoalsApi } from "./goals";
-import type { MarketingApi } from "./marketing";
-import type { CompetitionApi } from "./competition";
-import type { FrontDeskApi } from "./front-desk";
-import type { GateCredentialsApi } from "./gate-credentials";
-import type { NotificationsApi } from "./notifications";
-import type { CommerceApi } from "./commerce";
-import type { SafetyApi } from "./safety";
-import type { StudioApi } from "./studio";
-import type { FinanceApi } from "./finance";
-import type { ArchiveApi } from "./archive";
-import type { HouseholdsApi } from "./households";
-import type { FamilyInvitesApi } from "./invites";
-import type { SettingsApi } from "./settings";
-import type { SettingsFrameworkApi } from "./settings-fw";
-import type { AcademyAdminApi } from "./academy-admin";
-import type { TenancyApi } from "./tenancy";
-import type { FacilitiesApi } from "./facilities";
-import type { ActivityApi } from "./activity";
-import type { AssistantApi } from "./assistant";
-import type { SupportApi } from "./support";
-import type { PersonLinksApi } from "./person-links";
-import type { MessagingApi } from "./messaging";
-import type { DocumentsApi } from "./documents";
-import type { FilesApi } from "./files";
-import type { SearchApi } from "./search";
-import type { MedicalApi } from "./medical";
-import type { PlayerCardApi } from "./player-card";
-import type { FamilyInviteeApi } from "./family-invites";
-import type { SharesApi } from "./shares";
-import type { WearablesClient } from "./wearables";
-import type { ReportsApi } from "./reports";
-import type { ConsolePagesApi } from "./console-pages";
-import type { SignupApi } from "./signup";
-import type { ConfigApi } from "./config";
-import type { OnboardingApi } from "./onboarding";
-import type { AccessApi } from "./access";
-import type { SecurityApi } from "./security";
-import type { VerificationApi } from "./verification";
-import type { OcrApi } from "./ocr";
-import type { WalletPassesApi } from "./wallet-passes";
-import type { WebhooksApi } from "./webhooks";
-import type { FormsApi } from "./forms";
-import type { ThemingApi } from "./theming";
+import type { Idempotent } from "./idempotency";
 
 /*
  * Read models are shaped for screens (one request per screen), the way the
@@ -237,6 +192,8 @@ export interface AthleteDetail {
     editPreferences: boolean;
     /** Guardians and front desk: add a document record (the file arrives with Documents & Media). */
     addDocument: boolean;
+    /** Guardians and the athlete themself: change the athlete's character avatar. */
+    editAvatar?: boolean;
   };
 }
 
@@ -299,11 +256,6 @@ export interface DemoAccount {
 
 export type MembershipAction = "pause" | "resume" | "cancel_at_period_end" | "reactivate";
 
-/** Writes carry an idempotency key; a replay returns the first result. */
-interface Idempotent {
-  idempotencyKey: string;
-}
-
 /** Spec 057 V.30 — the account data export's state for the signed-in member. */
 export interface DataExportStatus {
   last: {
@@ -339,56 +291,17 @@ export interface OnboardingStructureResult {
   teamsSkipped: number;
 }
 
-export interface AcademorixClient
-  extends
-    NotificationsApi,
-    TenancyApi,
-    SettingsApi,
-    SettingsFrameworkApi,
-    AcademyAdminApi,
-    ArchiveApi,
-    HouseholdsApi,
-    FamilyInvitesApi,
-    SafetyApi,
-    CommerceApi,
-    WearablesClient,
-    StudioApi,
-    AuditApi,
-    FrontDeskApi,
-    GateCredentialsApi,
-    EnrollmentApi,
-    DevelopmentApi,
-    GoalsApi,
-    CoachNotesApi,
-    MarketingApi,
-    CompetitionApi,
-    FinanceApi,
-    FacilitiesApi,
-    PersonLinksApi,
-    ReportsApi,
-    MessagingApi,
-    DocumentsApi,
-    FilesApi,
-    SearchApi,
-    MedicalApi,
-    PlayerCardApi,
-    SharesApi,
-    FamilyInviteeApi,
-    ConsolePagesApi,
-    AssistantApi,
-    ActivityApi,
-    SupportApi,
-    AccessApi,
-    SignupApi,
-    ConfigApi,
-    ThemingApi,
-    SecurityApi,
-    VerificationApi,
-    OcrApi,
-    WalletPassesApi,
-    WebhooksApi,
-    FormsApi,
-    OnboardingApi {
+/*
+ * `AcademorixClient` is generated: `generated/academorix-client.ts` composes this file's
+ * `CoreApi` with every per-domain `*Api` contract and carries the method table
+ * (`CONTRACT_METHODS`: the Encore endpoint behind each method). After adding a contract
+ * interface or a method, run `pnpm --filter @academorix/api gen:contract`; never list the
+ * parts by hand.
+ */
+export type { AcademorixClient } from "./generated/academorix-client";
+
+/** Session, tenant, schedule, coach, family and console methods that have no domain file. */
+export interface CoreApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;
@@ -414,10 +327,23 @@ export interface AcademorixClient
   saveMyProfile(
     input: Idempotent & { preferredName: string | null },
   ): Promise<{ preferredName: string | null }>;
+  /**
+   * The caller's own character avatar (docs/standards/ui.md, "Avatars"): preset ids checked by
+   * `parseAvatarConfig(…, "member")` in `@academorix/domain`; null goes back to the character
+   * picked from their id. The server refuses anything off its allow-list (`invalid_argument`).
+   */
+  saveMyAvatar(
+    input: Idempotent & { avatar: AvatarConfig | null },
+  ): Promise<{ avatar: AvatarConfigWire | null }>;
 
   // tenant
   tenantContext(): Promise<TenantContext>;
   announcements(): Promise<readonly Announcement[]>;
+  /**
+   * The caller opened an announcement: leaves a read receipt (first read wins; staff who aren't
+   * recipients get `recorded: false`). Feeds the announcement read rate (ANALYTICS.md).
+   */
+  markAnnouncementRead(id: Id<"announcement">): Promise<{ recorded: boolean }>;
 
   // schedule
   events(query: EventQuery): Promise<readonly EventSummary[]>;
@@ -428,6 +354,8 @@ export interface AcademorixClient
       athleteId: Id<"athlete">;
       status: RsvpStatus;
       note?: string;
+      /** The invitation's `version` the screen showed; a stale one is `aborted` (reload). */
+      expectedVersion?: number;
     },
   ): Promise<Rsvp>;
   chaseRsvps(input: Idempotent & { eventId: Id<"event"> }): Promise<{ chased: number }>;
@@ -453,9 +381,35 @@ export interface AcademorixClient
   rejectAttendance(
     input: Idempotent & { eventId: Id<"event">; reason: string },
   ): Promise<AttendanceSheet>;
-  /** One athlete's mark; no version, last write wins. The offline queue's unit. */
+  /** Confirm + lock a submitted register (head coach / manager); a second call is a no-op. */
+  lockAttendance(input: Idempotent & { eventId: Id<"event"> }): Promise<AttendanceSheet>;
+  /**
+   * Correct one mark on a submitted or confirmed register. The server decides who may
+   * (`AttendanceSheet.canCorrect`); `reason` is required (3 to 280 characters) and audited.
+   */
+  correctAttendanceMark(
+    input: Idempotent & {
+      eventId: Id<"event">;
+      athleteId: Id<"athlete">;
+      status: AttendanceStatus;
+      minutesLate?: number | null;
+      reason: string;
+    },
+  ): Promise<AttendanceSheet>;
+  /**
+   * One athlete's mark; the offline queue's unit. `observedAt` is when the device took the mark
+   * (ISO; omitted = now) and `sentAt` the device's clock when it sent it, so the server corrects
+   * a fast or slow clock. The newest observation of an athlete stays: an offline mark that lost
+   * (an older, different one, or one after the register was confirmed) is kept out of the
+   * register and goes to the exceptions queue (spec 058 E.31) — the sync itself succeeds.
+   */
   markAttendance(
-    input: Idempotent & { eventId: Id<"event">; mark: AttendanceMark },
+    input: Idempotent & {
+      eventId: Id<"event">;
+      mark: AttendanceMark;
+      observedAt?: string;
+      sentAt?: string;
+    },
   ): Promise<AttendanceSheet>;
   updateAttributes(
     input: Idempotent & { enrollmentId: Id<"enrollment">; values: AttributeValues },
@@ -495,9 +449,14 @@ export interface AcademorixClient
   scheduleBoard(query: ScheduleBoardQuery): Promise<ScheduleBoard>;
   /** Live conflict check for a drag / resize. No writes. */
   previewSessionMove(input: SessionMoveInput): Promise<SessionMovePreview>;
-  /** Commits a move / resize; warnings need `acknowledgeWarnings`, blocking conflicts refuse. */
+  /**
+   * Commits a move / resize; warnings need `acknowledgeWarnings`, blocking conflicts refuse.
+   * `expectedVersion` is the session's `version` the editor saw: if someone moved or edited it
+   * since, the answer is `aborted` (reload the board) and nothing is written or announced.
+   */
   moveSession(
-    input: Idempotent & SessionMoveInput & { acknowledgeWarnings: boolean },
+    input: Idempotent &
+      SessionMoveInput & { acknowledgeWarnings: boolean; expectedVersion: number },
   ): Promise<SessionMoveResult>;
   cancelSession(input: Idempotent & SessionCancelInput): Promise<SessionMoveResult>;
   /** Review step of "New session": expands the recurrence and checks every occurrence. */
@@ -663,14 +622,28 @@ export interface AcademorixClient
       guardian: { email: string; firstName?: string; lastName?: string; relationship?: string };
     },
   ): Promise<CreateAthleteResult>;
+  /**
+   * Edit the profile. Send only the fields that changed (a field left out is never written, the
+   * medical note included) and the `Athlete.version` the form loaded: if someone else saved
+   * since, the answer is `aborted` and nothing is written.
+   */
   updateAthlete(
     input: Idempotent & {
       athleteId: Id<"athlete">;
       patch: Partial<
         Pick<Athlete, "firstName" | "lastName" | "dateOfBirth" | "gender" | "medicalNotes">
       >;
+      expectedVersion: number;
     },
   ): Promise<Athlete>;
+  /**
+   * An athlete's character avatar: preset ids checked by `parseAvatarConfig(…, "athlete")`;
+   * null goes back to their default. Only the athlete's guardians and the athlete themself
+   * (`permission_denied` for anyone else who can see them, `not_found` for anyone who cannot).
+   */
+  saveAthleteAvatar(
+    input: Idempotent & { athleteId: Id<"athlete">; avatar: AvatarConfig | null },
+  ): Promise<{ avatar: AvatarConfigWire | null }>;
   /** suspend / reactivate / archive; suspend + archive need a reason. Archive ends active enrollments. */
   setAthleteStatus(
     input: Idempotent & { athleteId: Id<"athlete">; action: AthleteStatusAction; reason?: string },
@@ -684,11 +657,19 @@ export interface AcademorixClient
         | { kind: "enroll"; teamId: Id<"team"> };
     },
   ): Promise<BulkResult>;
-  /** `dryRun: true` → the validation report only; `false` → creates every valid row. */
-  importAthletes(input: Idempotent & { csv: string; dryRun: boolean }): Promise<ImportResult>;
+  /**
+   * `dryRun: true` → the validation report only; `false` → creates every valid row as a
+   * background job (row 20.14): a small file finishes inside the request, a larger one answers
+   * `queued: true` at once and the job reports progress in the notification centre.
+   * `holdInvites` (J6): the guardians' links are created pending but no invite email goes out
+   * until `sendHeldFamilyInvites`.
+   */
+  importAthletes(
+    input: Idempotent & { csv: string; dryRun: boolean; holdInvites?: boolean },
+  ): Promise<ImportResult>;
   /** `POST /people/guardians/import` — guardian CSV (row 12.28); dry run = the report only. */
   importGuardians(
-    input: Idempotent & { csv: string; dryRun: boolean },
+    input: Idempotent & { csv: string; dryRun: boolean; holdInvites?: boolean },
   ): Promise<GuardianImportResult>;
   /** Links a guardian (existing user, or a new account by email) or edits an existing link. */
   upsertGuardianLink(input: Idempotent & GuardianLinkInput): Promise<GuardianView>;
@@ -696,6 +677,14 @@ export interface AcademorixClient
   removeGuardianLink(
     input: Idempotent & { athleteId: Id<"athlete">; userId: Id<"user"> },
   ): Promise<{ removed: true }>;
+  /** Suspend an active guardian link (custody change): the guardian loses access until reactivated. */
+  suspendGuardianLink(
+    input: Idempotent & { athleteId: Id<"athlete">; userId: Id<"user">; reason?: string },
+  ): Promise<{ linkStatus: string }>;
+  /** Bring a suspended guardian link back. */
+  reactivateGuardianLink(
+    input: Idempotent & { athleteId: Id<"athlete">; userId: Id<"user">; reason?: string },
+  ): Promise<{ linkStatus: string }>;
   /** Guardians record their own decision; staff record one on a guardian's behalf (`guardianUserId`). */
   setConsents(
     input: Idempotent & {
@@ -892,6 +881,8 @@ export interface AdminInvoiceRow extends Invoice {
 
 export interface AdminStaffRow {
   staff: Staff;
+  /** The member's character avatar (preset ids); absent / null = their default. */
+  avatar?: AvatarConfigWire | null;
   email: string;
   phone: string | null;
   teams: readonly (TeamRef & { role: CoachRole })[];
@@ -1215,15 +1206,22 @@ export interface BulkResult {
   failed: readonly { athleteId: Id<"athlete">; reason: string }[];
 }
 
-export interface ImportResult {
+export interface ImportResult extends ImportJobFields {
   report: ImportReport;
   dryRun: boolean;
-  /** Athletes created (empty on a dry run). */
+  /** Athletes created inside the request (empty on a dry run or when the commit was queued). */
   created: readonly Id<"athlete">[];
+  /** Rows not created, each with a reason safe to show; running the import again retries them. */
+  failed: readonly { line: number; reason: string }[];
+  /** Created, but the family invite or a notice did not all go out. */
+  incomplete: readonly { line: number; reason: string }[];
 }
 
-/** Guardian CSV import (row 12.28): the per-row report; `created` is empty on a dry run. */
-export interface GuardianImportResult {
+/**
+ * Guardian CSV import (row 12.28): the per-row report; `created` is empty on a dry run or when
+ * the commit was queued (row 20.14).
+ */
+export interface GuardianImportResult extends ImportJobFields {
   dryRun: boolean;
   total: number;
   valid: number;
@@ -1238,6 +1236,8 @@ export interface GuardianImportResult {
   }[];
   /** `athleteId:userId` of each link made. */
   created: readonly string[];
+  /** Rows not created, each with a reason safe to show. */
+  failed: readonly { line: number; reason: string }[];
 }
 
 export interface GuardianLinkInput {

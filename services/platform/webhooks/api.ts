@@ -6,11 +6,11 @@ import {
   pageLimit,
   withTenant,
 } from "@academorix/db";
-import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission, tenantCaller } from "../../lib/authz";
-import { guard } from "../../lib/errors";
+import { coded, guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -80,7 +80,7 @@ const rootPathOf = (paths: readonly string[]): string | null =>
 function authorize(manage: boolean): AuthData & { tenantID: string } {
   const a = tenantCaller();
   const root = rootPathOf(a.grantedPaths);
-  if (!root) throw APIError.permissionDenied("missing permission");
+  if (!root) throw coded.permissionDenied("missing_permission", "missing permission");
   requirePermission(a, manage ? "settings.tenant.edit" : "settings.tenant.view", root);
   return a;
 }
@@ -115,7 +115,8 @@ function checkId(kind: "webhookEndpoint" | "webhookDelivery", id: string): void 
   try {
     fromPublicId(kind, id);
   } catch {
-    throw APIError.invalidArgument(
+    throw coded.invalidArgument(
+      "invalid_id",
       `not a ${kind === "webhookEndpoint" ? "webhook endpoint" : "delivery"} id`,
     );
   }
@@ -126,13 +127,17 @@ type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
 async function loadEndpoint(em: Em, id: string): Promise<WebhookEndpointEntity> {
   checkId("webhookEndpoint", id);
   const e = await em.findOne(WebhookEndpointRow, { id: id as never });
-  if (!e) throw APIError.notFound("webhook endpoint not found");
+  if (!e) throw coded.notFound("webhook_endpoint_not_found", "webhook endpoint not found");
   return e;
 }
 
 function validDescription(d: string | null | undefined): string | null {
   const v = d?.trim() ?? "";
-  if (v.length > 200) throw APIError.invalidArgument("description is at most 200 characters");
+  if (v.length > 200)
+    throw coded.invalidArgument(
+      "webhook_description_too_long",
+      "description is at most 200 characters",
+    );
   return v || null;
 }
 
@@ -187,9 +192,9 @@ export const createEndpoint = api(
     guard(async () => {
       const a = authorize(true);
       const problem = endpointUrlProblem(req.url);
-      if (problem) throw APIError.invalidArgument(problem);
+      if (problem) throw coded.invalidArgument("webhook_url_invalid", problem);
       const events = normalizeEvents(req.events ?? []);
-      if (typeof events === "string") throw APIError.invalidArgument(events);
+      if (typeof events === "string") throw coded.invalidArgument("webhook_events_invalid", events);
       const description = validDescription(req.description);
       let fresh: string | null = null; // never cached: a retry gets null, not the secret
       const endpoint = await idempotent(
@@ -201,7 +206,8 @@ export const createEndpoint = api(
           const sealed = keyring().seal(secret, id);
           const row = await withTenant(await getOrm(), a, async (em) => {
             if ((await em.count(WebhookEndpointRow, {})) >= MAX_ENDPOINTS)
-              throw APIError.failedPrecondition(
+              throw coded.failedPrecondition(
+                "webhook_endpoint_limit",
                 `an academy can have at most ${MAX_ENDPOINTS} endpoints`,
               );
             const now = new Date();
@@ -255,10 +261,10 @@ export const updateEndpoint = api(
       const a = authorize(true);
       if (req.url !== undefined) {
         const problem = endpointUrlProblem(req.url);
-        if (problem) throw APIError.invalidArgument(problem);
+        if (problem) throw coded.invalidArgument("webhook_url_invalid", problem);
       }
       const events = req.events === undefined ? undefined : normalizeEvents(req.events);
-      if (typeof events === "string") throw APIError.invalidArgument(events);
+      if (typeof events === "string") throw coded.invalidArgument("webhook_events_invalid", events);
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: `updateEndpoint:${req.id}`, key: req.idempotencyKey },
@@ -350,7 +356,10 @@ export const sendTest = api(
         async () => {
           const e = await withTenant(await getOrm(), a, (em) => loadEndpoint(em, req.id));
           if (e.status !== "enabled")
-            throw APIError.failedPrecondition("enable the endpoint first");
+            throw coded.failedPrecondition(
+              "webhook_endpoint_disabled",
+              "enable the endpoint first",
+            );
           const [deliveryId] = await fanOut(
             {
               type: "webhook.test",
@@ -386,7 +395,8 @@ export const listDeliveries = api(
     guard(async () => {
       const a = authorize(false);
       if (req.endpointId) checkId("webhookEndpoint", req.endpointId);
-      if (req.status && !STATUSES.has(req.status)) throw APIError.invalidArgument("unknown status");
+      if (req.status && !STATUSES.has(req.status))
+        throw coded.invalidArgument("webhook_status_unknown", "unknown status");
       let cursor: ReturnType<typeof decodeCursor>;
       try {
         cursor = decodeCursor(req.cursor);
@@ -395,7 +405,7 @@ export const listDeliveries = api(
           fromPublicId("webhookDelivery", cursor.id);
         }
       } catch {
-        throw APIError.invalidArgument("invalid cursor");
+        throw coded.invalidArgument("invalid_cursor", "invalid cursor");
       }
       const limit = pageLimit(req.limit);
       return withTenant(await getOrm(), a, async (em) => {
@@ -444,10 +454,13 @@ export const replayDelivery = api(
         async () => {
           const copy = await withTenant(await getOrm(), a, async (em) => {
             const d = await em.findOne(WebhookDeliveryRow, { id: req.id as never });
-            if (!d) throw APIError.notFound("delivery not found");
+            if (!d) throw coded.notFound("webhook_delivery_not_found", "delivery not found");
             const ep = await em.findOne(WebhookEndpointRow, { id: d.endpointId as never });
             if (ep?.status !== "enabled")
-              throw APIError.failedPrecondition("enable the endpoint first");
+              throw coded.failedPrecondition(
+                "webhook_endpoint_disabled",
+                "enable the endpoint first",
+              );
             const id = newPublicId("webhookDelivery");
             const now = new Date();
             const c = em.create(WebhookDeliveryRow, {

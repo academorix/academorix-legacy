@@ -8,24 +8,39 @@ import type { ConnectionStatus } from "./wearables";
  * verified Unifonic or Twilio account unlocks SMS as a delivery channel).
  */
 
-export type IntegrationId = "stripe" | "unifonic" | "twilio" | "calendar" | "footbar";
+export type IntegrationId =
+  | "stripe"
+  | "unifonic"
+  | "twilio"
+  | "calendar"
+  | "footbar"
+  | "whatsapp"
+  | "resend"
+  | "webhooks"
+  | "accounting";
 
 export type IntegrationCapability =
   | "card_payments"
   | "payouts"
   | "sms_channel"
   | "calendar_sync"
-  | "wearable_data";
+  | "wearable_data"
+  | "whatsapp_channel"
+  | "email_delivery"
+  | "webhook_delivery"
+  | "accounting_sync";
 
 /** `attention`: started but not usable yet (onboarding, unverified, paused, needs reconnect). */
 export type IntegrationState = "connected" | "attention" | "available";
 
 export interface IntegrationDefinition {
   id: IntegrationId;
-  category: "payments" | "messaging" | "scheduling" | "performance";
+  category: "payments" | "messaging" | "scheduling" | "performance" | "developer" | "finance";
   unlocks: readonly IntegrationCapability[];
-  /** Console route where it is installed and configured. */
-  configurePath: string;
+  /** Console route where it is installed and configured (absent while `soon`). */
+  configurePath?: string;
+  /** Listed so the academy sees the roadmap; nothing to connect yet, so it never unlocks. */
+  soon?: boolean;
 }
 
 export const INTEGRATIONS: readonly IntegrationDefinition[] = [
@@ -59,7 +74,34 @@ export const INTEGRATIONS: readonly IntegrationDefinition[] = [
     unlocks: ["wearable_data"],
     configurePath: "/settings/integrations/footbar",
   },
+  {
+    id: "whatsapp",
+    category: "messaging",
+    unlocks: ["whatsapp_channel"],
+    soon: true,
+  },
+  {
+    id: "resend",
+    category: "messaging",
+    unlocks: ["email_delivery"],
+    soon: true,
+  },
+  {
+    id: "webhooks",
+    category: "developer",
+    unlocks: ["webhook_delivery"],
+    configurePath: "/settings/integrations/webhooks",
+  },
+  {
+    id: "accounting",
+    category: "finance",
+    unlocks: ["accounting_sync"],
+    soon: true,
+  },
 ];
+
+export const integrationById = (id: string | undefined): IntegrationDefinition | undefined =>
+  INTEGRATIONS.find((i) => i.id === id);
 
 export type IntegrationStates = Partial<Record<IntegrationId, IntegrationState>>;
 
@@ -88,6 +130,14 @@ export function calendarIntegrationState(s: { links: readonly unknown[] }): Inte
   return s.links.length > 0 ? "connected" : "available";
 }
 
+/** Webhooks: connected while at least one endpoint is on; all paused needs attention. */
+export function webhooksIntegrationState(o: {
+  items: readonly { enabled: boolean }[];
+}): IntegrationState {
+  if (o.items.length === 0) return "available";
+  return o.items.some((e) => e.enabled) ? "connected" : "attention";
+}
+
 /** Footbar connects per athlete: one live connection is enough to unlock the data. */
 export function footbarIntegrationState(o: {
   connections: readonly { status: ConnectionStatus }[];
@@ -100,7 +150,7 @@ export function footbarIntegrationState(o: {
 export function unlockedCapabilities(states: IntegrationStates): IntegrationCapability[] {
   const out = new Set<IntegrationCapability>();
   for (const i of INTEGRATIONS)
-    if (states[i.id] === "connected") i.unlocks.forEach((c) => out.add(c));
+    if (!i.soon && states[i.id] === "connected") i.unlocks.forEach((c) => out.add(c));
   return [...out];
 }
 

@@ -8,6 +8,7 @@ import { Eye, EyeOff } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { FormatBar, useKeyboardBar, useTextFormat } from "@/components/keyboard-format-bar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -141,6 +142,10 @@ function NoteComposer({
   const [teamId, setTeamId] = useState<Id<"team"> | null>(teams[0]?.id ?? null);
   const [visibility, setVisibility] = useState<CoachNoteVisibility>("coach_only");
   const [problem, setProblem] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  const { ref: bodyRef, apply: applyFormat, inputProps: bodyInput } = useTextFormat(body, setBody);
+  // Formatting bar above the keyboard while the note has focus (row 4.23).
+  useKeyboardBar(focused ? <FormatBar onAction={applyFormat} /> : null);
   if (!teams.length) return null;
   const submit = () => {
     if (!body.trim()) return setProblem(t("mobile.coachNotes.empty"));
@@ -164,8 +169,12 @@ function NoteComposer({
       <TextField>
         <Label className="font-body-semibold">{t("mobile.coachNotes.newLabel")}</Label>
         <TextArea
+          ref={bodyRef}
           value={body}
           onChangeText={setBody}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          {...bodyInput}
           placeholder={t("mobile.coachNotes.placeholder")}
           numberOfLines={4}
           maxLength={NOTE_MAX}

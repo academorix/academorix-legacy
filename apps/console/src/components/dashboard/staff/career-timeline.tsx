@@ -104,7 +104,7 @@ export function CareerTimeline({ file: f }: { file: StaffFile; row: AdminStaffRo
                 </Timeline.Marker>
                 <Timeline.Content className="gap-1">
                   <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                    <p className="m-0 text-sm font-medium leading-tight">
+                    <p className="m-0 type-small font-medium leading-tight">
                       <bdi dir="auto">{e.title}</bdi>
                     </p>
                     <time className="type-small shrink-0 text-muted" dateTime={e.date}>

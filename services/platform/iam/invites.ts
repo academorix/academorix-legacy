@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { businessTypeOf } from "@academorix/domain";
+import { businessTypeOf, inviteAcceptedIntent } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import type { AcademorixPermission } from "@academorix/iam";
 import { emailLocale, renderEmail, type Academy, type EmailLocale } from "@academorix/emails";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -10,18 +11,21 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, notifications, onboarding, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, caller, requirePermission, tenantCaller } from "../../lib/authz";
+import { can, caller, requirePermission, scopeWithinGrants, tenantCaller } from "../../lib/authz";
 import { emailFrameOf } from "../../lib/email-frame";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { sendIntents } from "../../lib/notify-intents";
 import { assertPlanRoom } from "../../lib/plan-limits";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { customRoleIdOf, isCustomRole, resolvable } from "./custom-roles-core";
+import { loadCustomRole, refuseAbove } from "./custom-roles";
 import { GrantRow } from "./entities";
 import { publishGrant } from "./events";
 import { staffLoginUserIds } from "./founder";
-import { bumpVersion } from "./grants";
+import { bumpVersion, restrictedIn, type GrantWire } from "./grants";
 import { getOrm } from "./orm";
 
 /*
@@ -42,15 +46,60 @@ import { getOrm } from "./orm";
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
-const INVITE_ROLES = ["coach", "head_coach", "front_desk"] as const;
+const INVITE_ROLES = [
+  "coach",
+  "head_coach",
+  "front_desk",
+  "admin",
+  "branch_manager",
+  "finance",
+  "medical",
+] as const;
 type InviteRole = (typeof INVITE_ROLES)[number];
+/** Roles held on teams; every other invitable role is held academy-wide, as front desk is. */
+const TEAM_ROLES: readonly InviteRole[] = ["coach", "head_coach"];
 const TTL_DAYS = 7;
 const DAY = 86_400_000;
+// The staff record's title: an id tenancy knows, or the words shown as they are.
 const TITLE: Record<InviteRole, string> = {
   coach: "coach",
   head_coach: "head_coach",
   front_desk: "front_desk",
+  admin: "admin",
+  branch_manager: "Branch manager",
+  finance: "Finance",
+  medical: "Medical staff",
 };
+
+/** The grant an accepted invite would create at the root, for the no-escalation check. */
+function roleGrantDraft(role: string, root: { id: string; path: string }): GrantWire {
+  return {
+    id: "invite-check",
+    subjectUserId: "",
+    role,
+    permission: null,
+    scopeId: root.id,
+    scopePath: root.path,
+    conditions: [],
+    startsAt: null,
+    expiresAt: null,
+    note: null,
+    status: "active",
+    createdAt: new Date().toISOString(),
+    revokedAt: null,
+  };
+}
+
+/** The restricted permissions of `role` that `a` doesn't hold at the root: it can't invite it. */
+export function escalationsOf(
+  a: AuthData,
+  role: string,
+  root: { id: string; path: string },
+): string[] {
+  return restrictedIn(roleGrantDraft(role, root)).filter(
+    (p) => !can(a, p as AcademorixPermission, root.path),
+  );
+}
 
 export interface StaffInviteWire {
   id: string;
@@ -171,7 +220,14 @@ export const staffInvites = api(
 export const createStaffInvite = api(
   { expose: true, auth: true, method: "POST", path: "/iam/invites" },
   async (
-    req: Idem & { email: string; name?: string; role: string; teamIds?: string[] },
+    req: Idem & {
+      email: string;
+      name?: string;
+      role: string;
+      teamIds?: string[];
+      /** Branch manager only: the node (inside the inviter's own grants) the role is held on. */
+      scopeId?: string;
+    },
   ): Promise<StaffInviteWire> =>
     guard(() => inviteStaffAs(tenantCaller(), req, req.idempotencyKey)),
 );
@@ -182,7 +238,7 @@ export const createStaffInvite = api(
  */
 export async function inviteStaffAs(
   a: AuthData & { tenantID: string },
-  req: { email: string; name?: string; role: string; teamIds?: string[] },
+  req: { email: string; name?: string; role: string; teamIds?: string[]; scopeId?: string },
   idempotencyKey: string,
 ): Promise<StaffInviteWire> {
   const email = normEmail(req.email);
@@ -193,8 +249,12 @@ export async function inviteStaffAs(
   if (given && (given.length < 2 || given.length > 80))
     throw APIError.invalidArgument("Keep their name between 2 and 80 characters");
   const name = given || email.split("@")[0]!;
-  if (!(INVITE_ROLES as readonly string[]).includes(req.role))
-    throw APIError.invalidArgument("Invite a coach, head coach or front-desk member");
+  // A custom role (ADR 0032) is academy-wide and checked below against the inviter's own access.
+  const custom = isCustomRole(req.role);
+  if (!custom && !(INVITE_ROLES as readonly string[]).includes(req.role))
+    throw APIError.invalidArgument(
+      "Invite a coach, head coach, front-desk, admin, branch manager, finance or medical member",
+    );
   const role = req.role as InviteRole;
   const teamIds = [...new Set(req.teamIds ?? [])];
   for (const t of teamIds) fromPublicId("team", t);
@@ -204,22 +264,44 @@ export async function inviteStaffAs(
     async () => {
       const root = await tenancy.rootScope();
       requirePermission(a, "iam.grants.manage", root.path);
+      let customName: string | null = null;
       // The academy's business type sets the grantable roles (decision D-1): a gym has no
       // head coach. The tenant comes from AuthData, never the request.
-      const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
-      if (!businessTypeOf(profile?.businessType ?? "academy").defaultRoles.includes(role))
-        throw APIError.invalidArgument("This role isn't available for your type of business");
+      if (custom) {
+        const cr = await loadCustomRole(a, customRoleIdOf(req.role));
+        customName = cr.name;
+        refuseAbove(a, cr.permissions, root.path);
+      } else {
+        const profile = (await tenancy.academyProfile({ tenantId: a.tenantID })).academy;
+        if (!businessTypeOf(profile?.businessType ?? "academy").defaultRoles.includes(role))
+          throw APIError.invalidArgument("This role isn't available for your type of business");
+      }
+      // No escalation (as for a direct grant): a role that carries a restricted permission, such
+      // as medical staff's clinical records, is invited only by someone who holds it themself.
+      const over = escalationsOf(a, role, root);
+      if (over.length) throw APIError.permissionDenied(`you can't give ${over[0]}`);
       // No team chosen (the team is optional): the role is held academy-wide until an
       // admin narrows it to teams, the same scope front desk gets.
-      const scopes =
-        role === "front_desk" || teamIds.length === 0
-          ? [root]
-          : await Promise.all(
-              teamIds.map((t) =>
-                tenancy.resolveScope({ scopeId: toPublicId("scope", fromPublicId("team", t)) }),
-              ),
-            );
-      if (role !== "front_desk" && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
+      let scopes: { id: string; path: string; type: string }[];
+      if (role === "branch_manager") {
+        // A branch manager runs their branches, never the whole academy: the invite names a node
+        // inside the inviter's own grants and the role is granted only there.
+        if (!req.scopeId)
+          throw APIError.invalidArgument("Choose the branch this branch manager will run");
+        const node = await tenancy.resolveScope({ scopeId: req.scopeId }).catch(() => null);
+        if (!node || node.id === root.id || scopeWithinGrants(a, node.path) === null)
+          throw APIError.notFound("branch not found");
+        scopes = [node];
+      } else if (!TEAM_ROLES.includes(role) || teamIds.length === 0) {
+        scopes = [root];
+      } else {
+        scopes = await Promise.all(
+          teamIds.map((t) =>
+            tenancy.resolveScope({ scopeId: toPublicId("scope", fromPublicId("team", t)) }),
+          ),
+        );
+      }
+      if (TEAM_ROLES.includes(role) && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
         throw APIError.invalidArgument("That isn't a team");
       // Invite-only sign-up: the invitee needs an account to accept. Create one for the address
       // (passwordless, unverified, and no email of its own: the invite email is the one that
@@ -277,6 +359,7 @@ export async function inviteStaffAs(
         inviterName: a.displayName,
         inviteeFirstName: given ? given.split(/\s+/)[0] || given : "",
         role,
+        ...(customName ? { roleName: customName } : {}),
         acceptUrl: link,
         expiresInDays: TTL_DAYS,
         locale: academy.locale,
@@ -501,26 +584,44 @@ export const acceptStaffInvite = api(
             await publishGrant(tenantId, "given", g);
           }
           // Their staff record, as themselves now that they hold the role.
+          // A custom role (ADR 0032) is presented as its permissions, as the resolver does.
+          const cr = isCustomRole(inv.role)
+            ? await loadCustomRole(bound, customRoleIdOf(inv.role)).catch(() => null)
+            : null;
           const withRole: AuthData = {
             ...bound,
-            grants: grants.map((g) => ({
-              id: g.id,
-              role: g.role ?? null,
-              permission: null,
-              scopePath: g.scopePath,
-              conditions: [],
-              startsAt: null,
-              expiresAt: null,
-            })),
+            grants: grants.flatMap<AuthData["grants"][number]>((g) =>
+              isCustomRole(inv.role)
+                ? resolvable(cr?.permissions ?? []).map((permission) => ({
+                    id: `${g.id}:${permission}`,
+                    role: null,
+                    permission,
+                    scopePath: g.scopePath,
+                    conditions: [],
+                    startsAt: null,
+                    expiresAt: null,
+                  }))
+                : [
+                    {
+                      id: g.id,
+                      role: g.role ?? null,
+                      permission: null,
+                      scopePath: g.scopePath,
+                      conditions: [],
+                      startsAt: null,
+                      expiresAt: null,
+                    },
+                  ],
+            ),
             grantedPaths: grants.map((g) => g.scopePath),
           };
           await tenancy
             .joinStaff(
               {
                 name: inv.name,
-                title: TITLE[inv.role as InviteRole] ?? "coach",
+                title: cr?.name ?? TITLE[inv.role as InviteRole] ?? "coach",
                 email: inv.email,
-                office: inv.role === "front_desk",
+                office: !TEAM_ROLES.includes(inv.role as InviteRole),
               },
               { authData: withRole },
             )
@@ -533,6 +634,21 @@ export const acceptStaffInvite = api(
               { authData: withRole },
             )
             .catch((e) => warn("personal onboarding not started", { error: String(e) }));
+          // The person who invited hears it (in-app). Best effort, after the invite is spent.
+          await sendIntents(
+            (r, o) => notifications.emitIntents(r, o),
+            [
+              inviteAcceptedIntent({
+                recipientUserId: toPublicId("user", inv.invited_by),
+                inviteId: toPublicId("staffInvite", inv.id),
+                inviteeName: inv.name,
+                role: inv.role,
+                at: new Date().toISOString(),
+              }),
+            ],
+            "iam",
+            { tenantId },
+          );
           return { tenantId, role: inv.role, active: joined.active };
         },
       );

@@ -12,7 +12,7 @@ import { test } from "node:test";
 
 import { matchRoutes } from "react-router";
 
-import { DEEP_LINKS } from "../../../packages/academorix/domain/src/notifications.ts";
+import { DEEP_LINKS } from "@academorix/domain";
 import { NAV_ITEMS } from "../src/components/dashboard/nav.ts";
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "../src/lib/legacy-routes.ts";
 

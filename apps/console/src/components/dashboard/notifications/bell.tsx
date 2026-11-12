@@ -152,7 +152,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
       footerStart={
         <div className="flex items-center gap-4">
           <Link
-            className="text-sm font-medium text-link"
+            className="type-small font-medium text-link"
             to="/communication/notifications/log"
             onClick={onClose}
           >
@@ -160,7 +160,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
           </Link>
           <Link
             aria-label={t("console.ops.notifications.settingsLabel")}
-            className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
+            className="inline-flex items-center gap-1 type-small text-muted hover:text-foreground"
             to="/settings/notifications"
             onClick={onClose}
           >
@@ -211,11 +211,11 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
         className="py-1"
       >
         {q.isPending ? (
-          <li className="flex items-center gap-2 px-5 py-6 text-sm text-muted">
+          <li className="flex items-center gap-2 px-5 py-6 type-small text-muted">
             <Spinner size="sm" /> {t("console.ops.notifications.loading")}
           </li>
         ) : q.isError ? (
-          <li className="px-5 py-8 text-center text-sm text-muted" role="alert">
+          <li className="px-5 py-8 text-center type-small text-muted" role="alert">
             {t("console.ops.notifications.loadError")}{" "}
             <button
               className="font-medium text-link underline"
@@ -226,7 +226,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
             </button>
           </li>
         ) : items.length === 0 ? (
-          <li className="px-5 py-10 text-center text-sm text-muted">
+          <li className="px-5 py-10 text-center type-small text-muted">
             {folder === "unread"
               ? t("console.ops.notifications.caughtUp")
               : t("console.ops.notifications.empty")}
@@ -250,7 +250,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
                 <span className="min-w-0 flex-1">
                   <span
                     className={clsx(
-                      "block text-sm [overflow-wrap:anywhere]",
+                      "block type-small [overflow-wrap:anywhere]",
                       n.readAt ? "font-medium" : "font-semibold",
                     )}
                   >
@@ -259,10 +259,10 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
                         {t("console.ops.notifications.unreadPrefix")}{" "}
                       </span>
                     )}
-                    {n.title}
+                    {labels.title(n)}
                   </span>
-                  <span className="type-small line-clamp-2 block text-muted">{n.body}</span>
-                  <span className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+                  <span className="type-small line-clamp-2 block text-muted">{labels.body(n)}</span>
+                  <span className="mt-0.5 flex items-center gap-1 type-caption text-muted">
                     {n.mandatory ? (
                       <Lock
                         aria-label={t("console.ops.notifications.required")}
@@ -276,7 +276,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
               {n.actions.length ? (
                 <div className="flex flex-wrap items-center gap-2 ps-10 pe-5 pb-3">
                   {n.actedWith ? (
-                    <span className="text-xs text-muted">
+                    <span className="type-caption text-muted">
                       {n.actions.find((a) => a.kind === n.actedWith)?.label ??
                         t("console.ops.notifications.done")}{" "}
                       ✓
@@ -285,7 +285,7 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
                     n.actions.map((a) => (
                       <Button
                         key={a.kind}
-                        aria-label={`${a.label}: ${n.title}`}
+                        aria-label={`${a.label}: ${labels.title(n)}`}
                         isDisabled={act.isPending}
                         size="sm"
                         variant={a.kind === "rsvp_not_going" ? "tertiary" : "secondary"}

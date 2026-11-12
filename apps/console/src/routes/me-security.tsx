@@ -1,28 +1,53 @@
 import { useMySecurity, useRefreshMySecurity } from "@academorix/api/react";
 import {
   isIdentityError,
+  isUaePassSop1Error,
   passkeyErrorName,
   UAE_PASS,
+  uaePassAuthorizationParams,
   type PasskeySummary,
   type SessionSummary,
 } from "@academorix/identity";
-import { Display, Fingerprint, ShieldCheck, TrashBin } from "@gravity-ui/icons";
+import {
+  CircleCheck,
+  CircleInfo,
+  Display,
+  Fingerprint,
+  Globe,
+  ShieldCheck,
+  ShieldExclamation,
+  Smartphone,
+  TrashBin,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { BackupCodes } from "@/components/auth/backup-codes";
+import {
+  deviceName,
+  parseUserAgent,
+  relativeTime,
+  type DeviceKind,
+} from "@/components/auth/session-device";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
+import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
 import { PasswordField } from "@/components/password-field";
 import { useConsoleSession } from "@/lib/console-session";
+import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
+import { Notice } from "@/components/platform";
+import { StatusChip } from "@/components/platform/status";
+import { RowsSkeleton } from "@/components/dashboard/ui";
 
 /*
  * "Sign-in & security" (/me/security) — the person's own factors (spec 044, Requirement 6):
@@ -87,26 +112,14 @@ function RequirementBanner() {
   if (!s || s.requirement !== "required") return null;
   const enrolled = s.passkeys > 0 || s.totp;
   const text = enrolled
-    ? t("auth.security.requiredMet")
+    ? t(s.passkeys > 0 ? "auth.security.requiredMetPasskey" : "auth.security.requiredMet")
     : s.enrolmentDue
       ? t("auth.security.requiredNow")
       : t("auth.security.requiredBy", { date: fmtDate(s.graceEndsAt, locale) });
   return (
-    <div
-      aria-live="polite"
-      className={
-        enrolled
-          ? "flex gap-3 rounded-lg bg-surface-secondary p-4"
-          : "flex gap-3 rounded-lg bg-warning-soft p-4"
-      }
-      role="status"
-    >
-      <ShieldCheck
-        aria-hidden
-        className={enrolled ? "size-5 shrink-0 text-success" : "size-5 shrink-0 text-warning"}
-      />
-      <p className="type-small">{text}</p>
-    </div>
+    <Notice icon={ShieldCheck} kind={enrolled ? "success" : "warning"}>
+      {text}
+    </Notice>
   );
 }
 
@@ -142,19 +155,31 @@ function Section({
   );
 }
 
+// Desktop app only: its words load with it.
+const DesktopPasskeyNote = lazy(() => import("@/components/auth/desktop-passkey-note"));
+
 const fmtDate = (iso: string | null, locale: string) =>
   iso ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso)) : "";
 
 /** Exported for onboarding's inline security step (row 20.24). */
-export function PasskeysCard() {
+/**
+ * `once`: the onboarding step, where the job is done after the first passkey. The add action
+ * goes away once one exists; more devices are added from Sign-in and security.
+ */
+export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   const { t, locale } = useI18n();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: KEYS.passkeys, queryFn: () => identity.listPasskeys() });
   const refreshStatus = useRefreshMySecurity();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
+  // Removing a passkey can lock someone out and can't be undone: a dialog (ui.md, "Confirming").
+  const [confirming, setConfirming] = useState<PasskeySummary | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  // The desktop app's window is not a web page, so a passkey can't be made in it (the prompt
+  // fails with NotAllowedError): the action is not offered there, with a line saying where it is.
+  const inApp = isDesktop();
 
   async function add(e: FormEvent) {
     e.preventDefault();
@@ -189,9 +214,13 @@ export function PasskeysCard() {
   return (
     <Section
       action={
-        adding ? null : (
+        inApp || adding || (once && (list.data?.length ?? 0) > 0) ? null : (
           <Button size="sm" variant="secondary" onPress={() => setAdding(true)}>
-            {t("auth.security.addPasskey")}
+            {t(
+              (list.data?.length ?? 0) > 0
+                ? "auth.security.addAnotherPasskey"
+                : "auth.security.addPasskey",
+            )}
           </Button>
         )
       }
@@ -199,7 +228,12 @@ export function PasskeysCard() {
       icon={<Fingerprint aria-hidden className="size-5" />}
       title={t("auth.security.passkeys")}
     >
-      {adding ? (
+      {inApp ? (
+        <Suspense fallback={null}>
+          <DesktopPasskeyNote />
+        </Suspense>
+      ) : null}
+      {adding && !inApp ? (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => void add(e)}>
           <TextField className="min-w-0 flex-1" value={name} onChange={setName}>
             <Label>{t("auth.security.passkeyName")}</Label>
@@ -214,7 +248,7 @@ export function PasskeysCard() {
         </form>
       ) : null}
       {list.isPending ? (
-        <Spinner size="sm" />
+        <RowsSkeleton label={t("auth.security.passkeys")} rows={2} />
       ) : !list.data?.length ? (
         <p className="type-small text-muted">{t("auth.security.noPasskeys")}</p>
       ) : (
@@ -235,7 +269,7 @@ export function PasskeysCard() {
                   size="sm"
                   variant="ghost"
                   isPending={removing === p.id}
-                  onPress={() => void remove(p)}
+                  onPress={() => setConfirming(p)}
                 >
                   <TrashBin aria-hidden className="size-4" />
                 </Button>
@@ -244,6 +278,22 @@ export function PasskeysCard() {
           })}
         </ul>
       )}
+      <ConfirmDialog
+        isOpen={confirming !== null}
+        spec={{
+          title: t("auth.security.removePasskeyTitle"),
+          body: t("auth.security.removePasskeyBody", {
+            name: confirming?.name ?? t("auth.security.passkeyUnnamed"),
+          }),
+          confirmLabel: t("auth.security.removePasskeyConfirm"),
+        }}
+        onConfirm={async () => {
+          if (confirming) await remove(confirming);
+        }}
+        onOpenChange={(open) => {
+          if (!open) setConfirming(null);
+        }}
+      />
     </Section>
   );
 }
@@ -259,7 +309,10 @@ export function TwoFactorCard() {
   const qc = useQueryClient();
   const session = useQuery({ queryKey: KEYS.session, queryFn: () => identity.session() });
   const on = session.data?.twoFactorEnabled === true;
-  const left = useMySecurity().data?.backupCodesRemaining;
+  const mine = useMySecurity().data;
+  const left = mine?.backupCodesRemaining;
+  // A passkey already is a second factor (something you have + your fingerprint, face or PIN).
+  const hasPasskey = (mine?.passkeys ?? 0) > 0;
   const refreshStatus = useRefreshMySecurity();
   const [flow, setFlow] = useState<TwoFactorFlow>({ kind: "idle" });
   const [password, setPassword] = useState("");
@@ -341,9 +394,23 @@ export function TwoFactorCard() {
       action={
         flow.kind === "idle" ? (
           <div className="flex flex-wrap items-center gap-2">
-            <Chip color={on ? "success" : "default"} size="sm" variant="soft">
-              <Chip.Label>{t(on ? "auth.security.on" : "auth.security.off")}</Chip.Label>
-            </Chip>
+            {/* Off without a passkey is a gap: warning, not grey (S7). With a passkey the
+                authenticator app is only a backup, so it stays neutral. */}
+            {on ? (
+              <StatusChip icon={CircleCheck} label={t("auth.security.on")} tone="success" />
+            ) : hasPasskey ? (
+              <StatusChip
+                icon={CircleInfo}
+                label={t("auth.security.optionalBackup")}
+                tone="default"
+              />
+            ) : (
+              <StatusChip
+                icon={TriangleExclamation}
+                label={t("auth.security.off")}
+                tone="warning"
+              />
+            )}
             {on && left != null ? (
               <span className="type-small text-muted">
                 {t("auth.security.backupLeft", { count: left })}
@@ -367,14 +434,18 @@ export function TwoFactorCard() {
                 </Button>
               </>
             ) : (
-              <Button size="sm" onPress={() => setFlow({ kind: "password", action: "enable" })}>
+              <Button
+                size="sm"
+                variant={hasPasskey ? "secondary" : undefined}
+                onPress={() => setFlow({ kind: "password", action: "enable" })}
+              >
                 {t("auth.security.turnOn")}
               </Button>
             )}
           </div>
         ) : null
       }
-      body={t("auth.security.twoFactorBody")}
+      body={t(hasPasskey ? "auth.security.twoFactorBodyPasskey" : "auth.security.twoFactorBody")}
       icon={<ShieldCheck aria-hidden className="size-5" />}
       title={t("auth.security.twoFactor")}
     >
@@ -418,7 +489,7 @@ export function TwoFactorCard() {
             )}
             <div className="min-w-0 space-y-1">
               <p className="type-caption text-muted">{t("auth.security.setupKey")}</p>
-              <p className="font-mono text-sm break-all select-all" dir="ltr">
+              <p className="font-mono type-small break-all select-all" dir="ltr">
                 {flow.secret.replace(/(.{4})/g, "$1 ").trim()}
               </p>
             </div>
@@ -449,12 +520,37 @@ export function TwoFactorCard() {
   );
 }
 
+function DeviceIcon({ kind }: { kind: DeviceKind }) {
+  const cls = "size-5";
+  if (kind === "mobile" || kind === "tablet") return <Smartphone aria-hidden className={cls} />;
+  if (kind === "desktop") return <Display aria-hidden className={cls} />;
+  return <Globe aria-hidden className={cls} />;
+}
+
+/** The row's name: "Chrome on macOS", or "Unknown device" when the user agent says nothing. */
+function describeSession(s: SessionSummary, t: ReturnType<typeof useI18n>["t"]) {
+  const parsed = parseUserAgent(s.device);
+  const name =
+    deviceName(parsed, (browser, os) => t("auth.security.deviceName", { browser, os })) ??
+    t("auth.security.unknownDevice");
+  return { parsed, name, kind: parsed.kind };
+}
+
+const fmtDateTime = (iso: string | null, locale: string) =>
+  iso
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
+        new Date(iso),
+      )
+    : "";
+
 function SessionsCard() {
   const { t, locale } = useI18n();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: KEYS.sessions, queryFn: () => identity.listSessions() });
 
   const [pending, setPending] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const detail = (list.data ?? []).find((s) => s.sessionId === selected) ?? null;
 
   async function revoke(s: SessionSummary) {
     setPending(s.sessionId);
@@ -501,37 +597,111 @@ function SessionsCard() {
       title={t("auth.security.sessions")}
     >
       {list.isPending ? (
-        <Spinner size="sm" />
+        <RowsSkeleton label={t("auth.security.sessions")} rows={3} />
       ) : (
         <ul className="divide-y divide-separator">
-          {(list.data ?? []).map((s) => (
-            <li key={s.sessionId} className="flex min-h-12 items-center justify-between gap-3 py-2">
-              <span className="min-w-0">
-                <span className="block truncate font-medium">
-                  {s.current
-                    ? t("auth.security.thisDevice")
-                    : (s.device ?? t("auth.security.unknownDevice"))}
-                </span>
-                <span className="type-small text-muted">
-                  {t("auth.security.lastActive", {
-                    date: fmtDate(s.lastActiveAt ?? s.createdAt, locale),
-                  })}
-                </span>
-              </span>
-              {s.current ? null : (
-                <Button
-                  isPending={pending === s.sessionId}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => void revoke(s)}
+          {(list.data ?? []).map((s) => {
+            const d = describeSession(s, t);
+            return (
+              <li key={s.sessionId} className="flex min-h-14 items-center gap-3 py-2">
+                <button
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-start focus-visible:outline-2 focus-visible:outline-focus"
+                  type="button"
+                  onClick={() => setSelected(s.sessionId)}
                 >
-                  {t("auth.security.signOutDevice")}
-                </Button>
-              )}
-            </li>
-          ))}
+                  <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-secondary text-muted">
+                    <DeviceIcon kind={d.kind} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate font-medium">{d.name}</span>
+                      {s.current ? (
+                        <Chip color="accent" size="sm" variant="soft">
+                          <Chip.Label>{t("auth.security.thisDevice")}</Chip.Label>
+                        </Chip>
+                      ) : null}
+                    </span>
+                    <span className="type-small block text-muted">
+                      {t("auth.security.lastActive", {
+                        date: relativeTime(s.lastActiveAt ?? s.createdAt, locale),
+                      })}
+                      <span className="sr-only">{`. ${t("auth.security.sessionDetails")}`}</span>
+                    </span>
+                  </span>
+                </button>
+                {s.current ? null : (
+                  <Button
+                    aria-label={`${t("auth.security.signOutDevice")}: ${d.name}`}
+                    isPending={pending === s.sessionId}
+                    size="sm"
+                    variant="danger-soft"
+                    onPress={() => void revoke(s)}
+                  >
+                    {t("auth.security.signOutDevice")}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
+      {detail ? (
+        <OverlaySheet
+          ariaLabel={t("auth.security.sessionDetails")}
+          isOpen
+          size="sm"
+          onOpenChange={(open) => {
+            if (!open) setSelected(null);
+          }}
+        >
+          <ResourceDrawer
+            meta={
+              detail.current ? (
+                <Chip color="accent" size="sm" variant="soft">
+                  <Chip.Label>{t("auth.security.thisDevice")}</Chip.Label>
+                </Chip>
+              ) : null
+            }
+            secondary={
+              detail.current
+                ? []
+                : [
+                    {
+                      label: t("auth.security.signOutDevice"),
+                      variant: "danger",
+                      isPending: pending === detail.sessionId,
+                      onPress: () => void revoke(detail).then(() => setSelected(null)),
+                    },
+                  ]
+            }
+            subtitle={t("auth.security.sessionDetailsBody")}
+            title={describeSession(detail, t).name}
+          >
+            <DrawerFacts
+              items={[
+                {
+                  label: t("auth.security.detail.browser"),
+                  value:
+                    describeSession(detail, t).parsed.browser ?? t("auth.security.detail.unknown"),
+                },
+                {
+                  label: t("auth.security.detail.system"),
+                  value: describeSession(detail, t).parsed.os ?? t("auth.security.detail.unknown"),
+                },
+                {
+                  label: t("auth.security.detail.lastActive"),
+                  value: fmtDateTime(detail.lastActiveAt ?? detail.createdAt, locale),
+                },
+                {
+                  label: t("auth.security.detail.signedIn"),
+                  value: fmtDateTime(detail.createdAt, locale),
+                },
+              ]}
+            />
+            <p className="type-small mt-4 text-muted">{t("auth.security.detail.noLocation")}</p>
+          </ResourceDrawer>
+        </OverlaySheet>
+      ) : null}
     </Section>
   );
 }
@@ -540,6 +710,8 @@ function SessionsCard() {
  * UAE PASS link / unlink. Shown where the server offers UAE PASS (the identifier lookup says so)
  * or the account already has it linked. Linking runs from this signed-in session only and comes
  * back here with `?uaepass=linked|error`; the server refuses unlinking the last sign-in method.
+ * An unverified (SOP1) UAE PASS account is never linked: it comes back with
+ * `error=uaepass_sop1` and the card asks the person to upgrade it (row 16.4, ADR 0011 §4).
  */
 function UaePassCard() {
   const { t, locale } = useI18n();
@@ -558,21 +730,25 @@ function UaePassCard() {
     queryFn: () => identity.listLinkedAccounts(),
   });
   const [busy, setBusy] = useState(false);
-
-  // The provider sends the browser back here: say how it went once, then drop the marker.
+  // The provider sends the browser back here: say how it went once, then drop the markers.
   const outcome = params.get("uaepass");
+  const refusal = params.get("error");
+  /** The link attempt came back as an unverified (SOP1) UAE PASS account: ask to upgrade it. */
+  const [upgrade, setUpgrade] = useState(() => outcome === "error" && isUaePassSop1Error(refusal));
   useEffect(() => {
     if (outcome !== "linked" && outcome !== "error") return;
     if (outcome === "linked") notify.success(t("auth.uaePass.linked"));
-    else notify.danger(t("auth.uaePass.linkFailed"));
+    else if (!isUaePassSop1Error(refusal)) notify.danger(t("auth.uaePass.linkFailed"));
     setParams(
       (p) => {
         p.delete("uaepass");
+        p.delete("error");
+        p.delete("error_description");
         return p;
       },
       { replace: true },
     );
-  }, [outcome, setParams, t]);
+  }, [outcome, refusal, setParams, t]);
 
   const linked = accounts.data?.find((a) => a.provider === UAE_PASS);
   if (!linked && offered.data !== true) return null;
@@ -580,12 +756,15 @@ function UaePassCard() {
 
   async function link() {
     setBusy(true);
+    setUpgrade(false);
     const here = `${window.location.origin}/me/security`;
     try {
       const { url } = await identity.linkSocial({
         provider: UAE_PASS,
         callbackURL: `${here}?uaepass=linked`,
         errorCallbackURL: `${here}?uaepass=error`,
+        // UAE PASS pages in this page's language (EN / AR), the web login level.
+        authorizationParams: uaePassAuthorizationParams(locale),
       });
       window.location.assign(url);
     } catch {
@@ -627,7 +806,7 @@ function UaePassCard() {
       title={t("auth.uaePass.title")}
     >
       {accounts.isPending ? (
-        <Spinner size="sm" />
+        <RowsSkeleton label={t("auth.uaePass.title")} rows={1} />
       ) : linked ? (
         <div className="space-y-1">
           <Chip color="success" size="sm" variant="soft">
@@ -661,6 +840,15 @@ function UaePassCard() {
         </div>
       ) : (
         <div className="space-y-2">
+          {upgrade ? (
+            <Notice
+              icon={ShieldExclamation}
+              kind="warning"
+              title={t("identity.uaePass.sop1.title")}
+            >
+              {t("identity.uaePass.sop1.body")}
+            </Notice>
+          ) : null}
           <p className="type-small text-muted">{t("auth.uaePass.notLinked")}</p>
           <p className="type-caption text-muted">{t("identity.uaePass.consent")}</p>
           <UaePassButton isPending={busy} label="auth.uaePass.link" onPress={() => void link()} />

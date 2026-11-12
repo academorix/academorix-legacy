@@ -1,10 +1,9 @@
 import type { AthleteDetail } from "@academorix/api";
-import { useAthlete } from "@academorix/api/react";
+import { useAthlete, useAthleteAvatarUrl } from "@academorix/api/react";
 import { type Id } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button, PressableFeedback } from "heroui-native";
 import { HeartPulse, MessageSquareWarning, SlidersHorizontal } from "lucide-react-native";
-import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { CareerTimeline } from "@/components/athlete-profile/career-timeline";
@@ -15,7 +14,6 @@ import { EligibilityBadges, EligibilityCard } from "@/components/athlete-profile
 import { GuardiansSection } from "@/components/athlete-profile/guardians-section";
 
 import { AiCard } from "@/components/ai/ai-card";
-import { AssessSheet } from "@/components/coach/assess-sheet";
 import { SQUAD_ROLE } from "@/components/coach/labels";
 import { AthleteNotesSection } from "@/components/coach-notes/coach-notes";
 import { ProfileGoalsSection } from "@/components/goals/goals-list";
@@ -34,8 +32,6 @@ import { useSignedIn } from "@/lib/session";
 import { localizedSport } from "@/lib/domain-labels";
 import { useI18n } from "@/lib/i18n";
 
-type EnrollmentWithTeam = AthleteDetail["enrollments"][number];
-
 /**
  * C6 + M2 — athlete profile for coaches and families. The server decides who may assess
  * (coach), change consents / contact preferences and add documents (guardians); coaches see
@@ -45,7 +41,6 @@ export default function PlayerDetail() {
   const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useAthlete(id as Id<"athlete">);
-  const [assessing, setAssessing] = useState<EnrollmentWithTeam | null>(null);
   const { me } = useSignedIn();
   return (
     <QueryState query={q}>
@@ -75,7 +70,12 @@ export default function PlayerDetail() {
                       {d.canEditAttributes ? (
                         <Button
                           variant="secondary"
-                          onPress={() => setAssessing(en)}
+                          onPress={() =>
+                            router.push({
+                              pathname: "/assess",
+                              params: { athleteId: d.athlete.id, enrollmentId: en.id },
+                            })
+                          }
                           accessibilityLabel={t("mobile.players.detail.assessLabel", {
                             name,
                             team: en.team.name,
@@ -148,15 +148,6 @@ export default function PlayerDetail() {
                 </Button>
               ) : null}
             </Screen>
-            {assessing ? (
-              <AssessSheet
-                open
-                onClose={() => setAssessing(null)}
-                enrollment={assessing}
-                athleteName={name}
-                teamName={assessing.team.name}
-              />
-            ) : null}
           </>
         );
       }}
@@ -167,14 +158,20 @@ export default function PlayerDetail() {
 function Header({ d }: { d: AthleteDetail }) {
   const { t } = useI18n();
   const { athlete } = d;
+  // The stylised avatar (row 12.25) while photo consent stands; the usual photo otherwise.
+  const avatarUrl = useAthleteAvatarUrl(athlete.id);
   return (
     <View className="items-center gap-3 pt-2">
       <Avatar
         role="athlete"
         firstName={athlete.firstName}
         lastName={athlete.lastName}
-        photoUrl={athlete.photoUrl}
+        photoUrl={avatarUrl ?? athlete.photoUrl}
         seed={athlete.id}
+        avatar={athlete.avatar}
+        sportKey={d.enrollments[0]?.sportKey}
+        dateOfBirth={athlete.dateOfBirth}
+        joinedOn={athlete.joinedOn}
         size="xl"
       />
       <View className="items-center gap-0.5">
@@ -185,6 +182,17 @@ function Header({ d }: { d: AthleteDetail }) {
           {t("mobile.players.detail.age", { age: d.age })}
         </Text>
       </View>
+      {/* The server decides: the child's guardians and the athlete themself (`can.editAvatar`). */}
+      {d.can.editAvatar ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          testID="player.avatar"
+          onPress={() => router.push({ pathname: "/avatar", params: { athleteId: athlete.id } })}
+        >
+          <Button.Label>{t("avatar.child.open")}</Button.Label>
+        </Button>
+      ) : null}
       <View className="flex-row flex-wrap justify-center gap-1.5">
         {d.enrollments.map((en) => {
           const role = SQUAD_ROLE[en.squadRole];

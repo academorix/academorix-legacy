@@ -84,7 +84,9 @@ test("metadata helpers emit a description and a large Twitter card", () => {
     /defineShareMeta\(\{[\s\S]*?description: stegaClean\(seo\.description\)/,
     "pathMetadata sets no description",
   );
-  assert.match(fn, /alternates: true/);
+  // hreflang on every indexable page; a noindex page names no language versions of itself
+  // (behaviour: indexing.test.mjs).
+  assert.match(fn, /alternates: !indexing\.noIndex/);
   const meta = read(join(WEB, "lib", "marketing", "share-meta.ts"));
   assert.match(meta, /card: "summary_large_image"/);
   const share = read(join(WEB, "components", "share", "share-route.tsx"));

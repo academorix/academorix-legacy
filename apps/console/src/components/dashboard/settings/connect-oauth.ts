@@ -4,6 +4,8 @@ import { useSearchParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
+import { isDesktop } from "@/lib/desktop-env";
+import { webConsoleOrigin } from "@/lib/return-origin";
 
 /*
  * "I already have a Stripe account" (feedback #19): Stripe Connect OAuth (Standard). `useLinkExistingStripe`
@@ -18,7 +20,10 @@ export function useLinkExistingStripe(path: string) {
     isPending: start.isPending,
     open: async () => {
       try {
-        const r = await start.mutateAsync({ redirectUri: `${window.location.origin}${path}` });
+        // A provider matches the redirect address exactly, so it cannot carry the from-desktop
+        // mark; in the desktop app it is the web console's own address for this path.
+        const origin = (isDesktop() && webConsoleOrigin()) || window.location.origin;
+        const r = await start.mutateAsync({ redirectUri: `${origin}${path}` });
         window.location.assign(r.url);
       } catch (e) {
         notify.apiError(e);

@@ -1,12 +1,12 @@
 /**
- * The desktop console's installers for `/download` (3D.13): the newest production release
- * `desktop-v<version>` that `.github/workflows/desktop-release.yml` publishes to GitHub Releases,
- * with the SHA-256 of each installer from the `SHA256SUMS-<os>.txt` files the same workflow uploads.
- * Staging builds are prereleases and never shown.
+ * The desktop app's installers for `/download` (3D.13): what the newest production release on
+ * our download host holds. `.github/workflows/desktop-release.yml` uploads the installers to
+ * `downloads.academorix.com` and, last of all, writes `/release.json` there
+ * (`apps/console/scripts/desktop-publish.mjs`): the version, each installer with its SHA-256, and
+ * the stable addresses the buttons use. Staging builds live under `/staging/` and are never shown.
  */
 
-/** GitHub's releases API for the repository the desktop updater also reads (`tauri.conf.json`). */
-export const DESKTOP_RELEASES_API = "https://api.github.com/repos/figentra/academorix/releases";
+import { APP_LINKS, DESKTOP_DOWNLOADS, DOWNLOADS_URL } from "./site";
 
 export type DesktopOs = "macos" | "windows" | "linux";
 
@@ -14,7 +14,7 @@ export interface DesktopInstaller {
   os: DesktopOs;
   name: string;
   url: string;
-  /** Lower-case hex SHA-256, when the release has a checksum file listing it. */
+  /** Lower-case hex SHA-256 of the file. */
   sha256?: string;
 }
 
@@ -23,79 +23,88 @@ export interface DesktopRelease {
   installers: DesktopInstaller[];
 }
 
-interface GhAsset {
-  name: string;
-  browser_download_url: string;
-}
-export interface GhRelease {
-  tag_name: string;
-  draft: boolean;
-  prerelease: boolean;
-  assets: GhAsset[];
-}
+const OS_ORDER: readonly DesktopOs[] = ["macos", "windows", "linux"];
+const isOs = (v: unknown): v is DesktopOs => OS_ORDER.includes(v as DesktopOs);
 
-/** Installer suffixes in the order shown; updater bundles (`.tar.gz`, `.sig`, `latest.json`) are left out. */
-const INSTALLERS: readonly [DesktopOs, string][] = [
-  ["macos", ".dmg"],
-  ["windows", ".msi"],
-  ["windows", "-setup.exe"],
-  ["linux", ".AppImage"],
-  ["linux", ".deb"],
-  ["linux", ".rpm"],
-];
-
-/** `sha256sum` output (`<hex>  <name>`) → name → hex. */
-export function parseSums(text: string): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const line of text.split(/\r?\n/)) {
-    const m = /^([0-9a-fA-F]{64}) [ *]?(.+)$/.exec(line.trim());
-    if (m) out.set(m[2]!.trim(), m[1]!.toLowerCase());
+/**
+ * `/release.json` as the page uses it. Anything that is not the expected shape is dropped, and
+ * so is any file that is not on our download host: the page never links anywhere else.
+ */
+export function parseRelease(
+  json: unknown,
+  host: string = DOWNLOADS_URL,
+): DesktopRelease | undefined {
+  if (typeof json !== "object" || json === null) return undefined;
+  const { version, installers } = json as { version?: unknown; installers?: unknown };
+  if (typeof version !== "string" || !/^\d+\.\d+\.\d+/.test(version)) return undefined;
+  if (!Array.isArray(installers)) return undefined;
+  const files: DesktopInstaller[] = [];
+  for (const raw of installers as unknown[]) {
+    if (typeof raw !== "object" || raw === null) continue;
+    const f = raw as { os?: unknown; name?: unknown; url?: unknown; sha256?: unknown };
+    if (!isOs(f.os) || typeof f.name !== "string" || typeof f.url !== "string") continue;
+    if (!f.url.startsWith(`${host}/`)) continue;
+    const sha256 =
+      typeof f.sha256 === "string" && /^[0-9a-f]{64}$/i.test(f.sha256)
+        ? f.sha256.toLowerCase()
+        : undefined;
+    files.push({ os: f.os, name: f.name, url: f.url, sha256 });
   }
-  return out;
-}
-
-/** The newest published production desktop release (GitHub lists newest first). */
-export function pickRelease(releases: readonly GhRelease[]): GhRelease | undefined {
-  return releases.find((r) => !r.draft && !r.prerelease && r.tag_name.startsWith("desktop-v"));
-}
-
-export function installersOf(
-  release: GhRelease,
-  sums: ReadonlyMap<string, string>,
-): DesktopRelease {
-  const installers: DesktopInstaller[] = [];
-  for (const [os, suffix] of INSTALLERS) {
-    for (const a of release.assets) {
-      if (!a.name.endsWith(suffix)) continue;
-      installers.push({ os, name: a.name, url: a.browser_download_url, sha256: sums.get(a.name) });
-    }
-  }
-  return { version: release.tag_name.slice("desktop-v".length), installers };
+  files.sort((a, b) => OS_ORDER.indexOf(a.os) - OS_ORDER.indexOf(b.os));
+  return files.length ? { version, installers: files } : undefined;
 }
 
 /**
- * Fetched at most hourly (ISR). Any failure — no release yet, a private repository, rate limit —
- * answers `undefined` and the page shows its "coming soon" copy instead of failing to render.
+ * Fetched at most hourly (ISR). Any failure (no release yet, the host unreachable) answers
+ * `undefined` and the page shows its "coming soon" copy instead of failing to render.
  */
 export async function getDesktopRelease(): Promise<DesktopRelease | undefined> {
-  const opts = { next: { revalidate: 3600, tags: ["desktop-release"] } };
   try {
-    const res = await fetch(`${DESKTOP_RELEASES_API}?per_page=30`, {
-      ...opts,
-      headers: { accept: "application/vnd.github+json" },
+    const res = await fetch(DESKTOP_DOWNLOADS.manifest, {
+      next: { revalidate: 3600, tags: ["desktop-release"] },
+      headers: { accept: "application/json" },
     });
-    if (!res.ok) return undefined;
-    const release = pickRelease((await res.json()) as GhRelease[]);
-    if (!release) return undefined;
-    const sums = new Map<string, string>();
-    for (const a of release.assets) {
-      if (!/^SHA256SUMS.*\.txt$/.test(a.name)) continue;
-      const r = await fetch(a.browser_download_url, opts);
-      if (r.ok) for (const [k, v] of parseSums(await r.text())) sums.set(k, v);
-    }
-    const out = installersOf(release, sums);
-    return out.installers.length ? out : undefined;
+    return res.ok ? parseRelease(await res.json()) : undefined;
   } catch {
     return undefined;
   }
+}
+
+/** The four places Academorix installs from. */
+export type AppPlatform = "mac" | "windows" | "ios" | "android";
+export const APP_PLATFORMS: readonly AppPlatform[] = ["mac", "windows", "ios", "android"];
+
+/** One link per platform; `undefined` = nothing to download yet (the button says so). */
+export type DownloadLinks = Partial<Record<AppPlatform, string>>;
+
+/**
+ * The installer a "Download for Mac / Windows" button opens: the stable address, once the
+ * release has that platform (the universal `.dmg`; a Windows x64 installer, which also runs on
+ * Arm). Until then there is nothing to link, and the button says "Coming soon".
+ */
+export function primaryInstallers(release: DesktopRelease | undefined): {
+  mac?: string;
+  windows?: string;
+} {
+  const files = release?.installers ?? [];
+  const has = (os: DesktopOs, test: (name: string) => boolean) =>
+    files.some((f) => f.os === os && test(f.name));
+  return {
+    mac: has("macos", (n) => n.endsWith(".dmg")) ? DESKTOP_DOWNLOADS.mac : undefined,
+    windows: has("windows", (n) => n.endsWith("-setup.exe") && !/arm64/i.test(n))
+      ? DESKTOP_DOWNLOADS.windows
+      : undefined,
+  };
+}
+
+/** Every download link the site shows, from `APP_LINKS` and the newest desktop release. */
+export async function getDownloadLinks(): Promise<DownloadLinks> {
+  const { mac, windows } = APP_LINKS.desktop;
+  const release = mac && windows ? undefined : primaryInstallers(await getDesktopRelease());
+  return {
+    mac: mac ?? release?.mac,
+    windows: windows ?? release?.windows,
+    ios: APP_LINKS.appStore,
+    android: APP_LINKS.googlePlay,
+  };
 }

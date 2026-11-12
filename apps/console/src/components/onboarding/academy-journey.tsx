@@ -1,21 +1,11 @@
-import {
-  useConnectOAuthReturn,
-  useLinkExistingStripe,
-} from "@/components/dashboard/settings/connect-oauth";
 import type { Answers } from "@academorix/api";
-import { assistantLocale, isApiError } from "@academorix/api";
+import { isApiError } from "@academorix/api";
 import {
   useLogoUrl,
   useAcademyPlan,
   useAdminSports,
-  useApplyOnboardingStructure,
   useAdminStructure,
-  useAiSettings,
-  useAssistantRun,
   useBackgroundJobs,
-  useBusinessEntities,
-  useConnectStatus,
-  useCreateBusinessEntity,
   useCreateStaffInvite,
   useLoadSampleData,
   useMySecurity,
@@ -23,7 +13,6 @@ import {
   useSampleData,
   useSaveSettingsValues,
   useSetSportEnabled,
-  useStartConnectOnboarding,
   useTenantTheme,
   type UseJourney,
 } from "@academorix/api/react";
@@ -32,16 +21,13 @@ import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import {
   ACADEMY_PLANS,
-  academyPlanMonthlyPrice,
   ATHLETE_BANDS,
   BUSINESS_TYPES,
-  defaultSeason,
   formatMoney,
+  money,
   MOST_POPULAR_PLAN,
-  normaliseVatNumber,
-  onboardingTax,
-  ONBOARDING_PAYMENT_METHODS,
   parseInviteEmails,
+  quotedPeriodMinor,
   roleAllowedFor,
   SELF_SERVE_PLANS,
   SIGNUP_COUNTRIES,
@@ -49,22 +35,12 @@ import {
   SIGNUP_SPORTS,
   sport,
   STAFF_BANDS,
-  STRUCTURE_DESCRIPTION_MAX,
-  STRUCTURE_TEMPLATES,
-  templateTeamName,
-  templateTeams,
   TRIAL_DAYS,
-  vatNumberValid,
-  vatRegistrable,
-  VAT_STATUSES,
   type AcademyPlanId,
   type BusinessType,
-  type OnboardingPaymentMethod,
   type SampleSize,
   type SignupCountry,
   type SportKey,
-  type StructureDraft,
-  type VatStatus,
 } from "@academorix/domain";
 import {
   brandPalette,
@@ -76,23 +52,10 @@ import {
   type RadiusStep,
   type TenantThemeInput,
 } from "@academorix/theming";
-import {
-  ArrowRightArrowLeft,
-  Check,
-  CircleCheckFill,
-  CreditCard,
-  LogoApple,
-  Plus,
-  ShieldCheck,
-  Sparkles,
-  TrashBin,
-  TriangleExclamation,
-  Wallet,
-} from "@gravity-ui/icons";
+import { Check, CircleCheckFill, ShieldCheck, TriangleExclamation } from "@gravity-ui/icons";
 import {
   Alert,
   Button,
-  Checkbox,
   Chip,
   ColorArea,
   ColorPicker,
@@ -106,47 +69,60 @@ import {
   ProgressBar,
   Radio,
   RadioGroup,
-  Switch,
-  Tabs,
+  Spinner,
   Tag,
   TagGroup,
-  TextArea,
   TextField,
 } from "@heroui/react";
-import { clsx } from "clsx";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ComponentType,
-  type SVGProps,
-} from "react";
-import { Link, useNavigate } from "react-router";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
+import { LabelAdornment } from "@/components/dashboard/help/field-help";
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
-import { BrandLogoSlots, BrandSample, BrandStatusNote } from "@/components/platform";
-import { PasskeysCard, TwoFactorCard } from "@/routes/me-security";
+import {
+  BrandLogoSlots,
+  BrandSample,
+  BrandStatusNote,
+  MultiChoiceCards,
+  SwatchPicker,
+} from "@/components/platform";
+import { InlineHelp } from "@/components/platform/inline-help";
 import { useI18n } from "@/lib/i18n";
 import { clearMemberCaches } from "@/lib/remote-config";
 import { useTheme, type Theme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
 
 import { AcademyChip } from "./academy-chip";
-import { branchRows, payloadDigest } from "./branch-rows";
-import { AppQrCodes, NextSteps, SampleSummary } from "./finish-extras";
-import { initiallyOpen } from "./sport-open";
-import { SportTeamsRow } from "./sport-teams-row";
+import { payloadDigest } from "./branch-rows";
+import {
+  AcademyLead,
+  FinishAppsSlot,
+  FinishReady,
+  NextStepCards,
+  SampleSummary,
+} from "./finish-extras";
 import { BRAND_SWATCHES } from "./brand-swatches";
 import { Celebration } from "./celebration";
 import { useSaveAcademyTheme, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import { GuidePanel } from "./guide-panel";
-import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
+import {
+  JourneyRunner,
+  type FinishContext,
+  type StepContext,
+  type StepDefinition,
+} from "./journey-runner";
 import { readPlanIntent } from "./plan-intent";
-import { ContextNote, InfoTip, StepShell } from "./wizard-frame";
+import { planAnswers, planStepView, type OfferView } from "./plan-offer";
+import { planPrice } from "@/lib/plan-price";
+import { pricingQuote } from "../dashboard/settings/plan-shared";
+import { ErrorNote } from "../dashboard/ui";
+import { SecurityCards } from "./security-cards";
+import { StructureStep } from "./structure-step";
+import { FeesStep } from "./fees-step";
+import { CURRENCY_COUNTRY, errorText, list, RadioCard, str } from "./journey-shared";
+import { ContextNote, StepShell } from "./wizard-frame";
 
 /*
  * /onboarding/academy — the founder's ONE journey on the console (spec 045 Req 4, 7, 11; owner
@@ -196,7 +172,7 @@ export function AcademyJourneyPage() {
     <BrandDraft.Provider value={{ draft, setDraft }}>
       <JourneyRunner
         assist={(stepId, apply) => <GuidePanel key={stepId} stepId={stepId} onApply={apply} />}
-        celebrate={(j) => <AcademyFinish j={j} />}
+        celebrate={(j, finish) => <AcademyFinish finish={finish} j={j} />}
         docTitle={t("console.onb.academy.docTitle")}
         headerChip={<AcademyChip />}
         journey="academy"
@@ -205,16 +181,6 @@ export function AcademyJourneyPage() {
     </BrandDraft.Provider>
   );
 }
-
-const str = (a: Answers | null, k: string): string | null =>
-  a && typeof a[k] === "string" ? (a[k] as string) : null;
-const list = (a: Answers | null, k: string): string[] | null =>
-  a && Array.isArray(a[k]) ? [...(a[k] as readonly string[])] : null;
-const errorText = (e: unknown, fallback: string) => (isApiError(e) ? e.message : fallback);
-
-const CURRENCY_COUNTRY = Object.fromEntries(
-  Object.entries(SIGNUP_COUNTRY_CURRENCY).map(([c, cur]) => [cur, c]),
-) as Record<string, SignupCountry>;
 
 /** Compact radio "chips" for a short, mutually exclusive form choice. */
 function ChipRadios<T extends string>({
@@ -239,7 +205,7 @@ function ChipRadios<T extends string>({
       {options.map((o) => (
         <Radio
           key={o.id}
-          className="min-h-9 rounded-full border border-separator px-3.5 py-1.5 text-sm transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
+          className="min-h-9 rounded-full border border-separator px-3.5 py-1.5 type-small transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
           value={o.id}
         >
           <Radio.Content>
@@ -248,43 +214,6 @@ function ChipRadios<T extends string>({
         </Radio>
       ))}
     </RadioGroup>
-  );
-}
-
-/** A radio drawn as a card: the selected one carries the accent border. */
-function RadioCard({
-  value,
-  title,
-  description,
-  badge,
-}: {
-  value: string;
-  title: string;
-  description?: string;
-  badge?: string;
-}) {
-  return (
-    <Radio
-      className="mt-0! w-full rounded-lg border border-separator data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
-      value={value}
-    >
-      <Radio.Content className="w-full items-start gap-3 p-4">
-        <Radio.Control>
-          <Radio.Indicator />
-        </Radio.Control>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <Label className="flex flex-wrap items-center gap-2 font-semibold">
-            {title}
-            {badge ? (
-              <Chip color="accent" size="sm" variant="soft">
-                {badge}
-              </Chip>
-            ) : null}
-          </Label>
-          {description ? <p className="type-small text-muted">{description}</p> : null}
-        </span>
-      </Radio.Content>
-    </Radio>
   );
 }
 
@@ -313,15 +242,21 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
         </>
       }
       continueLabel={enrolled ? t("console.onb.continue") : t("console.onb.security.later")}
-      illustration="onboarding"
+      illustration="security"
       skippable={false}
       subtitle={
-        required
-          ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
-          : t("console.onb.security.subtitle")
+        enrolled
+          ? t("console.onb.security.enrolledSubtitle")
+          : required && graceEnds
+            ? t("console.onb.security.requiredHint", { date: graceEnds })
+            : required
+              ? t("console.onb.security.requiredNoDate")
+              : t("console.onb.security.subtitle")
       }
       title={t("console.onb.security.title")}
-      onContinue={() => ctx.complete({ later: !enrolled, required })}
+      // "I'll do it later" is a skip, never a completion: the step stays "to finish" until a
+      // passkey or two-step exists, and the dashboard keeps the reminder.
+      onContinue={() => (enrolled ? ctx.complete({ later: false, required }) : ctx.skip())}
     >
       {enrolled ? (
         <Alert status="success">
@@ -338,9 +273,13 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
           </Chip>
         </div>
       ) : null}
-      <PasskeysCard />
-      <TwoFactorCard />
-      <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+      <SecurityCards passkeys={status?.passkeys ?? 0} totp={status?.totp === true} />
+      {enrolled ? (
+        <p className="type-caption text-muted">{t("console.onb.security.moreLater")}</p>
+      ) : null}
+      {enrolled ? null : (
+        <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+      )}
     </StepShell>
   );
 }
@@ -349,27 +288,77 @@ function SecurityStep({ ctx }: { ctx: StepContext }) {
 
 function PlanStep({ ctx }: { ctx: StepContext }) {
   const { t, locale } = useI18n();
+  const planQuery = useAcademyPlan();
+  // The server's offer (backlog L13): one confirmation card when it applies, else the plan cards.
+  const view = planStepView(planQuery.data?.offer, ACADEMY_PLANS);
   const [plan, setPlan] = useState<AcademyPlanId>(
     () =>
       (str(ctx.answers, "plan") as AcademyPlanId | null) ?? readPlanIntent() ?? MOST_POPULAR_PLAN,
   );
+  const context = (
+    <>
+      <ContextNote title={t("console.onb.plan.trialTitle", { days: TRIAL_DAYS })}>
+        {t("console.onb.plan.trial")}
+      </ContextNote>
+      <ContextNote title={t("console.onb.plan.laterTitle")}>
+        {t("console.onb.plan.later")}
+      </ContextNote>
+    </>
+  );
+  // Never flash list prices at an academy that was invited with an offer: wait for the plan view.
+  if (planQuery.isPending)
+    return (
+      <StepShell
+        canContinue={false}
+        context={context}
+        illustration="plan"
+        skippable={false}
+        subtitle={t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
+        title={t("console.onb.plan.title")}
+        onContinue={async () => {}}
+      >
+        <div aria-busy="true" className="flex justify-center py-6" role="status">
+          <Spinner aria-label={t("console.onb.loading")} />
+        </div>
+      </StepShell>
+    );
+  // L13 review: never fall back to list cards when the plan view could not be read: an academy
+  // invited with an offer would see list prices it will not be charged.
+  if (planQuery.isError)
+    return (
+      <StepShell
+        canContinue={false}
+        context={context}
+        illustration="plan"
+        skippable={false}
+        subtitle={t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
+        title={t("console.onb.plan.title")}
+        onContinue={async () => {}}
+      >
+        <ErrorNote error={planQuery.error} onRetry={() => void planQuery.refetch()} />
+      </StepShell>
+    );
+  if (view.kind === "offer")
+    return (
+      <StepShell
+        context={context}
+        illustration="plan"
+        skippable={false}
+        subtitle={t("console.onb.plan.offerSubtitle")}
+        title={t("console.onb.plan.title")}
+        onContinue={() => ctx.complete(planAnswers(view, plan))}
+      >
+        <OfferCard offer={view} />
+      </StepShell>
+    );
   return (
     <StepShell
-      context={
-        <>
-          <ContextNote title={t("console.onb.plan.trialTitle", { days: TRIAL_DAYS })}>
-            {t("console.onb.plan.trial")}
-          </ContextNote>
-          <ContextNote title={t("console.onb.plan.laterTitle")}>
-            {t("console.onb.plan.later")}
-          </ContextNote>
-        </>
-      }
-      illustration="payment"
+      context={context}
+      illustration="plan"
       subtitle={t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
       title={t("console.onb.plan.title")}
       // The choice is kept on the run; it pre-selects the plan in Checkout when the trial ends.
-      onContinue={() => ctx.complete({ plan })}
+      onContinue={() => ctx.complete(planAnswers(view, plan))}
     >
       <RadioGroup
         aria-label={t("console.onb.plan.title")}
@@ -382,12 +371,24 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
       >
         {SELF_SERVE_PLANS.map((id) => {
           const p = ACADEMY_PLANS[id];
+          // L13 review: the same rule as Settings → Plan and Checkout: the academy's own price
+          // book and currency (`quotedPeriodMinor`), never the AED list for everyone.
+          const quote = pricingQuote(planQuery.data!);
+          const figure = planPrice(
+            planQuery.data?.offer,
+            id,
+            "month",
+            quotedPeriodMinor(quote, id, "month"),
+            quote.currency,
+          );
           return (
             <RadioCard
               key={id}
               badge={id === MOST_POPULAR_PLAN ? t("console.onb.plan.popular") : undefined}
               description={t("console.onb.plan.limits", {
-                price: formatMoney(academyPlanMonthlyPrice(id), locale),
+                price: figure
+                  ? formatMoney(money(figure.amountMinor, figure.currency), locale)
+                  : "—",
                 athletes: p.limits.athletes ?? 0,
                 branches: p.limits.branches ?? 0,
               })}
@@ -398,6 +399,67 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
         })}
       </RadioGroup>
     </StepShell>
+  );
+}
+
+/**
+ * The founding offer as one confirmation card: the server's monthly and yearly price, the date the
+ * price is held until, the trial, the limits. Every figure and date is the server's (`OfferView`).
+ */
+function OfferCard({ offer }: { offer: OfferView }) {
+  const { t, locale } = useI18n();
+  // Same long-date format as `heldUntilLabel` (`@/lib/plan-price`) on Settings → Plan.
+  const until = offer.lockedUntil ? new Date(offer.lockedUntil) : null;
+  const untilLabel =
+    until && !Number.isNaN(until.getTime())
+      ? new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(until)
+      : null;
+  return (
+    <section
+      aria-label={t("console.onb.plan.offerLabel")}
+      className="space-y-3 rounded-lg border border-accent bg-accent-soft/40 p-5"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="type-title">{offer.planName}</h2>
+        <Chip color="accent" size="sm" variant="soft">
+          {t("console.onb.plan.offerBadge")}
+        </Chip>
+      </div>
+      <p className="type-h2 tabular-nums">
+        {t("console.onb.plan.offerPrice", {
+          price: formatMoney({ amountMinor: offer.amountMinor, currency: offer.currency }, locale),
+        })}
+      </p>
+      {offer.yearlyAmountMinor !== null ? (
+        <p className="type-small text-muted tabular-nums">
+          {t("console.onb.plan.offerYearly", {
+            price: formatMoney(
+              { amountMinor: offer.yearlyAmountMinor, currency: offer.currency },
+              locale,
+            ),
+          })}
+        </p>
+      ) : null}
+      <ul className="type-small space-y-1">
+        <li className="flex items-center gap-2">
+          <Check aria-hidden className="size-4 shrink-0 text-success" />
+          {untilLabel
+            ? t("console.onb.plan.offerLockedUntil", { months: offer.lockMonths, date: untilLabel })
+            : t("console.onb.plan.offerLock", { months: offer.lockMonths })}
+        </li>
+        <li className="flex items-center gap-2">
+          <Check aria-hidden className="size-4 shrink-0 text-success" />
+          {t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
+        </li>
+        <li className="flex items-center gap-2">
+          <Check aria-hidden className="size-4 shrink-0 text-success" />
+          {t("console.onb.plan.offerLimits", {
+            athletes: offer.athletes,
+            branches: offer.branches,
+          })}
+        </li>
+      </ul>
+    </section>
   );
 }
 
@@ -457,7 +519,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
           </ContextNote>
         </>
       }
-      illustration="onboarding"
+      illustration="academy"
       subtitle={t("console.onb.profile.subtitle")}
       title={t("console.onb.profile.title")}
       onContinue={async () => {
@@ -513,9 +575,16 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
             ctx.setAnswers(answers({ businessType: id }));
           }}
         />
-        <div className="space-y-1">
+        <LabelAdornment
+          adornment={
+            <InlineHelp
+              label={t("console.onb.profile.country")}
+              whatItChanges={t("console.onb.profile.countryHint")}
+              whatItIs={t("console.onb.profile.countryInfo")}
+            />
+          }
+        >
           <EnumCombobox
-            description={t("console.onb.profile.countryHint")}
             label={t("console.onb.profile.country")}
             options={SIGNUP_COUNTRIES.map((c) => ({
               id: c,
@@ -528,13 +597,10 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
               ctx.setAnswers(answers({ country: id }));
             }}
           />
-          <InfoTip label={t("console.onb.profile.countryInfoLabel")}>
-            {t("console.onb.profile.countryInfo")}
-          </InfoTip>
-        </div>
+        </LabelAdornment>
       </div>
       <div className="space-y-2">
-        <p className="text-sm font-medium">{t("console.onb.profile.athletes")}</p>
+        <p className="type-small font-medium">{t("console.onb.profile.athletes")}</p>
         <ChipRadios
           label={t("console.onb.profile.athletes")}
           options={ATHLETE_BANDS.map((b) => ({
@@ -549,7 +615,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
         />
       </div>
       <div className="space-y-2">
-        <p className="text-sm font-medium">{t("console.onb.profile.staff")}</p>
+        <p className="type-small font-medium">{t("console.onb.profile.staff")}</p>
         <ChipRadios
           label={t("console.onb.profile.staff")}
           options={STAFF_BANDS.map((b) => ({ id: b, label: t(`console.onb.band.staff.${b}`) }))}
@@ -564,7 +630,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
         aria-labelledby="onb-you"
         className="grid gap-4 rounded-lg border border-separator p-4 sm:grid-cols-2"
       >
-        <h2 className="text-sm font-semibold sm:col-span-2" id="onb-you">
+        <h2 className="type-small font-semibold sm:col-span-2" id="onb-you">
           {t("console.onb.profile.you")}
         </h2>
         <EnumCombobox
@@ -582,7 +648,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
           }}
         />
         <div className="space-y-2">
-          <p className="text-sm font-medium">{t("console.onb.step.appearance")}</p>
+          <p className="type-small font-medium">{t("console.onb.step.appearance")}</p>
           <ViewSegment<Theme>
             ariaLabel={t("console.onb.step.appearance")}
             options={(["light", "dark"] as const).map((m) => ({
@@ -630,7 +696,7 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
           {t("console.onb.sports.why")}
         </ContextNote>
       }
-      illustration="attendance"
+      illustration="sports"
       subtitle={t("console.onb.sports.subtitle")}
       title={t("console.onb.sports.title")}
       onContinue={async () => {
@@ -646,40 +712,19 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
         await ctx.complete({ sports: value });
       }}
     >
-      <div
-        aria-label={t("console.onb.sports.title")}
-        className="grid gap-2 sm:grid-cols-2"
-        role="group"
-      >
-        {SIGNUP_SPORTS.map((key) => {
-          const on = value.includes(key);
-          return (
-            <button
-              key={key}
-              aria-pressed={on}
-              className={clsx(
-                "flex min-h-14 items-center gap-3 rounded-lg border px-4 text-start transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
-                on
-                  ? "border-accent bg-accent-soft/50 font-semibold"
-                  : "border-separator hover:bg-surface-secondary",
-              )}
-              type="button"
-              onClick={() => toggle(key)}
-            >
-              <span
-                aria-hidden
-                className={clsx(
-                  "grid size-5 place-items-center rounded-full border",
-                  on ? "border-accent bg-accent text-accent-foreground" : "border-separator",
-                )}
-              >
-                {on ? <Check className="size-3" /> : null}
-              </span>
-              {t.dynamic(`console.signup.sport.${key}`, sport(key).name)}
-            </button>
-          );
-        })}
-      </div>
+      <MultiChoiceCards<SportKey>
+        ariaLabel={t("console.onb.sports.title")}
+        options={SIGNUP_SPORTS.map((key) => ({
+          id: key,
+          label: t.dynamic(`console.signup.sport.${key}`, sport(key).name),
+        }))}
+        value={value}
+        onChange={(next) => {
+          // One click toggles one sport; `toggle` keeps the order they were picked in.
+          const key = SIGNUP_SPORTS.find((k) => next.includes(k) !== value.includes(k));
+          if (key) toggle(key);
+        }}
+      />
       {value.length === 0 ? (
         <p className="type-small text-danger" role="alert">
           {t("console.onb.sports.pickOne")}
@@ -780,7 +825,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           valid={Boolean(palette)}
         />
       }
-      illustration="onboarding"
+      illustration="branding"
       subtitle={t("console.onb.branding.subtitle")}
       title={t("console.onb.branding.title")}
       onContinue={async () => {
@@ -811,32 +856,19 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
       }}
     >
       <section aria-labelledby="onb-colour" className="space-y-3">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium" id="onb-colour">
+        <h2 className="flex items-center gap-1.5 type-small font-medium" id="onb-colour">
           {t("console.onb.branding.colour")}
-          <InfoTip label={t("console.onb.branding.colourInfoLabel")}>
-            {t("console.onb.branding.colourInfo")}
-          </InfoTip>
+          <InlineHelp
+            label={t("console.onb.branding.colour")}
+            whatItIs={t("console.onb.branding.colourInfo")}
+          />
         </h2>
-        <div
-          aria-label={t("console.onb.branding.swatches")}
-          className="flex flex-wrap gap-2"
-          role="group"
-        >
-          {BRAND_SWATCHES.map((c) => (
-            <button
-              key={c}
-              aria-label={c}
-              aria-pressed={color.toUpperCase() === c}
-              className={clsx(
-                "size-9 rounded-full border-2 outline-none focus-visible:ring-2 focus-visible:ring-focus",
-                color.toUpperCase() === c ? "border-foreground" : "border-transparent",
-              )}
-              style={{ backgroundColor: c }}
-              type="button"
-              onClick={() => pickHex(c)}
-            />
-          ))}
-        </div>
+        <SwatchPicker
+          ariaLabel={t("console.onb.branding.swatches")}
+          colours={BRAND_SWATCHES}
+          value={color}
+          onChange={pickHex}
+        />
         <div className="flex flex-wrap items-end gap-3">
           <ColorPicker
             value={picked ?? parseColor("#7f7f7f")}
@@ -844,7 +876,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           >
             <ColorPicker.Trigger className="gap-3">
               <ColorSwatch size="lg" />
-              <span className="text-start text-sm">{t("console.onb.branding.custom")}</span>
+              <span className="text-start type-small">{t("console.onb.branding.custom")}</span>
             </ColorPicker.Trigger>
             <ColorPicker.Popover className="gap-2">
               <ColorArea
@@ -911,7 +943,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
 
       {palette ? (
         <section aria-labelledby="onb-palette" className="space-y-2">
-          <h2 className="text-sm font-medium" id="onb-palette">
+          <h2 className="type-small font-medium" id="onb-palette">
             {t("console.onb.branding.palette")}
           </h2>
           <ol className="grid grid-cols-11 overflow-hidden rounded-md border border-separator">
@@ -938,12 +970,13 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
               <span className="inline-flex items-center gap-1.5">
                 <CircleCheckFill aria-hidden className="size-4 text-success" />
                 <span>{t("console.onb.branding.readable")}</span>
-                <InfoTip label={t("console.onb.branding.readable")}>
-                  {t("console.onb.branding.readableDetail", {
+                <InlineHelp
+                  label={t("console.onb.branding.readable")}
+                  whatItIs={t("console.onb.branding.readableDetail", {
                     light: palette.light.ratio.toFixed(1),
                     dark: palette.dark.ratio.toFixed(1),
                   })}
-                </InfoTip>
+                />
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5">
@@ -967,7 +1000,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           onChange={(id) => edit({ fontId: id || null })}
         />
         <div className="space-y-2">
-          <p className="text-sm font-medium">{t("theming.branding.radius")}</p>
+          <p className="type-small font-medium">{t("theming.branding.radius")}</p>
           <ViewSegment<RadiusStep>
             ariaLabel={t("theming.branding.radius")}
             options={RADIUS_STEP_IDS.map((r) => ({
@@ -1011,7 +1044,9 @@ function BrandPreviewPanel({
   const [open, setOpen] = useState(false);
   return (
     <figure aria-label={t("console.onb.branding.preview")} className="space-y-2">
-      <figcaption className="text-sm font-semibold">{t("console.onb.branding.preview")}</figcaption>
+      <figcaption className="type-small font-semibold">
+        {t("console.onb.branding.preview")}
+      </figcaption>
       <div className="hidden lg:block">
         <BrandSample academyName={academyName} input={input} logoUrl={logoUrl} />
       </div>
@@ -1038,376 +1073,6 @@ function BrandPreviewPanel({
         {valid ? t("console.onb.branding.previewHint") : t("console.onb.branding.valueInvalid")}
       </p>
     </figure>
-  );
-}
-
-// --- structure --------------------------------------------------------------------------------
-
-function StructureStep({ ctx }: { ctx: StepContext }) {
-  const { t, locale } = useI18n();
-  const structure = useAdminStructure();
-  const aiSettings = useAiSettings();
-  const describe = useAssistantRun();
-  // "Describe it" is the default only while the academy's AI is on; manual is always there.
-  const aiOn = !!aiSettings.data?.enabled;
-  const [mode, setMode] = useState<"describe" | "manual" | null>(null);
-  const tab = aiOn ? (mode ?? "describe") : "manual";
-  const [description, setDescription] = useState("");
-  const [drafted, setDrafted] = useState<"ok" | "failed" | null>(null);
-  const sports = useAdminSports();
-  const plan = useAcademyPlan();
-  const applyStructure = useApplyOnboardingStructure();
-
-  const org = structure.data?.organizations[0] ?? null;
-  const mainBranch = org?.branches[0]?.branch ?? null;
-  const region = structure.data?.regions[0] ?? null;
-  const enabledSports = useMemo<SportKey[]>(
-    () =>
-      (sports.data?.sports ?? [])
-        .filter((s) => s.enabled && s.sportKey !== "generic")
-        .map((s) => s.sportKey),
-    [sports.data],
-  );
-  const maxBranches = plan.data?.limits?.branches ?? null;
-  const season0 = useMemo(() => defaultSeason(new Date()), []);
-
-  const a = ctx.answers;
-  const [branches, setBranches] = useState<string[]>(
-    () =>
-      list(a, "branches") ??
-      (mainBranch ? [mainBranch.name] : [t("console.onb.structure.mainBranch")]),
-  );
-  // One city per branch row (the domain requires one); a new row starts with the first row's.
-  const [cities, setCities] = useState<string[]>(() => {
-    const saved = list(a, "cities");
-    return branches.map((_, i) => saved?.[i] ?? (i === 0 ? (mainBranch?.city ?? "") : ""));
-  });
-  const [cityMissing, setCityMissing] = useState<number[]>([]);
-  const [seasonName, setSeasonName] = useState(str(a, "seasonName") ?? season0.name);
-  const [ages, setAges] = useState<Record<string, string[]>>(() => {
-    const raw = str(a, "ages");
-    return raw ? (JSON.parse(raw) as Record<string, string[]>) : {};
-  });
-  const agesFor = (s: SportKey) => ages[s] ?? [...STRUCTURE_TEMPLATES[s].defaults];
-  const teams = templateTeams(enabledSports.map((s) => ({ sport: s, ageGroups: agesFor(s) })));
-  const overLimit = maxBranches !== null && branches.length > maxBranches;
-  // Rows the owner opened or closed; until then the default (all open up to 3 sports, else the first).
-  const [openSports, setOpenSports] = useState<Record<string, boolean>>({});
-  const defaultOpen = initiallyOpen(enabledSports);
-
-  const answers = (
-    over: Partial<{
-      branches: string[];
-      cities: string[];
-      seasonName: string;
-      ages: Record<string, string[]>;
-    }>,
-  ): Answers => ({
-    branches: over.branches ?? branches,
-    cities: over.cities ?? cities,
-    seasonName: over.seasonName ?? seasonName,
-    ages: JSON.stringify(over.ages ?? ages),
-  });
-
-  function setBranch(i: number, v: string) {
-    const next = branches.map((b, j) => (j === i ? v : b));
-    setBranches(next);
-    ctx.setAnswers(answers({ branches: next }));
-  }
-
-  function setCity(i: number, v: string) {
-    const next = cities.map((c, j) => (j === i ? v : c));
-    setCities(next);
-    setCityMissing((m) => m.filter((j) => j !== i));
-    ctx.setAnswers(answers({ cities: next }));
-  }
-
-  function setAllAges(s: SportKey, all: boolean) {
-    const next = { ...ages, [s]: all ? [...STRUCTURE_TEMPLATES[s].ageGroups] : [] };
-    setAges(next);
-    ctx.setAnswers(answers({ ages: next }));
-  }
-
-  function toggleAge(s: SportKey, g: string) {
-    const cur = agesFor(s);
-    const next = { ...ages, [s]: cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g] };
-    setAges(next);
-    ctx.setAnswers(answers({ ages: next }));
-  }
-
-  /** Prefill the manual form from a draft: it becomes the editable preview; nothing is created yet. */
-  function prefill(d: StructureDraft) {
-    const nextBranches = d.branches.length
-      ? d.branches.slice(0, maxBranches ?? undefined)
-      : branches;
-    const nextCities = nextBranches.map((_, i) => cities[i] ?? cities[0] ?? "");
-    setCities(nextCities);
-    const nextSeason = d.seasonName ?? seasonName;
-    const nextAges = d.sports.length
-      ? Object.fromEntries(
-          enabledSports.map((s) => [s, d.sports.find((x) => x.sport === s)?.ageGroups ?? []]),
-        )
-      : ages;
-    setBranches(nextBranches);
-    setSeasonName(nextSeason);
-    setAges(nextAges);
-    ctx.setAnswers(
-      answers({
-        branches: nextBranches,
-        cities: nextCities,
-        seasonName: nextSeason,
-        ages: nextAges,
-      }),
-    );
-  }
-
-  async function draftFromDescription() {
-    try {
-      const r = await describe.mutateAsync({
-        capability: "onboarding.structure",
-        locale: assistantLocale(locale),
-        text: description.trim(),
-      });
-      if (r.structure) prefill(r.structure);
-      setDrafted(r.structure ? "ok" : "failed");
-    } catch {
-      setDrafted("failed");
-    }
-    setMode("manual");
-  }
-
-  async function apply() {
-    if (!org || !region) throw new Error(t("console.onb.structure.notReady"));
-    const { rows, missing } = branchRows(branches, cities, maxBranches);
-    setCityMissing(missing);
-    if (missing.length)
-      throw Object.assign(new Error(t("console.onb.structure.cityRequired")), {
-        name: "CityRequired",
-      });
-    // One request: the server checks everything first, then writes branches, the school year and
-    // the teams, reusing what exists (the first row is the existing main branch).
-    const body = {
-      organizationScopeId: org.organization.scopeId,
-      regionId: region.id,
-      sports: enabledSports,
-      branches: rows.map(({ name, city }, i) => {
-        const existing = org.branches.find((b, j) => (i === 0 ? j === 0 : b.branch.name === name));
-        return { ...(existing ? { scopeId: existing.branch.scopeId } : {}), name, city };
-      }),
-      season: {
-        name: seasonName.trim() || season0.name,
-        startsOn: season0.startsOn,
-        endsOn: season0.endsOn,
-        ageCutoff: `${season0.startsOn.slice(0, 4)}-12-31`,
-      },
-      teams: teams.map((tm) => ({
-        name: templateTeamName(
-          t.dynamic(`console.signup.sport.${tm.sport}`, sport(tm.sport).name),
-          tm.ageGroup,
-        ),
-        sportKey: tm.sport,
-        ageGroup: tm.ageGroup,
-        level: "development",
-        capacity: STRUCTURE_TEMPLATES[tm.sport].capacity,
-      })),
-    };
-    const r = await applyStructure.mutateAsync({
-      ...body,
-      idempotencyKey: ctx.writeKey(`structure:${payloadDigest(body)}`),
-    });
-    await ctx.complete({
-      ...answers({}),
-      teams: r.teamsCreated + r.teamsSkipped,
-      branchCount: rows.length,
-    });
-  }
-
-  return (
-    <StepShell
-      canContinue={tab === "manual" && branches.some((b) => b.trim())}
-      context={
-        <ContextNote title={t("console.onb.structure.whyTitle")}>
-          {t("console.onb.structure.why")}
-        </ContextNote>
-      }
-      footnote={
-        tab === "manual" ? (
-          <span role="status">
-            {t("console.onb.structure.preview", { teams: teams.length, branch: branches[0] ?? "" })}
-          </span>
-        ) : undefined
-      }
-      illustration="empty-schedule"
-      subtitle={t("console.onb.structure.subtitle")}
-      title={t("console.onb.structure.title")}
-      onContinue={async () => {
-        try {
-          await apply();
-        } catch (e) {
-          if (e instanceof Error && e.name === "CityRequired") throw e;
-          throw new Error(errorText(e, t("console.onb.error")), { cause: e });
-        }
-      }}
-    >
-      {aiOn ? (
-        <Tabs
-          selectedKey={tab}
-          onSelectionChange={(k) => setMode(k === "describe" ? "describe" : "manual")}
-        >
-          <Tabs.List aria-label={t("console.onb.structure.mode")}>
-            <Tabs.Tab id="describe">{t("console.onb.structure.mode.describe")}</Tabs.Tab>
-            <Tabs.Tab id="manual">{t("console.onb.structure.mode.manual")}</Tabs.Tab>
-          </Tabs.List>
-          <Tabs.Panel className="space-y-3 pt-3" id="describe">
-            <TextField value={description} onChange={setDescription}>
-              <Label>{t("console.onb.structure.describe.label")}</Label>
-              <TextArea maxLength={STRUCTURE_DESCRIPTION_MAX} rows={4} />
-              <Description>{t("console.onb.structure.describe.hint")}</Description>
-            </TextField>
-            <Button
-              isDisabled={!description.trim()}
-              isPending={describe.isPending}
-              variant="secondary"
-              onPress={() => void draftFromDescription()}
-            >
-              <Sparkles aria-hidden className="size-4" />
-              {t("console.onb.structure.describe.draft")}
-            </Button>
-          </Tabs.Panel>
-          <Tabs.Panel id="manual">{null}</Tabs.Panel>
-        </Tabs>
-      ) : null}
-      {tab === "manual" ? (
-        <>
-          {drafted ? (
-            <p
-              className={clsx(
-                "type-small inline-flex items-center gap-1.5",
-                drafted === "ok" ? "text-muted" : "text-warning",
-              )}
-              role="status"
-            >
-              <Sparkles aria-hidden className="size-3.5" />
-              {drafted === "ok"
-                ? t("console.onb.structure.describe.drafted")
-                : t("console.onb.structure.describe.failed")}
-            </p>
-          ) : null}
-          <section aria-labelledby="onb-branches" className="space-y-2">
-            <h2 className="text-sm font-medium" id="onb-branches">
-              {t("console.onb.structure.branches")}
-            </h2>
-            <ul className="space-y-2">
-              {branches.map((b, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <TextField className="flex-1" value={b} onChange={(v) => setBranch(i, v)}>
-                    <Label className="sr-only">
-                      {t("console.onb.structure.branchName", { n: i + 1 })}
-                    </Label>
-                    <Input />
-                  </TextField>
-                  <TextField
-                    className="w-40"
-                    isInvalid={cityMissing.includes(i)}
-                    value={cities[i] ?? ""}
-                    onChange={(v) => setCity(i, v)}
-                  >
-                    <Label className="sr-only">
-                      {t("console.onb.structure.branchCity", { n: i + 1 })}
-                    </Label>
-                    <Input placeholder={t("console.onb.structure.cityPlaceholder")} />
-                    <FieldError>{t("console.onb.structure.cityRequired")}</FieldError>
-                  </TextField>
-                  {i > 0 ? (
-                    <Button
-                      isIconOnly
-                      aria-label={t("console.onb.structure.removeBranch", {
-                        name: b || String(i + 1),
-                      })}
-                      variant="ghost"
-                      onPress={() => {
-                        const next = branches.filter((_, j) => j !== i);
-                        const nextCities = cities.filter((_, j) => j !== i);
-                        setBranches(next);
-                        setCities(nextCities);
-                        setCityMissing([]);
-                        ctx.setAnswers(answers({ branches: next, cities: nextCities }));
-                      }}
-                    >
-                      <TrashBin aria-hidden className="size-4" />
-                    </Button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button
-                isDisabled={maxBranches !== null && branches.length >= maxBranches}
-                size="sm"
-                variant="secondary"
-                onPress={() => {
-                  const next = [...branches, ""];
-                  const nextCities = [...cities, cities[0] ?? ""];
-                  setBranches(next);
-                  setCities(nextCities);
-                  ctx.setAnswers(answers({ branches: next, cities: nextCities }));
-                }}
-              >
-                <Plus aria-hidden className="size-4" />
-                {t("console.onb.structure.addBranch")}
-              </Button>
-              {maxBranches !== null ? (
-                <span className={clsx("type-caption", overLimit ? "text-warning" : "text-muted")}>
-                  {t("console.onb.structure.branchLimit", {
-                    max: maxBranches,
-                    plan: plan.data?.name ?? "",
-                  })}
-                </span>
-              ) : null}
-            </div>
-          </section>
-
-          <TextField
-            value={seasonName}
-            onChange={(v) => {
-              setSeasonName(v);
-              ctx.setAnswers(answers({ seasonName: v }));
-            }}
-          >
-            <Label>{t("console.onb.structure.season")}</Label>
-            <Input />
-            <Description>
-              {t("console.onb.structure.seasonHint", {
-                start: season0.startsOn,
-                end: season0.endsOn,
-              })}
-            </Description>
-          </TextField>
-
-          <section aria-labelledby="onb-teams" className="space-y-3">
-            <h2 className="text-sm font-medium" id="onb-teams">
-              {t("console.onb.structure.teams")}
-            </h2>
-            {enabledSports.length === 0 ? (
-              <p className="type-small text-muted">{t("console.onb.structure.noSports")}</p>
-            ) : (
-              enabledSports.map((s) => (
-                <SportTeamsRow
-                  key={s}
-                  ageGroups={STRUCTURE_TEMPLATES[s].ageGroups}
-                  chosen={agesFor(s)}
-                  name={t.dynamic(`console.signup.sport.${s}`, sport(s).name)}
-                  open={openSports[s] ?? defaultOpen.includes(s)}
-                  onOpenChange={(o) => setOpenSports((m) => ({ ...m, [s]: o }))}
-                  onSetAll={(all) => setAllAges(s, all)}
-                  onToggle={(g) => toggleAge(s, g)}
-                />
-              ))
-            )}
-          </section>
-        </>
-      ) : null}
-    </StepShell>
   );
 }
 
@@ -1479,12 +1144,16 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
       continueLabel={
         pending.length
           ? t("console.onb.staff.send", { n: pending.length })
-          : t("console.onb.continue")
+          : emails.length
+            ? t("console.onb.continue")
+            : t("console.onb.staff.later")
       }
-      illustration="attendance"
+      illustration="staff"
       subtitle={t("console.onb.staff.subtitle")}
       title={t("console.onb.staff.title")}
       onContinue={async () => {
+        // No address: "I'll invite later" is a skip, never a completion (the step shows "to finish").
+        if (emails.length === 0) return ctx.skip();
         for (const email of pending) {
           try {
             await invite.mutateAsync({
@@ -1593,362 +1262,6 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
   );
 }
 
-// --- fees (rows 20.6, 20.12) ------------------------------------------------------------------
-
-const METHOD_ICON: Record<OnboardingPaymentMethod, ComponentType<SVGProps<SVGSVGElement>>> = {
-  card: CreditCard,
-  apple_pay: LogoApple,
-  bank_transfer: ArrowRightArrowLeft,
-  cash: Wallet,
-};
-const ONLINE = (m: string) => m === "card" || m === "apple_pay";
-
-function FeesStep({ ctx }: { ctx: StepContext }) {
-  const { t } = useI18n();
-  const run = ctx.journey.run;
-  const structure = useAdminStructure();
-  const entities = useBusinessEntities();
-  const createEntity = useCreateBusinessEntity();
-  const save = useSaveSettingsValues();
-  const startConnect = useStartConnectOnboarding();
-  const existingStripe = useLinkExistingStripe("/onboarding/academy");
-  useConnectOAuthReturn();
-  const security = useMySecurity().data;
-  const secured = (security?.passkeys ?? 0) > 0 || security?.totp === true;
-  const country =
-    (run?.answers.profile?.country as SignupCountry | undefined) ??
-    CURRENCY_COUNTRY[structure.data?.tenant.reportingCurrency ?? ""] ??
-    "AE";
-  const tax = onboardingTax(country);
-  const registrable = vatRegistrable(country);
-  const a = ctx.answers;
-  const [methods, setMethods] = useState<string[]>(list(a, "methods") ?? ["card", "cash"]);
-  const [offline, setOffline] = useState(a?.offline === true);
-  const [legalName, setLegalName] = useState(
-    str(a, "legalName") ?? structure.data?.tenant.name ?? "",
-  );
-  const [vatStatus, setVatStatus] = useState<VatStatus>(
-    (str(a, "vatStatus") as VatStatus | null) ?? "not_registered",
-  );
-  const [taxNumber, setTaxNumber] = useState(str(a, "taxNumber") ?? "");
-  const [taxTouched, setTaxTouched] = useState(false);
-  const [proration, setProration] = useState(str(a, "proration") ?? "daily");
-  const wantsCard = methods.includes("card") && !offline;
-  const connect = useConnectStatus(wantsCard);
-  const hasEntity = (entities.data ?? []).length > 0;
-
-  const answers = (over: Record<string, unknown> = {}): Answers =>
-    ({
-      methods,
-      offline,
-      legalName,
-      vatStatus,
-      taxNumber,
-      proration,
-      country,
-      ...over,
-    }) as Answers;
-  const toggleMethod = (m: string, on: boolean) => {
-    const next = on ? [...methods, m] : methods.filter((x) => x !== m);
-    setMethods(next);
-    ctx.setAnswers(answers({ methods: next }));
-  };
-
-  async function openConnect() {
-    try {
-      const back = `${window.location.origin}/onboarding/academy`;
-      const r = await startConnect.mutateAsync({ returnUrl: back, refreshUrl: back, country });
-      window.location.assign(r.url);
-    } catch (e) {
-      throw new Error(errorText(e, t("console.onb.fees.connectUnavailable")), { cause: e });
-    }
-  }
-  const [connectError, setConnectError] = useState<string | null>(null);
-
-  const usedMethods = offline ? methods.filter((m) => !ONLINE(m)) : methods;
-  // VAT is optional: only a registered academy gives a number, checked against its country's
-  // format once typed — never red before the founder has said they're registered.
-  const askNumber = registrable && vatStatus === "registered" && !hasEntity;
-  const numberValid = !askNumber || vatNumberValid(country, taxNumber);
-  const showNumberError = askNumber && (taxTouched || taxNumber.length > 0) && !numberValid;
-
-  return (
-    <StepShell
-      canContinue={usedMethods.length > 0 && numberValid}
-      context={
-        <>
-          <ContextNote title={t("console.onb.fees.whyTitle")}>
-            {t("console.onb.fees.why")}
-          </ContextNote>
-          <ContextNote title={t("console.onb.fees.taxWhyTitle")}>
-            {t("console.onb.fees.taxWhy")}
-          </ContextNote>
-        </>
-      }
-      illustration="payment"
-      subtitle={t("console.onb.fees.subtitle")}
-      title={t("console.onb.fees.title")}
-      onContinue={async () => {
-        await save.mutateAsync({
-          key: "tenant:payments",
-          values: { methods: usedMethods, collectOffline: offline },
-          idempotencyKey: ctx.writeKey(
-            `payments:${payloadDigest({ methods: usedMethods, offline })}`,
-          ),
-        });
-        await save.mutateAsync({
-          key: "tenant:memberships",
-          values: { proration },
-          idempotencyKey: ctx.writeKey(`memberships:${payloadDigest({ proration })}`),
-        });
-        if (!hasEntity && legalName.trim())
-          await createEntity.mutateAsync({
-            legalName: legalName.trim(),
-            country,
-            type: "company",
-            vatNumber: askNumber ? normaliseVatNumber(taxNumber) : null,
-            crNumber: null,
-            address: "",
-            idempotencyKey: ctx.writeKey("entity"),
-          });
-        await ctx.complete(answers({ methods: usedMethods }));
-      }}
-    >
-      <section aria-labelledby="onb-methods" className="space-y-3">
-        <h2 className="text-sm font-medium" id="onb-methods">
-          {t("console.onb.fees.methods")}
-        </h2>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {ONBOARDING_PAYMENT_METHODS.map((m) => {
-            const Icon = METHOD_ICON[m];
-            const off = offline && ONLINE(m);
-            return (
-              <Checkbox
-                key={m}
-                className="rounded-lg border border-separator data-[selected=true]:border-accent"
-                isDisabled={off}
-                isSelected={methods.includes(m) && !off}
-                onChange={(on) => toggleMethod(m, on)}
-              >
-                <Checkbox.Content className="flex w-full flex-1 items-center gap-2 p-3">
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  <Icon aria-hidden className="size-4 shrink-0 text-muted" />
-                  <Label className="flex-1">{t(`console.onb.fees.method.${m}`)}</Label>
-                  {ONLINE(m) ? (
-                    <Chip size="sm" variant="soft">
-                      {t("console.onb.fees.viaStripe")}
-                    </Chip>
-                  ) : null}
-                </Checkbox.Content>
-              </Checkbox>
-            );
-          })}
-        </div>
-        <div className="rounded-lg border border-separator p-3">
-          <Switch
-            className="flex-row items-start gap-3"
-            isSelected={offline}
-            onChange={(on) => {
-              setOffline(on);
-              ctx.setAnswers(answers({ offline: on }));
-            }}
-          >
-            <Switch.Content className="items-start">
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <span className="flex flex-col gap-0.5">
-                <Label>{t("console.onb.fees.offline")}</Label>
-                <Description>{t("console.onb.fees.offlineHint")}</Description>
-              </span>
-            </Switch.Content>
-          </Switch>
-        </div>
-        {usedMethods.length === 0 ? (
-          <Alert status="warning">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>{t("console.onb.fees.noMethod")}</Alert.Title>
-            </Alert.Content>
-          </Alert>
-        ) : null}
-      </section>
-
-      {wantsCard ? (
-        <Alert status={connect.data?.state === "active" ? "success" : "accent"}>
-          <Alert.Indicator>
-            <CreditCard aria-hidden className="size-4" />
-          </Alert.Indicator>
-          <Alert.Content>
-            <Alert.Title>{t("console.onb.fees.connect")}</Alert.Title>
-            <Alert.Description>
-              {connect.data?.state === "active"
-                ? t("console.onb.fees.connectActive")
-                : !secured
-                  ? t("console.onb.fees.connectNeedsSecurity")
-                  : connect.data?.state === "onboarding" || connect.data?.state === "restricted"
-                    ? `${t("console.onb.fees.connectInProgress", {
-                        due: connect.data.currentlyDue.length,
-                      })} ${t("console.onb.fees.connectLater")}`
-                    : t("console.onb.fees.connectHint")}
-            </Alert.Description>
-            {connectError ? (
-              <p className="type-small text-danger" role="alert">
-                {connectError}
-              </p>
-            ) : null}
-          </Alert.Content>
-          {connect.data?.state === "active" ? (
-            <Chip color="success" size="sm" variant="soft">
-              {t("console.onb.fees.connected")}
-            </Chip>
-          ) : (
-            <Button
-              // Money moment: Connect needs a passkey or two-step verification first.
-              isDisabled={!secured}
-              isPending={startConnect.isPending}
-              size="sm"
-              variant="secondary"
-              onPress={() => {
-                setConnectError(null);
-                openConnect().catch((e: unknown) =>
-                  setConnectError(e instanceof Error ? e.message : String(e)),
-                );
-              }}
-            >
-              {connect.data && connect.data.state !== "not_started"
-                ? t("console.onb.fees.connectContinue")
-                : t("console.onb.fees.connectStart")}
-            </Button>
-          )}
-          {connect.data?.state === "not_started" ? (
-            <Button
-              isDisabled={!secured}
-              isPending={existingStripe.isPending}
-              size="sm"
-              variant="tertiary"
-              onPress={() => void existingStripe.open()}
-            >
-              {t("console.settings.connect.haveAccount")}
-            </Button>
-          ) : null}
-        </Alert>
-      ) : null}
-
-      <section aria-labelledby="onb-tax" className="space-y-3">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium" id="onb-tax">
-          {t("console.onb.fees.tax")}
-          <InfoTip label={t("console.onb.fees.taxInfoLabel")}>
-            {tax.rateBps > 0
-              ? t("console.onb.fees.taxRate", {
-                  rate: tax.rateBps / 100,
-                  country: t.dynamic(`console.signup.country.${country}`, country),
-                })
-              : t("console.onb.fees.taxNone", {
-                  country: t.dynamic(`console.signup.country.${country}`, country),
-                })}
-            {tax.zatca ? ` ${t("console.onb.fees.zatca")}` : ""}
-          </InfoTip>
-        </h2>
-        {hasEntity ? (
-          <div className="space-y-1">
-            <p className="type-small flex items-center gap-1.5">
-              <Check aria-hidden className="size-4 text-success" />
-              {t("console.onb.fees.entityExists", { name: entities.data?.[0]?.legalName ?? "" })}
-            </p>
-            {registrable ? (
-              <p className="type-small text-muted">
-                {entities.data?.[0]?.vatNumber
-                  ? t("console.onb.fees.vatSummaryRegistered", {
-                      number: entities.data[0].vatNumber,
-                    })
-                  : t(`console.onb.fees.vatSummary.${vatStatus}`)}
-              </p>
-            ) : null}
-            <Link className="type-small text-accent underline" to="/settings/invoicing">
-              {t("console.onb.fees.entityEdit")}
-            </Link>
-          </div>
-        ) : (
-          <>
-            <TextField
-              value={legalName}
-              onChange={(v) => {
-                setLegalName(v);
-                ctx.setAnswers(answers({ legalName: v }));
-              }}
-            >
-              <Label>{t("console.onb.fees.legalName")}</Label>
-              <Input autoComplete="organization" />
-            </TextField>
-            {registrable ? (
-              <RadioGroup
-                aria-label={t("console.onb.fees.vatStatus")}
-                className="grid gap-2 sm:grid-cols-3"
-                value={vatStatus}
-                onChange={(v) => {
-                  setVatStatus(v as VatStatus);
-                  ctx.setAnswers(answers({ vatStatus: v }));
-                }}
-              >
-                {VAT_STATUSES.map((s) => (
-                  <RadioCard key={s} title={t(`console.onb.fees.vat.${s}`)} value={s} />
-                ))}
-              </RadioGroup>
-            ) : null}
-            {askNumber ? (
-              <TextField
-                isInvalid={showNumberError}
-                value={taxNumber}
-                onBlur={() => setTaxTouched(true)}
-                onChange={(v) => {
-                  setTaxNumber(v);
-                  ctx.setAnswers(answers({ taxNumber: v }));
-                }}
-              >
-                <Label>{t("console.onb.fees.taxNumber")}</Label>
-                <Input dir="ltr" inputMode="text" />
-                <Description>{t.dynamic(`console.onb.fees.vatFormat.${country}`, "")}</Description>
-                <FieldError>{t("console.onb.fees.taxNumberInvalid")}</FieldError>
-              </TextField>
-            ) : null}
-            {registrable && vatStatus !== "registered" ? (
-              <Chip size="sm" variant="soft">
-                {vatStatus === "exempt"
-                  ? t("console.onb.fees.vatExempt")
-                  : t("console.onb.fees.vatLater")}
-              </Chip>
-            ) : null}
-          </>
-        )}
-      </section>
-
-      <EnumCombobox
-        description={t("console.onb.fees.prorationHint")}
-        label={t("console.onb.fees.proration")}
-        options={(["daily", "none", "next"] as const).map((k) => ({
-          id: k,
-          label: t(`console.onb.fees.proration.${k}`),
-        }))}
-        value={proration}
-        onChange={(id) => {
-          if (!id) return;
-          setProration(id);
-          ctx.setAnswers(answers({ proration: id }));
-        }}
-      />
-      <Alert>
-        <Alert.Indicator />
-        <Alert.Content>
-          <Alert.Description>{t("console.onb.fees.plansLater")}</Alert.Description>
-        </Alert.Content>
-      </Alert>
-    </StepShell>
-  );
-}
-
 // --- sample data ------------------------------------------------------------------------------
 
 function SampleStep({ ctx }: { ctx: StepContext }) {
@@ -1968,7 +1281,7 @@ function SampleStep({ ctx }: { ctx: StepContext }) {
       continueLabel={
         size === "none" ? t("console.onb.sample.startEmpty") : t("console.onb.sample.load")
       }
-      illustration="pennant-win"
+      illustration="sample-data"
       skippable={false}
       subtitle={t("console.onb.sample.subtitle")}
       title={t("console.onb.sample.title")}
@@ -2082,61 +1395,58 @@ function SampleFinishStatus() {
 
 // --- finish page (row 20.8) -------------------------------------------------------------------
 
-function AcademyFinish({ j }: { j: UseJourney }) {
+const READY_STEPS = [
+  "security",
+  "plan",
+  "profile",
+  "sports",
+  "branding",
+  "structure",
+  "staff",
+  "fees",
+] as const;
+
+function AcademyFinish({ j, finish }: { j: UseJourney; finish: FinishContext }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const run = j.run;
   const sample = useOnboardingSummary().data?.sample;
-  const ready = (
-    ["security", "plan", "profile", "sports", "branding", "structure", "staff", "fees"] as const
-  ).map((id) => ({ id, ok: run?.completed.includes(id) ?? false }));
+  const security = useMySecurity().data;
+  const invited = typeof run?.answers.staff?.invited === "number" ? run.answers.staff.invited : 0;
   return (
     <Celebration
-      primary={{
+      burst={{ fresh: finish.fresh, runId: run?.runId ?? null }}
+      lead={<AcademyLead />}
+      secondary={{
         label: t("console.onb.celebrate.toDashboard"),
         onPress: () => void navigate("/?welcome=1", { replace: true }),
       }}
-      subtitle={t("console.onb.academy.celebrateSubtitle")}
+      subtitle={t("console.onb.academy.readySubtitle")}
       title={t("console.onb.academy.celebrateTitle")}
     >
-      <div className="grid gap-6 sm:grid-cols-2">
-        <section aria-labelledby="onb-ready" className="space-y-2">
-          <h2 className="text-sm font-semibold" id="onb-ready">
-            {t("console.onb.finish.ready")}
-          </h2>
-          <ul className="grid grid-cols-2 gap-2">
-            {ready.map((i) => (
-              <li key={i.id} className="flex items-center gap-2">
-                {i.ok ? (
-                  <Check aria-hidden className="size-4 text-success" />
-                ) : (
-                  <span
-                    aria-hidden
-                    className="inline-block size-4 rounded-full border border-separator"
-                  />
-                )}
-                <span className={clsx(!i.ok && "text-muted")}>
-                  {t(`console.onb.step.${i.id}`)}
-                  <span className="sr-only">
-                    {" "}
-                    — {i.ok ? t("console.onb.stepDone") : t("console.onb.stepSkipped")}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <SampleFinishStatus />
-          <SampleSummary sample={sample} />
-        </section>
+      <div className="space-y-6">
+        {run ? (
+          <div className="space-y-3">
+            <FinishReady
+              facts={{
+                securityEnrolled: (security?.passkeys ?? 0) > 0 || security?.totp === true,
+                invitesSent: invited,
+              }}
+              run={run}
+              steps={READY_STEPS}
+              onFinish={finish.openStep}
+            />
+            <SampleFinishStatus />
+            <SampleSummary sample={sample} />
+          </div>
+        ) : null}
         <section aria-labelledby="onb-next" className="space-y-2">
-          <h2 className="text-sm font-semibold" id="onb-next">
+          <h2 className="type-small font-semibold" id="onb-next">
             {t("console.onb.finish.next")}
           </h2>
-          <ul className="space-y-2">
-            <NextSteps sample={sample} />
-            <AppQrCodes />
-          </ul>
+          <NextStepCards invitedStaff={invited} sample={sample} />
         </section>
+        <FinishAppsSlot />
       </div>
     </Celebration>
   );

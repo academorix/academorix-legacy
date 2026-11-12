@@ -88,7 +88,7 @@ export function PasswordField({
       </InputGroup>
       {description ? <Description>{description}</Description> : null}
       {/* Always mounted (empty when off) so a live region announces it and nothing shifts. */}
-      <p aria-live="polite" className="min-h-0 text-sm text-warning empty:hidden" role="status">
+      <p aria-live="polite" className="min-h-0 type-small text-warning empty:hidden" role="status">
         {caps ? t("auth.password.capsLock") : null}
       </p>
       <FieldError>{errorMessage}</FieldError>

@@ -146,7 +146,7 @@ export interface MemberConfig {
     publishableKey: string | null;
     connect: "none" | "pending" | "active" | "restricted";
     currencies: string[];
-    methods: ("card" | "desk" | "wallet")[];
+    methods: ("card" | "applePay" | "desk" | "wallet")[];
     /** How catalogue prices are shown (server-decided); null = show them as stored. */
     prices: PriceDisplay | null;
   };

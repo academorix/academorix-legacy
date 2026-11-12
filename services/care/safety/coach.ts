@@ -49,6 +49,7 @@ import {
   loadSettings,
   localTime,
   notify,
+  notifyStaffOfIncident,
   ownUploads,
   primaryRole,
   publishAlert,
@@ -79,6 +80,7 @@ import {
 } from "./entities";
 import { incidentOr404, incidentViews } from "./family";
 import { incidentStaffRecipients } from "./incident-staff";
+import { notifyRtp } from "./rtp-notices";
 import { getOrm } from "./orm";
 import {
   alertView,
@@ -643,6 +645,7 @@ export const reportIncident = api(
       // abort this transaction and lose the report.
       let staffLookup: { incidentId: string; athleteId: string; sessionStaffIds: string[] } | null =
         null;
+      let staffPush: Parameters<typeof notifyStaffOfIncident>[0] | null = null;
       const out = await write(a, "reportIncident", req.idempotencyKey, async (em) => {
         const x = await athleteOr404(em, req.athleteId);
         if (!(await coachesAthlete(em, a, x.id))) throw APIError.notFound("athlete not found");
@@ -723,6 +726,7 @@ export const reportIncident = api(
           severity: req.suspectedConcussion ? "suspected_concussion" : null,
           recipientUserIds: guardians,
         };
+        staffPush = { incidentId: i.id, scopePath: x.scopePath, reportedBy: a.userID };
         await recordAudit(a, a.tenantID, {
           action: "incident.reported",
           scopePath: x.scopePath,
@@ -745,6 +749,7 @@ export const reportIncident = api(
       await notify(intents);
       if (staffLookup) await notify(await incidentStaffIntents(a, staffLookup));
       if (alert) await publishAlert(a.tenantID, alert);
+      if (staffPush) await notifyStaffOfIncident(staffPush);
       return out;
     }),
 );
@@ -785,7 +790,8 @@ export const advanceRtp = api(
   }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return write(a, "advanceRtp", req.idempotencyKey, async (em) => {
+      let step: { recordId: string; athleteId: string } | null = null;
+      const out = await write(a, "advanceRtp", req.idempotencyKey, async (em) => {
         const { i, x } = await incidentOr404(em, a, req.incidentId);
         if (!(await coachesAthlete(em, a, x.id)) && !can(a, "safety.manage", null))
           throw APIError.permissionDenied(
@@ -807,8 +813,16 @@ export const advanceRtp = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
+        step = { recordId: `${i.id}:${i.rtp.completed.length}`, athleteId: x.id as string };
         return (await incidentViews(em, a, [i]))[0]!;
       });
+      // After the step committed: guardians and coaches hear a status word, nothing more.
+      if (step)
+        await notifyRtp(a, {
+          ...(step as { recordId: string; athleteId: string }),
+          status: "step",
+        });
+      return out;
     }),
 );
 

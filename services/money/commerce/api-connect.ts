@@ -1,13 +1,22 @@
-import { academorixPayFee, isSignupCountry, payFeeBpsFor } from "@academorix/domain";
+import {
+  academorixPayFee,
+  CONNECT_COUNTRIES,
+  CONNECT_COUNTRY_UNAVAILABLE_KEY,
+  isConnectCountry,
+  isSignupCountry,
+  payFeeBpsFor,
+} from "@academorix/domain";
 import { fromPublicId, withGlobal } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 
-import { config, tenancy, verification } from "~encore/clients";
+import { config, identity, tenancy, verification } from "~encore/clients";
 import { envConfig } from "../../lib/env-config";
 import { guard } from "../../lib/errors";
+import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { authAs } from "../../lib/synthetic-auth";
 import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor, writeOp } from "./op";
@@ -16,7 +25,9 @@ import { me, read, staff } from "./shared";
 import {
   connectClientId,
   isProduction,
-  paymentProvider,
+  paymentProviderFor,
+  isSandboxTenant,
+  sandboxRoutingOn,
   type ChargeAccount,
   type ConnectAccountState,
 } from "./stripe";
@@ -55,6 +66,26 @@ export interface ConnectStatusWire {
   /** Capabilities paused or at risk: submitted but not enabled, or enabled with details due again. */
   paused: boolean;
   updatedAt: string | null;
+  /**
+   * Can this academy take card payments at all? False when its country is not one where Stripe
+   * Connect is available yet (`CONNECT_COUNTRIES`): the console hides "Connect Stripe" and says cash /
+   * bank transfer recording still works. Only `connectStatus` computes it for the caller's academy.
+   */
+  cardsAvailable: boolean;
+  /** The countries where Connect is offered (ISO alpha-2). */
+  connectCountries: string[];
+}
+
+/** The refusal for a country without Stripe Connect: before any provider call. */
+export function assertConnectCountry(country: string): void {
+  if (!isConnectCountry(country))
+    throw APIError.failedPrecondition(
+      "Card payments are not available in your country yet. You can still record cash and bank transfer payments.",
+    ).withDetails({
+      code: "connect_country_unavailable",
+      messageKey: CONNECT_COUNTRY_UNAVAILABLE_KEY,
+      country,
+    });
 }
 
 interface Row {
@@ -92,6 +123,8 @@ export function statusWire(r: Row | null): ConnectStatusWire {
       state: "not_started",
       paused: false,
       updatedAt: null,
+      cardsAvailable: true,
+      connectCountries: [...CONNECT_COUNTRIES],
     };
   const state =
     r.charges_enabled && r.payouts_enabled
@@ -110,6 +143,8 @@ export function statusWire(r: Row | null): ConnectStatusWire {
     state,
     paused: state === "restricted" || (state === "active" && r.currently_due.length > 0),
     updatedAt: new Date(r.updated_at).toISOString(),
+    cardsAvailable: true,
+    connectCountries: [...CONNECT_COUNTRIES],
   };
 }
 
@@ -162,10 +197,15 @@ export async function chargeAccount(
   em: EntityManager,
   tenantID: string,
   amountMinor: number,
+  /** The charge currency: a KWD / BHD / OMR fee must end in 0 like the charge. */
+  currency?: string,
 ): Promise<ChargeAccount | null> {
   const accountRef = await chargeAccountRef(em);
   return accountRef
-    ? { accountRef, applicationFeeMinor: academorixPayFee(amountMinor, await payFeeBps(tenantID)) }
+    ? {
+        accountRef,
+        applicationFeeMinor: academorixPayFee(amountMinor, await payFeeBps(tenantID), currency),
+      }
     : null;
 }
 
@@ -223,24 +263,41 @@ export const connectStatus = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      const wire = await connectStatusOf(a);
+      // Not connected and the academy's country has no Stripe Connect yet: the console hides the
+      // Connect button and says cash / bank transfer recording still works.
+      return wire.connected
+        ? wire
+        : { ...wire, cardsAvailable: isConnectCountry(await defaultCountry(a)) };
+    }),
+);
+
+async function connectStatusOf(a: ReturnType<typeof me>): Promise<ConnectStatusWire> {
+  {
+    {
       const row = await read(a, connectRow);
       if (!row) return statusWire(null);
       try {
-        const fresh = await paymentProvider().retrieveAccount(row.account_ref);
+        const fresh = await (await paymentProviderFor(a.tenantID)).retrieveAccount(row.account_ref);
         // The fake provider knows nothing a webhook set; keep what is stored then.
-        if (paymentProvider().name === "stripe")
+        if ((await paymentProviderFor(a.tenantID)).name === "stripe")
           return statusWire(
             await read(a, async (em) => {
               await saveAccountState(em, fresh);
               return connectRow(em);
             }),
           );
-      } catch {
-        // Stripe unreachable: show what we last knew.
+      } catch (e) {
+        // Stripe unreachable: show what we last knew (the reason is logged, backlog E8).
+        warn("commerce: connect account refresh failed", {
+          code: e instanceof APIError ? e.code : "error",
+          reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
+        });
       }
       return statusWire(row);
-    }),
-);
+    }
+  }
+}
 
 interface OnboardingRequest extends Idem {
   /** Where Stripe sends the owner back after onboarding (our console). */
@@ -269,10 +326,13 @@ export const startConnectOnboarding = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      // A sandbox academy (tenancy/sandbox.ts, row 20.28) never takes real money: no connected
-      // account, so its card payments stay on the platform's test account outside production.
-      const tenant = (await tenancy.tenantSummaries({ ids: [a.tenantID] })).tenants[0];
-      if (tenant?.sandbox)
+      // Row 20.7: a money moment needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
+      // A sandbox academy (tenancy/sandbox.ts, row 20.28) connects a Stripe TEST-mode account:
+      // `paymentProviderFor` hands it the test client, so no real money and no live account.
+      const sandbox = await isSandboxTenant(a.tenantID);
+      // Test-mode routing is off here (`stripeSandboxRouting`): a sandbox takes no payments.
+      if (sandbox && !sandboxRoutingOn())
         throw APIError.failedPrecondition(
           "A sandbox academy takes no real payments. Connect Stripe from your live academy",
         );
@@ -283,14 +343,18 @@ export const startConnectOnboarding = api(
           "country is where the academy operates: AE, SA, BH, KW, OM or QA",
         );
       const country = req.country ?? (await defaultCountry(a));
-      await assertKybForNewAccount((await read(a, connectRow)) !== null);
+      // No provider call (and no account row) for a country Stripe Connect is not available in.
+      assertConnectCountry(country);
+      if (!sandbox) await assertKybForNewAccount((await read(a, connectRow)) !== null);
       const accountRef = await writeOp(
         userActor(a),
         { op: "connectAccount", key: `connect-account:${a.tenantID}`, request: {} },
         async (tx) => {
           const existing = await connectRow(tx.em);
           if (existing) return existing.account_ref;
-          const acct = await paymentProvider().createConnectAccount({
+          const acct = await (
+            await paymentProviderFor(a.tenantID)
+          ).createConnectAccount({
             country,
             metadata: { tenant_id: tx.tenantID },
             idempotencyKey: `${tx.tenantID}:connect-account`,
@@ -316,7 +380,9 @@ export const startConnectOnboarding = api(
           return acct.id;
         },
       );
-      const link = await paymentProvider().createAccountLink({ accountRef, refreshUrl, returnUrl });
+      const link = await (
+        await paymentProviderFor(a.tenantID)
+      ).createAccountLink({ accountRef, refreshUrl, returnUrl });
       return {
         url: link.url,
         expiresAt: new Date(link.expiresAt * 1000).toISOString(),
@@ -324,6 +390,28 @@ export const startConnectOnboarding = api(
       };
     }),
 );
+
+/**
+ * One Stripe account serves one academy. Checked before the insert so the owner gets a message they
+ * can act on (the unique index on `connect_accounts.account_ref` is the hard guard); the owner of a
+ * link is never named. `provider_refs` is global, so another academy's link is visible here.
+ */
+export async function assertAccountNotLinkedElsewhere(
+  accountRef: string,
+  tenantID: string,
+): Promise<void> {
+  const rows = await withGlobal(await getOrm(), (em) =>
+    em.execute<{ tenant_id: string }[]>(
+      `SELECT tenant_id::text AS tenant_id FROM provider_refs
+        WHERE provider_ref = ? AND kind = 'connect_account'`,
+      [accountRef],
+    ),
+  );
+  if (rows[0] && rows[0].tenant_id !== fromPublicId("tenant", tenantID))
+    throw APIError.failedPrecondition(
+      "That Stripe account is already connected to another academy. Use a separate Stripe account for each academy.",
+    ).withDetails({ code: "connect_account_already_linked" });
+}
 
 /** How long the owner has to finish Stripe's authorise screen. */
 const OAUTH_STATE_MINUTES = 15;
@@ -357,22 +445,27 @@ export const startConnectOAuth = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      // Row 20.7: a money moment needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
+      assertConnectCountry(await defaultCountry(a));
       const back = new URL(checkUrl(req.redirectUri, "redirectUri"));
       for (const k of OAUTH_RETURN_PARAMS) back.searchParams.delete(k);
       if (await read(a, connectRow))
         throw APIError.failedPrecondition(
           "This academy already has a Stripe account connected. Contact support to switch it.",
         );
-      // Same gates as onboarding a new account: no sandbox, KYB first when required.
-      const tenant = (await tenancy.tenantSummaries({ ids: [a.tenantID] })).tenants[0];
-      if (tenant?.sandbox)
+      // A sandbox can't link an existing (live) Stripe account: it creates a test-mode one instead.
+      if (await isSandboxTenant(a.tenantID))
         throw APIError.failedPrecondition(
-          "A sandbox academy takes no real payments. Connect Stripe from your live academy",
+          sandboxRoutingOn()
+            ? 'A sandbox academy can\'t link an existing Stripe account. Use "Create one for me" to get a test-mode account'
+            : "A sandbox academy takes no real payments. Connect Stripe from your live academy",
         );
+      // KYB first when required, as for any new account.
       await assertKybForNewAccount(false);
       const clientId = connectClientId();
       // Only the fake provider (local / test) works without Stripe's client id.
-      if (!clientId && paymentProvider().name !== "fake")
+      if (!clientId && (await paymentProviderFor(a.tenantID)).name !== "fake")
         throw APIError.failedPrecondition(
           'Linking an existing Stripe account isn\'t set up yet. Use "Create one for me" or contact support.',
         );
@@ -482,6 +575,8 @@ export const completeConnectOAuth = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      // Row 20.7: a money moment needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const used = await read(a, (em) =>
         em.execute<{ nonce: string }[]>(
           `DELETE FROM connect_oauth_states
@@ -496,8 +591,8 @@ export const completeConnectOAuth = api(
         em.execute(`DELETE FROM connect_oauth_returns WHERE nonce = ?`, [req.state]),
       );
       const country = await defaultCountry(a);
-      const acct = await paymentProvider().exchangeOAuthCode(req.code);
-      const fresh = await paymentProvider().retrieveAccount(acct.id);
+      const acct = await (await paymentProviderFor(a.tenantID)).exchangeOAuthCode(req.code);
+      const fresh = await (await paymentProviderFor(a.tenantID)).retrieveAccount(acct.id);
       await writeOp(
         userActor(a),
         { op: "connectAccountLink", key: `connect-link:${a.tenantID}:${acct.id}`, request: {} },
@@ -506,6 +601,7 @@ export const completeConnectOAuth = api(
             throw APIError.failedPrecondition(
               "This academy already has a Stripe account connected.",
             );
+          await assertAccountNotLinkedElsewhere(acct.id, tx.tenantID);
           await tx.em.execute(
             `INSERT INTO connect_accounts (tenant_id, account_ref, country, charges_enabled,
                payouts_enabled, details_submitted, currently_due, created_at, updated_at)
@@ -551,9 +647,23 @@ export const connectPayouts = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      // Row 20.7: a money moment needs a passkey or two-step verification on the account.
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       const row = await read(a, connectRow);
       if (!row) return { payouts: [], status: statusWire(null) };
-      const list = await paymentProvider().listPayouts(row.account_ref, 50);
+      // Backlog E8: a refused read answers `unavailable`, which is never logged, so the cause
+      // stayed invisible on staging. Log Stripe's error code (no account ref, no amounts).
+      const list = await (
+        await paymentProviderFor(a.tenantID)
+      )
+        .listPayouts(row.account_ref, 50)
+        .catch((e: unknown) => {
+          warn("commerce: payouts read failed", {
+            code: e instanceof APIError ? e.code : "error",
+            reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
+          });
+          throw e;
+        });
       return {
         payouts: list.map((p) => ({
           id: p.id,

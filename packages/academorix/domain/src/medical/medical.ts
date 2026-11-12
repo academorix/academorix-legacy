@@ -57,10 +57,14 @@ export interface MedicalProfileExtension {
 
 /** The whole profile: the safety card + the medical extension. */
 export interface MedicalProfile {
-  card: Omit<MedicalCard, "athleteId" | "updatedAt" | "updatedBy">;
+  card: Omit<MedicalCard, "athleteId" | "updatedAt" | "updatedBy" | "version">;
   immunisations: readonly Immunisation[];
   emergencyPlan: EmergencyPlan | null;
   clinicalNotes: string;
+  /** Optimistic-lock version of immunisations, plan and clinical notes (0 before the first save). */
+  version: number;
+  /** The card's own version, for a save that also sends the card. */
+  cardVersion: number;
 }
 
 export function validateImmunisations(list: readonly Immunisation[]): string | null {
@@ -476,6 +480,13 @@ export function profileForScope(
 ): MedicalProfile | null {
   if (access.scope === "full") return access.clinical ? p : { ...p, clinicalNotes: "" };
   if (access.scope === "emergency")
-    return { card: p.card, emergencyPlan: p.emergencyPlan, immunisations: [], clinicalNotes: "" };
+    return {
+      card: p.card,
+      emergencyPlan: p.emergencyPlan,
+      immunisations: [],
+      clinicalNotes: "",
+      version: p.version,
+      cardVersion: p.cardVersion,
+    };
   return null;
 }

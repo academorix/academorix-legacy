@@ -132,7 +132,7 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
             </Button>
           ) : null}
           <Link
-            className="inline-flex min-h-11 items-center px-1 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+            className="inline-flex min-h-11 items-center px-1 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
             to="/help/support-access"
             onClick={onDone}
           >
@@ -156,7 +156,7 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
 
       {owner ? (
         <div className="space-y-1.5">
-          <p className="text-sm font-medium" id="support-grant-scope">
+          <p className="type-small font-medium" id="support-grant-scope">
             {t("support.grant.scope")}
           </p>
           <ViewSegment<SupportGrantScope>
@@ -172,7 +172,7 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
       ) : null}
 
       <div className="space-y-1.5">
-        <p className="text-sm font-medium">{t("support.grant.duration")}</p>
+        <p className="type-small font-medium">{t("support.grant.duration")}</p>
         <ViewSegment<`${SupportGrantHours}`>
           ariaLabel={t("support.grant.duration")}
           options={SUPPORT_GRANT_HOURS.map((h) => {
@@ -210,7 +210,7 @@ export function GrantAccessForm({ onDone }: { onDone?: () => void }) {
       </TextField>
 
       <Switch isSelected={special} onChange={setSpecial}>
-        <Switch.Content className="text-sm">
+        <Switch.Content className="type-small">
           <Switch.Control>
             <Switch.Thumb />
           </Switch.Control>

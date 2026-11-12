@@ -45,10 +45,9 @@ const SPORT_PICTOGRAM: Record<SportKey, PictoName> = {
   swimming: "sport-swimming",
   tennis: "sport-tennis",
   karate: "sport-martial-arts",
-  // shortcut: no volleyball / handball / padel pictograms in @academorix/brand yet; add them there first.
-  volleyball: "sport-other",
-  handball: "sport-other",
-  padel: "sport-other",
+  volleyball: "sport-volleyball",
+  handball: "sport-handball",
+  padel: "sport-padel",
   athletics: "sport-athletics",
   gymnastics: "sport-gymnastics",
   generic: "sport-other",

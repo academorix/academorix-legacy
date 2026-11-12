@@ -10,6 +10,7 @@ import {
   type SettingsClient,
 } from "../../lib/settings-client";
 import { settingsChanged } from "../../platform/settings/events";
+import { DEFAULT_PICKUP_OFFLINE_FALLBACK } from "./settings-definitions";
 
 /*
  * `frontDesk.*` Effective Values for the caller's academy (spec 049 Req 11): read with the
@@ -72,4 +73,19 @@ export async function checkInNeedsCode(tenantId: string, teamId: string): Promis
     // fall through to the academy's value
   }
   return (await (await getClient()).value(tenantId, "reception.checkin.requireCode")) === true;
+}
+
+export const PICKUP_OFFLINE_FALLBACK_KEY = "frontDesk.pickup.offlineFallback";
+
+/** A stored value that isn't a non-empty text falls back to the default instruction. */
+export const pickupFallbackOf = (v: unknown): string =>
+  typeof v === "string" && v.trim() ? v.trim() : DEFAULT_PICKUP_OFFLINE_FALLBACK;
+
+/**
+ * The academy's written instruction for a desk that can't verify a pickup offline (spec 054
+ * OD-5): the desk app shows it instead of queuing a release. Registry default while the
+ * Settings Service is unreachable.
+ */
+export async function pickupOfflineFallback(tenantId: string): Promise<string> {
+  return pickupFallbackOf(await (await getClient()).value(tenantId, PICKUP_OFFLINE_FALLBACK_KEY));
 }

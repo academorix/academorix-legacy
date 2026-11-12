@@ -235,6 +235,22 @@ export const adminPauseMembership = api(
             ],
             reason,
           });
+          await tx.emit({
+            topic: "commerce-notice",
+            message: {
+              version: 1,
+              dedupeKey: `membership.paused:${m.id}:${req.from}:${req.until}`,
+              tenantId: a.tenantID,
+              kind: "membership_paused",
+              payerUserId: m.payerUserId as string,
+              athleteId: m.athleteId as string,
+              refId: m.id as string,
+              scopePath: m.scopePath,
+              from: req.from,
+              until: req.until,
+              occurredAt: tx.now.toISOString(),
+            },
+          });
           return {
             w,
             result: {

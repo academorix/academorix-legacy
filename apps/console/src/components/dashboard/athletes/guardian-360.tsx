@@ -1,8 +1,12 @@
 import { EmptyState } from "@/components/platform/empty-state";
+import { ActivityPanel } from "@/components/platform/records/activity-panel";
+import { DisplayId } from "@/components/platform/records/display-id";
 import type { AdminAthleteDetail, GuardianView } from "@academorix/api";
 import {
   useAdminInvoices,
+  useReactivateGuardianLink,
   useRemoveGuardianLink,
+  useSuspendGuardianLink,
   useUpsertGuardianLink,
 } from "@academorix/api/react";
 import { channelLabel, CONSENT_KINDS, fullName, type Id } from "@academorix/domain";
@@ -21,6 +25,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { errorSentence, notify } from "@/components/platform/notify";
+import { LifecycleChip } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { DrawerFacts, DrawerSection, useOverlayLayer, useStackedOverlay } from "../drawer";
@@ -30,6 +35,7 @@ import { VerifiedChip } from "../people/verified-chip";
 import { useRequestVerificationAction } from "../people/verification";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
+import { GuardianDocuments } from "./guardian-documents";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
 import {
   CONSENT_LABEL,
@@ -39,10 +45,14 @@ import {
 } from "./register-flow";
 
 /*
- * Guardian 360 (spec 056 §13): the guardian opens as its own drawer stacked over the athlete,
- * on the People 360 shell. "Edit" stacks one more layer over it, so Cancel there returns to
- * this drawer, and closing this one returns to the athlete. Badges name the relationship
- * (Mother, Father, Primary guardian …) — never "Guardian 1".
+ * Guardian 360 (spec 056 §13): the guardian opens as its own drawer stacked over the athlete
+ * (or over the household in Families), on the People 360 shell. "Edit" stacks one more layer
+ * over it, so Cancel there returns to this drawer, and closing this one returns to the athlete.
+ * Badges name the relationship (Mother, Father, Primary guardian …) — never "Guardian 1".
+ *
+ * Tabs: Overview · Finance · Documents · Activity (12.28). The guardian's record is their user
+ * id, numbered GRD-… (`DisplayId`, `/r/GRD-…`). A coach's console shows Overview only — as the
+ * athlete hides Activity from a coach; what each tab reads is still the server's call.
  */
 
 export const GUARDIAN_STACK_ID = "profile-guardian-360";
@@ -88,6 +98,7 @@ export function GuardianBadges({ guardian: g }: { guardian: GuardianView }) {
           <Chip.Label>{t("console.athletes.guardians.paysMembership")}</Chip.Label>
         </Chip>
       ) : null}
+      {g.linkStatus === "suspended" ? <LifecycleChip status="suspended" /> : null}
       <VerifiedChip userId={g.userId} />
     </span>
   );
@@ -105,7 +116,7 @@ function GuardianFinance({ guardian: g }: { guardian: GuardianView }) {
       <DrawerSection
         action={
           <Link
-            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            className="type-small font-medium text-link underline-offset-4 hover:underline"
             to={`/finance/invoices?payer=${encodeURIComponent(g.userId)}`}
           >
             {t("console.athletes.families.allInvoices")}
@@ -205,7 +216,7 @@ function GuardianOverview({
       <DrawerSection title={t("console.athletes.profile.tab.consents")}>
         <ul className="divide-y divide-separator rounded-lg border border-separator">
           {CONSENT_KINDS.map((k) => (
-            <li key={k} className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm">
+            <li key={k} className="flex items-center justify-between gap-2 px-4 py-2.5 type-small">
               <span>{t(CONSENT_LABEL[k])}</span>
               {g.consents[k] ? (
                 <span className="inline-flex items-center gap-1 font-medium text-success">
@@ -242,6 +253,8 @@ export function GuardianProfile({
   const stack = useStackedOverlay();
   const upsert = useUpsertGuardianLink();
   const remove = useRemoveGuardianLink();
+  const suspend = useSuspendGuardianLink();
+  const reactivate = useReactivateGuardianLink();
   const verify = useRequestVerificationAction(g.userId, "guardian_step_up");
   const [tab, setTab] = useState("overview");
   const [session, setSession] = useState(0);
@@ -257,7 +270,14 @@ export function GuardianProfile({
   };
   const tabs = [
     { id: "overview", label: t("console.athletes.profile.tab.overview") },
-    ...(coach ? [] : [{ id: "finance", label: t("console.people360.guardian.finance") }]),
+    ...(coach
+      ? []
+      : [
+          { id: "finance", label: t("console.people360.guardian.finance") },
+          { id: "documents", label: t("console.athletes.profile.tab.documents") },
+          // Activity (spec 056 §14): staff comments on the guardian; history of their links.
+          { id: "activity", label: t("console.activity.title") },
+        ]),
   ];
 
   return (
@@ -277,6 +297,24 @@ export function GuardianProfile({
                     ]
                   : []),
                 ...(verify.show ? [{ id: "verify", label: verify.label, icon: Fingerprint }] : []),
+                ...(g.linkStatus === "active"
+                  ? [
+                      {
+                        id: "suspend",
+                        label: t("console.athletes.guardians.suspend"),
+                        icon: CircleXmark,
+                        danger: true,
+                      },
+                    ]
+                  : g.linkStatus === "suspended"
+                    ? [
+                        {
+                          id: "reactivate",
+                          label: t("console.athletes.guardians.reactivate"),
+                          icon: CircleCheck,
+                        },
+                      ]
+                    : []),
                 {
                   id: "remove",
                   label: t("console.athletes.guardians.remove"),
@@ -298,6 +336,46 @@ export function GuardianProfile({
                 })
                 .then(() => notify.success(t("console.athletes.guardians.nowPrimary", { name })))
                 .catch((e: unknown) => notify.danger(errorSentence(e)));
+            else if (k === "suspend")
+              setConfirm({
+                title: t("console.athletes.guardians.suspendTitle", { name }),
+                body: t("console.athletes.guardians.suspendBody"),
+                confirmLabel: t("console.athletes.guardians.suspend"),
+                tone: "danger",
+                note: {
+                  label: t("console.athletes.guardians.linkReason"),
+                  required: false,
+                  description: t("console.athletes.guardians.linkReasonHint"),
+                },
+                run: async (reason) => {
+                  await suspend.mutateAsync({
+                    athleteId,
+                    userId: g.userId,
+                    ...(reason ? { reason } : {}),
+                  });
+                  notify.success(t("console.athletes.guardians.suspended", { name }));
+                },
+              });
+            else if (k === "reactivate")
+              setConfirm({
+                title: t("console.athletes.guardians.reactivateTitle", { name }),
+                body: t("console.athletes.guardians.reactivateBody"),
+                confirmLabel: t("console.athletes.guardians.reactivate"),
+                tone: "default",
+                note: {
+                  label: t("console.athletes.guardians.linkReason"),
+                  required: false,
+                  description: t("console.athletes.guardians.linkReasonHint"),
+                },
+                run: async (reason) => {
+                  await reactivate.mutateAsync({
+                    athleteId,
+                    userId: g.userId,
+                    ...(reason ? { reason } : {}),
+                  });
+                  notify.success(t("console.athletes.guardians.reactivated", { name }));
+                },
+              });
             else if (k === "remove")
               setConfirm({
                 title: t("console.athletes.guardians.removeTitle", { name }),
@@ -312,7 +390,12 @@ export function GuardianProfile({
           },
         }}
         cancelLabel={t("console.athletes.common.close")}
-        chips={<GuardianBadges guardian={g} />}
+        chips={
+          <>
+            <DisplayId publicId={g.userId} />
+            <GuardianBadges guardian={g} />
+          </>
+        }
         facts={g.user.email}
         avatarRole="guardian"
         avatarSeed={g.userId}
@@ -340,6 +423,16 @@ export function GuardianProfile({
         {coach ? null : (
           <Tabs.Panel id="finance">
             <GuardianFinance guardian={g} />
+          </Tabs.Panel>
+        )}
+        {coach ? null : (
+          <Tabs.Panel id="documents">
+            <GuardianDocuments detail={detail} guardian={g} />
+          </Tabs.Panel>
+        )}
+        {coach ? null : (
+          <Tabs.Panel id="activity">
+            <ActivityPanel history="guardian" id={g.userId} type="guardian" />
           </Tabs.Panel>
         )}
       </Person360>

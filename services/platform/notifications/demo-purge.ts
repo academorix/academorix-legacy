@@ -1,3 +1,4 @@
+import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 
 import {
@@ -12,7 +13,9 @@ import {
   type PurgeSampleRequest,
   type PurgeSampleResponse,
 } from "../../lib/seed/sample-data";
+import { fakesAllowed } from "../../lib/provider-mode";
 import { getOrm } from "./orm";
+import { clearOutbox } from "./test-outbox";
 
 /*
  * `purgeAll` — the full wipe of this service's own database for `POST /ops/reset-demo`
@@ -22,8 +25,12 @@ import { getOrm } from "./orm";
  */
 export const purgeAll = api(
   { expose: false, method: "POST", path: "/internal/notifications/demo/purge-all" },
-  async (req: PurgeAllRequest): Promise<PurgeAllResponse> =>
-    purgeAllRows("notifications", await getOrm(), req),
+  async (req: PurgeAllRequest): Promise<PurgeAllResponse> => {
+    const out = await purgeAllRows("notifications", await getOrm(), req);
+    // A preview's recorded inbox also holds rows of no academy (system rows): wipe those too.
+    if (fakesAllowed(appMeta().environment)) out.deleted += await clearOutbox(null);
+    return out;
+  },
 );
 
 /**

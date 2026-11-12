@@ -226,6 +226,74 @@ export function chooseFunding(req: FundingRequest): FundingChoice {
   return { source: "none", reason: req.payg ? "payg_not_allowed" : "no_eligible_source" };
 }
 
+/** One source a parent may pick in the booking sheet (spec 058 §5.1, E.24). */
+export interface FundingOption {
+  /** What `prefer` takes: the grant id, or "payg". */
+  prefer: string;
+  source: "allowance" | "credits" | "payg";
+  /** The lot's kind (allowance, pack, make_up …); null for pay as you go. */
+  grantSource: GrantSource | null;
+  /** Units this booking would take from it (0 for pay as you go). */
+  units: number;
+  /** Units the lot has now (0 for pay as you go). */
+  available: number;
+  /** Last usable day of the lot; null = no expiry (or pay as you go). */
+  expiresOn: IsoDate | null;
+  /** Pay as you go only. */
+  amountMinor: number | null;
+  currency: string | null;
+}
+
+/**
+ * Every eligible source for one booking, in the funding order — what the picker offers when the
+ * academy's `parentOverride` is on. Each one is something `chooseFunding` would honour as
+ * `prefer`: an allowance (1 unit), a single lot holding the whole credit cost, or authorized PAYG.
+ * Empty when the override is off: the picker is never shown then.
+ */
+export function fundingOptions(req: FundingRequest): FundingOption[] {
+  if (!req.parentOverride) return [];
+  const f = req.session;
+  const ok = req.grants.filter((g) => usable(g, f));
+  const allowances = ok.filter((g) => g.source === "allowance").sort(lotOrder);
+  const lots = ok
+    .filter((g) => g.source !== "allowance" && g.available >= req.creditUnits)
+    .sort(lotOrder);
+  const out: FundingOption[] = [
+    ...allowances.map((g) => ({
+      prefer: g.id,
+      source: "allowance" as const,
+      grantSource: g.source,
+      units: 1,
+      available: g.available,
+      expiresOn: g.expiresOn,
+      amountMinor: null,
+      currency: null,
+    })),
+    ...lots.map((g) => ({
+      prefer: g.id,
+      source: "credits" as const,
+      grantSource: g.source,
+      units: req.creditUnits,
+      available: g.available,
+      expiresOn: g.expiresOn,
+      amountMinor: null,
+      currency: null,
+    })),
+  ];
+  if (req.paygAllowed && req.payg)
+    out.push({
+      prefer: "payg",
+      source: "payg",
+      grantSource: null,
+      units: 0,
+      available: 0,
+      expiresOn: null,
+      amountMinor: req.payg.amountMinor,
+      currency: req.payg.currency,
+    });
+  return out;
+}
+
 /**
  * Allowance units for a first, partial cycle starting `from`: the cycle's units for the days left
  * (inclusive), rounded down — the unit twin of `prorate`. `full` grants the whole allowance.

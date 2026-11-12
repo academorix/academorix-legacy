@@ -60,9 +60,21 @@ export function sanitizePreferences(raw: unknown): Preferences {
   return out;
 }
 
+/** Below this width "Automatic" keeps the sidebar on its icon rail (px). */
+export const SIDEBAR_AUTO_BREAKPOINT = 1280;
+
 /** Whether the sidebar shows expanded: `auto` folds it to the icon rail below 1280px. */
 export function resolveSidebarOpen(mode: SidebarMode, isWide: boolean): boolean {
   return mode === "expanded" || (mode === "auto" && isWide);
+}
+
+/**
+ * "Automatic" (UX backlog A7 / C2), defined once: the full sidebar at 1280px and wider, the icon
+ * rail below it, and while the rail is showing, hovering or focusing it expands the sidebar
+ * (`peek`) until the pointer and focus leave. Expanded / Icons only never react to `peek`.
+ */
+export function resolveSidebarShown(mode: SidebarMode, isWide: boolean, peek: boolean): boolean {
+  return resolveSidebarOpen(mode, isWide) || (mode === "auto" && peek);
 }
 
 /** The server's user-scope entries → a partial preference set (unknown values dropped). */

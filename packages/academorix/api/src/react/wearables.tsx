@@ -97,9 +97,13 @@ export const useEptsTimeline = (sessionId: Id<"wearableSession"> | undefined) =>
   });
 };
 
-export const useFootbarIntegration = () => {
+export const useFootbarIntegration = (opts: { enabled?: boolean } = {}) => {
   const api = useApi();
-  return useQuery({ queryKey: wearableKeys.integration, queryFn: () => api.footbarIntegration() });
+  return useQuery({
+    queryKey: wearableKeys.integration,
+    queryFn: () => api.footbarIntegration(),
+    enabled: opts.enabled ?? true,
+  });
 };
 
 // --- writes (idempotency key added here; reuse `idempotencyKey` to retry one intent) ---

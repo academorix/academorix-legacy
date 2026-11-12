@@ -125,7 +125,7 @@ function Initials({ name, tone }: { name: string; tone: string }) {
   return (
     <span
       className={clsx(
-        "grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold",
+        "grid size-9 shrink-0 place-items-center rounded-full type-caption font-bold",
         tone,
       )}
     >
@@ -156,7 +156,7 @@ function RegisterSnippet() {
             <span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground">
               <Check className="size-5" />
             </span>
-            <span className="text-base font-semibold">{t("auth.snippet.register.title")}</span>
+            <span className="type-body font-semibold">{t("auth.snippet.register.title")}</span>
           </div>
           <Chip color="success" size="md" variant="soft">
             <Chip.Label className="tabular-nums">
@@ -223,7 +223,7 @@ function RegisterSnippet() {
           <span className="grid size-9 place-items-center rounded-full bg-success-soft text-success-soft-foreground">
             <Persons className="size-4" />
           </span>
-          <span className="text-2xl font-bold tabular-nums" dir="ltr">
+          <span className="type-h2 font-bold tabular-nums" dir="ltr">
             {present}/{rows.length}
           </span>
         </Card>
@@ -243,7 +243,7 @@ function FamilySnippet() {
           <Clock className="size-6" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold">{t("auth.snippet.family.match")}</p>
+          <p className="type-body font-semibold">{t("auth.snippet.family.match")}</p>
           <p className="type-small text-muted">{t("auth.snippet.family.where")}</p>
         </div>
         <Chip color="success" size="md" variant="soft">
@@ -264,7 +264,7 @@ function FamilySnippet() {
             {paid ? <Check className="size-6" /> : <CreditCard className="size-6" />}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-base font-semibold">{t("auth.snippet.family.fee")}</p>
+            <p className="type-body font-semibold">{t("auth.snippet.family.fee")}</p>
             <p className="type-small text-muted">
               {paid ? t("auth.snippet.family.receipt") : t("auth.snippet.family.due")}
             </p>
@@ -294,7 +294,7 @@ function PickupSnippet() {
   return (
     <Snippet className="max-w-[32rem]">
       <Card className={clsx(STAGE_CARD, "gap-5 p-6")}>
-        <div className="flex items-center gap-2.5 text-base font-semibold">
+        <div className="flex items-center gap-2.5 type-body font-semibold">
           <ShieldCheck className="size-5 text-success" />
           {t("auth.snippet.pickup.title")}
         </div>
@@ -303,7 +303,7 @@ function PickupSnippet() {
             <span
               key={i}
               className={clsx(
-                "grid h-16 flex-1 place-items-center rounded-xl border font-mono text-3xl font-semibold transition-colors",
+                "grid h-16 flex-1 place-items-center rounded-xl border font-mono type-h1 font-semibold transition-colors",
                 i < shown
                   ? "border-accent/60 bg-accent-soft text-foreground"
                   : "border-separator bg-surface-secondary text-transparent",
@@ -315,7 +315,7 @@ function PickupSnippet() {
           ))}
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-separator pt-4">
-          <span className="flex items-center gap-3 text-sm text-muted">
+          <span className="flex items-center gap-3 type-small text-muted">
             <Initials name="M" tone="bg-surface-secondary text-foreground" />
             {t("auth.snippet.pickup.by")}
           </span>
@@ -344,14 +344,14 @@ function OwnerSnippet() {
       <div className="grid grid-cols-3 gap-3">
         {tiles.map((label) => (
           <Card key={label} className={clsx(STAGE_CARD, "gap-2 p-4")}>
-            <span className="text-xs leading-tight text-muted">{t(label)}</span>
+            <span className="type-caption leading-tight text-muted">{t(label)}</span>
             <span className="block h-6 w-3/4 rounded-md bg-surface-secondary" />
             <span className="block h-3 w-1/2 rounded-md bg-success-soft" />
           </Card>
         ))}
       </div>
       <Card className={clsx(STAGE_CARD, "gap-4 p-5")}>
-        <span className="text-sm font-semibold">{t("auth.snippet.owner.trend")}</span>
+        <span className="type-small font-semibold">{t("auth.snippet.owner.trend")}</span>
         <div className="flex h-32 items-end gap-3">
           {bars.map((h, i) => (
             <motion.span
@@ -387,7 +387,7 @@ function TrialOffer() {
           <Chip.Label>{t("auth.offer.trial.badge")}</Chip.Label>
         </Chip>
         <p className="auth-hero text-[3.75rem]">{t("auth.offer.trial.headline")}</p>
-        <ul className="space-y-3 text-base">
+        <ul className="space-y-3 type-body">
           {points.map((k, i) => (
             <li
               key={k}
@@ -422,15 +422,15 @@ function FoundingOffer() {
           className="brand-pattern-slash-field brand-pattern-on-volt absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]"
         />
         <div className="relative space-y-6">
-          <span className="inline-flex items-center gap-2 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold text-volt">
+          <span className="inline-flex items-center gap-2 rounded-full bg-ink px-3 py-1.5 type-small font-semibold text-volt">
             <Persons className="size-4" />
             {t("auth.offer.founding.badge")}
           </span>
           <p className="auth-hero text-[4.5rem]">{t("auth.offer.founding.headline")}</p>
-          <p className="max-w-sm text-lg leading-snug font-medium">
+          <p className="max-w-sm type-body-lg leading-snug font-medium">
             {t("auth.offer.founding.detail")}
           </p>
-          <ul className="grid gap-2.5 border-t border-ink/15 pt-5 text-base font-semibold">
+          <ul className="grid gap-2.5 border-t border-ink/15 pt-5 type-body font-semibold">
             {(
               [
                 "auth.offer.founding.point1",

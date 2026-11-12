@@ -249,8 +249,9 @@ export const STRINGS: Record<string, string> = {
     "Возрастные границы заданы по умолчанию. Каждая академия может изменить их для своего региона в соответствии с местным законодательством.",
   "Data protection": "Защита данных",
   "Less data, kept closer, never sold": "Меньше данных, ближе к вам, никогда не продаются",
-  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the EU, it never feeds analytics, and families can take it or erase it.":
-    "В записи ребёнка хранится только то, что нужно академии для безопасного проведения занятий, и ничего лишнего. Данные размещены в ЕС, никогда не попадают в аналитику, а семьи могут их выгрузить или удалить.",
+  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
+  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the EU, it never feeds analytics, and families can take it or erase it. If an academy turns AI on, AI requests are processed by Anthropic in the United States.":
+    "В записи ребёнка хранится только то, что нужно академии для безопасного проведения занятий, и ничего лишнего. Данные размещены в ЕС, никогда не попадают в аналитику, а семьи могут их выгрузить или удалить. Если академия включает ИИ, запросы к ИИ обрабатывает Anthropic в США.",
   "First name": "Имя",
   "Age group": "Возрастная группа",
   "Guardians and pickup list": "Родители и список на передачу",
@@ -262,8 +263,9 @@ export const STRINGS: Record<string, string> = {
   "First name, age group, guardians, consents and medical notes. No school, no home address unless billing needs it.":
     "Имя, возрастная группа, родители, согласия и медицинские заметки. Никакой школы и домашнего адреса, если он не нужен для оплаты.",
   "Hosted in the EU": "Размещено в ЕС",
-  "Academy data is hosted in the European Union, and we tell academies before it moves.":
-    "Данные академий размещены в Европейском союзе, и мы предупреждаем академии до любого переноса.",
+  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
+  "Academy data is hosted in the European Union, and we tell academies before it moves. If an academy turns AI on, AI requests are processed by Anthropic in the United States.":
+    "Данные академий размещены в Европейском союзе, и мы предупреждаем академии до любого переноса. Если академия включает ИИ, запросы к ИИ обрабатывает Anthropic в США.",
   "No child PII in analytics": "Никаких персональных данных детей в аналитике",
   "Product analytics never receive a child's name, face or medical data. Events use opaque ids.":
     "Продуктовая аналитика никогда не получает имя, лицо или медицинские данные ребёнка. События используют обезличенные идентификаторы.",
@@ -295,8 +297,9 @@ export const STRINGS: Record<string, string> = {
   "No. Team media is checked against consent when it's shared, and children without photo consent are blurred or left out automatically.":
     "Нет. Материалы команды сверяются с согласиями в момент публикации, а дети без согласия на фото автоматически размываются или не попадают в кадр.",
   "Where is my child's data stored?": "Где хранятся данные моего ребёнка?",
-  "In the European Union, in Encore Cloud's Ireland region. Child data is never sent to analytics tools.":
-    "В Европейском союзе, в регионе Ирландия Encore Cloud. Данные детей никогда не передаются в инструменты аналитики.",
+  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
+  "In the European Union, in Encore Cloud's Ireland region. If your academy turns AI on, AI requests are processed by Anthropic in the United States. Child data is never sent to analytics tools.":
+    "В Европейском союзе, в регионе Ирландия Encore Cloud. Если ваша академия включает ИИ, запросы к ИИ обрабатывает Anthropic в США. Данные детей никогда не передаются в инструменты аналитики.",
   "Can I get a copy of my data, or have it deleted?":
     "Могу ли я получить копию своих данных или удалить их?",
   "Yes. You can export your family's data from the app, and ask for it to be erased, subject to the retention rules the academy must follow by law.":
@@ -337,8 +340,9 @@ export const STRINGS: Record<string, string> = {
     "Аккаунты поддерживают двухфакторный вход и ключи доступа (passkeys), а академии могут сделать двухфакторный вход обязательным для всех администраторов.",
   "Data residency": "Размещение данных",
   "Your data is hosted in the EU": "Ваши данные размещены в ЕС",
-  "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.":
-    "Записи академий, файлы и резервные копии размещены в Европейском союзе, в регионе Ирландия Encore Cloud. Мы предупреждаем каждую академию до переноса её данных в другой регион. Клиенты тарифа Enterprise могут обсудить с нами другие места хранения.",
+  // Review R5 (2026-11-12): AI is processed in the US. DRAFT for the owner's native read.
+  "Academy records, files and backups are hosted in the European Union, in Encore Cloud's Ireland region. If an academy turns AI on, AI requests are processed by Anthropic in the United States. We tell every academy before its data moves to another region. Enterprise customers can discuss other data locations with us.":
+    "Записи академий, файлы и резервные копии размещены в Европейском союзе, в регионе Ирландия Encore Cloud. Если академия включает ИИ, запросы к ИИ обрабатывает Anthropic в США. Мы предупреждаем каждую академию до переноса её данных в другой регион. Клиенты тарифа Enterprise могут обсудить с нами другие места хранения.",
   "Athlete and family records": "Записи спортсменов и семей",
   "Files and media": "Файлы и медиа",
   Backups: "Резервные копии",
@@ -454,6 +458,9 @@ export const STRINGS: Record<string, string> = {
   "Academorix AI (when an academy turns it on)": "Academorix AI (когда академия включает его)",
   "The facts a request needs, with contact details removed":
     "Факты, необходимые для запроса, с удалёнными контактными данными",
+  // DPIA (2026-11-11): the Claude API replaces Bedrock (owner's native read approved).
+  "United States (Anthropic)": "США (Anthropic)",
+  "Anthropic (Claude API)": "Anthropic (Claude API)",
   "Amazon Web Services (Amazon Bedrock), Anthropic":
     "Amazon Web Services (Amazon Bedrock), Anthropic",
 };

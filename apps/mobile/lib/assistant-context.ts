@@ -269,8 +269,6 @@ export const TOPIC_PROMPT_KEY: Record<string, AcademorixMessageKey> = {
   "coach.player-summary": "mobile.labels.assistant.prompt.summarisePlayerRecent",
   "coach.assessment-wording": "mobile.labels.assistant.prompt.assessmentWording",
   "family.week": "mobile.labels.assistant.prompt.whatsOnWeek",
-  "family.thread-summary": "mobile.labels.assistant.prompt.summariseThread",
-  "family.translate": "mobile.labels.assistant.prompt.translateThread",
   "family.billing": "mobile.labels.assistant.prompt.explainBilling",
   "athlete.progress": "mobile.labels.assistant.prompt.howProgressing",
   "athlete.drill": "mobile.labels.assistant.prompt.suggestDrill",
@@ -317,13 +315,9 @@ export function suggestedPrompts(t: T, ctx: AssistantContext): string[] {
       );
     }
   } else if (ctx.persona === "family") {
-    if (key === "thread") {
-      base.push(
-        "mobile.labels.assistant.prompt.summariseThread",
-        "mobile.labels.assistant.prompt.translateToArabic",
-        "mobile.labels.assistant.prompt.translateToEnglish",
-      );
-    } else if (key === "family.payments") {
+    // No thread prompts: message text is never sent to Academorix AI (AI phase 0), so a summary,
+    // a translation or "summarise my messages" could not be answered.
+    if (key === "family.payments") {
       base.push(
         "mobile.labels.assistant.prompt.whatDoIOwe",
         "mobile.labels.assistant.prompt.explainInvoice",
@@ -332,7 +326,6 @@ export function suggestedPrompts(t: T, ctx: AssistantContext): string[] {
       base.push(
         "mobile.labels.assistant.prompt.whatsOnWeek",
         "mobile.labels.assistant.prompt.bringSaturday",
-        "mobile.labels.assistant.prompt.summariseMessages",
       );
     }
   } else {
@@ -368,12 +361,7 @@ export function capabilities(t: T, persona: AssistantPersona): string[] {
         t("mobile.labels.assistant.can.summarisePlayer"),
       ];
     case "family":
-      return [
-        shared,
-        t("mobile.labels.assistant.can.weekSummary"),
-        t("mobile.labels.assistant.can.summariseThreads"),
-        t("mobile.labels.assistant.can.translate"),
-      ];
+      return [shared, t("mobile.labels.assistant.can.weekSummary")];
     case "athlete":
       return [
         shared,

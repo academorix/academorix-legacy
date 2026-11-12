@@ -6,8 +6,9 @@
 #   bash tools/scripts/deploy-frontends.sh staging console    # console only
 #   bash tools/scripts/deploy-frontends.sh staging web        # landing only
 #   bash tools/scripts/deploy-frontends.sh staging operator   # ops console only (ops. host, ADR-0015)
-#   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; not in `all`
-#                                                             #   until the sites apex + routes exist, row 3.14)
+#   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; its own target,
+#                                                             #   not in `all`: frontends.yml runs it for staging;
+#                                                             #   no routes until the sites apex exists, row 3.14)
 #   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
 #   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
 #
@@ -38,7 +39,7 @@ case "$env_name" in
 esac
 
 # Optional public build keys, read from Infisical /ci (names only here).
-OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID)
+OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL)
 
 PLACEHOLDER=__unset__ # Infisical rejects empty values; a key holding this is treated as not set.
 # Run a command with /ci injected, dropping any optional key still on the placeholder.
@@ -83,6 +84,13 @@ if [[ "$env_name" == prod && -z "${GITHUB_ACTIONS:-}" ]]; then
   [[ "$answer" == "$sha" ]] || { echo "aborted" >&2; exit 1; }
 fi
 
+# Structure Wave D: the Next apps read workspace packages from source through aliases
+# (tools/scripts/source-aliases.mjs). Their dist/ is built first as well, so the packages' default
+# export targets exist for anything that resolves without the aliases. The Vite apps need no dist/.
+build_workspace_deps() {
+  pnpm turbo run build --filter="$1^..."
+}
+
 deploy_console() {
   echo "== console: build"
   VITE_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" VITE_APP_VERSION="console-$sha" \
@@ -100,11 +108,16 @@ deploy_web() {
     return 1
   fi
   echo "== landing: build"
-  NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" \
+  build_workspace_deps @academorix/web
+  NEXT_PUBLIC_SITE_URL="$site" NEXT_PUBLIC_CONSOLE_URL="$console_url" NEXT_PUBLIC_COOKIE_DOMAIN=.academorix.com \
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
   NEXT_PUBLIC_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$([[ $env_name == prod ]] && echo production || echo staging)" \
     vault pnpm --filter @academorix/web build:cf
+  # A bundle can build and still answer 500 on every page (Next 16.4.1 + OpenNext 1.20.11 did):
+  # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
+  echo "== landing: smoke run under workerd"
+  pnpm --filter @academorix/web smoke:cf || { echo "== landing: STOPPED — the built Worker does not serve." >&2; return 1; }
   echo "== landing: deploy"
   # opennextjs-cloudflare deploy also fills the KV page cache + D1 tag cache; a bare
   # `wrangler deploy` leaves them empty and every prerendered page 404s (NoFallbackError).
@@ -122,10 +135,29 @@ deploy_operator() {
 
 deploy_sites() {
   # Runtime vars (API URL, env) live in apps/sites/wrangler.jsonc per env; the build needs none.
-  echo "== sites: build"
-  vault pnpm --filter @academorix/sites build:cf
-  echo "== sites: deploy"
-  (cd apps/sites && vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"})
+  # Page cache: cache-bindings.mjs finds or creates this env's KV namespace + D1 database and
+  # writes their ids into wrangler.jsonc of this checkout only. The tree was clean (checked
+  # above), so the restore on the way out puts back exactly what is committed.
+  (
+    trap 'git -C "$root" checkout --quiet -- apps/sites/wrangler.jsonc' EXIT
+    # Off unless SITES_PAGE_CACHE=kv (and the bindings are uncommented in wrangler.jsonc): the
+    # KV namespace and D1 database are created only once the owner turns the page cache on.
+    if [ "${SITES_PAGE_CACHE:-}" = "kv" ]; then
+      echo "== sites: cache bindings"
+      vault node apps/sites/scripts/cache-bindings.mjs "$env_name"
+    fi
+    echo "== sites: build"
+    build_workspace_deps @academorix/sites
+    vault pnpm --filter @academorix/sites build:cf
+    # The built Worker must render a site, drop nothing it shouldn't, and fill a 404, under
+    # local workerd with a stand-in API. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
+    echo "== sites: smoke run under workerd"
+    pnpm --filter @academorix/sites smoke:cf || { echo "== sites: STOPPED — the built Worker does not serve." >&2; exit 1; }
+    echo "== sites: deploy"
+    # opennextjs-cloudflare deploy also prepares the D1 tag cache (its revalidations table).
+    cd apps/sites
+    vault pnpm exec opennextjs-cloudflare deploy ${wrangler_env[@]+"${wrangler_env[@]}"}
+  )
 }
 
 status=0

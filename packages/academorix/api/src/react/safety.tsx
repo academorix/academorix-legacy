@@ -20,6 +20,7 @@ export const safetyKeys = {
   accessLog: (athleteId: string) => ["safety", "accessLog", athleteId] as const,
   medical: (athleteId: string, eventId?: string) =>
     ["safety", "medical", athleteId, eventId ?? null] as const,
+  medicalPrompts: ["safety", "medicalPrompts"] as const,
   incidents: (athleteId?: string) => ["safety", "incidents", athleteId ?? "all"] as const,
   incident: (id: string) => ["safety", "incident", id] as const,
   incidentAttachment: (incidentId: string, fileId: string) =>
@@ -134,6 +135,19 @@ export const useMedicalCard = (
     enabled: !!athleteId,
     // The window opens and closes on the clock — re-check each minute; never cache the card.
     refetchInterval: 60_000,
+    gcTime: 0,
+  });
+};
+/**
+ * The first-sign-in medical-card prompt (J3). Callers pass `enabled: false` while the
+ * `medicalRecords` module is off. Names a child but never carries a card value; not cached.
+ */
+export const useMedicalCardPrompts = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.medicalPrompts,
+    queryFn: () => api.medicalCardPrompts(),
+    enabled: opts.enabled ?? true,
     gcTime: 0,
   });
 };
@@ -310,6 +324,7 @@ export const useIssuePickupCode = () => useSafetyWrite("issuePickupCode");
 export const useCancelPickupCode = () => useSafetyWrite("cancelPickupCode");
 export const useSetConsent = () => useSafetyWrite("setConsent");
 export const useUpdateMedicalCard = () => useSafetyWrite("updateMedicalCard");
+export const usePostponeMedicalCardPrompt = () => useSafetyWrite("postponeMedicalCardPrompt");
 export const useSignOffIncident = () => useSafetyWrite("signOffIncident");
 export const useAcknowledgeEmergency = () => useSafetyWrite("acknowledgeEmergency");
 export const useAdvanceSession = () => useSafetyWrite("advanceSession", ["coachToday", "event"]);

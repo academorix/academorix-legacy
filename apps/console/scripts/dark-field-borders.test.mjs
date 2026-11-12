@@ -29,6 +29,8 @@ before(async () => {
     appType: "custom",
     server: { middlewareMode: true, hmr: false, ws: false },
     optimizeDeps: { noDiscovery: true, include: [] },
+    // Structure Wave D: workspace packages resolve to src/ through the `academorix-source` condition.
+    ssr: { resolve: { conditions: ["academorix-source", "node", "development|production"] } },
   });
   theming = await server.ssrLoadModule("@academorix/theming");
 });
@@ -41,7 +43,8 @@ function darkFieldBorderDeclarations() {
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
   const rule = rules.find(
-    ([, selector, body]) => /--field-border:/.test(body) && /\.dark\b/.test(selector),
+    ([, selector, body]) =>
+      /--field-border:/.test(body) && /\.dark\b/.test(selector) && !/:not\(/.test(selector),
   );
   assert.ok(rule, "styles.css has a .dark rule that sets --field-border");
   const decls = new Map();
@@ -88,5 +91,44 @@ test("dark hover and focus edges meet 3:1 against the page", () => {
   for (const name of ["field-border-hover", "field-border-focus"]) {
     const ratio = theming.contrastRatio(theming.toOklch(resolve(decls.get(name), palette)), page);
     assert.ok(ratio >= MIN_NON_TEXT_RATIO, `${name} vs page ${ratio.toFixed(2)}:1`);
+  }
+});
+
+/* Light scope (2026-11 colour audit): the rule whose selector is :not(.dark). */
+function lightFieldBorderDeclarations() {
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  const rule = rules.find(
+    ([, selector, body]) => /--field-border:/.test(body) && /:not\(\.dark\)/.test(selector),
+  );
+  assert.ok(rule, "styles.css has a light rule that sets --field-border");
+  const decls = new Map();
+  for (const m of rule[2].matchAll(/--([\w-]+):\s*([^;]+);/g)) decls.set(m[1], m[2].trim());
+  return decls;
+}
+
+test("light field border is one visible pixel", () => {
+  assert.equal(lightFieldBorderDeclarations().get("field-border-width"), "1px");
+});
+
+test("light field border meets 3:1 against the page, the surface and the field fill", () => {
+  const decls = lightFieldBorderDeclarations();
+  const palette = theming.baselineTokens("light");
+  const border = theming.toOklch(resolve(decls.get("field-border"), palette));
+  for (const name of ["background", "surface", "field-background"]) {
+    const ratio = theming.contrastRatio(border, theming.toOklch(palette[name]));
+    assert.ok(ratio >= MIN_NON_TEXT_RATIO, `light edge vs ${name} ${ratio.toFixed(2)}:1`);
+  }
+});
+
+test("light hover and focus edges meet 3:1 against the page and the field fill", () => {
+  const decls = lightFieldBorderDeclarations();
+  const palette = theming.baselineTokens("light");
+  for (const name of ["field-border-hover", "field-border-focus"]) {
+    const edge = theming.toOklch(resolve(decls.get(name), palette));
+    for (const bg of ["background", "field-background"]) {
+      const ratio = theming.contrastRatio(edge, theming.toOklch(palette[bg]));
+      assert.ok(ratio >= MIN_NON_TEXT_RATIO, `${name} vs ${bg} ${ratio.toFixed(2)}:1`);
+    }
   }
 });

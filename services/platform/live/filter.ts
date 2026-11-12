@@ -14,6 +14,8 @@ import type { RecordChangedV1 } from "./events";
 /** What a connection is allowed to hear, captured from AuthData when it opens. */
 export interface Viewer {
   tenantID: string;
+  /** The signed-in user (AuthData): the only one a member-targeted notice reaches. */
+  userID?: string;
   /** Staff-role grant paths: every resource inside them. */
   grantedPaths: readonly string[];
   /**
@@ -50,7 +52,8 @@ export function isRecordChange(x: unknown): x is RecordChangedV1 {
     typeof e.id === "string" &&
     typeof e.op === "string" &&
     OPS.has(e.op) &&
-    typeof e.at === "string"
+    typeof e.at === "string" &&
+    (e.userId === undefined || (typeof e.userId === "string" && e.userId.length > 0))
   );
 }
 
@@ -105,6 +108,8 @@ const within = (paths: readonly string[] | undefined, path: string) =>
  */
 export function visibleTo(viewer: Viewer, e: RecordChangedV1): boolean {
   if (!viewer.tenantID || e.tenantId !== viewer.tenantID) return false;
+  // A member-targeted notice reaches that member's own connections and nobody else, grants or not.
+  if (e.userId !== undefined) return !!viewer.userID && viewer.userID === e.userId;
   if (within(viewer.grantedPaths, e.scopePath)) return true;
   return FAMILY_RESOURCES.has(e.resource) && within(viewer.familyPaths, e.scopePath);
 }

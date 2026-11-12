@@ -200,7 +200,7 @@ export function GuidePanel({
                                             <p className="type-small text-muted">
                                               {t.dynamic(`console.onb.guide.field.${p.key}`, p.key)}
                                             </p>
-                                            <p className="truncate text-sm font-medium">
+                                            <p className="truncate type-small font-medium">
                                               {show(p.value)}
                                             </p>
                                           </div>

@@ -25,10 +25,11 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { files, iam, people, safety, tenancy } from "~encore/clients";
+import { files, iam, identity, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { blockedAudit, requireStaffCleared } from "../../lib/staff-clearance";
@@ -49,6 +50,7 @@ import {
 } from "./seasons-store";
 import { publishStaff } from "./structure";
 import { activateNode, publishScope, saveNode } from "./tree";
+import { driveProvision, startProvisionIn } from "./workflows";
 
 /*
  * The console's structure screens (BE-2, 2026-09-30): Structure, Seasons, Sports, Regions,
@@ -1165,9 +1167,12 @@ async function saveBranchAs(
           : draft.organizationScopeId,
       name: draft.name,
     });
+    // Active at once (the profile below belongs to it); its provisioning run (BL 14.15),
+    // started in this commit, announces `created` and `activated` durably.
     const node = saved.created
       ? ((await activateNode(em, saved.node.id)) ?? saved.node)
       : saved.node;
+    if (saved.created) await startProvisionIn(em, a.tenantID, a.userID, node.id);
     const profile = {
       regionId: draft.regionId,
       address: draft.address,
@@ -1181,8 +1186,8 @@ async function saveBranchAs(
     return { node, created: saved.created, moved: saved.moved, x, profile };
   });
   if (out.moved) await publishScope(a.tenantID, out.node, "moved", out.moved.from);
-  await publishScope(a.tenantID, out.node, out.created ? "created" : "renamed");
-  if (out.created) await publishScope(a.tenantID, out.node, "activated");
+  if (out.created) await driveProvision(out.node.id);
+  else await publishScope(a.tenantID, out.node, "renamed");
   await recordAudit(a, a.tenantID, {
     action: "branch.saved",
     scopePath: out.node.path,
@@ -1822,6 +1827,8 @@ export async function saveTeamAs(
         name: req.name,
       });
       const node = (await activateNode(em, saved.node.id)) ?? saved.node;
+      // BL 14.15: `created` / `activated` go out through the node's provisioning run.
+      await startProvisionIn(em, a.tenantID, a.userID, node.id);
       teamId = toPublicId("team", fromPublicId("scope", node.id));
       return { node, teamId, existing: null };
     }
@@ -1837,8 +1844,8 @@ export async function saveTeamAs(
     return { node: null, teamId: teamId!, existing };
   });
   if (prep.node) {
-    await publishScope(a.tenantID, prep.node, prep.existing ? "renamed" : "created");
-    if (!prep.existing) await publishScope(a.tenantID, prep.node, "activated");
+    if (prep.existing) await publishScope(a.tenantID, prep.node, "renamed");
+    else await driveProvision(prep.node.id);
   }
   const snap = await tenancy.saveTeam({
     teamId: prep.teamId,
@@ -2061,6 +2068,8 @@ export const adminStaff = api(
   async (): Promise<{
     staff: {
       staff: StaffWire;
+      /** The member's character avatar (preset ids); absent / null = their default. */
+      avatar?: MemberAvatar | null;
       email: string;
       phone: string | null;
       teams: {
@@ -2077,12 +2086,17 @@ export const adminStaff = api(
       const a = tenantCaller();
       needView(a);
       const x = await read(a, (_em, x) => x);
+      const active = x.staff.filter((s) => s.status === "active");
+      const avatars = await memberAvatarMap(
+        active.map((s) => s.userId),
+        (req) => identity.memberAvatars(req),
+      );
       return {
-        staff: x.staff
-          .filter((s) => s.status === "active")
+        staff: active
           .sort((p, q) => p.name.localeCompare(q.name))
           .map((s) => ({
             staff: staffWire(s, x),
+            avatar: (s.userId && avatars.get(s.userId)) || null,
             email: s.email ?? "",
             phone: null,
             teams: x.teams

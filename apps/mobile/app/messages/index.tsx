@@ -1,13 +1,22 @@
 import type { MessageSearchResult, ThreadSummary } from "@academorix/api";
-import { useMessageInbox, useMessageSearch } from "@academorix/api/react";
+import { useMessageInbox, useMessageSearch, useThreadPresence } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import { Segment } from "heroui-native-pro";
-import { BellOff, Megaphone, MessagesSquare, ShieldCheck, SquarePen } from "lucide-react-native";
+import {
+  BellOff,
+  CircleDot,
+  Megaphone,
+  MessagesSquare,
+  ShieldCheck,
+  SquarePen,
+  Users,
+} from "lucide-react-native";
 import { useState } from "react";
 import { Platform, Text, View } from "react-native";
 
 import { headerAction } from "@/components/header-toolbar";
+import { GlassFab } from "@/components/ui/glass-fab";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -20,8 +29,12 @@ import { useSignedIn } from "@/lib/session";
 /*
  * Messages inbox — every persona. Threads with the academy's staff (families, athletes) or
  * with families (staff). A guardian is always copied on a staff ↔ under-18 thread; the row
- * says so. Staff start threads and (head coaches) team broadcasts from the compose button.
+ * says so. Staff start threads, group and team conversations and (head coaches) team
+ * announcements from the compose button. The first rows say when the other side is online.
  */
+
+/** Rows that join their thread's presence room: the first screen of the list, no more. */
+const PRESENCE_ROWS = 8;
 export default function MessagesInbox() {
   const { t: tr } = useI18n();
   const [folder, setFolder] = useState<"all" | "unread">("all");
@@ -80,11 +93,20 @@ export default function MessagesInbox() {
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
       ) : null}
+      {/* Android: no bottom accessory, so compose floats on glass (iOS has the tab accessory). */}
+      {canCompose && Platform.OS === "android" ? (
+        <GlassFab
+          icon={SquarePen}
+          label={tr("mobile.messages.new")}
+          testID="messages-compose-fab"
+          onPress={() => router.push("/messages/new")}
+        />
+      ) : null}
       <ListScreen
         data={threads}
         grouped
         keyExtractor={(t) => t.id}
-        renderItem={(t, i) => <ThreadRow t={t} first={i === 0} />}
+        renderItem={(t, i) => <ThreadRow t={t} first={i === 0} live={i < PRESENCE_ROWS} />}
         onRefresh={() => inbox.refetch()}
         pending={<QueryState query={inbox}>{() => null}</QueryState>}
         header={
@@ -141,26 +163,36 @@ export default function MessagesInbox() {
   );
 }
 
-function ThreadRow({ t, first }: { t: ThreadSummary; first: boolean }) {
+function ThreadRow({ t, first, live }: { t: ThreadSummary; first: boolean; live: boolean }) {
   const { t: tr } = useI18n();
   const { me } = useSignedIn();
+  // An announcement has no "other side" to be online: its replies go privately.
+  const presence = useThreadPresence(t.id, live && t.kind !== "broadcast");
+  const online = presence.online.length > 0;
   const others = t.members.filter((m) => m.userId !== me.user.id);
   const who =
-    t.kind === "broadcast"
+    t.kind === "broadcast" || t.kind === "team"
       ? (t.audience?.label ?? tr("mobile.messages.teamFallback"))
       : others
           .map((m) => m.name)
           .slice(0, 3)
           .join(", ");
+  const kindLabel =
+    t.kind === "group"
+      ? tr("mobile.messages.groupBadge")
+      : t.kind === "team"
+        ? tr("mobile.messages.teamBadge")
+        : null;
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${t.subject}. ${who}. ${t.unread ? `${tr("mobile.messages.unreadAria", { count: t.unread })}. ` : ""}${t.lastMessage ? tr("mobile.messages.lastFrom", { name: t.lastMessage.senderName, preview: t.lastMessage.preview }) : ""}`}
+      accessibilityLabel={`${t.subject}. ${kindLabel ? `${kindLabel}. ` : ""}${who}. ${online ? `${tr("mobile.messages.online")}. ` : ""}${t.unread ? `${tr("mobile.messages.unreadAria", { count: t.unread })}. ` : ""}${t.lastMessage ? tr("mobile.messages.lastFrom", { name: t.lastMessage.senderName, preview: t.lastMessage.preview }) : ""}`}
       onPress={() => router.push(`/messages/${t.id}`)}
       className={`gap-1 px-4 py-3 ${first ? "" : "border-t border-border"}`}
     >
       <View className="flex-row items-center gap-2">
         {t.kind === "broadcast" ? <Icon as={Megaphone} size={14} color="muted" /> : null}
+        {kindLabel ? <Icon as={Users} size={14} color="muted" /> : null}
         <Text
           numberOfLines={1}
           className={`flex-1 text-base text-foreground ${t.unread ? "font-body-bold" : "font-body-semibold"}`}
@@ -194,6 +226,10 @@ function ThreadRow({ t, first }: { t: ThreadSummary; first: boolean }) {
             icon={null}
           />
         ) : null}
+        {online ? (
+          <Pill label={tr("mobile.messages.online")} tone="success" icon={CircleDot} />
+        ) : null}
+        {kindLabel ? <Pill label={kindLabel} tone="neutral" icon={Users} /> : null}
         {t.muted ? (
           <Pill label={tr("mobile.messages.mutedBadge")} tone="neutral" icon={BellOff} />
         ) : null}

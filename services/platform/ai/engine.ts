@@ -6,11 +6,13 @@ import {
   BEDROCK_BASE_URL,
   MODEL_ID,
   PROVIDER_SECRET,
-  isTestEnv,
   providerKey,
+  usesFakeEngine,
   type AiProvider,
 } from "./config";
+import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
+import { assertFakesAllowed } from "../../lib/provider-mode";
 
 /*
  * The text engine: one call shape over the Vercel AI SDK core, whichever provider the academy
@@ -50,19 +52,45 @@ export interface TextEngine {
   generate(
     r: EngineRequest,
   ): Promise<{ text: string; toolCalls: EngineToolCall[]; usage: EngineUsage }>;
-  stream(r: EngineRequest): { deltas: AsyncIterable<string>; usage: Promise<EngineUsage> };
+  stream(r: EngineRequest): {
+    deltas: AsyncIterable<string>;
+    usage: Promise<EngineUsage>;
+    /** Rejects with ModelRefusedError when the model declined (after the deltas). */
+    done: Promise<void>;
+  };
 }
+
+/**
+ * The model declined the request (Messages API `stop_reason: "refusal"`, which the AI SDK
+ * reports as finishReason "content-filter"). Never returned as an empty answer: api.ts turns it
+ * into one stable, localisable refusal.
+ */
+export class ModelRefusedError extends Error {
+  constructor() {
+    super("the model declined this request");
+    this.name = "ModelRefusedError";
+  }
+}
+
+const refused = (finishReason: string | undefined) => finishReason === "content-filter";
 
 const usageOf = (u: { inputTokens?: number; outputTokens?: number } | undefined): EngineUsage => ({
   inputTokens: u?.inputTokens ?? 0,
   outputTokens: u?.outputTokens ?? 0,
 });
 
-function model(p: AiProvider, apiKey: string): LanguageModel {
-  // Both speak the Anthropic Messages API; Bedrock is the same shape at its Mantle endpoint.
+function model(
+  p: AiProvider,
+  apiKey: string,
+  modelId: string,
+  fetchImpl?: typeof fetch,
+): LanguageModel {
+  // Both speak the Anthropic Messages API; Bedrock serves the same shape on `bedrock-runtime`
+  // (`/anthropic/v1`) with the EU geo profile model id (config.ts: not Mantle, not in-Region).
+  const f = fetchImpl ? { fetch: fetchImpl } : {};
   return p === "bedrock"
-    ? createAnthropic({ apiKey, baseURL: BEDROCK_BASE_URL })(MODEL_ID.bedrock)
-    : createAnthropic({ apiKey })(MODEL_ID.anthropic);
+    ? createAnthropic({ apiKey, baseURL: BEDROCK_BASE_URL, ...f })(modelId)
+    : createAnthropic({ apiKey, ...f })(modelId);
 }
 
 /**
@@ -105,6 +133,7 @@ export function fakeEngine(): TextEngine {
           inputTokens: words(r.system) + words(r.prompt),
           outputTokens: parts.length,
         }),
+        done: Promise.resolve(),
       };
     },
   };
@@ -114,35 +143,89 @@ export function fakeEngine(): TextEngine {
  * A provider failure for the log: the HTTP status (0 when there was none, e.g. a network error)
  * and the provider's message, redacted and capped. Never the prompt or the output.
  */
-export function providerFailure(e: unknown): { status: number; message: string } {
+export function providerFailure(e: unknown): {
+  status: number;
+  /** The provider's error type (e.g. "billing_error"), from its JSON body; null if none. */
+  type: string | null;
+  message: string;
+} {
   const code = (e as { statusCode?: unknown } | null)?.statusCode;
   const raw = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+  let type: string | null = null;
+  const body = (e as { responseBody?: unknown } | null)?.responseBody;
+  if (typeof body === "string") {
+    try {
+      const t = (JSON.parse(body) as { error?: { type?: unknown } }).error?.type;
+      type = typeof t === "string" ? t.slice(0, 40) : null;
+    } catch {
+      type = null;
+    }
+  }
   return {
     status: typeof code === "number" ? code : 0,
+    type,
     message: redactPii(raw).text.slice(0, 300),
   };
 }
 
 let engineOverride: TextEngine | null = null;
 
-/** The test seam (provider-fakes brief): `fakeAi()` swaps the engine. Refuses outside `test`. */
+/**
+ * The test seam (provider-fakes brief): `fakeAi()` swaps the engine. Refuses outside `encore
+ * test` and previews.
+ */
 export function overrideEngine(impl: TextEngine | null) {
-  if (impl && !isTestEnv()) throw new Error("overrideEngine is for tests only");
+  if (impl) assertFakesAllowed("overrideEngine");
   engineOverride = impl;
 }
 
-export function engineFor(p: AiProvider): TextEngine {
+/**
+ * Anthropic API request options. `inference_geo`: where inference runs ("us" by owner decision,
+ * see inference-geo.ts). `fallbacks: "default"` (server-side fallback, beta added by the SDK):
+ * when the model's safety classifiers decline a turn, the API retries it on Anthropic's
+ * recommended fallback model; a refusal that survives that is still a refusal. Bedrock (the
+ * operator-only path) has neither: its region is set by the endpoint.
+ */
+function providerOptionsFor(p: AiProvider, geo: InferenceGeo) {
+  return p === "anthropic"
+    ? { providerOptions: { anthropic: { fallbacks: "default" as const, inferenceGeo: geo } } }
+    : {};
+}
+
+/**
+ * The engine for a provider and model id. The model id comes from the `ai.<provider>.model`
+ * flag (operator-set, read per call in api.ts); MODEL_ID is the default when none is given.
+ */
+export function engineFor(
+  p: AiProvider,
+  modelId: string = MODEL_ID[p],
+  geo: InferenceGeo = DEFAULT_INFERENCE_GEO,
+): TextEngine {
   if (engineOverride) return engineOverride;
-  if (isTestEnv()) return fakeEngine();
+  if (usesFakeEngine()) return fakeEngine();
   const apiKey = providerKey(p);
   if (!apiKey)
     throw APIError.failedPrecondition(
       `AI provider ${p} is not configured: set the ${PROVIDER_SECRET[p]} secret`,
     );
-  const m = model(p, apiKey);
+  return providerEngine(p, apiKey, modelId, geo);
+}
+
+/**
+ * The real provider engine (the SDK call). `fetchImpl` is for the test that reads the request a
+ * provider would receive (the US pin, `inference_geo`); production never passes one.
+ */
+export function providerEngine(
+  p: AiProvider,
+  apiKey: string,
+  modelId: string,
+  geo: InferenceGeo,
+  fetchImpl?: typeof fetch,
+): TextEngine {
+  const m = model(p, apiKey, modelId, fetchImpl);
   return {
     provider: p,
-    model: MODEL_ID[p],
+    model: modelId,
     generate: async (r) => {
       const tools: ToolSet | undefined = r.tools?.length
         ? Object.fromEntries(
@@ -153,13 +236,17 @@ export function engineFor(p: AiProvider): TextEngine {
           )
         : undefined;
       // No `execute`: the SDK returns the calls and stops; the product applies them after review.
+      // toolChoice "auto": current Claude models reject forced tool use (any / tool → 400); the
+      // product's prompt names the tool and treats "no call" as an empty proposal.
       const res = await generateText({
         model: m,
         system: r.system,
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
-        ...(tools ? { tools, toolChoice: "required" as const } : {}),
+        ...(tools ? { tools, toolChoice: "auto" as const } : {}),
+        ...providerOptionsFor(p, geo),
       });
+      if (refused(res.finishReason)) throw new ModelRefusedError();
       return {
         text: res.text,
         toolCalls: res.toolCalls.map((c) => ({
@@ -175,8 +262,15 @@ export function engineFor(p: AiProvider): TextEngine {
         system: r.system,
         prompt: r.prompt,
         maxOutputTokens: r.maxOutputTokens,
+        ...providerOptionsFor(p, geo),
       });
-      return { deltas: res.textStream, usage: Promise.resolve(res.usage).then(usageOf) };
+      const done = Promise.resolve(res.finishReason).then((f) => {
+        if (refused(f)) throw new ModelRefusedError();
+      });
+      done.catch(() => undefined); // never an unhandled rejection when a caller stops early
+      const usage = Promise.resolve(res.usage).then(usageOf);
+      usage.catch(() => undefined); // a failed stream's usage is never awaited (api.ts meters 0)
+      return { deltas: res.textStream, usage, done };
     },
   };
 }

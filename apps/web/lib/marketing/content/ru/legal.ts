@@ -419,8 +419,9 @@ export const STRINGS: Record<string, string> = {
     "Better Stack — наша страница статуса (status.academorix.com).",
   "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on. Processed in the EU.":
     "Amazon Web Services (Amazon Bedrock) — Academorix AI, только когда академия включает его. Обработка в ЕС.",
-  "Anthropic — Academorix AI, only when an academy chooses it as its AI provider.":
-    "Anthropic — Academorix AI, только когда академия выбирает его в качестве поставщика ИИ.",
+  // 2026-11-11: the Claude API in the US is the AI sub-processor (owner's native read approved).
+  "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.":
+    "Anthropic — Academorix AI (Claude API), только когда академия включает его. Обработка в США; данные не используются для обучения моделей ИИ.",
   "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).":
     "Amazon Web Services (Amazon Textract) — чтение отсканированных документов, которые импортирует академия. Обработка в ЕС (Ирландия).",
   "Intercom — in-app support chat for academy staff. Hosted in the EU.":

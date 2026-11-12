@@ -5,6 +5,7 @@ import { TenantProvider, type ScopeStorage } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
 import { useMemo, type ReactNode } from "react";
 
+import { AvatarPageProvider } from "./avatar-page";
 import { useSession } from "./session";
 
 /*
@@ -50,7 +51,9 @@ export function AppTenancy({ children }: { children: ReactNode }) {
       onSwitchTenant={(tenantId) => switcher.mutateAsync({ tenantId })}
     >
       <LiveQueries tenantId={status === "signedIn" ? (tenancy.data?.tenant.id ?? null) : null} />
-      {children}
+      <AvatarPageProvider active={status === "signedIn" && !!tenancy.data}>
+        {children}
+      </AvatarPageProvider>
     </TenantProvider>
   );
 }

@@ -340,7 +340,7 @@ function CampaignWizard({
       <title>{`${title} · Academorix Console`}</title>
       <PageHeader
         actions={
-          <Link className="text-sm font-medium text-link" to="/marketing/campaigns">
+          <Link className="type-small font-medium text-link" to="/marketing/campaigns">
             {t("marketing.wizard.backToCampaigns")}
           </Link>
         }

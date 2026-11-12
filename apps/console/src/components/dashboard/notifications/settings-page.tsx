@@ -1,3 +1,6 @@
+import { AudienceNote } from "@/components/platform/audience-note";
+import { ClockField } from "@/components/platform/clock-field";
+import { LockedReason } from "@/components/platform/inline-help";
 import { notify } from "@/components/platform/notify";
 import { isApiError, type AdminNotificationSettings, type FallbackChannel } from "@academorix/api";
 import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
@@ -7,8 +10,7 @@ import {
   type NotificationCategory,
   type NotificationChannel,
 } from "@academorix/domain";
-import { Lock } from "@gravity-ui/icons";
-import { Checkbox, Input, Label, Switch, TextField } from "@heroui/react";
+import { Checkbox, Label, Switch } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -19,7 +21,6 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
 import { ChannelsCard } from "./channels-card";
-import { EmailBrandingCard } from "./email-branding-card";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
@@ -78,11 +79,21 @@ export function NotificationSettingsPage() {
           ·{" "}
           <Link className="text-link" to="/communication/notifications/log">
             {t("console.ops.notifications.deliveryLog")}
+          </Link>{" "}
+          ·{" "}
+          <Link className="text-link" to="/me/notifications">
+            {t("console.ops.notifications.mine")}
           </Link>
         </>
       }
-      title={t("console.ops.notifications.title")}
+      title={t("console.ops.notifications.settings.title")}
     >
+      <AudienceNote
+        audience="academy"
+        link={{ to: "/me/notifications", label: t("console.ops.notifications.mine") }}
+      >
+        {t("console.audience.notifications.academy")}
+      </AudienceNote>
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : !q.data ? (
@@ -146,12 +157,12 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         title={t("console.ops.notifications.settings.categoryDefaults")}
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full min-w-[560px] type-small">
             <caption className="sr-only">
               {t("console.ops.notifications.settings.tableCaption")}
             </caption>
             <thead>
-              <tr className="border-b border-separator text-start text-xs text-muted">
+              <tr className="border-b border-separator text-start type-caption text-muted">
                 <th className="px-4 py-2 text-start font-medium sm:px-5" scope="col">
                   {t("console.ops.notifications.log.category")}
                 </th>
@@ -172,9 +183,10 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                     <span className="flex items-center gap-1.5 font-medium">
                       {t(`notifications.category.${cat.category}`)}
                       {cat.mandatory ? (
-                        <Lock
-                          aria-label={t("console.ops.notifications.settings.alwaysOn")}
-                          className="size-3.5 text-muted"
+                        <LockedReason
+                          label={t(`notifications.category.${cat.category}`)}
+                          reason={cat.mandatoryReason ?? t("console.onb.notifications.lockedHint")}
+                          title={t("console.ops.notifications.settings.alwaysOn")}
                         />
                       ) : null}
                     </span>
@@ -214,7 +226,7 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                   })}
                   <td className="px-4 py-2.5">
                     {cat.mandatory ? (
-                      <span className="text-xs text-muted">
+                      <span className="type-caption text-muted">
                         {t("console.ops.notifications.settings.instant")}
                       </span>
                     ) : (
@@ -295,20 +307,14 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                 ],
               ] as const
             ).map(([label, value, onChange]) => (
-              <TextField
+              <ClockField
                 key={label}
                 isDisabled={readOnly}
                 isInvalid={!validClock(value)}
+                label={label}
                 value={value}
                 onChange={onChange}
-              >
-                <Label>{label}</Label>
-                <Input
-                  inputMode="numeric"
-                  maxLength={5}
-                  placeholder={t("console.ops.notifications.settings.clockPlaceholder")}
-                />
-              </TextField>
+              />
             ))}
           </div>
         </div>
@@ -344,7 +350,23 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
 
       <ChannelsCard readOnly={readOnly} settings={settings} />
 
-      <EmailBrandingCard readOnly={readOnly} />
+      {/* The email preview moved to Branding → Email (backlog E14). */}
+      <SettingsCard
+        action={
+          <Link
+            className="type-small font-medium text-link underline-offset-2 hover:underline"
+            to="/settings/branding/email"
+          >
+            {t("console.ops.notifications.emailBranding.open")}
+          </Link>
+        }
+        helper={t("console.ops.notifications.emailBranding.movedHelper")}
+        title={t("console.ops.notifications.emailBranding.title")}
+      >
+        <p className="type-small text-muted">
+          {t("console.ops.notifications.emailBranding.movedBody")}
+        </p>
+      </SettingsCard>
 
       {readOnly ? null : (
         <ContextualSaveBar

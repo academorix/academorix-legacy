@@ -13,6 +13,7 @@ import Link from "next/link";
 
 import type {
   AppBetaSection,
+  AppDownloadsSection,
   AnchorNavSection,
   AppShowcaseSection,
   AudienceGridSection,
@@ -35,6 +36,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { BetaForm } from "../ai/beta-form";
+import { AppDownloads, type PlatformAction } from "../app-downloads";
 import { Badge } from "../badge";
 import { CtaLink } from "../cta-link";
 import { DemoForm } from "../demo-form";
@@ -54,8 +56,9 @@ import { SmartLink } from "../smart-link";
 import { MarkedTitle, SectionShell, TONE, cardCls, textLinkCls } from "./shell";
 import type { SectionProps, SectionRenderers } from "./types";
 import { fill } from "@/lib/marketing/copy";
-import { getDesktopRelease } from "@/lib/marketing/desktop-release";
+import { getDesktopRelease, getDownloadLinks } from "@/lib/marketing/desktop-release";
 import { faqLd } from "@/lib/marketing/ld";
+import { STORE_URLS } from "@/lib/marketing/site";
 
 const COLS: Record<2 | 3 | 4, string> = {
   2: "md:grid-cols-2",
@@ -731,13 +734,112 @@ function DemoBooking({ section, site }: SectionProps<DemoBookingSection>) {
   );
 }
 
-/** `/download`: the store buttons, then the beta sign-up (TestFlight / Google Play testing). */
-function AppBeta({ section, site }: SectionProps<AppBetaSection>) {
+/** The anchor of the page's sign-up form (`appBeta`), where a button with no link yet leads. */
+const BETA_ANCHOR = "#beta";
+
+/**
+ * `/download`: every platform's button from the one link source (`getDownloadLinks`). A desktop
+ * app with no public installer says "Coming soon" and offers the email sign-up; a phone app with
+ * no listing or public beta offers the beta. No button is ever a dead link.
+ */
+async function AppDownloadsBlock({ section, site }: SectionProps<AppDownloadsSection>) {
+  const links = await getDownloadLinks();
+  const store = site.settings.labels.store;
+  const actions = section.platforms.map((p): PlatformAction => {
+    const href = links[p.platform];
+    const base = {
+      platform: p.platform,
+      name: p.name,
+      audience: p.audience,
+      requirements: p.requirements,
+    };
+    if (p.platform === "mac" || p.platform === "windows")
+      return href
+        ? {
+            ...base,
+            kind: "download",
+            href,
+            label: fill(section.download, { platform: p.name }),
+            comingSoon: false,
+          }
+        : { ...base, kind: "form", href: BETA_ANCHOR, label: section.notify, comingSoon: true };
+    if (!href)
+      return {
+        ...base,
+        kind: "form",
+        href: BETA_ANCHOR,
+        label: site.settings.forms.beta.submit,
+        comingSoon: false,
+      };
+    const listed = p.platform === "ios" ? STORE_URLS.appStore : STORE_URLS.googlePlay;
+    const label =
+      p.platform === "ios"
+        ? listed
+          ? store.appStoreLabel
+          : store.appStoreBetaLabel
+        : listed
+          ? store.playLabel
+          : store.playBetaLabel;
+    return { ...base, kind: "store", href, label, comingSoon: false };
+  });
+  return (
+    <SectionShell className="relative isolate" section={section}>
+      {/* Brand tick rows behind the section head, fading out before the platform cards (the
+          pricing page's treatment). */}
+      <div
+        aria-hidden
+        className="brand-pattern-tick-rows brand-pattern-fade-down pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] opacity-60"
+      />
+      <AppDownloads
+        actions={actions}
+        copy={{
+          leadTitle: section.leadTitle,
+          leadFallback: section.leadFallback,
+          leadFallbackBody: section.leadFallbackBody,
+          comingSoon: section.comingSoon,
+          requirementsLabel: section.requirementsLabel,
+          allHref: "#all-downloads",
+          allLabel: section.eyebrow ?? section.title,
+        }}
+      />
+      <div className="mt-12 grid gap-10 md:grid-cols-2">
+        <div className="flex flex-col gap-4">
+          <h3 className="type-title">{section.benefitsTitle}</h3>
+          <ul className="flex flex-col gap-3">
+            {section.benefits.map((b) => (
+              <li key={b} className="flex gap-3">
+                <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-mark" />
+                <span className="type-body">{b}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex flex-col gap-4">
+          <h3 className="type-title">{section.firstLaunchTitle}</h3>
+          {section.firstLaunch.map((line) => (
+            <p key={line} className="type-body text-muted">
+              {line}
+            </p>
+          ))}
+        </div>
+      </div>
+    </SectionShell>
+  );
+}
+
+/**
+ * `/download`: the store buttons, then the sign-up form: the phone betas (TestFlight / Google
+ * Play testing) and, until a desktop installer is public, "email me when it's ready" for it.
+ */
+async function AppBeta({ section, site }: SectionProps<AppBetaSection>) {
   const id = section.anchor ?? section._key;
+  const links = await getDownloadLinks();
+  // A desktop app you can already download needs no "email me" option.
+  const hide = (["mac", "windows"] as const).filter((p) => links[p]);
   return (
     <section
       aria-labelledby={`${id}-heading`}
-      className="px-4 py-14 sm:px-6 md:py-20 lg:px-10"
+      className="scroll-mt-20 px-4 py-14 sm:px-6 md:py-20 lg:px-10"
       id={id}
     >
       <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.35fr]">
@@ -757,7 +859,7 @@ function AppBeta({ section, site }: SectionProps<AppBetaSection>) {
           </ul>
           <StoreBadges listedOnly labels={site.settings.labels.store} locale={site.locale} />
         </div>
-        <BetaForm copy={site.settings.forms} />
+        <BetaForm copy={site.settings.forms} hide={hide} />
       </div>
     </section>
   );
@@ -817,6 +919,7 @@ async function DesktopDownloads({ section }: SectionProps<DesktopDownloadsSectio
 
 export const CORE_SECTIONS: SectionRenderers<CoreSection> = {
   appBeta: AppBeta,
+  appDownloads: AppDownloadsBlock,
   desktopDownloads: DesktopDownloads,
   hero: Hero,
   anchorNav: AnchorNav,

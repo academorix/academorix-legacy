@@ -29,6 +29,7 @@ describe("providerFailure", () => {
     });
     expect(providerFailure(e)).toEqual({
       status: 400,
+      type: null,
       message: "AI_APICallError: The provided model identifier is invalid.",
     });
   });
@@ -42,6 +43,6 @@ describe("providerFailure", () => {
   });
 
   it("handles a non-Error throw", () => {
-    expect(providerFailure("boom")).toEqual({ status: 0, message: "boom" });
+    expect(providerFailure("boom")).toEqual({ status: 0, type: null, message: "boom" });
   });
 });

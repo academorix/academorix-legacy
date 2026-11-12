@@ -20,6 +20,17 @@ test("ids are unique; live connectors have a config page, soon ones do not", () 
   assert.equal(connectorById("nope"), undefined);
 });
 
+test("the registry is built on the domain catalogue: same ids, categories and unlocks", async () => {
+  const { INTEGRATIONS } = await import("@academorix/domain/integrations");
+  assert.deepEqual(CONNECTORS.map((c) => c.id).sort(), INTEGRATIONS.map((i) => i.id).sort());
+  for (const i of INTEGRATIONS) {
+    const c = connectorById(i.id);
+    assert.equal(c?.category, i.category, i.id);
+    assert.deepEqual(c?.unlocks, i.unlocks, i.id);
+    assert.equal(Boolean(c?.soon), Boolean(i.soon), i.id);
+  }
+});
+
 test("search matches name, category and description", () => {
   const none = () => "";
   assert.equal(filterConnectors(CONNECTORS, "  ", none).length, CONNECTORS.length);

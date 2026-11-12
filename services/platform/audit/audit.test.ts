@@ -255,6 +255,21 @@ describe("audit log", () => {
     expect(await code(audit.auditLog({ cursor: "x" }, { authData: owner }))).not.toBe("ok");
   });
 
+  it("refusals carry a stable code beside the message", async () => {
+    const desk = authAs({ tenantID: tenantId, grants: [grant("front_desk", rootPath)] });
+    const stable = (m: string) => ({ details: { fields: [{ field: "code", message: m }] } });
+    await expect(audit.auditLog({}, { authData: desk })).rejects.toMatchObject(
+      stable("missing_permission"),
+    );
+    await expect(audit.auditLog({ action: "nope" }, { authData: owner })).rejects.toMatchObject({
+      code: "invalid_argument",
+      ...stable("audit_action_unknown"),
+    });
+    await expect(
+      audit.recordHistory({ targetType: "nope", targetId: "ath_x" }, { authData: owner }),
+    ).rejects.toMatchObject(stable("audit_target_type_unknown"));
+  });
+
   it("filters to one retention class (Settings → Security asks for `security`)", async () => {
     await appendAuditEvent(
       msg(tenantId, rootPath, {

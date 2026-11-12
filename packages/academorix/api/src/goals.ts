@@ -22,16 +22,15 @@ import type {
 } from "@academorix/domain";
 
 import type { TeamRef } from "./client";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /** What the viewer may do with this goal right now. */
 export interface GoalCan {
   approve: boolean;
   decline: boolean;
   checkIn: boolean;
+  /** A check-in may carry photos: `checkIn` and the minors photo-consent rule both allow it. */
+  attachPhoto: boolean;
   cheer: boolean;
   confirmMilestone: boolean;
   extend: boolean;
@@ -86,12 +85,22 @@ export interface GoalHistoryPoint {
   source: "baseline" | "assessment" | "test" | "attendance" | "checkin" | "milestone";
 }
 
+/** A check-in photo: a signed URL (5 minutes) minted per read; null while the virus scan runs. */
+export interface GoalCheckInPhoto {
+  fileId: Id<"file">;
+  url: string | null;
+}
+
 export interface GoalCheckInView {
   id: Id<"goalCheckIn">;
   date: IsoDate;
   /** null when numbers are hidden or none was given. */
   value: number | null;
   note: string | null;
+  /** Empty when there are none, or while photo consent is missing for a minor. */
+  photos: readonly GoalCheckInPhoto[];
+  /** The check-in has photos that the minors photo-consent rule keeps unseen for now. */
+  photosWithheld: boolean;
   byName: string;
   byRole: "athlete" | "coach";
   createdAt: Iso;
@@ -190,6 +199,11 @@ export interface TeamGoalsOverview {
   dueSoonGoals: readonly GoalView[];
   /** Achieved in the last 30 days. */
   recentlyAchieved: readonly GoalView[];
+  /** Counts by settled date: the last 30 days (`value`) and the 30 before (`previous`). */
+  settled: {
+    achieved: { value: number; previous: number };
+    missed: { value: number; previous: number };
+  };
 }
 
 export interface GoalSettingsView {
@@ -235,6 +249,11 @@ export interface GoalsApi {
       date: IsoDate;
       value?: number | null;
       note?: string | null;
+      /**
+       * Up to `GOAL_CHECK_IN_MAX_PHOTOS` of the caller's own `goal_photo` uploads
+       * (`useFileUpload`); only where `can.attachPhoto` is true.
+       */
+      photoFileIds?: readonly Id<"file">[];
     },
   ): Promise<GoalDetail>;
   /** Guardians only — a short encouragement (no replies, no DMs). */

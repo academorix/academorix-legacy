@@ -22,10 +22,11 @@ import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { runStoryAction, storyActionAvailable } from "@/walkthroughs/actions";
 import type { ConsoleRoleKey, ConsoleStory, ConsoleSurface } from "@/walkthroughs/model";
-import { CONSOLE_STORIES } from "@/walkthroughs/stories";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { OPEN_HELP_EVENT } from "./events";
+
+type StoryList = (typeof import("@/walkthroughs/stories"))["CONSOLE_STORIES"];
 import type { StoryEnd } from "./story-dialog";
 
 // Loaded on demand (spec 053 Req 10.2): the dialog is not in the shell chunk.
@@ -85,14 +86,28 @@ export function StoryProvider({ children }: { children: ReactNode }) {
     autoplay: tours.autoplay,
   });
 
+  // The story definitions load once walkthroughs are on, not with the console's first page
+  // (row 30, bundle budget). Until they arrive no story is due, as during the settle delay.
+  const [stories, setStories] = useState<StoryList | null>(null);
+  useEffect(() => {
+    if (!enabled || stories) return;
+    let live = true;
+    void import("@/walkthroughs/stories").then((m) => {
+      if (live) setStories(m.CONSOLE_STORIES);
+    });
+    return () => {
+      live = false;
+    };
+  }, [enabled, stories]);
+
   const storyFor = useCallback(
     (path: string) => {
       const section = sectionOf(path);
-      return enabled && section ? pickStory(CONSOLE_STORIES, section, viewer()) : null;
+      return enabled && section && stories ? pickStory(stories, section, viewer()) : null;
     },
     // viewer() reads the live module set on purpose; role / canOpen / autoplay are its inputs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [enabled, role, canOpen, tours.autoplay],
+    [enabled, stories, role, canOpen, tours.autoplay],
   );
 
   const open = useCallback(
@@ -114,7 +129,7 @@ export function StoryProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!enabled || !ready || active || shownThisLoad.current) return;
     const story = storyFor(pathname);
-    if (!story || !isStoryDue(CONSOLE_STORIES, story, viewer(), seen)) return;
+    if (!story || !stories || !isStoryDue(stories, story, viewer(), seen)) return;
     const timer = window.setTimeout(() => {
       if (blocked()) return;
       shownThisLoad.current = true;

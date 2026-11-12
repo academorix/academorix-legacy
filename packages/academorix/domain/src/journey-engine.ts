@@ -67,6 +67,8 @@ export const JOURNEY_DEFINITIONS: Readonly<Record<JourneyId, JourneyDefinition>>
       { id: "notifications", type: "form" },
       { id: "preferences", type: "form" },
       { id: "security", type: "action" },
+      /** The console welcome tour (header controls); the app has none. */
+      { id: "tour", type: "info", when: { surface: "console" } },
     ],
   },
   academy: {

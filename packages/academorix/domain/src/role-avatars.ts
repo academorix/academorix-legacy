@@ -1,8 +1,8 @@
 /**
- * Default role avatars (ACA-503): a person without a photo gets a branded squircle with the
- * role's brand pictogram and the leaning slash. This file is the role table (which figure, and
- * the colours a role wears when there is no id to pick a tint from); `default-avatars.ts` adds
- * the sport art, the per-person tint and the optional initials.
+ * Default role avatars (ACA-503): a person without a photo gets a branded character for their
+ * role. This file is the role table (which character a role or persona wears, and the colours
+ * of the initials tile when there is no id to pick a tint from); `default-avatars.ts` adds the
+ * face, the athlete's kit, the per-person tint and the optional initials.
  *
  * The colours are brand marks and stay the same in light and dark; the apps add a hairline
  * `border` token so chalk still reads on a light surface. Pictogram names are keys of
@@ -10,7 +10,20 @@
  */
 import type { Persona, Role } from "./people";
 
-export type AvatarRole = "admin" | "coach" | "guardian" | "athlete";
+/**
+ * The characters: owner (crest pin), admin (front desk and office staff: lanyard), medical
+ * (cross), coach (whistle), guardian (plain collar), athlete (the sport's kit).
+ */
+export type AvatarRole = "owner" | "admin" | "medical" | "coach" | "guardian" | "athlete";
+
+export const AVATAR_ROLES: readonly AvatarRole[] = [
+  "coach",
+  "athlete",
+  "guardian",
+  "admin",
+  "medical",
+  "owner",
+];
 
 export interface RoleAvatarStyle {
   /** Squircle fill. */
@@ -29,22 +42,32 @@ const NIGHT = "#090B08";
 const CHALK = "#F5F5F4";
 
 export const ROLE_AVATARS: Record<AvatarRole, RoleAvatarStyle> = {
+  owner: { background: VOLT, stroke: NIGHT, slash: NIGHT, pictogram: "ui-home" },
   admin: { background: VOLT, stroke: NIGHT, slash: NIGHT, pictogram: "ui-home" },
+  medical: { background: CHALK, stroke: VOLT_900, slash: VOLT_700, pictogram: "coach" },
   coach: { background: CHALK, stroke: VOLT_900, slash: VOLT_700, pictogram: "coach" },
   guardian: { background: VOLT_900, stroke: VOLT, slash: VOLT, pictogram: "guardian" },
   athlete: { background: VOLT_700, stroke: CHALK, slash: VOLT, pictogram: "athlete" },
 };
 
 /**
- * Which default avatar an access role (domain or iam key) or persona wears. Owner / admin /
- * branch manager → admin; any other staff role → coach.
+ * Which character an access role (domain or iam key) or persona wears. Owner → owner; admin,
+ * branch manager, front desk, finance, viewer and the staff persona → admin; medical → medical;
+ * any other staff role → coach.
  */
 export function avatarRoleFor(role: Role | Persona | (string & {})): AvatarRole {
   switch (role) {
     case "owner":
+      return "owner";
     case "admin":
     case "branch_manager":
+    case "front_desk":
+    case "finance":
+    case "viewer":
+    case "staff":
       return "admin";
+    case "medical":
+      return "medical";
     case "parent_guardian":
     case "guardian":
     case "family":
@@ -52,12 +75,12 @@ export function avatarRoleFor(role: Role | Persona | (string & {})): AvatarRole 
     case "athlete":
       return "athlete";
     default:
-      // Head coach, coach, front desk, finance, medical, DSL, viewer and the staff persona.
+      // Head coach, coach, DSL and anything unknown.
       return "coach";
   }
 }
 
-const RANK: readonly AvatarRole[] = ["admin", "coach", "guardian", "athlete"];
+const RANK: readonly AvatarRole[] = ["owner", "admin", "medical", "coach", "guardian", "athlete"];
 
 /** A person with several grants wears the avatar of the broadest one; none reads as staff. */
 export function avatarRoleForAny(

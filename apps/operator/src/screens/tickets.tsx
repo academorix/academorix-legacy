@@ -8,15 +8,33 @@ import {
   useOperatorReplyTicket,
   useOperatorResolveTicket,
   useOperatorTicket,
+  useOperatorTenants,
   useOperatorTickets,
 } from "@academorix/api/react";
+import { CircleCheck, CircleExclamation, CircleMinus, Clock } from "@gravity-ui/icons";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Label, TextArea, TextField } from "@heroui/react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { DetailDrawer } from "@/components/detail-drawer";
+import { Picker } from "@/components/picker";
+import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
+import { distinctSorted, matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { ActionError, Choice, Empty, LoadError, Loading, PageHeader, Section } from "@/ui";
+import {
+  ActionError,
+  Choice,
+  Empty,
+  Facts,
+  LoadError,
+  Loading,
+  PageHeader,
+  RefreshAction,
+  SearchBox,
+  Section,
+  Toolbar,
+} from "@/ui";
 
 /*
  * Support inbox (ACA-505, spec 046 "support & audit"): every academy's contact-support tickets,
@@ -24,10 +42,33 @@ import { ActionError, Choice, Empty, LoadError, Loading, PageHeader, Section } f
  * resolve here (roster `support`; the server answers `not_found` to anyone else). The member is
  * notified of a reply by id only; message bodies are never cached.
  */
+/** A ticket's status as a tone and an icon (open needs an operator; resolved and closed do not). */
+const TICKET_STATUS_STYLE: Record<SupportTicketStatus, { tone: ChipTone; icon: ChipIcon }> = {
+  open: { tone: "warning", icon: CircleExclamation },
+  waiting_on_member: { tone: "accent", icon: Clock },
+  resolved: { tone: "success", icon: CircleCheck },
+  closed: { tone: "default", icon: CircleMinus },
+};
+
 export function TicketsScreen() {
   const { t, format } = useI18n();
   const [status, setStatus] = useState<SupportTicketStatus | "all">("open");
-  const q = useOperatorTickets(status === "all" ? undefined : status);
+  const q = useOperatorTickets(status === "all" ? {} : { status });
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [viewing, setViewing] = useState<OperatorTicket | null>(null);
+  const tenants = useOperatorTenants();
+  // Academy names for the ids (counts-level data the operator already reads); the id stays the fallback.
+  const names = useMemo(
+    () => new Map((tenants.data ?? []).map((a) => [a.id, a.name])),
+    [tenants.data],
+  );
+  const categories = distinctSorted((q.data?.items ?? []).map((x) => x.category));
+  const shown = (q.data?.items ?? []).filter(
+    (x) =>
+      (category === "all" || x.category === category) &&
+      matchesText(search, x.preview, x.category, x.tenantId, names.get(x.tenantId)),
+  );
 
   const columns: DataGridColumn<OperatorTicket>[] = [
     {
@@ -45,9 +86,11 @@ export function TicketsScreen() {
       header: t("ops.tenants.col.name"),
       cell: (x) => (
         <Link className="hover:underline" to={`/tenants/${x.tenantId}`}>
-          <code className="text-xs" dir="ltr">
-            {x.tenantId}
-          </code>
+          {names.get(x.tenantId) ?? (
+            <code className="text-xs" dir="ltr">
+              {x.tenantId}
+            </code>
+          )}
         </Link>
       ),
     },
@@ -62,37 +105,109 @@ export function TicketsScreen() {
       header: t("ops.tickets.col.updated"),
       cell: (x) => format.dateTime(x.updatedAt),
     },
+    {
+      id: "actions",
+      header: t("ops.tenants.col.actions"),
+      align: "end",
+      cell: (x) => (
+        <Button
+          aria-label={t("ops.tickets.detailsOf", { request: x.preview || x.id })}
+          size="sm"
+          variant="secondary"
+          onPress={() => setViewing(x)}
+        >
+          {t("ops.drawer.details")}
+        </Button>
+      ),
+    },
   ];
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.tickets.title")} />
-      <Choice
-        label={t("ops.tickets.col.status")}
-        options={[
-          ...SUPPORT_TICKET_STATUSES.map((s) => ({ id: s, label: t(`ops.tickets.status.${s}`) })),
-          { id: "all" as const, label: t("ops.tickets.all") },
-        ]}
-        value={status}
-        onChange={setStatus}
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.desc.tickets")}
+        title={t("ops.tickets.title")}
       />
+      <Toolbar>
+        <SearchBox label={t("ops.tickets.search")} value={search} onChange={setSearch} />
+        <Choice
+          label={t("ops.tickets.col.status")}
+          options={[
+            ...SUPPORT_TICKET_STATUSES.map((s) => ({
+              id: s,
+              label: t(`ops.tickets.status.${s}`),
+            })),
+            { id: "all" as const, label: t("ops.tickets.all") },
+          ]}
+          value={status}
+          onChange={setStatus}
+        />
+        {categories.length > 1 ? (
+          <Picker
+            className="w-56"
+            label={t("ops.tickets.col.category")}
+            options={[
+              { id: "all", label: t("ops.tickets.allCategories") },
+              ...categories.map((c) => ({ id: c, label: c })),
+            ]}
+            value={category}
+            onChange={(id) => setCategory(id ?? "all")}
+          />
+        ) : null}
+      </Toolbar>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
         <LoadError onRetry={() => void q.refetch()} />
-      ) : q.data.items.length === 0 ? (
+      ) : shown.length === 0 ? (
         <Empty>{t("ops.tickets.empty")}</Empty>
       ) : (
         <DataGrid<OperatorTicket>
           aria-label={t("ops.tickets.title")}
           columns={columns}
           contentClassName="min-w-[820px]"
-          data={[...q.data.items]}
+          data={shown}
           getRowId={(x) => x.id}
           scrollContainerClassName="overflow-auto"
           variant="secondary"
         />
       )}
+      <DetailDrawer
+        eyebrow={viewing ? t(`ops.tickets.status.${viewing.status}`) : undefined}
+        footer={
+          viewing ? (
+            <Link className="button button--primary button--sm" to={`/tickets/${viewing.id}`}>
+              {t("ops.tickets.openThread")}
+            </Link>
+          ) : null
+        }
+        isOpen={!!viewing}
+        title={viewing?.preview || viewing?.id || ""}
+        onClose={() => setViewing(null)}
+      >
+        {viewing ? (
+          <Facts
+            single
+            items={[
+              {
+                label: t("ops.tickets.col.status"),
+                value: t(`ops.tickets.status.${viewing.status}`),
+              },
+              { label: t("ops.tickets.col.category"), value: viewing.category },
+              {
+                label: t("ops.tenants.col.name"),
+                value: (
+                  <Link className="hover:underline" to={`/tenants/${viewing.tenantId}`}>
+                    {names.get(viewing.tenantId) ?? viewing.tenantId}
+                  </Link>
+                ),
+              },
+              { label: t("ops.tickets.col.updated"), value: format.dateTime(viewing.updatedAt) },
+            ]}
+          />
+        ) : null}
+      </DetailDrawer>
     </div>
   );
 }
@@ -115,22 +230,30 @@ export function TicketDetailScreen() {
   };
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.tickets.detailTitle")}>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link className="text-sm text-link hover:underline" to="/tickets">
-            {t("ops.tickets.back")}
-          </Link>
-          {ticket.status !== "resolved" && !closed ? (
-            <Button
-              isPending={resolve.isPending}
-              size="sm"
-              variant="secondary"
-              onPress={() => resolve.mutate({ id })}
-            >
-              {t("ops.tickets.resolve")}
-            </Button>
-          ) : null}
-        </div>
+      <PageHeader
+        actions={
+          <>
+            <RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />
+            {ticket.status !== "resolved" && !closed ? (
+              <Button
+                isPending={resolve.isPending}
+                size="sm"
+                variant="primary"
+                onPress={() => resolve.mutate({ id })}
+              >
+                {t("ops.tickets.resolve")}
+              </Button>
+            ) : null}
+          </>
+        }
+        description={t("ops.desc.ticketDetail")}
+        title={t("ops.tickets.detailTitle")}
+      >
+        <ToneChip
+          icon={TICKET_STATUS_STYLE[ticket.status].icon}
+          label={t(`ops.tickets.status.${ticket.status}`)}
+          tone={TICKET_STATUS_STYLE[ticket.status].tone}
+        />
       </PageHeader>
       <p className="text-sm text-muted">
         {t(`ops.tickets.status.${ticket.status}`)} · {ticket.category} ·{" "}

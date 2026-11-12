@@ -236,7 +236,8 @@ export const documentFormFlow = (t: Translate<AcademorixMessageKey>) =>
     ],
   });
 
-function expiryText(t: Translate<AcademorixMessageKey>, d: DocumentView): string {
+/** "Expires 12 Mar 2027 · in 40 days" for a record; shared with the Guardian 360 documents tab. */
+export function expiryText(t: Translate<AcademorixMessageKey>, d: DocumentView): string {
   if (d.daysToExpiry === null) return t("console.athletes.documents.noExpiry");
   if (d.daysToExpiry < 0)
     return t("console.athletes.documents.expiredAgo", {
@@ -250,14 +251,14 @@ function expiryText(t: Translate<AcademorixMessageKey>, d: DocumentView): string
   });
 }
 
-interface ScanFile {
+export interface ScanFile {
   id: FileRef["id"];
   name: string;
   mime: string;
 }
 
 /** The scan in a dialog: a PDF in a frame, an image as an image. The URL is signed per read. */
-function ScanPreview({
+export function ScanPreview({
   doc,
   file,
   onClose,
@@ -311,7 +312,7 @@ function ScanPreview({
           <Modal.Footer>
             {src ? (
               <a
-                className="text-sm font-medium text-link underline-offset-4 hover:underline"
+                className="type-small font-medium text-link underline-offset-4 hover:underline"
                 href={src}
                 rel="noopener noreferrer"
                 target="_blank"

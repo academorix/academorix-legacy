@@ -17,6 +17,13 @@ import {
   type AcademyPlanStatus,
   type PriceBookId,
   type PriceQuote,
+  foundingOffer,
+  offerActive,
+  offeredPeriodMinor,
+  offerLockedUntil,
+  offerPriceFor,
+  type OfferMarket,
+  type FoundingOffer,
 } from "@academorix/domain";
 import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -24,7 +31,7 @@ import { api, APIError, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { iam, people } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../lib/authz";
+import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
@@ -33,6 +40,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
+import { publishAccountNotice } from "./account-notices";
 import { trialReminder } from "./events";
 import { subscriptionRow, type SubscriptionRow } from "./subscription-row";
 import { billingProvider } from "./billing-provider";
@@ -65,6 +73,10 @@ export interface PlanState {
   /** The status that applies now (a passed trial is read_only even before the sweep). */
   status: AcademyPlanStatus;
   trialEndsAt: Date | null;
+  /** L13: the founding offer key from the invite, or null. */
+  offer?: string | null;
+  /** When the offer was granted (the lock runs from here); null without one. */
+  offerGrantedAt?: Date | null;
 }
 
 /** The plan of the tenant `em` is bound to; null = no plan record (sales-provisioned: no limits). */
@@ -76,6 +88,8 @@ export async function planOf(em: EntityManager, now = new Date()): Promise<PlanS
     plan: row.plan,
     status: effectivePlanStatus(stored, row.trialEndsAt ?? null, now),
     trialEndsAt: row.trialEndsAt ?? null,
+    offer: row.offer ?? null,
+    offerGrantedAt: row.offerGrantedAt ?? null,
   };
 }
 
@@ -187,6 +201,23 @@ export interface AcademyPlanWire {
    */
   billingStatus: string | null;
   /**
+   * L13: the founding offer the academy holds, or null. Amounts are integer minor units for the
+   * academy's own market (book and currency): `monthly`, and `yearly` (12 × monthly, the server's
+   * figure; screens never compute it). `applies` is true only while the offer prices a checkout now;
+   * otherwise `notApplicable` says why: `no_price_for_market` (no founding price set for this
+   * currency yet, amounts null) or `lock_ended`. `lockedUntil` is when the promised price ends.
+   */
+  offer: {
+    key: string;
+    plan: string;
+    monthly: { amountMinor: number; currency: string } | null;
+    yearly: { amountMinor: number; currency: string } | null;
+    lockMonths: number;
+    lockedUntil: string | null;
+    applies: boolean;
+    notApplicable: "no_price_for_market" | "lock_ended" | null;
+  } | null;
+  /**
    * The regional price book the academy is priced on (row 20.17): book, version and currency
    * (pinned once subscribed), and the billing country it follows. Prices per plan come from
    * `quotedPeriodMinor` in @academorix/domain.
@@ -221,6 +252,7 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
         }
       : null,
     billingStatus: sub?.status ?? null,
+    offer: offerWire(s?.offer ?? null, quote, s?.offerGrantedAt ?? null, now),
     pricing: {
       billingCountry: quote.billingCountry,
       priceBook: quote.book,
@@ -230,13 +262,59 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
   };
 }
 
+/**
+ * The founding offer that prices a charge for this academy now (L13), or null: held, still in the
+ * catalogue, and inside its lock. Checkout, the country guard and the operator re-quote all use it,
+ * so a move between price books keeps the founding price of the target book.
+ */
+export async function activeOfferOf(
+  em: EntityManager,
+  now = new Date(),
+): Promise<FoundingOffer | null> {
+  const s = await planOf(em, now);
+  const o = foundingOffer(s?.offer ?? null);
+  return o && offerActive(o, s?.offerGrantedAt ?? null, now) ? o : null;
+}
+
+/** The plan wire's founding offer (L13); null without one or for a key no longer in the catalogue. */
+export function offerWire(
+  key: string | null,
+  market: OfferMarket,
+  grantedAt: Date | null,
+  now: Date,
+): AcademyPlanWire["offer"] {
+  const o = foundingOffer(key);
+  if (!o || !key) return null;
+  const price = offerPriceFor(o, market);
+  const lockedUntil = grantedAt ? offerLockedUntil(o, grantedAt) : null;
+  const active = offerActive(o, grantedAt, now);
+  return {
+    key,
+    plan: o.plan,
+    monthly: price ? { amountMinor: price.monthlyPriceMinor, currency: price.currency } : null,
+    yearly: price
+      ? {
+          amountMinor: offeredPeriodMinor(o, o.plan, "year", market) ?? 0,
+          currency: price.currency,
+        }
+      : null,
+    lockMonths: o.lockMonths,
+    lockedUntil: lockedUntil ? lockedUntil.toISOString() : null,
+    applies: !!price && active,
+    notApplicable: !price ? "no_price_for_market" : !active ? "lock_ended" : null,
+  };
+}
+
 /** `GET /tenancy/plan` — the active academy's plan, trial state, limits and branches used. */
 export const academyPlan = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/plan" },
   async (): Promise<AcademyPlanWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return withTenant(await getOrm(), a, (em) => planView(em));
+      const view = await withTenant(await getOrm(), a, (em) => planView(em));
+      // L13 review: what the academy pays Academorix (the founding offer and until when) is for
+      // the people who manage billing; every other member sees the plan without it.
+      return can(a, "settings.billing.manage", null) ? view : { ...view, offer: null };
     }),
 );
 
@@ -348,7 +426,8 @@ export const planState = api(
       );
       // A closing academy is read-only for its whole grace period, and stays so while erasing
       // (tenant-erasure policy).
-      const readOnly = ["closing", "erasing"].includes(status) || s?.status === "read_only";
+      const readOnly =
+        ["closing", "erasing", "erased"].includes(status) || s?.status === "read_only";
       // An operator-suspended academy, or one unpaid past the suspend threshold (row 2.71): every
       // call is refused (lib/read-only.ts). An unpaid academy past the read-only threshold is
       // read-only for staff only — the authHandler applies `staffReadOnly` to staff grants, so
@@ -466,6 +545,7 @@ export const trialSweep = api(
       let reminded = 0;
       let expired = 0;
       for (const tenantId of tenantIds) {
+        let ended = false;
         const due = await withTenant(orm, { tenantID: tenantId }, async (em) => {
           const row = await em.findOne(TenantPlanRow, { status: "trialing" });
           if (!row?.trialEndsAt) return null;
@@ -474,6 +554,7 @@ export const trialSweep = api(
             row.updatedAt = now;
             await em.flush();
             expired += 1;
+            ended = true;
             return null;
           }
           const day = dueReminder(row.trialEndsAt, row.trialReminderDay ?? null, now);
@@ -483,6 +564,14 @@ export const trialSweep = api(
           await em.flush();
           return { day, trialEndsAt: row.trialEndsAt };
         });
+        // The trial just ended (status flipped once, so this runs once per academy): the billing
+        // managers are told. Best effort: never holds the sweep back.
+        if (ended)
+          await publishAccountNotice(tenantId, {
+            dedupeKey: `trial-ended:${tenantId}`,
+            audience: "billing",
+            kind: "trial_ended",
+          });
         if (!due) continue;
         const { holders } = await iam.permissionHolders(
           { permission: "settings.billing.manage" },

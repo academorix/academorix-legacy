@@ -69,15 +69,15 @@ export function ListView({
                         <span className="truncate font-medium">{s.teamName}</span>
                         <SessionMarks session={s} />
                         {s.status === "cancelled" ? (
-                          <span className="text-xs text-danger">
+                          <span className="type-caption text-danger">
                             {t("console.ops.schedule.cancelled")}
                           </span>
                         ) : null}
                       </span>
-                      <span className="type-data block text-sm text-muted">
+                      <span className="type-data block type-small text-muted">
                         {formatClockRange(s.start, s.end, tz)} · {s.venue}
                       </span>
-                      <span className="block truncate text-xs text-muted">
+                      <span className="block truncate type-caption text-muted">
                         {s.title}
                         {s.series ? ` · ${s.series.label}` : ""}
                         {s.coachStaffIds.length
@@ -87,7 +87,7 @@ export function ListView({
                       {s.conflicts[0] ? (
                         <span
                           className={clsx(
-                            "mt-0.5 block text-xs",
+                            "mt-0.5 block type-caption",
                             s.conflicts[0].severity === "block" ? "text-danger" : "text-warning",
                           )}
                         >
@@ -96,7 +96,7 @@ export function ListView({
                       ) : null}
                     </span>
                     <span
-                      className="type-data shrink-0 text-xs text-muted"
+                      className="type-data shrink-0 type-caption text-muted"
                       aria-label={t("console.ops.schedule.rsvpConfirmed", {
                         confirmed: s.rsvp.confirmed,
                         total: s.rsvp.total,

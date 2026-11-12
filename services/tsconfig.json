@@ -16,15 +16,23 @@
     "jsx": "react-jsx",
     "paths": {
       "~encore/*": ["./encore.gen/*"],
+      // Wave D: every workspace package now has hybrid exports and tsc / Vitest resolve them through
+      // `academorix-source`. The @academorix entries below stay for Encore only: its parser ignores custom
+      // conditions but follows paths, and an Encore Cloud build has no dist/. An unmapped import stays
+      // external, and Node would then load an unbuilt dist/ (`encore run` died on that). Drop them once
+      // Encore honours the condition or dist/ is built before every Encore parse/build
+      // (docs/plans/structure-v2.md, Wave D).
       "@academorix/identity/server": ["../packages/figentra/identity/src/server/index.ts"],
-      // Wave D: tsc already resolves backend-kit through `academorix-source`; this entry stays until
-      // Encore's bundler is shown to honour the condition (or dist/ is built before Encore Cloud builds).
       "@academorix/backend-kit/*": ["../packages/figentra/backend-kit/src/core/*.ts"],
       "@academorix/settings/codegen": ["../packages/figentra/settings/src/codegen/index.ts"],
-      // Encore's bundler follows these paths; an unmapped subpath stays external and Node can't
-      // load the package's extensionless .ts imports (`encore run` died on it).
       "@academorix/forms/stored": ["../packages/figentra/forms/src/core/stored-form.ts"],
       "@academorix/theming/*": ["../packages/figentra/theming/src/*/index.ts"],
+      // Reached through @academorix/api (src/http/realtime.ts imports it lazily).
+      "@academorix/collaboration/doc-session": [
+        "../packages/figentra/collaboration/src/doc-session.ts"
+      ],
+      // The brand package has no src/: its entries are the .ts files at its root.
+      "@academorix/brand/*": ["../packages/academorix/brand/*.ts"],
       "@academorix/*": [
         "../packages/figentra/*/src/index.ts",
         "../packages/academorix/*/src/index.ts"

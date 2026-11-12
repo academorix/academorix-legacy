@@ -1,8 +1,19 @@
+import {
+  AVATAR_SEASON_DEFAULTS,
+  AVATAR_SEASON_OPTIONS,
+  checkAvatarAnniversary,
+  checkAvatarSeasonThemes,
+} from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
 /*
  * Profile privacy and the minor own-login age (spec 057 V.26) as spec 049 keys: data only (the
  * Settings Service's registry and `pnpm settings:gen` import it).
+ *
+ * Seasonal avatar themes (docs/standards/ui.md, "Avatars"): whether the academy's avatars wear a
+ * theme in its date window, which themes apply, and the founding day for the anniversary theme.
+ * The rule is `activeAvatarSeason` in @academorix/domain; a person switches themes off for
+ * themself on their own avatar (`season-off`), not here.
  *
  * Visibility is stricter-only by rank: the academy sets the floor, a member (or a guardian for a
  * child) may only pick the same or a stricter option. Options are listed strictest first.
@@ -69,6 +80,62 @@ export default defineSettings("people", {
     group: "minors",
     order: 1,
     ui: { min: 8, max: 18, unit: "setting.unit.years" },
+    surfaces: ["console"],
+  },
+  "avatars.seasonal.enabled": {
+    type: "boolean",
+    default: true,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.avatars.seasonal.enabled",
+      description: "setting.avatars.seasonal.enabled.description",
+    },
+    keywords: ["avatar", "seasonal", "theme", "holiday"],
+    page: "general",
+    group: "avatars",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "avatars.seasonal.themes": {
+    type: "string[]",
+    default: [...AVATAR_SEASON_DEFAULTS],
+    scopes: ["tenant"],
+    permission: EDIT,
+    validate: checkAvatarSeasonThemes,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.avatars.seasonal.themes",
+      description: "setting.avatars.seasonal.themes.description",
+    },
+    keywords: ["avatar", "seasonal", "theme", "ramadan", "eid", "national day", "new year"],
+    page: "general",
+    group: "avatars",
+    order: 2,
+    ui: {
+      options: AVATAR_SEASON_OPTIONS.map((id) => ({
+        id,
+        i18n: `setting.option.avatarSeason.${id}`,
+      })),
+    },
+    surfaces: ["console"],
+  },
+  "avatars.seasonal.anniversary": {
+    type: "string",
+    default: "",
+    scopes: ["tenant"],
+    permission: EDIT,
+    validate: checkAvatarAnniversary,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.avatars.seasonal.anniversary",
+      description: "setting.avatars.seasonal.anniversary.description",
+    },
+    keywords: ["avatar", "anniversary", "founding day", "birthday"],
+    page: "general",
+    group: "avatars",
+    order: 3,
     surfaces: ["console"],
   },
 });

@@ -79,6 +79,23 @@ export function classifyError(e: unknown): ErrorCategory {
 }
 
 /**
+ * The server's refusal of a money moment for an account without a second factor (row 20.7):
+ * `permission_denied` whose message starts with this (services/lib/step-up.ts
+ * `SECOND_FACTOR_ENROLMENT_REQUIRED`). The console answers with the enrolment prompt
+ * (`openSecurityPrompt`), never the generic permission copy.
+ */
+export const SECOND_FACTOR_REQUIRED_PREFIX = "second factor required";
+
+export function isSecondFactorRequired(e: unknown): boolean {
+  if (typeof e !== "object" || e === null) return false;
+  const x = e as { code?: unknown; statusCode?: unknown; message?: unknown };
+  const denied = x.code === "permission_denied" || x.statusCode === 403;
+  return (
+    denied && typeof x.message === "string" && x.message.startsWith(SECOND_FACTOR_REQUIRED_PREFIX)
+  );
+}
+
+/**
  * The error's own message is shown for validation (it names the field or rule), for
  * permission (it says which grant is missing) and for unavailable (NotAvailableError says which
  * service is switched off, and why); every other category uses the catalog copy.
@@ -148,3 +165,48 @@ export const takeFieldErrors = (): Record<string, string> => {
   lastFieldErrors = {};
   return out;
 };
+
+/**
+ * The money refusals that carry a service's own stable code in their details (commerce /
+ * tenancy `withDetails({ code })`). The console words each one itself (`console.money.error.*`)
+ * instead of the server's English sentence.
+ */
+export const MONEY_ERROR_CODES = [
+  "refund_destination_exceeds_paid",
+  "connect_account_already_linked",
+  "connect_country_unavailable",
+  "invoicing_entity_incomplete",
+  "instalments_unavailable",
+  "payment_settled_order",
+  "payment_already_refunded",
+  "payment_unconfirmed",
+] as const;
+export type MoneyErrorCode = (typeof MONEY_ERROR_CODES)[number];
+
+/** The stable money code on an error from the API client, or null. Duck-typed (pure). */
+export function moneyErrorCode(e: unknown): MoneyErrorCode | null {
+  const extra = (e as { extra?: unknown } | null)?.extra;
+  const code = extra && typeof extra === "object" ? (extra as { code?: unknown }).code : undefined;
+  return typeof code === "string" && (MONEY_ERROR_CODES as readonly string[]).includes(code)
+    ? (code as MoneyErrorCode)
+    : null;
+}
+
+/**
+ * What an `invoicing_entity_incomplete` refusal says is missing, as stable ids. The server sends
+ * the ids (`legalName`, `address`, `taxNumber`); older servers sent English words, still read.
+ */
+export function entityMissing(e: unknown): ("legalName" | "address" | "taxNumber")[] {
+  const extra = (e as { extra?: unknown } | null)?.extra;
+  const list = extra && typeof extra === "object" ? (extra as { missing?: unknown }).missing : null;
+  if (!Array.isArray(list)) return [];
+  const out: ("legalName" | "address" | "taxNumber")[] = [];
+  for (const m of list) {
+    if (typeof m !== "string") continue;
+    if (m === "legalName" || m === "address" || m === "taxNumber") out.push(m);
+    else if (m.includes("legal name")) out.push("legalName");
+    else if (m.includes("address")) out.push("address");
+    else if (m.includes("tax number")) out.push("taxNumber");
+  }
+  return out;
+}

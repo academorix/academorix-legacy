@@ -34,7 +34,17 @@ export interface InvoicePdfData {
   issuedOn: string;
   dueOn: string;
   currency: string;
-  lines: { description: string; quantity: number; unitMinor: number; totalMinor: number }[];
+  lines: {
+    description: string;
+    quantity: number;
+    unitMinor: number;
+    /** What the row adds to the total (net + VAT). */
+    totalMinor: number;
+    /** Per line, as stored at issue (money audit D-L3): discount, net before VAT, VAT. */
+    discountMinor?: number;
+    netMinor?: number;
+    taxMinor?: number;
+  }[];
   subtotalMinor: number;
   discountMinor: number;
   taxMinor: number;
@@ -50,6 +60,14 @@ export interface InvoicePdfData {
     vatNumber: string | null;
     crNumber: string | null;
   } | null;
+  /** The payer's address and tax number when the invoice holds them (a full tax invoice); else omitted. */
+  payerAddress?: string | null;
+  payerTaxNumber?: string | null;
+  /**
+   * A credit note, not an invoice: the original invoice it credits and why. Amounts print negative,
+   * the title is "Tax Credit Note" when VAT applies, "Credit Note" otherwise; no amount due.
+   */
+  creditNote?: { originalNumber: string; originalDate: string; reason: string } | null;
   /** The ZATCA QR payload (base64 TLV) of a KSA issuer's invoice; null elsewhere — no QR block. */
   zatcaQr: string | null;
   /** The academy's own footer line and refund policy (Settings Registry); absent = none printed. */
@@ -119,6 +137,20 @@ export function letterheadOf(
 const T = {
   en: {
     invoice: "Invoice",
+    taxInvoice: "Tax Invoice",
+    creditNote: "Credit Note",
+    taxCreditNote: "Tax Credit Note",
+    creditFor: "Credit for invoice",
+    creditReason: "Reason",
+    supplyDate: "Date of supply",
+    discountCol: "Discount",
+    netCol: "Net",
+    vatCol: "VAT",
+    beforeVat: "Total before VAT",
+    pricesIncludeVat: "Prices include VAT",
+    ofWhichVat: (pct: string) => `of which VAT (${pct}%)`,
+    taxNo: "Tax no.",
+    trn: "TRN",
     billTo: "Bill to",
     issued: "Issued",
     due: "Due",
@@ -152,6 +184,20 @@ const T = {
   },
   ar: {
     invoice: "فاتورة",
+    taxInvoice: "فاتورة ضريبية",
+    creditNote: "إشعار دائن",
+    taxCreditNote: "إشعار دائن ضريبي",
+    creditFor: "إشعار دائن للفاتورة",
+    creditReason: "السبب",
+    supplyDate: "تاريخ التوريد",
+    discountCol: "الخصم",
+    netCol: "الصافي",
+    vatCol: "الضريبة",
+    beforeVat: "الإجمالي قبل الضريبة",
+    pricesIncludeVat: "الأسعار شاملة الضريبة",
+    ofWhichVat: (pct: string) => `منها ضريبة القيمة المضافة (${pct}%)`,
+    taxNo: "الرقم الضريبي",
+    trn: "الرقم الضريبي",
     billTo: "الفاتورة إلى",
     issued: "تاريخ الإصدار",
     due: "تاريخ الاستحقاق",
@@ -246,8 +292,20 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
   const row = rtl ? "row-reverse" : "row";
   const start = rtl ? "right" : "left";
   const end = rtl ? "left" : "right";
-  const money = (n: number) => formatMoney(n, data.currency);
+  const money = (n: number) => formatMoney(sign * n, data.currency);
   const pct = String(data.rateBps / 100);
+  // "Tax Invoice" only when VAT is charged; an unregistered supplier's document is an "Invoice" with
+  // no VAT row (money audit D-L2: never print VAT at 0% for a supplier that does not charge it).
+  const chargesVat = data.rateBps > 0;
+  const cn = data.creditNote ?? null;
+  const sign = cn ? -1 : 1; // a credit note's amounts print negative
+  const docTitle = cn
+    ? chargesVat
+      ? t.taxCreditNote
+      : t.creditNote
+    : chargesVat
+      ? t.taxInvoice
+      : t.invoice;
   const status = t.statuses[data.status] ?? data.status;
   const issuer = data.issuer;
   const p = data.academy?.palette;
@@ -257,7 +315,8 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
   const subline = issuer
     ? [
         issuer.address,
-        issuer.vatNumber ? `${t.vatNo} ${issuer.vatNumber}` : null,
+        // A tax number is printed only on a document that charges VAT (never on a non-VAT invoice).
+        chargesVat && issuer.vatNumber ? `${t.trn} ${issuer.vatNumber}` : null,
         issuer.crNumber ? `${t.crNo} ${issuer.crNumber}` : null,
       ]
         .filter(Boolean)
@@ -266,21 +325,84 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
 
   const meta: [string, string][] = [
     [t.issued, formatDate(data.issuedOn, lang)],
-    [t.due, formatDate(data.dueOn, lang)],
-    ...(data.athleteName ? ([[t.athlete, data.athleteName]] as [string, string][]) : []),
-    [t.status, status],
-  ];
-  const totals: [string, string, boolean][] = [
-    [t.subtotal, money(data.subtotalMinor), false],
-    ...(data.discountMinor > 0
-      ? ([[t.discount, `-${money(data.discountMinor)}`, false]] as [string, string, boolean][])
+    // The tax point: the supply is dated the day of issue unless the document says otherwise.
+    ...(chargesVat
+      ? ([[t.supplyDate, formatDate(data.issuedOn, lang)]] as [string, string][])
       : []),
-    [t.vat(pct), money(data.taxMinor), false],
-    [t.total, money(data.totalMinor), true],
+    ...(cn
+      ? ([
+          [t.creditFor, `${cn.originalNumber} · ${formatDate(cn.originalDate, lang)}`],
+          [t.creditReason, cn.reason],
+        ] as [string, string][])
+      : [
+          [t.due, formatDate(data.dueOn, lang)] as [string, string],
+          ...(data.athleteName ? ([[t.athlete, data.athleteName]] as [string, string][]) : []),
+          [t.status, status] as [string, string],
+        ]),
   ];
+  const netTotal = data.totalMinor - data.taxMinor;
+  // Prices typed with VAT included: subtotal - discount is the total, not the net.
+  const inclusive = chargesVat && data.subtotalMinor - data.discountMinor !== netTotal;
+  const totals: [string, string, boolean][] = inclusive
+    ? ([
+        [t.pricesIncludeVat, "", false],
+        [t.total, money(data.totalMinor), true],
+        [t.ofWhichVat(pct), money(data.taxMinor), false],
+      ] as [string, string, boolean][])
+    : ([
+        [t.subtotal, money(data.subtotalMinor), false],
+        ...(data.discountMinor > 0
+          ? ([
+              [
+                t.discount,
+                cn
+                  ? formatMoney(data.discountMinor, data.currency)
+                  : `-${formatMoney(data.discountMinor, data.currency)}`,
+                false,
+              ],
+            ] as [string, string, boolean][])
+          : []),
+        ...(chargesVat
+          ? ([
+              [t.beforeVat, money(netTotal), false],
+              [t.vat(pct), money(data.taxMinor), false],
+            ] as [string, string, boolean][])
+          : []),
+        [t.total, money(data.totalMinor), true],
+      ] as [string, string, boolean][]);
+  const showLineTax = chargesVat && data.lines.every((l) => l.netMinor !== undefined);
+  const columns = showLineTax
+    ? [
+        { header: t.description, flex: 4 },
+        { header: t.qty, flex: 1, align: "end" as const },
+        { header: t.unit, flex: 2, align: "end" as const },
+        { header: t.discountCol, flex: 2, align: "end" as const },
+        { header: t.netCol, flex: 2, align: "end" as const },
+        { header: t.vat(pct), flex: 2, align: "end" as const },
+        { header: t.amount, flex: 2, align: "end" as const },
+      ]
+    : [
+        { header: t.description, flex: 5 },
+        { header: t.qty, flex: 1, align: "end" as const },
+        { header: t.unit, flex: 2, align: "end" as const },
+        { header: t.amount, flex: 2, align: "end" as const },
+      ];
+  const rows = data.lines.map((l) =>
+    showLineTax
+      ? [
+          l.description,
+          String(l.quantity),
+          money(l.unitMinor),
+          money(l.discountMinor ?? 0),
+          money(l.netMinor ?? l.totalMinor),
+          money(l.taxMinor ?? 0),
+          money(l.totalMinor),
+        ]
+      : [l.description, String(l.quantity), money(l.unitMinor), money(l.totalMinor)],
+  );
 
   return (
-    <Document title={`${t.invoice} ${data.number}`} language={lang} creator="Academorix">
+    <Document title={`${docTitle} ${data.number}`} language={lang} creator="Academorix">
       <Page
         size="A4"
         style={{
@@ -372,7 +494,7 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
                 textTransform: rtl ? "none" : "uppercase",
               }}
             >
-              {t.invoice}
+              {docTitle}
             </Text>
             <Text style={{ fontSize: 9, color: band.fg, marginTop: 2 }}>{data.number}</Text>
           </View>
@@ -393,6 +515,14 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
                 {t.billTo}
               </Text>
               <Text style={{ textAlign: start, lineHeight: 1.5 }}>{data.payerName}</Text>
+              {data.payerAddress ? (
+                <Text style={{ textAlign: start, lineHeight: 1.5 }}>{data.payerAddress}</Text>
+              ) : null}
+              {data.payerTaxNumber ? (
+                <Text style={{ textAlign: start, lineHeight: 1.5 }}>
+                  {`${t.taxNo} ${data.payerTaxNumber}`}
+                </Text>
+              ) : null}
             </View>
             <View style={{ width: "48%" }}>
               {meta.map(([k, v]) => (
@@ -412,18 +542,8 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
               separator: C.separator,
               rtl,
             }}
-            columns={[
-              { header: t.description, flex: 5 },
-              { header: t.qty, flex: 1, align: "end" },
-              { header: t.unit, flex: 2, align: "end" },
-              { header: t.amount, flex: 2, align: "end" },
-            ]}
-            rows={data.lines.map((l) => [
-              l.description,
-              String(l.quantity),
-              money(l.unitMinor),
-              money(l.totalMinor),
-            ])}
+            columns={columns}
+            rows={rows}
           />
 
           <View
@@ -461,7 +581,7 @@ export function InvoiceDocument({ data, lang }: { data: InvoicePdfData; lang: In
                   <Text style={grand ? { fontWeight: 700, fontSize: 12 } : {}}>{v}</Text>
                 </View>
               ))}
-              {data.amountDueMinor !== data.totalMinor && (
+              {!cn && data.amountDueMinor !== data.totalMinor && (
                 <View style={{ flexDirection: row, justifyContent: "space-between" }}>
                   <Text style={{ fontWeight: 700 }}>{t.amountDue}</Text>
                   <Text style={{ fontWeight: 700 }}>{money(data.amountDueMinor)}</Text>

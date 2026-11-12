@@ -149,7 +149,6 @@ export function CompetitionHistoryView() {
             getRowId={(c) => c.id}
             onView={(c) => void navigate(`/competition/competitions/${c.id}`)}
             resource={{ ...list, rows }}
-            selectable={false}
           />
         )}
       </div>

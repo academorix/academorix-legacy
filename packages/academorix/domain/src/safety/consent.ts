@@ -11,7 +11,8 @@ export type ConsentCenterKind =
   | "video"
   | "medical_sharing"
   | "data_sharing"
-  | "marketing";
+  | "marketing"
+  | "ai";
 
 export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "photo",
@@ -19,6 +20,7 @@ export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "medical_sharing",
   "data_sharing",
   "marketing",
+  "ai",
 ];
 
 export const CONSENT_CENTER_LABELS: Record<
@@ -48,7 +50,21 @@ export const CONSENT_CENTER_LABELS: Record<
     description:
       "Photos or video of your child may appear on the academy's website and social channels.",
   },
+  // C9 (owner decision; docs/AI.md "Per-child AI consent"): opt-in, no decision = no. Without a
+  // yes, Academorix AI runs without this child's data (or says the guardian hasn't allowed it).
+  // The text lists everything any AI capability sends about the child (assistant context.ts,
+  // Studio AI) and says who reads the result: coaches, and families directly in the app.
+  ai: {
+    label: "Academorix AI",
+    description:
+      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI (Anthropic's Claude API, in the United States). It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI.",
+  },
 };
+
+/** C9: may this child's data be sent to Academorix AI? Opt-in: only an explicit, current yes. */
+export function aiConsentGranted(entries: readonly ConsentEntry[], athleteId: string): boolean {
+  return currentConsents(entries, athleteId).ai.granted;
+}
 
 /** One decision. Never edited or deleted; the latest per kind wins. */
 export interface ConsentEntry {

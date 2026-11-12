@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AVATAR_BACKGROUNDS,
+  AVATAR_DEFAULT_HAIRS,
+  AVATAR_HEADS,
+  AVATAR_KITS,
+  AVATAR_SKINS,
+  LEGACY_AVATAR_FACE_IDS,
+  avatarConfigFromChoice,
+} from "./avatar-config";
+import {
   AVATAR_TINTS,
   DEFAULT_AVATAR_GEOMETRY,
   ROLE_AVATAR_TINT,
@@ -9,11 +18,13 @@ import {
   defaultAvatar,
   defaultAvatarSlash,
   isAvatarSeed,
+  avatarCharacter,
+  type AvatarCharacter,
 } from "./default-avatars";
-import { ROLE_AVATARS, ROLE_AVATAR_BOX, type AvatarRole } from "./role-avatars";
+import { AVATAR_ROLES, ROLE_AVATARS, ROLE_AVATAR_BOX, type AvatarRole } from "./role-avatars";
 import { SPORTS, sport } from "./sports";
 
-const ROLES: readonly AvatarRole[] = ["admin", "coach", "guardian", "athlete"];
+const ROLES: readonly AvatarRole[] = AVATAR_ROLES;
 
 /** WCAG 2 relative luminance and contrast ratio of two sRGB hex colours. */
 function luminance(hex: string): number {
@@ -202,3 +213,187 @@ describe("default avatar palette", () => {
 });
 
 const PINNED = { ath_000001: 1827204967, usr_9f3c2a: 688475995 };
+
+describe("character avatars", () => {
+  const ids = ["ath_000001", "usr_9f3c2a", "0190a3b2-7c4e-7d11-8a55-1f2e3d4c5b6a", "stf-12"];
+  const parts = (c: AvatarCharacter) => [c.head, c.skin, c.hair, c.tone, c.expression].join("/");
+
+  it("gives the same person the same character every time, whatever the sport", () => {
+    for (const id of ids) {
+      const first = defaultAvatar({ role: "coach", seed: id }).character;
+      for (let i = 0; i < 5; i++)
+        expect(defaultAvatar({ role: "coach", seed: id }).character).toEqual(first);
+      expect(defaultAvatar({ role: "coach", seed: id, sportKey: "tennis" }).character).toEqual(
+        first,
+      );
+      // The face follows the person; the role only changes the outfit.
+      const guardian = defaultAvatar({ role: "guardian", seed: id }).character;
+      expect(parts(guardian)).toBe(parts(first));
+      expect(first.outfit).toBe("coach");
+      expect(guardian.outfit).toBe("guardian");
+    }
+  });
+
+  it("pins the pick, so a refactor cannot silently change everyone's character", () => {
+    expect(ids.map((id) => parts(avatarCharacter({ role: "coach", seed: id })))).toEqual(
+      PINNED_PARTS,
+    );
+  });
+
+  it("starts everyone in the soft 3D style, with no facial hair, glasses or opt-outs", () => {
+    for (const role of ROLES) {
+      const a = defaultAvatar({ role, seed: "usr_9f3c2a" });
+      expect(a.character).toMatchObject({ style: "soft3d", beard: null, glasses: null });
+      expect(a.seasonOff).toBe(false);
+      expect(a.badgeOff).toBe(false);
+    }
+  });
+
+  it("spreads every part evenly and never assigns headwear, a shaved head or grey to a child", () => {
+    const total = 6000;
+    const seen = { head: new Map(), skin: new Map(), hair: new Map(), background: new Map() };
+    for (let i = 0; i < total; i++) {
+      const c = avatarCharacter({ role: "athlete", seed: `ath_${String(i).padStart(6, "0")}` });
+      for (const k of ["head", "skin", "hair", "background"] as const)
+        seen[k].set(c[k], (seen[k].get(c[k]) ?? 0) + 1);
+      expect(AVATAR_DEFAULT_HAIRS).toContain(c.hair);
+      expect(c.tone).not.toBe("grey");
+    }
+    const lists = {
+      head: AVATAR_HEADS,
+      skin: AVATAR_SKINS,
+      hair: AVATAR_DEFAULT_HAIRS,
+      background: AVATAR_BACKGROUNDS,
+    };
+    for (const k of ["head", "skin", "hair", "background"] as const) {
+      const n = lists[k].length;
+      expect(seen[k].size, k).toBe(n);
+      for (const count of seen[k].values()) {
+        expect(count, k).toBeGreaterThan((total / n) * 0.8);
+        expect(count, k).toBeLessThan((total / n) * 1.2);
+      }
+    }
+    for (const never of ["bald", "cap", "hijab", "hijab-light", "headband", "swim-cap"])
+      expect(AVATAR_DEFAULT_HAIRS).not.toContain(never);
+  });
+
+  it("wears what the person chose, on top of their own default", () => {
+    const mine = defaultAvatar({ role: "coach", seed: "usr_9f3c2a" });
+    const a = defaultAvatar({
+      role: "coach",
+      seed: "usr_9f3c2a",
+      avatar: { style: "flat", hair: "hijab", extras: ["glasses-round", "season-off"] },
+    });
+    expect(a.character).toEqual({
+      ...mine.character,
+      style: "flat",
+      hair: "hijab",
+      glasses: "round",
+    });
+    expect(a.seasonOff).toBe(true);
+    // Choosing never moves the initials tint.
+    expect(a.tint).toBe(mine.tint);
+  });
+
+  it("ignores anything off the allow-lists instead of failing to draw", () => {
+    const mine = defaultAvatar({ role: "coach", seed: "usr_9f3c2a" }).character;
+    for (const bad of [
+      "f01",
+      7,
+      [],
+      { hair: "mohawk" },
+      { style: "photoreal", skin: "s9", extras: ["tone-pink", 4, null] },
+      { __proto__: { hair: "bald" } },
+    ])
+      expect(defaultAvatar({ role: "coach", seed: "usr_9f3c2a", avatar: bad }).character).toEqual(
+        mine,
+      );
+  });
+
+  it("keeps the outfit with the role: a member cannot wear a kit or pick a background", () => {
+    const mine = avatarCharacter({ role: "guardian", seed: "usr_9f3c2a" });
+    const tried = avatarCharacter({
+      role: "guardian",
+      seed: "usr_9f3c2a",
+      avatar: { background: "coral", extras: ["wear-fitness", "kit-away", "belt-black"] },
+    });
+    expect(tried).toEqual(mine);
+    expect(tried.outfit).toBe("guardian");
+    expect(tried.colourway).toBeNull();
+  });
+
+  it("keeps facial hair and glasses off an athlete, whatever is stored", () => {
+    const c = avatarCharacter({
+      role: "athlete",
+      seed: "ath_000001",
+      avatar: { extras: ["beard-full", "glasses-square", "kit-away"] },
+    });
+    expect(c.beard).toBeNull();
+    expect(c.glasses).toBeNull();
+    expect(c.colourway).toBe("away");
+  });
+
+  it("reads a face id of the first set as the parts it was made of", () => {
+    const c = avatarCharacter({ role: "coach", seed: "usr_9f3c2a", choice: "f04" });
+    expect(c).toMatchObject({ head: "taper", hair: "hijab", skin: "s4" });
+    // A stored config wins over the old id.
+    expect(
+      avatarCharacter({ role: "coach", seed: "usr_9f3c2a", choice: "f04", avatar: { hair: "bob" } })
+        .hair,
+    ).toBe("bob");
+    for (const id of LEGACY_AVATAR_FACE_IDS) expect(avatarConfigFromChoice(id)).not.toBeNull();
+    for (const bad of ["", "f00", "f99", "F01", " f01", "coach-f01", "../f01", null, 1, {}])
+      expect(avatarConfigFromChoice(bad)).toBeNull();
+  });
+
+  it("never picks a part from personal data", () => {
+    for (const personal of ["Reem Al Hashimi", "reem@example.com", "+971501234567", "", null])
+      for (const role of ROLES)
+        expect(avatarCharacter({ role, seed: personal }), String(personal)).toEqual(
+          avatarCharacter({ role }),
+        );
+  });
+
+  it("dresses an athlete from the sport's card config, and nobody else", () => {
+    const kits = new Set<string>();
+    for (const key of Object.keys(SPORTS)) {
+      const kit = defaultAvatar({ role: "athlete", sportKey: key }).character.outfit;
+      expect(kit).toBe(sport(key).card.avatarKit);
+      expect(AVATAR_KITS).toContain(kit);
+      kits.add(kit);
+      expect(defaultAvatar({ role: "coach", sportKey: key }).character.outfit).toBe("coach");
+    }
+    // One kit per sport family, the generic top for the generic sport.
+    expect(kits.size).toBe(Object.keys(SPORTS).length);
+    expect(sport("generic").card.avatarKit).toBe("training");
+    for (const unknown of [null, undefined, "quidditch", "__proto__"])
+      expect(defaultAvatar({ role: "athlete", sportKey: unknown }).character.outfit).toBe(
+        "training",
+      );
+    expect(
+      avatarCharacter({
+        role: "athlete",
+        sportKey: "football",
+        avatar: { extras: ["wear-fitness"] },
+      }).outfit,
+    ).toBe("fitness");
+  });
+
+  it("gives the belt only to the gi", () => {
+    const belt = { extras: ["belt-blue"] };
+    expect(avatarCharacter({ role: "athlete", sportKey: "karate", avatar: belt }).belt).toBe(
+      "blue",
+    );
+    expect(avatarCharacter({ role: "athlete", sportKey: "karate" }).belt).toBe("white");
+    expect(
+      avatarCharacter({ role: "athlete", sportKey: "football", avatar: belt }).belt,
+    ).toBeNull();
+  });
+});
+
+const PINNED_PARTS = [
+  "round/s4/crop/auburn/grin",
+  "oval/s4/long-wavy/black/grin",
+  "round/s6/afro/black/grin",
+  "oval/s2/side-part/espresso/grin",
+];

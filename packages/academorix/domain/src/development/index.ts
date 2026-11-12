@@ -3,6 +3,7 @@ export * from "./norms";
 export * from "./personal-bests";
 export * from "./pathways";
 export * from "./awards";
+export * from "./grading";
 export * from "./goals";
 export * from "./shares";
 export * from "./skills";

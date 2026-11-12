@@ -246,7 +246,7 @@ export function ResourceView({
               role="columnheader"
               style={{ minWidth: LANE_WIDTH }}
             >
-              <span className="truncate text-xs font-semibold">{l.label}</span>
+              <span className="truncate type-caption font-semibold">{l.label}</span>
               <span className="truncate text-[10px] capitalize text-muted">{l.sublabel}</span>
             </div>
           ))}
@@ -358,7 +358,7 @@ export function ResourceView({
                         }}
                       >
                         <span className="flex min-w-0 items-center gap-1">
-                          <span className="truncate text-xs font-semibold">{s.teamName}</span>
+                          <span className="truncate type-caption font-semibold">{s.teamName}</span>
                           <SessionMarks session={s} />
                         </span>
                         <span className="block truncate text-[11px] opacity-80">

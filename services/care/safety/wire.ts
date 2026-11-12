@@ -129,6 +129,8 @@ export interface ConsentSetWire {
   medical_sharing: ConsentStateWire;
   data_sharing: ConsentStateWire;
   marketing: ConsentStateWire;
+  /** C9: may this athlete's data be sent to Academorix AI (opt-in). */
+  ai: ConsentStateWire;
 }
 
 export interface ConsentEntryWire {
@@ -420,6 +422,7 @@ export interface ConsentReportWire {
     medical_sharing: { granted: number; total: number };
     data_sharing: { granted: number; total: number };
     marketing: { granted: number; total: number };
+    ai: { granted: number; total: number };
   };
 }
 

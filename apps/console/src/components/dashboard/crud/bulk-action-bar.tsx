@@ -94,7 +94,10 @@ export function BulkActionBar<T>({
           >
             <Xmark aria-hidden className="size-4" />
           </Button>
-          <span aria-live="polite" className="text-sm font-semibold whitespace-nowrap tabular-nums">
+          <span
+            aria-live="polite"
+            className="type-data font-semibold whitespace-nowrap tabular-nums"
+          >
             {t("console.bulk.selected", { count })}
           </span>
           {count < total && wide ? (

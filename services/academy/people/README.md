@@ -18,6 +18,7 @@ and `enrollment.ts`; their tests are ported to `athletes.test.ts`, `enrollment.t
 | `guardians.ts`, `documents.ts`, `placements.ts` | guardian links + consents + preferences; document records (verify / reject / replace); enroll, end, transfers, previews                                             |
 | `family.ts`                                     | the family's children + household (scoped by guardian links)                                                                                                        |
 | `crm/*`                                         | leads + trials, registrations, waitlists + offers, the scheduled sweep                                                                                              |
+| `guests.ts`, `migrations/14_guest_visits.up.sql` | guest / tourist athletes (spec 058 E.21): `POST /people/athletes/guest` registers a visiting child with consents and a visit window (`guest_visits`, RLS ENABLE + FORCE); internal `guestAthletesInternal` tells scheduling who is a guest today |
 | `internal.ts`                                   | read-model sync (teams, trial sessions), roster / summaries / relationships for other services                                                                      |
 | `subscriptions.ts`                              | `scope-changed`: rewrite `scope_path` on moves, remember the tenant root                                                                                            |
 
@@ -92,3 +93,12 @@ test academy through the real endpoints with synthetic AuthData. Zero secrets.
 `PATCH /people/rosters/entries/:enrollmentId` · `PUT /people/rosters/entries/:enrollmentId/end` ·
 `GET /people/teams/:teamId/roster`. Eligibility is medical's clearance STATUS word only; staff
 names from tenancy's team snapshots; add / end go through `enrollAthlete` / `endEnrollment`.
+
+## Held family invites (backlog J6)
+
+`importAthletes` and `importGuardians` take `holdInvites: true`: the guardian's link is created
+`pending_claim` and the family invite is created with status `held` (migration
+`13_family_invite_held`): no email, no usable token. `POST /people/invites/send-held`
+(`guardians.manage` on each child; up to 100 per call, optional `athleteIds`) mints a fresh
+link for each, sends the same email as a resend and audits `family_invite.sent`. A held invite
+can also be resent or revoked one by one.

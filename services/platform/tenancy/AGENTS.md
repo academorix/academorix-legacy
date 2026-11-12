@@ -13,15 +13,22 @@
   each change is published so denormalised copies follow.
 - Tenant and scope come from AuthData (`tenantCaller()`), never from input.
 - A sandbox academy (`sandbox.ts`, row 20.28) is its own tenant with `tenants.sandbox_of` set to
-  its live academy: no plan row, online payments off (commerce refuses Stripe Connect onboarding
-  there, so production card payments are refused), staff-only notifications. Create and
-  copy-to-live run from the live academy; copy-to-live never touches people, money or files.
+  its live academy: no plan row, payments on Stripe TEST mode (commerce `paymentProviderFor` picks
+  the test client from `tenant.sandbox`, secrets `StripeTest*`; a sandbox connects its own test
+  account), staff-only notifications. Create and copy-to-live run from the live academy;
+  copy-to-live copies branding, sports, level labels, public settings values (settings
+  `copyTenantValuesInternal`: never secrets / credentials) and plan / pack / price-version
+  definitions (commerce `copyCatalogueFromSandbox`), never people, invoices, payments,
+  subscriptions or files. Both are idempotent and audited.
 - Setup mode (feedback #37 / #49): `tenants.live_at` null = not live (self-serve sign-up sets
   `setupMode`; every other academy and every existing one is live). Not live → external
   notifications reach staff only (`tenantSummaries.setupMode`, notifications/core.ts). The steps
   and rules are `readiness-rules.ts` (pure, tested); `GET /tenancy/readiness` gathers the facts
   (other services answer as the caller) and `POST /tenancy/go-live` refuses while a required step
   is open. Sample data never ticks a step (its records are subtracted).
+- Reply-To (spec 057 V.7, `reply-to.ts`): `branding.email.replyTo` reaches mail only through
+  `brandingFor`, and only when `reply_to_verifications` says `verified` for the same address.
+  Never read the setting directly for a Reply-To header. Rules are `reply-to-rules.ts` (pure).
 - Organizations (BL 2.12, ADR 0030): `account_members` is global like `accounts` — every read is
   keyed on the caller's own user id or an organization they belong to; anything else is
   `not_found`. An organization role reaches an academy only as that academy's grant
@@ -41,11 +48,14 @@
 | Academy roll-up figures (athlete count, overdue / collected amounts, safeguarding concern count) | `academy_rollups` | internal | counts and integer minor units only — no names; the organization's members for academies in reach; the safeguarding count to owners / admins only |
 | Safeguarding concern alerts (alert dedupe key + time) | `rollup_concerns` | internal | ids and time only — no child, case or detail; only counted |
 | Academorix subscription: Stripe customer / subscription ids, status, period and trial dates, last payment failure time | `tenant_subscriptions` | internal | ids and dates only — no card or bank data (the card lives on Stripe, changed in its hosted portal); owners / `settings.billing.manage` |
-| Academy theme (logo refs, colours, radius, font id, default mode) — spec 043 | `tenants.theme` | public | any member reads (`GET /tenancy/theme`); `settings.tenant.edit` writes; audited; no personal data |
-| Academy email Reply-To address (row 2.36) | settings `branding.email.replyTo` (settings service); cached in `brandingFor` | pii | `settings.tenant.edit` writes; masked in the settings audit; sent only as the Reply-To header of academy mail |
+| Academy theme (logo refs, colours, radius, font id, default mode) — spec 043 | Settings Service key `branding.theme` (tenant scope; former `tenants.theme` column is retired and moved on first read or write) | public | any member reads (`GET /tenancy/theme`); `settings.tenant.edit` writes; audited; no personal data |
+| Academy email Reply-To address (row 2.36; verified by code, row 15.20) | settings `branding.email.replyTo` (settings service); `reply_to_verifications.address` (RLS; the address the code went to, salted code hash, send / attempt counters, who verified); cached in `brandingFor` only once verified | pii | `settings.tenant.edit` writes, asks for a code and enters it; other members read the status only (never the address); masked in the settings audit; the code is mailed in an Academorix-framed mail, never stored, logged or audited; sent only as the Reply-To header of academy mail, and only after verification; clearing the setting blanks the stored address |
 | Academy country, starting language, plan        | `tenants.country`, `tenants.default_locale`, `tenant_plans` | internal                                                              | owners / admins; the plan is tenant-owned (RLS)                              |
 | Custom domains: hostname, TXT token, DNS / certificate status, Cloudflare hostname id (rows 20.15 / 20.27) | `custom_domains` (RLS), `custom_domain_index` (global: hostname → tenant only) | public / internal | owners / admins (`settings.tenant.edit`) manage; the index answers signed-out branding by host and the 10-min re-check; `CloudflareApiToken` value set by a human |
+| One-click DNS setup (E15, `domain-connect.ts`): the domain's `_domainconnect` TXT host and the provider's public settings document, read per request | not stored; allow-list in platform setting `domains.connect.providers` (empty by default) | public | owners / admins only (`GET /tenancy/domains/:id/connect`); no provider token or customer secret is ever held; the apply URL carries the public TXT value and CNAME target only |
 | Academy data region (row 20.35; `primary` until decision 6.1) | `tenants.data_region` | internal | set at provisioning only; no personal data |
+| Academy policy texts (row E10): terms, refund, privacy drafts and published versions; the author's display name and `usr_…` id per save / publish | `policy_drafts`, `policy_versions` (RLS ENABLE + FORCE; raw tables, policies.ts) | public (the published text) / internal (drafts, author name) | owners / admins (`settings.tenant.view` / `.edit`) read and write; the author name is a snapshot at write time; the audit records the kind and version number, never the text; starter texts are built from academy name, country, currency and contact email only, and served only while platform `policies.starterTemplates` is on (off until Figentra's counsel approves) |
 | Scope node names                                | `scopes`                                                    | public                                                                |                                                                              |
 | Staff name, title, work e-mail, login id        | `structure_staff`                                           | pii                                                                   | published on `staff-changed` (safety, calendar-sync, scheduling, reports)    |
-| Team profiles, seasons, settings pages          | `structure_teams`, `structure_seasons`, `scope_settings`    | public / internal                                                     | coach names travel in `team-changed` snapshots                               |
+| Team profiles, seasons, settings pages          | `structure_teams`, `structure_seasons`, Setting Values `pages.<page>` (retired `scope_settings`) | public / internal                                                     | coach names travel in `team-changed` snapshots                               |
+| Workflow runs (BL 14.15, `provision-scope-node`) | `workflow_runs`, `workflow_steps`, `workflow_outbox` (RLS ENABLE + FORCE), `workflow_queue` (global: ids and times) | internal | scope id in, node id / type / path / status out, actor user id; outbox holds `scope-changed` + live notices (no personal data); runs view shows names, states and codes only |

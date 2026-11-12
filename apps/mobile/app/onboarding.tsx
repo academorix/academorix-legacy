@@ -17,6 +17,7 @@ import {
   ONBOARDING_QUIET_HOURS,
   onboardingNotificationDefaults,
   stepWriteKey,
+  TOUR_NOT_SHOWN,
   type ColourPresetId,
   type ArrivalStepId,
   type NotificationCategory,
@@ -113,6 +114,17 @@ export default function OnboardingScreen() {
   useEffect(() => {
     if (view || waiting || !j.run) return;
     const at = j.run.currentStep;
+    // A run stopped on the console-only tour has nothing left for the app: close it out.
+    if (
+      journey === "personal" &&
+      j.run.status !== "complete" &&
+      nextApplicableStep(j.run, steps) === null
+    ) {
+      if (!j.run.completed.includes("tour") && !j.run.skipped.includes("tour"))
+        void j.complete("tour", TOUR_NOT_SHOWN);
+      setView({ step: "celebrate", dir: 1 });
+      return;
+    }
     setView({
       step:
         j.run.status === "complete"
@@ -122,7 +134,7 @@ export default function OnboardingScreen() {
             : (nextApplicableStep(j.run, steps) ?? steps[0]!),
       dir: 1,
     });
-  }, [j.run, view, waiting, steps]);
+  }, [j.run, j, view, waiting, steps, journey]);
 
   useEffect(() => {
     if (!view || view.step === "celebrate") return;
@@ -157,6 +169,10 @@ export default function OnboardingScreen() {
       steps_skipped: run.skipped.filter((s) => s !== from && steps.includes(s)).length,
       duration_bucket: "unknown",
     });
+    // The console welcome tour is the run's last step and the app has no such screen: record it as
+    // not shown so the run completes and the console still offers the tour.
+    if (journey === "personal" && !run.completed.includes("tour") && !run.skipped.includes("tour"))
+      void j.complete("tour", TOUR_NOT_SHOWN);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setView({ step: "celebrate", dir: 1 });
   }
@@ -601,7 +617,7 @@ function Celebration({ j, journey }: { j: UseJourney; journey: "personal" | "arr
         {...verticalScrollProps()}
         contentContainerClassName="items-center gap-6 px-5 pb-6 pt-10"
       >
-        <Illustration name="team-pennant" width={260} />
+        <Illustration name="team-pennant" width={200} />
         <View className="items-center gap-2">
           <View ref={titleRef} accessible accessibilityRole="header">
             <Title className="text-center">

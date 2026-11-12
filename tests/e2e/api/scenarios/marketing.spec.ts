@@ -1923,11 +1923,8 @@ test.describe("marketing: settings and reports", () => {
       "owner",
       "export",
     );
-    shape(csv, "marketingReportCsv", "owner", { filename: "string", csv: "string" });
-    expect(str(obj(csv.json).csv).split("\n")[0]).toBe(
-      "month,channel,campaigns,sent,delivered,failed,opened,clicked,unsubscribed,units",
-    );
-    expect(str(obj(csv.json).csv), "no personal data in the export").not.toMatch(/@|\+971/);
+    // Row 20.14: the export is a background job; the file arrives with the finished job.
+    shape(csv, "marketingReportCsv", "owner", { jobId: "string" });
     must(
       await owner.get("/marketing/reports", { query: { from: "2026-13", to: "2026-14" } }),
       "4xx",

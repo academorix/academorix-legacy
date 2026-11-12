@@ -4,7 +4,7 @@ import { settings } from "~encore/clients";
 
 import { authAs } from "../../lib/synthetic-auth";
 import type { Actor } from "./op";
-import { nextNumber, type Settings } from "./settings";
+import { nextNumber, settingsRows, type Settings } from "./settings";
 
 /*
  * Document numbering and due days from the Settings Registry (settings audit 2026-10-18, slice 2).
@@ -157,20 +157,12 @@ export async function withRegistryNumbering<S extends Settings>(actor: Actor, s:
 
 /**
  * The former settings form's numbering and due days as Registry rows for the academy scope
- * (`importLegacyOverrides` rows): only the fields present in `patch`.
+ * (`importLegacyOverrides` rows): only the fields present in `patch` (all commerce keys since the
+ * cut-over: see `settingsRows`).
  */
 export function registryRows(
   tenantId: string,
-  patch: Partial<Pick<Settings, "numbering" | "invoiceDueDays">>,
+  patch: Partial<Settings>,
 ): { layer: "tenant"; tenantId: string; key: string; value: unknown }[] {
-  const rows: { layer: "tenant"; tenantId: string; key: string; value: unknown }[] = [];
-  if (patch.numbering)
-    for (const kind of Object.keys(PREFIX_KEYS) as DocKind[]) {
-      const v = patch.numbering[LEGACY[kind]];
-      if (v !== undefined)
-        rows.push({ layer: "tenant", tenantId, key: PREFIX_KEYS[kind], value: v });
-    }
-  if (patch.invoiceDueDays !== undefined)
-    rows.push({ layer: "tenant", tenantId, key: DUE_DAYS_KEY, value: patch.invoiceDueDays });
-  return rows;
+  return settingsRows(tenantId, patch);
 }

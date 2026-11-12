@@ -1,0 +1,48 @@
+import { toPublicId, withTenant } from "@academorix/db";
+import { Subscription } from "encore.dev/pubsub";
+import { error as logError } from "encore.dev/log";
+
+import { accountErased, type AccountErasedV1 } from "../../platform/identity/events";
+import { AiDraftRow, AiFeedbackRow, AssistantRequestRow, AssistantWaitlistRow } from "./entities";
+import { getOrm } from "./orm";
+
+/*
+ * One member's account erased (`identity.account-erased`, DPIA C8): delete what they typed or
+ * asked for in every academy — saved chat prompts, the assistant waitlist entry, their AI drafts
+ * and the feedback on them, and feedback they gave. Idempotent (a redelivery deletes nothing).
+ */
+export async function onAccountErased(
+  msg: AccountErasedV1,
+): Promise<{ prompts: number; drafts: number; feedback: number; waitlist: number }> {
+  const orm = await getOrm();
+  const tenants = await orm.em
+    .fork()
+    .getConnection()
+    .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
+  const out = { prompts: 0, drafts: 0, feedback: 0, waitlist: 0 };
+  for (const t of tenants) {
+    const tenantID = toPublicId("tenant", t.tenant_id);
+    try {
+      await withTenant(orm, { tenantID }, async (em) => {
+        out.prompts += await em.nativeDelete(AssistantRequestRow, { userId: msg.userId });
+        out.waitlist += await em.nativeDelete(AssistantWaitlistRow, { userId: msg.userId });
+        out.feedback += await em.nativeDelete(AiFeedbackRow, { actorId: msg.userId });
+        // Their drafts go with the feedback on them (ON DELETE CASCADE).
+        out.drafts += await em.nativeDelete(AiDraftRow, { askerId: msg.userId });
+      });
+    } catch (e) {
+      logError("assistant member erasure failed for a tenant", {
+        tenant: tenantID,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+      throw e; // at-least-once: redeliver rather than keep the member's text
+    }
+  }
+  return out;
+}
+
+export const _accountErased = new Subscription(accountErased, "assistant-account-erased", {
+  handler: async (msg) => {
+    await onAccountErased(msg);
+  },
+});

@@ -1,4 +1,4 @@
-import { ResourceKpis } from "@/components/platform";
+import { ResourceKpis, Notice } from "@/components/platform";
 import {
   newIdempotencyKey,
   ocrValue,
@@ -66,6 +66,7 @@ import {
 } from "../commerce/kit";
 import { expenseStatusLabel, ExpenseStatusPill, percentBps, useFinanceCan } from "./kit";
 import { fieldHelp } from "../help/registry";
+import { useAllOfLevel } from "@academorix/tenancy";
 /*
  * /finance/expenses — the money-out side. Tabs: Expenses (approval queue first; bulk
  * approve / reject / pay), Recurring (templates that raise an expense each period), and
@@ -229,7 +230,7 @@ const expenseColumns = (t: Translate): readonly ResourceColumn<ExpenseView>[] =>
     value: (e) => e.receipt?.name ?? "",
     cell: (e) =>
       e.receipt ? (
-        <span className="inline-flex items-center gap-1 text-sm" title={e.receipt.name}>
+        <span className="inline-flex items-center gap-1 type-small" title={e.receipt.name}>
           <Paperclip aria-hidden className="size-3.5" />
           <span className="sr-only">{t("console.finance.expenses.receiptAttachedSr")} </span>
           <span className="max-w-32 truncate">{e.receipt.name}</span>
@@ -262,6 +263,7 @@ const expenseColumns = (t: Translate): readonly ResourceColumn<ExpenseView>[] =>
 
 function ExpensesTab({ setup }: { setup: FinanceSetup }) {
   const t = useT();
+  const allOf = useAllOfLevel();
   const { runBulk } = useCommerceToasts();
   const COLUMNS = useMemo(() => expenseColumns(t), [t]);
   const navigate = useNavigate();
@@ -443,7 +445,7 @@ function ExpensesTab({ setup }: { setup: FinanceSetup }) {
           {
             id: "branch",
             label: t("console.finance.expenses.filter.costCentre"),
-            allLabel: t("console.finance.expenses.filter.allBranches"),
+            allLabel: allOf("branch", t("console.finance.expenses.filter.allBranches")),
             options: setup.branches.map((b) => ({ id: b.id, label: b.name })),
             value: branch,
             onChange: setBranch,
@@ -903,12 +905,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
       >
         <div className="space-y-6">
           {e.status === "submitted" && e.can.blocker ? (
-            <p
-              className="type-small rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground"
-              role="note"
-            >
-              {e.can.blocker}
-            </p>
+            <Notice kind="warning">{e.can.blocker}</Notice>
           ) : null}
           <DrawerFacts
             items={[

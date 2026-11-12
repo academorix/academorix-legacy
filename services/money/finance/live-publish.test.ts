@@ -7,6 +7,7 @@ import { careFiles } from "../../platform/files/bucket";
 import { fromPublicId } from "@academorix/db";
 import { makeWorld, type World } from "../commerce/test-world";
 import { idem } from "../../lib/testing";
+import { runExportJob } from "../../platform/files/export-testing";
 
 /*
  * Live publish tests: each endpoint that creates / updates a finance record
@@ -373,12 +374,20 @@ describe("live publish", () => {
       { authData: W.owner },
     );
     mockPublish.mockClear();
-    await finance.exportPayRun(
+    // Row 20.14: the export is a job; the run moves to exported when finance's worker ran it.
+    const q = await finance.exportPayRun(
       { idempotencyKey: idem(), id: run.id, format: "bank_csv" },
       { authData: W.finance },
     );
+    await runExportJob(W.finance, q.jobId, () =>
+      finance.runFinanceJob({ jobId: q.jobId }, { authData: W.finance }),
+    );
     expect(mockPublish).toHaveBeenCalled();
-    const call = mockPublish.mock.calls.at(-1)![0];
+    // The finished job also tells the requester (a notification record change), so look for the
+    // pay run's own notice rather than the last one.
+    const call = mockPublish.mock.calls
+      .map((c) => c[0] as { resource?: string })
+      .find((c) => c.resource === "pay_run");
     expect(call).toMatchObject({
       version: 1,
       tenantId: W.tenantId,

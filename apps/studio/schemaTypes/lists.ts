@@ -179,11 +179,11 @@ export const HELP_CATEGORIES = [
   { title: "Safe pickup", value: "safety" },
 ];
 
-/** `SpotName` — the brand kit's spot illustrations (packages/academorix/brand/assets/illustrations). */
+/** `SpotName` — brand illustrations the About page may show (packages/academorix/brand/illustrations.ts). */
 export const SPOT_ILLUSTRATIONS = [
-  { title: "Onboarding (start line)", value: "onboarding" },
+  { title: "Onboarding (stopwatch)", value: "onboarding" },
   { title: "Attendance", value: "attendance" },
   { title: "Payment", value: "payment" },
-  { title: "Pennant win", value: "pennantWin" },
+  { title: "Pennant win (flag with a tick)", value: "pennantWin" },
   { title: "Empty schedule", value: "emptySchedule" },
 ];

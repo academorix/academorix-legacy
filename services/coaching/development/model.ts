@@ -98,7 +98,14 @@ export async function loadViewer(em: Em, a: Caller): Promise<Viewer> {
 
 const isRootGrant = (a: AuthData) => a.grantedPaths.some((p) => !p.includes("."));
 
-/** Staff under a grant covering one of the athlete's placements, a guardian, or the athlete. */
+/**
+ * Staff under a grant covering one of the athlete's placements, a guardian, or the athlete.
+ *
+ * It decides visibility only: with no placements a root-granted staff viewer passes, so the
+ * athlete must already be known to exist in the caller's tenant. A handler that takes an athlete
+ * id from the request loads it first (`athleteOr404` / `visibleAthleteOr404`); otherwise an
+ * unknown or other-tenant id would answer 200 with empty data instead of not_found.
+ */
 export function canSeeAthlete(
   v: Viewer,
   athleteId: string,
@@ -164,6 +171,21 @@ export async function athleteOr404(em: Em, id: string): Promise<DevAthlete> {
   const x = await em.findOne(DevAthleteRow, { id: id as never });
   if (!x) throw APIError.notFound("athlete not found");
   return x;
+}
+
+/**
+ * The athlete in the caller's tenant whom the viewer may see, with their active placements.
+ * An unknown, other-tenant or unseen athlete answers not_found for every role (no existence leak).
+ */
+export async function visibleAthleteOr404(
+  em: Em,
+  v: Viewer,
+  athleteId: string,
+): Promise<{ athlete: DevAthlete; ens: DevEnrollment[] }> {
+  const athlete = await athleteOr404(em, athleteId);
+  const ens = await activeEnrollments(em, [athlete.id as string]);
+  if (!canSeeAthlete(v, athlete.id as string, ens)) throw APIError.notFound("athlete not found");
+  return { athlete, ens };
 }
 
 export async function activeEnrollments(

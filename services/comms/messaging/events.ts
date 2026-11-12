@@ -18,3 +18,19 @@ export interface MessagingFanoutV1 {
 export const messagingFanout = new Topic<MessagingFanoutV1>("messaging-fanout", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `messaging-unfurl` — "this message may hold a link to preview" (2.70). Internal to messaging:
+ * published after a send or an edit commits (only while the academy's `messaging.linkPreviews`
+ * is on), handled by `unfurl.ts`. Ids only: the handler reads the body from the message store.
+ */
+export interface MessagingUnfurlV1 {
+  tenantId: string;
+  threadId: string;
+  messageId: string;
+}
+
+/** @internal-job — only this service publishes and subscribes; exempt from event versioning. */
+export const messagingUnfurl = new Topic<MessagingUnfurlV1>("messaging-unfurl", {
+  deliveryGuarantee: "at-least-once",
+});

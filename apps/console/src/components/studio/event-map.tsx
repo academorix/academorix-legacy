@@ -347,7 +347,7 @@ function TeamEventMap({
           {map.isLoading ? (
             <RowsSkeleton label={t("console.studio.eventMap.loading")} rows={6} />
           ) : view === "replay" ? (
-            <ReplayView config={config} events={shown} title={title} />
+            <ReplayView config={config} events={shown} players={players} title={title} />
           ) : (
             <Tagger
               config={config}

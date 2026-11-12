@@ -9,6 +9,12 @@ export const OPEN_HELP_EVENT = "academorix:open-help";
 
 /** Ask the shell to open the Preferences drawer. */
 export const OPEN_PREFERENCES_EVENT = "academorix:open-preferences";
+/**
+ * Ask the shell to open the account drawer. `detail.view` picks the view: "root" (default),
+ * "preferences", "notifications" or "privacy". OPEN_PREFERENCES_EVENT is the same drawer on its
+ * Preferences view.
+ */
+export const OPEN_ACCOUNT_EVENT = "academorix:open-account";
 /** Ask the shell to open the command center (⌘K). */
 export const OPEN_PALETTE_EVENT = "academorix:open-palette";
 /** Ask the shell to open the keyboard shortcuts sheet (desktop Help menu). */

@@ -1,7 +1,7 @@
 import { newIdempotencyKey } from "@academorix/api";
 import { useMe } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
-import { ArrowLeft, ClockArrowRotateLeft, TriangleExclamation } from "@gravity-ui/icons";
+import { ArrowLeft, ClockArrowRotateLeft } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useTrack } from "@academorix/analytics/react";
 import { useT } from "@/lib/i18n";
@@ -26,6 +26,7 @@ import {
   type ProgressStatus,
 } from "../drawer";
 import { formatDate } from "../format";
+import { FormSkeleton } from "../ui";
 import { FieldHelp } from "../help/field-help";
 import { isPlanLimitFailure, isReadOnlyFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { fieldErrorsOf, mapFieldErrors } from "@/components/platform/errors";
@@ -39,6 +40,7 @@ import {
   writeDraft,
 } from "./flow-draft";
 import type { CreateFlowDefinition, FlowStep, FlowValues, SummaryRow } from "./types";
+import { Notice } from "@/components/platform";
 
 /*
  * <CreateFlow> renders a coded flow definition in its tier:
@@ -434,13 +436,9 @@ function FlowBody<V extends FlowValues, D>({
         {serverError && planLimited ? (
           <UpgradePrompt message={serverError} readOnly={readOnly} />
         ) : serverError ? (
-          <p
-            className="type-small flex items-start gap-1.5 rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
-            role="alert"
-          >
-            <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <Notice kind="danger" role="alert">
             {serverError}
-          </p>
+          </Notice>
         ) : null}
 
         <div>
@@ -511,15 +509,7 @@ function FlowLoading({ title }: { title: string }) {
   const t = useT();
   return (
     <ResourceDrawer hideCancel title={title}>
-      <div aria-busy="true" className="space-y-4" role="status">
-        <span className="sr-only">{t("console.state.loading")}</span>
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="space-y-2">
-            <div className="h-3 w-24 animate-pulse rounded-sm bg-surface-secondary" />
-            <div className="h-9 animate-pulse rounded-md bg-surface-secondary" />
-          </div>
-        ))}
-      </div>
+      <FormSkeleton label={t("console.state.loading")} rows={4} />
     </ResourceDrawer>
   );
 }
@@ -555,7 +545,7 @@ function Review<V extends FlowValues, D>({
                 {rows.map((r, j) => (
                   <div key={`${r.label}-${j}`} className="min-w-0">
                     <dt className="type-label text-muted">{r.label}</dt>
-                    <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{r.value}</dd>
+                    <dd className="mt-0.5 type-small [overflow-wrap:anywhere]">{r.value}</dd>
                   </div>
                 ))}
               </dl>

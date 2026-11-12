@@ -1,9 +1,10 @@
 import { useFamily, useInvoices } from "@academorix/api/react";
 import { router } from "expo-router";
 import { CreditCard } from "lucide-react-native";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { Text, View } from "react-native";
 
+import { FilterSegment, filterToolbar } from "@/components/bottom-toolbar";
 import { CommerceShortcuts } from "@/components/commerce/shortcuts";
 import { InvoiceRow } from "@/components/family/invoice-row";
 import { MembershipCard } from "@/components/family/membership-card";
@@ -30,6 +31,13 @@ export default function FamilyPayments() {
   const history = useInvoices();
   // Saved cards only mean something where the app can take card payments.
   const cardsReady = useCardPayments().state === "ready";
+  // Invoice list filter (row 4.23): bottom toolbar on iOS, Pro Segment on Android.
+  const [show, setShow] = useState<"all" | "open" | "history">("all");
+  const options = [
+    { value: "all" as const, label: t("mobile.family.payments.filter.all") },
+    { value: "open" as const, label: t("mobile.family.payments.filter.open") },
+    { value: "history" as const, label: t("mobile.family.payments.filter.history") },
+  ];
 
   return (
     <QueryState query={family}>
@@ -47,6 +55,13 @@ export default function FamilyPayments() {
 
         return (
           <Screen onRefresh={() => Promise.all([family.refetch(), history.refetch()])}>
+            {filterToolbar({
+              title: t("mobile.family.payments.filterA11y"),
+              options,
+              value: show,
+              onChange: setShow,
+            })}
+            <FilterSegment options={options} value={show} onChange={setShow} />
             <Card className={`gap-1 ${overdue ? "border-danger bg-danger-soft" : ""}`}>
               {d.openInvoices.length === 0 ? (
                 <View className="flex-row items-center gap-3">
@@ -92,7 +107,7 @@ export default function FamilyPayments() {
               </Section>
             ) : null}
 
-            {byChild.length > 0 ? (
+            {show !== "history" && byChild.length > 0 ? (
               <Section title={t("mobile.family.payments.openInvoices")}>
                 {byChild.map(({ child, invoices }) => (
                   <View key={child.athlete.id} className="gap-2">
@@ -114,7 +129,7 @@ export default function FamilyPayments() {
               </Section>
             ) : null}
 
-            {past.length > 0 ? (
+            {show !== "open" && past.length > 0 ? (
               <Section title={t("mobile.family.payments.history")}>
                 <Card className="p-0">
                   {past.map((i, idx) => (

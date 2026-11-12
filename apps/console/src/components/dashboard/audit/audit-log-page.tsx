@@ -18,6 +18,7 @@ import { KpiStrip, KpiStripSkeleton } from "../analytics/kpi-strip";
 import { MetricKpi } from "../analytics/metric-kpi";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
+import { SettingsPageHeader } from "../settings/settings-page-header";
 import { ErrorNote } from "../ui";
 import { AuditEventDrawer } from "./event-drawer";
 import {
@@ -52,7 +53,7 @@ const columns = (t: Translate): readonly ResourceColumn<AuditEventView>[] => [
     card: "subtitle",
     value: (e) => e.occurredAt,
     cell: (e) => (
-      <time className="type-data text-sm whitespace-nowrap" dateTime={e.occurredAt}>
+      <time className="type-data type-small whitespace-nowrap" dateTime={e.occurredAt}>
         {formatWhen(e.occurredAt)}
       </time>
     ),
@@ -169,26 +170,25 @@ export function AuditLogSettingsPage() {
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-5 px-4 py-6 sm:px-6">
       <title>{t("console.finance.audit.documentTitle")}</title>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="type-h2">{t("console.finance.audit.title")}</h1>
-          <p className="type-small mt-1 max-w-[62ch] text-muted">
-            {t("console.finance.audit.intro")}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <ChainBadge chain={verify.data ?? first?.chain} />
-          <Button
-            isPending={verify.isPending}
-            size="sm"
-            variant="tertiary"
-            onPress={() => verify.mutate()}
-          >
-            <ArrowsRotateRight aria-hidden className="size-4" />
-            {t("console.finance.audit.verify")}
-          </Button>
-        </div>
-      </header>
+      <SettingsPageHeader
+        actions={
+          <div className="flex items-center gap-2">
+            <ChainBadge chain={verify.data ?? first?.chain} />
+            <Button
+              isPending={verify.isPending}
+              size="sm"
+              variant="tertiary"
+              onPress={() => verify.mutate()}
+            >
+              <ArrowsRotateRight aria-hidden className="size-4" />
+              {t("console.finance.audit.verify")}
+            </Button>
+          </div>
+        }
+        description={t("console.finance.audit.intro")}
+        itemId="audit"
+        title={t("console.finance.audit.title")}
+      />
 
       <AuditKpis />
 

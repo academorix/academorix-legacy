@@ -4,6 +4,12 @@ import { readAppSecret } from "../../lib/secrets";
 import { error } from "encore.dev/log";
 
 import { envConfig } from "../../lib/env-config";
+import {
+  fakeProviders,
+  PREVIEW_ACCOUNTS,
+  PREVIEW_SIGNING,
+  assertFakesAllowed,
+} from "../../lib/provider-mode";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import type { SendOutcome } from "./channels";
 import { ProviderError } from "./providers/sms";
@@ -48,11 +54,23 @@ export const SESSION_WINDOW_MS = 24 * 60 * 60 * 1000;
 let testCreds: WhatsAppCredentials | null | undefined;
 /** Tests only: pretend WhatsApp is configured (or not). `undefined` restores the real config. */
 export function setWhatsAppForTests(c: WhatsAppCredentials | null | undefined) {
+  if (c !== undefined) assertFakesAllowed("setWhatsAppForTests");
   testCreds = c;
 }
 
+/**
+ * A preview's fake WhatsApp account (services/lib/provider-mode.ts): sends are recorded
+ * (providers/preview.ts) and webhooks verify against the fixed preview app secret.
+ */
+const PREVIEW_CREDS: WhatsAppCredentials = {
+  accessToken: PREVIEW_ACCOUNTS.whatsappAccessToken,
+  appSecret: PREVIEW_SIGNING.whatsappAppSecret,
+  phoneNumberId: PREVIEW_ACCOUNTS.whatsappPhoneNumberId,
+};
+
 export function whatsappCredentials(): WhatsAppCredentials | null {
   if (testCreds !== undefined) return testCreds;
+  if (fakeProviders()) return PREVIEW_CREDS;
   const phoneNumberId = envConfig().whatsapp.phoneNumberId;
   const token = readAppSecret(accessToken);
   const app = readAppSecret(appSecret);

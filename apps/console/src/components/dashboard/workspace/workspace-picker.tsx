@@ -1,3 +1,5 @@
+import { markInk } from "@academorix/domain";
+
 import { useI18n } from "@/lib/i18n";
 import { ArrowRight, CircleCheck } from "@gravity-ui/icons";
 import { clsx } from "clsx";
@@ -35,8 +37,14 @@ export function WorkspaceLogo({
   ) : (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center rounded-md font-display font-black text-white italic"
-      style={{ width: size, height: size, background: workspace.brandColor, fontSize: size * 0.42 }}
+      className="grid shrink-0 place-items-center rounded-md font-display font-black italic"
+      style={{
+        width: size,
+        height: size,
+        background: workspace.brandColor,
+        color: markInk(workspace.brandColor),
+        fontSize: size * 0.42,
+      }}
     >
       {initials}
     </span>

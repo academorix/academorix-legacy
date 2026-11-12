@@ -36,6 +36,7 @@ never stored here.
 | `adminDeliveryLog` / `retryDelivery`                        | GET / POST  | `/notifications/admin/deliveries[/:id/retry]`                                 | notifications.deliveries.retry                                      |
 | `emitIntents`                                               | POST        | `/internal/notifications/intents`                                             | internal: safety, identity (tenant from AuthData)                   |
 | `runDeliveries` / `runDigests`                              | POST        | `/internal/notifications/…`                                                   | internal (crons)                                                    |
+| `jobsHeartbeat`                                             | POST        | `/internal/notifications/heartbeat`                                           | internal; time `runDeliveries` last finished (cache key, no tenant data) for config's `GET /health/deep` |
 | `sendTransactionalEmail`                                    | POST        | `/internal/notifications/transactional-email`                                 | internal: identity (verification / magic-link emails; no inbox row) |
 | `smsProviderConfig` / `updateSmsProviderConfig`             | GET / PUT   | `/notifications/admin/providers/sms`                                          | marketing.view or settings.tenant.edit / settings.tenant.edit       |
 | `setSmsProviderCredentials`                                 | PUT         | `/notifications/admin/providers/sms/credentials`                              | settings.tenant.edit; write-only, encrypted, never returned         |
@@ -56,6 +57,15 @@ announcements.place_offer; `guardian-linked` keeps the `guardian_links` read mod
 in-app + email, to the academy's billing managers (mandatory; deduped per trial day). Categories
 come from `@academorix/domain` (`NOTIFICATION_CATEGORIES`), so a new one (e.g. Documents & forms)
 needs no change here beyond its producer.
+
+**Staff push (spec 054 B5, row 15.12).** Front desk (approval requested), finance (expense
+submitted), people (registration submitted), medical (clearance due, daily) and safety (incident
+reported) call `emitIntents` with the domain's `staffIntents`, recipients from
+`iam.permissionHolders` in the record's scope. The copy is kind-only: push / SMS / WhatsApp send
+`STAFF_TEMPLATE_COPY` (templates.ts) in the recipient's language and email renders `staff-task`
+(en / ar / ru), unless the academy published its own wording. Every push's `data` carries
+`notificationId`, `deepLink`, `consoleLink`, `tenantId` and `persona` (`staff` for this
+category): the app switches academy (membership-checked) and persona before it opens the record.
 
 **Announcements.** Audience = personas × scopes from iam grants (guardian / athlete grants sit on
 the root), or team rosters (people) → guardians; recipients are resolved when sent or scheduled;
@@ -95,6 +105,16 @@ unavailable everywhere (`channelAvailability`) and a send fails `not configured:
 - Webhook: callback `https://<api host>/notifications/webhooks/whatsapp`, verify token =
   `WhatsAppWebhookVerifyToken`, subscribe to `messages`. Statuses `delivered` / `read` / `failed`
   update the delivery and publish `delivery-updated` (read → opened).
+- **Fallback (13.2, a durable workflow since BL 14.15).** A transactional WhatsApp send that
+  returns `sent` starts a `message-fallback` run (`workflows.ts`, run id `msg-fallback:<delivery>`)
+  in the same transaction. Its async `whatsapp-delivered` step waits up to 10 minutes for the
+  status webhook: `delivered` / `read` end the run; `failed`, or no receipt in 10 minutes, runs
+  the academy's fallback order (SMS, then email) once. A send that fails synchronously still
+  falls back at once (`withFallback`). Marketing never falls back. The engine's tables come from
+  migration 12; it ticks on `notifications-workflow-tick` (a poke) and the one-minute
+  `notifications-workflows` cron (`jobs.ts`). Stuck runs: `GET /notifications/workflow-runs`
+  (`workflows.view`), detail and cancel (`workflows.manage`) — the console's Settings → Workflow
+  runs.
 
 **Seeing it locally.** Email: `encore run`, trigger anything that mails (sign-up verification, an
 announcement with the email channel, an invoice) and open http://localhost:8025. Push: register a

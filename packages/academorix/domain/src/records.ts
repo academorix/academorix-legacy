@@ -9,7 +9,9 @@
  *   the console resolves back to the record for a signed-in member of the same academy.
  * - Activity (timeline + comments) hangs off the same record types.
  *
- * A coach is a staff record (`stf_…`), so a coach's display id is `STF-…`.
+ * A coach is a staff record (`stf_…`), so a coach's display id is `STF-…`. A guardian has no row
+ * of their own: the record is the guardian's user id (`usr_…`), numbered `GRD-…` per academy —
+ * so a `usr_…` id reads as a guardian record wherever a record id is expected (12.28).
  */
 import { ID_PREFIX, type IdKind } from "./ids";
 
@@ -24,6 +26,8 @@ export const RECORD_TYPES = {
   season: { kind: "season", code: "SEA" },
   /** Coach Studio board — its comments sit beside the editor (12.34). */
   board: { kind: "board", code: "BRD" },
+  /** Guardian 360 (12.28) — the guardian's user id; Activity and Documents hang off it. */
+  guardian: { kind: "user", code: "GRD" },
 } as const satisfies Record<string, { kind: IdKind; code: string }>;
 
 export type RecordType = keyof typeof RECORD_TYPES;

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { reports } from "~encore/clients";
+import { activity, reports } from "~encore/clients";
 
 import { newPublicId } from "@academorix/db";
 
@@ -353,5 +353,49 @@ describe("multi-currency (row 2.48, decision D-2): AED + SAR branches with froze
       { currency: "SAR", invoicedMinor: 25_000, collectedMinor: 0, overdueMinor: 0 },
     ]);
     expect(f.convertedCurrencies).toEqual(before.convertedCurrencies);
+  });
+});
+
+describe("engagement stats", () => {
+  it("answers the figures with null (not zero) where nothing is countable", async () => {
+    const e = await reports.engagementStats({ authData: w.owner });
+    expect(new Date(e.asOf).getTime()).not.toBeNaN();
+    // The reports world has no messages, announcements or deliveries.
+    expect(e.responseTime.value).toBeNull();
+    expect(e.messageReadTime.value).toBeNull();
+    expect(e.announcementReadRate.value).toBeNull();
+    expect(e.waitingForReply).toBe(0);
+    // Setting up the world now sends account and staff notices (notification gaps), so deliveries
+    // may exist: the rate is null only with none, otherwise a 0-1 rate, never a made-up zero.
+    const rate = e.notificationDelivery.overall.rate.value;
+    if (e.notificationDelivery.channels.length === 0) expect(rate).toBeNull();
+    else {
+      expect(rate).not.toBeNull();
+      expect(rate!).toBeGreaterThanOrEqual(0);
+      expect(rate!).toBeLessThanOrEqual(1);
+    }
+    for (const m of [e.responseTime, e.messageReadTime, e.announcementReadRate])
+      expect(m).toHaveProperty("previous");
+  });
+
+  it("an app ping is accepted and the active-families figure stays a 0-1 rate or null", async () => {
+    await activity.appPing({ surface: "web" }, { authData: w.guardian });
+    const e = await reports.engagementStats({ authData: w.owner });
+    const v = e.appActiveFamilies.value;
+    if (v !== null) {
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("needs reports.view: families and coaches are refused", async () => {
+    expect(await code(reports.engagementStats({ authData: w.guardian }))).toBe("permission_denied");
+    expect(await code(reports.engagementStats({ authData: w.coach }))).toBe("permission_denied");
+  });
+
+  it("another academy's owner sees none of this academy's figures", async () => {
+    const other = await reportsWorld("rptb");
+    const e = await reports.engagementStats({ authData: other.owner });
+    expect(e.appActiveFamilies.value).toBeNull();
   });
 });

@@ -52,6 +52,8 @@ of the token is stored (`staff_invites`, RLS ENABLE + FORCE). Local only: `devIn
 
 ## Permission holders (OPS, 2026-10-03) — `holders.ts`
 
-`POST /internal/iam/holders { permission }` — console users holding the permission through an
-active console-role grant in the caller's tenant (ids + role only). Used for case assignees.
+`POST /internal/iam/holders { permission, coversPath? }` — console users holding the permission
+through an active console-role grant in the caller's tenant (ids + role only). Used for case
+assignees. With `coversPath`, only grants at that path or an ancestor (the record's scope): the
+staff push recipients of spec 054 B5 (expenses, registrations, incidents).
 

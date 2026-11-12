@@ -8,3 +8,4 @@ export {
   StandingsView,
 } from "./competition-views";
 export { CompetitionHistoryView } from "./competition-history";
+export { LadderCreateRoute, LadderDetailRoute, LaddersView } from "./ladders-view";

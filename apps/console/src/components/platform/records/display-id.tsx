@@ -41,7 +41,7 @@ export function DisplayId({ publicId, className }: { publicId: string; className
   return (
     <span className={`inline-flex items-center gap-1 ${className ?? ""}`}>
       <span
-        className="rounded-md border border-separator px-1.5 py-0.5 font-mono text-xs tabular-nums"
+        className="rounded-md border border-separator px-1.5 py-0.5 font-mono type-data tabular-nums"
         dir="ltr"
         translate="no"
       >
@@ -180,7 +180,7 @@ function QrImage({ token, displayId }: { token: RecordQrToken; displayId: string
       </figcaption>
       {src ? (
         <a
-          className="type-small font-medium text-accent underline-offset-2 hover:underline"
+          className="type-small font-medium text-mark underline-offset-2 hover:underline"
           download={`${displayId}-qr.png`}
           href={src}
         >

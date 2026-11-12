@@ -192,7 +192,7 @@ export function StudioContextMenu({
       aria-label={label}
       data-testid="studio-context-menu"
       tabIndex={-1}
-      className="fixed z-50 min-w-[180px] rounded-lg border border-border bg-surface shadow-lg"
+      className="fixed z-50 min-w-[180px] rounded-lg border border-border bg-overlay shadow-overlay motion-overlay"
       style={{
         // rtl-physical: viewport coordinates are physical, not layout-directional
         left: position.left,
@@ -240,7 +240,7 @@ function MenuItemButton({
       aria-disabled={item.disabled || undefined}
       tabIndex={isFocused ? 0 : -1}
       className={[
-        "flex w-full items-center gap-2 px-3 py-2 text-start text-sm",
+        "flex w-full items-center gap-2 px-3 py-2 text-start type-small",
         item.disabled
           ? "cursor-not-allowed text-disabled"
           : item.danger

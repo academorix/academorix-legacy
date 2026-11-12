@@ -1,4 +1,4 @@
-import { SEGMENTS, segmentOf, type Segment } from "./filter.ts";
+import { billingOf, lifecycleOf, subscriptionsByTenant } from "./lifecycle.ts";
 
 /*
  * The dashboard's derivations (pure): everything on the landing page is computed from what the
@@ -17,6 +17,8 @@ export interface TenantLike {
   id: string;
   name: string;
   status: string;
+  /** Out of setup mode; null when tenancy could not say. */
+  live: boolean | null;
   plan: string | null;
   planStatus: string | null;
   trialEndsAt: string | null;
@@ -27,23 +29,6 @@ export interface SubscriptionLike {
   tenantId: string;
   billingStatus: string | null;
   cancelAtPeriodEnd: boolean;
-}
-
-/** tenant id → Stripe billing status, for `segmentOf`. */
-export function billingByTenant(subs: readonly SubscriptionLike[]): Map<string, string | null> {
-  return new Map(subs.map((s) => [s.tenantId, s.billingStatus]));
-}
-
-export type SegmentCounts = Record<Segment, number>;
-
-/** Academies by commercial segment (the Academies screen's own filter, so the numbers agree). */
-export function segmentCounts(
-  tenants: readonly TenantLike[],
-  billing: ReadonlyMap<string, string | null>,
-): SegmentCounts {
-  const out = Object.fromEntries(SEGMENTS.map((s) => [s, 0])) as SegmentCounts;
-  for (const t of tenants) out[segmentOf(t, billing.get(t.id) ?? null)] += 1;
-  return out;
 }
 
 /** Academies per plan id (null = no plan record), most first. */
@@ -76,7 +61,9 @@ export function trialsEnding(
 ): TrialEnding[] {
   const out: TrialEnding[] = [];
   for (const tenant of tenants) {
-    if (tenant.planStatus !== "trialing" || tenant.status === "suspended") continue;
+    const lifecycle = lifecycleOf(tenant);
+    if (tenant.planStatus !== "trialing" || lifecycle === "suspended" || lifecycle === "closing")
+      continue;
     const daysLeft = daysUntil(tenant.trialEndsAt, now);
     if (daysLeft !== null && daysLeft <= days) out.push({ tenant, daysLeft });
   }
@@ -85,6 +72,7 @@ export function trialsEnding(
 
 export type AttentionKind =
   | "suspended"
+  | "closing"
   | "past_due"
   | "read_only"
   | "trial_ended"
@@ -106,6 +94,7 @@ const SEVERITY: Record<AttentionKind, "danger" | "warning"> = {
   suspended: "danger",
   past_due: "danger",
   trial_ended: "danger",
+  closing: "warning",
   read_only: "warning",
   trial_ending: "warning",
   stuck_setup: "warning",
@@ -120,21 +109,23 @@ const ORDER: readonly AttentionKind[] = [
   "trial_ending",
   "read_only",
   "cancelling",
+  "closing",
   "stuck_setup",
 ];
 
 /**
- * Academies that need an operator's eye, one reason each (the most serious): suspended, past due,
- * read-only, a trial that ended or ends within a week, setup that stalled, a cancellation at
- * period end. Danger first, then by days, then by name.
+ * Academies that need an operator's eye, one reason each (the most serious). The lifecycle
+ * (suspended, closing, setup that stalled) and billing (past due, read-only, a trial that ended or
+ * ends within a week, a cancellation at period end) are read separately (`lib/lifecycle.ts`), so a
+ * trial ending in an academy that is still setting up is not hidden by its setup. Danger first,
+ * then by days, then by name.
  */
 export function academyAttention(
   tenants: readonly TenantLike[],
   subs: readonly SubscriptionLike[],
   now: number,
 ): AttentionItem[] {
-  const billing = billingByTenant(subs);
-  const cancelling = new Set(subs.filter((s) => s.cancelAtPeriodEnd).map((s) => s.tenantId));
+  const byTenant = subscriptionsByTenant(subs);
   const out: AttentionItem[] = [];
   const add = (t: TenantLike, kind: AttentionKind, days: number | null) =>
     out.push({
@@ -146,19 +137,19 @@ export function academyAttention(
       days,
     });
   for (const t of tenants) {
-    const segment = segmentOf(t, billing.get(t.id) ?? null);
-    if (segment === "suspended") add(t, "suspended", null);
-    else if (segment === "pastDue") add(t, "past_due", null);
-    else if (segment === "readOnly") add(t, "read_only", null);
-    else if (segment === "setup") {
-      const age = daysUntil(t.createdAt, now);
-      if (age !== null && -age >= STUCK_SETUP_DAYS) add(t, "stuck_setup", -age);
-    } else if (segment === "trial") {
-      const left = daysUntil(t.trialEndsAt, now);
-      if (left !== null && left < 0) add(t, "trial_ended", left);
-      else if (left !== null && left <= TRIAL_SOON_DAYS) add(t, "trial_ending", left);
-      else if (cancelling.has(t.id)) add(t, "cancelling", null);
-    } else if (cancelling.has(t.id)) add(t, "cancelling", null);
+    const lifecycle = lifecycleOf(t);
+    const billing = billingOf(t, byTenant.get(t.id) ?? null);
+    const left = t.planStatus === "trialing" ? daysUntil(t.trialEndsAt, now) : null;
+    const age = daysUntil(t.createdAt, now);
+    if (lifecycle === "suspended") add(t, "suspended", null);
+    else if (lifecycle === "closing") add(t, "closing", null);
+    else if (billing === "pastDue") add(t, "past_due", null);
+    else if (billing === "readOnly") add(t, "read_only", null);
+    else if (left !== null && left < 0) add(t, "trial_ended", left);
+    else if (left !== null && left <= TRIAL_SOON_DAYS) add(t, "trial_ending", left);
+    else if (billing === "cancelling") add(t, "cancelling", null);
+    else if (lifecycle === "setup" && age !== null && -age >= STUCK_SETUP_DAYS)
+      add(t, "stuck_setup", -age);
   }
   return out.sort(
     (a, b) =>
@@ -261,4 +252,37 @@ export function recentTrail<T extends TrailLike>(trail: readonly T[], n = 8): T[
 /** Flags an operator has overridden platform-wide (value differs from the default). */
 export function overriddenFlags(flags: readonly { override: unknown }[]): number {
   return flags.filter((f) => f.override !== null && f.override !== undefined).length;
+}
+
+export interface UsageLike {
+  id: string;
+  name: string;
+  usage: { athletes: number | null };
+  limits: { athletes: number | null };
+}
+
+/**
+ * Academies by athletes on the books, most first (counts as the API reports them; an academy
+ * with no count yet is left out). `share` is athletes / plan limit, null for an unlimited plan.
+ */
+export function usageRanking(
+  tenants: readonly UsageLike[],
+  limit = 6,
+): { id: string; name: string; athletes: number; cap: number | null; share: number | null }[] {
+  const rows: {
+    id: string;
+    name: string;
+    athletes: number;
+    cap: number | null;
+    share: number | null;
+  }[] = [];
+  for (const t of tenants) {
+    const athletes = t.usage.athletes;
+    if (athletes === null || athletes <= 0) continue;
+    const cap = t.limits.athletes;
+    rows.push({ id: t.id, name: t.name, athletes, cap, share: cap ? athletes / cap : null });
+  }
+  return rows
+    .sort((a, b) => b.athletes - a.athletes || a.name.localeCompare(b.name))
+    .slice(0, limit);
 }

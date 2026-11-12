@@ -1,47 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
-import { newIdempotencyKey } from "../idempotency";
-import { useApi } from "./api-context";
+import { endpointKeys } from "../generated/query-keys";
 
 /*
- * Family-invite hooks (the join screen). The preview needs no session. Accept and decline are
- * writes (an idempotency key per tap, reused on retry); both change who the account can see, so
- * everything is refetched afterwards.
+ * Family-invite hooks (the join screen). The preview needs no session and does not retry (an
+ * expired or unknown token is an answer). Accept and decline are writes (an idempotency key per
+ * tap, reused on retry); both change who the account can see, so every read is refreshed after.
+ *
+ * Generated (row 14.4): the hooks come from `generated/hooks/family-invites.ts`
+ * (`pnpm gen:hooks`); this file keeps the names screens import.
  */
 
+export {
+  useAcceptFamilyInviteMutation as useAcceptFamilyInvite,
+  useDeclineFamilyInviteMutation as useDeclineFamilyInvite,
+  useFamilyInvitePreview,
+} from "../generated/hooks/family-invites";
+
 export const familyInviteKeys = {
-  preview: (token: string) => ["family-invites", "preview", token] as const,
-};
-
-export const useFamilyInvitePreview = (token: string | null | undefined) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: familyInviteKeys.preview(token ?? ""),
-    queryFn: () => api.previewFamilyInvite(token!),
-    enabled: Boolean(token),
-    retry: false,
-  });
-};
-
-export const useAcceptFamilyInvite = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (i: { id: string; dateOfBirth?: string; idempotencyKey?: string }) =>
-      api.acceptFamilyInvite({ ...i, idempotencyKey: i.idempotencyKey ?? newIdempotencyKey() }),
-    onSuccess: () => qc.invalidateQueries(),
-  });
-};
-
-export const useDeclineFamilyInvite = () => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (i: { id: string; idempotencyKey?: string }) =>
-      api.declineFamilyInvite({
-        id: i.id,
-        idempotencyKey: i.idempotencyKey ?? newIdempotencyKey(),
-      }),
-    onSuccess: () => qc.invalidateQueries(),
-  });
+  preview: (token: string) => endpointKeys.familyInvites.familyInvitePreview(token),
 };

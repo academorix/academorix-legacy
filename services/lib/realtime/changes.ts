@@ -26,6 +26,21 @@ export function recordChange(
   return { version: 1, tenantId, scopePath, resource, id, op, at: at.toISOString() };
 }
 
+/**
+ * A member-targeted notice: only that user's own connections in the tenant hear it (the inbox
+ * badge, a payer's invoices). Ids only; the client refetches through the owner's API.
+ */
+export function memberChange(
+  tenantId: string,
+  userId: string,
+  resource: string,
+  id: string,
+  op: RecordChangeOp,
+  at: Date = new Date(),
+): RecordChangedV1 {
+  return { ...recordChange(tenantId, "member", resource, id, op, at), userId };
+}
+
 /** Await a change-notice publish without letting it fail the request. */
 export async function announce(publish: Promise<unknown>): Promise<void> {
   try {

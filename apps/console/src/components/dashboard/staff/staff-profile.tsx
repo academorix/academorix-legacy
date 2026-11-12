@@ -52,9 +52,10 @@ import {
   CoachTeamsTab,
   TeamList,
 } from "./coach-tabs";
-import { EXPIRY_TONE, useStaffLabels } from "./staff-labels";
+import { EXPIRY_ICON, EXPIRY_TONE, useStaffLabels } from "./staff-labels";
 import { StaffPhoto } from "./staff-photo";
 import { useRequestVerificationAction } from "../people/verification";
+import { Notice } from "@/components/platform";
 
 /*
  * Staff 360 (/staff/:id) and Coach 360 (/coaches/:id) — one People 360 shell over the same staff
@@ -483,7 +484,7 @@ function StaffOverviewTab({ file: f, row }: { file: StaffFile; row: AdminStaffRo
               {f.expiries.slice(0, 6).map((x) => (
                 <li
                   key={`${x.source}-${x.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 type-small"
                 >
                   <span className="min-w-0">
                     <bdi dir="auto">
@@ -491,7 +492,11 @@ function StaffOverviewTab({ file: f, row }: { file: StaffFile; row: AdminStaffRo
                     </bdi>
                     <span className="type-small text-muted"> · {formatDate(x.date)}</span>
                   </span>
-                  <ToneChip label={l.expiry(x.status)} tone={EXPIRY_TONE[x.status]} />
+                  <ToneChip
+                    icon={EXPIRY_ICON[x.status]}
+                    label={l.expiry(x.status)}
+                    tone={EXPIRY_TONE[x.status]}
+                  />
                 </li>
               ))}
             </ul>
@@ -551,7 +556,13 @@ function DocumentsTab({ file: f, onChild }: { file: StaffFile; onChild: OnChild 
             <EntryRow
               key={d.id}
               canEdit={f.can.manageRecords}
-              chips={<ToneChip label={l.expiry(d.status)} tone={EXPIRY_TONE[d.status]} />}
+              chips={
+                <ToneChip
+                  icon={EXPIRY_ICON[d.status]}
+                  label={l.expiry(d.status)}
+                  tone={EXPIRY_TONE[d.status]}
+                />
+              }
               entryId={d.id}
               extra={d.file ? <ViewFile fileId={d.file.id} name={d.title} /> : null}
               lines={[
@@ -616,11 +627,7 @@ function CertificationsTab({ staffId, onChild }: { staffId: Id<"staff">; onChild
         <RowsSkeleton label={t("console.staff.profile.loading")} rows={3} />
       ) : (
         <>
-          {row?.assignmentBlocked ? (
-            <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-danger">
-              {row.assignmentBlocked}
-            </p>
-          ) : null}
+          {row?.assignmentBlocked ? <Notice kind="danger">{row.assignmentBlocked}</Notice> : null}
           <ul className="space-y-2">
             {q.data.kinds.map((k) => {
               const c = row?.credentials.find((x) => x.kind === k);
@@ -901,7 +908,11 @@ function CompensationTab({ file: f, onChild }: { file: StaffFile; onChild: OnChi
               canEdit={f.can.manageRecords}
               chips={
                 b.renewsOn ? (
-                  <ToneChip label={l.expiry(b.status)} tone={EXPIRY_TONE[b.status]} />
+                  <ToneChip
+                    icon={EXPIRY_ICON[b.status]}
+                    label={l.expiry(b.status)}
+                    tone={EXPIRY_TONE[b.status]}
+                  />
                 ) : null
               }
               entryId={b.id}

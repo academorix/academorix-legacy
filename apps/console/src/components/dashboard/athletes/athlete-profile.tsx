@@ -40,14 +40,16 @@ import {
   Star,
 } from "@gravity-ui/icons";
 import { Button, Tabs } from "@heroui/react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useNavigate, useParams } from "react-router";
 
 import { ActivityTimeline } from "@/components/platform/activity-timeline";
+import { ConflictDialog } from "@/components/dashboard/presence/conflict-dialog";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
+import { athleteEditPatch } from "./edit-patch";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import type { FieldValue } from "../crud/types";
@@ -82,6 +84,7 @@ import { TabHeader, useOpenFromUrl } from "./profile-kit";
 import { mapErrors, today } from "./register-flow";
 import { STATUS_ACTION_LABEL, STATUS_ACTION_PAST, StatusActionDialog } from "./status-dialog";
 import { useUrlView } from "../layout";
+import { Notice } from "@/components/platform";
 
 /*
  * /athletes/:id — Athlete 360, a RouteDrawer (xl; a bottom sheet below 900px) on the People 360
@@ -145,6 +148,10 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const editFlow = useMemo(() => makeEditFlow(tr), [tr]);
   const update = useUpdateAthlete();
   const [editSession, setEditSession] = useState(0);
+  // The athlete as the edit form loaded it: a save sends only what differs from this, with its
+  // version, so a form left open can't put old values back over a colleague's change.
+  const editBase = useRef<AdminAthleteDetail["athlete"] | null>(null);
+  const [editConflict, setEditConflict] = useState(false);
   // The assistant may summarise this athlete (never their medical or safeguarding records).
   useAssistantContext(
     q.data
@@ -273,8 +280,16 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const alerts = d.documents.filter((x) => x.status !== "valid" && !x.archivedAt).length;
   const active = d.enrollments.filter((e) => e.endedOn === null);
   const openEdit = () => {
+    editBase.current = q.data?.athlete ?? null;
     setEditSession((s) => s + 1);
     stack.setIsOpen("profile-edit", true);
+  };
+  // "Reload their changes": fetch the newer record, then open the form again on top of it.
+  const reloadEdit = async () => {
+    setEditConflict(false);
+    const fresh = await q.refetch();
+    editBase.current = fresh.data?.athlete ?? null;
+    setEditSession((s) => s + 1);
   };
 
   const tabs: readonly { id: TabId; label: string; badge?: number }[] = [
@@ -439,20 +454,32 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
           mode={{ kind: "stacked", id: "profile-edit" }}
           subtitle={name}
           onSubmit={async (v) => {
-            await update.mutateAsync({
-              athleteId: d.athlete.id,
-              patch: {
-                firstName: v.firstName.trim(),
-                lastName: v.lastName.trim(),
-                dateOfBirth: v.dateOfBirth as IsoDate,
-                gender: v.gender as Gender,
-                medicalNotes: v.medicalNotes.trim() || null,
-              },
-            });
+            const base = editBase.current ?? d.athlete;
+            try {
+              await update.mutateAsync({
+                athleteId: d.athlete.id,
+                patch: athleteEditPatch(base, v) as Partial<
+                  Pick<
+                    AdminAthleteDetail["athlete"],
+                    "firstName" | "lastName" | "dateOfBirth" | "gender" | "medicalNotes"
+                  >
+                >,
+                expectedVersion: base.version ?? 0,
+              });
+            } catch (e) {
+              // Someone saved this athlete first: the Conflict Warning, and the form stays open.
+              if ((e as { code?: string } | null)?.code === "aborted") setEditConflict(true);
+              throw e;
+            }
             notify.success(tr("console.athletes.profile.edit.saved"));
           }}
         />
       ) : null}
+      <ConflictDialog
+        isOpen={editConflict}
+        onCancel={() => setEditConflict(false)}
+        onReload={() => void reloadEdit()}
+      />
       <StatusActionDialog
         action={statusAction}
         isOpen={statusAction !== null}
@@ -622,15 +649,14 @@ function OverviewTab({ detail: d, onEdit }: { detail: AdminAthleteDetail; onEdit
         <MetricKpi label={t("console.people360.athlete.activeTeams")} value={active.length} />
       </KpiStrip>
       {d.lastStatusChange && d.athlete.status !== "active" ? (
-        <p className="type-small flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground">
-          <CirclePause aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+        <Notice kind="warning" icon={CirclePause}>
           {t("console.athletes.profile.lastStatus", {
             status: t(STATUS_ACTION_PAST[d.lastStatusChange.action]),
             name: d.lastStatusChange.byName,
             date: formatDate(d.lastStatusChange.at.slice(0, 10)),
           })}
           {d.lastStatusChange.reason ? ` — “${d.lastStatusChange.reason}”` : ""}
-        </p>
+        </Notice>
       ) : null}
       <DrawerFacts
         items={[
@@ -698,7 +724,7 @@ function OverviewTab({ detail: d, onEdit }: { detail: AdminAthleteDetail; onEdit
                 {p.result.requirements.length ? (
                   <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5">
                     {p.result.requirements.map((r) => (
-                      <li key={r.id} className="flex items-center gap-1.5 text-sm">
+                      <li key={r.id} className="flex items-center gap-1.5 type-small">
                         {r.label}
                         <DocumentStatusChip status={r.state === "ok" ? "valid" : r.state} />
                       </li>
@@ -725,7 +751,7 @@ function AttendanceTab({ detail: d }: { detail: AdminAthleteDetail }) {
       <TabHeader
         action={
           <Link
-            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            className="type-small font-medium text-link underline-offset-4 hover:underline"
             to={`/attendance/analytics/athletes/${d.athlete.id}`}
           >
             {t("console.people360.athlete.attendanceDetail")}
@@ -758,7 +784,7 @@ function AttendanceTab({ detail: d }: { detail: AdminAthleteDetail }) {
                 className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">{r.title}</span>
+                  <span className="block truncate type-small font-medium">{r.title}</span>
                   <span className="type-small text-muted">
                     {r.teamName} · {formatDate(r.startsAt.slice(0, 10))} {formatTime(r.startsAt)}
                   </span>
@@ -787,7 +813,7 @@ function PerformanceTab({ athleteId }: { athleteId: Id<"athlete"> }) {
       <TabHeader
         action={
           <Link
-            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            className="type-small font-medium text-link underline-offset-4 hover:underline"
             to={`/development/performance/athletes/${athleteId}`}
           >
             {t("console.people360.athlete.performanceDetail")}
@@ -806,7 +832,7 @@ function PerformanceTab({ athleteId }: { athleteId: Id<"athlete"> }) {
           {q.data.tests.map((x) => (
             <li key={x.test.key} className="flex flex-wrap items-center gap-4 px-4 py-3">
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{x.test.label}</span>
+                <span className="block type-small font-medium">{x.test.label}</span>
                 <span className="type-small text-muted tabular-nums">
                   {t("console.development.performance.latest")}: {x.latest?.formatted ?? "—"} ·{" "}
                   {t("console.development.performance.best")}: {x.bestFormatted}
@@ -910,7 +936,7 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
       <TabHeader
         action={
           <Link
-            className="text-sm font-medium text-link underline-offset-4 hover:underline"
+            className="type-small font-medium text-link underline-offset-4 hover:underline"
             to="/finance/invoices"
           >
             {t("console.athletes.families.allInvoices")}

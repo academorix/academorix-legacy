@@ -1,0 +1,59 @@
+/*
+ * AI usage retention (DPIA C7), the pure part: where the per-call detail ends, and how detail
+ * rows add up into monthly totals. No database, no Encore, so it is tested on its own.
+ */
+
+/** Per-call detail older than this (UTC month boundary) is folded into monthly totals. */
+export function usageCutoff(now: Date, months: number): Date {
+  const keep = Math.max(13, Math.trunc(months));
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - keep, 1));
+}
+
+export interface UsageDetail {
+  capability: string;
+  provider: string;
+  outcome: string;
+  inputTokens: number;
+  outputTokens: number;
+  createdAt: Date;
+}
+
+export interface UsageTotal {
+  month: string;
+  capability: string;
+  provider: string;
+  outcome: string;
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+const monthOf = (d: Date) =>
+  `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+
+/** Detail rows → one total per (month, capability, provider, outcome); who called is dropped. */
+export function foldUsage(rows: readonly UsageDetail[]): UsageTotal[] {
+  const totals = new Map<string, UsageTotal>();
+  for (const r of rows) {
+    const month = monthOf(r.createdAt);
+    const key = [month, r.capability, r.provider, r.outcome].join("\u0000");
+    const t = totals.get(key) ?? {
+      month,
+      capability: r.capability,
+      provider: r.provider,
+      outcome: r.outcome,
+      calls: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+    };
+    t.calls += 1;
+    t.inputTokens += r.inputTokens;
+    t.outputTokens += r.outputTokens;
+    totals.set(key, t);
+  }
+  return [...totals.values()];
+}
+
+/** The same key, for matching an existing monthly row. */
+export const totalKey = (t: Pick<UsageTotal, "month" | "capability" | "provider" | "outcome">) =>
+  [t.month, t.capability, t.provider, t.outcome].join("\u0000");

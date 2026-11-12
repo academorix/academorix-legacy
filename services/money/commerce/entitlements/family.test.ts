@@ -178,6 +178,7 @@ describe("GET /commerce/entitlements", () => {
         units: 2,
         amount: null,
         cancelDeadline: r.deadline.toISOString(),
+        lateCancel: "forfeit",
       },
     ]);
     expect(kid.history[0]).toMatchObject({

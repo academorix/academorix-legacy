@@ -13,6 +13,7 @@ export {
   TenantProvider,
   useActiveScope,
   useCan,
+  useAllOfLevel,
   useScopeLabel,
   useScopeLevels,
   useTenancyContext,

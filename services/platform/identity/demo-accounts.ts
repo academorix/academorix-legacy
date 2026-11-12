@@ -5,7 +5,9 @@ import { warn } from "encore.dev/log";
 
 import { appMeta } from "encore.dev";
 
+import { fakesAllowed } from "../../lib/provider-mode";
 import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";
+import { PREVIEW_OPERATOR } from "../../lib/seed/preview-operator";
 import { reviewSeedAllowed, seedAllowed, type SeedEnvironment } from "../../lib/seed/policy";
 import { isReviewAccountEmail } from "../../lib/seed/review-world";
 import { guard } from "../../lib/errors";
@@ -43,6 +45,8 @@ export function demoAccountAllowed(
   env: SeedEnvironment = appMeta().environment,
 ): boolean {
   if (SIGN_IN_EMAILS.has(email)) return seedAllowed(env, "demo");
+  // The preview operator (row 14.25): previews (and `encore test`) only.
+  if (email === PREVIEW_OPERATOR.email) return fakesAllowed(env);
   return isReviewAccountEmail(email) && reviewSeedAllowed(env);
 }
 

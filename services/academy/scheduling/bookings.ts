@@ -6,7 +6,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
-import { api, APIError, type Header } from "encore.dev/api";
+import { api, APIError, ErrCode, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
@@ -28,6 +28,7 @@ import { liveOffers, offerFreeSeats } from "./waitlist";
 import {
   fundingSession,
   fundsBookings,
+  guestVisit,
   liveCount,
   manages,
   mayActFor,
@@ -43,6 +44,7 @@ import { getOrm } from "./orm";
  *   GET  /events/:id/bookings             seats + the live bookings the caller may see
  *   POST /events/:id/bookings             book one athlete (a guardian for their child, or staff)
  *   PUT  /session-bookings/:id/cancel     release the seat before the session starts
+ *   GET  /internal/scheduling/session-bookings/:id/athlete   the booking's athlete (internal, read-only)
  *
  * The last seat goes to exactly one caller: `bookSession` locks the session row (FOR UPDATE),
  * counts the live bookings and inserts in one transaction; a unique index keeps one live
@@ -57,6 +59,10 @@ import { getOrm } from "./orm";
  * releases or forfeits by the policy locked on the funding (commerce's subscriber).
  *
  *   GET  /events/:id/bookings/quote       what would fund this booking, before confirming (AC-10)
+ *
+ * Guest athletes (spec 058 E.21): a child registered as a guest by people (`POST
+ * /people/athletes/guest`) may book without a roster place until the end of their visit, when the
+ * academy funds bookings. Commerce funds them by PAYG or a pack they bought, never an allowance.
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -96,8 +102,17 @@ const REFUSAL: Record<SessionBookingRefusal, string> = {
   full: "This session is full",
 };
 
-/** After commit: commerce applies the booking's locked policy to its units (spec 058 E.15). */
-const publishBookingChange = (tenantId: string, b: SessionBooking, e: Event) =>
+/**
+ * After commit: commerce applies the booking's locked policy to its units (spec 058 E.15).
+ * `fundedNotice`: commerce's funded-booking notice tells the family, not the seat notice (one
+ * notice per booking; see `SessionBookingChangedV1`).
+ */
+const publishBookingChange = (
+  tenantId: string,
+  b: SessionBooking,
+  e: Event,
+  fundedNotice: boolean,
+) =>
   sessionBookingChanged.publish({
     version: 1,
     dedupeKey: `session-booking.${b.status}:${b.id}`,
@@ -109,6 +124,7 @@ const publishBookingChange = (tenantId: string, b: SessionBooking, e: Event) =>
     kind: b.status === "cancelled" ? "cancelled" : "booked",
     startsAt: e.startsAt.toISOString(),
     at: (b.cancelledAt ?? b.createdAt).toISOString(),
+    fundedNotice,
     occurredAt: new Date().toISOString(),
   });
 
@@ -310,8 +326,19 @@ export const bookSession = api(
               teamId: e.teamId as never,
               athleteId: req.athleteId as never,
             });
-            if (!onTeam)
-              throw APIError.failedPrecondition("This athlete isn't on the session's team");
+            // E.21: a guest books without a roster place, within the visit and only when the
+            // booking is paid for (a PAYG or single-pack guest never rides on an allowance).
+            if (!onTeam) {
+              const guest = await guestVisit(req.athleteId);
+              if (!guest)
+                throw APIError.failedPrecondition("This athlete isn't on the session's team");
+              if (!(await fundsBookings(a.tenantID)))
+                throw APIError.failedPrecondition(
+                  "Guests can book once the academy takes payment for sessions",
+                );
+              if (e.startsAt.toISOString().slice(0, 10) > guest.validUntil)
+                throw APIError.failedPrecondition("This guest's visit ends before the session");
+            }
             const live = await em.find(
               SessionBookingRow,
               { eventId: e.id as never, status: "booked" },
@@ -378,7 +405,7 @@ export const bookSession = api(
                 error: err instanceof Error ? err.message : "unknown",
               }),
             );
-          if (out.created) await publishBookingChange(a.tenantID, out.b, out.e);
+          if (out.created) await publishBookingChange(a.tenantID, out.b, out.e, out.funded);
           if (out.created)
             await recordAudit(a, a.tenantID, {
               action: "session_booking.created",
@@ -407,6 +434,20 @@ export interface BookingFundingDrawWire {
   units: number;
 }
 
+/** One source the family may pick when the academy allows it (spec 058 E.24). */
+export interface BookingFundingOptionWire {
+  /** What `prefer` takes back: egr_… or "payg". */
+  prefer: string;
+  source: "allowance" | "credits" | "payg";
+  /** The lot's kind (allowance, pack, make_up …); null for pay as you go. */
+  grantSource: string | null;
+  units: number;
+  available: number;
+  expiresOn: string | null;
+  amountMinor: number | null;
+  currency: string | null;
+}
+
 /** What would fund the booking: the same answer commerce's reserve will act on. */
 export interface BookingFundingQuoteWire {
   source: "allowance" | "credits" | "payg" | "none";
@@ -425,6 +466,10 @@ export interface BookingFundingQuoteWire {
   promotionMinor: number;
   /** Why a typed promotion code doesn't apply; null when it does (or none was typed). */
   promotionMessage: string | null;
+  /** The academy lets the family pick the source (`funding.parentOverride`). */
+  parentOverride: boolean;
+  /** The eligible sources, in the funding order; empty unless `parentOverride`. */
+  options: BookingFundingOptionWire[];
 }
 
 export interface SessionBookingQuoteWire {
@@ -530,14 +575,23 @@ export const cancelSessionBooking = api(
           });
           // Units back now (or the locked late-cancel rule), so the family sees the result; the
           // booking event applies the same keyed release if this call is lost.
-          if (out.changed && (await fundsBookings(a.tenantID).catch(() => false)))
-            await commerce.releaseFunding({ bookingId: out.b.id }).catch((err: unknown) =>
-              warn("funding release deferred to the booking event", {
-                booking: out.b.id,
-                error: err instanceof Error ? err.message : "unknown",
-              }),
-            );
-          if (out.changed) await publishBookingChange(a.tenantID, out.b, out.e);
+          let funded = out.changed && (await fundsBookings(a.tenantID).catch(() => false));
+          if (funded)
+            await commerce
+              .releaseFunding({ bookingId: out.b.id, cancelled: true })
+              .catch((err: unknown) => {
+                // No funding: booked as a seat only (before the academy funded bookings), so the
+                // seat notice tells the family.
+                if (err instanceof APIError && err.code === ErrCode.NotFound) {
+                  funded = false;
+                  return;
+                }
+                warn("funding release deferred to the booking event", {
+                  booking: out.b.id,
+                  error: err instanceof Error ? err.message : "unknown",
+                });
+              });
+          if (out.changed) await publishBookingChange(a.tenantID, out.b, out.e, funded);
           // E.39: the freed seat goes to the first family waiting.
           if (out.changed)
             await offerFreeSeats(a.tenantID, out.e.id).catch((err: unknown) =>
@@ -565,6 +619,39 @@ export const cancelSessionBooking = api(
           return bookingWire(out.b, out.names);
         },
       );
+    }),
+);
+
+/**
+ * Internal (the assistant's MCP `cancel_booking`, C9): which athlete a booking is for, so the
+ * child's AI consent is checked before a cancel is offered or run. Read-only, as the caller: the
+ * people who may cancel the booking get an answer, anyone else not_found (another family's
+ * booking is indistinguishable from none).
+ */
+export const sessionBookingAthlete = api(
+  {
+    expose: false,
+    auth: true,
+    method: "GET",
+    path: "/internal/scheduling/session-bookings/:id/athlete",
+  },
+  async (req: { id: string }): Promise<{ athleteId: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("sessionBooking", req.id);
+      return withTenant(await getOrm(), a, async (em) => {
+        const b = await em.findOne(
+          SessionBookingRow,
+          { id: req.id as never },
+          { filters: { scope: false } },
+        );
+        const e = b
+          ? await em.findOne(EventRow, { id: b.eventId as never }, { filters: { scope: false } })
+          : null;
+        if (!b || !e || !(await mayActFor(em, a, e, b.athleteId)))
+          throw APIError.notFound("booking not found");
+        return { athleteId: b.athleteId };
+      });
     }),
 );
 
@@ -645,7 +732,9 @@ export const cancelBookingsInternal = api(
         await em.flush();
         return out;
       });
-      for (const { b, e } of done) await publishBookingChange(req.tenantId, b, e);
+      // Commerce released these fundings itself (no per-booking notice): the seat notice tells
+      // the family the seat is gone.
+      for (const { b, e } of done) await publishBookingChange(req.tenantId, b, e, false);
       for (const id of new Set(done.map((x) => x.e.id)))
         await offerFreeSeats(req.tenantId, id).catch(() => undefined);
       return { cancelled: done.map((x) => x.b.id) };

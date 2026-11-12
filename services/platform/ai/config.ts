@@ -1,6 +1,7 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
+import { fakeProviders } from "../../lib/provider-mode";
 
 /*
  * Provider configuration. Application secrets — names only; a human sets each value per
@@ -17,7 +18,7 @@ import { readAppSecret } from "../../lib/secrets";
 
 export const AI_PROVIDERS = ["bedrock", "anthropic"] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
-export const DEFAULT_PROVIDER: AiProvider = "bedrock";
+export const DEFAULT_PROVIDER: AiProvider = "anthropic";
 
 /** The secret each provider needs, by name (what the "not configured" state tells the admin). */
 export const PROVIDER_SECRET: Record<AiProvider, string> = {
@@ -53,5 +54,11 @@ export function providerKey(p: AiProvider): string | undefined {
 /** `encore test`: the deterministic fake engine answers; no provider is ever called. */
 export const isTestEnv = () => appMeta().environment.type === "test";
 
-/** Whether a provider can be called here (the test environment always can — the fake). */
-export const providerConfigured = (p: AiProvider) => isTestEnv() || !!providerKey(p);
+/**
+ * Whether the deterministic fake engine answers here: `encore test`, and a preview environment
+ * (row 14.25, services/lib/provider-mode.ts). Never staging or production.
+ */
+export const usesFakeEngine = () => isTestEnv() || fakeProviders();
+
+/** Whether a provider can be called here (where the fake answers, always). */
+export const providerConfigured = (p: AiProvider) => usesFakeEngine() || !!providerKey(p);

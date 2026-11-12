@@ -1,3 +1,5 @@
+import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   agentRules: false,
@@ -80,6 +82,10 @@ const nextConfig = {
   // share this app's QueryClientProvider context.
   turbopack: {
     resolveAlias: {
+      // Structure Wave D: Turbopack has no option for a custom export condition, so the
+      // `academorix-source` targets of the workspace packages are written out as aliases. `next dev`
+      // and `next build` read package source, as before, and need no dist/.
+      ...sourceAliases(import.meta.dirname),
       "@tanstack/react-query": "./node_modules/@tanstack/react-query",
       // @academorix/forms and /analytics carry dev copies of HeroUI: one instance for the app.
       "@heroui/react": "./node_modules/@heroui/react",

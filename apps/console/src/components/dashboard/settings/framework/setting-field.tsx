@@ -18,6 +18,7 @@ import { useI18n } from "@/lib/i18n";
 
 import { ConfirmDialog } from "../../crud/confirm-dialog";
 import { Field } from "../../crud/resource-form";
+import { LabelAdornment } from "../../help/field-help";
 import type { FieldValue, FormField } from "../../crud/types";
 import { biggerUnit, FieldInfo, rangeText } from "./field-info";
 import { badgesOf, canReset, kindOf, lowerScopes } from "./model";
@@ -180,111 +181,128 @@ export function SettingField({
 
   return (
     <div className="space-y-2 py-3" id={`setting-${meta.key}`} tabIndex={-1}>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <FieldInfo
-          defaultText={meta.sensitivity === "secret" ? undefined : display(meta, meta.default, tr)}
-          meta={meta}
-        />
-        {badges.locked && entry.locked ? (
-          <Chip color="warning" size="sm" variant="soft">
-            <Lock aria-hidden className="size-3" />
-            <Chip.Label>
-              {t("settings.fw.badge.locked", {
-                source: sourceLabel(entry.locked.scope, entry.locked.ref),
-              })}
-            </Chip.Label>
-          </Chip>
-        ) : null}
-        {badges.overridden ? (
-          <Chip color="accent" size="sm" variant="soft">
-            <Chip.Label>{t("settings.fw.badge.overridden")}</Chip.Label>
-          </Chip>
-        ) : null}
-        {badges.inherited && !badges.locked ? (
-          <Chip size="sm" variant="soft">
-            <Chip.Label>
-              {t("settings.fw.badge.inherited", {
-                source: sourceLabel(entry.source, entry.sourceRef),
-              })}
-            </Chip.Label>
-          </Chip>
-        ) : null}
-        {badges.clamped ? (
-          <Chip color="warning" size="sm" variant="soft">
-            <Chip.Label>
-              {t("settings.fw.badge.clamped", {
-                source: sourceLabel(entry.source, entry.sourceRef),
-              })}
-            </Chip.Label>
-          </Chip>
-        ) : null}
-        {entry.enforced ? (
-          <Chip size="sm" variant="soft">
-            <Chip.Label>{t("settings.fw.badge.enforced")}</Chip.Label>
-          </Chip>
-        ) : null}
-      </div>
+      {badges.locked ||
+      badges.overridden ||
+      badges.inherited ||
+      badges.clamped ||
+      entry.enforced ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {badges.locked && entry.locked ? (
+            <Chip color="warning" size="sm" variant="soft">
+              <Lock aria-hidden className="size-3" />
+              <Chip.Label>
+                {t("settings.fw.badge.locked", {
+                  source: sourceLabel(entry.locked.scope, entry.locked.ref),
+                })}
+              </Chip.Label>
+            </Chip>
+          ) : null}
+          {badges.overridden ? (
+            <Chip color="accent" size="sm" variant="soft">
+              <Chip.Label>{t("settings.fw.badge.overridden")}</Chip.Label>
+            </Chip>
+          ) : null}
+          {badges.inherited && !badges.locked ? (
+            <Chip size="sm" variant="soft">
+              <Chip.Label>
+                {t("settings.fw.badge.inherited", {
+                  source: sourceLabel(entry.source, entry.sourceRef),
+                })}
+              </Chip.Label>
+            </Chip>
+          ) : null}
+          {badges.clamped ? (
+            <Chip color="warning" size="sm" variant="soft">
+              <Chip.Label>
+                {t("settings.fw.badge.clamped", {
+                  source: sourceLabel(entry.source, entry.sourceRef),
+                })}
+              </Chip.Label>
+            </Chip>
+          ) : null}
+          {entry.enforced ? (
+            <Chip size="sm" variant="soft">
+              <Chip.Label>{t("settings.fw.badge.enforced")}</Chip.Label>
+            </Chip>
+          ) : null}
+        </div>
+      ) : null}
 
-      {meta.sensitivity === "secret" ? (
-        <div className="space-y-2">
-          <p className="font-medium">{tr(meta.label)}</p>
-          <p className="type-small text-muted">
-            {entry.secret?.set && entry.secret.setAt
-              ? t("settings.fw.secret.set", {
-                  date: formatDate(entry.secret.setAt),
-                })
-              : t("settings.fw.secret.notSet")}
-          </p>
-          {entry.editable ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <PasswordField
-                  autoComplete="new-password"
-                  label={tr(meta.label)}
-                  name={meta.key}
-                  value={secret}
-                  onChange={setSecret}
-                />
-              </div>
-              <Button
-                isDisabled={!secret.trim() || busy}
-                size="sm"
-                onPress={() => doSave(secret, false)}
-              >
-                {t("settings.fw.secret.replace")}
-              </Button>
-              {entry.secret?.set ? (
-                <Button isDisabled={busy} size="sm" variant="ghost" onPress={doReset}>
-                  {t("settings.fw.secret.clear")}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      ) : field && !meta.customPage ? (
-        <fieldset disabled={!entry.editable || busy || held}>
-          <Field
-            field={field}
-            value={(draft ?? null) as FieldValue}
-            onBlur={() => undefined}
-            onChange={(v) =>
-              setDraft(meta.control === "number" && typeof v === "string" ? Number(v) : v)
+      <LabelAdornment
+        adornment={
+          <FieldInfo
+            defaultText={
+              meta.sensitivity === "secret" ? undefined : display(meta, meta.default, tr)
             }
+            meta={meta}
           />
-          {bigger ? (
-            <p className="type-small mt-1 text-muted">
-              {t.dynamic(bigger.key, bigger.key, { count: bigger.count })}
+        }
+      >
+        {meta.sensitivity === "secret" ? (
+          <div className="space-y-2">
+            <p className="font-medium" data-field-label>
+              {tr(meta.label)}
             </p>
-          ) : null}
-        </fieldset>
-      ) : (
-        <div>
-          <p className="font-medium">{tr(meta.label)}</p>
-          <p className="type-small text-muted">
-            {display(meta, entry.value, tr)} · {t("settings.fw.customPage")}
-          </p>
-        </div>
-      )}
+            <p className="type-small text-muted">
+              {entry.secret?.set && entry.secret.setAt
+                ? t("settings.fw.secret.set", {
+                    date: formatDate(entry.secret.setAt),
+                  })
+                : t("settings.fw.secret.notSet")}
+            </p>
+            {entry.editable ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <PasswordField
+                    autoComplete="new-password"
+                    label={tr(meta.label)}
+                    name={meta.key}
+                    value={secret}
+                    onChange={setSecret}
+                  />
+                </div>
+                <Button
+                  isDisabled={!secret.trim() || busy}
+                  size="sm"
+                  onPress={() => doSave(secret, false)}
+                >
+                  {t("settings.fw.secret.replace")}
+                </Button>
+                {entry.secret?.set ? (
+                  <Button isDisabled={busy} size="sm" variant="ghost" onPress={doReset}>
+                    {t("settings.fw.secret.clear")}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : field && !meta.customPage ? (
+          <fieldset disabled={!entry.editable || busy || held}>
+            <Field
+              field={field}
+              value={(draft ?? null) as FieldValue}
+              onBlur={() => undefined}
+              onChange={(v) =>
+                setDraft(meta.control === "number" && typeof v === "string" ? Number(v) : v)
+              }
+            />
+            {bigger ? (
+              <p className="type-small mt-1 text-muted">
+                {t.dynamic(bigger.key, bigger.key, { count: bigger.count })}
+              </p>
+            ) : null}
+          </fieldset>
+        ) : (
+          <div>
+            <p className="font-medium" data-field-label>
+              {tr(meta.label)}
+            </p>
+            <p className="type-small text-muted">
+              {display(meta, entry.value, tr)} · {t("settings.fw.customPage")}
+            </p>
+          </div>
+        )}
+      </LabelAdornment>
 
       {entry.planBlocked && entry.planGate ? (
         <p className="type-small text-warning">{t("settings.fw.plan", { plan: entry.planGate })}</p>
@@ -301,7 +319,7 @@ export function SettingField({
                 <Switch.Control>
                   <Switch.Thumb />
                 </Switch.Control>
-                <Label className="text-sm">
+                <Label className="type-small">
                   {t("settings.fw.override", {
                     source: sourceLabel(entry.source, entry.sourceRef),
                   })}
@@ -315,7 +333,7 @@ export function SettingField({
                 <Checkbox.Control>
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                <span className="text-sm">{t("settings.fw.enforce")}</span>
+                <span className="type-small">{t("settings.fw.enforce")}</span>
               </Checkbox.Content>
             </Checkbox>
           ) : null}

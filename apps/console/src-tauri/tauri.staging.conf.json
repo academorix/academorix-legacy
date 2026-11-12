@@ -1,11 +1,15 @@
 {
-  "productName": "Academorix Console Staging",
+  "productName": "Academorix Staging",
+  "mainBinaryName": "Academorix Staging",
   "identifier": "app.academorix.console.staging",
   "plugins": {
     "updater": {
-      "endpoints": [
-        "https://github.com/figentra/academorix/releases/download/desktop-staging/latest.json"
-      ]
+      "endpoints": ["https://downloads.academorix.com/staging/updates/latest.json"]
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": ["academorix-staging"]
+      }
     }
   }
 }

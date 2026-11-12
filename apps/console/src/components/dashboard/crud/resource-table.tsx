@@ -747,7 +747,7 @@ export function ResourceTable<T extends object>({
                 <Checkbox.Control>
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                <span className="text-sm">{t("console.table.selectPage")}</span>
+                <span className="type-small">{t("console.table.selectPage")}</span>
               </Checkbox.Content>
             </Checkbox>
             <SortMenu columns={columns} sort={sort} onSort={setSort} />
@@ -1216,7 +1216,7 @@ const CardRow = React.memo(function CardRow<T>({
           {fields.map((c) => (
             <div key={c.id} className="min-w-0">
               <dt className="type-label text-muted">{c.header}</dt>
-              <dd className={clsx("text-sm", c.align === "end" && "type-data")}>{render(c)}</dd>
+              <dd className={clsx("type-small", c.align === "end" && "type-data")}>{render(c)}</dd>
             </div>
           ))}
         </dl>

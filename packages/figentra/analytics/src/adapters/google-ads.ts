@@ -12,7 +12,8 @@ export interface GoogleAdsOptions {
   conversionId: string;
   /**
    * The conversion label (the part after `AW-…/`) for a catalogued event, or null.
-   * Only these events are sent, with no properties.
+   * Only these events are sent, with no properties (an event carrying a `dedupeId` sends it as
+   * the `transaction_id`, matching the server-side offline conversion's `orderId`).
    */
   conversion: (e: TrackedEvent) => string | null;
   win?: Window & GtagWindow;
@@ -21,7 +22,8 @@ export interface GoogleAdsOptions {
 }
 
 /**
- * Google Ads conversion tag for the landing only, gated on the `advertising` consent
+ * Google Ads conversion tag for the landing and the console sign-up only, gated on the
+ * `advertising` consent
  * (Consent Mode v2: ad storage stays denied until that yes). Shares gtag with GA4 when both
  * are configured. No enhanced conversions on the client — hashed ids go server-side.
  */
@@ -71,7 +73,12 @@ export function googleAdsAdapter({
       const g = w();
       if (!allowed || !g?.gtag) return;
       const label = conversion(e);
-      if (label) g.gtag("event", "conversion", { send_to: `${conversionId}/${label}` });
+      if (!label) return;
+      // `transaction_id` = the server-side conversion's `orderId`: Google Ads counts it once.
+      g.gtag("event", "conversion", {
+        send_to: `${conversionId}/${label}`,
+        ...(e.dedupeId ? { transaction_id: e.dedupeId } : {}),
+      });
     },
     setConsent(c: ConsentChoices) {
       allowed = c.advertising;

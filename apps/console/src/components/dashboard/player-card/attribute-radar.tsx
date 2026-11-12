@@ -60,7 +60,7 @@ export function AttributeRadar({ card, height = 260 }: { card: PlayerCardView; h
         />
         <RadarChart.Tooltip content={<RadarChart.TooltipContent />} />
       </RadarChart>
-      <table className="w-full text-sm">
+      <table className="w-full type-small">
         <caption className="sr-only">
           {t("console.playerCard.attributesOf", { sport: card.sportName })}
         </caption>
@@ -73,7 +73,7 @@ export function AttributeRadar({ card, height = 260 }: { card: PlayerCardView; h
               <td className="py-1 text-end font-semibold tabular-nums">
                 {s.display}
                 {s.delta ? (
-                  <span className="ms-2 text-xs text-muted">
+                  <span className="ms-2 type-caption text-muted">
                     {s.delta > 0 ? `+${s.delta}` : s.delta}
                   </span>
                 ) : null}

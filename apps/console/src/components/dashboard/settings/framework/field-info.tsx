@@ -1,8 +1,7 @@
 import type { SettingFormMeta } from "@academorix/api";
-import { CircleInfo } from "@gravity-ui/icons";
-import { Button, Popover } from "@heroui/react";
-
 import { useI18n } from "@/lib/i18n";
+
+import { InlineHelp } from "../../../platform/inline-help";
 
 /*
  * Launch feedback #40: every setting gets an ⓘ that says what it does, its default and its
@@ -48,20 +47,11 @@ export function FieldInfo({
   const label = f(meta.label);
   const range = rangeText(meta, f);
   return (
-    <Popover>
-      <Button
-        isIconOnly
-        aria-label={t("settings.fw.info.about", { setting: label })}
-        className="size-6 min-w-6 text-muted"
-        size="sm"
-        variant="ghost"
-      >
-        <CircleInfo aria-hidden className="size-3.5" />
-      </Button>
-      <Popover.Content className="max-w-xs" placement="top">
-        <Popover.Dialog aria-label={label} className="space-y-2">
-          <p className="font-medium">{label}</p>
-          {meta.description ? <p className="type-small">{f(meta.description)}</p> : null}
+    <InlineHelp
+      label={label}
+      whatItIs={meta.description ? f(meta.description) : undefined}
+      extra={
+        defaultText || range ? (
           <dl className="type-small space-y-1 text-muted">
             {defaultText ? (
               <div className="flex flex-wrap gap-1">
@@ -76,8 +66,8 @@ export function FieldInfo({
               </div>
             ) : null}
           </dl>
-        </Popover.Dialog>
-      </Popover.Content>
-    </Popover>
+        ) : undefined
+      }
+    />
   );
 }

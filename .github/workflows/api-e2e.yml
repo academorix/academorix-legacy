@@ -1,7 +1,7 @@
 # api-e2e — the generated API sweeps + scenarios (tests/e2e/api) against a real `encore run`.
 #
-#   pull_request → paths that can change the API surface
-#   manual run   → optionally restrict to some services / GETs only
+#   manual run only (workflow_dispatch) → optionally restrict to some services / GETs only.
+#   Not a pull-request gate (see `on:` below): it isn't part of #875's or any PR's checks.
 #
 # Needs no application secret: the demo password is generated per run, and sessions come from the
 # local-only POST /dev/sign-in. No licence token and no vault either: the backend needs neither Pro
@@ -48,7 +48,10 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Encore CLI
         run: |
-          command -v encore >/dev/null || curl -fsSL https://encore.dev/install.sh | bash
+          # The CLI must match the encore.dev package in the lockfile: the release API can lag a new
+          # package by hours, and the CLI refuses a newer package ("run encore version update").
+          v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" "$GITHUB_WORKSPACE/pnpm-lock.yaml" | cut -d@ -f2)
+          curl -fsSL https://encore.dev/install.sh | bash -s -- "$v"
           echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
       - name: Inventory is current
         run: node tools/scripts/api-inventory.mjs --check

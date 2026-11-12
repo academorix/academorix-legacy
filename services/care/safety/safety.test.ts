@@ -1,8 +1,9 @@
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
+import { ADULT_DECIDES_AI } from "./core";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { CaseRow, CodeRow, CredentialRow, StaffRow } from "./entities";
 import { onMedicalAccessed, runCredentialsFor } from "./internal";
@@ -235,6 +236,126 @@ describe("consent center + access log", () => {
         safety.setConsent({ idempotencyKey: idem(), athleteId: adam, kind: "x", granted: true }, g),
       ),
     ).toBe("invalid_argument");
+  });
+
+  it("AI consent (C9): opt-in, read by the assistant, withdrawal applies to the next read", async () => {
+    const g = { authData: w.guardian };
+    const asCoach = { authData: w.coach };
+    // No decision = not allowed.
+    expect((await safety.aiConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: true },
+      g,
+    );
+    expect((await safety.aiConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([adam]);
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: false },
+      g,
+    );
+    expect((await safety.aiConsents({ athleteIds: [adam] }, asCoach)).allowed).toEqual([]);
+    // Someone who is neither the guardian nor the (adult) athlete can't decide it.
+    expect(
+      await code(
+        safety.setConsent(
+          { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: true },
+          asCoach,
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("AI consent from 18: the athlete decides, not the guardian; under 18 the guardian (review F12)", async () => {
+    const adultUser = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("athlete", w.rootPath)],
+      name: "Rami Adult",
+    });
+    const adult = newPublicId("athlete");
+    await safety.syncAthlete(
+      {
+        athleteId: adult,
+        scopePath: w.u10.path,
+        firstName: "Rami",
+        lastName: "Adult",
+        dateOfBirth: `${new Date().getUTCFullYear() - 20}-01-15`,
+        athleteUserId: adultUser.userID,
+        guardians: [{ userId: w.guardian.userID, name: "Sara Parent", isPrimary: false }],
+        teams: [],
+      },
+      { authData: w.owner },
+    );
+    const decide = (who: typeof w.guardian, athleteId: string, kind: string, granted = true) =>
+      safety.setConsent({ idempotencyKey: idem(), athleteId, kind, granted }, { authData: who });
+    // The guardian can't decide AI for an adult…
+    await expect(decide(w.guardian, adult, "ai")).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: ADULT_DECIDES_AI,
+    });
+    // …but still decides the other kinds they decide today.
+    expect(await code(decide(w.guardian, adult, "photo"))).toBe("ok");
+    // The adult athlete decides their own AI, and only that kind.
+    expect(await code(decide(adultUser, adult, "ai"))).toBe("ok");
+    expect(
+      (await safety.aiConsents({ athleteIds: [adult] }, { authData: w.coach })).allowed,
+    ).toEqual([adult]);
+    expect(await code(decide(adultUser, adult, "photo"))).toBe("not_found");
+    // An athlete under 18 can't decide their own AI (their guardian does).
+    expect(await code(decide(w.teen, w.teenAthleteId, "ai"))).toBe("not_found");
+  });
+
+  it("AI consent: a guardian's yes lapses on the 18th birthday; then only the athlete's own counts (review R2)", async () => {
+    const athleteUser = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("athlete", w.rootPath)],
+      name: "Noor Teen",
+    });
+    const id = newPublicId("athlete");
+    const now = new Date();
+    /** The date of birth of someone whose 18th birthday is `days` from today (negative: past). */
+    const dob = (days: number) =>
+      new Date(Date.UTC(now.getUTCFullYear() - 18, now.getUTCMonth(), now.getUTCDate() + days))
+        .toISOString()
+        .slice(0, 10);
+    const sync = (dateOfBirth: string) =>
+      safety.syncAthlete(
+        {
+          athleteId: id,
+          scopePath: w.u10.path,
+          firstName: "Noor",
+          lastName: "Teen",
+          dateOfBirth,
+          athleteUserId: athleteUser.userID,
+          guardians: [{ userId: w.guardian.userID, name: "Sara Parent", isPrimary: true }],
+          teams: [],
+        },
+        { authData: w.owner },
+      );
+    const decide = (who: typeof w.guardian, granted: boolean) =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: id, kind: "ai", granted },
+        { authData: who },
+      );
+    const allowed = async () =>
+      (await safety.aiConsents({ athleteIds: [id] }, { authData: w.coach })).allowed;
+
+    // 17, the birthday ten days away: the guardian decides, and their yes counts.
+    await sync(dob(10));
+    await decide(w.guardian, true);
+    expect(await allowed()).toEqual([id]);
+
+    // Ten days after the 18th birthday: the guardian's yes no longer counts, and the athlete
+    // hasn't decided, so the answer is no — in the assistant's check and in their Consent Centre.
+    await sync(dob(-10));
+    expect(await allowed()).toEqual([]);
+    const centre = await safety.consentCenter({ athleteId: id }, { authData: athleteUser });
+    expect(centre.current.ai.granted).toBe(false);
+
+    // Their own yes counts (recorded although the guardian's lapsed yes is the latest row), and
+    // their own no takes it back.
+    await decide(athleteUser, true);
+    expect(await allowed()).toEqual([id]);
+    await decide(athleteUser, false);
+    expect(await allowed()).toEqual([]);
   });
 
   it("medical reads reach the family's log; safeguarding reads never do", async () => {

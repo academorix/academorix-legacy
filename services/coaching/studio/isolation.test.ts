@@ -7,11 +7,13 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import {
   BoardDocumentRow,
   BoardRow,
+  CurriculumRow,
   DrillRow,
   FormationRow,
   LineupRow,
   MapEventRow,
   PlanRow,
+  StudioPropRow,
 } from "./entities";
 import { getOrm } from "./orm";
 
@@ -205,6 +207,8 @@ describe("studio isolation", () => {
       "board_documents",
       "studio_formations",
       "map_events",
+      "studio_props",
+      "curricula",
     ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
   });
@@ -218,5 +222,55 @@ describe("studio isolation", () => {
     await expect(em.find(BoardDocumentRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(FormationRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(MapEventRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(em.find(StudioPropRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(em.find(CurriculumRow, {})).rejects.toThrow(/filter 'tenant'/);
+  });
+});
+
+describe("curriculum isolation (row 2.34)", () => {
+  let B: OpsWorld;
+  let curriculumA: string;
+  beforeAll(async () => {
+    B = await opsWorld("studiocb");
+    curriculumA = (
+      await studio.saveStudioCurriculum(
+        {
+          idempotencyKey: idem(),
+          sportKey: "football",
+          title: "A programme",
+          level: "",
+          ageGroup: "",
+          status: "draft",
+          summary: "",
+          units: [{ id: "u1", title: "Week 1", focus: "", drills: [] }],
+        },
+        { authData: w.owner },
+      )
+    ).id;
+  });
+
+  it("B lists none of A's curricula and gets not_found on A's", async () => {
+    expect(
+      (await studio.studioCurricula({}, { authData: B.owner })).curricula.map((c) => c.id),
+    ).not.toContain(curriculumA);
+    expect(await code(studio.studioCurriculum({ id: curriculumA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(
+        studio.archiveStudioCurriculum(
+          { idempotencyKey: idem(), id: curriculumA },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        studio.planFromCurriculumUnit(
+          { idempotencyKey: idem(), id: curriculumA, unitId: "u1", teamId: null },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
   });
 });

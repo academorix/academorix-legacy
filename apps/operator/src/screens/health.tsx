@@ -1,10 +1,9 @@
 import type { OperatorReviewSeedRun } from "@academorix/api";
 import { useOperatorHealth } from "@academorix/api/react";
-import { KPI } from "@heroui-pro/react/kpi";
-import { Button } from "@heroui/react";
 
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { useI18n } from "@/lib/i18n";
-import { Facts, LoadError, Loading, PageHeader, Section } from "@/ui";
+import { Facts, LoadError, Loading, PageHeader, RefreshAction, Section, Trail } from "@/ui";
 
 /*
  * System health (feedback #62): what is deployed, delivery and background-job failures over
@@ -35,23 +34,16 @@ export function HealthScreen() {
   ];
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.health.title")}>
-        <Button size="sm" variant="secondary" onPress={() => void q.refetch()}>
-          {t("ops.health.refresh")}
-        </Button>
-      </PageHeader>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <PageHeader
+        actions={<RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />}
+        description={t("ops.desc.health")}
+        title={t("ops.health.title")}
+      />
+      <KpiTiles>
         {tiles.map((x) => (
-          <KPI key={x.id} className="min-w-0 bg-surface">
-            <KPI.Header>
-              <KPI.Title className="truncate">{x.label}</KPI.Title>
-            </KPI.Header>
-            <KPI.Content className="grid-cols-1">
-              <span className="text-2xl leading-tight tabular-nums">{x.value}</span>
-            </KPI.Content>
-          </KPI>
+          <KpiTile key={x.id} label={x.label} value={x.value} />
         ))}
-      </div>
+      </KpiTiles>
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t("ops.health.deploy")}>
           <Facts
@@ -72,7 +64,7 @@ export function HealthScreen() {
                     ? t("ops.announce.maintenance")
                     : t("ops.health.operational"),
               },
-              { label: t("ops.health.checkedAt"), value: format.date(h.checkedAt) },
+              { label: t("ops.health.checkedAt"), value: format.dateTime(h.checkedAt) },
             ]}
           />
         </Section>
@@ -134,9 +126,12 @@ function ReviewSeedSection({ run }: { run: OperatorReviewSeedRun | null }) {
             </p>
           ) : null}
           {run.steps.length > 0 ? (
-            <ul className="space-y-1 text-sm">
-              {run.steps.map((s, i) => (
-                <li key={`${s.name}-${i}`} className="flex gap-2">
+            <Trail
+              getKey={(s, i) => `${s.name}-${i}`}
+              items={run.steps}
+              tone={(s) => (s.ok ? "success" : "danger")}
+              render={(s) => (
+                <div className="flex gap-2">
                   <span className={s.ok ? "text-success" : "text-danger"}>
                     {s.ok ? t("ops.health.reviewStepOk") : t("ops.health.reviewStepFailed")}
                   </span>
@@ -146,9 +141,9 @@ function ReviewSeedSection({ run }: { run: OperatorReviewSeedRun | null }) {
                   <span className="min-w-0 truncate text-muted" title={s.detail}>
                     {s.detail}
                   </span>
-                </li>
-              ))}
-            </ul>
+                </div>
+              )}
+            />
           ) : null}
         </div>
       ) : (

@@ -1,33 +1,42 @@
-import { ILLUSTRATIONS, type IllustrationName } from "@academorix/brand/pictograms";
-import { useThemeColor } from "heroui-native";
+import {
+  ILLUSTRATION_CANVAS,
+  illustrationColours,
+  illustrationSvg,
+  type BrandIllustrationName,
+} from "@academorix/brand/illustrations";
 import { useMemo } from "react";
+import { I18nManager, useWindowDimensions } from "react-native";
 import { SvgXml } from "react-native-svg";
-import { useCSSVariable } from "uniwind";
+import { useUniwind } from "uniwind";
 
-export type SpotName = Exclude<IllustrationName, "app-icon">;
+import { illustrationWidth } from "./illustration-size";
+
+export type SpotName = BrandIllustrationName;
 
 /**
- * A brand spot illustration (`empty-week`, `team-pennant`) — flat, built from the pictogram
- * grammar, one volt block as the only colour. The page's CSS variables are mapped to theme
- * values: the line is the foreground, the rules take the border tone and the block takes
- * `mark` (grass-volt on paper, volt on night). Decorative: the empty-state title carries meaning.
+ * A brand illustration (`@academorix/brand/illustrations`; rule in docs/standards/ui.md,
+ * "Illustrations"): solid filled shapes leaning forward, the slanted-bar motif, one object.
+ * The same shapes the console draws; the colours are the brand's illustration tokens for the
+ * current theme (ink on paper, brand lime on night), and the drawing mirrors in right-to-left
+ * layouts. Decorative: the empty-state title carries the meaning. On a short phone the drawing
+ * shrinks (`illustrationWidth`), so a hero above a form never crowds it once the keyboard is up.
  */
-export function Illustration({ name, width = 240 }: { name: SpotName; width?: number }) {
-  const [foreground, border] = useThemeColor(["foreground", "border"]);
-  const mark = useCSSVariable("--color-mark");
+export function Illustration({ name, width: asked = 240 }: { name: SpotName; width?: number }) {
+  const { height: windowHeight } = useWindowDimensions();
+  const width = illustrationWidth(asked, windowHeight);
+  const { theme } = useUniwind();
+  const dark = theme === "dark";
+  const mirrored = I18nManager.isRTL;
   const xml = useMemo(
     () =>
-      ILLUSTRATIONS[name]
-        .replaceAll("var(--border)", border)
-        .replaceAll("var(--mark)", typeof mark === "string" ? mark : foreground)
-        .replaceAll("currentColor", foreground),
-    [name, border, mark, foreground],
+      illustrationSvg(name, { colours: illustrationColours(dark ? "dark" : "light"), mirrored }),
+    [name, dark, mirrored],
   );
   return (
     <SvgXml
       xml={xml}
       width={width}
-      height={(width * 320) / 560}
+      height={(width * ILLUSTRATION_CANVAS.height) / ILLUSTRATION_CANVAS.width}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     />

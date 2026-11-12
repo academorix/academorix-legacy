@@ -1,7 +1,7 @@
 import { withGlobal } from "@academorix/db";
 import type { TenantThemeInput } from "@academorix/theming";
 import { beforeAll, describe, expect, it } from "vitest";
-import { tenancy } from "~encore/clients";
+import { commerce, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { TenantRow } from "./entities";
@@ -100,7 +100,8 @@ describe("sandbox endpoints", () => {
       em.findOneOrFail(TenantRow, { id: a.tenantId as never }),
     );
     expect(row.sandboxOf).toBe(tenantId);
-    expect(row.flags.onlinePayments).toBe(false);
+    // Online payments follow live's flag; the sandbox charges on Stripe test mode (row 20.28).
+    expect(row.flags.onlinePayments).toBe(true);
     expect((await tenancy.tenantSummaries({ ids: [a.tenantId] })).tenants[0]?.sandbox).toBe(true);
 
     // Inside the sandbox: it says so, and it can't make a sandbox or copy from one.
@@ -124,8 +125,34 @@ describe("sandbox endpoints", () => {
       row.sports = [{ sportKey: "basketball", enabled: true }];
       await em.flush();
     });
+    // A plan made in the sandbox reaches live once; another academy's plan never does.
+    const sandboxOwner = {
+      authData: authAs({ tenantID: sbx.tenantId, grants: [grant("owner", "sbx")] }),
+    };
+    await commerce.upsertPlan(
+      {
+        idempotencyKey: idem(),
+        name: "Sandbox Gold",
+        cadence: "monthly",
+        priceMinor: 25_000,
+        currency: "AED",
+        description: "",
+        active: true,
+      },
+      sandboxOwner,
+    );
     const r = await tenancy.copySandboxToLive({ idempotencyKey: idem() }, owner);
     expect(r.copied).toContain("sports");
+    expect(r.plansCopied).toBe(1);
+    expect(r.copied).toContain("plans");
+    const livePlans = await commerce.membershipPlans(owner);
+    expect(livePlans.plans.filter((p) => p.name === "Sandbox Gold")).toHaveLength(1);
+    // A second copy is a no-op for what live already has.
+    const again = await tenancy.copySandboxToLive({ idempotencyKey: idem() }, owner);
+    expect(again.plansCopied).toBe(0);
+    expect(
+      (await commerce.membershipPlans(owner)).plans.filter((p) => p.name === "Sandbox Gold"),
+    ).toHaveLength(1);
     const live = await withGlobal(await getOrm(), (em) =>
       em.findOneOrFail(TenantRow, { id: tenantId as never }),
     );

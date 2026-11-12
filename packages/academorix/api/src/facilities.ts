@@ -11,6 +11,8 @@
  */
 import type {
   BookingCheck,
+  DepositDecision,
+  DepositStatus,
   FacilityBlock,
   FacilityBlockKind,
   FacilityBooking,
@@ -20,6 +22,7 @@ import type {
   FacilityProfile,
   FacilityQuote,
   GeoPoint,
+  HireSeriesRule,
   Id,
   Iso,
   IsoDate,
@@ -30,9 +33,7 @@ import type {
   WeeklyHours,
 } from "@academorix/domain";
 
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 export interface FacilitySettings {
   /** Families may book lanes / courts in the app (each space still opts in). */
@@ -94,6 +95,20 @@ export interface FacilityBookingPreview {
   /** Hires only (null for holds and unpriced spaces). */
   quote: FacilityQuote | null;
   label: string;
+  /** The refundable deposit this hire would carry, integer minor units (0 = none). */
+  depositMinor: number;
+}
+
+/** A hire's refundable deposit as the caller sees it (row 2.34). */
+export interface FacilityDeposit {
+  amountMinor: number;
+  currency: string;
+  status: Exclude<DepositStatus, "none">;
+  settledAt: Iso | null;
+  /** Why it was kept (the hirer sees it). */
+  note: string | null;
+  /** The caller may release or keep it now (`facilities.manage`, after the hire ended). */
+  canSettle: boolean;
 }
 
 export interface FacilityBookingView extends FacilityBooking {
@@ -103,6 +118,78 @@ export interface FacilityBookingView extends FacilityBooking {
   orderNumber: string | null;
   /** The caller may cancel it now. */
   canCancel: boolean;
+  /** Set on an occurrence of a recurring hire. */
+  seriesId: Id<"hireSeries"> | null;
+  /** The refundable deposit this booking carries (null = none). */
+  deposit: FacilityDeposit | null;
+}
+
+// --- recurring hires (row 2.34) -------------------------------------------------------------------
+
+export interface HireSeriesDraft {
+  resourceId: Id<"resource">;
+  title: string;
+  headcount: number;
+  /** A member (billed per occurrence) or an external hirer. */
+  customer: Extract<BookingCustomerInput, { kind: "member" | "external" }>;
+  rule: HireSeriesRule;
+}
+
+export interface HireSeriesOccurrencePreview {
+  date: IsoDate;
+  start: Iso;
+  end: Iso;
+  /** False when a session, block, booking or closed hours stops it. */
+  bookable: boolean;
+  needsAcknowledgement: boolean;
+  reason: string | null;
+  /** VAT excluded, integer minor units; null = the space has no price. */
+  quoteMinor: number | null;
+}
+
+export interface HireSeriesPreview {
+  label: string;
+  timeZone: string;
+  currency: string;
+  occurrences: readonly HireSeriesOccurrencePreview[];
+  bookable: number;
+  clashes: number;
+  totalMinor: number;
+  /** Taken once with the first occurrence (0 = none). */
+  depositMinor: number;
+}
+
+export interface HireSeriesView {
+  id: Id<"hireSeries">;
+  resourceId: Id<"resource">;
+  label: string;
+  branchName: string;
+  timeZone: string;
+  title: string;
+  status: "active" | "cancelled";
+  rule: HireSeriesRule;
+  headcount: number;
+  customer: {
+    kind: "member" | "external";
+    userId: Id<"user"> | null;
+    name: string;
+    email: string | null;
+    phone: string | null;
+  };
+  depositMinor: number;
+  currency: string;
+  /** Dates left out when the series was made (they clashed). */
+  skippedDates: readonly IsoDate[];
+  createdAt: Iso;
+  cancelledAt: Iso | null;
+  cancelReason: string | null;
+  version: number;
+  occurrences: readonly FacilityBookingView[];
+  /** Live occurrences that haven't started yet. */
+  upcoming: number;
+  totalMinor: number;
+  /** The caller may skip an occurrence or cancel the series. */
+  canManage: boolean;
 }
 
 export interface FacilityBookingQuery {
@@ -228,6 +315,36 @@ export interface FacilitiesApi {
     to: IsoDate;
     branchScopeId?: Id<"scope">;
   }): Promise<UtilisationReport>;
+
+  // recurring hires and deposits (row 2.34)
+  facilityHireSeries(query?: {
+    status?: "active" | "cancelled";
+  }): Promise<readonly HireSeriesView[]>;
+  previewFacilityHireSeries(draft: HireSeriesDraft): Promise<HireSeriesPreview>;
+  /** One booking per date; `skipClashes` leaves out the dates that clash instead of refusing. */
+  createFacilityHireSeries(
+    input: Idempotent & HireSeriesDraft & { skipClashes: boolean; acknowledgeWarnings: boolean },
+  ): Promise<HireSeriesView>;
+  /** Cancel one date of the series (the hirer sees the reason). */
+  skipFacilityHireOccurrence(
+    input: Idempotent & {
+      seriesId: Id<"hireSeries">;
+      bookingId: Id<"facilityBooking">;
+      reason: string;
+    },
+  ): Promise<HireSeriesView>;
+  /** Cancel every date still to come; paid dates stay (refund them from the order). */
+  cancelFacilityHireSeries(
+    input: Idempotent & { seriesId: Id<"hireSeries">; reason: string },
+  ): Promise<{ series: HireSeriesView; cancelled: number; leftPaid: number }>;
+  /** Release (wallet refund of the deposit line) or keep a held deposit after the hire. */
+  settleFacilityDeposit(
+    input: Idempotent & {
+      bookingId: Id<"facilityBooking">;
+      decision: DepositDecision;
+      reason: string;
+    },
+  ): Promise<FacilityBookingView>;
 
   // app (families, adult athletes)
   bookableFacilities(): Promise<{ enabled: boolean; facilities: readonly PublicFacilityView[] }>;

@@ -5,7 +5,7 @@
  */
 export { GetStartedCard } from "./get-started-card";
 export { CoachMark, coachMarkKey, useCoachMark, type CoachMarkId } from "./coach-mark";
-export { FieldHelp, WithFieldHelp } from "./field-help";
+export { FieldHelp, LabelAdornment, WithFieldHelp } from "./field-help";
 export {
   PageHelpButton,
   PageHelpProvider,

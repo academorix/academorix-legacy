@@ -96,7 +96,7 @@ export function AthleteCardPanel({
       {history.length > 1 ? (
         <ol
           aria-label={t("mobile.playerCard.history")}
-          className="m-0 flex list-none flex-wrap gap-3 p-0 text-sm"
+          className="m-0 flex list-none flex-wrap gap-3 p-0 type-small"
         >
           {history.map((h) => (
             <li key={h.seasonId} className="rounded-md border border-border px-3 py-2">

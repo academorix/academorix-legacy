@@ -67,3 +67,19 @@ export interface WhatsAppInboundV1 {
 export const whatsappInbound = new Topic<WhatsAppInboundV1>("whatsapp-inbound", {
   deliveryGuarantee: "at-least-once",
 });
+
+/*
+ * `notifications-workflow-tick` — a poke for this service's workflow engine (BL 14.15,
+ * workflows.ts): published after a run starts or a WhatsApp receipt completes a step, so the
+ * next step runs now instead of at the next one-minute cron. No payload beyond the time;
+ * a lost poke only delays the work to the cron.
+ */
+export interface WorkflowTickV1 {
+  version: 1;
+  at: string;
+}
+
+/** @internal-job — only notifications subscribes (jobs.ts). */
+export const workflowTick = new Topic<WorkflowTickV1>("notifications-workflow-tick", {
+  deliveryGuarantee: "at-least-once",
+});

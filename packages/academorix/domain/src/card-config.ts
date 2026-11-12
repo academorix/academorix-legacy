@@ -7,6 +7,7 @@
  * This file imports types only from `./sports` (which imports these constants), so there
  * is no runtime import cycle.
  */
+import type { AvatarKit } from "./avatar-config";
 import type { SwimStroke } from "./swim";
 import type { SportKey, Tier } from "./sports";
 
@@ -88,6 +89,8 @@ export interface SportCardConfig {
   line?: readonly CardStatDef[];
   pattern: SurfacePattern;
   pictogram: SportPictogram;
+  /** What an athlete of this sport wears on their character avatar (`avatar-config.ts`). */
+  avatarKit: AvatarKit;
 }
 
 /** Tier display order, lowest first. */
@@ -165,6 +168,7 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     position: "position",
     pattern: "pitch",
     pictogram: "sport-football",
+    avatarKit: "football",
   },
   swimming: {
     layout: "lane",
@@ -179,6 +183,7 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     position: "stroke",
     pattern: "lanes",
     pictogram: "sport-swimming",
+    avatarKit: "swimming",
   },
   tennis: {
     layout: "ladder",
@@ -194,6 +199,7 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     position: "hand",
     pattern: "tennisCourt",
     pictogram: "sport-tennis",
+    avatarKit: "tennis",
   },
   basketball: {
     layout: "statLine",
@@ -215,6 +221,7 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     position: "position",
     pattern: "basketballCourt",
     pictogram: "sport-basketball",
+    avatarKit: "basketball",
   },
   karate: {
     layout: "belt",
@@ -224,6 +231,7 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     grade: { attribute: "belt", stripesAttribute: "stripes", maxStripes: 3 },
     pattern: "mat",
     pictogram: "sport-martial-arts",
+    avatarKit: "martial-arts",
   },
   volleyball: {
     layout: "rating",
@@ -239,7 +247,8 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     meta: [],
     position: "position",
     pattern: "grid",
-    pictogram: "sport-other",
+    pictogram: "sport-volleyball",
+    avatarKit: "volleyball",
   },
   handball: {
     layout: "rating",
@@ -254,7 +263,8 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     meta: ["hand"],
     position: "position",
     pattern: "grid",
-    pictogram: "sport-other",
+    pictogram: "sport-handball",
+    avatarKit: "handball",
   },
   padel: {
     layout: "ladder",
@@ -269,7 +279,8 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     meta: ["side"],
     position: "side",
     pattern: "tennisCourt",
-    pictogram: "sport-other",
+    pictogram: "sport-padel",
+    avatarKit: "padel",
   },
   athletics: {
     layout: "pbBoard",
@@ -284,6 +295,7 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     position: "eventGroup",
     pattern: "track",
     pictogram: "sport-athletics",
+    avatarKit: "athletics",
   },
   gymnastics: {
     layout: "level",
@@ -299,6 +311,7 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     grade: { attribute: "level", stripesAttribute: "", maxStripes: 0 },
     pattern: "floor",
     pictogram: "sport-gymnastics",
+    avatarKit: "gymnastics",
   },
   generic: {
     layout: "rating",
@@ -307,6 +320,7 @@ export const CARD_CONFIGS: Readonly<Record<SportKey, SportCardConfig>> = {
     meta: [],
     pattern: "grid",
     pictogram: "sport-other",
+    avatarKit: "training",
   },
 };
 

@@ -1,6 +1,7 @@
 import {
   useOperatorAcademyInvites,
   useOperatorFlags,
+  useOperatorGrowth,
   useOperatorHealth,
   useOperatorLeads,
   useOperatorSubscriptions,
@@ -16,30 +17,39 @@ import {
   Plus,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { KPI } from "@heroui-pro/react/kpi";
 import { Button, Chip, Label, SearchField, Skeleton } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { BillingLabel, LifecycleChip } from "@/components/academy-state";
+import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { PageActions } from "@/components/page-actions";
+import { GrowthChart } from "@/components/growth-chart";
 import { SegmentChart } from "@/components/segment-chart";
 import {
   academyAttention,
-  billingByTenant,
   healthSignals,
   inviteCounts,
   leadCounts,
   overriddenFlags,
   planCounts,
   recentTrail,
-  segmentCounts,
   trialsEnding,
+  usageRanking,
   type AttentionItem,
   type HealthSignal,
 } from "@/lib/dashboard";
-import { matchesAcademy, SEGMENTS, segmentOf } from "@/lib/filter";
+import { matchesAcademy } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
-import { PageHeader, Section } from "@/ui";
+import {
+  BILLINGS,
+  billingOf,
+  LIFECYCLES,
+  lifecycleOf,
+  stateCounts,
+  subscriptionsByTenant,
+} from "@/lib/lifecycle";
+import { Empty, LoadError, PageHeader, Section, Trail } from "@/ui";
 
 /*
  * The landing page: what an operator needs at the start of a shift, from data the operator API
@@ -51,7 +61,9 @@ import { PageHeader, Section } from "@/ui";
 
 export function DashboardScreen() {
   const { t } = useI18n();
-  const caps = useSupportSession().data?.capabilities ?? [];
+  const session = useSupportSession().data;
+  const caps = session?.capabilities ?? [];
+  const displayName = session?.self?.name.trim() || null;
   const tenants = useOperatorTenants();
   const subs = useOperatorSubscriptions();
   const leads = useOperatorLeads();
@@ -68,7 +80,10 @@ export function DashboardScreen() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t("ops.nav.dashboard")}>
+      <PageHeader
+        description={displayName ? t("ops.dash.welcome", { name: displayName }) : undefined}
+        title={t("ops.nav.dashboard")}
+      >
         {/* Quick actions: issue an invite (roster `support`) or go to the academies. */}
         <div className="flex flex-wrap items-center gap-2">
           {canInvite ? (
@@ -106,7 +121,13 @@ export function DashboardScreen() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Segments />
-        <OpenAcademy />
+      </div>
+
+      <OpenAcademy />
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Growth />
+        <Usage />
       </div>
 
       {canTrail ? <Activity /> : null}
@@ -133,74 +154,18 @@ function BlockSkeleton({ rows = 4 }: { rows?: number }) {
 }
 
 function BlockError({ onRetry }: { onRetry: () => void }) {
-  const { t } = useI18n();
-  return (
-    <div className="flex flex-col items-start gap-2 text-sm" role="alert">
-      <p className="flex items-center gap-2">
-        <CircleExclamation aria-hidden className="size-4 shrink-0 text-danger" />
-        {t("ops.state.error")}
-      </p>
-      <Button size="sm" variant="secondary" onPress={onRetry}>
-        {t("ops.state.retry")}
-      </Button>
-    </div>
-  );
+  return <LoadError size="sm" onRetry={onRetry} />;
 }
 
 function BlockEmpty({ children, ok = false }: { children: ReactNode; ok?: boolean }) {
   return (
-    <p className="flex items-center gap-2 py-4 text-sm text-muted">
-      {ok ? <CircleCheck aria-hidden className="size-5 shrink-0 text-success" /> : null}
+    <Empty announce={false} icon={ok ? "ok" : "none"} size="sm">
       {children}
-    </p>
+    </Empty>
   );
 }
 
 /* ---------------------------------------------------------------- headline figures */
-
-function Tile({
-  label,
-  to,
-  value,
-  hint,
-  state,
-}: {
-  label: string;
-  to: string;
-  value: string;
-  hint?: string;
-  state: "loading" | "error" | "ready";
-}) {
-  const { t } = useI18n();
-  return (
-    <Link
-      className="block min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-      to={to}
-    >
-      <KPI className="h-full min-w-0 bg-surface">
-        <KPI.Header>
-          <KPI.Title className="truncate">{label}</KPI.Title>
-        </KPI.Header>
-        <KPI.Content className="grid-cols-1">
-          <div className="flex min-w-0 flex-col gap-1">
-            {state === "loading" ? (
-              <Skeleton aria-label={t("ops.state.loading")} className="h-8 w-16 rounded-md" />
-            ) : (
-              <span className="truncate text-2xl leading-tight tabular-nums">
-                {state === "error" ? "—" : value}
-              </span>
-            )}
-            {state === "error" ? (
-              <span className="text-xs text-danger">{t("ops.state.error")}</span>
-            ) : hint ? (
-              <span className="text-xs text-muted">{hint}</span>
-            ) : null}
-          </div>
-        </KPI.Content>
-      </KPI>
-    </Link>
-  );
-}
 
 function Headline({ canInvite }: { canInvite: boolean }) {
   const { t, format } = useI18n();
@@ -210,34 +175,44 @@ function Headline({ canInvite }: { canInvite: boolean }) {
   const now = useNow(tenants.dataUpdatedAt);
   const stateOf = (q: { isPending: boolean; isError: boolean }) =>
     q.isPending ? "loading" : q.isError ? "error" : "ready";
-  const billing = useMemo(() => billingByTenant(subs.data?.subscriptions ?? []), [subs.data]);
-  const counts = segmentCounts(tenants.data ?? [], billing);
+  const byTenant = useMemo(
+    () => subscriptionsByTenant(subs.data?.subscriptions ?? []),
+    [subs.data],
+  );
+  // Lifecycle (live / setting up) and billing (trial) are separate counts, as on Academies.
+  const counts = stateCounts(tenants.data ?? [], byTenant);
   const ending = trialsEnding(tenants.data ?? [], now).length;
   const stages = leadCounts(leads.data ?? []);
   const summary = subs.data?.summary;
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      <Tile
+    <KpiTiles>
+      <KpiTile
         label={t("ops.dash.academies")}
         state={stateOf(tenants)}
         to="/tenants"
         value={format.number(tenants.data?.length ?? 0)}
       />
-      <Tile
-        hint={tenants.data ? t("ops.subs.trialsEndingSoon", { count: ending }) : undefined}
-        label={t("ops.segment.trial")}
-        state={stateOf(tenants)}
-        to="/subscriptions"
-        value={format.number(counts.trial)}
-      />
-      <Tile
-        label={t("ops.segment.setup")}
+      <KpiTile
+        label={t("ops.lifecycle.live")}
         state={stateOf(tenants)}
         to="/tenants"
-        value={format.number(counts.setup)}
+        value={format.number(counts.lifecycle.live)}
       />
-      <Tile
+      <KpiTile
+        label={t("ops.lifecycle.setup")}
+        state={stateOf(tenants)}
+        to="/tenants"
+        value={format.number(counts.lifecycle.setup)}
+      />
+      <KpiTile
+        hint={tenants.data ? t("ops.subs.trialsEndingSoon", { count: ending }) : undefined}
+        label={t("ops.billing.trial")}
+        state={stateOf(tenants)}
+        to="/subscriptions"
+        value={format.number(counts.billing.trial)}
+      />
+      <KpiTile
         hint={t("ops.dash.leadsActivated", { count: stages.activated })}
         label={t("ops.nav.leads")}
         state={stateOf(leads)}
@@ -245,7 +220,7 @@ function Headline({ canInvite }: { canInvite: boolean }) {
         value={format.number(leads.data?.length ?? 0)}
       />
       {canInvite ? <InviteTile /> : null}
-      <Tile
+      <KpiTile
         hint={summary ? t("ops.dash.paying", { count: summary.paying }) : undefined}
         label={t("ops.subs.mrr")}
         state={stateOf(subs)}
@@ -256,7 +231,7 @@ function Headline({ canInvite }: { canInvite: boolean }) {
             : "—"
         }
       />
-    </div>
+    </KpiTiles>
   );
 }
 
@@ -266,7 +241,7 @@ function InviteTile() {
   const now = useNow(invites.dataUpdatedAt);
   const counts = inviteCounts(invites.data ?? [], now);
   return (
-    <Tile
+    <KpiTile
       hint={
         invites.data ? t("ops.dash.invitesExpiring", { count: counts.expiringSoon }) : undefined
       }
@@ -284,6 +259,8 @@ function attentionText(t: ReturnType<typeof useI18n>["t"], a: AttentionItem): st
   switch (a.kind) {
     case "suspended":
       return t("ops.dash.attn.suspended");
+    case "closing":
+      return t("ops.dash.attn.closing");
     case "past_due":
       return t("ops.dash.attn.pastDue");
     case "read_only":
@@ -472,22 +449,26 @@ function HealthBlock() {
   );
 }
 
-/* ---------------------------------------------------------------- academies by status and plan */
+/* ---------------------------------------------------------------- academies by lifecycle / billing */
 
+/*
+ * Two breakdowns, never mixed (owner finding 2026-11-11): the lifecycle (setting up → live →
+ * suspended / closing) and the billing state with the plans. Each counts every academy once.
+ */
 function Segments() {
   const { t, format } = useI18n();
   const tenants = useOperatorTenants();
   const subs = useOperatorSubscriptions();
-  const billing = useMemo(() => billingByTenant(subs.data?.subscriptions ?? []), [subs.data]);
-  let body: ReactNode;
-  if (tenants.isPending) body = <BlockSkeleton rows={3} />;
-  else if (tenants.isError) body = <BlockError onRetry={() => void tenants.refetch()} />;
-  else if (tenants.data.length === 0) body = <BlockEmpty>{t("ops.dash.noAcademies")}</BlockEmpty>;
-  else {
-    const counts = segmentCounts(tenants.data, billing);
-    const rows = SEGMENTS.map((s) => ({ name: t(`ops.segment.${s}`), value: counts[s] }));
-    const plans = planCounts(tenants.data);
-    body = (
+  const byTenant = useMemo(
+    () => subscriptionsByTenant(subs.data?.subscriptions ?? []),
+    [subs.data],
+  );
+  const counts = tenants.data ? stateCounts(tenants.data, byTenant) : null;
+  const block = (rows: { name: string; value: number }[], extra?: ReactNode): ReactNode => {
+    if (tenants.isPending) return <BlockSkeleton rows={3} />;
+    if (tenants.isError) return <BlockError onRetry={() => void tenants.refetch()} />;
+    if (tenants.data.length === 0) return <BlockEmpty>{t("ops.dash.noAcademies")}</BlockEmpty>;
+    return (
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_12rem]">
         <SegmentChart format={format.number} rows={rows} seriesLabel={t("ops.dash.academies")} />
         <div className="space-y-3 text-sm">
@@ -499,6 +480,36 @@ function Segments() {
               </div>
             ))}
           </dl>
+          {extra}
+        </div>
+      </div>
+    );
+  };
+  const lifecycleRows = counts
+    ? [
+        ...LIFECYCLES.map((s) => ({ name: t(`ops.lifecycle.${s}`), value: counts.lifecycle[s] })),
+        // "Unknown" only when tenancy could not say for some academy.
+        ...(counts.lifecycle.unknown > 0
+          ? [{ name: t("ops.lifecycle.unknown"), value: counts.lifecycle.unknown }]
+          : []),
+      ]
+    : [];
+  const billingRows = counts
+    ? [...BILLINGS, "none" as const].map((s) => ({
+        name: t(`ops.billing.${s}`),
+        value: counts.billing[s],
+      }))
+    : [];
+  const plans = tenants.data ? planCounts(tenants.data) : [];
+  return (
+    <>
+      <Section title={t("ops.dash.byLifecycle")}>{block(lifecycleRows)}</Section>
+      <Section title={t("ops.dash.byBilling")}>
+        {subs.isError && tenants.data ? (
+          <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
+        ) : null}
+        {block(
+          billingRows,
           <dl className="grid gap-y-1 border-t border-separator pt-2">
             {plans.map((p) => (
               <div key={p.plan ?? "none"} className="flex justify-between gap-3">
@@ -510,19 +521,100 @@ function Segments() {
                 <dd className="font-medium tabular-nums">{format.number(p.count)}</dd>
               </div>
             ))}
+          </dl>,
+        )}
+      </Section>
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- growth over time */
+
+/** Sign-ups and billed academies per month, from `GET /support/operator/growth` (counts only). */
+function Growth() {
+  const { t, format } = useI18n();
+  const growth = useOperatorGrowth();
+  let body: ReactNode;
+  if (growth.isPending) body = <BlockSkeleton rows={4} />;
+  else if (growth.isError) body = <BlockError onRetry={() => void growth.refetch()} />;
+  else {
+    const label = (month: string) =>
+      format.date(`${month}-01T00:00:00Z`, { month: "short", year: "2-digit", timeZone: "UTC" });
+    const months = growth.data.months;
+    const rows = months.map((m) => ({
+      label: label(m.month),
+      first: m.signups,
+      second: m.billingStarted,
+    }));
+    const last = months[months.length - 1];
+    body = months.every((m) => m.signups === 0 && m.billingStarted === 0) ? (
+      <BlockEmpty>{t("ops.dash.growthEmpty")}</BlockEmpty>
+    ) : (
+      <div className="space-y-3">
+        <GrowthChart
+          firstLabel={t("ops.dash.growth.signups")}
+          format={format.number}
+          rows={rows}
+          secondLabel={t("ops.dash.growth.billing")}
+        />
+        {last ? (
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">{t("ops.dash.growth.academiesTotal")}</dt>
+              <dd className="font-medium tabular-nums">{format.number(last.academies)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted">{t("ops.dash.growth.billedTotal")}</dt>
+              <dd className="font-medium tabular-nums">{format.number(last.billedTotal)}</dd>
+            </div>
           </dl>
-        </div>
+        ) : null}
+        <p className="text-xs text-muted">{t("ops.dash.growth.note")}</p>
       </div>
     );
   }
-  return (
-    <Section title={t("ops.dash.byStatus")}>
-      {subs.isError && tenants.data ? (
-        <p className="text-xs text-muted">{t("ops.dash.attention.billingMissing")}</p>
-      ) : null}
-      {body}
-    </Section>
-  );
+  return <Section title={t("ops.dash.growth.title")}>{body}</Section>;
+}
+
+/* ---------------------------------------------------------------- usage per academy */
+
+/** The academies with the most athletes, against their plan's limit (counts the API reports). */
+function Usage() {
+  const { t, format } = useI18n();
+  const tenants = useOperatorTenants();
+  let body: ReactNode;
+  if (tenants.isPending) body = <BlockSkeleton rows={4} />;
+  else if (tenants.isError) body = <BlockError onRetry={() => void tenants.refetch()} />;
+  else {
+    const ranked = usageRanking(tenants.data);
+    body =
+      ranked.length === 0 ? (
+        <BlockEmpty>{t("ops.dash.usageEmpty")}</BlockEmpty>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {ranked.map((r) => (
+            <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <Link
+                className="min-w-0 truncate font-medium hover:underline"
+                to={`/tenants/${r.id}`}
+              >
+                {r.name}
+              </Link>
+              <span className="shrink-0 tabular-nums text-muted">
+                {format.number(r.athletes)}
+                {r.cap === null ? "" : ` / ${format.number(r.cap)}`}
+                {r.share !== null && r.share >= 0.9 ? (
+                  <Chip className="ms-2" color="warning" size="sm" variant="soft">
+                    <Chip.Label>{t("ops.dash.usageNearLimit")}</Chip.Label>
+                  </Chip>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      );
+  }
+  return <Section title={t("ops.dash.usage.title")}>{body}</Section>;
 }
 
 /* ---------------------------------------------------------------- open an academy */
@@ -532,7 +624,10 @@ function OpenAcademy() {
   const tenants = useOperatorTenants();
   const subs = useOperatorSubscriptions();
   const [search, setSearch] = useState("");
-  const billing = useMemo(() => billingByTenant(subs.data?.subscriptions ?? []), [subs.data]);
+  const byTenant = useMemo(
+    () => subscriptionsByTenant(subs.data?.subscriptions ?? []),
+    [subs.data],
+  );
   const matches = useMemo(
     () =>
       (tenants.data ?? []).filter((a) => search.trim() && matchesAcademy(search, a)).slice(0, 6),
@@ -570,8 +665,9 @@ function OpenAcademy() {
                     {a.slug}
                   </span>
                 </span>
-                <span className="shrink-0 text-xs text-muted">
-                  {t(`ops.segment.${segmentOf(a, billing.get(a.id) ?? null)}`)}
+                <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
+                  <LifecycleChip lifecycle={lifecycleOf(a)} />
+                  <BillingLabel billing={billingOf(a, byTenant.get(a.id) ?? null)} />
                 </span>
               </Link>
             </li>
@@ -593,9 +689,11 @@ function Activity() {
   else if (trail.data.length === 0) body = <BlockEmpty>{t("ops.trail.empty")}</BlockEmpty>;
   else
     body = (
-      <ul className="divide-y divide-separator">
-        {recentTrail(trail.data).map((e) => (
-          <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm">
+      <Trail
+        getKey={(e) => e.id}
+        items={recentTrail(trail.data)}
+        render={(e) => (
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <code className="text-xs" dir="ltr">
               {e.action}
             </code>
@@ -617,9 +715,9 @@ function Activity() {
             >
               {format.relative(e.at)}
             </time>
-          </li>
-        ))}
-      </ul>
+          </div>
+        )}
+      />
     );
   return (
     <Section

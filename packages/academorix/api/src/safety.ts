@@ -42,6 +42,8 @@ import type {
   AuthorisationState,
 } from "@academorix/domain";
 
+import type { Idempotent } from "./idempotency";
+
 /*
  * Guardian safety & compliance — the API surface (`services/academorix/safety`
  * later). Family screens read their own children only; coaches read the
@@ -49,10 +51,6 @@ import type {
  * safeguarding case log only for the DSL rota. Tenant, actor and role always
  * come from the session.
  */
-
-interface Idempotent {
-  idempotencyKey: string;
-}
 
 /** Console roles that manage safety settings, credentials and broadcasts. */
 /** Derived from @academorix/iam (`safety.manage`). */
@@ -160,6 +158,14 @@ export interface MedicalCardView {
   card: MedicalCard | null;
   /** Guardian may edit. */
   canEdit: boolean;
+}
+
+/** A child whose guardian is asked to enter or confirm the medical card (J3). No card value. */
+export interface MedicalCardPrompt {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  /** `first` = never asked; `reminder` = put off earlier and now due again. */
+  reason: "first" | "reminder";
 }
 
 export interface RtpView extends RtpPlan {
@@ -402,13 +408,27 @@ export interface SafetyApi {
     athleteId: Id<"athlete">,
     query?: { eventId?: Id<"event">; reason?: string },
   ): Promise<MedicalCardView>;
+  /**
+   * Replaces the card. `expectedVersion` is the `MedicalCard.version` the form loaded (0 for a
+   * card never saved): if anyone saved since, the answer is `aborted` and nothing is replaced,
+   * so a second editor can't drop an allergy or a medication the first one added.
+   */
   updateMedicalCard(
     input: Idempotent &
       Pick<
         MedicalCard,
         "athleteId" | "allergies" | "conditions" | "medications" | "emergencyContacts" | "bloodType"
-      >,
+      > & { expectedVersion: number },
   ): Promise<MedicalCardView>;
+  /**
+   * The first-sign-in prompt (J3): children of this guardian whose medical card has not been
+   * entered or confirmed. Carries no card value; empty for anyone who is not a guardian.
+   */
+  medicalCardPrompts(): Promise<{ prompts: readonly MedicalCardPrompt[] }>;
+  /** "Later": dismiss the prompt for one child; the server brings it back after a week. */
+  postponeMedicalCardPrompt(
+    input: Idempotent & { athleteId: Id<"athlete"> },
+  ): Promise<{ remindAt: string }>;
   incidents(query?: { athleteId?: Id<"athlete"> }): Promise<readonly IncidentView[]>;
   incident(id: string): Promise<IncidentView>;
   signOffIncident(

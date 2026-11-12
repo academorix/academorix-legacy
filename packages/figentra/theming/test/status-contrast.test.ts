@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { baselineTokens, contrastRatio, mixOklab, toOklch, type ColorMode } from "../src";
 import {
   dimensionPair,
+  noticePair,
   toastPair,
 } from "../../../../apps/console/src/components/platform/status-tokens";
 
@@ -35,6 +36,24 @@ describe("spec 056 §9: status, eligibility, attention and toasts meet WCAG AA i
         expect(ratio(p.fg, p.bg)).toBeGreaterThanOrEqual(p.min);
       });
     }
+
+    for (const kind of ["tip", "info", "success", "warning", "danger"] as const) {
+      it(`${mode}: notice / ${kind}`, () => {
+        const p = noticePair(kind);
+        expect(ratio(p.fg, p.bg)).toBeGreaterThanOrEqual(p.min);
+      });
+    }
+
+    // 2026-11 colour audit: the readable accent and amber the console uses for text and edges.
+    it(`${mode}: --mark and the readable amber reach AA on the page and the card`, () => {
+      const amber = mode === "light" ? "warning-soft-foreground" : "warning";
+      for (const bg of ["background", "surface"]) {
+        expect(ratio("mark", bg)).toBeGreaterThanOrEqual(4.5);
+        expect(ratio(amber, bg)).toBeGreaterThanOrEqual(4.5);
+        expect(ratio("link", bg)).toBeGreaterThanOrEqual(4.5);
+        expect(ratio("muted", bg)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
 
     // Mirrors --surface-hover / --surface-selected in apps/console/src/styles.css.
     const pct = mode === "light" ? { hover: 6, selected: 28 } : { hover: 9, selected: 24 };

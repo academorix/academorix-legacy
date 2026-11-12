@@ -33,7 +33,7 @@ function Story({ section }: SectionProps<AboutStorySection>) {
             aria-hidden
             className="brand-pattern-tick-rows brand-pattern-fade-down absolute inset-0 -z-[1] opacity-60"
           />
-          <SpotIllustration className="mx-auto w-full max-w-[520px]" name={section.illustration} />
+          <SpotIllustration className="mx-auto w-full max-w-[360px]" name={section.illustration} />
           {section.quote ? (
             <figcaption className="mt-6 flex gap-3 border-t border-separator pt-5">
               <span

@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { reports } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
+import { runExportJob } from "../../platform/files/export-testing";
 import { code, reportsWorld, type ReportsWorld } from "./test-world";
 
 /*
@@ -164,14 +165,19 @@ describe("the other reports", () => {
 
 describe("CSV export", () => {
   it("needs reports.export; RFC 4180 with money in major units", async () => {
-    const x = await reports.exportReport(
+    // Row 20.14: the request answers a job; its worker builds the file for the starter.
+    const queued = await reports.exportReport(
       { idempotencyKey: idem(), key: "arrears", filters: f4w },
       { authData: w.finance },
     );
+    const x = await runExportJob(w.finance, queued.jobId, () =>
+      reports.runReportsJob({ jobId: queued.jobId }, { authData: w.finance }),
+    );
+    if (!x) throw new Error("the export job made no file");
     expect(x.filename).toMatch(/^arrears-.*\.csv$/);
-    expect(x.csv.split("\r\n")[0]).toContain("Amount due (AED)");
-    expect(x.csv).toContain("400.00");
-    // once per key: the same Idempotency-Key replays the same file
+    expect(x.content.split("\r\n")[0]).toContain("Amount due (AED)");
+    expect(x.content).toContain("400.00");
+    // once per key: the same Idempotency-Key replays the same job
     const k = idem();
     const a = await reports.exportReport(
       { idempotencyKey: k, key: "arrears", filters: f4w },

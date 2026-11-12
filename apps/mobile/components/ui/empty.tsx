@@ -55,7 +55,7 @@ export function Empty({
             {illustration ? (
               <View className="mb-2 items-center justify-center">
                 {typeof illustration === "string" ? (
-                  <Illustration name={illustration as SpotName} width={compact ? 140 : 220} />
+                  <Illustration name={illustration as SpotName} width={compact ? 112 : 168} />
                 ) : (
                   illustration
                 )}

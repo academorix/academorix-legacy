@@ -38,7 +38,7 @@ export function CoachMark({
         <span className="relative inline-flex size-3 rounded-full bg-accent" />
       </span>
       <span
-        className="absolute end-0 top-full z-20 mt-2 w-64 rounded-lg border border-separator bg-surface p-3 text-start shadow-lg"
+        className="absolute end-0 top-full z-20 mt-2 w-64 rounded-lg border border-separator bg-overlay p-3 text-start shadow-overlay motion-overlay"
         role="note"
       >
         <span className="type-small block text-foreground">{t(`tours.coach.${id}`)}</span>

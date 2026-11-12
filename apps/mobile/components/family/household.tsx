@@ -15,6 +15,7 @@ import { Card, Section } from "@/components/ui/section";
 
 import { FamilyServices } from "./family-services";
 import { Empty } from "@/components/ui/empty";
+import { QueryState } from "@/components/ui/screen";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 
@@ -32,8 +33,16 @@ const RELATIONSHIP: Record<Relationship, AcademorixMessageKey> = {
 export function Household() {
   const { t } = useI18n();
   const family = useFamily();
-  const children = family.data?.children ?? [];
-  if (family.isLoading) return <Skeleton className="h-40 w-full rounded-md" />;
+  return (
+    <QueryState query={family} skeleton={<Skeleton className="h-40 w-full rounded-md" />}>
+      {(data) => <HouseholdBody data={data} />}
+    </QueryState>
+  );
+}
+
+function HouseholdBody({ data }: { data: NonNullable<ReturnType<typeof useFamily>["data"]> }) {
+  const { t } = useI18n();
+  const children = data.children;
   if (children.length === 0) return null;
   return (
     <View className="gap-6">
@@ -48,7 +57,7 @@ export function Household() {
         </Card>
       </Section>
       <Section title={t("mobile.family.household.guardians")} pictogram="guardian">
-        <Guardians guardians={family.data?.guardians ?? []} single={children.length === 1} />
+        <Guardians guardians={data.guardians} single={children.length === 1} />
       </Section>
       <FamilyServices />
     </View>
@@ -75,6 +84,7 @@ function ChildRow({ child }: { child: ChildSummary }) {
         lastName={athlete.lastName}
         photoUrl={athlete.photoUrl}
         seed={athlete.id}
+        avatar={athlete.avatar}
         sportKey={sports[0]}
       />
       <View className="flex-1 gap-1">

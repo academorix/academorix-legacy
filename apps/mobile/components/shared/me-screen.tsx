@@ -1,8 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { avatarRoleForAny } from "@academorix/domain";
 import { useTenantContext } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { router, usePathname, type Href } from "expo-router";
-import { ListGroup, Skeleton } from "heroui-native";
+import { Button, ListGroup, Skeleton } from "heroui-native";
 import {
   ArrowLeftRight,
   ChevronRight,
@@ -38,6 +39,7 @@ import { useSignedIn } from "@/lib/session";
 export function MeScreen({ household }: { household?: ReactNode } = {}) {
   const { me, persona, signOut } = useSignedIn();
   const tenant = useTenantContext();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const t = useT();
   const pathname = usePathname();
@@ -70,7 +72,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
   };
 
   return (
-    <Screen onRefresh={() => tenant.refetch()}>
+    <Screen onRefresh={() => queryClient.refetchQueries({ type: "active" })}>
       <View
         accessible
         accessibilityLabel={t("mobile.me.profileA11y", {
@@ -87,6 +89,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           photoUrl={me.user.avatarUrl}
           size="xl"
           seed={me.user.id}
+          avatar={me.user.avatar}
         />
         <View className="items-center gap-1">
           <Text className="font-heading-semibold text-2xl text-foreground">
@@ -100,6 +103,22 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
             <Pill label={t("mobile.me.uaePassVerified")} tone="success" />
           ) : null}
         </View>
+      </View>
+      <View className="items-center">
+        <Button
+          size="sm"
+          variant="secondary"
+          testID="me.changeAvatar"
+          onPress={() =>
+            // An athlete with their own login builds the avatar their teams see (their athlete
+            // record); everyone else builds their own member avatar.
+            persona === "athlete" && me.athleteId
+              ? router.push({ pathname: "/avatar", params: { athleteId: me.athleteId } })
+              : router.push("/avatar")
+          }
+        >
+          <Button.Label>{t("avatar.picker.open")}</Button.Label>
+        </Button>
       </View>
 
       {/* Spec 045: sample-data notice and the academy setup (owners finish it in the console). */}

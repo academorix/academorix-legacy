@@ -11,6 +11,7 @@ import {
   KeyRound,
   LifeBuoy,
   MessageSquare,
+  MessagesSquare,
   Search,
   ShieldCheck,
   type LucideIcon,
@@ -22,6 +23,10 @@ import { Icon } from "@/components/ui/icon";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
+import { presentSupportChat } from "@/lib/support-chat-runtime";
+import * as Haptics from "@/lib/haptics";
+import { useToast } from "@/lib/toast";
+import { useMobileSupportChat } from "@/lib/use-support-chat";
 
 type Entry = "settings" | "profile" | "panel";
 
@@ -48,6 +53,16 @@ export default function Help() {
     tracked.current = true;
     track("help_opened", { route: normalizePath(route), category: entry });
   }, [track, route, entry]);
+
+  // The guardian's chat row: only while the whole gate holds (flag, consent, identity, route).
+  const chat = useMobileSupportChat();
+  const { toast } = useToast();
+  const openChat = () =>
+    void presentSupportChat().catch(() => {
+      // The SDK's own error text stays out of the toast.
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      toast.show({ variant: "danger", label: t("support.mobile.chat.failed") });
+    });
 
   const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => undefined);
   const articles = help.data?.articles ?? [];
@@ -107,6 +122,15 @@ export default function Help() {
       <View className="gap-2">
         <Eyebrow className="px-1">{t("support.help.title")}</Eyebrow>
         <ListGroup className="rounded-md">
+          {chat.load ? (
+            <Row
+              icon={MessagesSquare}
+              title={t("support.mobile.chat.row")}
+              description={t("support.mobile.chat.rowHint")}
+              onPress={openChat}
+              testID="help.chat"
+            />
+          ) : null}
           <Row
             icon={MessageSquare}
             title={t("support.help.contact")}
@@ -134,7 +158,9 @@ function Row({
   href,
   onPress,
   external = false,
+  testID,
 }: {
+  testID?: string;
   icon: LucideIcon;
   title: string;
   description?: string;
@@ -144,6 +170,7 @@ function Row({
 }) {
   return (
     <ListGroup.Item
+      testID={testID}
       accessibilityRole={external ? "link" : "button"}
       accessibilityLabel={description ? `${title}, ${description}` : title}
       onPress={onPress ?? (href ? () => router.push(href) : undefined)}

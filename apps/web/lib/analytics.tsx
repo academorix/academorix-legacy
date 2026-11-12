@@ -6,12 +6,15 @@ import {
   createConsentStore,
   debugAdapter,
   type AnalyticsAdapter,
+  type ConsentState,
   type TrackedEvent,
 } from "@academorix/analytics";
 import {
+  adCookies,
   AnalyticsProvider,
   ConsentBanner,
   ga4Adapter,
+  gclidFromSearch,
   googleAdsAdapter,
   localStorageConsent,
   metaPixelAdapter,
@@ -32,7 +35,9 @@ import { localePath } from "@/lib/i18n/locale";
  * from env NAMES — `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_META_PIXEL_ID`,
  * `NEXT_PUBLIC_GOOGLE_ADS_ID` + `NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL` — set per environment by
  * a human. With none, events go to the local debug adapter. Nothing is loaded or sent before
- * the consent banner is answered; no replay on the landing.
+ * the consent banner is answered; no replay on the landing. The Advertising answer is shared
+ * with the console's sign-up through the `amx_ad` / `amx_gclid` cookies on
+ * `NEXT_PUBLIC_COOKIE_DOMAIN` (`AdAttributionCookies` below).
  */
 const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const googleAdsId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
@@ -106,6 +111,47 @@ function CtaClicks() {
   return null;
 }
 
+/**
+ * The Google Ads click id of the URL the visitor arrived on, held in memory only (nothing is
+ * stored before the Advertising yes). Client navigations drop `?gclid=` from the address bar,
+ * so the first page's value is kept for a yes given a few pages later.
+ */
+let arrivalGclid: string | undefined;
+
+/**
+ * The visitor's Advertising answer, shared with the console's sign-up (row 20.16): yes writes
+ * `amx_ad=1` (+ `amx_gclid` when the visit came from a Google Ads click) on the parent domain
+ * (`NEXT_PUBLIC_COOKIE_DOMAIN`, `.academorix.com`); no or withdraw clears both. Unanswered
+ * writes nothing. The console then forwards the attribution with `createAcademy` and fires its
+ * sign-up pixel with the server's conversion id.
+ */
+function AdAttributionCookies() {
+  const analytics = useAnalytics();
+  useEffect(() => {
+    if (!analytics) return;
+    arrivalGclid ??= gclidFromSearch(window.location.search);
+    const write = (advertising: boolean) => {
+      try {
+        for (const c of adCookies({
+          advertising,
+          gclid: arrivalGclid ?? gclidFromSearch(window.location.search),
+          domain: process.env.NEXT_PUBLIC_COOKIE_DOMAIN,
+          protocol: window.location.protocol,
+        }))
+          document.cookie = c;
+      } catch {
+        /* cookies blocked — the sign-up just carries no attribution */
+      }
+    };
+    const apply = (s: ConsentState) => {
+      if (s.status === "set") write(s.choices.advertising);
+    };
+    apply(analytics.consent.get());
+    return analytics.consent.subscribe(apply);
+  }, [analytics]);
+  return null;
+}
+
 /** A CTA into the console's self-serve sign-up (`START_TRIAL_HREF`, resolved to any origin). */
 export function isSignupHref(href: string): boolean {
   try {
@@ -123,6 +169,7 @@ export function LandingAnalytics({ children }: { children: ReactNode }) {
     <AnalyticsProvider analytics={analytics}>
       <PageViews />
       <CtaClicks />
+      <AdAttributionCookies />
       {children}
       <ConsentBanner
         copy={copy}

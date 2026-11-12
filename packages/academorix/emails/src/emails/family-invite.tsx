@@ -1,5 +1,5 @@
 import { Layout, type Academy } from "../components/layout";
-import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
+import { Cta, LinkFallback, Note, Paragraph, Steps, Title } from "../components/parts";
 import { emailMarkup } from "../components/markup";
 import { bilingual, type EmailLocale } from "../i18n";
 
@@ -24,9 +24,12 @@ const copy = bilingual({
     eyebrow: "Family invite",
     title: (academy: string) => `Join ${academy}`,
     body: (p: FamilyInviteEmailProps) =>
-      `${p.academy.name} added this address as a parent or guardian. Join to see schedules, payments and updates in one place.`,
-    how: (days: number) =>
-      `Open the link within ${days} days. We'll send a sign-in code to this address to confirm it's you.`,
+      `${p.academy.name} added this address as a parent or guardian.`,
+    steps: (days: number) => [
+      `Open the link within ${days} days.`,
+      "We send a sign-in code to this address to confirm it's you.",
+      "See schedules, payments and updates in one place.",
+    ],
     cta: "Join the academy",
     note: "Not you, or don't know this academy? Open the link and choose “This isn't me” — the academy is told and nothing is shared.",
     reason: (p: FamilyInviteEmailProps) =>
@@ -38,10 +41,12 @@ const copy = bilingual({
       `انضم إلى تطبيق العائلة في ${p.academy.name}. يعمل الرابط لمدة ${p.expiresInDays} أيام.`,
     eyebrow: "دعوة العائلة",
     title: (academy: string) => `انضم إلى ${academy}`,
-    body: (p: FamilyInviteEmailProps) =>
-      `أضافت ${p.academy.name} هذا العنوان بصفته وليّ أمر. انضم لترى المواعيد والمدفوعات والتحديثات في مكان واحد.`,
-    how: (days: number) =>
-      `افتح الرابط خلال ${days} أيام. سنرسل رمز دخول إلى هذا العنوان للتأكد من أنه لك.`,
+    body: (p: FamilyInviteEmailProps) => `أضافت ${p.academy.name} هذا العنوان بصفته وليّ أمر.`,
+    steps: (days: number) => [
+      `افتح الرابط خلال ${days} أيام.`,
+      "سنرسل رمز دخول إلى هذا العنوان للتأكد من أنه لك.",
+      "شاهد المواعيد والمدفوعات والتحديثات في مكان واحد.",
+    ],
     cta: "الانضمام إلى الأكاديمية",
     note: "لست المقصود أو لا تعرف هذه الأكاديمية؟ افتح الرابط واختر «لست أنا» — سنبلغ الأكاديمية ولن نشارك أي شيء.",
     reason: (p: FamilyInviteEmailProps) =>
@@ -54,9 +59,12 @@ const copy = bilingual({
     eyebrow: "Приглашение для семьи",
     title: (academy: string) => `Присоединиться к ${academy}`,
     body: (p: FamilyInviteEmailProps) =>
-      `${p.academy.name} указала этот адрес как адрес родителя или опекуна. Присоединяйтесь, чтобы видеть расписание, оплаты и новости в одном месте.`,
-    how: (days: number) =>
-      `Откройте ссылку в течение ${days} дней. Мы отправим на этот адрес код входа, чтобы убедиться, что это вы.`,
+      `${p.academy.name} указала этот адрес как адрес родителя или опекуна.`,
+    steps: (days: number) => [
+      `Откройте ссылку в течение ${days} дней.`,
+      "Мы отправим на этот адрес код входа, чтобы убедиться, что это вы.",
+      "Смотрите расписание, оплаты и новости в одном месте.",
+    ],
     cta: "Присоединиться",
     note: "Это не вы или вы не знаете эту академию? Откройте ссылку и выберите «Это не я» — академия получит уведомление, и ничего не будет передано.",
     reason: (p: FamilyInviteEmailProps) =>
@@ -79,9 +87,9 @@ export default function FamilyInviteEmail(p: FamilyInviteEmailProps) {
     >
       <Title>{t.title(p.academy.name)}</Title>
       <Paragraph>{t.body(p)}</Paragraph>
-      <Paragraph>{t.how(p.expiresInDays)}</Paragraph>
       <Cta href={p.joinUrl}>{t.cta}</Cta>
       <LinkFallback locale={p.locale} href={p.joinUrl} label={t.cta} />
+      <Steps items={t.steps(p.expiresInDays)} />
       <Note>{t.note}</Note>
     </Layout>
   );

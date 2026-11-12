@@ -1,4 +1,5 @@
 import { fromPublicId } from "@academorix/db";
+import { avatarConfigWire, parseAvatarConfig, type AvatarConfigWire } from "@academorix/domain";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { caller } from "../../lib/authz";
@@ -14,6 +15,13 @@ import { db } from "./db";
  * `user.preferredName`.
  *
  *   PATCH /identity/me/profile   idempotent; `preferredName: null` (or blank) clears it
+ *   PATCH /identity/me/avatar    idempotent; `avatar: null` goes back to the default character
+ *
+ * The avatar is the member's character (docs/standards/ui.md, "Avatars"): a small object of
+ * preset ids checked by `parseAvatarConfig(…, "member")` in `@academorix/domain` before the write
+ * (members choose look, face, skin, hair and the adult parts; never an outfit, a background or
+ * free text). Read back on `GET /identity/me` as `user.avatar`. The first set's face id
+ * (`avatarChoice`, migration 24) is cleared on the first save and read as parts until then.
  */
 
 export const PREFERRED_NAME_MAX = 60;
@@ -59,6 +67,70 @@ export const saveMyProfile = api(
             UPDATE "user" SET "preferredName" = ${preferredName}, "updatedAt" = now()
             WHERE id = ${fromPublicId("user", a.userID)}`;
           return { preferredName };
+        },
+      );
+    }),
+);
+
+/** The member's choices when every value is on the allow-list, null to clear. Throws otherwise. */
+export function cleanAvatar(v: unknown): AvatarConfigWire | null {
+  const parsed = parseAvatarConfig(v, "member");
+  if (!parsed.ok) throw APIError.invalidArgument(parsed.reason);
+  return avatarConfigWire(parsed.config);
+}
+
+/** What a client may send: every key optional; the values are checked against the allow-list. */
+export interface MemberAvatarInput {
+  style?: string | null;
+  head?: string | null;
+  skin?: string | null;
+  hair?: string | null;
+  expression?: string | null;
+  extras?: string[] | null;
+}
+
+export interface MemberAvatarWire {
+  style: string | null;
+  head: string | null;
+  skin: string | null;
+  hair: string | null;
+  expression: string | null;
+  background: string | null;
+  extras: string[];
+}
+
+export interface SaveMyAvatarRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** The member's choices; null goes back to the character picked from their id. */
+  avatar: MemberAvatarInput | null;
+}
+
+export interface MyAvatarResponse {
+  avatar: MemberAvatarWire | null;
+}
+
+/** `PATCH /identity/me/avatar` */
+export const saveMyAvatar = api(
+  { expose: true, auth: true, method: "PATCH", path: "/identity/me/avatar" },
+  async (req: SaveMyAvatarRequest): Promise<MyAvatarResponse> =>
+    guard(async () => {
+      const a = caller();
+      // Checked before any write, so a refusal changes nothing.
+      // The API keeps only the parts it knows, so a request made only of unknown fields (a
+      // `photo`, a `name`) arrives as {}. That is refused, never read as a reset (null resets).
+      if (req.avatar && typeof req.avatar === "object" && Object.keys(req.avatar).length === 0)
+        throw APIError.invalidArgument("Choose at least one part, or reset the avatar");
+      const avatar = cleanAvatar(req.avatar);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `saveMyAvatar:${a.userID}`, key: req.idempotencyKey },
+        async () => {
+          const json = avatar ? JSON.stringify(avatar) : null;
+          await db.exec`
+            UPDATE "user"
+               SET "avatar" = ${json}::text::jsonb, "avatarChoice" = NULL, "updatedAt" = now()
+             WHERE id = ${fromPublicId("user", a.userID)}`;
+          return { avatar };
         },
       );
     }),

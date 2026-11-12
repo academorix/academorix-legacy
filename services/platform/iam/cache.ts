@@ -3,6 +3,7 @@ import { StructKeyspace, expireInHours, expireInMinutes } from "encore.dev/stora
 import { cluster } from "../../lib/cache-cluster";
 
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
+import type { JobInputKey, JobInputRecord } from "../../lib/queued-jobs";
 
 export interface GrantsCacheKey {
   tenant: string;
@@ -23,5 +24,11 @@ export const grantsCache = new StructKeyspace<GrantsCacheKey, GrantsCacheEntry>(
 
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
   keyPattern: "iam/idem/:tenant/:op/:key",
+  defaultExpiry: expireInHours(24),
+});
+
+/** A queued import's input until its worker claims it (row 20.14; `lib/queued-jobs.ts`). */
+export const jobInputs = new StructKeyspace<JobInputKey, JobInputRecord>(cluster, {
+  keyPattern: "iam/job-input/:tenant/:job",
   defaultExpiry: expireInHours(24),
 });

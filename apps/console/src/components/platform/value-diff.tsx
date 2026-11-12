@@ -46,7 +46,7 @@ function RawJson({ label, value }: { label: string; value: unknown }) {
         </Button>
       </div>
       <pre
-        className="max-h-80 overflow-auto rounded-lg border border-separator bg-default/40 p-2 text-xs"
+        className="max-h-80 overflow-auto rounded-lg border border-separator bg-default/40 p-2 type-caption"
         dir="ltr"
         tabIndex={0}
       >
@@ -55,7 +55,7 @@ function RawJson({ label, value }: { label: string; value: unknown }) {
           return m ? (
             <span key={i} className="block">
               {m[1]}
-              <span className="text-accent">{m[2]}</span>
+              <span className="text-mark">{m[2]}</span>
               {m[3]}
               {m[4]}
             </span>
@@ -91,7 +91,7 @@ export default function ValueDiff({ before, after }: { before: unknown; after: u
         </Tabs.ListContainer>
         <Tabs.Panel className="pt-2" id="changes">
           {lines.length ? (
-            <ul className="max-h-80 space-y-0.5 overflow-auto font-mono text-xs" dir="ltr">
+            <ul className="max-h-80 space-y-0.5 overflow-auto font-mono type-caption" dir="ltr">
               {lines.map((l, i) => (
                 <li
                   key={`${l.path}${l.sign}${i}`}

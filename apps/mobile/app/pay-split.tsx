@@ -20,10 +20,20 @@ import { I18nManager, KeyboardAvoidingView, Platform, ScrollView, Text, View } f
 import { useToast } from "@/lib/toast";
 import { halfOf, minorToInput, parseMinor } from "@/components/commerce/amount";
 import { ChoiceChip } from "@/components/commerce/choice-chip";
-import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { canSlideToPay } from "@/components/commerce/slide-to-pay";
+import { serviceCode, toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import {
+  afterOutcome,
+  attemptFor,
+  FIRST_ATTEMPT,
+  type PayAttempt,
+  type PayOutcome,
+} from "@/lib/pay-attempt";
+import { newIdempotencyKey } from "@academorix/api";
+import { HoldToPayButton } from "@/components/commerce/hold-to-pay-button";
+import { canHoldToPay, canSlideToPay } from "@/components/commerce/slide-to-pay";
 import { SlideToPayButton, useScreenReader } from "@/components/commerce/slide-to-pay-button";
 import { PaymentMethodRow } from "@/components/family/payment-method-row";
+import { PayLinkButton } from "@/components/commerce/pay-link-button";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryPending } from "@/components/ui/screen";
@@ -31,9 +41,10 @@ import { Card } from "@/components/ui/section";
 import { Title } from "@/components/ui/typography";
 import { Callout } from "@/components/safety/callout";
 import { confirmWithBiometrics } from "@/lib/biometrics";
-import { payWithSheet } from "@/lib/stripe";
+import { finishCardAction, payWithSheet } from "@/lib/stripe";
 import { useCardPayments } from "@/lib/stripe-provider";
 import { useI18n } from "@/lib/i18n";
+import { useReducedMotion } from "@/lib/motion";
 import { verticalScrollProps } from "@/lib/scroll";
 
 const NEW_CARD = "__new";
@@ -45,7 +56,7 @@ const NEW_CARD = "__new";
  */
 export default function PaySplit() {
   const { t } = useI18n();
-  const { state: cardPayments, key: publishableKey } = useCardPayments();
+  const { state: cardPayments, key: publishableKey, wallet, academyTakesCards } = useCardPayments();
   const params = useLocalSearchParams<{ orderId?: string; invoiceId?: string }>();
   const target = params.orderId
     ? { orderId: params.orderId as OrderId }
@@ -57,11 +68,19 @@ export default function PaySplit() {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [sheetBusy, setSheetBusy] = useState(false);
+  // One request key per attempt, tied to its body (`lib/pay-attempt.ts`): kept only to repeat the
+  // same request after `payment_unconfirmed` or a cancel, new after any final answer or change.
+  const [attempt, setAttempt] = useState<PayAttempt>(FIRST_ATTEMPT);
+  const [unconfirmedKey, setUnconfirmedKey] = useState<string | null>(null);
+  // The provider did not answer: the first charge may still be open, so the choice is frozen
+  // until the person repeats the same request (or leaves).
+  const unconfirmed = attempt.reusable && unconfirmedKey === attempt.key;
   const [walletMinor, setWalletMinor] = useState<number | null>(null);
   const [walletText, setWalletText] = useState("");
   const [methodId, setMethodId] = useState("");
   const slideFlag = useFlag("earlyAccess");
   const screenReader = useScreenReader();
+  const reduceMotion = useReducedMotion();
 
   const qd = quote.data;
   const today = toIsoDate(new Date());
@@ -123,6 +142,14 @@ export default function PaySplit() {
     .filter(Boolean)
     .join(" · ");
 
+  // The webhook settles asynchronously: the money reads are refreshed after every attempt.
+  const refresh = () =>
+    Promise.all(
+      ["commerce", "invoices", "invoice", "family", "notifications"].map((k) =>
+        qc.invalidateQueries({ queryKey: [k] }),
+      ),
+    );
+
   const submit = async () => {
     if (blocked) return;
     const auth = await confirmWithBiometrics(
@@ -140,23 +167,87 @@ export default function PaySplit() {
       }
       return;
     }
+    const paymentMethodId = needsCard && !sheet ? (method?.id ?? null) : null;
+    const a = attemptFor(
+      attempt,
+      { walletMinor: fromWallet, methodId: paymentMethodId, sheet: needsCard && sheet },
+      newIdempotencyKey,
+    );
+    const settle = (o: PayOutcome) => {
+      setAttempt(afterOutcome(a, o));
+      setUnconfirmedKey(o === "unconfirmed" ? a.key : null);
+    };
+    setAttempt(a);
     try {
       const r = await pay.mutateAsync({
         ...target,
+        idempotencyKey: a.key,
         walletMinor: fromWallet,
-        paymentMethodId: needsCard && !sheet ? (method?.id ?? null) : null,
+        paymentMethodId,
       });
       // The card part with no saved card: Stripe's PaymentSheet confirms the PaymentIntent the
       // server created; the signed webhook then settles the invoice (test mode).
       const secret = r.paymentIntent?.clientSecret;
-      if (secret && cardPayments === "ready") {
+      // A saved card the bank wants to check (3-D Secure): Stripe's own screen finishes it.
+      if (!sheet && r.paymentIntent?.status === "requires_action") {
+        if (!secret || cardPayments !== "ready") {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          toast.show({
+            variant: "danger",
+            label: t("mobile.pay.split.actionNeeded"),
+            description: t("mobile.pay.split.actionNeededBody"),
+          });
+          settle("failed");
+          return;
+        }
+        setSheetBusy(true);
+        const checked = await finishCardAction(secret, {
+          publishableKey,
+          stripeAccountId: r.paymentIntent.stripeAccountId,
+        });
+        setSheetBusy(false);
+        if (!checked.ok) {
+          settle(checked.cancelled ? "cancelled" : "failed");
+          if (!checked.cancelled)
+            toastFailure(toast, t("mobile.pay.split.cardFailed"), new Error(checked.message));
+          else {
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+            toast.show({
+              variant: "danger",
+              label: t("mobile.pay.split.notCompleted"),
+              description: t("mobile.pay.split.stillDue"),
+            });
+          }
+          void refresh();
+          return;
+        }
+        void refresh();
+        setTimeout(() => void refresh(), 2500);
+      } else if (
+        !sheet &&
+        r.paymentIntent &&
+        r.paymentIntent.status !== "succeeded" &&
+        r.paymentIntent.status !== "processing"
+      ) {
+        // The saved card was not charged (declined, or it needs another card).
+        settle("declined");
+        toastFailure(
+          toast,
+          t("mobile.pay.split.cardFailed"),
+          new Error(t("mobile.pay.split.stillDue")),
+        );
+        void refresh();
+        return;
+      } else if (secret && sheet && cardPayments === "ready") {
         setSheetBusy(true);
         const done = await payWithSheet(secret, {
           publishableKey,
+          wallet,
           stripeAccountId: r.paymentIntent?.stripeAccountId,
         });
         setSheetBusy(false);
         if (!done.ok) {
+          settle(done.cancelled ? "cancelled" : "failed");
           if (!done.cancelled)
             toastFailure(toast, t("mobile.pay.split.cardFailed"), new Error(done.message));
           else {
@@ -170,12 +261,6 @@ export default function PaySplit() {
           return;
         }
         // The webhook settles asynchronously: refresh now and again shortly.
-        const refresh = () =>
-          Promise.all(
-            ["commerce", "invoices", "invoice", "family", "notifications"].map((k) =>
-              qc.invalidateQueries({ queryKey: [k] }),
-            ),
-          );
         void refresh();
         setTimeout(() => void refresh(), 2500);
       }
@@ -184,8 +269,18 @@ export default function PaySplit() {
         t("mobile.pay.split.paid", { amount: formatMoney(qd.amountDue) }),
         t("mobile.pay.split.paidDetail", { breakdown, balance: formatMoney(r.walletBalance) }),
       );
+      settle("paid");
       router.back();
     } catch (e) {
+      if (serviceCode(e) === "payment_unconfirmed") {
+        // Not a decline: keep the key, refresh the invoice, offer the same request again.
+        settle("unconfirmed");
+        void refresh();
+        toastFailure(toast, t("mobile.pay.split.unconfirmedTitle"), e);
+        return;
+      }
+      // Any other answer is final for this attempt: the next press is a new request.
+      settle("failed");
       toastFailure(toast, t("mobile.pay.split.failed"), e);
     }
   };
@@ -220,6 +315,7 @@ export default function PaySplit() {
                 label={t("mobile.pay.split.noCredit")}
                 selected={fromWallet === 0}
                 onPress={() => pick(0)}
+                disabled={unconfirmed}
               />
               {halfOf(max) > 0 && halfOf(max) !== max ? (
                 <ChoiceChip
@@ -228,6 +324,7 @@ export default function PaySplit() {
                   })}
                   selected={fromWallet === halfOf(max)}
                   onPress={() => pick(halfOf(max))}
+                  disabled={unconfirmed}
                 />
               ) : null}
               <ChoiceChip
@@ -236,11 +333,13 @@ export default function PaySplit() {
                 })}
                 selected={fromWallet === max}
                 onPress={() => pick(max)}
+                disabled={unconfirmed}
               />
             </View>
             <TextField isInvalid={!!inputProblem}>
               <Label>{t("mobile.pay.split.fromWalletLabel", { currency })}</Label>
               <Input
+                editable={!unconfirmed}
                 value={walletText}
                 onChangeText={(text) => {
                   setWalletText(text);
@@ -257,7 +356,25 @@ export default function PaySplit() {
           </View>
         ) : null}
 
-        {cardOff ? (
+        {unconfirmed ? (
+          <Callout tone="warning" title={t("mobile.pay.split.unconfirmedTitle")}>
+            {t("mobile.money.paymentUnconfirmed")}
+          </Callout>
+        ) : null}
+
+        {cardOff && academyTakesCards && params.invoiceId ? (
+          <View className="gap-2">
+            {/* The payment page takes the whole amount due by card: the wallet split isn't used there. */}
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.pay.link.fullAmount", { amount: formatMoney(qd.amountDue) })}
+            </Text>
+            <PayLinkButton
+              amount={qd.amountDue}
+              invoiceId={params.invoiceId as Id<"invoice">}
+              isPaid={async () => (await quote.refetch()).data?.amountDue.amountMinor === 0}
+            />
+          </View>
+        ) : cardOff ? (
           <Callout tone="info" title={t("mobile.pay.split.cardsOffTitle")}>
             {t("mobile.pay.split.cardsOffBody")}
           </Callout>
@@ -279,6 +396,7 @@ export default function PaySplit() {
                 {t("mobile.pay.split.cardForRest")}
               </Text>
               <RadioButtonGroup
+                isDisabled={unconfirmed}
                 value={methodId}
                 onValueChange={(v: string) => setMethodId(v)}
                 className="gap-2"
@@ -326,7 +444,19 @@ export default function PaySplit() {
           </Text>
         </Card>
 
-        {canSlideToPay({ flagOn: slideFlag, isRTL: I18nManager.isRTL, screenReader }) ? (
+        {canHoldToPay({
+          flagOn: slideFlag,
+          isRTL: I18nManager.isRTL,
+          screenReader,
+          reduceMotion,
+        }) ? (
+          <HoldToPayButton
+            label={t("mobile.pay.split.hold", { amount: formatMoney(qd.amountDue) })}
+            hint={t("mobile.pay.split.holdHint")}
+            disabled={blocked || pay.isPending || sheetBusy}
+            onConfirm={() => void submit()}
+          />
+        ) : canSlideToPay({ flagOn: slideFlag, isRTL: I18nManager.isRTL, screenReader }) ? (
           <SlideToPayButton
             label={t("mobile.pay.split.slide", { amount: formatMoney(qd.amountDue) })}
             disabled={blocked || pay.isPending || sheetBusy}

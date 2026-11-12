@@ -20,6 +20,7 @@ import {
   type ElementPatch,
   type EquipmentKind,
   type Guide,
+  type Id,
   type Point,
   type Viewport,
 } from "@academorix/domain";
@@ -53,6 +54,7 @@ import {
 import { useT } from "@/lib/i18n";
 import type { BoardPin } from "./board-operations";
 import type { MenuTarget } from "./context-menu-model";
+import { BoardPictures, type BoardPicture } from "./studio-avatars";
 
 import {
   ARROW_PAINT,
@@ -1061,6 +1063,45 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
       );
     };
 
+    // Stylised avatars on rostered tokens and placed props' images (row 12.25), layer by layer
+    // so the order matches the canvas. HTML over the canvas: exports keep the plain token.
+    const pictures: BoardPicture[] = [];
+    for (const l of content.layers) {
+      if (hidden.has(l.id)) continue;
+      for (const tk of content.tokens) {
+        if (tk.layerId !== l.id || tk.kind === "ball" || !tk.athleteId) continue;
+        if (patches?.get(tk.id)?.visible === false) continue;
+        const who = squad.get(tk.athleteId);
+        if (!who?.avatarFileId) continue;
+        const at = surfaceToScreen(view, pos(tk.id, tk));
+        pictures.push({
+          key: tk.id,
+          fileId: who.avatarFileId,
+          x: at.x,
+          y: at.y,
+          size: r * 1.8 * view.scale,
+          shape: "round",
+          alt: translate("console.studio.avatar.alt", { name: who.name }),
+          badge: tk.number !== null ? String(tk.number) : null,
+        });
+      }
+      for (const e of content.equipment) {
+        if (e.layerId !== l.id || !e.prop) continue;
+        if (patches?.get(e.id)?.visible === false) continue;
+        const at = surfaceToScreen(view, pos(e.id, e));
+        pictures.push({
+          key: e.id,
+          fileId: e.prop.imageFileId as Id<"file">,
+          variant: "256",
+          x: at.x,
+          y: at.y,
+          size: r * 1.7 * view.scale,
+          shape: "square",
+          alt: translate("console.studio.props.placedAlt", { name: e.prop.name }),
+        });
+      }
+    }
+
     const cursor = panning
       ? draft?.kind === "pan"
         ? "grabbing"
@@ -1372,6 +1413,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
             />
           </Layer>
         </Stage>
+        <BoardPictures pictures={pictures} />
         {props.pins?.length ? (
           // Pins sit on board coordinates, which are physical (the canvas is never mirrored).
           <div className="pointer-events-none absolute inset-0" dir="ltr">
@@ -1386,7 +1428,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                     author: p.author,
                   })}
                   className={
-                    "pointer-events-auto absolute flex size-7 -translate-x-1/2 -translate-y-full items-center justify-center rounded-full rounded-bl-none border-2 border-white text-xs font-bold shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " + // rtl-physical: a map pin's point is a physical corner of the board
+                    "pointer-events-auto absolute flex size-7 -translate-x-1/2 -translate-y-full items-center justify-center rounded-full rounded-bl-none border-2 border-white type-caption font-bold shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " + // rtl-physical: a map pin's point is a physical corner of the board
                     (p.resolved
                       ? "bg-surface-secondary text-muted"
                       : "bg-accent text-accent-foreground")

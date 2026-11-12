@@ -6,15 +6,21 @@ import {
   checkCanHide,
   checkCanMute,
   checkCanPost,
+  deliveryState,
+  extractLinks,
   inThreadFolder,
+  isGroupKind,
   isMuted,
+  isVoiceNote,
   MAX_REACTIONS_PER_MEMBER,
+  MAX_TEAM_MEMBERS,
   mentionIntents,
   MUTE_CHOICES,
   messageIntents,
   messageRetainUntil,
   muteUntil,
   planDirectThread,
+  planGroupThread,
   readReceipts,
   receiptSummary,
   replyQuote,
@@ -26,6 +32,8 @@ import {
   validateReaction,
   validateReport,
   validateSubject,
+  type DeliveryState,
+  type LinkPreview,
   type MuteChoice,
   type NotificationIntent,
   type ParticipantKind,
@@ -39,19 +47,23 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { files, notifications, safety } from "~encore/clients";
+import { files, identity, notifications, safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
+import { memberAvatarMap, type MemberAvatar } from "../../lib/member-avatars";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
 import { allowedOn } from "../../lib/relations";
+import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { messagingUnfurl } from "./events";
 import { announceThreadEvent } from "./fanout";
 import {
   EditRow,
   HiddenRow,
+  LinkRow,
   MemberRow,
   MessageRow,
   ReactionRow,
@@ -63,7 +75,7 @@ import {
   type Thread,
 } from "./entities";
 import { getOrm } from "./orm";
-import { editWindowMinutes } from "./settings-read";
+import { editWindowMinutes, linkPreviews, pushPreviews } from "./settings-read";
 
 /*
  * Messaging (M10), ported from the fixture adapter onto Postgres. Contacts and relationships
@@ -85,6 +97,18 @@ export interface MemberWire {
   kind: string;
   copied: boolean;
   detail: string;
+  /** The member's character avatar (preset ids); absent / null = their default. */
+  avatar?: MemberAvatar | null;
+}
+
+/** Fills in the members' avatars with one identity call for the whole response. */
+async function withAvatars<T extends { members: MemberWire[] }>(threads: T[]): Promise<T[]> {
+  const avatars = await memberAvatarMap(
+    threads.flatMap((t) => t.members.map((m) => m.userId)),
+    (req) => identity.memberAvatars(req),
+  );
+  for (const t of threads) for (const m of t.members) m.avatar = avatars.get(m.userId) ?? null;
+  return threads;
 }
 
 export interface ThreadSummaryWire {
@@ -130,8 +154,12 @@ export interface MessageWire {
   canEdit: boolean;
   /** Oversight only: the original then each revision, oldest first. Empty otherwise. */
   revisions: { body: string; at: string }[];
-  receipts: { userId: string; name: string; readAt: string | null }[];
+  /** Previews of the https links in the body (2.70); images are files in the private bucket. */
+  links: LinkPreview[];
+  receipts: { userId: string; name: string; deliveredAt: string | null; readAt: string | null }[];
   receiptSummary: string | null;
+  /** The caller's own message only: `sent`, `delivered` (every device has it) or `read`. */
+  delivery: DeliveryState | null;
   canHide: boolean;
   canReport: boolean;
   reportedByMe: boolean;
@@ -158,6 +186,8 @@ export interface InboxWire {
   canCompose: boolean;
   canBroadcast: boolean;
   broadcastTargets: { teamId: string; label: string; recipients: number }[];
+  /** Staff may start a group conversation (2.70); a team conversation uses `broadcastTargets`. */
+  canGroup: boolean;
   canOversee: boolean;
 }
 
@@ -277,7 +307,14 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function plan(v: Viewer, ctx: Ctx, userIds: readonly string[], aboutId?: string | null) {
+function plan(
+  v: Viewer,
+  ctx: Ctx,
+  userIds: readonly string[],
+  aboutId?: string | null,
+  /** A group conversation (2.70): staff only, two or more people, everyone sees every reply. */
+  group = false,
+) {
   if (!v.canSend && !v.canReply) throw APIError.permissionDenied("Your role can't send messages");
   if (userIds.length === 0) throw APIError.invalidArgument("Choose who to message");
   const contacts = contactsFor(v, ctx);
@@ -295,13 +332,16 @@ function plan(v: Viewer, ctx: Ctx, userIds: readonly string[], aboutId?: string 
     if (!shared.includes(aboutId) && !own.includes(aboutId))
       throw APIError.invalidArgument("The thread must be about an athlete you share");
     about = [aboutId];
+  } else if (group) {
+    // A group is about every athlete its people share with the caller.
+    about = [...new Set(shared)].slice(0, 50);
   } else {
     const common = shared.filter((x) => chosen.every((c) => c.athleteIds.includes(x)));
     about = [...new Set(common.length ? common.slice(0, 1) : shared.slice(0, 1))];
   }
   const names = new Map(ctx.people.map((p) => [p.userId, p.name]));
   const guardianNames = Object.fromEntries(
-    about
+    [...about, ...chosen.filter((c) => c.kind === "athlete").flatMap((c) => c.athleteIds)]
       .flatMap((id) => athletes.get(id)?.guardianUserIds ?? [])
       .map((g) => [g, names.get(g) ?? "Guardian"]),
   );
@@ -333,7 +373,11 @@ function plan(v: Viewer, ctx: Ctx, userIds: readonly string[], aboutId?: string 
             : "guardian",
         name: v.a.displayName,
       };
-  const p = planDirectThread(self, chosen.map(candidate), guardianNames);
+  const p = (group ? planGroupThread : planDirectThread)(
+    self,
+    chosen.map(candidate),
+    guardianNames,
+  );
   const involvesMinor = p.involvesMinor || about.some((id) => (athletes.get(id)?.age ?? 99) < 18);
   return { plan: p, about, involvesMinor, contacts };
 }
@@ -344,6 +388,41 @@ async function rememberTenant(em: Em, tenantId: string) {
   await em.execute(
     "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
     [fromPublicId("tenant", tenantId)],
+  );
+}
+
+/**
+ * Row 2.20 (`comm.message_read_time`): the member opened the thread at `at`, so every message from
+ * someone else that arrived after their previous read mark (and by now) was read by them just now.
+ * First read wins (`ON CONFLICT DO NOTHING`); a message they sent is never a read. Ids and a
+ * timestamp only.
+ */
+async function recordReads(
+  em: Em,
+  tenantId: string,
+  threadId: string,
+  userId: string,
+  previous: Date | null,
+  at: Date,
+) {
+  await em.execute(
+    `INSERT INTO message_reads (message_id, user_id, tenant_id, read_at, retain_until)
+     SELECT m.id, ?::uuid, m.tenant_id, ?::timestamptz, m.retain_until
+       FROM messages m
+      WHERE m.tenant_id = ?::uuid AND m.thread_id = ?::uuid
+        AND m.sender_user_id <> ?::uuid AND m.sent_at <= ?::timestamptz
+        AND (?::timestamptz IS NULL OR m.sent_at > ?::timestamptz)
+     ON CONFLICT DO NOTHING`,
+    [
+      fromPublicId("user", userId),
+      at,
+      fromPublicId("tenant", tenantId),
+      fromPublicId("thread", threadId),
+      fromPublicId("user", userId),
+      at,
+      previous,
+      previous,
+    ],
   );
 }
 
@@ -366,14 +445,101 @@ async function attachmentsFor(
     url: null,
     uploadedBy: f.uploadedBy,
     uploadedAt: f.uploadedAt,
+    durationSeconds: f.durationSeconds ?? null,
   }));
+}
+
+/** What `validateMessage` checks of a stored attachment (a voice note keeps its length). */
+const attachmentDraft = (x: AttachmentJson) => ({
+  name: x.name,
+  mime: x.mime,
+  sizeBytes: x.sizeBytes,
+  durationSeconds: x.durationSeconds ?? null,
+});
+
+/**
+ * Records that one of `userId`'s devices now holds the messages of these threads (2.70) and
+ * returns, per thread whose mark moved, the other members whose messages just became
+ * delivered: they get the `delivered` frame. Call inside the tenant transaction.
+ */
+async function markDeliveredIn(
+  em: Em,
+  userId: string,
+  mine: readonly Member[],
+  threads: readonly Thread[],
+): Promise<{ threadId: string; recipients: string[] }[]> {
+  const at = new Date();
+  const byId = new Map(threads.map((t) => [t.id as string, t]));
+  const moved: { t: Thread; prev: Date | null }[] = [];
+  for (const row of mine) {
+    const t = byId.get(row.threadId);
+    if (!t) continue;
+    if (row.deliveredAt && row.deliveredAt.getTime() >= t.lastMessageAt.getTime()) continue;
+    moved.push({ t, prev: row.deliveredAt ?? null });
+    row.deliveredAt = at;
+  }
+  if (moved.length === 0) return [];
+  await em.flush();
+  const out: { threadId: string; recipients: string[] }[] = [];
+  // Newest threads first; a first-ever inbox fetch tells the senders of the latest 50.
+  const newest = [...moved].sort(
+    (x, y) => y.t.lastMessageAt.getTime() - x.t.lastMessageAt.getTime(),
+  );
+  for (const { t, prev } of newest.slice(0, 50)) {
+    const fresh = await em.find(
+      MessageRow,
+      {
+        threadId: t.id as never,
+        senderUserId: { $ne: userId as never },
+        ...(prev ? { sentAt: { $gt: prev } } : {}),
+      },
+      { orderBy: { sentAt: "desc" }, limit: 50 },
+    );
+    const recipients = [...new Set(fresh.map((m) => m.senderUserId as string))];
+    if (recipients.length) out.push({ threadId: t.id, recipients });
+  }
+  return out;
+}
+
+async function announceDelivered(
+  tenantId: string,
+  moved: readonly { threadId: string; recipients: string[] }[],
+) {
+  for (const m of moved)
+    await announceThreadEvent(tenantId, {
+      kind: "delivered",
+      threadId: m.threadId,
+      recipientUserIds: m.recipients,
+      at: new Date().toISOString(),
+    });
+}
+
+/**
+ * Asks for the link previews of a committed message (2.70). Checked here, with the caller's
+ * own settings: nothing is fetched while the academy's `messaging.linkPreviews` is off. An
+ * edit always asks (it may have removed a link). A failed hand-off never fails the write.
+ */
+async function requestUnfurl(
+  tenantId: string,
+  m: { id: string; threadId: string; body: string },
+  edited = false,
+) {
+  try {
+    if (!edited && extractLinks(m.body).length === 0) return;
+    if (!(await linkPreviews(tenantId))) return;
+    await messagingUnfurl.publish({ tenantId, threadId: m.threadId, messageId: m.id });
+  } catch (e) {
+    warn("messaging: link preview hand-off failed", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
 }
 
 function createThread(
   em: Em,
   a: Caller,
   input: {
-    kind: "direct" | "broadcast";
+    kind: "direct" | "broadcast" | "group" | "team";
     subject: string;
     members: ThreadMember[];
     athleteIds: string[];
@@ -390,7 +556,8 @@ function createThread(
     subject: input.subject.trim(),
     athleteIds: input.athleteIds,
     audience: input.audience,
-    repliesAllowed: input.kind === "direct",
+    // Everyone answers in a direct, group or team conversation; an announcement is one-way.
+    repliesAllowed: input.kind !== "broadcast",
     replyToThreadId: (input.replyToThreadId ?? null) as never,
     involvesMinor: input.involvesMinor,
     createdBy: a.userID as never,
@@ -408,6 +575,7 @@ function createThread(
       addedBy: m.addedBy,
       minor: m.minor,
       lastReadAt: null,
+      deliveredAt: null,
     });
   return t;
 }
@@ -423,11 +591,10 @@ async function post(
   mentionedUserIds: readonly string[] = [],
   replyToMessageId: string | null = null,
 ): Promise<{ m: Message; intents: NotificationIntent[] }> {
-  const why = validateMessage(
-    body,
-    attachments.map((x) => ({ name: x.name, mime: x.mime, sizeBytes: x.sizeBytes })),
-  );
+  const why = validateMessage(body, attachments.map(attachmentDraft));
   if (why) throw APIError.invalidArgument(why);
+  // The academy decides whether a notification carries the first words and the subject.
+  const showPreview = await pushPreviews(a.tenantID);
   if (replyToMessageId) {
     fromPublicId("message", replyToMessageId);
     const original = await em.findOne(MessageRow, { id: replyToMessageId as never });
@@ -457,7 +624,10 @@ async function post(
     retainUntil: new Date(messageRetainUntil(at.toISOString(), t.involvesMinor)),
   });
   t.lastMessageAt = at;
-  if (me) me.lastReadAt = at; // the sender has read up to their own message
+  if (me) {
+    me.lastReadAt = at; // the sender has read up to their own message
+    me.deliveredAt = at;
+  }
   // Content is not copied into the audit chain: the message store is the evidence.
   await recordAudit(a, a.tenantID, {
     action: "message.sent",
@@ -499,6 +669,7 @@ async function post(
     },
     senderName: a.displayName,
     mentionedUserIds: mentionPublicIds,
+    showPreview,
   });
   const mIntents = mentionIntents({
     thread: {
@@ -514,6 +685,7 @@ async function post(
     },
     senderName: a.displayName,
     mentionedUserIds: mentionPublicIds,
+    showPreview,
   });
   // A muted member still gets the message and the stream frame, just no push / email / SMS.
   const intents = unmutedIntents([...msgIntents, ...mIntents], members, at);
@@ -641,7 +813,9 @@ async function detail(
       ? {
           preview: bodyOf(last).trim()
             ? bodyOf(last).trim().slice(0, 120)
-            : `${last.attachments.length} attachment${last.attachments.length === 1 ? "" : "s"}`,
+            : last.attachments.length > 0 && last.attachments.every(isVoiceNote)
+              ? "Voice message"
+              : `${last.attachments.length} attachment${last.attachments.length === 1 ? "" : "s"}`,
           senderName: last.senderName,
           sentAt: last.sentAt.toISOString(),
         }
@@ -684,7 +858,18 @@ async function detail(
   const marks = Object.fromEntries(
     members.filter((x) => x.lastReadAt).map((x) => [x.userId, x.lastReadAt!.toISOString()]),
   );
+  const delivered = Object.fromEntries(
+    members.filter((x) => x.deliveredAt).map((x) => [x.userId, x.deliveredAt!.toISOString()]),
+  );
+  const links = visible.length
+    ? await em.find(
+        LinkRow,
+        { messageId: { $in: visible.map((m) => m.id) as never[] } },
+        { orderBy: { position: "asc" } },
+      )
+    : [];
   const copied = members.filter((x) => x.addedBy === "system").map((x) => x.name);
+  const everyone = "Everyone in this conversation sees every reply.";
   return {
     ...summary,
     messages: visible.map((m) => {
@@ -694,6 +879,7 @@ async function detail(
             dom,
             { senderUserId: m.senderUserId as never, sentAt: m.sentAt.toISOString() },
             marks,
+            delivered,
           )
         : [];
       return {
@@ -732,8 +918,19 @@ async function detail(
                 .map((e) => ({ body: e.body, at: e.editedAt.toISOString() })),
             ]
           : [],
+        links: links
+          .filter((l) => l.messageId === m.id)
+          .map((l) => ({
+            url: l.url,
+            host: l.host,
+            title: l.title,
+            description: l.description ?? null,
+            siteName: l.siteName ?? null,
+            imageFileId: l.imageFileId ?? null,
+          })),
         receipts,
         receiptSummary: mine ? receiptSummary(receipts) : null,
+        delivery: mine ? deliveryState(receipts) : null,
         canHide: !!member && !mine && checkCanHide(member.kind as ParticipantKind) === null,
         canReport: !!member && !mine,
         reportedByMe: reports.some((r) => r.messageId === m.id && r.userId === me),
@@ -741,10 +938,14 @@ async function detail(
       };
     }),
     notice: copied.length
-      ? `${copied.join(" and ")} ${copied.length === 1 ? "is" : "are"} copied — a guardian is always included when staff message an athlete under 18.`
+      ? `${copied.join(" and ")} ${copied.length === 1 ? "is" : "are"} copied — a guardian is always included when staff message an athlete under 18.${isGroupKind(t.kind) ? ` ${everyone}` : ""}`
       : t.kind === "broadcast"
         ? "Sent to guardians and adult athletes. Replies go privately to the sender."
-        : null,
+        : t.kind === "team"
+          ? `A team conversation with guardians and adult athletes. ${everyone}`
+          : t.kind === "group"
+            ? everyone
+            : null,
   };
 }
 
@@ -783,7 +984,8 @@ export const messageInbox = api(
       if (oversight && !v.canOversee)
         throw APIError.permissionDenied("missing permission messages.oversee");
       const ctx = v.canSend ? await contextFor(v) : null;
-      return withTenant(await getOrm(), a, async (em) => {
+      let moved: { threadId: string; recipients: string[] }[] = [];
+      const inbox = await withTenant(await getOrm(), a, async (em) => {
         const mine = await em.find(MemberRow, { userId: a.userID as never });
         const threads = oversight
           ? await em.find(ThreadRow, {}, { orderBy: { lastMessageAt: "desc" }, limit: 200 })
@@ -807,6 +1009,8 @@ export const messageInbox = api(
           out = out.filter((t) => inThreadFolder(t, q.folder));
           // Stable: pinned first, otherwise the newest-first order above.
           out.sort((x, y) => Number(y.pinned) - Number(x.pinned));
+          // Fetching the inbox is a delivery: this device now holds what these threads carry.
+          moved = await markDeliveredIn(em, a.userID, mine, threads);
         }
         const teams = new Map<string, { label: string; ids: CareAthlete[] }>();
         for (const x of ctx?.athletes ?? [])
@@ -824,6 +1028,7 @@ export const messageInbox = api(
               cur.ids.push(x);
               teams.set(t.teamId, cur);
             }
+        await withAvatars(out);
         return {
           threads: out,
           unread: out.reduce((n, t) => n + t.unread, 0),
@@ -840,9 +1045,41 @@ export const messageInbox = api(
               })),
             ).length,
           })),
+          canGroup: v.canSend,
           canOversee: v.canOversee,
         };
       });
+      await announceDelivered(a.tenantID, moved);
+      return inbox;
+    }),
+);
+
+/**
+ * A device reports that it received new messages (a stream frame or a push arrived) without
+ * opening them (2.70): one thread, or every thread of the caller with something new. Moves
+ * the caller's delivery mark only; a repeat is a no-op. Never a read.
+ */
+export const markDelivered = api(
+  { expose: true, auth: true, method: "PUT", path: "/messages/delivered" },
+  async (req: { threadId?: string | null }): Promise<{ threads: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (req.threadId) fromPublicId("thread", req.threadId);
+      const moved = await withTenant(await getOrm(), a, async (em) => {
+        const mine = await em.find(MemberRow, {
+          userId: a.userID as never,
+          ...(req.threadId ? { threadId: req.threadId as never } : {}),
+        });
+        // Not a member (or no such thread) reads the same as nothing to mark.
+        if (req.threadId && mine.length === 0) throw APIError.notFound("conversation not found");
+        if (mine.length === 0) return [];
+        const threads = await em.find(ThreadRow, {
+          id: { $in: mine.map((m) => m.threadId) as never[] },
+        });
+        return markDeliveredIn(em, a.userID, mine, threads);
+      });
+      await announceDelivered(a.tenantID, moved);
+      return { threads: moved.length };
     }),
 );
 
@@ -860,10 +1097,14 @@ export const messageThread = api(
           userId: a.userID as never,
         });
         if (me) {
+          const previous = me.lastReadAt ?? null;
           me.lastReadAt = new Date();
+          me.deliveredAt = me.lastReadAt;
           await em.flush();
+          await recordReads(em, a.tenantID, t.id as string, a.userID, previous, me.lastReadAt);
         }
-        return detail(em, v, t, oversight, true);
+        const [thread] = await withAvatars([await detail(em, v, t, oversight, true)]);
+        return thread!;
       });
     }),
 );
@@ -884,6 +1125,8 @@ export const previewThread = api(
   { expose: true, auth: true, method: "POST", path: "/messages/preview" },
   async (req: {
     userIds: string[];
+    /** Plan a group conversation (2.70) instead of a direct thread. */
+    group?: boolean;
   }): Promise<{
     ok: boolean;
     reason: string | null;
@@ -893,7 +1136,7 @@ export const previewThread = api(
     guard(async () => {
       const a = tenantCaller();
       const v = await viewer(a);
-      const { plan: p } = plan(v, await contextFor(v), req.userIds);
+      const { plan: p } = plan(v, await contextFor(v), req.userIds, null, req.group === true);
       return {
         ok: p.ok,
         reason: p.reason,
@@ -987,7 +1230,12 @@ async function runThreadWrite(
         target: {
           type: "message_thread",
           id: t.id,
-          label: t.kind === "broadcast" ? (t.audience?.label ?? "Broadcast") : null,
+          label:
+            t.kind === "broadcast"
+              ? (t.audience?.label ?? "Broadcast")
+              : t.kind === "team"
+                ? (t.audience?.label ?? "Team conversation")
+                : null,
           athleteId: t.athleteIds.length === 1 ? t.athleteIds[0]! : null,
         },
         changes: [
@@ -1015,8 +1263,130 @@ async function runThreadWrite(
     recipientUserIds: members.map((m) => m.userId as string),
     at: new Date().toISOString(),
   });
+  if (out.messages[0]) await requestUnfurl(a.tenantID, out.messages[0]);
   return out;
 }
+
+/**
+ * A team's audience for an announcement or a team conversation: the caller (staff) plus each
+ * minor's guardians and the adult athletes. A minor is never a member. Needs
+ * `messages.broadcast` on the team.
+ */
+async function teamAudience(a: Caller, teamId: string) {
+  fromPublicId("team", teamId);
+  const ctx = await safety.careContext({ teamIds: [teamId], allStaff: false });
+  const team = ctx.athletes.flatMap((x) => x.teams).find((t) => t.teamId === teamId);
+  if (!team) throw APIError.notFound("team not found");
+  if (
+    !can(a, "messages.broadcast", team.teamPath) &&
+    !allowedOn(a, "messages.broadcast", {
+      type: "team",
+      id: team.teamId,
+      scopePath: team.teamPath,
+      ownerIds: [team.teamId],
+    })
+  )
+    throw APIError.permissionDenied("missing permission messages.broadcast");
+  const names = new Map(ctx.people.map((p) => [p.userId, p.name]));
+  const recipients = broadcastRecipients(
+    ctx.athletes.map((x) => ({
+      athleteUserId: x.athleteUserId,
+      age: x.age,
+      guardianUserIds: x.guardianUserIds,
+    })),
+  ).filter((r) => r.userId !== a.userID);
+  if (recipients.length === 0)
+    throw APIError.failedPrecondition("Nobody on this team can receive messages yet");
+  const members: ThreadMember[] = [
+    {
+      userId: a.userID as never,
+      kind: "staff",
+      name: a.displayName,
+      addedBy: "creator",
+      minor: false,
+    },
+    ...recipients.map((r) => ({
+      userId: r.userId as never,
+      kind: r.kind,
+      name: names.get(r.userId) ?? (r.kind === "athlete" ? "Athlete" : "Guardian"),
+      addedBy: "creator" as const,
+      minor: false,
+    })),
+  ];
+  return { ctx, team, members };
+}
+
+/**
+ * Starts a conversation where every member sees every reply (2.70): a `team` conversation
+ * (`teamId`: the team's guardians and adult athletes, `messages.broadcast` on the team) or a
+ * `group` of chosen people (`userIds`: staff only, the guardian copy for every minor). A
+ * family is never in one without staff.
+ */
+export const startGroup = api(
+  { expose: true, auth: true, method: "POST", path: "/messages/groups" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    subject: string;
+    /** A team conversation. Exactly one of `teamId` / `userIds`. */
+    teamId?: string | null;
+    /** A group of chosen people (two or more). */
+    userIds?: string[];
+    athleteId?: string | null;
+    body: string;
+    fileIds?: string[];
+    /** Public user ids to mention (thread members only, max 20, validated). */
+    mentions?: string[];
+  }): Promise<ThreadDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const v = await viewer(a);
+      const why = validateSubject(req.subject);
+      if (why) throw APIError.invalidArgument(why);
+      const picked = req.userIds ?? [];
+      if (!!req.teamId === picked.length > 0)
+        throw APIError.invalidArgument("Choose a team or the people for this conversation");
+      if (req.teamId) {
+        const { ctx, team, members } = await teamAudience(a, req.teamId);
+        if (members.length > MAX_TEAM_MEMBERS)
+          throw APIError.failedPrecondition(
+            `A team conversation holds up to ${MAX_TEAM_MEMBERS} people — send an announcement instead`,
+          );
+        return runThreadWrite(a, v, "startGroup", req.idempotencyKey, async (em) => ({
+          t: createThread(em, a, {
+            kind: "team",
+            subject: req.subject,
+            members,
+            athleteIds: ctx.athletes.map((x) => x.id),
+            audience: { kind: "team", teamId: team.teamId, label: team.teamName },
+            involvesMinor: ctx.athletes.some((x) => x.age < 18),
+          }),
+          body: req.body,
+          fileIds: req.fileIds,
+          mentions: req.mentions,
+        }));
+      }
+      if (!v.canSend) throw APIError.permissionDenied("Only staff can start a group conversation");
+      const {
+        plan: p,
+        about,
+        involvesMinor,
+      } = plan(v, await contextFor(v), picked, req.athleteId, true);
+      if (!p.ok) throw APIError.failedPrecondition(p.reason ?? "This conversation isn't allowed");
+      return runThreadWrite(a, v, "startGroup", req.idempotencyKey, async (em) => ({
+        t: createThread(em, a, {
+          kind: "group",
+          subject: req.subject,
+          members: p.members,
+          athleteIds: about,
+          audience: null,
+          involvesMinor,
+        }),
+        body: req.body,
+        fileIds: req.fileIds,
+        mentions: req.mentions,
+      }));
+    }),
+);
 
 export const sendBroadcast = api(
   { expose: true, auth: true, method: "POST", path: "/messages/broadcasts" },
@@ -1033,45 +1403,7 @@ export const sendBroadcast = api(
       fromPublicId("team", req.teamId);
       const why = validateSubject(req.subject);
       if (why) throw APIError.invalidArgument(why);
-      const ctx = await safety.careContext({ teamIds: [req.teamId], allStaff: false });
-      const team = ctx.athletes.flatMap((x) => x.teams).find((t) => t.teamId === req.teamId);
-      if (!team) throw APIError.notFound("team not found");
-      if (
-        !can(a, "messages.broadcast", team.teamPath) &&
-        !allowedOn(a, "messages.broadcast", {
-          type: "team",
-          id: team.teamId,
-          scopePath: team.teamPath,
-          ownerIds: [team.teamId],
-        })
-      )
-        throw APIError.permissionDenied("missing permission messages.broadcast");
-      const names = new Map(ctx.people.map((p) => [p.userId, p.name]));
-      const recipients = broadcastRecipients(
-        ctx.athletes.map((x) => ({
-          athleteUserId: x.athleteUserId,
-          age: x.age,
-          guardianUserIds: x.guardianUserIds,
-        })),
-      ).filter((r) => r.userId !== a.userID);
-      if (recipients.length === 0)
-        throw APIError.failedPrecondition("Nobody on this team can receive messages yet");
-      const members: ThreadMember[] = [
-        {
-          userId: a.userID as never,
-          kind: "staff",
-          name: a.displayName,
-          addedBy: "creator",
-          minor: false,
-        },
-        ...recipients.map((r) => ({
-          userId: r.userId as never,
-          kind: r.kind,
-          name: names.get(r.userId) ?? (r.kind === "athlete" ? "Athlete" : "Guardian"),
-          addedBy: "creator" as const,
-          minor: false,
-        })),
-      ];
+      const { ctx, team, members } = await teamAudience(a, req.teamId);
       return runThreadWrite(a, v, "sendBroadcast", req.idempotencyKey, async (em) => ({
         t: createThread(em, a, {
           kind: "broadcast",
@@ -1165,6 +1497,7 @@ export const sendMessage = api(
         recipientUserIds: members.map((m) => m.userId as string),
         at: new Date().toISOString(),
       });
+      await requestUnfurl(a.tenantID, out);
       return out;
     }),
 );
@@ -1237,8 +1570,11 @@ export const markThreadRead = api(
           userId: a.userID as never,
         });
         if (!me) throw APIError.notFound("conversation not found");
+        const previous = me.lastReadAt ?? null;
         me.lastReadAt = new Date();
+        me.deliveredAt = me.lastReadAt;
         await em.flush();
+        await recordReads(em, a.tenantID, threadId, a.userID, previous, me.lastReadAt);
         const members = await em.find(MemberRow, { threadId: threadId as never });
         await announceThreadEvent(a.tenantID, {
           kind: "read",
@@ -1522,10 +1858,7 @@ export const editMessage = api(
             const { m, members } = await memberMessage(em, a, req.messageId);
             const why = checkCanEdit(m, a.userID, new Date(), window);
             if (why) throw APIError.failedPrecondition(why);
-            const invalid = validateMessage(
-              req.body,
-              m.attachments.map((x) => ({ name: x.name, mime: x.mime, sizeBytes: x.sizeBytes })),
-            );
+            const invalid = validateMessage(req.body, m.attachments.map(attachmentDraft));
             if (invalid) throw APIError.invalidArgument(invalid);
             em.create(EditRow, {
               id: randomUUID(),
@@ -1556,6 +1889,8 @@ export const editMessage = api(
           }),
       );
       if (event) await announceUpdate(a.tenantID, req.messageId, event);
+      // The links may have changed with the text.
+      await requestUnfurl(a.tenantID, out, true);
       return out;
     }),
 );
@@ -1726,12 +2061,21 @@ export async function purgeTenant(
 ): Promise<{ messages: number; threads: number }> {
   const r = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const tenantUuid = fromPublicId("tenant", tenantId);
+    // Link preview images go with their message (they are `link_preview` files it owns).
+    const withImages = await em.execute<{ message_id: string }[]>(
+      `SELECT DISTINCT l.message_id::text AS message_id
+         FROM message_links l JOIN messages m ON m.id = l.message_id
+        WHERE m.tenant_id = ?::uuid AND m.retain_until <= now() AND l.image_file_id IS NOT NULL`,
+      [tenantUuid],
+    );
     const [{ n: messages } = { n: 0 }] = await em.execute<{ n: number }[]>(
       `WITH gone AS (DELETE FROM messages WHERE tenant_id = ?::uuid AND retain_until <= now() RETURNING id)
        , h AS (DELETE FROM message_hidden WHERE message_id IN (SELECT id FROM gone))
        , r AS (DELETE FROM message_reports WHERE message_id IN (SELECT id FROM gone))
        , e AS (DELETE FROM message_edits WHERE message_id IN (SELECT id FROM gone))
        , x AS (DELETE FROM message_reactions WHERE message_id IN (SELECT id FROM gone))
+       , rd AS (DELETE FROM message_reads WHERE message_id IN (SELECT id FROM gone))
+       , l AS (DELETE FROM message_links WHERE message_id IN (SELECT id FROM gone))
        SELECT count(*)::int AS n FROM gone`,
       [tenantUuid],
     );
@@ -1742,8 +2086,20 @@ export async function purgeTenant(
        SELECT count(*)::int AS n FROM gone`,
       [tenantUuid],
     );
-    return { messages, threads };
+    return {
+      messages,
+      threads,
+      linkImages: withImages.map((x) => toPublicId("message", x.message_id)),
+    };
   });
+  const as = { authData: authAs({ tenantID: tenantId, name: "Message retention" }) };
+  for (const messageId of r.linkImages)
+    await files.removeOwnedFiles({ ownerId: messageId, purpose: "link_preview" }, as).catch((e) =>
+      warn("messaging: link preview image not removed", {
+        tenant: tenantId,
+        error: e instanceof Error ? e.message : String(e),
+      }),
+    );
   if (r.messages)
     await recordSystemAudit(tenantId, "Message retention", {
       action: "message.purged",
@@ -1752,7 +2108,7 @@ export async function purgeTenant(
       changes: [{ field: "count", after: r.messages, class: "internal" }],
       dedupeKey: `message.purged:${tenantId}:${new Date().toISOString().slice(0, 10)}`,
     });
-  return r;
+  return { messages: r.messages, threads: r.threads };
 }
 
 export const purgeDaily = api(

@@ -73,7 +73,7 @@ function RtpCell({ i }: { i: IncidentView }) {
     RTP_STAGES[i.rtp.status.index]!.stage === "full_contact" && !i.rtp.medicalClearance;
   return (
     <span className="flex flex-col gap-1">
-      <span className="text-sm">{rtpSummary(t, i)}</span>
+      <span className="type-small">{rtpSummary(t, i)}</span>
       {needsClearance ? (
         <ToneChip
           icon={FileCheck}
@@ -121,7 +121,7 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<Incident
     header: t("console.care.safety.incidents.occurred"),
     sortable: true,
     value: (i) => i.occurredAt,
-    cell: (i) => <span className="text-sm">{formatWhen(i.occurredAt)}</span>,
+    cell: (i) => <span className="type-small">{formatWhen(i.occurredAt)}</span>,
   },
   {
     id: "reporter",
@@ -437,7 +437,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
                       {done ? <CircleCheck className="size-3.5" /> : idx + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium">
+                      <span className="block type-small font-medium">
                         {stageLabel(t, s)}
                         <span className="sr-only">
                           {" — "}

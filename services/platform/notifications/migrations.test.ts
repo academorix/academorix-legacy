@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
+import { WORKFLOW_GLOBAL_TABLES } from "@academorix/workflows";
 import { getOrm } from "./orm";
 
-const GLOBAL = ["known_tenants", "qa_outbox", "whatsapp_templates"];
+const GLOBAL = [
+  "known_tenants",
+  "qa_outbox",
+  "whatsapp_templates",
+  ...WORKFLOW_GLOBAL_TABLES,
+].sort();
 
 describe("notifications migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {

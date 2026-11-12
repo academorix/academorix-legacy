@@ -405,22 +405,29 @@ export const _records = new Subscription(documentChanged, "documents-records", {
 
 // --- review queue ----------------------------------------------------------------------------------
 
+/**
+ * The review queue. `uploadedBy` narrows it to the records one person added (a guardian's
+ * Documents tab, 12.28) — a filter inside what the caller may already review, never a wider read.
+ */
 export const documentQueue = api(
   { expose: true, auth: true, method: "GET", path: "/documents/queue" },
   async (q: {
     state?: Query<string>;
     expiring?: Query<boolean>;
     athleteId?: Query<string>;
+    uploadedBy?: Query<string>;
   }): Promise<DocumentQueueWire> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "documents.manage", null);
+      if (q.uploadedBy) fromPublicId("user", q.uploadedBy);
       const docs = await withTenant(await getOrm(), a, (em) =>
         em.find(
           DocRow,
           {
             state: { $ne: "archived" },
             ...(q.athleteId ? { athleteId: q.athleteId as never } : {}),
+            ...(q.uploadedBy ? { uploadedBy: q.uploadedBy as never } : {}),
           },
           { limit: 1000 },
         ),
@@ -1041,22 +1048,31 @@ export const sendForSignature = api(
     }),
 );
 
-/** Staff (`documents.signatures.send`): every request; guardians: the ones addressed to them. */
+/**
+ * Staff (`documents.signatures.send`): every request; guardians: the ones addressed to them.
+ * `signerUserId` narrows the list to one signer (a guardian's Documents tab, 12.28); a caller
+ * who is not staff still reads only the requests addressed to themselves.
+ */
 export const signatureRequests = api(
   { expose: true, auth: true, method: "GET", path: "/documents/signature-requests" },
   async (q: {
     status?: Query<string>;
     athleteId?: Query<string>;
     templateId?: Query<string>;
+    signerUserId?: Query<string>;
   }): Promise<{ requests: SignatureRequestWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
       const staff = can(a, "documents.signatures.send", null);
+      if (q.signerUserId) fromPublicId("user", q.signerUserId);
       return withTenant(await getOrm(), a, async (em) => {
         const where: Record<string, unknown> = {};
         if (q.athleteId) where.athleteId = q.athleteId;
         if (q.templateId) where.templateId = q.templateId;
-        if (!staff) where.signerUserIds = { $contains: [a.userID] };
+        const signers = [
+          ...new Set([...(staff ? [] : [a.userID]), ...(q.signerUserId ? [q.signerUserId] : [])]),
+        ];
+        if (signers.length) where.signerUserIds = { $contains: signers };
         const rows = await em.find(RequestRow, where as never, {
           orderBy: { requestedAt: "desc" },
           limit: 500,

@@ -21,7 +21,7 @@ export const StepIcon = ({ step }: { step: ReadinessStep }) =>
   step.state === "done" ? (
     <CircleCheckFill aria-hidden className="size-5 shrink-0 text-success" />
   ) : step.state === "in_progress" ? (
-    <Clock aria-hidden className="size-5 shrink-0 text-warning" />
+    <Clock aria-hidden className="size-5 shrink-0 text-warning-text" />
   ) : step.state === "blocked" ? (
     <Lock aria-hidden className="size-5 shrink-0 text-muted" />
   ) : (

@@ -33,6 +33,8 @@ export {
   PreferencesProvider,
   PreferencesSync,
   resolveSidebarOpen,
+  resolveSidebarShown,
+  SIDEBAR_AUTO_BREAKPOINT,
   usePreferences,
   type DateFormat,
   type Density,
@@ -40,8 +42,12 @@ export {
   type SidebarMode,
   type TimeFormat,
 } from "./preferences";
-export { PreferencesDrawer } from "./preferences-drawer";
-export { OPEN_PREFERENCES_EVENT, OPEN_SHORTCUTS_EVENT } from "./events";
+export { AccountDrawer, type AccountView } from "./account-drawer";
+export { PreferencesView } from "./preferences-view";
+export { PrivacyChoicesView } from "./privacy-choices";
+export { InlineConfirm } from "./inline-confirm";
+export { DENSITY_TOKENS, DENSITY_CSS_VARS, type DensityTokens } from "./density-tokens";
+export { OPEN_ACCOUNT_EVENT, OPEN_PREFERENCES_EVENT, OPEN_SHORTCUTS_EVENT } from "./events";
 export {
   ChoiceCards,
   DensityPreview,
@@ -49,6 +55,10 @@ export {
   SidebarPreview,
   type ChoiceCardOption,
 } from "./choice-cards";
+export { MultiChoiceCards, type MultiChoiceOption } from "./multi-choice-cards";
+export { SwatchPicker } from "./swatch-picker";
+export { DisclosureSection } from "./disclosure-section";
+export { StepProgress, type StepProgressStatus, type StepProgressStep } from "./step-progress";
 export {
   AttentionChip,
   EligibilityChip,
@@ -61,6 +71,8 @@ export {
   type StatusTone,
 } from "./status";
 export { CopyValue } from "./copy-value";
+export { AudienceNote } from "./audience-note";
+export { ConfirmPressButton } from "./confirm-press-button";
 export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
 export { ToolbarToggle } from "./toolbar-toggle";
@@ -70,6 +82,7 @@ export { classifyError, ERROR_CATEGORIES, type ErrorAction, type ErrorCategory }
 export { useFieldErrors } from "./use-field-errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";
 export { NotifyBridge } from "./notify-bridge";
+export { Notice, NOTICE_KINDS, type NoticeKind, type NoticeProps } from "./notice";
 export { PageTitle } from "./page-title";
 // The KPI group (plan §8 "KPI Group") already exists over HeroUI Pro KPIGroup / KPI.
 export {
@@ -79,15 +92,19 @@ export {
 export { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
 export { SummaryTable, type SummaryColumn, type SummaryTotal } from "./summary-table";
 export { ColumnCustomizer, type CustomizableColumn } from "./column-customizer";
-export { BrandLogoSlots, type BrandLogoValue } from "./brand-logo-slots";
+export { BrandIconSlot, BrandLogoSlots, type BrandLogoValue } from "./brand-logo-slots";
 export { BrandSample } from "./brand-sample";
 export { BrandStatusNote } from "./brand-status-note";
 export { ResourceKpis, type KpiSpec } from "./resource-kpis";
 export { StoryProvider, useStories, type StoryTrigger } from "./story-host";
+export { InlineHelp, LabelWithHelp, LockedReason, type InlineHelpContent } from "./inline-help";
+export { ClockField } from "./clock-field";
+export { DayField } from "./day-field";
+export { FillMeter, type FillMeterTone } from "./fill-meter";
 export { StoryInfoButton } from "./story-info-button";
 export { WhatsNewHost } from "./whats-new";
-// Record identity + Activity (spec 056 §14, §16): Copy ID / QR, the Activity timeline.
-export { ActivityPanel } from "./records/activity-panel";
+// Record identity: Copy ID / QR. ActivityPanel is imported from ./records/activity-panel directly:
+// it pulls the audit catalogue, which must stay out of the first-load graph.
 export { DisplayId } from "./records/display-id";
 export { recordHref, recordLink } from "./records/record-links";
 export {
@@ -97,3 +114,4 @@ export {
   type ImportRowReport,
 } from "./import-drawer";
 export { TableLayoutSync } from "./table-layout-sync";
+export { LogoHandover } from "./logo-handover";

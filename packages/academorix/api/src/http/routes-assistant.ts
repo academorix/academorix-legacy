@@ -26,6 +26,11 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
         }),
       ),
   },
+  assistantAvailability: {
+    service: "assistant",
+    endpoint: "GET /assistant/availability",
+    impl: (c) => () => wire(c.enc.assistant.assistantAvailability()),
+  },
   aiSettings: {
     service: "ai",
     endpoint: "GET /ai/settings",

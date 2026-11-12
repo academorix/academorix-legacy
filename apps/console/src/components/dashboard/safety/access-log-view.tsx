@@ -34,7 +34,7 @@ const columns = (t: Translate, labels: Labels): readonly ResourceColumn<AdminAcc
     card: "subtitle",
     value: (r) => r.at,
     cell: (r) => (
-      <time className="type-data text-sm whitespace-nowrap" dateTime={r.at}>
+      <time className="type-data type-small whitespace-nowrap" dateTime={r.at}>
         {formatWhen(r.at)}
       </time>
     ),

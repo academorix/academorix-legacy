@@ -3,7 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as SecureStore from "expo-secure-store";
 
 /*
- * Photos for pickup people and document scans, over expo-image-picker. A picked image is
+ * Photos for pickup people, document scans and goal check-ins, over expo-image-picker. A picked image is
  * copied into the app's own document directory — `pending-uploads/` — until its screen saves
  * it: a document photo is then uploaded through the files service (`useFileUpload`) and the
  * local copy discarded; a pickup photo still stays on the phone (its record keeps the URI).
@@ -19,7 +19,10 @@ const PENDING = "pending-uploads";
 
 export async function pickImage(
   source: ImageSource,
-  opts: { aspect?: [number, number]; purpose: "pickup-photo" | "document" | "card-photo" },
+  opts: {
+    aspect?: [number, number];
+    purpose: "pickup-photo" | "document" | "card-photo" | "goal-photo";
+  },
 ): Promise<PickImageResult> {
   try {
     const permission =
@@ -29,7 +32,7 @@ export async function pickImage(
     if (!permission.granted) return { ok: false, reason: "denied" };
     const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: ["images"],
-      allowsEditing: opts.purpose !== "document",
+      allowsEditing: opts.purpose !== "document" && opts.purpose !== "goal-photo",
       aspect: opts.aspect,
       quality: 0.7,
       exif: false,

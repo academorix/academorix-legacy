@@ -1,6 +1,14 @@
 export * from "./client";
+export {
+  CONTRACT_METHODS,
+  CONTRACT_METHOD_NAMES,
+  CONTRACT_PARTS,
+  SESSION_METHODS,
+  type ContractMethod,
+  type ContractMethodName,
+} from "./generated/academorix-client";
 export * from "./errors";
-export { newIdempotencyKey } from "./idempotency";
+export { newIdempotencyKey, type Idempotent } from "./idempotency";
 export * from "./endpoint-registry";
 export * from "./notifications";
 export * from "./tenancy";
@@ -10,7 +18,9 @@ export * from "./academy-admin";
 export * from "./generated/settings";
 export * from "./theming";
 export * from "./security";
+export * from "./policies";
 export * from "./verification";
+export * from "./workflows";
 export * from "./ocr";
 export * from "./wallet-passes";
 export * from "./webhooks";
@@ -21,6 +31,7 @@ export * from "./invites";
 export * from "./scheduling";
 export * from "./safety";
 export * from "./commerce";
+export * from "./session-units";
 export * from "./wearables";
 export * from "./studio";
 export * from "./audit";
@@ -51,5 +62,6 @@ export * from "./access";
 export * from "./flags";
 export * from "./config";
 export * from "./family-invites";
+export * from "./history-import";
 export * from "./shares";
 export * from "./onboarding";

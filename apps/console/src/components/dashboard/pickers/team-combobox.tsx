@@ -8,7 +8,7 @@ import {
   type EntityMultiComboboxProps,
 } from "./entity-combobox";
 import { SelectField } from "./select-field";
-import { ALL, SEARCH_THRESHOLD, type PickerOption } from "./types";
+import { ALL, type PickerOption } from "./types";
 
 /*
  * TeamPicker — the one team selector (spec 056 §13, X.31): every option shows the team's avatar,
@@ -86,7 +86,6 @@ export function TeamFilterSelect({
       multiple={false}
       options={all}
       renderStart={renderStart}
-      searchable={options.length > SEARCH_THRESHOLD}
       value={value}
       onChange={(id) => onChange(id ?? ALL)}
     />

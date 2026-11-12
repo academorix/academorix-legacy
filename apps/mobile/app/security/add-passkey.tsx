@@ -1,15 +1,14 @@
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
-import { KeyRound } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { Illustration } from "@/components/brand/illustration";
 import { toastSuccess } from "@/components/commerce/feedback";
 import { dismissPasskeyNudge } from "@/components/auth/passkey-nudge";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import { authErrorKey } from "@/lib/auth-errors";
 import { useI18n } from "@/lib/i18n";
@@ -54,9 +53,7 @@ export default function AddPasskey() {
 
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-8 pt-6">
-      <View className="size-14 items-center justify-center rounded-full bg-accent-soft">
-        <Icon as={KeyRound} size={26} />
-      </View>
+      <Illustration name="primer-biometric" width={120} />
       <View accessible accessibilityRole="header">
         <Title>{t("mobile.passkeyNudge.title")}</Title>
       </View>

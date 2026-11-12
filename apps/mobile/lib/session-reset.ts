@@ -13,7 +13,8 @@
  *     persisted query cache — if one is ever added, it must be cleared here as well;
  *   - the image cache (memory + disk): private photos load through signed URLs;
  *   - the remote Member Config (the Bootstrap Config stays);
- *   - on sign-out only, the offline mutation queue (spec 054 11.6).
+ *   - on sign-out only, the offline mutation queue (spec 054 11.6);
+ *   - the Desk board kept on the device for today (spec 054 OD-3, row 15.50).
  *
  * The session token in SecureStore is ended by `identity.signOut()` in the session provider.
  */
@@ -39,6 +40,8 @@ export interface SessionResetDeps {
    * session keeps the person's other lanes, paused until they come back.
    */
   wipeOfflineQueue?: () => Promise<unknown> | unknown;
+  /** The Desk board kept on the device for today (spec 054 OD-3, row 15.50). Every reset. */
+  wipeDeskBoard?: () => Promise<unknown> | unknown;
 }
 
 export async function resetPerUserState(deps: SessionResetDeps): Promise<void> {
@@ -53,5 +56,8 @@ export async function resetPerUserState(deps: SessionResetDeps): Promise<void> {
     .catch(() => undefined);
   await Promise.resolve()
     .then(() => deps.wipeOfflineQueue?.())
+    .catch(() => undefined);
+  await Promise.resolve()
+    .then(() => deps.wipeDeskBoard?.())
     .catch(() => undefined);
 }

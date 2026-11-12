@@ -128,6 +128,26 @@ are trusted by the dev backend (`services/platform/identity/better-auth.ts`, `se
 sign in. `E2E_CONSOLE_DEV=1` serves `vite dev` on :4201 instead (slow under load). Known gap pinned with
 `test.fail()`: a keyboard-focused rail item shows no tooltip.
 
+### Pull-request previews (row 14.25, `tests/e2e/preview`, project `preview`)
+
+A PR's Encore preview environment runs every provider as a fake (`services/lib/provider-mode.ts`): SMS, WhatsApp,
+email, push and Twilio Verify codes land in the recorded inbox (notifications `test_outbox`), Stripe, Stripe Billing,
+AI and virus scanning answer from their deterministic fakes, Footbar and calendar sync from recorded payloads, and
+every provider webhook verifies against fixed preview signing values. The preview seeds the demo world by itself when
+it starts (`tenancy/preview-seed.ts`, idempotent) and creates the preview operator `operator@preview.academorix.test`
+on the support roster. Staging and production never select the fakes: the process refuses to start if they do.
+
+```bash
+E2E_PREVIEW_PR=123 ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/e2e e2e:preview
+```
+
+`inbox.spec.ts` reads a phone code and a magic link from the inbox (`GET /ops/test/outbox`, operator only) and types
+them in; `webhooks.spec.ts` posts the recorded callbacks in `tests/e2e/preview/webhooks/` (Stripe
+`payment_intent.succeeded`, WhatsApp `delivered` / `read`, Twilio `failed`, Resend `bounced`, Footbar session upload)
+with a valid signature, and a forged copy of each that must be refused. The password is the preview's
+`DemoAccountPassword` secret (Encore, development type); without it the operator account is passwordless and the
+project skips. A preview needs the GitHub / Encore preview setup (13.13, 13.14, 14.9).
+
 ## What a pass means
 
 - **Journeys:** every spec green or deliberately skipped with a printed reason; no skip because the seed was missing

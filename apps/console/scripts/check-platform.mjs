@@ -57,7 +57,7 @@ const allowed = {
     "src/components/studio/surface-svg.tsx",
     // why: branding/theming settings
     "src/components/dashboard/settings/branding-page.tsx",
-    "src/components/dashboard/settings/branding-preview.tsx",
+    "src/components/dashboard/settings/branding-editor/",
     "src/components/onboarding/academy-journey.tsx",
     // Third-party brand marks (Google's "G"): the provider's own colours, never themed.
     // why: third-party social auth icons with fixed brand colours
@@ -117,3 +117,8 @@ if (offenders.length) {
   process.exit(1);
 }
 console.log("check-platform: ok");
+
+// Settings section titles are sentence case and never missing (backlog E3). Chained here so it
+// runs under the existing `lint` script without a new entry in package.json.
+const { checkSettingsTitles } = await import("./check-settings-titles.mjs");
+await checkSettingsTitles();

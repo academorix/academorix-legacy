@@ -3,30 +3,35 @@ import { useMyTeams, useTeamGoals } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
-import { FilterChip } from "@/components/coach/filter-chip";
 import { GoalRow } from "@/components/goals/goal-row";
 import { openSharedGoal } from "@/components/goals/goals-list";
 import { useReadableContentStyle } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
+import { useAllOfLevel } from "@academorix/tenancy";
 import { useT } from "@/lib/i18n";
+
+/** The picker value for "every team the coach covers". */
+const ALL = "__all__";
 
 /**
  * Coach — team Goals: proposals waiting for a decision (oldest first), goals behind or
  * overdue, goals due within a week, and what was achieved lately. For one team (`teamId`) or
- * every team the coach covers; the chips switch between them. Opened from the Roster tab and
+ * every team the coach covers; the team picker switches between them. Opened from the Roster tab and
  * from a team page.
  */
 export default function TeamGoalsScreen() {
   const t = useT();
+  const allOf = useAllOfLevel();
   const params = useLocalSearchParams<{ teamId?: string }>();
   const [teamId, setTeamId] = useState<Id<"team"> | null>((params.teamId as Id<"team">) || null);
   const teams = useMyTeams();
-  const q = useTeamGoals(teamId);
+  const q = useTeamGoals({ teamId });
   const readable = useReadableContentStyle();
   return (
     <>
@@ -41,25 +46,18 @@ export default function TeamGoalsScreen() {
           return (
             <Screen onRefresh={q.refetch} contentContainerStyle={readable}>
               {teams.data && teams.data.length > 1 ? (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerClassName="gap-2 pe-4"
-                >
-                  <FilterChip
-                    label={t("mobile.goals.team.all")}
-                    selected={teamId === null}
-                    onPress={() => setTeamId(null)}
-                  />
-                  {teams.data.map((s) => (
-                    <FilterChip
-                      key={s.team.id}
-                      label={s.team.name}
-                      selected={teamId === s.team.id}
-                      onPress={() => setTeamId(s.team.id)}
-                    />
-                  ))}
-                </ScrollView>
+                // A searchable picker, not a row of chips (M4). "All teams" stays a choice of its
+                // own, so the closed field always says which goals are shown.
+                <SearchableSelect
+                  clearable={false}
+                  label={t("mobile.picker.team")}
+                  options={[
+                    { value: ALL, label: allOf("team", t("mobile.goals.team.all")) },
+                    ...teams.data.map((s) => ({ value: s.team.id, label: s.team.name })),
+                  ]}
+                  value={teamId ?? ALL}
+                  onChange={(id) => setTeamId(id && id !== ALL ? (id as Id<"team">) : null)}
+                />
               ) : null}
 
               <Card className="flex-row justify-between gap-2">

@@ -207,7 +207,7 @@ describe("POST /signup/academy", () => {
     expect((e as Error).message).toMatch(/15-day trial includes 2 branches\. Choose a plan/);
     // Renaming a branch is not adding one.
     const branch = await withTenant(orm, { tenantID: created.tenantId }, (em) =>
-      em.findOneOrFail(ScopeRow, { type: "branch", name: "Main branch" }),
+      em.findOneOrFail(ScopeRow, { type: "branch", name: "Al Noor Academy" }),
     );
     await expect(
       tenancy.saveScopeNode(

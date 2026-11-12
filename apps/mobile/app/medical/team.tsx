@@ -2,13 +2,12 @@ import { useMyTeams, useTeamMedicalStatus } from "@academorix/api/react";
 import { router } from "expo-router";
 import { HeartPulse } from "lucide-react-native";
 import { useState } from "react";
-import { View } from "react-native";
 
-import { FilterChip } from "@/components/coach/filter-chip";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
 import { useI18n } from "@/lib/i18n";
@@ -27,16 +26,16 @@ export default function TeamMedical() {
   return (
     <Screen onRefresh={() => status.refetch()}>
       {(teams.data?.length ?? 0) > 1 ? (
-        <View className="flex-row flex-wrap gap-2">
-          {teams.data!.map((tm) => (
-            <FilterChip
-              key={tm.team.id}
-              label={tm.team.name}
-              selected={current === tm.team.id}
-              onPress={() => setTeamId(tm.team.id)}
-            />
-          ))}
-        </View>
+        // A searchable picker, not a wrap of chips (M4).
+        <SearchableSelect
+          clearable={false}
+          label={t("mobile.picker.team")}
+          options={teams.data!.map((tm) => ({ value: tm.team.id, label: tm.team.name }))}
+          value={current}
+          onChange={(id) => {
+            if (id) setTeamId(id);
+          }}
+        />
       ) : null}
       <QueryState query={status}>
         {(rows) =>

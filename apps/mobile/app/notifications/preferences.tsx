@@ -217,7 +217,9 @@ function Editor({ view }: { view: PreferencesView }) {
                         disabled={locked || paused || save.isPending}
                         onPress={() => toggleCell(cat, c.channel, !on)}
                         className={`flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 ${
-                          on ? "border-foreground bg-foreground" : "border-border bg-surface"
+                          on
+                            ? "border-foreground bg-foreground"
+                            : "border-border bg-surface-secondary"
                         }`}
                       >
                         {locked ? (

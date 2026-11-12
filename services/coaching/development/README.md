@@ -12,7 +12,7 @@ and awards / certificates (the minors consent rule). Rules live in `@academorix/
 | `playerCard`            | GET    | `/development/cards/:enrollmentId`                                     | yes      | values, `suggested` pre-fill (staff), the rendered card, `canAssess`                                                                                         |
 | `saveAssessment`        | POST   | `/development/cards/:enrollmentId/assessments`                         | yes      | `playercard.assess` (owner / admin / the team's coaches); optimistic `version`; applies approved suggestions; `card-updated`                                 |
 | `playerCardSettings`    | GET    | `/development/player-card/settings`                                    | yes      | any member; `canManage` = `settings.tenant.edit`                                                                                                             |
-| `savePlayerCardSettings`| PUT    | `/development/player-card/settings`                                    | yes      | `settings.tenant.edit`; `hideNumbersUnderAge` 5–18 or null (stored in `card_settings`, goals read it too)                                                    |
+| `savePlayerCardSettings`| PUT    | `/development/player-card/settings`                                    | yes      | `settings.tenant.edit`; `hideNumbersUnderAge` 5–18 or null (Settings Service key `development.hideNumbersUnderAge`, -1 = never; goals read it too; former `card_settings` is the read-only fallback until `moveDevelopmentToRegistry`)                                                    |
 | `playerCardExtras`      | GET    | `/development/athletes/:athleteId/card-extras`                         | yes      | `numbersHidden` decided here from age; special cards; portrait with photo consent applied                                                                    |
 | `awardSpecialCard`      | POST   | `/development/athletes/:athleteId/card-specials`                       | yes      | the athlete's coaches / `awards.issue`; domain-validated title                                                                                               |
 | `setCardPhoto`          | PUT    | `/development/athletes/:athleteId/card-photo`                          | yes      | the athlete's coaches (`playercard.assess`) or guardians, only with photo consent; `null` removes; audit records the change, never the ref                    |
@@ -55,7 +55,7 @@ and awards / certificates (the minors consent rule). Rules live in `@academorix/
 | `teamGoals`             | GET    | `/development/goals-overview`                                          | yes      | staff: counts by status, proposals, behind, due soon (`?teamId`)                                                                                             |
 | `createGoal`            | POST   | `/development/goals`                                                   | yes      | `goals.manage` (own teams) → active, at the limit; `goals.propose` (self; guardians of under-12s) → proposed; `goal-proposed`                                |
 | `decideGoal`            | PUT    | `/development/goals/:goalId/decision`                                  | yes      | approve (limit) / decline (reason); `goal-status-changed`                                                                                                    |
-| `checkInGoal`           | POST   | `/development/goals/:goalId/check-ins`                                 | yes      | the athlete or a coach; may auto-achieve                                                                                                                     |
+| `checkInGoal`           | POST   | `/development/goals/:goalId/check-ins`                                 | yes      | the athlete or a coach; may auto-achieve; up to 3 `photoFileIds` (own `goal_photo` uploads, attached to the check-in; a minor's only with photo consent; signed per read)       |
 | `cheerGoal`             | POST   | `/development/goals/:goalId/cheers`                                    | yes      | guardians only, ≤ 140 chars; `goal-cheered`                                                                                                                  |
 | `athleteNotes`          | GET    | `/development/athletes/:athleteId/notes`                               | yes      | coach notes: staff on the note's team see all; the family sees `family` only; cursor                                                                          |
 | `coachNotes`            | GET    | `/development/notes`                                                   | yes      | the coach's feed across covered teams (`?teamId=`); cursor                                                                                                    |
@@ -71,6 +71,7 @@ and awards / certificates (the minors consent rule). Rules live in `@academorix/
 | `recordGalaTimes`       | POST   | `/internal/development/gala-times`                                     | internal | competition, under the caller's auth → PBs                                                                                                                   |
 | `proposeCardSuggestion` | POST   | `/internal/development/card-suggestions`                               | internal | a measured-data proposal into the queue                                                                                                                      |
 | `ingestWearableSession` | POST   | `/internal/development/ingest/wearable-session`                        | internal | the `wearable-session-imported` payload (backfill / tests); also records goal-metric readings and settles goals                                                                                                   |
+| `termReviewInternal`    | POST   | `/internal/development/term-review`                                    | internal | reports' term review (row 2.33): card change, goals set / achieved, standing awards and family-visible coach notes for one athlete and range |
 | `sync*`                 | POST   | `/internal/development/{teams,athletes,enrollments,guardians,academy}` | internal | read-model backfill (no auth; the caller names the tenant)                                                                                                   |
 
 **Events.** Publishes `card-updated` v1 (an assessment saved values — people may mirror them
@@ -115,3 +116,27 @@ evidence (`card_suggestions.evidence`, migration 5 — aggregates only) for coac
 Decisions use `PUT /development/suggestions/:id/decision`. `updateAttributes` is served by
 `saveAssessment` (development is the one writer of attributes).
 
+## Gradings, automatic awards and certificate export (row 2.34)
+
+`api-gradings.ts`: a grading session tests a graded team's students for their next grade
+(`gradeLadder(sportKey)` — any sport whose card config names an ordered `grade` attribute).
+`gradings` / `grading` (staff over the team), `gradingReadiness` (`GET
+/development/teams/:teamId/grading-readiness`, the "ready to grade" list from `belts.ts`),
+`athleteGradings` (staff and the family; notes for staff only), `createGrading`, `updateGrading`
+(rename, enter / take out students), `recordGradingResult`, `completeGrading`, `cancelGrading`
+(`playercard.assess` on the team). A pass writes the card like an assessment (next grade, zero
+stripes, history row, `card-updated`), issues the "Grading passed" certificate (made per sport on
+first use) and fires `grade_passed` rules; it is final. Tables `grading_sessions`,
+`grading_candidates` (migration 13, RLS ENABLE + FORCE).
+
+`auto-awards.ts`: award templates carry an optional `autoRule` (`attendance_streak` every N
+sessions in a row, `goal_achieved`, `grade_passed` any / one grade). The register subscription,
+the `goal-achieved` subscription and a passed grading issue them; each grant carries the trigger's
+key (`awards.auto_key`, unique per template and athlete), so redelivery grants nothing twice.
+Streaks fire only on the register that completes them (turning a rule on never back-fills).
+Automatic grants have no issuing person (`issued_by` null, "Automatic").
+
+`exportCertificatesPdf` (`POST /development/awards/certificates/pdf`): live certificates as one
+printable PDF (one landscape page each, `pdf/certificates-pdf.tsx`, brand fonts), for award
+managers or the coaches of each award's team; at most 200, built in memory, audited as
+`award.certificates_exported` (count only).

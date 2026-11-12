@@ -1,5 +1,6 @@
 import { Link, Section, Text } from "@react-email/components";
 
+import { DARK_HOOK } from "../components/dark-mode";
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Paragraph, Title } from "../components/parts";
 import { bilingual, type EmailLocale } from "../i18n";
@@ -85,6 +86,7 @@ export default function DigestEmail(p: DigestEmailProps) {
       {p.sections.map((s) => (
         <Section key={s.label} style={{ margin: "16px 0 0" }}>
           <Text
+            className={DARK_HOOK.muted}
             style={{
               margin: "0 0 6px",
               fontFamily: rtl ? font.arabic : font.display,
@@ -98,13 +100,22 @@ export default function DigestEmail(p: DigestEmailProps) {
             {s.label}
           </Text>
           {s.items.map((it, i) => (
-            <Section key={i} style={{ borderTop: `1px solid ${color.border}`, padding: "10px 0" }}>
+            <Section
+              key={i}
+              className={DARK_HOOK.rule}
+              style={{ borderTop: `1px solid ${color.border}`, padding: "10px 0" }}
+            >
               <Text style={{ margin: 0, fontSize: 15, lineHeight: "22px", fontWeight: 600 }}>
-                <Link href={it.url} style={{ color: color.graphite, textDecoration: "none" }}>
+                <Link
+                  className={DARK_HOOK.text}
+                  href={it.url}
+                  style={{ color: color.graphite, textDecoration: "none" }}
+                >
                   {it.title}
                 </Link>
               </Text>
               <Text
+                className={DARK_HOOK.muted}
                 style={{ margin: "2px 0 0", fontSize: 14, lineHeight: "20px", color: color.muted }}
               >
                 {it.body} · {it.at}

@@ -58,6 +58,8 @@ export function AiAssessSuggest({
           className="font-body"
         />
       </TextField>
+      {/* The note goes to the model as typed: say what must stay out (DPIA). */}
+      <Text className="font-body text-xs text-muted">{t("mobile.ai.freeTextGuard")}</Text>
       <Button
         size="sm"
         variant="secondary"

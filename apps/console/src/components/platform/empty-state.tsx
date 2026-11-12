@@ -33,7 +33,7 @@ export function EmptyState({
       <HeroEmptyState.Header>
         {illustration ? (
           <HeroEmptyState.Media>
-            <SpotIllustration className="max-w-[220px]" name={illustration} />
+            <SpotIllustration className="max-w-[168px]" name={illustration} />
           </HeroEmptyState.Media>
         ) : (
           <HeroEmptyState.Media variant="icon">

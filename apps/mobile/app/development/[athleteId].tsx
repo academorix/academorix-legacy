@@ -1,5 +1,10 @@
 import type { AwardView } from "@academorix/api";
-import { useAthlete, useAthletePerformance, useAwards } from "@academorix/api/react";
+import {
+  useAthlete,
+  useAthleteGradings,
+  useAthletePerformance,
+  useAwards,
+} from "@academorix/api/react";
 import { publicShareName, type Id } from "@academorix/domain";
 import { isolate } from "@academorix/i18n";
 import { Stack, useLocalSearchParams } from "expo-router";
@@ -31,10 +36,13 @@ export default function DevelopmentScreen() {
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const perf = useAthletePerformance(athleteId);
   const awards = useAwards({ athleteId });
+  const gradings = useAthleteGradings(athleteId);
   return (
     <QueryState query={perf}>
       {(p) => (
-        <Screen onRefresh={() => Promise.all([perf.refetch(), awards.refetch()])}>
+        <Screen
+          onRefresh={() => Promise.all([perf.refetch(), awards.refetch(), gradings.refetch()])}
+        >
           <Stack.Screen
             options={{
               title: t("mobile.development.title", { name: p.athleteName.split(" ")[0] ?? "" }),
@@ -125,6 +133,35 @@ export default function DevelopmentScreen() {
           ) : null}
 
           <AthleteEventMaps athleteId={athleteId} name={p.athleteName} />
+
+          {gradings.data && gradings.data.length > 0 ? (
+            <Section title={t("mobile.development.gradings")} pictogram="class">
+              <View className="gap-2">
+                {gradings.data.map((g) => (
+                  <Card key={g.candidateId} className="flex-row items-center gap-3">
+                    <View className="flex-1 gap-0.5">
+                      <Text className="font-body-semibold text-sm text-foreground">
+                        {g.toGrade ? `${g.fromGrade} → ${g.toGrade}` : g.fromGrade}
+                      </Text>
+                      <Text className="font-body text-xs text-muted">
+                        {g.title} · {shortDate(g.heldOn)}
+                      </Text>
+                    </View>
+                    <Pill
+                      label={
+                        g.outcome === "passed"
+                          ? t("mobile.gradings.outcome.passed")
+                          : g.outcome === "failed"
+                            ? t("mobile.gradings.outcome.failed")
+                            : t("mobile.gradings.outcome.absent")
+                      }
+                      tone={g.outcome === "passed" ? "success" : "neutral"}
+                    />
+                  </Card>
+                ))}
+              </View>
+            </Section>
+          ) : null}
 
           <Section title={t("mobile.development.awards")} pictogram="report">
             {awards.data && awards.data.length > 0 ? (

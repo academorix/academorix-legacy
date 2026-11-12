@@ -9,6 +9,7 @@ import {
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 import type { RegionPriceJson } from "./region-price";
+import type { InvoiceSnapshot } from "./snapshot";
 
 /*
  * commerce entities (defineEntity, no decorators). Money columns are bigint minor units; no
@@ -150,6 +151,8 @@ export const InvoiceRow = defineEntity({
     voidReason: p.text().nullable(),
     remindedAt: tsNull(),
     notes: p.text().nullable(),
+    /** Supplier + payer as at issue (money audit D-B2); null on invoices issued before it. */
+    snapshot: p.json<InvoiceSnapshot>().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
   },
@@ -213,6 +216,11 @@ export const RefundRow = defineEntity({
     debitNoteId: publicIdRef("debitNote").nullable(),
     resolution: p.text().nullable(),
     reissuedRefundId: publicIdRef("refund").nullable(),
+    /** Cash / bank transfer / card terminal refunds: `pending` until staff record the payout. */
+    payoutStatus: p.text().nullable(),
+    paidOutBy: publicIdRef("user").nullable(),
+    paidOutAt: tsNull(),
+    payoutReference: p.text().nullable(),
   },
 });
 
@@ -225,7 +233,10 @@ export const CreditNoteRow = defineEntity({
     ...tenantColumns(),
     number: p.text(),
     invoiceId: publicIdRef("invoice"),
-    refundId: publicIdRef("refund"),
+    /** Null for a credit note on an invoice's unpaid balance (no refund behind it). */
+    refundId: publicIdRef("refund").nullable(),
+    /** The unpaid balance of a part-paid invoice was credited: no money moved. */
+    forOpenAmount: p.boolean().default(false),
     issuedOn: p.date(),
     reason: p.text(),
     netMinor: minor(),
@@ -478,6 +489,26 @@ export const PaymentIntentRow = defineEntity({
   },
 });
 
+/** One provider outcome for a payment intent (row 2.20): the card success rate's raw facts. */
+export const PaymentAttemptRow = defineEntity({
+  name: "PaymentAttemptRow",
+  tableName: "payment_attempts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("paymentAttempt"),
+    ...tenantColumns(),
+    paymentIntentId: publicIdRef("paymentIntent"),
+    invoiceId: publicIdRef("invoice"),
+    providerRef: p.text(),
+    providerEvent: p.text(),
+    outcome: p.text(),
+    declineCode: p.text().nullable(),
+    amountMinor: minor(),
+    currency: p.text(),
+    attemptedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   ProductRow,
   PlanRow,
@@ -495,6 +526,7 @@ export const ENTITIES = [
   PaymentPlanRow,
   PaymentMethodRow,
   PaymentIntentRow,
+  PaymentAttemptRow,
 ];
 
 export type Invoice = InferEntity<typeof InvoiceRow>;

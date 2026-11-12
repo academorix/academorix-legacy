@@ -9,13 +9,14 @@ import {
 } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 
+import { aiAllowedAthletes } from "./ai-consent";
+
 import {
   athleteContext,
   coachDayContext,
   eventContext,
   familyBillingContext,
   familyWeekContext,
-  threadContext,
   type BuiltContext,
 } from "./context";
 
@@ -59,6 +60,17 @@ interface CapabilityDef {
   task: string;
   maxOutputTokens: number;
 }
+
+/**
+ * Message text never reaches a model (docs/AI.md §2.3 hard denylist, owner decision 8 "keep
+ * out of v1"; root AGENTS.md: messages are thread members only, safeguarding evidence). The two
+ * thread capabilities stay in the contract so older apps get a clear refusal, but they read
+ * nothing: no body, attachment, subject or participant reaches the prompt.
+ */
+export const MESSAGES_OFF =
+  "Summaries and translations of messages are not available: message text is never sent to Academorix AI";
+const messagesOff = (): Promise<BuiltContext> =>
+  Promise.reject(APIError.failedPrecondition(MESSAGES_OFF));
 
 const need = (id: string | null) => {
   if (!id) throw APIError.invalidArgument("subjectId is required for this capability");
@@ -123,13 +135,13 @@ const DEFS: Record<Exclude<Capability, "assistant.ask">, CapabilityDef> = {
   },
   "family.thread-summary": {
     subject: "thread",
-    build: (id) => threadContext(need(id)),
+    build: messagesOff,
     task: "Summarise this conversation for the reader ('me'): what was said, anything they are asked to do, and any dates or times mentioned. At most 5 bullet points.",
     maxOutputTokens: 500,
   },
   "family.translate": {
     subject: "thread",
-    build: (id) => threadContext(need(id)),
+    build: messagesOff,
     task: "Translate the last messages of this conversation, keeping who said each one ('from'). Translate faithfully; do not add or remove anything.",
     maxOutputTokens: 1500,
   },
@@ -198,9 +210,15 @@ export async function chatContext(
   if (isDeniedAssistantKind(kind))
     throw APIError.invalidArgument("The assistant never receives safeguarding or medical records");
   if (!kind || !recordId) return null;
-  if (kind === "athlete") return athleteContext(recordId);
+  if (kind === "athlete") {
+    // C9: without the athlete's AI consent the chat still answers, without their data.
+    if (!(await aiAllowedAthletes([recordId])).has(recordId))
+      return { facts: { athleteWithoutAiConsent: true }, records: 0 };
+    return athleteContext(recordId);
+  }
   if (kind === "event" || kind === "register") return eventContext(recordId);
-  if (kind === "thread") return threadContext(recordId);
+  // A thread is never read for the assistant (MESSAGES_OFF): the question alone, like any
+  // other page without allow-listed record facts.
   return null; // other pages: the question alone (no record data)
 }
 

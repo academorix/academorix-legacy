@@ -1,0 +1,11 @@
+{
+  "AccountSid": "AC-preview-fake-account",
+  "ApiVersion": "2010-04-01",
+  "ErrorCode": "30003",
+  "From": "Academorix",
+  "MessageSid": "{{messageId}}",
+  "MessageStatus": "failed",
+  "SmsSid": "{{messageId}}",
+  "SmsStatus": "failed",
+  "To": "{{recipient}}"
+}

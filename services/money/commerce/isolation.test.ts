@@ -236,6 +236,48 @@ describe("commerce isolation", () => {
     const orm = await getOrm();
     await expect(orm.em.fork().find(InvoiceRow, {})).rejects.toThrow(/tenant/);
   });
+
+  it("finance alerts: B's staff can't list, read, resolve or touch A's alerts", async () => {
+    // A cash refund books an alert (refund_payout_due) for A.
+    await commerce.issueRefund(
+      {
+        idempotencyKey: idem(),
+        orderId: orderA.id,
+        amountMinor: 500,
+        destination: "cash",
+        reason: "goodwill",
+        note: "",
+      },
+      { authData: A.finance },
+    );
+    const mine = (await commerce.financeAlerts({ authData: A.finance })).alerts.find(
+      (x) => x.kind === "refund_payout_due",
+    );
+    expect(mine).toBeTruthy();
+    expect(
+      (await commerce.financeAlerts({ authData: B.finance })).alerts.map((x) => x.id),
+    ).not.toContain(mine!.id);
+    await expect(
+      commerce.resolveFinanceAlert(
+        { idempotencyKey: idem(), id: mine!.id, resolution: "not yours to close" },
+        { authData: B.finance },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const orm = await getOrm();
+    const seen = await withTenant(orm, B.owner, (em) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM finance_alerts`),
+    );
+    expect(seen[0]!.n).toBe("0");
+    const touched = await withTenant(orm, B.owner, (em) =>
+      em.execute<{ id: string }[]>(
+        `UPDATE finance_alerts SET resolved_at = now() RETURNING id::text AS id`,
+      ),
+    );
+    expect(touched).toHaveLength(0);
+    expect((await commerce.financeAlerts({ authData: A.family }).catch((e) => e)).code).toBe(
+      "permission_denied",
+    );
+  }, 120_000);
 });
 
 describe("commerce search", () => {

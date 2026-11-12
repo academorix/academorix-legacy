@@ -67,7 +67,7 @@ function AudienceCount({ values }: { values: AnnouncementFlowValues }) {
   return (
     <div
       aria-live="polite"
-      className="mt-4 flex items-start gap-3 rounded-[var(--radius)] border border-separator bg-surface-secondary p-3"
+      className="mt-4 flex items-start gap-3 rounded-md border border-separator bg-surface-secondary p-3"
     >
       <Persons aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <div className="min-w-0 type-small">
@@ -129,7 +129,7 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
       <div className="mb-4 flex gap-2">
         <button
           type="button"
-          className={`rounded-toolbar px-3 py-2 text-sm font-medium transition-colors ${
+          className={`rounded-toolbar px-3 py-2 type-small font-medium transition-colors ${
             tab === "default"
               ? "bg-accent text-on-accent"
               : "bg-surface-secondary text-muted hover:bg-surface"
@@ -144,7 +144,7 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
             <button
               key={locale}
               type="button"
-              className={`flex items-center gap-2 rounded-toolbar px-3 py-2 text-sm font-medium transition-colors ${
+              className={`flex items-center gap-2 rounded-toolbar px-3 py-2 type-small font-medium transition-colors ${
                 tab === locale
                   ? "bg-accent text-on-accent"
                   : "bg-surface-secondary text-muted hover:bg-surface"
@@ -152,7 +152,7 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
               onClick={() => setTab(locale)}
             >
               {t(`console.ops.notifications.announce.translation.tab.${locale}`)}
-              <Chip size="sm" variant="soft" color={statusColor(status)} className="text-xs">
+              <Chip size="sm" variant="soft" color={statusColor(status)} className="type-caption">
                 {t(`console.ops.notifications.announce.translation.status.${status}`)}
               </Chip>
             </button>
@@ -172,12 +172,12 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
         <div className="space-y-4" dir={tab === "ar" ? "rtl" : undefined}>
           {/* Title field */}
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label className="mb-2 block type-small font-medium">
               {t("console.ops.notifications.announce.fieldTitle")}
             </label>
             <input
               type="text"
-              className="w-full rounded-[var(--radius)] border border-separator bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none"
+              className="w-full rounded-md border border-separator bg-surface px-3 py-2 type-small focus:border-mark focus:outline-none"
               value={values.translations[tab].title}
               onChange={(e) => set(`translations.${tab}.title` as const, e.target.value)}
               placeholder={tab === "ar" ? "العنوان بالعربية" : "Заголовок на русском"}
@@ -186,11 +186,11 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
           </div>
           {/* Body field */}
           <div>
-            <label className="mb-2 block text-sm font-medium">
+            <label className="mb-2 block type-small font-medium">
               {t("console.ops.notifications.announce.message")}
             </label>
             <textarea
-              className="w-full rounded-[var(--radius)] border border-separator bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none"
+              className="w-full rounded-md border border-separator bg-surface px-3 py-2 type-small focus:border-mark focus:outline-none"
               rows={5}
               value={values.translations[tab].body}
               onChange={(e) => set(`translations.${tab}.body` as const, e.target.value)}

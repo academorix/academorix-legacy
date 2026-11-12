@@ -47,7 +47,7 @@ export function WhatsNewHost() {
       <Modal.Container size="md">
         <Modal.Dialog data-testid="whats-new-dialog">
           <Modal.Header className="flex-col items-start gap-1">
-            <Modal.Heading className="type-title text-xl">{t("whatsNew.title")}</Modal.Heading>
+            <Modal.Heading className="type-title type-h3">{t("whatsNew.title")}</Modal.Heading>
             <p className="type-small text-muted">
               {t("whatsNew.subtitle", { version: note.version })}
             </p>

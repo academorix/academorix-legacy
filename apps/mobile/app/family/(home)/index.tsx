@@ -14,6 +14,7 @@ import { MatchDayCard } from "@/components/family/match-day-card";
 import { NextUp } from "@/components/family/next-up";
 import { rsvpOpen } from "@/components/family/rsvp-actions";
 import { FamilySafetyEntry } from "@/components/safety/family-safety-entry";
+import { MedicalCardPromptEntry } from "@/components/safety/medical-card-prompt";
 import { TwoColumn } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -106,6 +107,8 @@ export default function FamilyHome() {
                   <DocumentExpiryEntry />
 
                   <EnrollmentEntry />
+
+                  <MedicalCardPromptEntry />
 
                   <FamilySafetyEntry />
                 </>

@@ -1,6 +1,7 @@
 import { defineConfig, devices, type Project } from "@playwright/test";
 
 import { API_URL } from "./api/support/env";
+import { PREVIEW_API_URL } from "./preview/support/env";
 import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
 
 /*
@@ -151,6 +152,23 @@ const mobileContractProjects: Project[] = [
   },
 ];
 
+/**
+ * The preview project exists only when asked for (E2E_ONLY=preview, row 14.25): a pull request's
+ * Encore preview environment, where every provider is fake (services/lib/provider-mode.ts). It
+ * reads codes and links from the recorded inbox and replays signed provider webhooks; no browser,
+ * no servers started here. URL from E2E_PREVIEW_API_URL or E2E_PREVIEW_PR, password from
+ * ACADEMORIX_DEMO_PASSWORD (tests/e2e/preview/support/env.ts). Run: `pnpm e2e:preview`.
+ */
+const previewProjects: Project[] = [
+  {
+    name: "preview",
+    testDir: "./preview",
+    timeout: 120_000,
+    retries: CI ? 1 : 0,
+    use: { baseURL: PREVIEW_API_URL, trace: "off", screenshot: "off" },
+  },
+];
+
 /** The smoke projects exist only when asked for (E2E_ONLY=smoke): deployed staging/prod, no servers started. */
 const smokeProjects: Project[] = [
   {
@@ -243,6 +261,7 @@ export default defineConfig({
     },
     ...(only === "mobile-contract" ? mobileContractProjects : []),
     ...(only === "smoke" ? smokeProjects : []),
+    ...(only === "preview" ? previewProjects : []),
     ...(only === "journeys" ? journeyProjects : []),
     {
       name: "console-setup",
@@ -334,7 +353,11 @@ export default defineConfig({
     },
   ],
   webServer:
-    only === "journeys" || only === "api" || only === "smoke" || only === "mobile-contract"
+    only === "journeys" ||
+    only === "api" ||
+    only === "smoke" ||
+    only === "mobile-contract" ||
+    only === "preview"
       ? []
       : only === "console" || a11yOnly
         ? [consoleServer]

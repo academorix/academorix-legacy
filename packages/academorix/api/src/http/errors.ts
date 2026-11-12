@@ -5,6 +5,7 @@ import {
   type ApiErrorCode,
   type ApiFieldError,
 } from "../errors";
+import { ERROR_CODE_FIELD, errorCodeOf, isErrorCode, type ErrorCode } from "@academorix/domain";
 import { APIError as EncoreAPIError } from "../generated/encore-client";
 
 /*
@@ -52,6 +53,13 @@ export class HttpApiError extends ApiError {
     readonly encoreCode: string,
     /** HTTP status; 0 when the request never got an answer. */
     readonly status: number,
+    /** The stable machine code (`services/lib/errors`), kept out of `details`. */
+    readonly errorCode?: ErrorCode,
+    /**
+     * The details object as the service sent it (a service's own stable `code`, such as commerce's
+     * `invoicing_entity_incomplete`, and its values, such as `missing`); null when there was none.
+     */
+    readonly extra: Readonly<Record<string, unknown>> | null = null,
   ) {
     super(code, message, details);
     this.name = "HttpApiError";
@@ -68,7 +76,11 @@ function fieldErrors(details: unknown): ApiFieldError[] {
       ? (details as { fields: unknown[] }).fields
       : [];
   return list.flatMap((d) =>
-    d && typeof d === "object" && typeof (d as ApiFieldError).field === "string"
+    d &&
+    typeof d === "object" &&
+    typeof (d as ApiFieldError).field === "string" &&
+    // The stable code rides as a pseudo field; it is not a field error.
+    !((d as ApiFieldError).field === ERROR_CODE_FIELD && isErrorCode((d as ApiFieldError).message))
       ? [{ field: (d as ApiFieldError).field, message: String((d as ApiFieldError).message ?? "") }]
       : [],
   );
@@ -79,7 +91,17 @@ export function toApiError(e: unknown): ApiError {
   if (e instanceof ApiError) return e;
   if (e instanceof EncoreAPIError) {
     const code = CODES[e.code] ?? BY_STATUS[e.status] ?? "unavailable";
-    return new HttpApiError(code, e.message, fieldErrors(e.details), e.code, e.status);
+    return new HttpApiError(
+      code,
+      e.message,
+      fieldErrors(e.details),
+      e.code,
+      e.status,
+      errorCodeOf(e.details),
+      e.details && typeof e.details === "object" && !Array.isArray(e.details)
+        ? (e.details as Record<string, unknown>)
+        : null,
+    );
   }
   const message = e instanceof Error ? e.message : "Network error";
   return new HttpApiError("unavailable", message || "Network error", [], "network", 0);

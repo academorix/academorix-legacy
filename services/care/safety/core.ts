@@ -1,13 +1,9 @@
 import {
   DEFAULT_AUTONOMY_POLICY,
-  DEFAULT_PICKUP_POLICY,
-  DEFAULT_RATIO_RULES,
   ageOn,
   isWithin,
   type AutonomyPolicy,
   type NotificationIntent,
-  type PickupPolicy,
-  type RatioRule,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -17,11 +13,12 @@ import { secret } from "encore.dev/config";
 import { readAppSecret } from "../../lib/secrets";
 import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
-import { files, notifications, scheduling } from "~encore/clients";
+import { files, iam, notifications, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
+import { pushToStaff } from "../../lib/staff-push";
 import { recordAudit } from "./audit-publish";
 import {
   AccessRow,
@@ -31,10 +28,10 @@ import {
   DirectoryRow,
   DslRow,
   GuardianRow,
-  SettingsRow,
   StaffRow,
   type Athlete,
 } from "./entities";
+import type { Settings } from "./settings-read";
 import { safetyAlert, type SafetyAlertV1 } from "./events";
 
 /*
@@ -83,50 +80,7 @@ export async function rememberTenant(em: Em, tenantId: string): Promise<void> {
 
 // --- settings ---------------------------------------------------------------------------------
 
-export interface Settings {
-  ratioRules: RatioRule[];
-  pickupPolicy: PickupPolicy;
-  autonomy: AutonomyPolicy[];
-  region: string;
-}
-
-export async function loadSettings(em: Em, tenantId: string): Promise<Settings> {
-  const s = await em.findOne(SettingsRow, { tenantId: tenantId as never });
-  return s
-    ? {
-        ratioRules: s.ratioRules,
-        pickupPolicy: s.pickupPolicy,
-        autonomy: s.autonomy,
-        region: s.region,
-      }
-    : {
-        ratioRules: [...DEFAULT_RATIO_RULES],
-        pickupPolicy: { ...DEFAULT_PICKUP_POLICY },
-        autonomy: [DEFAULT_AUTONOMY_POLICY],
-        region: "default",
-      };
-}
-
-export async function saveSettings(em: Em, tenantId: string, next: Settings): Promise<void> {
-  const s = await em.findOne(SettingsRow, { tenantId: tenantId as never });
-  if (s) {
-    s.ratioRules = next.ratioRules;
-    s.pickupPolicy = next.pickupPolicy;
-    s.autonomy = next.autonomy;
-    s.region = next.region;
-    s.version += 1;
-    s.updatedAt = new Date();
-  } else
-    em.create(SettingsRow, {
-      tenantId: tenantId as never,
-      ratioRules: next.ratioRules,
-      pickupPolicy: next.pickupPolicy,
-      autonomy: next.autonomy,
-      region: next.region,
-      version: 1,
-      updatedAt: new Date(),
-    });
-}
+export { loadSettings, saveSettings, type Settings } from "./settings-read";
 
 export function regionPolicy(s: Settings): AutonomyPolicy {
   return (
@@ -193,6 +147,34 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
   fromPublicId("athlete", athleteId);
   if (!(await isGuardianOf(em, a.userID, athleteId))) throw APIError.notFound("athlete not found");
   return athleteOr404(em, athleteId);
+}
+
+/**
+ * Who may read and decide one athlete's consents: a guardian always; an adult athlete (18+) for
+ * themself, only for the "ai" decision (C9: adult athletes decide for themselves). Anyone else
+ * gets not_found (another family's child is indistinguishable from none).
+ */
+export const ADULT_DECIDES_AI =
+  "From 18 an athlete decides Academorix AI for themself, in their own Consent Centre";
+
+export async function requireConsentDecider(
+  em: Em,
+  a: Caller,
+  athleteId: string,
+  kind: string | null,
+): Promise<{ athlete: Athlete; asSelf: boolean }> {
+  fromPublicId("athlete", athleteId);
+  if (await isGuardianOf(em, a.userID, athleteId)) {
+    const athlete = await athleteOr404(em, athleteId);
+    // From 18 an athlete decides Academorix AI for themself, not their guardian (owner decision).
+    if (kind === "ai" && ageOf(athlete) >= 18) throw APIError.failedPrecondition(ADULT_DECIDES_AI);
+    return { athlete, asSelf: false };
+  }
+  if ((await selfAthleteOf(em, a.userID)) === athleteId) {
+    const athlete = await athleteOr404(em, athleteId);
+    if (ageOf(athlete) >= 18 && (kind === null || kind === "ai")) return { athlete, asSelf: true };
+  }
+  throw APIError.notFound("athlete not found");
 }
 
 export async function teamsOf(em: Em, athleteId: string) {
@@ -377,6 +359,33 @@ export async function notify(intents: readonly NotificationIntent[]): Promise<vo
       error: e instanceof Error ? e.message : String(e),
     });
   }
+}
+
+/**
+ * Spec 054 B5: a reported incident pushes `staff.incident_reported_staff` to the `safety.manage`
+ * holders whose grant covers the athlete's scope, never the reporter. The kind is mandatory and
+ * urgent in the notifications domain (`isStaffIncident`): it can't be muted and goes through
+ * quiet hours. Ids only, kind-only copy: no child's name, no injury detail.
+ */
+export async function notifyStaffOfIncident(input: {
+  incidentId: string;
+  scopePath: string;
+  reportedBy: string;
+}): Promise<void> {
+  await pushToStaff(
+    {
+      holders: (req) => iam.permissionHolders(req),
+      emit: (req) => notifications.emitIntents(req),
+    },
+    {
+      kind: "incident_reported_staff",
+      recordId: input.incidentId,
+      data: { incidentId: input.incidentId },
+      permissions: ["safety.manage"],
+      scopePath: input.scopePath,
+      exceptUserIds: [input.reportedBy],
+    },
+  );
 }
 
 export async function publishAlert(

@@ -31,7 +31,7 @@ function Legend({ items }: { items: readonly { label: string; fill: string }[] }
     <ul className="type-small flex flex-wrap gap-3 text-muted">
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-1.5">
-          <span aria-hidden className="size-2.5 rounded-[2px]" style={{ background: i.fill }} />
+          <span aria-hidden className="size-2.5 rounded-xs" style={{ background: i.fill }} />
           {i.label}
         </li>
       ))}
@@ -50,14 +50,14 @@ function TableToggle({
 }) {
   const t = useT();
   return (
-    <details className="mt-2 text-sm">
+    <details className="mt-2 type-small">
       <summary className="type-small cursor-pointer text-muted select-none">
         {t("console.development.footbar.charts.showTable")}
       </summary>
       <table className="mt-2 w-full tabular-nums">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="text-xs text-muted">
+          <tr className="type-caption text-muted">
             {head.map((h, i) => (
               <th
                 key={h}
@@ -292,7 +292,7 @@ export function SpeedBands({
   return (
     <ul className="space-y-2">
       {bands.map((b) => (
-        <li key={b.key} className="grid grid-cols-[9rem_1fr_auto] items-center gap-3 text-sm">
+        <li key={b.key} className="grid grid-cols-[9rem_1fr_auto] items-center gap-3 type-small">
           <span className="truncate">{b.label}</span>
           <span aria-hidden className="h-2 rounded-full bg-surface-secondary">
             <span
@@ -371,7 +371,7 @@ export function PhasesTimeline({
           />
         ))}
       </div>
-      <ol className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      <ol className="flex flex-wrap gap-x-5 gap-y-1 type-small">
         {phases.map((p) => (
           <li key={`${p.phase}-${p.at}`} className="tabular-nums">
             <span className="font-medium">{phaseLabel(p.phase)}</span>{" "}

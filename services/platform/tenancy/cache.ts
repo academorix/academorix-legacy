@@ -8,6 +8,7 @@ import {
 import { cluster, strictCluster } from "../../lib/cache-cluster";
 
 import type { IdempotencyKey, IdempotencyRecord } from "../../lib/idempotency";
+import type { JobInputKey, JobInputRecord } from "../../lib/queued-jobs";
 import type { RateLimitKey } from "../../lib/rate-limit";
 
 export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
@@ -46,4 +47,10 @@ export interface BrandingCacheEntry {
 export const brandingCache = new StructKeyspace<BrandingCacheKey, BrandingCacheEntry>(cluster, {
   keyPattern: "tenancy-runtime/branding/:tenant",
   defaultExpiry: expireInMinutes(5),
+});
+
+/** A queued import's input until its worker claims it (row 20.14; `lib/queued-jobs.ts`). */
+export const jobInputs = new StructKeyspace<JobInputKey, JobInputRecord>(cluster, {
+  keyPattern: "tenancy/job-input/:tenant/:job",
+  defaultExpiry: expireInHours(24),
 });

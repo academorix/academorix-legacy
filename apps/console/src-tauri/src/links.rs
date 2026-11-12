@@ -13,7 +13,36 @@
 //!
 //! Only a path (plus query) ever leaves this module — never a host, scheme or fragment — so a
 //! link can steer the console to one of its own routes and nowhere else.
+use std::sync::OnceLock;
+
 use tauri::Url;
+
+/// The production app's URL scheme (also the phone app's, on phones).
+pub const PRODUCTION_SCHEME: &str = "academorix";
+/// The staging app's own scheme, so the two apps installed side by side never take each
+/// other's links (`tauri.staging.conf.json` registers it; the staging web console builds it).
+pub const STAGING_SCHEME: &str = "academorix-staging";
+
+/// The scheme of the channel a bundle identifier names (`app.academorix.console[.staging]`).
+pub fn scheme_for(identifier: &str) -> &'static str {
+  if identifier.ends_with(".staging") {
+    STAGING_SCHEME
+  } else {
+    PRODUCTION_SCHEME
+  }
+}
+
+static APP_SCHEME: OnceLock<&'static str> = OnceLock::new();
+
+/// Called once at startup with the running app's identifier.
+pub fn set_app_scheme(identifier: &str) {
+  let _ = APP_SCHEME.set(scheme_for(identifier));
+}
+
+/// This app's own scheme: links of any other scheme, the other channel's included, are not ours.
+pub fn app_scheme() -> &'static str {
+  APP_SCHEME.get().copied().unwrap_or(PRODUCTION_SCHEME)
+}
 
 /// The console hosts this build recognises: production, staging and (optionally) the apex a
 /// build was made for (`VITE_CONSOLE_APEX`, the same variable the web build reads).
@@ -44,6 +73,43 @@ pub fn is_app_origin(url: &Url) -> bool {
   }
 }
 
+/// Single labels under `academorix.com` that are not the console and never a workspace: the
+/// landing (`www`; the apex has no label at all), the download and media hosts, docs, help,
+/// status and the API. A link to one of them opens in the browser. Keep in step with
+/// `RESERVED_WORKSPACE_SLUGS` (`packages/academorix/domain/src/signup.ts`).
+const NOT_THE_CONSOLE: [&str; 14] = [
+  "www", "downloads", "download", "media", "docs", "help", "status", "api", "staging", "cdn",
+  "mail", "blog", "legal", "support",
+];
+
+/// What the app does with a URL the webview wants to go to (or open in a new window).
+#[derive(Debug, PartialEq, Eq)]
+pub enum Link {
+  /// The app itself (bundled pages, `tauri dev`): let the webview load it.
+  App,
+  /// A console link: show this in-app path, never load the remote page.
+  Route(String),
+  /// Somewhere else on the web, or a mail / phone link: hand it to the system browser.
+  External,
+  /// Anything else (`file:`, `javascript:`, an unknown scheme): do nothing.
+  Drop,
+}
+
+/// The desktop window only ever shows the console's own routes: see `Link`.
+pub fn classify(url: &Url) -> Link {
+  if is_app_origin(url) {
+    return Link::App;
+  }
+  if let Some(path) = in_app_path(url) {
+    return Link::Route(path);
+  }
+  match url.scheme() {
+    "http" | "https" if url.host_str().is_some_and(|h| !h.is_empty()) => Link::External,
+    "mailto" | "tel" => Link::External,
+    _ => Link::Drop,
+  }
+}
+
 fn is_slug(label: &str) -> bool {
   let b = label.as_bytes();
   !b.is_empty()
@@ -66,10 +132,12 @@ fn console_host(host: &str, apexes: &[String]) -> Option<Option<String>> {
       }
     }
   }
-  // ADR 0014 §1–2: `app.` / `auth.` are the console; any other single label is a workspace.
+  // ADR 0014 §1–2: `app.` / `auth.` are the console; any other single label is a workspace,
+  // except the names that are other sites of ours (the landing, downloads, docs, the API …).
   let label = host.strip_suffix(".academorix.com")?;
   match label {
     "app" | "auth" => Some(None),
+    _ if NOT_THE_CONSOLE.contains(&label) => None,
     _ if is_slug(label) => Some(Some(label.to_string())),
     _ => None,
   }
@@ -88,13 +156,18 @@ pub fn in_app_path(url: &Url) -> Option<String> {
 }
 
 pub fn in_app_path_for(url: &Url, apexes: &[String]) -> Option<String> {
+  in_app_path_with(url, apexes, app_scheme())
+}
+
+/// `in_app_path` for an app whose own scheme is `scheme`.
+pub fn in_app_path_with(url: &Url, apexes: &[String], scheme: &str) -> Option<String> {
   let mut workspace: Option<String> = None;
   let path = match url.scheme() {
     "https" => {
       workspace = console_host(url.host_str()?, apexes)?;
       url.path().to_string()
     }
-    "academorix" => {
+    own if own == scheme => {
       if url.cannot_be_a_base() {
         // academorix:athletes/1
         format!("/{}", url.path())
@@ -142,6 +215,13 @@ mod tests {
     assert_eq!(p("academorix://athletes"), Some("/athletes".into()));
     assert_eq!(p("academorix://people/athletes/ath_1?tab=medical"), Some("/people/athletes/ath_1?tab=medical".into()));
     assert_eq!(p("academorix:///teams"), Some("/teams".into()));
+  }
+
+  #[test]
+  fn the_web_consoles_open_in_the_app_link_carries_a_whole_path() {
+    // `appDeepLink` in apps/console/src/lib/app-promo.ts: no host, the path as it is.
+    assert_eq!(p("academorix:///people/athletes?view=all"), Some("/people/athletes?view=all".into()));
+    assert_eq!(p("academorix:///"), Some("/".into()));
   }
 
   #[test]
@@ -198,5 +278,80 @@ mod tests {
       assert!(is_app_origin(&Url::parse(u).unwrap()), "{u}");
     }
     assert!(!is_app_origin(&Url::parse("https://console.academorix.com/").unwrap()));
+  }
+
+  fn c(s: &str) -> Link {
+    classify(&Url::parse(s).expect("a valid test url"))
+  }
+
+  #[test]
+  fn the_landing_and_other_sites_open_in_the_browser() {
+    for url in [
+      "https://academorix.com/book-a-demo",
+      "https://www.academorix.com/pricing",
+      "https://downloads.academorix.com/mac/Academorix.dmg",
+      "https://docs.academorix.com/",
+      "https://help.academorix.com/articles/1",
+      "https://checkout.stripe.com/c/pay/cs_test",
+      "https://apps.apple.com/app/id1",
+      "http://example.com/",
+      "mailto:support@academorix.com",
+      "tel:+97140000000",
+    ] {
+      assert_eq!(c(url), Link::External, "{url}");
+    }
+  }
+
+  #[test]
+  fn console_links_route_in_app_and_the_apps_own_pages_load() {
+    assert_eq!(c("https://app.academorix.com/teams"), Link::Route("/teams".into()));
+    assert_eq!(
+      c("https://elite.academorix.com/people/athletes"),
+      Link::Route("/people/athletes?workspace=elite".into())
+    );
+    assert_eq!(c("academorix://schedule/calendar"), Link::Route("/schedule/calendar".into()));
+    assert_eq!(c("tauri://localhost/sign-in"), Link::App);
+    assert_eq!(c("http://localhost:3200/sign-up"), Link::App);
+  }
+
+  #[test]
+  fn unknown_and_dangerous_schemes_are_dropped() {
+    for url in [
+      "file:///etc/passwd",
+      "javascript:alert(1)",
+      "ftp://example.com/x",
+      "x-apple.systempreferences:com.apple.preference",
+      "smb://server/share",
+    ] {
+      assert_eq!(c(url), Link::Drop, "{url}");
+    }
+  }
+
+  #[test]
+  fn our_other_hosts_are_never_a_workspace() {
+    for label in NOT_THE_CONSOLE {
+      let url = Url::parse(&format!("https://{label}.academorix.com/x")).unwrap();
+      assert_eq!(in_app_path(&url), None, "{label}");
+    }
+  }
+
+  #[test]
+  fn each_channel_has_its_own_scheme_and_ignores_the_other() {
+    assert_eq!(scheme_for("app.academorix.console"), "academorix");
+    assert_eq!(scheme_for("app.academorix.console.staging"), "academorix-staging");
+    let apexes = console_apexes();
+    let with = |s: &str, scheme: &str| in_app_path_with(&Url::parse(s).unwrap(), &apexes, scheme);
+    // Production.
+    assert_eq!(with("academorix:///teams", PRODUCTION_SCHEME), Some("/teams".into()));
+    assert_eq!(with("academorix-staging:///teams", PRODUCTION_SCHEME), None);
+    // Staging.
+    assert_eq!(with("academorix-staging:///teams", STAGING_SCHEME), Some("/teams".into()));
+    assert_eq!(
+      with("academorix-staging://athletes/456", STAGING_SCHEME),
+      Some("/athletes/456".into())
+    );
+    assert_eq!(with("academorix:///teams", STAGING_SCHEME), None);
+    // Console https links are the console's, whichever app is asked.
+    assert_eq!(with("https://app.academorix.com/teams", STAGING_SCHEME), Some("/teams".into()));
   }
 }

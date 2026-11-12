@@ -21,6 +21,7 @@ scheduling event (`scheduling.setSessionStudio`, internal). Rules come from
 | `studioPlans` / `studioPlan` / `saveStudioPlan`       | GET / GET / POST | `/studio/plans…`                       | optimistic lock                                                         |
 | `studioLineups` / `studioLineup` / `saveStudioLineup` | GET / GET / POST | `/studio/lineups…`                     | squad members only, no duplicates; links its match                      |
 | `studioFormations` / `createStudioFormation` / `updateStudioFormation` | GET / POST / PATCH | `/studio/formations[/:id]` | academy formations (row 2.67): slot count fills the format; an edit is a new version, lineups pin theirs |
+| `studioProps` / `createStudioProp` / `archiveStudioProp` | GET / POST / PUT | `/studio/props[/:id/archive]` | Studio props (row 12.25): a picture of an object → prop provider (local fake) → GLB in platform/files; archive by its creator or `studio.academy.edit` |
 | `archiveStudioItem`                                   | PUT              | `/studio/items/:kind/:id/archive`      | never a hard delete; detaches from the session                          |
 | `attachToSession`                                     | POST             | `/studio/attach`                       | one plan / lineup per session; `eventId: null` detaches                 |
 | `sessionStudio`                                       | GET              | `/studio/sessions/:eventId`            | what's attached + what could be                                         |
@@ -35,7 +36,10 @@ items shared with athletes that name them (children from people's `relationships
 
 **Reads from other services.** Teams + rosters: scheduling `teamsInfo`; sessions + RSVP:
 scheduling `sessionInfo`; relationships: people. Availability: the `medical-status-changed`
-event (status + coach-safe words only) kept in `athlete_medical_status`.
+event (status + coach-safe words only) kept in `athlete_medical_status`. Stylised avatars (row
+12.25): `studioSquad` asks development's `cardAvatarRendersInternal` for each player's render
+id, answered only while photo consent stands; the console signs it per viewer for board tokens,
+the roster and replay figures, drawn over the canvas so exports keep the plain token.
 
 Every write takes an `Idempotency-Key` and publishes `audit-recorded`
 (`studio_board.*`, `drill.*`, `session_plan.*`, `lineup.*`).
@@ -53,7 +57,7 @@ team read model yet (shown as null / empty).
 
 Tests: `studio.test.ts` (access, squad + medical, boards, drills, plans / lineups / sessions,
 my role, isolation), `formations.test.ts` (academy formations + version pinning), `operations.test.ts`
-(batch audit),
+(batch audit), `props.test.ts` (Studio props: fake provider, checks, archive, tenant isolation),
 `migrations.test.ts`.
 
 **Collaboration (spec 047).** Board / plan / lineup saves publish `studio-record-changed` v1
@@ -67,3 +71,11 @@ other reader uses, and a single-editor save is folded into the document on the n
 `athleteEventMap` (events + zone %, per-session trend, heat grid from `@academorix/domain`'s
 `sport(key).studio.eventMap`). Table `map_events` (`4_map_events.up.sql`, RLS ENABLE + FORCE).
 Tests: `event-map.test.ts`.
+
+**Curricula (row 2.34).** `curricula.ts`: the academy's ordered teaching programme for a sport,
+optionally narrowed to a level and an age group — units of library drills (`@academorix/domain`
+`studio/curriculum`). `studioCurricula` (`?sportKey&teamId`, published only unless academy
+editor), `studioCurriculum`, `saveStudioCurriculum` and `archiveStudioCurriculum`
+(`studio.academy.edit`, optimistic `version`), `planFromCurriculumUnit` (`POST
+/studio/curricula/:id/units/:unitId/plan` — a session plan with one block per drill, for a team the
+coach plans for or a personal plan). Table `curricula` (`6_curricula.up.sql`, RLS ENABLE + FORCE).

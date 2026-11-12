@@ -14,7 +14,8 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
 
-import { SummariseChip, useAssistantContext } from "../assistant";
+import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useAssistantContext } from "../assistant";
 import { EventRow } from "../event-row";
 import { formatDateTime, formatWeekday } from "../format";
 import { useOverview } from "../refine";
@@ -29,6 +30,7 @@ import {
 } from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { ChartCard } from "./chart-card";
+import { EngagementWidget } from "./engagement-widget";
 import { BarsChart, TrendChart } from "./charts";
 import { useMetricFormat } from "./format";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
@@ -69,6 +71,7 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "academy.today", span: 1 },
   { id: "academy.branches", span: 3 },
   { id: "academy.sessionFill", span: 3 },
+  { id: "academy.engagement", span: 3 },
 ];
 
 export function AcademyDashboard() {
@@ -130,6 +133,11 @@ export function AcademyDashboard() {
         label: t("console.analytics.sessionFill.title"),
         render: () => <SessionFill />,
       },
+      {
+        id: "academy.engagement",
+        label: t("console.analytics.engagement.title"),
+        render: () => <EngagementWidget />,
+      },
     ],
     [t, money],
   );
@@ -142,7 +150,6 @@ export function AcademyDashboard() {
         <PageHeader
           actions={
             <>
-              <SummariseChip prompt="Summarise this week at the academy" />
               {pathEnabled("/reports") ? (
                 <Link className={link} to="/reports">
                   {t("console.analytics.reportsLink")}
@@ -164,6 +171,7 @@ export function AcademyDashboard() {
       {/* A journey left with "Finish later" (spec 045). */}
       <OnboardingResumeCard />
       <FamiliesToChase />
+      <GetAppsCard />
     </DashboardStudio>
   );
 }

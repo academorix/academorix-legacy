@@ -107,6 +107,13 @@ describe("stylised avatars (row 12.25)", () => {
     const extras = await development.playerCardExtras({ athleteId: kid }, { authData: W.coach });
     expect(extras.avatarFileId).toBe(out.renderFileId);
     expect(extras.can.makeAvatar).toBe(true);
+    // Studio's board tokens / replay figures read the render the same way: consented only.
+    const renders = () =>
+      development.cardAvatarRendersInternal({
+        tenantId: W.tenantId,
+        athleteIds: [kid, W.u10.athletes[0]!, "not-an-athlete"],
+      });
+    expect((await renders()).renders).toEqual([{ athleteId: kid, renderFileId: out.renderFileId }]);
 
     const withdrawn = {
       version: 1 as const,
@@ -129,6 +136,7 @@ describe("stylised avatars (row 12.25)", () => {
     const after = await development.playerCardExtras({ athleteId: kid }, { authData: W.coach });
     expect(after.avatarFileId).toBeNull();
     expect(after.can.makeAvatar).toBe(false);
+    expect((await renders()).renders).toEqual([]);
     expect(
       (
         await files.fileInfo(

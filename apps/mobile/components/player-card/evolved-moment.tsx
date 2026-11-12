@@ -8,7 +8,6 @@ import Animated, {
   withDelay,
   withSequence,
   withSpring,
-  withTiming,
 } from "react-native-reanimated";
 import { useReducedMotion } from "@/lib/motion";
 
@@ -45,12 +44,12 @@ export function EvolvedMoment({
       banner.value = 1;
     } else {
       scale.value = withSequence(
-        withTiming(0.92, { duration: 120 }),
+        withSpring(0.92, { damping: 20, stiffness: 400 }),
         withSpring(1.04, { damping: 9, stiffness: 180 }),
         withSpring(1, { damping: 14, stiffness: 160 }),
       );
       rotate.value = withSequence(
-        withTiming(-4, { duration: 120 }),
+        withSpring(-4, { damping: 20, stiffness: 400 }),
         withSpring(0, { damping: 10, stiffness: 140 }),
       );
       banner.value = withDelay(180, withSpring(1, { damping: 16, stiffness: 160 }));

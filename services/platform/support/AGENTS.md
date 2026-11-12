@@ -23,6 +23,11 @@
   roster's `support` capability, a 10–500 character reason and an Idempotency-Key, and land in
   the academy's audit log AND `operator_tenant_log`. It never reads member / athlete records:
   looking inside an academy needs a Support Grant the owner gives (the operator can only ask).
+- `GET /support/operator/tenants/:id/payments` (row 20.19) is the one READ that needs the
+  roster's `support` capability: the academy's live Stripe balance and recent payouts through
+  commerce's internal `opsConnectMoney`. Each read writes an `operator_tenant_log` row
+  (`payments.balance_viewed`) before Stripe is asked. Amounts, statuses and dates only; never
+  add a bank account, destination or full `po_…` / `acct_…` id to it.
 - Nothing in this service may be called as the member from inside a session except
   `GET /support/session` and `PUT /support/sessions/:id/exit` (`refuseInsideSession`).
 - The Stripping List and the Financial Tag live in `services/lib/support-access.ts`; the

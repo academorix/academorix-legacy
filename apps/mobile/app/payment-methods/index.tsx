@@ -15,7 +15,7 @@ import { router, Stack } from "expo-router";
 import { Button, Switch } from "heroui-native";
 import { CreditCard, Lock, Plus, Smartphone } from "lucide-react-native";
 import { Fragment } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
@@ -23,6 +23,7 @@ import { paymentMethodExpiry } from "@/components/family/money";
 import { headerAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
+import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
@@ -136,27 +137,11 @@ function MethodItem({ method: m }: { method: SavedPaymentMethod }) {
       toastFailure(toast, t("mobile.paymentMethods.autopayFailed"), e);
     }
   };
-  const confirmRemove = () =>
-    Alert.alert(
-      t("mobile.paymentMethods.removeTitle", { label }),
-      m.autopay
-        ? t("mobile.paymentMethods.removeAutopayBody")
-        : t("mobile.paymentMethods.removeBody"),
-      [
-        { text: t("mobile.ui.reason.keep"), style: "cancel" },
-        {
-          text: t("mobile.paymentMethods.remove"),
-          style: "destructive",
-          onPress: () =>
-            void remove
-              .mutateAsync({ paymentMethodId: m.id })
-              .then(() => toastSuccess(toast, t("mobile.paymentMethods.cardRemoved"), label))
-              .catch((e: unknown) =>
-                toastFailure(toast, t("mobile.paymentMethods.removeFailed"), e),
-              ),
-        },
-      ],
-    );
+  const doRemove = () =>
+    void remove
+      .mutateAsync({ paymentMethodId: m.id })
+      .then(() => toastSuccess(toast, t("mobile.paymentMethods.cardRemoved"), label))
+      .catch((e: unknown) => toastFailure(toast, t("mobile.paymentMethods.removeFailed"), e));
 
   return (
     <View className="gap-3 px-4 py-3">
@@ -217,17 +202,21 @@ function MethodItem({ method: m }: { method: SavedPaymentMethod }) {
             </Button.Label>
           </Button>
         ) : null}
-        <Button
-          size="sm"
-          variant="ghost"
+        <MorphConfirmButton
+          testID={`paymentMethods.remove.${m.id}`}
+          direction="top-end"
           isDisabled={busy}
-          onPress={confirmRemove}
+          label={t("mobile.paymentMethods.remove")}
           accessibilityLabel={t("mobile.paymentMethods.removeA11y", { label })}
-        >
-          <Button.Label className="font-body-semibold text-danger">
-            {t("mobile.paymentMethods.remove")}
-          </Button.Label>
-        </Button>
+          prompt={`${t("mobile.paymentMethods.removeTitle", { label })} ${
+            m.autopay
+              ? t("mobile.paymentMethods.removeAutopayBody")
+              : t("mobile.paymentMethods.removeBody")
+          }`}
+          confirmLabel={t("mobile.paymentMethods.remove")}
+          keepLabel={t("mobile.ui.reason.keep")}
+          onConfirm={doRemove}
+        />
       </View>
     </View>
   );

@@ -14,8 +14,10 @@ import { notify } from "@/components/platform/notify";
 import {
   ResourcePageHeader,
   ResourceTable,
+  runBulk,
   runWithToast,
   useResource,
+  type BulkAction,
   type ResourceColumn,
   type RowAction,
 } from "../crud";
@@ -156,8 +158,52 @@ export function OffersView() {
   const extend = useExtendOffer();
   const respond = useRespondOffer();
   const [state, setState] = useState<string>("sent");
-  const [withdrawing, setWithdrawing] = useState<OfferView | null>(null);
+  /** The offers being withdrawn: one from the row menu, several from the bulk bar. */
+  const [withdrawing, setWithdrawing] = useState<readonly OfferView[] | null>(null);
   const [declining, setDeclining] = useState<OfferView | null>(null);
+
+  /**
+   * Extend or withdraw every open offer in the selection; the server's `can.extend` /
+   * `can.withdraw` decides per offer and the others are skipped.
+   */
+  const bulkActions: BulkAction<OfferView>[] = [
+    {
+      id: "extend",
+      label: t("console.enrollment.offers.extend"),
+      confirm: (rows) => ({
+        title: t("console.enrollment.offers.extendBulkTitle", {
+          count: rows.filter((o) => o.can.extend).length,
+        }),
+        body: t("console.enrollment.offers.extendBulkBody"),
+        confirmLabel: t("console.enrollment.offers.extend"),
+        tone: "default",
+      }),
+      onAction: (rows) =>
+        runBulk(
+          t,
+          rows,
+          (o) =>
+            extend.mutateAsync({
+              offerId: o.id as OfferId,
+              expiresAt: new Date(Date.parse(o.expiresAt) + 2 * 86_400_000).toISOString(),
+            }),
+          {
+            applies: (o) => o.can.extend,
+            done: (count) => t("console.enrollment.offers.extendedBulk", { count }),
+          },
+        ),
+    },
+    {
+      id: "withdraw",
+      label: t("console.enrollment.offers.withdraw"),
+      tone: "danger",
+      onAction: (rows) => {
+        const eligible = rows.filter((o) => o.can.withdraw);
+        if (eligible.length === 0) notify.warning(t("console.bulk.result.none"));
+        else setWithdrawing(eligible);
+      },
+    },
+  ];
 
   const rowActions: RowAction<OfferView>[] = [
     {
@@ -210,7 +256,7 @@ export function OffersView() {
       id: "withdraw",
       label: t("console.enrollment.offers.withdraw"),
       tone: "danger",
-      onAction: (o) => onlyOpen(o, o.can.withdraw, () => setWithdrawing(o)),
+      onAction: (o) => onlyOpen(o, o.can.withdraw, () => setWithdrawing([o])),
     },
   ];
 
@@ -287,6 +333,7 @@ export function OffersView() {
           direction: state === "sent" ? "ascending" : "descending",
         }}
         resource={offers}
+        bulkActions={bulkActions}
         rowActions={rowActions}
         searchPlaceholder={t("console.enrollment.offers.searchPlaceholder")}
       />
@@ -296,16 +343,27 @@ export function OffersView() {
         description={t("console.enrollment.offers.withdrawHint")}
         isOpen={withdrawing !== null}
         label={t("console.enrollment.offers.withdrawReason")}
-        title={t("console.enrollment.offers.withdrawTitle", {
-          child: withdrawing?.childName ?? "",
-        })}
+        title={
+          withdrawing && withdrawing.length > 1
+            ? t("console.enrollment.offers.withdrawBulkTitle", { count: withdrawing.length })
+            : t("console.enrollment.offers.withdrawTitle", {
+                child: withdrawing?.[0]?.childName ?? "",
+              })
+        }
         tone="danger"
         onOpenChange={(v) => !v && setWithdrawing(null)}
         onSubmit={(reason) =>
-          runWithToast(
-            () => withdraw.mutateAsync({ offerId: withdrawing!.id as OfferId, reason }),
-            t("console.enrollment.offers.withdrawn"),
-          )
+          withdrawing && withdrawing.length > 1
+            ? runBulk(
+                t,
+                withdrawing,
+                (o) => withdraw.mutateAsync({ offerId: o.id as OfferId, reason }),
+                { done: (count) => t("console.enrollment.offers.withdrawnBulk", { count }) },
+              )
+            : runWithToast(
+                () => withdraw.mutateAsync({ offerId: withdrawing![0]!.id as OfferId, reason }),
+                t("console.enrollment.offers.withdrawn"),
+              )
         }
       />
       <NotePrompt

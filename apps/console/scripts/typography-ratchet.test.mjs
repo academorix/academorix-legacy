@@ -22,9 +22,11 @@ const count = (re) =>
   files(src).reduce((n, f) => n + (readFileSync(f, "utf8").match(re)?.length ?? 0), 0);
 
 // Ceilings measured 2026-10-24; 588 → 480 on 2026-10-25 (plain <p>/<div> text-sm / text-base →
-// type-small / type-body). Lower them as polish passes convert screens.
-const RAW_TEXT_SIZES = 480;
-const ARBITRARY_RADII = 14;
+// type-small / type-body). Lower them as polish passes convert screens; both reached 0 on 2026-11-09;
+// 2 on 2026-11-11: two display headings added since keep a size override on `type-title`
+// (inline-help.tsx, welcome-tour.tsx) until the scale has a small title role.
+const RAW_TEXT_SIZES = 2;
+const ARBITRARY_RADII = 0;
 
 test("raw Tailwind font sizes don't grow (use the type-* utilities)", () => {
   const n = count(/\btext-(?:xs|sm|base|lg|xl|[2-9]xl)\b/g);

@@ -251,6 +251,7 @@ function RosterRow({ r, first, sportKey }: { r: RosterEntry; first: boolean; spo
         lastName={r.athlete.lastName}
         photoUrl={r.athlete.photoUrl}
         seed={r.athlete.id}
+        avatar={r.athlete.avatar}
         sportKey={sportKey}
       />
       <View className="flex-1 gap-0.5">

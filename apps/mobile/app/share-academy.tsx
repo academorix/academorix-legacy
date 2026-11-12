@@ -1,9 +1,8 @@
 import * as Haptics from "@/lib/haptics";
 import { Button } from "heroui-native";
-import { Link2 } from "lucide-react-native";
 import { ScrollView, Share, Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { Illustration } from "@/components/brand/illustration";
 import { Title } from "@/components/ui/typography";
 import { setFirstRunFlag } from "@/lib/first-run-store";
 import { useI18n } from "@/lib/i18n";
@@ -27,9 +26,7 @@ export default function ShareAcademy() {
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-10 pt-8">
       <View className="items-center gap-3">
-        <View className="size-16 items-center justify-center rounded-full bg-accent-soft">
-          <Icon as={Link2} size={30} />
-        </View>
+        <Illustration name="academy" width={160} />
         <Title className="text-center">{t("mobile.shareAcademy.title")}</Title>
         <Text className="text-center font-body text-sm text-muted">
           {t("mobile.shareAcademy.body", { academy })}

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { androidApkKeyHashOrigin, configFor, selectEnvName, shortLinkUrl } from "./env-config";
+import {
+  ALL_SITE_APEXES,
+  androidApkKeyHashOrigin,
+  configFor,
+  selectEnvName,
+  shortLinkUrl,
+} from "./env-config";
 
 const API = "https://staging-academorix-abcd.encr.app/";
 
@@ -122,5 +128,34 @@ describe("native passkey origins", () => {
     expect(configFor("production", API).passkeyNativeOrigins[0]).toBe("https://academorix.com");
     expect(configFor("local", API).passkeyNativeOrigins[0]).toBe("https://localhost");
     expect(androidApkKeyHashOrigin("0A:FF:10")).toBe("android:apk-key-hash:Cv8Q");
+  });
+});
+
+describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () => {
+  it("website custom domains stay off in staging and production (review S2)", () => {
+    // tenancy refuses `purpose: "website"` while the target is empty: an academy's own domain
+    // is not routed to the sites Worker yet.
+    expect(
+      configFor("production", "https://api.academorix.com/", "production").sites,
+    ).toMatchObject({ domainTarget: "", purgeOrigin: "" });
+    expect(configFor("staging", API, "staging").sites).toMatchObject({
+      domainTarget: "",
+      purgeOrigin: "",
+    });
+  });
+
+  it("lists every site apex of every environment (never a trusted origin)", () => {
+    expect([...ALL_SITE_APEXES].sort()).toEqual(
+      ["sites-staging.academorix.com", "sites.academorix.com", "sites.academorix.test"].sort(),
+    );
+  });
+
+  it("staging and production serve slug hosts under the interim apex", () => {
+    const prod = configFor("production", "https://api.academorix.com/", "production").sites;
+    expect(prod).toMatchObject({ apex: "sites.academorix.com", formerApexes: [] });
+    const staging = configFor("staging", API, "staging").sites;
+    expect(staging).toMatchObject({ apex: "sites-staging.academorix.com", formerApexes: [] });
+    // The two never share an apex: a staging site can't answer on a production host.
+    expect(prod.apex.endsWith(staging.apex) || staging.apex.endsWith(prod.apex)).toBe(false);
   });
 });

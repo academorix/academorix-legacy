@@ -97,7 +97,8 @@ describe("suspension notices", () => {
     (
       await sql<{ message: { bookingsCancelled: number; payerUserId: string; tenantId: string } }>(
         w,
-        `SELECT message FROM outbox WHERE topic = 'membership-suspended' AND message->>'membershipId' = ?`,
+        `SELECT payload AS message FROM event_outbox
+          WHERE topic = 'membership-suspended' AND payload->>'membershipId' = ?`,
         [membershipId],
       )
     ).map((r) => r.message);
@@ -171,7 +172,8 @@ describe("suspension notices", () => {
     const rows = (
       await sql<{ message: { bookingsCancelled: number; membershipCount: number } }>(
         A,
-        `SELECT message FROM outbox WHERE topic = 'membership-suspended' AND message->>'invoiceId' = ?`,
+        `SELECT payload AS message FROM event_outbox
+          WHERE topic = 'membership-suspended' AND payload->>'invoiceId' = ?`,
         [invoiceId],
       )
     ).map((r) => r.message);

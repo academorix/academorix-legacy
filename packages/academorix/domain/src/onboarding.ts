@@ -1,9 +1,10 @@
-import { taxRegimeFor } from "./commerce/tax";
+import { taxRegimeFor, type TaxRegime } from "./commerce/tax";
 import {
   DEFAULT_QUIET_HOURS,
   type NotificationCategory,
   type NotificationChannel,
 } from "./notifications";
+import { capitalOf } from "./cities";
 import type { Role } from "./people";
 import type { SignupCountry } from "./signup";
 import type { SportKey } from "./sports";
@@ -36,6 +37,7 @@ export const PERSONAL_STEPS = [
   "notifications",
   "preferences",
   "security",
+  "tour",
 ] as const;
 export type PersonalStepId = (typeof PERSONAL_STEPS)[number];
 
@@ -103,6 +105,9 @@ export type OnboardingSurface = "console" | "mobile";
 export function journeySteps(journey: JourneyId, surface: OnboardingSurface): readonly StepId[] {
   if (journey === "academy" && surface === "mobile") return [];
   if (journey === "arrival" && surface === "console") return [];
+  // The welcome tour points at the console header; the app has no such screen.
+  if (journey === "personal" && surface === "mobile")
+    return PERSONAL_STEPS.filter((s) => s !== "tour");
   return JOURNEY_STEPS[journey];
 }
 
@@ -233,6 +238,32 @@ export function pickDraft(
   return Date.parse(local.updatedAt) > Date.parse(server.updatedAt) ? local : server;
 }
 
+/**
+ * The answers the app records for the console-only `tour` step when it finishes the rest of the
+ * personal journey, so the run can complete. `shown: false` says the member has not seen the tour:
+ * the console still offers it.
+ */
+export const TOUR_NOT_SHOWN: StepAnswers = { shown: false, surface: "mobile" };
+
+/**
+ * The answers the console records when the member skips the tour after the app already recorded it
+ * as not shown: a skip alone cannot change a completed step, so it is a completion that says so.
+ */
+export const TOUR_SKIPPED: StepAnswers = { shown: "skipped", surface: "console" };
+
+/**
+ * Whether the member has dealt with the console welcome tour: they finished it (`shown` not
+ * false) or skipped it. A run without the step (finished before the step existed) or one where
+ * only the app recorded it still owes the tour.
+ */
+export function tourDone(
+  run: Pick<RunState, "completed" | "skipped" | "answers"> | null | undefined,
+): boolean {
+  if (!run) return false;
+  if (run.skipped.includes("tour")) return true;
+  return run.completed.includes("tour") && run.answers.tour?.shown !== false;
+}
+
 /** Whether a surface should open the journey by itself (before the home screen). */
 export function shouldAutoOpen(run: Pick<RunState, "status" | "deferredAt"> | null): boolean {
   if (!run) return false;
@@ -357,6 +388,55 @@ export function vatNumberValid(country: string, raw: string): boolean {
   const rule = VAT_NUMBER_RULES[country];
   return rule ? rule.test(normaliseVatNumber(raw)) : false;
 }
+
+/**
+ * What an invoicing entity charges (money audit D-B1). VAT applies only when the entity has a tax
+ * number — the answer the onboarding fees step stores (`registered` keeps the number; `not_registered`
+ * and `exempt` keep none). No number: rate 0, regime "No VAT", no e-invoicing, so a UAE academy that is
+ * not registered issues 500.00 as 500.00. A number that does not fit the country's format is
+ * `invalid`: the regime stays the country's but issuing is refused (see `issueBlockers`), never a
+ * silent 0% from a typo.
+ */
+export function entityTaxRegime(
+  country: string,
+  vatNumber: string | null | undefined,
+  /** The owner's answer on the entity; omitted = decided by the number alone (older callers). */
+  status?: "unconfirmed" | "not_registered" | "registered" | null,
+  /** `registered`: VAT applies from this day; null / omitted = always. */
+  effectiveFrom?: string | null,
+  /** The day the invoice is issued (the academy's calendar day). Omitted = no date check. */
+  day?: string,
+): { regime: TaxRegime; vatStatus: "registered" | "not_registered" | "invalid" } {
+  const base = taxRegimeFor(country);
+  const none = {
+    regime: { ...base, rateBps: 0, name: "No VAT", eInvoicing: null },
+    vatStatus: "not_registered" as const,
+  };
+  // `unconfirmed` behaves as not registered: no VAT, the document is an "Invoice".
+  if (status === "unconfirmed" || status === "not_registered") return none;
+  const given = vatNumber?.trim();
+  if (!given) return none;
+  if (vatRegistrable(country) && !vatNumberValid(country, given))
+    return { regime: base, vatStatus: "invalid" };
+  // Registered from a day: an invoice issued before it carries no VAT (issued ones never change).
+  if (status === "registered" && effectiveFrom && day && day < effectiveFrom) return none;
+  return { regime: base, vatStatus: "registered" };
+}
+
+/**
+ * Mandatory VAT registration thresholds per country, for the gentle "you may need to register"
+ * reminder only (never a legal conclusion). Countries not listed have no reminder: leave them
+ * empty rather than guess. UAE: AED 375,000 of taxable supplies over the previous 12 months
+ * (Federal Decree-Law 8 of 2017 and Cabinet Decision 52 of 2017, Article 7; Federal Tax Authority).
+ */
+export const VAT_REGISTRATION_THRESHOLDS: Readonly<
+  Record<string, { amountMinor: number; currency: string }>
+> = {
+  AE: { amountMinor: 37_500_000, currency: "AED" },
+};
+
+/** The share of the threshold at which the reminder starts (80%). */
+export const VAT_THRESHOLD_REMINDER_BPS = 8_000;
 
 // --- academy: staff invites (owner asks 2026-10-17 §5, Linear-style) ---------------------------
 
@@ -527,3 +607,211 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 /** Deterministic idempotency key for one owner write a step makes (retries replay, never duplicate). */
 export const stepWriteKey = (runId: string, stepId: StepId, record: string): string =>
   `onb.${runId}.${stepId}.${record}`.replace(/[^A-Za-z0-9_.:-]/g, "-").slice(0, 128);
+
+// --- journey state (map section 3.1, S20) ------------------------------------------------------
+
+/** What a step looks like: `to_finish` is a step put off (or done with nothing done), still owed. */
+export type StepState = "done" | "to_finish" | "current" | "upcoming";
+
+/** Live truths the run alone cannot know. Anything left out falls back to the run's answers. */
+export interface JourneyFacts {
+  /** A passkey or two-step verification exists now (`useMySecurity`). */
+  securityEnrolled?: boolean;
+  /** Staff invites sent in the staff step; 0 means none went out. */
+  invitesSent?: number;
+}
+
+type StateRun = Pick<RunState, "journey" | "completed" | "skipped" | "answers">;
+
+/**
+ * One step's state, decided from the run and from live facts (never from the run alone):
+ *   current    the step on screen (`current`), whatever it was before
+ *   done       completed, and for security a passkey / two-step exists now (this also clears a step
+ *              put off earlier); staff completed with at least one invite sent
+ *   to_finish  skipped; security completed with `later` and nothing enrolled; staff completed with
+ *              no invite
+ *   upcoming   neither completed nor skipped
+ * Fees keeps the plain rule (completed = done) until part two.
+ */
+export function stepState(
+  run: StateRun,
+  stepId: StepId,
+  facts: JourneyFacts = {},
+  current: StepId | null = null,
+): StepState {
+  if (stepId === current) return "current";
+  const completed = run.completed.includes(stepId);
+  const skipped = run.skipped.includes(stepId);
+  if (!completed && !skipped) return "upcoming";
+  if (stepId === "security") {
+    if (facts.securityEnrolled) return "done";
+    if (skipped) return "to_finish";
+    return run.answers.security?.later === true ? "to_finish" : "done";
+  }
+  if (skipped) return "to_finish";
+  if (stepId === "staff" && run.journey === "academy") {
+    const raw = run.answers.staff?.invited;
+    const sent = facts.invitesSent ?? (typeof raw === "number" ? raw : null);
+    return sent === 0 ? "to_finish" : "done";
+  }
+  return "done";
+}
+
+/**
+ * Where a returning person lands: `"finish"` when the run is complete, else the step last on screen
+ * when it is a step of the journey, else the run's `currentStep` (null when none is left).
+ */
+export function resumeStep(
+  run: Pick<RunState, "journey" | "status" | "currentStep">,
+  lastStep?: string | null,
+): StepId | "finish" | null {
+  if (run.status === "complete") return "finish";
+  if (lastStep && isStepOf(run.journey, lastStep)) return lastStep;
+  return run.currentStep;
+}
+
+/**
+ * Named apart from `journeyProgress` (journey-engine.ts, the mobile checklist). Counts for the
+ * resume card: steps done, steps to finish, steps not reached, and the total. */
+export function runProgress(
+  run: StateRun,
+  facts: JourneyFacts = {},
+): { done: number; toFinish: number; upcoming: number; total: number } {
+  const steps = JOURNEY_STEPS[run.journey];
+  let done = 0;
+  let toFinish = 0;
+  for (const id of steps) {
+    const s = stepState(run, id, facts, null);
+    if (s === "done") done += 1;
+    else if (s === "to_finish") toFinish += 1;
+  }
+  return { done, toFinish, upcoming: steps.length - done - toFinish, total: steps.length };
+}
+
+// --- journey: structure defaults, season, branch allowance ---------------------------------------
+
+/**
+ * What the structure step starts from (M15, M6, T6): the main branch named after the academy, in the
+ * capital of its country (null for an unlisted country), the first season, and no teams.
+ */
+export function defaultStructure(input: {
+  academyName: string;
+  country: string | null | undefined;
+  today: Date;
+}): {
+  branchName: string;
+  city: string | null;
+  season: { name: string; startsOn: string; endsOn: string };
+  teams: readonly { sport: SportKey; ageGroup: string }[];
+} {
+  return {
+    branchName: input.academyName.trim().replace(/\s+/g, " ").slice(0, DRAFT_NAME_MAX),
+    city: capitalOf(input.country)?.en ?? null,
+    season: defaultSeason(input.today),
+    teams: [],
+  };
+}
+
+export type SeasonRangeProblem =
+  | "name_required"
+  | "name_too_long"
+  | "bad_date"
+  | "end_not_after_start"
+  | "overlaps"
+  | "name_taken";
+
+const SEASON_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const seasonDate = (d: string) =>
+  SEASON_DATE.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`));
+
+/**
+ * A season from a name and a date range, with the checks the server's `validateSeason` makes (a
+ * name of 1 to 40 characters, real dates, an end after the start; with `existing`: no overlap with
+ * a season that is not archived, no repeated name). The age cut-off is 31 December of the start year,
+ * as the structure step has always sent it. Returns a code the screen words, never English.
+ */
+export function seasonFromRange(
+  name: string,
+  startsOn: string,
+  endsOn: string,
+  existing: readonly { name: string; startsOn: string; endsOn: string; archived?: boolean }[] = [],
+):
+  | { ok: true; season: { name: string; startsOn: string; endsOn: string; ageCutoff: string } }
+  | { ok: false; problem: SeasonRangeProblem } {
+  const n = name.trim();
+  if (!n) return { ok: false, problem: "name_required" };
+  if (n.length > 40) return { ok: false, problem: "name_too_long" };
+  if (!seasonDate(startsOn) || !seasonDate(endsOn)) return { ok: false, problem: "bad_date" };
+  if (endsOn <= startsOn) return { ok: false, problem: "end_not_after_start" };
+  const live = existing.filter((s) => !s.archived);
+  if (live.some((s) => startsOn <= s.endsOn && s.startsOn <= endsOn))
+    return { ok: false, problem: "overlaps" };
+  if (existing.some((s) => s.name.trim().toLowerCase() === n.toLowerCase()))
+    return { ok: false, problem: "name_taken" };
+  return {
+    ok: true,
+    season: { name: n, startsOn, endsOn, ageCutoff: `${startsOn.slice(0, 4)}-12-31` },
+  };
+}
+
+/**
+ * The branch allowance on screen: how many named rows are used against the plan limit (null: no
+ * limit). Rows are never dropped; `over` says how many exceed the limit so the screen can stop the
+ * add button and explain, and the save can refuse in words instead of cutting rows silently.
+ */
+export function branchAllowance(
+  rows: readonly { name: string }[],
+  limit: number | null,
+): { used: number; limit: number | null; atLimit: boolean; over: number; canAdd: boolean } {
+  const used = rows.filter((r) => r.name.trim()).length;
+  const over = limit === null ? 0 : Math.max(0, used - limit);
+  const atLimit = limit !== null && used >= limit;
+  return { used, limit, atLimit, over, canAdd: !atLimit };
+}
+
+// --- journey: appearance and auto-open --------------------------------------------------------
+
+/**
+ * The newer of the device's appearance and the server's, by `updatedAt` (mirror of `pickDraft`): a
+ * stale server copy never overwrites a newer choice made on this device. A local copy with no
+ * time cannot win; ties keep the server's. Either side may be null.
+ */
+export function pickAppearance<T extends { updatedAt?: string | null }>(
+  local: T | null,
+  server: T | null,
+): T | null {
+  if (!local) return server;
+  if (!server) return local;
+  const at = (v: T) => {
+    const t = Date.parse(v.updatedAt ?? "");
+    return Number.isNaN(t) ? 0 : t;
+  };
+  return at(local) > at(server) ? local : server;
+}
+
+/**
+ * Which journey a console route should send the person into before the home screen, or null. The
+ * academy journey goes first; the personal one only when there is no academy run (a founder's
+ * preferences live inside the academy journey). Never on a journey route, and never twice for a
+ * run (`seen`).
+ */
+export function autoOpenTarget(
+  summary:
+    | {
+        academy: { autoOpen: boolean; runId: string | null } | null;
+        personal: { autoOpen: boolean; runId: string | null };
+      }
+    | null
+    | undefined,
+  pathname: string,
+  seen: (runId: string) => boolean,
+): { path: "/onboarding/academy" | "/onboarding/personal"; runId: string } | null {
+  if (!summary || pathname.startsWith("/onboarding")) return null;
+  const target =
+    summary.academy?.autoOpen && summary.academy.runId
+      ? { path: "/onboarding/academy" as const, runId: summary.academy.runId }
+      : !summary.academy?.runId && summary.personal.autoOpen && summary.personal.runId
+        ? { path: "/onboarding/personal" as const, runId: summary.personal.runId }
+        : null;
+  return target && !seen(target.runId) ? target : null;
+}

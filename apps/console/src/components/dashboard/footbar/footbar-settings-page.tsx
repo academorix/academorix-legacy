@@ -5,7 +5,6 @@ import { formatMoney } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { ArrowLeft, CircleCheck, CircleInfo, Clock, TriangleExclamation } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
-import { clsx } from "clsx";
 import { Link } from "react-router";
 
 import { SummaryTable } from "@/components/platform";
@@ -14,6 +13,7 @@ import { useT } from "@/lib/i18n";
 import { formatDate, formatShortDate, formatTime } from "../format";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
+import { MetricKpi } from "../analytics/metric-kpi";
 import { ConnectionChip } from "./chips";
 import { TIER_LABEL } from "./epts";
 
@@ -85,7 +85,7 @@ function Overview({ data: d }: { data: FootbarIntegrationOverview }) {
             value={d.appName}
           />
           <SettingsRow
-            description={<code className="text-xs">{d.scope}</code>}
+            description={<code className="type-caption">{d.scope}</code>}
             label={t("console.development.footbar.settings.scope")}
             value={t(SCOPE_LABEL[d.scope])}
           />
@@ -100,7 +100,7 @@ function Overview({ data: d }: { data: FootbarIntegrationOverview }) {
         helper={t("console.development.footbar.settings.howHelper")}
         title={t("console.development.footbar.settings.how")}
       >
-        <ul className="list-disc space-y-1.5 ps-5 text-sm">
+        <ul className="list-disc space-y-1.5 ps-5 type-small">
           <li>{t("console.development.footbar.settings.how1")}</li>
           <li>{t("console.development.footbar.settings.how2")}</li>
           <li>{t("console.development.footbar.settings.how3")}</li>
@@ -219,47 +219,30 @@ function BudgetCard({
         </p>
       ) : (
         <div className="space-y-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="tabular-nums">
-              <span className="text-xl font-semibold">{b.used}</span>
-              <span className="text-muted">
-                {" "}
-                / {t("console.development.footbar.settings.ofCap", { count: b.cap })}
-              </span>
-            </p>
-            <p className="type-small text-muted tabular-nums">
-              {t("console.development.footbar.settings.usedResets", {
-                pct,
-                date: formatShortDate(b.resetsAt),
-              })}
-            </p>
-          </div>
-          <div
-            aria-label={t("console.development.footbar.settings.meterLabel")}
-            aria-valuemax={b.cap}
-            aria-valuemin={0}
-            aria-valuenow={b.used}
-            aria-valuetext={t("console.development.footbar.settings.meterValue", {
-              used: b.used,
-              cap: b.cap,
+          {/* Used / cap on the KPI primitive (E23): the bar under the figure is its progress, and
+              the alert threshold is said in text, not only drawn as a tick. */}
+          <MetricKpi
+            detail={`${t("console.development.footbar.settings.usedResets", {
               pct,
-            })}
-            className="relative h-2 overflow-hidden rounded-full bg-surface-secondary"
-            role="meter"
-          >
-            <div
-              className={clsx("h-full rounded-full", alert ? "bg-warning" : "bg-success")}
-              style={{ width: `${pct}%` }}
-            />
-            <div
-              aria-hidden
-              className="absolute inset-y-0 w-px bg-foreground/40"
-              style={{ insetInlineStart: `${Math.round(b.alertAt * 100)}%` }}
-              title={t("console.development.footbar.settings.alertAt", {
-                pct: Math.round(b.alertAt * 100),
-              })}
-            />
-          </div>
+              date: formatShortDate(b.resetsAt),
+            })} · ${t("console.development.footbar.settings.alertAt", {
+              pct: Math.round(b.alertAt * 100),
+            })}`}
+            display={`${b.used} / ${t("console.development.footbar.settings.ofCap", { count: b.cap })}`}
+            label={t("console.development.footbar.settings.meterLabel")}
+            meter={{
+              value: b.used,
+              max: b.cap,
+              valueText: t("console.development.footbar.settings.meterValue", {
+                used: b.used,
+                cap: b.cap,
+                pct,
+              }),
+            }}
+            progress={b.ratio}
+            tone={alert ? "warning" : undefined}
+            value={b.used}
+          />
           {alert ? (
             <p className="flex items-start gap-2 type-small text-warning" role="status">
               <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />

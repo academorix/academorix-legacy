@@ -51,6 +51,10 @@ export const CARE_ROUTES: HttpRoutes = {
           immunisations: w(i.immunisations),
           emergencyPlan: i.emergencyPlan ? w(i.emergencyPlan) : null,
           clinicalNotes: i.clinicalNotes,
+          expectedVersion: i.expectedVersion,
+          ...(i.expectedCardVersion !== undefined
+            ? { expectedCardVersion: i.expectedCardVersion }
+            : {}),
         }),
       ),
   },
@@ -77,6 +81,22 @@ export const CARE_ROUTES: HttpRoutes = {
           medications: w(i.medications),
           emergencyContacts: w(i.emergencyContacts),
           bloodType: i.bloodType,
+          expectedVersion: i.expectedVersion,
+        }),
+      ),
+  },
+  medicalCardPrompts: {
+    service: "medical",
+    endpoint: "GET /medical/card-prompts",
+    impl: (c) => () => wire(c.enc.medical.medicalCardPrompts()),
+  },
+  postponeMedicalCardPrompt: {
+    service: "medical",
+    endpoint: "POST /medical/card-prompts/:athleteId/later",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.medical.postponeMedicalCardPrompt(i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
         }),
       ),
   },

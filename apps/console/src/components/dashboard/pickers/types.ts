@@ -59,6 +59,3 @@ export function matchesQuery(o: PickerOption, q: string): boolean {
 }
 
 const normalize = (s: string) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-
-/** The rule: entity or > 7 options → searchable ComboBox. */
-export const SEARCH_THRESHOLD = 7;

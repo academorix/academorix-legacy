@@ -11,6 +11,7 @@ import type {
   StudioLineupSummary,
   StudioLineupView,
   StudioFormation,
+  StudioProp,
   StudioPlanSummary,
   StudioPlanView,
   StudioSquad,
@@ -67,6 +68,7 @@ import type {
   StudioLineupSummaryWire,
   StudioLineupViewWire,
   StudioFormationWire,
+  StudioPropWire,
   StudioPlanSummaryWire,
   StudioPlanViewWire,
   StudioSquadWire,
@@ -136,12 +138,13 @@ describe("wire types cover the client contract", () => {
       fits<Fits<StudioLineupSummary, StudioLineupSummaryWire>>(true),
       fits<Fits<StudioLineupView, StudioLineupViewWire>>(true),
       fits<Fits<StudioFormation, StudioFormationWire>>(true),
+      fits<Fits<StudioProp, StudioPropWire>>(true),
       fits<Fits<SessionStudio, SessionStudioWire>>(true),
       fits<Fits<MyRoleCard, MyRoleCardWire>>(true),
       fits<Fits<MyRoleView, MyRoleViewWire>>(true),
       fits<Fits<MapEventView, MapEventWire>>(true),
       fits<Fits<EventMapView, EventMapWire>>(true),
-    ]).toHaveLength(34);
+    ]).toHaveLength(35);
   });
 });
 

@@ -3,6 +3,7 @@ import { api } from "encore.dev/api";
 import { error } from "encore.dev/log";
 
 import { db } from "./db";
+import { sendDeletionMail, type DeletionContact } from "./account-deletion-mail";
 import { accountErased } from "./events";
 import { UAE_PASS_PROVIDER_ID } from "./uae-pass";
 
@@ -40,6 +41,9 @@ export const eraseDeletedAccounts = api(
     let erased = 0;
     for (const id of ids) {
       const userId = toPublicId("user", id);
+      // The address and name are read before the anonymisation: the "erased" email needs them.
+      const contact = await db.queryRow<DeletionContact>`
+        SELECT email, name, locale FROM "user" WHERE id = ${id}`;
       const tx = await db.begin();
       try {
         const claimed = await tx.queryRow<{ id: string }>`
@@ -50,6 +54,8 @@ export const eraseDeletedAccounts = api(
               "phoneNumber" = NULL,
               "phoneNumberVerified" = NULL,
               "preferredName" = NULL,
+              "avatarChoice" = NULL,
+              "avatar" = NULL,
               "erased_at" = now(),
               "updatedAt" = now()
           WHERE id = ${id} AND "erased_at" IS NULL
@@ -69,6 +75,7 @@ export const eraseDeletedAccounts = api(
         await accountErased.publish({ version: 1, userId });
         await tx.commit();
         erased++;
+        await sendDeletionMail("account_erased", contact, `${userId}:erased`);
       } catch (e) {
         await tx.rollback().catch(() => undefined);
         error("failed to erase deleted account", { userId, error: String(e) });

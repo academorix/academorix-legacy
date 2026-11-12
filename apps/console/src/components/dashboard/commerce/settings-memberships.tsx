@@ -181,6 +181,30 @@ export function MembershipsSettingsPage() {
       {!editable ? (
         <ReadOnlyNote>{t("console.commerce.settings.memberships.readOnly")}</ReadOnlyNote>
       ) : null}
+      {/* One home per thing (backlog E9): plan editing is not available in the console yet
+          (gap recorded); this page keeps only the academy's defaults. */}
+      <SettingsCard
+        helper={t("console.commerce.settings.memberships.catalogue.helper")}
+        title={t("console.commerce.settings.memberships.catalogue.title")}
+      >
+        <p className="type-small text-muted">
+          {t("console.commerce.settings.memberships.catalogue.body")}
+        </p>
+      </SettingsCard>
+      {/* Spec 058 E.26: prices moved to Settings › Pricing (versioned, scheduled). */}
+      <SettingsCard
+        action={
+          <Link
+            className="type-small inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
+            to="/finance/pricing"
+          >
+            {t("console.commerce.settings.memberships.pricesMoved.link")}{" "}
+            <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
+          </Link>
+        }
+        helper={t("console.commerce.settings.memberships.pricesMoved.helper")}
+        title={t("console.commerce.settings.memberships.pricesMoved.title")}
+      />
       <SettingsCard
         helper={t("console.commerce.settings.memberships.refund.helper")}
         title={t("console.commerce.settings.memberships.refund.title")}

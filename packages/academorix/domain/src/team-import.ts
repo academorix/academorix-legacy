@@ -16,6 +16,7 @@ export const TEAM_IMPORT_COLUMNS = [
   "age_group",
   "level",
   "capacity",
+  "season",
 ] as const;
 export type TeamImportColumn = (typeof TEAM_IMPORT_COLUMNS)[number];
 export const REQUIRED_TEAM_IMPORT_COLUMNS: readonly TeamImportColumn[] = [
@@ -31,8 +32,8 @@ export const TEAM_IMPORT_DEFAULTS = { level: "development" as TeamLevel, capacit
 /** Example rows are fictional; `branch` stays empty because branch names are the academy's own. */
 export const TEAM_IMPORT_TEMPLATE_CSV = [
   TEAM_IMPORT_COLUMNS.join(","),
-  "U10 Blue,,football,U10,foundation,16",
-  "U14 Elite,,football,U14,elite,20",
+  "U10 Blue,,football,U10,foundation,16,",
+  "U14 Elite,,football,U14,elite,20,",
 ].join("\r\n");
 
 export interface TeamImportRow {
@@ -42,6 +43,8 @@ export interface TeamImportRow {
   ageGroup: string;
   level: TeamLevel;
   capacity: number;
+  /** The season the team belongs to (`ssn_…`), null when the column is empty or absent. */
+  seasonId: string | null;
 }
 
 export interface TeamImportRowResult {
@@ -67,6 +70,11 @@ export interface TeamImportContext {
   sports: readonly { key: string; name: string }[];
   /** Teams already in the academy (duplicate check on branch + name). */
   existing: readonly { branchScopeId: string; name: string }[];
+  /**
+   * The academy's seasons, matched by (case-insensitive) name. Optional: a file may name no
+   * season (J7). A closed or archived season can't take a new team.
+   */
+  seasons?: readonly { id: string; name: string; status: string }[];
 }
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -150,6 +158,16 @@ export function validateTeamImport(text: string, ctx: TeamImportContext): TeamIm
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 200)
       errors.push({ field: "capacity", message: "Capacity is a whole number from 1 to 200" });
 
+    const seasonCell = get("season");
+    let seasonId: string | null = null;
+    if (seasonCell) {
+      const found = (ctx.seasons ?? []).find((x) => norm(x.name) === norm(seasonCell));
+      if (!found) errors.push({ field: "season", message: `No season called "${seasonCell}"` });
+      else if (found.status === "closed" || found.status === "archived")
+        errors.push({ field: "season", message: `"${found.name}" is ${found.status}` });
+      else seasonId = found.id;
+    }
+
     if (branch && name) {
       const key = `${branch.scopeId}|${norm(name)}`;
       if (taken.has(key))
@@ -164,7 +182,15 @@ export function validateTeamImport(text: string, ctx: TeamImportContext): TeamIm
       row:
         errors.length || !branch || !sport || !level
           ? null
-          : { name, branchScopeId: branch.scopeId, sportKey: sport.key, ageGroup, level, capacity },
+          : {
+              name,
+              branchScopeId: branch.scopeId,
+              sportKey: sport.key,
+              ageGroup,
+              level,
+              capacity,
+              seasonId,
+            },
     };
   });
   const valid = rows.filter((r) => r.row).length;

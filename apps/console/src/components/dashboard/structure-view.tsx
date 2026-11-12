@@ -3,7 +3,7 @@ import { formatBps } from "@/components/dashboard/format";
 import { useT } from "@/lib/i18n";
 import type { AdminStructure, StructureBranch, StructureOrganization } from "@academorix/api";
 import { sport } from "@academorix/domain";
-import { ChevronDown, Circle, MapPin, Plus, TriangleExclamation } from "@gravity-ui/icons";
+import { ChevronDown, Circle, MapPin, Plus } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { Fragment, useState } from "react";
@@ -19,6 +19,7 @@ import { StructureTree } from "./structure-tree";
 import { PageShell, usePersistentFlag, ViewSwitcher } from "./layout";
 import { LazyVenueMap, type VenuePin } from "./map";
 import { ErrorNote, Panel, RowsSkeleton } from "./ui";
+import { Notice } from "@/components/platform";
 
 const bps = formatBps;
 
@@ -154,11 +155,7 @@ function StructureList({ data, onOpen }: { data: AdminStructure; onOpen: (id: st
   return (
     <div className="space-y-4">
       {noCoach > 0 ? (
-        <div
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-2"
-          role="status"
-        >
-          <TriangleExclamation aria-hidden className="size-4 text-warning" />
+        <Notice kind="warning" role="status">
           <span className="type-small flex-1">
             {t("console.structure.warn.noHeadCoach", { count: noCoach })}
           </span>
@@ -168,7 +165,7 @@ function StructureList({ data, onOpen }: { data: AdminStructure; onOpen: (id: st
           >
             {t("console.structure.assign")}
           </Link>
-        </div>
+        </Notice>
       ) : null}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0 space-y-6">
@@ -281,7 +278,7 @@ function BranchTable({
   const th = "type-small px-3 py-2 text-start font-medium text-muted";
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] border-t border-separator text-sm">
+      <table className="w-full min-w-[760px] border-t border-separator type-small">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>

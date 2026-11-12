@@ -84,6 +84,8 @@ export const COMMUNITY_RATE_LIMITS = {
   comment: { max: 30, windowMs: 10 * 60_000 },
   reaction: { max: 120, windowMs: 10 * 60_000 },
   report: { max: 20, windowMs: 60 * 60_000 },
+  /** Edits of a post (review S6): each keeps the previous version, so a burst is refused. */
+  edit: { max: 30, windowMs: 60 * 60_000 },
   /** Sends to the academy's public social channels (CD-22): a person's decision, never a burst. */
   external: { max: 10, windowMs: 60 * 60_000 },
 } as const;

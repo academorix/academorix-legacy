@@ -679,8 +679,12 @@ export const updatePost = api(
       const out = await idempotent(
         idempotencyStore,
         idemScope(a, "updatePost", req.idempotencyKey),
-        async () =>
-          run(a, async (em, c) => {
+        async () => {
+          // Review S6: an edit is counted like a post (each keeps a version) and, like posting,
+          // waits while the academy is read-only (no moderation contact or safeguarding lead).
+          await countWrite("edit", a.tenantID, a.userID);
+          return run(a, async (em, c) => {
+            requireReady(c);
             const p = await ownPost(em, c, req.postId);
             const wasPublished = p.state === "published";
             if (p.kind === "story" && p.expiresAt && p.expiresAt <= new Date())
@@ -822,7 +826,8 @@ export const updatePost = api(
             );
             const [view] = await postViews(em, c, [p]);
             return view!;
-          }),
+          });
+        },
       );
       await announce(a.tenantID, events);
       return out;

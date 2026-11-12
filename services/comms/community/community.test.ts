@@ -1,3 +1,4 @@
+import { COMMUNITY_RATE_LIMITS } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { community, tenancy } from "~encore/clients";
@@ -536,6 +537,29 @@ describe("rate limits", () => {
       expect(await code(post(fresh, W.rootPath, { body: "One too many" }))).toBe(
         "resource_exhausted",
       );
+    } finally {
+      enforceRateLimitsInTests(false);
+    }
+  });
+
+  it("edits are counted too: every edit keeps a version, so a burst is refused (S6)", async () => {
+    const mine = await post(W.coach, W.u10.path, { body: "Edit me" });
+    enforceRateLimitsInTests(true);
+    try {
+      const { max } = COMMUNITY_RATE_LIMITS.edit;
+      for (let i = 0; i < max; i++)
+        await community.updatePost(
+          { idempotencyKey: idem(), postId: mine.id, body: `Edit ${i}` },
+          as(W.coach),
+        );
+      expect(
+        await code(
+          community.updatePost(
+            { idempotencyKey: idem(), postId: mine.id, body: "One too many" },
+            as(W.coach),
+          ),
+        ),
+      ).toBe("resource_exhausted");
     } finally {
       enforceRateLimitsInTests(false);
     }

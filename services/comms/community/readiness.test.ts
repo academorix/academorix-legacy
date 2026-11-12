@@ -128,9 +128,17 @@ describe("the community release gate", () => {
   });
 
   it("if the rota empties later, posting stops again", async () => {
+    const mine = await post(C.coach, C.u10.path, { body: "Before the rota emptied" });
     await rota([]);
     resetReadinessCache();
     await expect(post(C.coach, C.u10.path)).rejects.toThrow(/safeguarding lead rota/);
+    // S6: editing is posting too; deleting stays open.
+    await expect(
+      community.updatePost(
+        { idempotencyKey: idem(), postId: mine.id, body: "Edited while paused" },
+        as(C.coach),
+      ),
+    ).rejects.toThrow(/safeguarding lead rota/);
     await makeReady(C);
     expect((await post(C.coach, C.u10.path, { body: "Back" })).state).toBe("published");
   });

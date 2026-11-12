@@ -19,12 +19,12 @@
     "@academorix/api": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@fontsource/tajawal": "^5.3.0",
-    "next": "16.4.1",
+    "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1.20.11",
+    "@opennextjs/cloudflare": "^1.20.16",
     "@types/node": "20.19.43",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

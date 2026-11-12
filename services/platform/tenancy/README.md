@@ -199,12 +199,17 @@ refused in code (`../../lib/seed/policy.ts`).
 | `GET /ops/seed-demo/runs/:runId` | same guards | status + result (steps, coverage) from the cache, 72 h |
 | `POST /dev/seed-world` | open, local / development only | the same run for a local backend (`pnpm seed:dev`) |
 | `runDemoSeed`, `demoTenantIds` | private | the run, synchronously (coverage test) |
+| `recoverDemoSeed` | private, cron `tenancy-demo-seed-recover` every 5 min | a running run with no heartbeat for 6 min lost its step with its instance: the step is republished (`attempt + 1`, one conditional UPDATE so two triggers cannot both), up to `STEP_RETRIES`; only then the run reads "interrupted" (10 min) |
 
 The run: `seedDemoTenancy` (`dev-seed.ts`), the per-service seeds (`development.seedGoalsDemo`,
 `commerce.seedCommerceDemo`, `notifications.seedOpsDemo` / `seedCompetitionDemo`), the areas
 (`demo-world-platform|operations|money|development|care.ts`, through `~encore/clients`), then every
 service's `demoCoverage` (rows per tenant-owned table; `../../lib/seed/tenant-data.ts`). Each service's
 `demo-data.ts` holds its private `demoCoverage` (and any demo writer it needs), `demo-purge.ts` its `purgeAll`.
+Every area block is timed, beats the heartbeat, is cut off after 120 s and followed by `breathe()`
+(`blockRunner`, `demo-world-context.ts`); the world is built once per step (`ctx.world`).
+The platform area is two chain steps (`area.platform`: plan … structure mirror; `area.platform-extras`:
+reports … app sessions), so one step stays well inside the instance's memory.
 Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
 `docs/DEMO-ACCOUNTS.md`.
 

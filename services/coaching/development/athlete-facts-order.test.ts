@@ -12,6 +12,7 @@ import { devWorld, type DevWorld } from "./test-world";
  * X15: people.athlete-updated messages can arrive out of order. An older "no own login"
  * message delivered after a newer "linked" one must not wipe the athlete's selfUserId (it made
  * a demo athlete's Home answer not_found); the newer facts stand, and a later one still applies.
+ * A message with no login never clears a stored one (people never unlinks a login).
  */
 let W: DevWorld;
 beforeAll(async () => {
@@ -53,8 +54,14 @@ describe("athlete facts ordering (X15)", () => {
     await onAthleteUpdated(message(kid, null, new Date(t0 - 60_000)));
     expect(await selfOf(kid)).toBe(login);
 
-    // A genuinely later change (the login unlinked) still applies.
+    // A later message without a login keeps it: people never unlinks one (linkAthleteLogin sets it
+    // once and refuses a second), so a missing login is only ever an older snapshot.
     await onAthleteUpdated(message(kid, null, new Date(t0 + 60_000)));
-    expect(await selfOf(kid)).toBeNull();
+    expect(await selfOf(kid)).toBe(login);
+
+    // A genuinely later change that carries a login still applies.
+    const later = newPublicId("user");
+    await onAthleteUpdated(message(kid, later, new Date(t0 + 120_000)));
+    expect(await selfOf(kid)).toBe(later);
   });
 });

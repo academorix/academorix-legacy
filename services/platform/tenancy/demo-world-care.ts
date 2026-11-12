@@ -9,7 +9,7 @@ import {
   tenancy,
 } from "~encore/clients";
 
-import type { DemoAreaSeed } from "./demo-world-context";
+import { blockRunner, type DemoAreaSeed } from "./demo-world-context";
 import type { TeamSnapshotV1 } from "./events";
 
 /*
@@ -41,7 +41,6 @@ const OFFSET_MS = 4 * 3_600_000; // Asia/Dubai, no daylight saving
 
 const localDate = (now: Date, days: number) =>
   new Date(now.getTime() + OFFSET_MS + days * DAY).toISOString().slice(0, 10);
-const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** A short drawn signature (SVG path) — the shape a signature pad sends. */
 const SIGNATURE_PATH =
   "M 10 40 C 20 10, 35 10, 42 32 C 50 50, 60 58, 72 30 L 80 22 Q 92 14, 104 34 L 118 30";
@@ -52,16 +51,7 @@ const DEMO_FAMILY = new Set(["Adam", "Layla", "Yousef", "Zain", "Maya"]);
 type Snapshot = TeamSnapshotV1;
 
 export const seedCare: DemoAreaSeed = async (ctx) => {
-  const failures: string[] = [];
-  const done: string[] = [];
-  const block = async (name: string, fn: () => Promise<string | null>) => {
-    try {
-      const r = await fn();
-      if (r) done.push(r);
-    } catch (e) {
-      failures.push(`${name}: ${errText(e)}`);
-    }
-  };
+  const { block, done, failures } = blockRunner(ctx, "care");
   // Reem, the academy's owner, does the academy-side writes (her name is on leads, broadcasts …).
   const owner = ctx.as("reem@elite.academy", [["owner", ctx.rootPath]]);
   const root = ctx.rootPath;

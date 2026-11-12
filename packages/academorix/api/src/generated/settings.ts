@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "b0qch1";
+export const SETTINGS_REGISTRY_FINGERPRINT = "8gtrs9";
 
 export type SettingKey =
   | "appearance.appIcon"
@@ -160,6 +160,7 @@ export type SettingKey =
   | "modules.wearables"
   | "notifications.delivery"
   | "notifications.digestAt"
+  | "notifications.match.liveAlerts"
   | "notifications.preferences"
   | "notifications.providers.sms.twilio.credentials"
   | "notifications.providers.sms.unifonic.credentials"
@@ -374,6 +375,7 @@ export interface SettingValues {
   "modules.wearables": boolean;
   "notifications.delivery": "instant" | "digest";
   "notifications.digestAt": string;
+  "notifications.match.liveAlerts": boolean;
   "notifications.preferences": unknown;
   "notifications.providers.sms.twilio.credentials": string | null;
   "notifications.providers.sms.unifonic.credentials": string | null;
@@ -6161,6 +6163,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": true
   },
+  "notifications.match.liveAlerts": {
+    "key": "notifications.match.liveAlerts",
+    "module": "notifications",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.match.liveAlerts",
+    "description": "setting.notifications.match.liveAlerts.description",
+    "keywords": [
+      "match",
+      "goal",
+      "live",
+      "score",
+      "alerts"
+    ],
+    "page": "notifications",
+    "group": "match",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
   "notifications.preferences": {
     "key": "notifications.preferences",
     "module": "notifications",
@@ -9012,6 +9050,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "match",
+        "keys": [
+          "notifications.match.liveAlerts"
+        ]
+      },
+      {
         "id": "weeklyDigest",
         "keys": [
           "notifications.weeklyDigest.day",
@@ -9529,6 +9573,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.delivery.description",
   "setting.notifications.digestAt",
   "setting.notifications.digestAt.description",
+  "setting.notifications.match.liveAlerts",
+  "setting.notifications.match.liveAlerts.description",
   "setting.notifications.preferences",
   "setting.notifications.preferences.description",
   "setting.notifications.quietHours",

@@ -1099,6 +1099,11 @@ export namespace competition {
         canManage: boolean
     }
 
+    export interface ConfirmRequest {
+        idempotencyKey: string
+        version: number
+    }
+
     export interface CreateCompetitionRequest {
         idempotencyKey: string
         name: string
@@ -1136,6 +1141,27 @@ export namespace competition {
         result?: FixtureResultWire | null
         scorers?: ScorerWire[]
         swims?: GalaSwimWire[]
+    }
+
+    export interface FairMinutesRowWire {
+        athleteId: string
+        name: string | null
+        minutes: number
+        target: number
+        short: number
+        atRisk: boolean
+        onPitch: boolean
+    }
+
+    export interface FairMinutesWire {
+        target: number
+        met: number
+        rows: FairMinutesRowWire[]
+        behind: string[]
+        suggestion: {
+            inAthleteId: string
+            outAthleteId: string
+        } | null
     }
 
     export interface FixtureDetailWire {
@@ -1254,6 +1280,198 @@ export namespace competition {
         timeS: number | null
     }
 
+    /**
+     * One tap from the coach's device (ids only).
+     */
+    export interface MatchEventInputWire {
+        clientEventId: string
+        kind: string
+        minute: number
+        period: number
+        side?: string | null
+        athleteId?: string | null
+        assistAthleteId?: string | null
+        inAthleteId?: string | null
+        outAthleteId?: string | null
+        card?: string | null
+        onPitch?: string[]
+        noteText?: string | null
+        /**
+         * When it was tapped on the device (ISO); the server's time when absent or in the future.
+         */
+        recordedAt?: string | null
+    }
+
+    /**
+     * One entry of a fixture's match log, as staff see it (names joined on read).
+     */
+    export interface MatchEventWire {
+        id: string
+        clientEventId: string
+        /**
+         * kickoff | goal | shot | substitution | card | injury_flag | period_end | full_time | note
+         */
+        kind: string
+
+        minute: number
+        period: number
+        /**
+         * goal / shot: ours | theirs
+         */
+        side: string | null
+
+        athleteId: string | null
+        athleteName: string | null
+        assistAthleteId: string | null
+        assistName: string | null
+        inAthleteId: string | null
+        inName: string | null
+        outAthleteId: string | null
+        outName: string | null
+        /**
+         * yellow | red
+         */
+        card: string | null
+
+        onPitch: string[]
+        /**
+         * The coach's note (staff only; null for everyone else).
+         */
+        noteText: string | null
+
+        recordedAt: string
+        voidedAt: string | null
+    }
+
+    export interface MatchInjuryWire {
+        athleteId: string
+        name: string | null
+        minute: number
+        period: number
+    }
+
+    export interface MatchLiveChildWire {
+        athleteId: string
+        name: string | null
+        onPitch: boolean
+        minutes: number
+        goals: number
+    }
+
+    export interface MatchLiveGoalWire {
+        side: string
+        minute: number
+        period: number
+        /**
+         * Families: only for their own child.
+         */
+        athleteId: string | null
+
+        name: string | null
+    }
+
+    /**
+     * The role-shaped live view (`role`: staff | family | medical).
+     */
+    export interface MatchLiveWire {
+        fixtureId: string
+        role: string
+        teamName: string
+        /**
+         * Staff only; families never get the other side's name.
+         */
+        opponent: string | null
+
+        state: MatchStateWire
+        goals: MatchLiveGoalWire[]
+        /**
+         * Families: their own children in the squad.
+         */
+        children: MatchLiveChildWire[]
+
+        /**
+         * Staff and medical staff only.
+         */
+        injuries: MatchInjuryWire[]
+
+        /**
+         * Staff only: the whole log.
+         */
+        events: MatchEventWire[]
+
+        /**
+         * Staff only, while `match.fairMinutes` is on.
+         */
+        fairMinutes: FairMinutesWire | null
+    }
+
+    export interface MatchLogWire {
+        fixtureId: string
+        events: MatchEventWire[]
+        state: MatchStateWire
+        /**
+         * The fixture's result version (full time confirms against it).
+         */
+        version: number
+
+        /**
+         * Full time was confirmed: the result is entered and the log is closed.
+         */
+        confirmed: boolean
+
+        /**
+         * The caller may record events (scorer permission on the team).
+         */
+        canRecord: boolean
+
+        /**
+         * The caller may confirm full time (results permission on the team).
+         */
+        canConfirm: boolean
+    }
+
+    export interface MatchStateWire {
+        ours: number
+        theirs: number
+        /**
+         * not_started | live | break | full_time
+         */
+        phase: string
+
+        period: number
+        minute: number
+    }
+
+    export interface MatchSyncWire {
+        /**
+         * clientEventIds the server holds now (new and already synced).
+         */
+        accepted: string[]
+
+        fixtureId: string
+        events: MatchEventWire[]
+        state: MatchStateWire
+        /**
+         * The fixture's result version (full time confirms against it).
+         */
+        version: number
+
+        /**
+         * Full time was confirmed: the result is entered and the log is closed.
+         */
+        confirmed: boolean
+
+        /**
+         * The caller may record events (scorer permission on the team).
+         */
+        canRecord: boolean
+
+        /**
+         * The caller may confirm full time (results permission on the team).
+         */
+        canConfirm: boolean
+    }
+
     export interface RecordedPersonalBestWire {
         athleteId: string
         athleteName: string
@@ -1307,6 +1525,11 @@ export namespace competition {
         withdrawn: boolean
     }
 
+    export interface SyncRequest {
+        idempotencyKey?: string
+        events: MatchEventInputWire[]
+    }
+
     export interface TeamRefWire {
         id: string
         name: string
@@ -1325,11 +1548,16 @@ export namespace competition {
             this.cancelFixture = this.cancelFixture.bind(this)
             this.competition = this.competition.bind(this)
             this.competitions = this.competitions.bind(this)
+            this.confirmFullTime = this.confirmFullTime.bind(this)
             this.createCompetition = this.createCompetition.bind(this)
             this.enterFixtureResult = this.enterFixtureResult.bind(this)
             this.fixture = this.fixture.bind(this)
             this.fixtures = this.fixtures.bind(this)
+            this.matchEventLog = this.matchEventLog.bind(this)
+            this.matchLive = this.matchLive.bind(this)
             this.rescheduleFixture = this.rescheduleFixture.bind(this)
+            this.syncMatchEvents = this.syncMatchEvents.bind(this)
+            this.voidMatchEvent = this.voidMatchEvent.bind(this)
             this.withdrawCompetitionEntry = this.withdrawCompetitionEntry.bind(this)
         }
 
@@ -1411,6 +1639,27 @@ export namespace competition {
             return await resp.json() as {
     competitions: CompetitionRowWire[]
 }
+        }
+
+        /**
+         * Full time, once: the log's score and our scorers become the fixture's result (the same rules
+         * as entering it by hand), under the result's version lock. A cup draw still needs its decider
+         * on the result screen.
+         */
+        public async confirmFullTime(fixtureId: string, params: ConfirmRequest): Promise<MatchLogWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/fixtures/${encodeURIComponent(fixtureId)}/full-time/confirm`, JSON.stringify(body), {headers})
+            return await resp.json() as MatchLogWire
         }
 
         /**
@@ -1505,6 +1754,18 @@ export namespace competition {
 }
         }
 
+        public async matchEventLog(fixtureId: string): Promise<MatchLogWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/competition/fixtures/${encodeURIComponent(fixtureId)}/events`)
+            return await resp.json() as MatchLogWire
+        }
+
+        public async matchLive(fixtureId: string): Promise<MatchLiveWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/competition/fixtures/${encodeURIComponent(fixtureId)}/live`)
+            return await resp.json() as MatchLiveWire
+        }
+
         public async rescheduleFixture(fixtureId: string, params: RescheduleRequest): Promise<FixtureDetailWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -1520,6 +1781,35 @@ export namespace competition {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/competition/fixtures/${encodeURIComponent(fixtureId)}/schedule`, JSON.stringify(body), {headers})
             return await resp.json() as FixtureDetailWire
+        }
+
+        public async syncMatchEvents(fixtureId: string, params: SyncRequest): Promise<MatchSyncWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                events: params.events,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/fixtures/${encodeURIComponent(fixtureId)}/events/sync`, JSON.stringify(body), {headers})
+            return await resp.json() as MatchSyncWire
+        }
+
+        public async voidMatchEvent(fixtureId: string, eventId: string, params: {
+    idempotencyKey?: string
+}): Promise<MatchLogWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/fixtures/${encodeURIComponent(fixtureId)}/events/${encodeURIComponent(eventId)}/void`, undefined, {headers})
+            return await resp.json() as MatchLogWire
         }
 
         /**
@@ -11497,6 +11787,11 @@ export namespace development {
          */
         avatarFileId: string | null
 
+        /**
+         * Match Day (`match.realtimeProfiles`): the current season's match totals; null when none recorded.
+         */
+        season: SeasonMatchStatsWire | null
+
         can: {
             awardSpecial: boolean
             setPhoto: boolean
@@ -11738,6 +12033,26 @@ export namespace development {
         kind: string
         athleteId?: string
         prospectId?: string
+    }
+
+    /**
+     * Match Day: an athlete's season totals from the match log (counts only) and their milestones.
+     */
+    export interface SeasonMatchStatsWire {
+        seasonKey: string
+        appearances: number
+        minutes: number
+        goals: number
+        assists: number
+        cleanSheets: number
+        /**
+         * first_goal | ten_appearances | hat_trick, each with its award (the apps celebrate it once).
+         */
+        milestones: {
+            kind: string
+            awardId: string | null
+            fixtureId: string
+        }[]
     }
 
     export interface SetCardPhotoRequest {
@@ -17113,8 +17428,11 @@ export namespace assistant {
 
     /**
      * Whether Academorix AI is available to the caller, and why not (DPIA C10): an athlete under 18
-     * never gets it; otherwise the platform kill switch and the academy's switch decide. The apps
-     * hide their AI entry points from this answer; every AI endpoint still checks on its own.
+     * and a member whose only roles are medical or safeguarding staff never get it (plan
+     * ai-full-scope §2, "none, stated in the product"); otherwise the platform kill switch and the
+     * academy's switch decide. The apps hide their AI entry points from this answer and show the
+     * "not available for this role" line for `minor_athlete` / `role_excluded`; every AI endpoint
+     * still checks on its own.
      */
     export interface AssistantAvailabilityWire {
         available: boolean
@@ -17501,6 +17819,26 @@ export namespace assistant {
         note?: string | null
     }
 
+    export interface GenerateRequest {
+        idempotencyKey: string
+        fixtureId: string
+        /**
+         * The coach's and owner's report language.
+         */
+        locale: string
+
+        /**
+         * Families' languages (en | ar | ru); defaults to `locale`.
+         */
+        familyLocales?: string[]
+    }
+
+    export interface InjuryFollowUpWire {
+        athleteId: string
+        name: string | null
+        minute: number
+    }
+
     export interface InterestRequest {
         idempotencyKey: string
         context: {
@@ -17511,6 +17849,50 @@ export namespace assistant {
         prompt?: string
         assistant?: string | null
         notify: boolean
+    }
+
+    export interface MatchReportWire {
+        id: string
+        fixtureId: string
+        teamName: string
+        /**
+         * coach | guardian | athlete | owner
+         */
+        role: string
+
+        subjectAthleteId: string | null
+        locale: string
+        body: string
+        /**
+         * draft | approved | discarded
+         */
+        status: string
+
+        /**
+         * Always true: the apps show the AI-generated label.
+         */
+        aiGenerated: boolean
+
+        createdAt: string
+        approvedAt: string | null
+    }
+
+    export interface MatchReportsWire {
+        reports: MatchReportWire[]
+        /**
+         * Medical staff only: the match's injury flags to follow up (no AI).
+         */
+        injuryFollowUp: InjuryFollowUpWire[]
+
+        /**
+         * The caller may approve or discard these drafts (the team's coaches).
+         */
+        canApprove: boolean
+
+        /**
+         * Drafts still to generate (a second generate call continues).
+         */
+        remaining: number
     }
 
     export interface RenameRequest {
@@ -17569,6 +17951,7 @@ export namespace assistant {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.approveMatchReport = this.approveMatchReport.bind(this)
             this.assistantAvailability = this.assistantAvailability.bind(this)
             this.assistantChat = this.assistantChat.bind(this)
             this.assistantDraft = this.assistantDraft.bind(this)
@@ -17581,9 +17964,34 @@ export namespace assistant {
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
             this.assistantWorkflows = this.assistantWorkflows.bind(this)
             this.deleteAssistantThread = this.deleteAssistantThread.bind(this)
+            this.discardMatchReport = this.discardMatchReport.bind(this)
+            this.generateMatchReports = this.generateMatchReports.bind(this)
+            this.matchReports = this.matchReports.bind(this)
             this.mcp = this.mcp.bind(this)
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
             this.setAssistantWorkflow = this.setAssistantWorkflow.bind(this)
+        }
+
+        public async approveMatchReport(id: string, params: {
+    idempotencyKey: string
+    /**
+     * The coach's edited text; the draft as written when absent.
+     */
+    body?: string | null
+}): Promise<MatchReportWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body: params.body,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/match-reports/${encodeURIComponent(id)}/approve`, JSON.stringify(body), {headers})
+            return await resp.json() as MatchReportWire
         }
 
         public async assistantAvailability(): Promise<AssistantAvailabilityWire> {
@@ -17766,6 +18174,50 @@ export namespace assistant {
             return await resp.json() as {
     deleted: boolean
 }
+        }
+
+        public async discardMatchReport(id: string, params: {
+    idempotencyKey: string
+}): Promise<MatchReportWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/match-reports/${encodeURIComponent(id)}/discard`, undefined, {headers})
+            return await resp.json() as MatchReportWire
+        }
+
+        public async generateMatchReports(params: GenerateRequest): Promise<MatchReportsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                familyLocales: params.familyLocales,
+                fixtureId:     params.fixtureId,
+                locale:        params.locale,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/match-reports/generate`, JSON.stringify(body), {headers})
+            return await resp.json() as MatchReportsWire
+        }
+
+        public async matchReports(params: {
+    fixtureId?: string
+}): Promise<MatchReportsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                fixtureId: params.fixtureId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/match-reports`, undefined, {query})
+            return await resp.json() as MatchReportsWire
         }
 
         /**

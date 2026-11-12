@@ -509,6 +509,7 @@ export * from "./history-import";
 export * from "./shares";
 export * from "./activity";
 export * from "./competition";
+export * from "./match";
 export * from "./messaging";
 export * from "./documents";
 export * from "./files";

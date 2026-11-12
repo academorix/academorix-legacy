@@ -33,6 +33,7 @@ export * from "./goals";
 export * from "./coach-notes";
 export * from "./marketing";
 export * from "./competition";
+export * from "./match";
 export * from "./finance";
 export * from "./facilities";
 export * from "./person-links";

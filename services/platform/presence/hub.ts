@@ -92,6 +92,8 @@ interface JoinedRoom {
   flushTimer: ReturnType<typeof setTimeout> | null;
   /** When the owner last said yes (the hub's clock). */
   admittedAt: number;
+  /** Dropped for a lapsed admission; nothing more is sent while its leave completes (M4). */
+  evicted?: boolean;
 }
 
 interface ConnState {
@@ -192,8 +194,10 @@ export class PresenceHub {
     for (const id of this.byRoom.get(key) ?? []) {
       const c = this.conns.get(id);
       const r = c?.rooms.get(ev.room);
-      if (!c || !r) continue;
+      if (!c || !r || r.evicted) continue;
       if (readmits && now - r.admittedAt > limit) {
+        // Marked at once: the leave below awaits the cache before the member is removed.
+        r.evicted = true;
         c.conn.send({ t: "error", room: ev.room, code: "not_found" });
         void this.leave(c, ev.room);
         continue;

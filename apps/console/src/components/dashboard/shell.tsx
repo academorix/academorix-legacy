@@ -12,7 +12,7 @@ import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import { useCanOpen } from "@/lib/access";
@@ -66,7 +66,13 @@ import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 import { InstallNudge } from "./install-nudge";
 
-import { AssistantPanel, useAssistant } from "./assistant";
+import { useAssistant } from "./assistant";
+
+// The assistant panel (and the HeroUI Pro chat parts it draws) loads on first open, not with the
+// console's first page (row 30, bundle budget); once opened it stays mounted.
+const AssistantPanel = lazy(() =>
+  import("./assistant/assistant-panel").then((m) => ({ default: m.AssistantPanel })),
+);
 import { useMediaQuery } from "./crud/use-media-query";
 import { NAV, currentNavItem, groupOf } from "./nav";
 import { NavTree } from "./nav-tree";
@@ -369,6 +375,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
 
   const assistant = useAssistant();
   const toggleAssistant = assistant.toggle;
+  // Mounted from its first open on (state adjusted during render, React's documented pattern).
+  const [assistantMounted, setAssistantMounted] = useState(false);
+  if (assistant.isOpen && !assistantMounted) setAssistantMounted(true);
   // ?assistant=… (old /ai/* links redirect here): open the assistant, then drop the param.
   const [params, setParams] = useSearchParams();
   const wanted = params.get("assistant");
@@ -663,7 +672,11 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 onToggleSidebar={wide && !sidebarForced ? toggleSidebar : undefined}
               />
               <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-              <AssistantPanel />
+              {assistantMounted ? (
+                <Suspense fallback={null}>
+                  <AssistantPanel />
+                </Suspense>
+              ) : null}
               <AccountDrawer
                 isOpen={accountOpen}
                 phone={!sm}

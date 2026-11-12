@@ -774,9 +774,20 @@ interface UpdateAthleteRequest {
     gender?: string;
     medicalNotes?: string | null;
   };
+  /**
+   * The athlete's `version` as the form loaded it. A different one is `aborted`: someone else
+   * saved first. Every client of ours sends it (the typed client requires it).
+   */
+  expectedVersion?: number;
 }
 
-/** Edit the profile. `athletes.edit` on the athlete. */
+const PROFILE_FIELDS = ["firstName", "lastName", "dateOfBirth", "gender", "medicalNotes"] as const;
+
+/**
+ * Edit the profile. `athletes.edit` on the athlete. Only the fields the patch names are
+ * written (an edit that does not touch the medical note never rewrites it), and a save from a
+ * form that loaded an older version is refused instead of reverting a colleague's change.
+ */
 export const updateAthlete = api(
   { expose: true, auth: true, method: "PATCH", path: "/people/athletes/:id" },
   async (req: UpdateAthleteRequest): Promise<AthleteWire> =>
@@ -788,6 +799,10 @@ export const updateAthlete = api(
         async () => {
           const orm = await getOrm();
           const { athlete, before } = await withTenant(orm, a, async (em) => {
+            // One editor of this athlete at a time, so two saves can't both pass the check.
+            await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
+              `people:athlete:${a.tenantID}:${req.id}`,
+            ]);
             const v = await loadViewer(em, a);
             const { athlete } = await visibleAthlete(em, v, req.id);
             if (!can(a, "athletes.edit", athlete.scopePath))
@@ -796,6 +811,12 @@ export const updateAthlete = api(
                 "your role can't edit athletes",
               );
             const before = athleteWire(athlete);
+            if (req.expectedVersion !== undefined && req.expectedVersion !== before.version)
+              throw coded.aborted(
+                "people_someone_else_changed_this_athlete_reload_and",
+                "someone else changed this athlete — reload and try again",
+              );
+            const named = PROFILE_FIELDS.filter((f) => req.patch[f] !== undefined);
             const next = { ...before, ...req.patch };
             const errors = validateAthleteDraft(
               "athlete",
@@ -819,12 +840,18 @@ export const updateAthlete = api(
                 "people_is_already_registered_2",
                 `${next.firstName} ${next.lastName} (${next.dateOfBirth}) is already registered`,
               );
-            athlete.firstName = next.firstName.trim();
-            athlete.lastName = next.lastName.trim();
-            athlete.dateOfBirth = next.dateOfBirth;
-            athlete.gender = next.gender;
-            athlete.medicalNotes = next.medicalNotes?.trim() || null;
-            athlete.updatedAt = new Date();
+            // Only what the patch names: a field left out keeps exactly what is stored.
+            if (named.includes("firstName")) athlete.firstName = next.firstName.trim();
+            if (named.includes("lastName")) athlete.lastName = next.lastName.trim();
+            if (named.includes("dateOfBirth")) athlete.dateOfBirth = next.dateOfBirth;
+            if (named.includes("gender")) athlete.gender = next.gender;
+            if (named.includes("medicalNotes"))
+              athlete.medicalNotes = next.medicalNotes?.trim() || null;
+            const after = athleteWire(athlete);
+            if (PROFILE_FIELDS.some((f) => before[f] !== after[f])) {
+              athlete.version = before.version + 1;
+              athlete.updatedAt = new Date();
+            }
             await em.flush();
             return { athlete, before };
           });
@@ -838,14 +865,12 @@ export const updateAthlete = api(
               label: `${athlete.firstName} ${athlete.lastName}`,
               athleteId: athlete.id,
             },
-            changes: (["firstName", "lastName", "dateOfBirth", "gender", "medicalNotes"] as const)
-              .filter((f) => before[f] !== after[f])
-              .map((f) => ({
-                field: f,
-                before: before[f],
-                after: after[f],
-                class: f === "medicalNotes" ? "special" : "pii",
-              })),
+            changes: PROFILE_FIELDS.filter((f) => before[f] !== after[f]).map((f) => ({
+              field: f,
+              before: before[f],
+              after: after[f],
+              class: f === "medicalNotes" ? "special" : "pii",
+            })),
             idempotencyKey: req.idempotencyKey,
           });
           await publishAthleteUpdated(a.tenantID, athlete.id);

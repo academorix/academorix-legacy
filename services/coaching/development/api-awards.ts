@@ -40,6 +40,7 @@ import {
   mayHave,
   nameOf,
   teamsById,
+  visibleAthleteOr404,
   type Caller,
   type Em,
   type Viewer,
@@ -293,6 +294,8 @@ export const awards = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
+        // An unknown or other-tenant athlete is not_found for every role, never an empty list.
+        if (req.athleteId) await visibleAthleteOr404(em, v, req.athleteId);
         const where: Record<string, unknown> = {};
         if (req.athleteId) where.athleteId = req.athleteId;
         if (req.templateId) where.templateId = req.templateId;
@@ -583,6 +586,7 @@ export const exportCertificatesPdf = api(
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
+        if (req.athleteId) await visibleAthleteOr404(em, v, req.athleteId);
         const where: Record<string, unknown> = { revokedAt: null };
         if (req.awardIds?.length) where.id = { $in: req.awardIds };
         if (req.templateId) where.templateId = req.templateId;

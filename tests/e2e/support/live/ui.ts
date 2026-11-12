@@ -24,20 +24,21 @@ export async function openConsole(page: Page, path: string): Promise<void> {
 }
 
 /**
- * Pick an option from a HeroUI ComboBox/Select-style picker. `trigger` is the field's button;
- * the option is matched by accessible name. Retried as one unit while the listbox animates in.
- * The console's searchable pickers (an Autocomplete, pickers/select-field.tsx) give their button
- * no pointer box of its own, so it is opened the keyboard way (as support/ui.ts `choose` does).
+ * Pick an option from a console picker. `trigger` is the field's button; the option is matched
+ * by accessible name. Every console picker is a searchable HeroUI Autocomplete since bd23613c5
+ * (`pickers/select-field.tsx`), whose trigger button has no pointer box of its own, so the list
+ * is opened the keyboard way (focus + ArrowDown, React Aria's model for Select, ComboBox and
+ * Autocomplete alike), with a click as the fallback. Retried as one unit while it animates in.
  */
 export async function pick(page: Page, trigger: Locator, option: string | RegExp): Promise<void> {
+  let attempt = 0;
   await expect(async () => {
     const listbox = page.getByRole("listbox").last();
     if (!(await listbox.isVisible())) {
-      if (await trigger.isVisible()) await trigger.click();
-      else {
+      if (attempt++ % 2 === 0) {
         await trigger.focus();
         await trigger.press("ArrowDown");
-      }
+      } else await trigger.click();
     }
     await listbox.getByRole("option", { name: option }).first().click({ timeout: 2_000 });
     await expect(page.getByRole("listbox")).toHaveCount(0, { timeout: 2_000 });

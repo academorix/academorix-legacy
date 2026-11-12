@@ -152,7 +152,8 @@ export async function listedDemoEmails(): Promise<string[]> {
  */
 export async function apiAs(email: string, academy?: string): Promise<Session> {
   const anon = await request.newContext();
-  const minted = await LiveApi.over(anon).post("/dev/sign-in", { email });
+  // Counts as signed in with a second factor (local only), as the money moments need (row 20.7).
+  const minted = await LiveApi.over(anon).post("/dev/sign-in", { email, secondFactor: true });
   await anon.dispose();
   const token = asString(dig(expectOk(minted, `dev sign-in as ${email}`), "token"));
   expect(token, `a session token for ${email}`).toBeTruthy();

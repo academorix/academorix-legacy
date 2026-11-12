@@ -131,8 +131,8 @@ export const proposeStudioBoardChanges = api(
         idempotencyStore,
         { tenant: a.tenantID, op: "proposeStudioBoardChanges", key: req.idempotencyKey },
         async () => {
-          // C9: a linked athlete's name goes to the model only with a current AI "yes" (asked
-          // on every call, so a withdrawal counts at once); otherwise role and shirt number.
+          // C9: a linked athlete's name and shirt number go to the model only with a current AI
+          // "yes" (asked on every call, so a withdrawal counts at once); otherwise the slot role.
           const linked = linkedAthleteIds(content);
           const consented = new Set(
             linked.length ? (await safety.aiConsents({ athleteIds: linked })).allowed : [],

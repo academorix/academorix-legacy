@@ -743,6 +743,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
       photoUrl: null,
       personId: a.personId ?? null,
       medicalNotes: a.medicalNotes ?? null,
+      version: 0,
       id: a.id,
       firstName: a.firstName,
       lastName: a.lastName,

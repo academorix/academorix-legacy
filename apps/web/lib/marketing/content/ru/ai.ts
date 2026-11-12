@@ -2,12 +2,17 @@
  * Russian: the AI page. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
-  // DPIA C5 (2026-11-11): corrected English claims; owner's native read approved 2026-11-11.
+  // DPIA C5 (2026-11-11): corrected English claims. The owner's native read of 2026-11-11 approved
+  // the entries in this block except the four marked "Re-reviewed 2026-11-12" (spec 1.1 and the FAQ
+  // answers on decisions, data and training): their English changed after that read. Those four,
+  // the hero lede, spec 1.4 and the R5 step 5 body below were re-reviewed by model on 2026-11-12
+  // (NATIVE-READ-AI-AR-RU-2026-11-12) and are DRAFT: they still need Qossai's native read.
   // The old entries below are no longer used by the page.
   "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts that name the record they used; people decide.":
     "ИИ в консоли и приложениях Academorix превращает то, что ваша академия уже записывает, в сводки, резюме и рекомендации, которые проверяет человек. Редактируемые черновики, в которых указана использованная запись; решают люди.",
+  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "Only data your academy already holds: sessions, attendance, assessments and, for billing questions, balances and invoices, plus what you type":
-    "Только данные, которые уже есть у вашей академии: занятия, посещаемость, оценки, а для вопросов об оплате — балансы и счета, плюс то, что вы пишете",
+    "Только данные, которые уже есть у вашей академии: занятия, посещаемость, оценки, а для вопросов об оплате — остатки занятий и счета, а также то, что вы вводите",
   "The record on screen, named beside the answer": "Запись на экране, указанная рядом с ответом",
   "Remove contact details": "Удаление контактных данных",
   "Strip contact details and ID numbers": "Убрать контактные данные и номера документов",
@@ -17,12 +22,15 @@ export const STRINGS: Record<string, string> = {
   "The record it is about named beside it": "Запись, о которой идёт речь, указана рядом",
   "AI requests go to Anthropic (the Claude API), listed as a sub-processor, and are processed in the United States":
     "Запросы к ИИ отправляются в Anthropic (Claude API), указанный как субобработчик, и обрабатываются в США",
+  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "No. It never selects, rates or grades a child on its own. It drafts and suggests, says which screen it was asked about, and a coach or owner decides.":
     "Нет. Он никогда сам не выбирает, не оценивает и не ранжирует ребёнка. Он готовит черновики и предлагает, указывает экран, о котором его спросили, а решает тренер или владелец.",
+  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, session balances and invoices. Whatever you type is sent too. Message text is never sent. It never reads safeguarding or medical records.":
-    "Только то, что ваша академия уже записывает в Academorix, и только фиксированный список фактов для каждого типа запроса: занятия, посещаемость, оценки, а для вопросов об оплате — баланс занятий и счета. То, что вы пишете, тоже передаётся. Текст сообщений никогда не передаётся. Записи о защите детей и медицинские записи он никогда не читает.",
+    "Только то, что ваша академия уже записывает в Academorix, и только фиксированный список фактов для каждого типа запроса: занятия, посещаемость, оценки, а для вопросов об оплате — остаток занятий и счета. То, что вы вводите, тоже передаётся. Текст сообщений никогда не передаётся. Записи о защите детей и медицинские записи он никогда не читает.",
+  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "No. Requests go to Anthropic's Claude API and are processed in the United States, email addresses and ID numbers are removed before they are sent, a child's data is included only with their family's AI consent, and nothing is used to train AI models.":
-    "Нет. Запросы отправляются в Claude API компании Anthropic и обрабатываются в США, адреса электронной почты и номера документов удаляются до отправки, данные ребёнка включаются только с согласия его семьи на ИИ, и ничего не используется для обучения моделей ИИ.",
+    "Нет. Запросы отправляются в Claude API компании Anthropic и обрабатываются в США, адреса электронной почты и номера документов удаляются до отправки, данные ребёнка включаются, только если его семья дала согласие на использование ИИ, и ничего не используется для обучения моделей ИИ.",
   "Six kinds of output, each an editable draft, labelled as AI-generated, that a person checks.":
     "Шесть видов результатов: каждый — редактируемый черновик с пометкой «создано ИИ», который проверяет человек.",
   "For athletes aged 18 and over: an encouraging progress note, and three simple drills aimed at what they're working on.":
@@ -199,6 +207,7 @@ export const STRINGS: Record<string, string> = {
     "Academorix AI: ассистенты для спортивных академий",
   "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts, sources shown, people decide.":
     "ИИ в консоли и приложениях Academorix, который превращает то, что ваша академия уже записывает, в сводки, резюме и рекомендации, которые проверяет человек. Редактируемые черновики, источники видны, решают люди.",
+  // Re-reviewed 2026-11-12 by model (no change). DRAFT for Qossai's native read.
   "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft, labelled as AI-generated, and a person decides what happens next.":
     "Academorix AI читает то, что ваша академия уже записывает, и превращает это в сводки, резюме и рекомендации. Каждый ответ — редактируемый черновик с пометкой «создано ИИ», а человек решает, что делать дальше.",
   "Academorix AI · Beta · On every plan": "Academorix AI · Бета · на всех тарифах",
@@ -213,8 +222,9 @@ export const STRINGS: Record<string, string> = {
     "Только данные, которые уже есть у академии: занятия, посещаемость, оценки и сообщения",
   "A fixed list of facts for each kind of request":
     "Фиксированный список фактов для каждого типа запросов",
+  // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "Only children whose family allowed AI are included; what you type is sent as you typed it":
-    "Учитываются только дети, чья семья разрешила ИИ; то, что вы пишете, передаётся как написано",
+    "Включаются только дети, чья семья разрешила ИИ; то, что вы вводите, передаётся в том виде, в каком вы это ввели",
   "Know who's asking": "Знать, кто спрашивает",
   "Run with the asker's own permissions": "Работать с правами спрашивающего",
   "The same question means different things to a coach, an owner, a guardian and an athlete. The engine reads as the person asking, so it can only use records they could already open.":
@@ -238,8 +248,10 @@ export const STRINGS: Record<string, string> = {
   "The record it is about shown as its source":
     "Запись, к которой он относится, показана как источник",
   "Check it before anyone uses it": "Проверить перед использованием",
-  "Suggestions are checked against your academy's own data before they reach a screen. Anything that does not fit is dropped, not guessed.":
-    "Рекомендации проверяются против собственных данных вашей академии, прежде чем попадут на экран. Всё, что не подходит, отбрасывается, а не угадывается.",
+  // Review R5 (2026-11-12): what the checks do. Re-reviewed 2026-11-12 by model («оценки» are
+  // assessments, so grading is «баллы»; no calque for the language check). DRAFT for Qossai's native read.
+  "Before a draft reaches a screen, it is checked for health or safeguarding terms that weren't in the request, for grading or ranking a child, and for the right language. A draft that fails is held back.":
+    "Прежде чем черновик попадёт на экран, его проверяют: нет ли в нём медицинских терминов или терминов о защите детей, которых не было в запросе, не ставит ли он ребёнку баллы или место в рейтинге и написан ли он на нужном языке. Черновик, не прошедший проверку, не показывается.",
   "Rating suggestions must name a real attribute of the sport and fit its scale":
     "Предложения по оценке должны называть реальный атрибут вида спорта и соответствовать его шкале",
   "The engine never saves ratings: it pre-fills, and a coach decides":

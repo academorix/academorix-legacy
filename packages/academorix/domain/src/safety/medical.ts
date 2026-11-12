@@ -36,6 +36,8 @@ export interface MedicalCard {
   bloodType: string | null;
   updatedAt: Iso;
   updatedBy: Id<"user">;
+  /** Optimistic-lock version (0 before the first save): a save sends it as `expectedVersion`. */
+  version: number;
 }
 
 export function validateMedicalCard(

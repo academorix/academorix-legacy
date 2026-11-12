@@ -303,6 +303,61 @@ describe("consent center + access log", () => {
     expect(await code(decide(w.teen, w.teenAthleteId, "ai"))).toBe("not_found");
   });
 
+  it("AI consent: a guardian's yes lapses on the 18th birthday; then only the athlete's own counts (review R2)", async () => {
+    const athleteUser = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("athlete", w.rootPath)],
+      name: "Noor Teen",
+    });
+    const id = newPublicId("athlete");
+    const now = new Date();
+    /** The date of birth of someone whose 18th birthday is `days` from today (negative: past). */
+    const dob = (days: number) =>
+      new Date(Date.UTC(now.getUTCFullYear() - 18, now.getUTCMonth(), now.getUTCDate() + days))
+        .toISOString()
+        .slice(0, 10);
+    const sync = (dateOfBirth: string) =>
+      safety.syncAthlete(
+        {
+          athleteId: id,
+          scopePath: w.u10.path,
+          firstName: "Noor",
+          lastName: "Teen",
+          dateOfBirth,
+          athleteUserId: athleteUser.userID,
+          guardians: [{ userId: w.guardian.userID, name: "Sara Parent", isPrimary: true }],
+          teams: [],
+        },
+        { authData: w.owner },
+      );
+    const decide = (who: typeof w.guardian, granted: boolean) =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: id, kind: "ai", granted },
+        { authData: who },
+      );
+    const allowed = async () =>
+      (await safety.aiConsents({ athleteIds: [id] }, { authData: w.coach })).allowed;
+
+    // 17, the birthday ten days away: the guardian decides, and their yes counts.
+    await sync(dob(10));
+    await decide(w.guardian, true);
+    expect(await allowed()).toEqual([id]);
+
+    // Ten days after the 18th birthday: the guardian's yes no longer counts, and the athlete
+    // hasn't decided, so the answer is no — in the assistant's check and in their Consent Centre.
+    await sync(dob(-10));
+    expect(await allowed()).toEqual([]);
+    const centre = await safety.consentCenter({ athleteId: id }, { authData: athleteUser });
+    expect(centre.current.ai.granted).toBe(false);
+
+    // Their own yes counts (recorded although the guardian's lapsed yes is the latest row), and
+    // their own no takes it back.
+    await decide(athleteUser, true);
+    expect(await allowed()).toEqual([id]);
+    await decide(athleteUser, false);
+    expect(await allowed()).toEqual([]);
+  });
+
   it("medical reads reach the family's log; safeguarding reads never do", async () => {
     await onMedicalAccessed({
       version: 1,

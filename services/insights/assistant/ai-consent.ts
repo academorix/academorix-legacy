@@ -4,7 +4,7 @@ import { safety } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { AI_CONSENT_MISSING } from "./ai-consent-rule";
 
-export { AI_CONSENT_MISSING, splitByConsent, withoutNames } from "./ai-consent-rule";
+export { AI_CONSENT_MISSING, namesAny, splitByConsent, withoutNames } from "./ai-consent-rule";
 
 /**
  * C9: of these athletes, the ones whose Consent Centre allows Academorix AI, read from safety

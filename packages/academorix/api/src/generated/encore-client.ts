@@ -313,11 +313,21 @@ export namespace attendance {
     export interface MarkRequest {
         idempotencyKey: string
         /**
-         * Spec 058 E.31: an offline mark's tap time on the device (ISO). When another device recorded a
-         * different mark after it, or the register was confirmed before it arrived, the register keeps
-         * what it has and the disagreement goes to commerce's exceptions queue (synced once, no error).
+         * When the device took the mark (ISO date-time): the offline queue sends when the coach made
+         * the mark, not when it got through. Omitted = now (an online mark).
+         */
+        observedAt?: string
+
+        /**
+         * Spec 058 E.31's name for `observedAt`, sent by builds before row 13.
          */
         recordedAt?: string | null
+
+        /**
+         * The device's clock when it sent this request (ISO). With it, the server corrects a device
+         * clock that runs fast or slow: `observedAt + (server now − sentAt)`, never in the future.
+         */
+        sentAt?: string
 
         athleteId: string
         status: string
@@ -631,8 +641,11 @@ export namespace attendance {
 
         /**
          * One athlete's mark (the quick "late" / "absent" actions and the offline queue's unit). No
-         * version: marks for different athletes never conflict; the same athlete's last write wins.
-         * Refused once the register is confirmed.
+         * register version: marks for different athletes never conflict. For the same athlete the
+         * newest observation stays: an offline mark observed before the one on the register that says
+         * something else is kept out and goes to commerce's exceptions queue (E.31, no error), as is one
+         * that arrives after the register is confirmed; one that agrees is a no-op. An online mark on a
+         * confirmed register is refused.
          */
         public async markAthlete(eventId: string, params: MarkRequest): Promise<AttendanceSheetWire> {
             // Convert our params into the objects we need for the request
@@ -646,7 +659,9 @@ export namespace attendance {
                 method:      params.method,
                 minutesLate: params.minutesLate,
                 note:        params.note,
+                observedAt:  params.observedAt,
                 recordedAt:  params.recordedAt,
+                sentAt:      params.sentAt,
                 status:      params.status,
             }
 
@@ -4028,6 +4043,10 @@ export namespace people {
         status: string
         personId: string | null
         medicalNotes: string | null
+        /**
+         * Optimistic lock of the profile fields: pass it back to `updateAthlete` as `expectedVersion`.
+         */
+        version: number
     }
 
     /**
@@ -5375,6 +5394,11 @@ export namespace people {
             gender?: string
             medicalNotes?: string | null
         }
+        /**
+         * The athlete's `version` as the form loaded it. A different one is `aborted`: someone else
+         * saved first. Every client of ours sends it (the typed client requires it).
+         */
+        expectedVersion?: number
     }
 
     export interface UpdateDocumentRequest {
@@ -7219,7 +7243,9 @@ export namespace people {
         }
 
         /**
-         * Edit the profile. `athletes.edit` on the athlete.
+         * Edit the profile. `athletes.edit` on the athlete. Only the fields the patch names are
+         * written (an edit that does not touch the medical note never rewrites it), and a save from a
+         * form that loaded an older version is refused instead of reverting a colleague's change.
          */
         public async updateAthlete(id: string, params: UpdateAthleteRequest): Promise<AthleteWire> {
             // Convert our params into the objects we need for the request
@@ -7229,7 +7255,8 @@ export namespace people {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                patch: params.patch,
+                expectedVersion: params.expectedVersion,
+                patch:           params.patch,
             }
 
             // Now make the actual call to the API
@@ -10075,6 +10102,11 @@ export namespace medical {
         athleteId: string
         updatedAt: string
         updatedBy: string
+        /**
+         * Optimistic lock (0 = never saved): pass it back as `expectedVersion`.
+         */
+        version: number
+
         allergies: AllergyWire[]
         conditions: ConditionWire[]
         medications: string[]
@@ -10115,6 +10147,15 @@ export namespace medical {
         immunisations: ImmunisationWire[]
         emergencyPlan: EmergencyPlanWire | null
         clinicalNotes: string
+        /**
+         * Optimistic lock of immunisations, plan and clinical notes: pass it back as `expectedVersion`.
+         */
+        version: number
+
+        /**
+         * The card's own version: pass it back as `expectedCardVersion` when the save sends a card.
+         */
+        cardVersion: number
     }
 
     export interface MedicalRosterRowWire {
@@ -10353,7 +10394,8 @@ export namespace medical {
         }
 
         /**
-         * Guardians keep their child's card current (validated + audited, special category).
+         * Guardians keep their child's card current (validated + audited, special category). The save
+         * replaces the card, so it names the version the form loaded: a stale one is `aborted`.
          */
         public async updateMedicalCard(athleteId: string, params: {
     allergies: {
@@ -10373,6 +10415,10 @@ export namespace medical {
     }[]
     bloodType: string | null
     idempotencyKey: string
+    /**
+     * `card.version` as the form loaded it (0 when the card was never saved).
+     */
+    expectedVersion: number
 }): Promise<MedicalCardViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -10385,6 +10431,7 @@ export namespace medical {
                 bloodType:         params.bloodType,
                 conditions:        params.conditions,
                 emergencyContacts: params.emergencyContacts,
+                expectedVersion:   params.expectedVersion,
                 medications:       params.medications,
             }
 
@@ -10399,6 +10446,15 @@ export namespace medical {
     immunisations: ImmunisationWire[]
     emergencyPlan: EmergencyPlanWire | null
     clinicalNotes: string
+    /**
+     * `profile.version` as the form loaded it (0 when the profile was never saved).
+     */
+    expectedVersion: number
+
+    /**
+     * `profile.cardVersion` as the form loaded it; required when `card` is sent.
+     */
+    expectedCardVersion?: number
 }): Promise<MedicalProfileViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -10407,10 +10463,12 @@ export namespace medical {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                card:          params.card,
-                clinicalNotes: params.clinicalNotes,
-                emergencyPlan: params.emergencyPlan,
-                immunisations: params.immunisations,
+                card:                params.card,
+                clinicalNotes:       params.clinicalNotes,
+                emergencyPlan:       params.emergencyPlan,
+                expectedCardVersion: params.expectedCardVersion,
+                expectedVersion:     params.expectedVersion,
+                immunisations:       params.immunisations,
             }
 
             // Now make the actual call to the API
@@ -28261,6 +28319,10 @@ export namespace identity {
 
     export interface DevSignInRequest {
         email: string
+        /**
+         * Local only: the session counts as signed in with a second factor (see devSessionFactor).
+         */
+        secondFactor?: boolean
     }
 
     export interface DevSignInResult {

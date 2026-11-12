@@ -23,9 +23,24 @@ export function splitByConsent<T>(
   return { kept, withheld };
 }
 
-/** Replace each name (longest first) with a neutral word, so free text can't carry it. */
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The names to look for: trimmed, distinct, longest first (a full name before its first name). */
+const nameList = (names: readonly string[]) =>
+  [...new Set(names.map((n) => n.trim()).filter(Boolean))].sort((a, b) => b.length - a.length);
+
+/**
+ * Replace each name (longest first, in any letter case) with a neutral word, so free text can't
+ * carry it: "OMAR" and "omar" go as well as "Omar".
+ */
 export function withoutNames(text: string, names: readonly string[], word = "a child"): string {
-  return [...new Set(names.map((n) => n.trim()).filter(Boolean))]
-    .sort((a, b) => b.length - a.length)
-    .reduce((t, n) => t.split(n).join(word), text);
+  return nameList(names).reduce(
+    (t, n) => t.replace(new RegExp(escapeRe(n), "giu"), () => word),
+    text,
+  );
+}
+
+/** Does the text name any of these people, in any letter case? */
+export function namesAny(text: string, names: readonly string[]): boolean {
+  return nameList(names).some((n) => new RegExp(escapeRe(n), "iu").test(text));
 }

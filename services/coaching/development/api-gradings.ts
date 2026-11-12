@@ -39,16 +39,15 @@ import {
 } from "./entities";
 import { awardIssued, cardUpdated } from "./events";
 import {
-  activeEnrollments,
   athletesById,
   canOnTeam,
   canReadTeam,
-  canSeeAthlete,
   loadViewer,
   nameOf,
   rosterOf,
   teamOr404,
   teamsById,
+  visibleAthleteOr404,
   type Caller,
   type Em,
 } from "./model";
@@ -394,9 +393,8 @@ export const athleteGradings = api(
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
-        const ens = await activeEnrollments(em, [athleteId]);
-        if (!canSeeAthlete(v, athleteId, ens))
-          throw coded.notFound("development_athlete_not_found", "athlete not found");
+        // Load the athlete first: an unknown or other-tenant id is not_found for every role.
+        await visibleAthleteOr404(em, v, athleteId);
         const rows = await em.find(GradingCandidateRow, {
           athleteId: athleteId as never,
           outcome: { $ne: "pending" },

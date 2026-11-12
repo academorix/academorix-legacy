@@ -319,3 +319,15 @@ test("N9: the station empties the query cache on mount, and a pickup / check-in 
   );
   assert.match(hooks, /\.\.\.\(gcTime !== undefined \? \{ gcTime \} : \{\}\)/);
 });
+
+// --- N6 ------------------------------------------------------------------------------------------
+
+test("N6: the 'opened on purpose' note is spent when the station mounts", () => {
+  const view = source(`${dir}kiosk-view.tsx`);
+  // Decided from the note first (useState initialiser), then cleared by an effect on mount.
+  assert.ok(view.indexOf("lockRecordMissing(storage, key, Date.now())") < view.indexOf("N6"));
+  assert.match(
+    view,
+    /useEffect\(\(\) => \{\s*if \(storage\) clearStationEntry\(storage\);\s*\}, \[storage\]\)/,
+  );
+});

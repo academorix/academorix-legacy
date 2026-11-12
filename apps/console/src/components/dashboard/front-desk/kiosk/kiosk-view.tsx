@@ -81,6 +81,11 @@ export function KioskView() {
     () => storage !== null && key !== null && lockRecordMissing(storage, key, Date.now()),
   );
 
+  // Review N6: the note is read once (above), then spent: it must not outlive this mount.
+  useEffect(() => {
+    if (storage) clearStationEntry(storage);
+  }, [storage]);
+
   // Review H2: the page leaves only through the station's own exits (`goTo`), or to sign in.
   const leaving = useRef(false);
   const blocker = useBlocker(

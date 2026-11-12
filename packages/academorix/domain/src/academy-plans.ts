@@ -328,6 +328,24 @@ export function aiCreditAllowance(plan: string | null): number | null {
     .aiCreditsPerMonth;
 }
 
+/**
+ * Token-priced AI credits per month (ADR 0038, `ai.credits.tokenPriced`): one credit = US$0.01 of
+ * provider cost. Working default 1,000 on every plan until the owner sets per-plan values
+ * (docs/plans/ai-credits-proposal.md §4.2); Enterprise is contracted, 1,000 until a contract says
+ * otherwise. Read only while the flag is on; with it off `aiCreditsPerMonth` (answers) applies.
+ */
+export const AI_TOKEN_CREDITS_PER_MONTH: Readonly<Record<AcademyPlanId, number | null>> = {
+  starter: 1_000,
+  pro: 1_000,
+  business: 1_000,
+  enterprise: 1_000,
+};
+
+/** A plan's token-priced monthly AI credits (an unknown id or no plan gets the trial's). */
+export function aiTokenCreditAllowance(plan: string | null): number | null {
+  return AI_TOKEN_CREDITS_PER_MONTH[isAcademyPlanId(plan) ? plan : TRIAL_PLAN];
+}
+
 /** The plan whose entitlements apply: an unknown id or no plan record gets the trial's (Pro). */
 const entitledPlan = (plan: string | null): AcademyPlanDefinition =>
   ACADEMY_PLANS[isAcademyPlanId(plan) ? plan : TRIAL_PLAN];

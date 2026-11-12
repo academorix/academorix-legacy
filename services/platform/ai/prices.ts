@@ -1,0 +1,150 @@
+/*
+ * The AI price table (ADR 0038 §2, docs/plans/ai-credits-proposal.md §3.2). Pure: no Encore, no
+ * I/O, tested on its own (prices.test.ts).
+ *
+ * Every price is an integer: micro-US$ per million tokens, which is the same number as US$ per
+ * million tokens × 1,000,000 (Sonnet 5.5 input at US$2.00 / MTok = 2,000,000). A step's cost is
+ * worked out in micro-US$ × 1,000,000 (tokens × price) and rounded once, to whole micro-US$, after
+ * the inference-location multiplier. No floats are stored anywhere.
+ *
+ * A model id that is not in the table cannot run while `ai.credits.tokenPriced` is on: the engine
+ * answers "not configured" (api.ts `admit`), so an operator flag can never route to an unpriced
+ * model. A provider price change is a NEW version below (never an edit of an old one): rows keep
+ * the `price_version` they were charged at.
+ *
+ * Owner item: the figures are the Claude API list cached 2026-11-03 (Haiku 5.5 cache prices at
+ * the standard 0.1x / 1.25x multipliers, to confirm). Bedrock's EU profile is priced as the
+ * Claude API model it serves.
+ */
+
+export interface ModelPrice {
+  /** micro-US$ per million input tokens. */
+  input: number;
+  /** micro-US$ per million output tokens (thinking included). */
+  output: number;
+  /** micro-US$ per million cache-read tokens. */
+  cacheRead: number;
+  /** micro-US$ per million cache-write tokens (5-minute cache). */
+  cacheWrite: number;
+}
+
+export interface PriceTable {
+  /** Stamped on every `ai_usage` row charged with this table. */
+  version: string;
+  /** The date of the provider price list it was copied from (YYYY-MM-DD). */
+  sourceDate: string;
+  /** In force from this instant (UTC); the newest table whose start has passed applies. */
+  effectiveFrom: string;
+  models: Readonly<Record<string, ModelPrice>>;
+  /** micro-US$ per server tool use (web search: US$10 per 1,000). Not geo-multiplied. */
+  serverToolUse: number;
+  /**
+   * micro-US$ per GPU second for the video pipeline (ADR 0041, slice 10). Null until priced:
+   * nothing GPU-metered can run before it is set.
+   */
+  gpuSecondMicros: number | null;
+}
+
+const SONNET_5_5: ModelPrice = {
+  input: 2_000_000,
+  output: 10_000_000,
+  cacheRead: 100_000,
+  cacheWrite: 2_500_000,
+};
+const HAIKU_5_5: ModelPrice = {
+  input: 100_000,
+  output: 500_000,
+  cacheRead: 10_000,
+  cacheWrite: 125_000,
+};
+const OPUS_5_5: ModelPrice = {
+  input: 4_000_000,
+  output: 20_000_000,
+  cacheRead: 200_000,
+  cacheWrite: 5_000_000,
+};
+
+/** Every table, oldest first. Append a new one for a price change; never edit an old one. */
+export const PRICE_TABLES: readonly PriceTable[] = [
+  {
+    version: "2026-11-03.1",
+    sourceDate: "2026-11-03",
+    effectiveFrom: "2026-11-01T00:00:00.000Z",
+    models: {
+      "claude-sonnet-5-5": SONNET_5_5,
+      "claude-haiku-5-5": HAIKU_5_5,
+      "claude-opus-5-5": OPUS_5_5,
+      "eu.anthropic.claude-sonnet-5-5": SONNET_5_5,
+      "eu.anthropic.claude-haiku-5-5": HAIKU_5_5,
+    },
+    serverToolUse: 10_000,
+    gpuSecondMicros: null,
+  },
+];
+
+/** The table in force at `at` (the oldest one before any table starts). */
+export function priceTableAt(at: Date = new Date()): PriceTable {
+  let t = PRICE_TABLES[0]!;
+  for (const x of PRICE_TABLES) if (Date.parse(x.effectiveFrom) <= at.getTime()) t = x;
+  return t;
+}
+
+/** The price version a row written at `at` was charged at. */
+export const priceVersionAt = (at: Date = new Date()): string => priceTableAt(at).version;
+
+/** A model's price in the table in force at `at`, or null when the model is not priced. */
+export function priceOf(modelId: string, at: Date = new Date()): ModelPrice | null {
+  return priceTableAt(at).models[modelId] ?? null;
+}
+
+export const isPriced = (modelId: string, at: Date = new Date()): boolean =>
+  priceOf(modelId, at) !== null;
+
+/** What the engine says when a model has no price (`failed_precondition`). */
+export const modelNotConfigured = (modelId: string) =>
+  `AI model ${modelId} is not configured: it has no price yet`;
+
+/**
+ * The inference-location multiplier as a fraction (ADR 0007 amendment): 11/10 for the Claude
+ * API with `inference_geo: "us"`, 1 otherwise (Bedrock, or "global").
+ */
+export function geoMultiplier(provider: string, geo: string): { num: number; den: number } {
+  return provider === "anthropic" && geo === "us" ? { num: 11, den: 10 } : { num: 1, den: 1 };
+}
+
+export interface MeteredTokens {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  serverToolUses?: number;
+}
+
+const whole = (n: number | undefined) => Math.max(0, Math.trunc(n ?? 0));
+
+/**
+ * One call's (or step's) provider cost in whole micro-US$:
+ * `round((in × p_in + out × p_out + read × p_read + write × p_write) × geo / 10^6) + tools × p_tool`.
+ * An unpriced model costs 0 (it can only have run with token pricing off).
+ */
+export function costMicros(
+  modelId: string,
+  usage: MeteredTokens,
+  o: { provider: string; geo: string; at?: Date },
+): { costMicros: number; priceVersion: string; priced: boolean } {
+  const table = priceTableAt(o.at);
+  const p = table.models[modelId];
+  if (!p) return { costMicros: 0, priceVersion: table.version, priced: false };
+  const scaled =
+    whole(usage.inputTokens) * p.input +
+    whole(usage.outputTokens) * p.output +
+    whole(usage.cacheReadTokens) * p.cacheRead +
+    whole(usage.cacheWriteTokens) * p.cacheWrite;
+  const g = geoMultiplier(o.provider, o.geo);
+  const tokens = Math.round((scaled * g.num) / (g.den * 1_000_000));
+  return {
+    costMicros: tokens + whole(usage.serverToolUses) * table.serverToolUse,
+    priceVersion: table.version,
+    priced: true,
+  };
+}

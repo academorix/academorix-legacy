@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  costMicros,
+  geoMultiplier,
+  isPriced,
+  modelNotConfigured,
+  PRICE_TABLES,
+  priceOf,
+  priceTableAt,
+  priceVersionAt,
+} from "./prices";
+
+describe("AI price table (ADR 0038 §2)", () => {
+  it("prices every default model id and stamps a version with its source date", () => {
+    // The code defaults (config.ts MODEL_ID) and the small model default.
+    for (const id of ["claude-sonnet-5-5", "eu.anthropic.claude-sonnet-5-5"])
+      expect(isPriced(id)).toBe(true);
+    expect(isPriced("claude-haiku-5-5")).toBe(true);
+    const t = priceTableAt();
+    expect(t.version).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
+    expect(t.sourceDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(priceVersionAt()).toBe(t.version);
+    // Every price is an integer (micro-US$ per million tokens); no floats.
+    for (const table of PRICE_TABLES)
+      for (const p of Object.values(table.models))
+        for (const v of Object.values(p)) expect(Number.isInteger(v)).toBe(true);
+    expect(t.gpuSecondMicros).toBeNull(); // slice 10 sets it
+  });
+
+  it("an unpriced model id is refused ('not configured') and costs nothing", () => {
+    expect(priceOf("claude-unknown-9")).toBeNull();
+    expect(isPriced("claude-unknown-9")).toBe(false);
+    expect(modelNotConfigured("claude-unknown-9")).toMatch(/not configured/);
+    expect(
+      costMicros(
+        "claude-unknown-9",
+        { inputTokens: 1000, outputTokens: 1000 },
+        {
+          provider: "anthropic",
+          geo: "us",
+        },
+      ),
+    ).toMatchObject({ costMicros: 0, priced: false });
+  });
+
+  it("applies the 1.1x US inference multiplier to tokens only (Claude API, geo us)", () => {
+    expect(geoMultiplier("anthropic", "us")).toEqual({ num: 11, den: 10 });
+    expect(geoMultiplier("anthropic", "global")).toEqual({ num: 1, den: 1 });
+    expect(geoMultiplier("bedrock", "us")).toEqual({ num: 1, den: 1 });
+    const usage = { inputTokens: 10_000, outputTokens: 800 };
+    // ADR example: (20,000 + 8,000) µ$ × 1.1 = 30,800 µ$.
+    expect(
+      costMicros("claude-sonnet-5-5", usage, { provider: "anthropic", geo: "us" }).costMicros,
+    ).toBe(30_800);
+    expect(
+      costMicros("claude-sonnet-5-5", usage, { provider: "anthropic", geo: "global" }).costMicros,
+    ).toBe(28_000);
+    // Two web searches at US$10 / 1,000, not multiplied.
+    expect(
+      costMicros(
+        "claude-sonnet-5-5",
+        { inputTokens: 0, outputTokens: 0, serverToolUses: 2 },
+        { provider: "anthropic", geo: "us" },
+      ).costMicros,
+    ).toBe(20_000);
+  });
+
+  it("proposal example 4: three cached steps on Sonnet cost 29,920 µ$; on Haiku 1,579 µ$", () => {
+    const steps = [
+      { inputTokens: 300, outputTokens: 250, cacheReadTokens: 5_000 },
+      { inputTokens: 2_550, outputTokens: 200, cacheReadTokens: 5_000 },
+      { inputTokens: 4_250, outputTokens: 700, cacheReadTokens: 5_000 },
+    ];
+    const total = (model: string) =>
+      steps.reduce(
+        (n, s) => n + costMicros(model, s, { provider: "anthropic", geo: "us" }).costMicros,
+        0,
+      );
+    expect(total("claude-sonnet-5-5")).toBe(29_920);
+    // Per-step rounding of Haiku: 1,578.5 µ$ in all, within one micro-dollar per step.
+    expect(Math.abs(total("claude-haiku-5-5") - 1_579)).toBeLessThanOrEqual(3);
+  });
+
+  it("stamps the version of the table in force when the row is written", () => {
+    const r = costMicros(
+      "claude-sonnet-5-5",
+      { inputTokens: 1, outputTokens: 1 },
+      { provider: "anthropic", geo: "us", at: new Date("2026-11-12T00:00:00Z") },
+    );
+    expect(r.priceVersion).toBe(priceVersionAt(new Date("2026-11-12T00:00:00Z")));
+  });
+});

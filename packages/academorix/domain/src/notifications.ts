@@ -445,6 +445,14 @@ export interface NotificationPayloads {
     invite_accepted: { role: string };
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
+    /**
+     * Academorix AI (ADR 0038, `ai.credits.tokenPriced`): the academy used 80% of this month's AI
+     * credits. To owners / admins who can edit academy settings or billing; in-app and email,
+     * never push; numbers only (never a member, a question or a child). Once per month.
+     */
+    ai_credits_low: { month: string; used: number; limit: number; resetsAt: Iso };
+    /** Academorix AI: the academy used all of this month's AI credits; AI pauses (as above). */
+    ai_credits_used_up: { month: string; used: number; limit: number; resetsAt: Iso };
   };
   marketing: {
     /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
@@ -1154,6 +1162,8 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.access_changed": () => ({ mobile: "/settings", console: "/settings/users" }),
   "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
   "account.subscription_unpaid": () => ({ mobile: "/settings", console: "/settings/plan" }),
+  "account.ai_credits_low": () => ({ mobile: "/settings", console: "/settings/ai" }),
+  "account.ai_credits_used_up": () => ({ mobile: "/settings", console: "/settings/ai" }),
   // Support access (spec 046): granted / entered / revoked / expired — the grants list.
   "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
   "account.support_ticket_replied": (d) => ({

@@ -409,8 +409,17 @@ async function admitPriced(
     fromTopUp = hold.fromTopUp;
     holdId = hold.id;
   }
-  if (opts.userLimit) await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
-  await hit(callCounter, TENANT_RULE, a.tenantID);
+  try {
+    if (opts.userLimit) await hit(callCounter, USER_RULE, `${a.tenantID}:${a.userID}`);
+    await hit(callCounter, TENANT_RULE, a.tenantID);
+  } catch (e) {
+    // A rate-limited call never runs: give its hold back at once (not after 10 minutes).
+    if (holdId) {
+      const id = holdId;
+      await withTenant(await getOrm(), a, (em) => releaseHold(em, { holdId: id, turnId: null }));
+    }
+    throw e;
+  }
   return {
     a,
     provider,

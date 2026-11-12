@@ -35,3 +35,19 @@ def fake_camera_homography(width_px: int, height_px: int, length_m: float, width
     corners_px = np.array([[0, 0], [width_px, 0], [width_px, height_px], [0, height_px]], dtype=float)
     corners_m = np.array([[0, 0], [length_m, 0], [length_m, width_m], [0, width_m]], dtype=float)
     return homography_from_points(corners_px, corners_m)
+
+
+def homography_from_calibration(
+    points: list[tuple[float, float, float, float]], width_px: int, height_px: int
+) -> np.ndarray:
+    """H from a coach's venue calibration: (u, v, x_m, y_m) per marked landmark.
+
+    ``u``/``v`` are shares of the frame (0..1), so one calibration fits any resolution of the
+    same camera position. At least four points, no three on one line (the service checks that
+    before saving; the SVD would give a meaningless H otherwise).
+    """
+    if len(points) < 4:
+        raise ValueError("a calibration needs at least four points")
+    src = np.array([[u * width_px, v * height_px] for u, v, _x, _y in points], dtype=float)
+    dst = np.array([[x, y] for _u, _v, x, y in points], dtype=float)
+    return homography_from_points(src, dst)

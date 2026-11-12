@@ -5,22 +5,24 @@ a job spec in, a `VideoResultV1` JSON out. It is not a web service. The Encore b
 (`services/coaching/video-analysis`) owns the API, permissions, tenancy, consent and credits; this
 worker never sees an athlete id, a name or a face.
 
-**Status: skeleton with a fake detector.** Real detection, decoding and GPU runs stay off until the
-owner signs off the video DPIA (`docs/policies/dpia-video-analysis.md`, DRAFT) and the detector
-licence (`docs/adr/0042-object-detector-licence.md`). The backend's runner flag
-`video.analysis.runner` accepts only `"fake"`.
+**Status: fake detector by default; the real pipeline runs on a developer machine.** The backend's
+runner flag `video.analysis.runner` is `"fake"` everywhere. `"rfdetr"` runs this worker's real
+pipeline (`worker/real.py`: ffmpeg → RF-DETR Small → ByteTrack → PaddleOCR → calibration → stats) as
+a subprocess of a local venv, and is refused on every cloud. GPU runs in me-central-1 stay off until
+the owner signs off the video DPIA (`docs/policies/dpia-video-analysis.md`, DRAFT) and the detector
+licence (`docs/adr/0042-object-detector-licence.md`).
 
 ## Stages
 
 | Stage | File | Skeleton | Production |
 | --- | --- | --- | --- |
-| Frames | `worker/stages/frames.py` | frame times, no pixels | ffmpeg (LGPL build) decodes 5–10 fps into a temp dir deleted when the job ends |
-| Detect | `worker/stages/detect.py` + `worker/detectors/` | `FakeDetector` (scripted boxes) | RF-DETR Medium / Large, RT-DETRv2 or YOLOX behind `Detector` (ADR 0042) |
-| Track | `worker/stages/track.py` | greedy foot-point tracker within kit colour | ByteTrack from the Apache-2.0 Roboflow `trackers` package |
-| Identity | `worker/stages/identity.py` | kit-colour k-means, fake shirt reader | PaddleOCR on shirt crops; the coach confirms who is who |
-| Pitch | `worker/stages/pitch.py` | DLT homography from the four corners | pitch keypoints per camera (per frame when it moves) |
-| Events | `worker/stages/events.py` | rules: sprints, passes, possession, shots | rules first; learned models later, each with its own eval |
-| Metrics | `worker/stages/metrics.py` | distance, high-speed distance, top speed, counts | the same, plus fusion with wearables in the backend |
+| Frames | `worker/stages/frames.py` | frame times, no pixels | `ffmpeg_frames`: ffmpeg subprocess decodes at the analysis rate into RGB arrays over a pipe (nothing on disk) |
+| Detect | `worker/detectors/` | `FakeDetector` (scripted boxes) | `RfDetrDetector`: RF-DETR Small, the owner's fine-tuned weights, per-class thresholds; `kit.py` reads the shirt colour |
+| Track | `worker/stages/track.py` / `worker/real.py` | greedy foot-point tracker within kit colour | supervision ByteTrack (0.29.x; the Apache-2.0 `trackers` package is the follow-up) |
+| Identity | `worker/stages/identity.py` | kit-colour k-means, fake shirt reader | `kmeans2_farthest` over outfield kits, goalkeepers by the half they defend; `ocr.py`: PaddleOCR on the shirt area about once a second per track, our side narrowed to the squad's numbers; the coach confirms who is who |
+| Pitch | `worker/stages/pitch.py` | DLT homography from the four corners | `homography_from_calibration`: the coach's venue landmarks (shares of the frame → metres); none → whole-frame guess and every confidence halved |
+| Events | `worker/stages/events.py` | rules: sprints, passes, possession, shots | the same rules with the sport's thresholds from the job spec |
+| Metrics | `worker/stages/metrics.py`, `stats.py` | distance, high-speed distance, top speed, counts | plus minutes on the pitch, involvements and a heat map; paths smoothed over one second first |
 
 ## Rules
 
@@ -38,6 +40,19 @@ licence (`docs/adr/0042-object-detector-licence.md`). The backend's runner flag
 | numpy | BSD-3-Clause |
 | pydantic | MIT |
 | pytest (tests) | MIT |
+
+The real pipeline adds `requirements-ml.txt` (pinned; installed only into the local venv, never in CI):
+
+| Dependency | Licence |
+| --- | --- |
+| rfdetr 1.12.1 (RF-DETR Small code) | Apache-2.0 |
+| supervision 0.29.1 (ByteTrack, detections) | MIT |
+| torch 2.15.0, torchvision 0.29.2 | BSD-3-Clause |
+| transformers 5.22.2 (rfdetr's backbone code) | Apache-2.0 |
+| opencv-python-headless 5.0.0.93 | Apache-2.0 |
+| paddleocr 3.7.0, paddlepaddle 3.3.1 (and the PP-OCRv5 mobile recogniser it downloads) | Apache-2.0 |
+| ffmpeg / ffprobe (subprocess, not a Python dependency) | LGPL build in the image |
+| Fine-tuned weights (`rfdetr-small-football-v2`) | ours, from the Apache-2.0 RF-DETR Small base; see ADR 0042 "Components and licences" |
 
 ## Contract
 
@@ -66,5 +81,25 @@ Regenerate the shared fixture after a deliberate change to the fake pipeline:
 node ../../packages/academorix/domain/src/video/fixtures/mirror.mjs
 (cd ../.. && pnpm exec oxfmt packages/academorix/domain/src/video/fixtures/result-v1.ts)
 ```
+
+### Real pipeline on this machine (runner "rfdetr")
+
+Nothing of this is in the repo: the venv, the weights and the sample live under `~/.cache/academorix/`.
+
+```bash
+# One venv for the worker (through the shared heavy.sh when other agents are running).
+uv venv --python 3.12 ~/.cache/academorix/video-venv
+~/.cache/academorix/video-venv/bin/python -m ensurepip
+~/.cache/academorix/video-venv/bin/python -m pip install -r requirements-ml.txt
+~/.cache/academorix/video-venv/bin/python -m pip install --no-deps -e .
+# Weights: ~/.cache/academorix/video-models/rfdetr-small-football-v2/weights.pt (from the owner).
+# Sample: ~/.cache/academorix/video-samples/sample-adult-football-17s.{webm,mp4} — adult
+# professional football only, licence in LICENCE.txt next to it.
+~/.cache/academorix/video-venv/bin/python -I -m pytest tests/test_e2e_rfdetr.py   # opt-in, skips without them
+```
+
+`tests/test_e2e_rfdetr.py` writes `last-run-report.json` next to the sample (frames per second,
+detections per class, tracking stability). The backend's opt-in `rfdetr-e2e.test.ts` runs the same
+worker through the job API (`video.analysis.runner` = "rfdetr").
 
 The `Dockerfile` (CUDA base) is for AWS Batch later; CI does not build it.

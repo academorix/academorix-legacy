@@ -59,17 +59,23 @@ def speeds(path: PlayerPath, fps: float) -> np.ndarray:
     return out
 
 
-def sprint_events(path: PlayerPath, fps: float) -> list[EventOut]:
+def sprint_events(
+    path: PlayerPath,
+    fps: float,
+    sprint_mps: float = SPRINT_MPS,
+    sprint_min_s: float = SPRINT_MIN_S,
+) -> list[EventOut]:
+    """Runs at or above ``sprint_mps`` for at least ``sprint_min_s`` (the sport's thresholds)."""
     v = speeds(path, fps)
     out: list[EventOut] = []
     start: Optional[int] = None
     for i in range(len(v) + 1):
-        fast = i < len(v) and v[i] >= SPRINT_MPS
+        fast = i < len(v) and v[i] >= sprint_mps
         if fast and start is None:
             start = i
         if not fast and start is not None:
             dur = (path.frames[i - 1] - path.frames[start]) / fps
-            if dur >= SPRINT_MIN_S:
+            if dur >= sprint_min_s:
                 out.append(
                     EventOut(
                         "sprint",
@@ -90,6 +96,7 @@ def ball_events(
     fps: float,
     length_m: float,
     width_m: float,
+    owner_radius_m: float = OWNER_RADIUS_M,
 ) -> list[EventOut]:
     """Possession, passes and shots from who is nearest the ball, frame by frame."""
     where: dict[str, dict[int, np.ndarray]] = {
@@ -113,7 +120,7 @@ def ball_events(
         if mouth:
             continue
         best: Optional[str] = None
-        best_d = OWNER_RADIUS_M
+        best_d = owner_radius_m
         for tid in sorted(where):
             pos = where[tid].get(f)
             if pos is None:

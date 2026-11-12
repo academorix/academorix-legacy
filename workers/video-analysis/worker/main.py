@@ -3,9 +3,11 @@
     python -m worker.main --job job.json [--out result.json]
 
 The job spec names the video only by its private object key (never a URL a person could open),
-the pitch size, the analysis frame rate and the detector. Only ``detector: "fake"`` runs until the
-video DPIA and the detector licence (ADR 0042) are signed off; anything else is refused with
-``NotConfigured``. The worker never receives or returns an athlete id, a name or a face.
+the pitch size, the analysis frame rate and the detector. ``detector: "fake"`` runs the scripted
+pipeline; ``detector: "rf-detr"`` runs the real one (``worker/real.py``) over ``videoPath`` (a
+local file the runner staged), with the weights from ``ACADEMORIX_RFDETR_WEIGHTS``. The other
+detectors are refused with ``NotConfigured``. The worker never receives or returns an athlete id,
+a name or a face: the squad is shirt numbers only.
 
 Stages: frames -> detect -> track -> identity -> pitch -> events -> metrics.
 """
@@ -51,15 +53,51 @@ class FrameSize(_Spec):
     height: int = Field(ge=64, le=8192)
 
 
+class Speeds(_Spec):
+    """The sport's thresholds (``sportVideo(key)`` in the domain package)."""
+
+    high_speed_mps: float = Field(default=5.5, alias="highSpeedMps", gt=0, le=15)
+    sprint_mps: float = Field(default=5.5, alias="sprintMps", gt=0, le=15)
+    sprint_min_s: float = Field(default=1.0, alias="sprintMinS", gt=0, le=10)
+    involvement_radius_m: float = Field(default=2.0, alias="involvementRadiusM", gt=0, le=10)
+
+
+class HeatmapGrid(_Spec):
+    cols: int = Field(default=12, ge=2, le=24)
+    rows: int = Field(default=8, ge=2, le=16)
+
+
+class CalibrationPoint(_Spec):
+    """A marked landmark: where it is in the video (shares of the frame) and on the pitch (m)."""
+
+    u: float = Field(ge=0, le=1)
+    v: float = Field(ge=0, le=1)
+    x_m: float = Field(alias="xM", ge=-10, le=200)
+    y_m: float = Field(alias="yM", ge=-10, le=200)
+
+
+class Calibration(_Spec):
+    points: list[CalibrationPoint] = Field(min_length=4, max_length=12)
+
+
 class JobSpec(_Spec):
     job_id: str = Field(alias="jobId", min_length=1, max_length=64)
     object_key: str = Field(alias="objectKey", min_length=1, max_length=256)
-    duration_s: int = Field(alias="durationS", ge=1, le=4 * 3600)
+    duration_s: Optional[int] = Field(default=None, alias="durationS", ge=1, le=4 * 3600)
     analysis_fps: float = Field(alias="analysisFps", ge=1, le=10)
-    frame: FrameSize
+    frame: Optional[FrameSize] = None
     pitch: PitchSpec
     detector: Literal["fake", "rf-detr", "rt-detr", "yolox"] = "fake"
     home_kit_rgb: Optional[tuple[int, int, int]] = Field(default=None, alias="homeKitRgb")
+    # The real runner only: a local file the runner staged (deleted when the job ends).
+    video_path: Optional[str] = Field(default=None, alias="videoPath", max_length=1024)
+    speeds: Speeds = Field(default_factory=Speeds)
+    heatmap: HeatmapGrid = Field(default_factory=HeatmapGrid)
+    calibration: Optional[Calibration] = None
+    # Shirt numbers of our squad (numbers only, never who wears them) and our side.
+    squad_numbers: Optional[list[int]] = Field(default=None, alias="squadNumbers", max_length=60)
+    our_side: Optional[Literal["home", "away"]] = Field(default=None, alias="ourSide")
+    class_thresholds: Optional[dict[str, float]] = Field(default=None, alias="classThresholds")
 
 
 def _paths(tracks, h, total_frames: int):
@@ -90,12 +128,18 @@ def _paths(tracks, h, total_frames: int):
     return paths, numbered
 
 
-def run_job(raw_spec: dict) -> dict:
+def run_job(raw_spec: dict, report=None, weights_path: Optional[str] = None) -> dict:
     spec = JobSpec.model_validate(raw_spec)
+    if spec.detector == "rf-detr":
+        if not spec.video_path:
+            raise NotConfigured("the rf-detr detector needs a staged local video (videoPath)")
+        from .real import run_real
+
+        return run_real(spec, weights_path=weights_path, report=report)
     if spec.detector != "fake":
-        raise NotConfigured(
-            f"detector {spec.detector!r} is not configured until the video DPIA and ADR 0042 are signed off"
-        )
+        raise NotConfigured(f"detector {spec.detector!r} is not configured (ADR 0042)")
+    if spec.frame is None or spec.duration_s is None:
+        raise ValueError("the fake detector needs frame and durationS")
     fs = FrameSpec(spec.duration_s, spec.analysis_fps, spec.frame.width, spec.frame.height)
     length, width = spec.pitch.length_m, spec.pitch.width_m
     detector = FakeDetector(length, width)
@@ -166,14 +210,23 @@ def cli(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Academorix video analysis worker")
     ap.add_argument("--job", required=True, help="path to the job spec JSON")
     ap.add_argument("--out", help="where to write the result JSON (default: stdout)")
+    ap.add_argument("--report", help="where to write the run report JSON (real runner: speed, detections, tracking)")
     args = ap.parse_args(argv)
     with open(args.job, encoding="utf-8") as fh:
         spec = json.load(fh)
+    report = None
+    if args.report:
+        from .real import RunReport
+
+        report = RunReport()
     try:
-        result = run_job(spec)
+        result = run_job(spec, report=report)
     except NotConfigured as e:
         print(f"not configured: {e}", file=sys.stderr)
         return 3
+    if report is not None:
+        with open(args.report, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(report.as_dict(), indent=2) + "\n")
     text = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:

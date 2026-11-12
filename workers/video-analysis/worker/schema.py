@@ -24,7 +24,11 @@ MetricKey = Literal[
     "sprints",
     "passes",
     "shots",
+    "minutes_on_pitch",
+    "involvements",
 ]
+HEATMAP_MAX_COLS = 24
+HEATMAP_MAX_ROWS = 16
 
 TRACK_ID = r"^t[0-9]{1,6}$"
 
@@ -60,6 +64,23 @@ class PlayerMetric(_Strict):
     confidence: float = Field(ge=0, le=1)
 
 
+class Heatmap(_Strict):
+    """Per-mille share of a track's observed time in each pitch cell (row-major). Positions only."""
+
+    track_id: str = Field(alias="trackId", pattern=TRACK_ID)
+    cols: int = Field(ge=2, le=HEATMAP_MAX_COLS)
+    rows: int = Field(ge=2, le=HEATMAP_MAX_ROWS)
+    cells: list[int] = Field(max_length=HEATMAP_MAX_COLS * HEATMAP_MAX_ROWS)
+
+    @model_validator(mode="after")
+    def _grid(self) -> "Heatmap":
+        if len(self.cells) != self.cols * self.rows:
+            raise ValueError("a heat map has cols x rows cells")
+        if any(c < 0 or c > 1000 for c in self.cells):
+            raise ValueError("heat map cells are 0..1000")
+        return self
+
+
 class Model(_Strict):
     detector: str = Field(min_length=1, max_length=80)
     tracker: str = Field(min_length=1, max_length=80)
@@ -73,7 +94,7 @@ class Pitch(_Strict):
 
 class VideoResultV1(_Strict):
     schema_version: Literal[1] = Field(alias="schemaVersion")
-    runner: Literal["fake", "batch"]
+    runner: Literal["fake", "rfdetr", "batch"]
     model: Model
     duration_s: int = Field(alias="durationS", ge=1, le=4 * 3600)
     fps: float = Field(ge=1, le=60)
@@ -82,6 +103,7 @@ class VideoResultV1(_Strict):
     tracks: list[Track] = Field(max_length=80)
     events: list[Event] = Field(max_length=20_000)
     metrics: list[PlayerMetric] = Field(max_length=2_000)
+    heatmaps: Optional[list[Heatmap]] = Field(default=None, max_length=80)
 
     @model_validator(mode="after")
     def _references(self) -> "VideoResultV1":
@@ -98,11 +120,18 @@ class VideoResultV1(_Strict):
         for m in self.metrics:
             if m.track_id not in ids:
                 raise ValueError(f"metric names unknown track {m.track_id}")
+        for h in self.heatmaps or []:
+            if h.track_id not in ids:
+                raise ValueError(f"heat map names unknown track {h.track_id}")
         return self
 
     def to_wire(self) -> dict:
         """The camelCase JSON the backend's zod schema reads."""
-        return self.model_dump(by_alias=True, mode="json")
+        out = self.model_dump(by_alias=True, mode="json")
+        # zod's optional field takes no null: a result without heat maps leaves the key out.
+        if out.get("heatmaps") is None:
+            out.pop("heatmaps", None)
+        return out
 
 
 def validate_result(raw: dict) -> VideoResultV1:

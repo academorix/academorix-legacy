@@ -24,7 +24,12 @@ class MetricOut:
     confidence: float
 
 
-def player_metrics(path: PlayerPath, events: list[EventOut], fps: float) -> list[MetricOut]:
+def player_metrics(
+    path: PlayerPath,
+    events: list[EventOut],
+    fps: float,
+    high_speed_mps: float = SPRINT_MPS,
+) -> list[MetricOut]:
     dist = 0.0
     hsd = 0.0
     for i in range(1, len(path.frames)):
@@ -35,7 +40,7 @@ def player_metrics(path: PlayerPath, events: list[EventOut], fps: float) -> list
         if step / dt > MAX_STEP_MPS:
             continue  # a tracking jump, not running
         dist += step
-        if step / dt >= SPRINT_MPS:
+        if step / dt >= high_speed_mps:
             hsd += step
     v = speeds(path, fps)
     top = float(v.max()) if len(v) else 0.0

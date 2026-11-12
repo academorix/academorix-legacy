@@ -95,7 +95,8 @@ def test_matches_the_shared_fixture():
         assert got["confidence"] == pytest.approx(want["confidence"], abs=0.011)
 
 
-def test_real_detectors_refuse_until_signed_off():
+def test_real_detectors_refuse_without_a_staged_video():
+    # rf-detr runs only over a staged local file (videoPath); rt-detr / yolox are not built.
     for detector in ("rf-detr", "rt-detr", "yolox"):
         with pytest.raises(NotConfigured):
             run_job({**SPEC, "detector": detector})

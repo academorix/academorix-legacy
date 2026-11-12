@@ -80,10 +80,13 @@ describe("module flags", () => {
 });
 
 describe("AI platform kill switch", () => {
-  it("is on everywhere by default and only an operator can turn it off (globally)", () => {
-    for (const env of ["development", "staging", "production"] as const)
-      expect(defaultFlags(env)["ai.engine"]).toBe(true);
+  it("is off by default in staging and production, on only in development; an operator flips it globally", () => {
+    expect(defaultFlags("development")["ai.engine"]).toBe(true);
+    expect(defaultFlags("staging")["ai.engine"]).toBe(false);
+    expect(defaultFlags("production")["ai.engine"]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "global", true)).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "global", false)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "tenant", true)).toBe("not_overridable");
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "tenant", false)).toBe("not_overridable");
   });
 });

@@ -579,7 +579,7 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 
 | Level    | Control                                                           | Effect                                                                             |
 | -------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Platform | `ai.engine` config flag (trusted only when read from the flag store: fails closed) + per-provider circuit breaker | stops all calls in seconds, the operator model check too; surfaces fall back to "not available right now" |
+| Platform | `ai.engine` config flag (trusted only when read from the flag store: fails closed) + per-provider circuit breaker. Off by default in staging and production (`staging-aws`, `prod-aws` and previews too); on only in development. On only by an operator's global override (operator app → Flags) | stops all calls in seconds, the operator model check too; surfaces fall back to "not available right now" |
 | Platform | monthly spend cap (USD), alert at 50/80/100%                      | at 100% only paid-allowance traffic continues; free trials pause                   |
 | Academy  | Settings `ai.enabled` + `ai.noticeAccepted` = current notice (written only by `PUT /ai/settings`) | engine off for the tenant unless both hold; every other feature unchanged (matches the landing FAQ) |
 | Academy  | per-assistant toggles; family summaries `off/opt_in/on`           | granular                                                                           |

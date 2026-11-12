@@ -412,15 +412,20 @@ export const CAPABILITY_FLAGS = {
   /**
    * Platform-wide kill switch for Academorix AI (docs/AI.md §2.12, AI phase 0): with it off, the
    * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
-   * every academy, whatever its own Settings → AI switch says. On by default everywhere, so
-   * nothing changes until a Platform Operator flips it globally, without a deploy. An academy
-   * cannot override it (its own switch is `ai_settings.enabled`).
+   * every academy, whatever its own Settings → AI switch says. Off by default in staging and
+   * production (owner rule 2026-11-12: AI is for US-region academies only, and every academy is
+   * UAE at launch), which covers `staging-aws`, `prod-aws` and previews too: the server picks the
+   * catalogue environment by Encore environment type (`flagEnvFor`, `selectEnvName`). On only in
+   * development (local, `encore test`). Turning it on is an explicit Platform Operator action: a
+   * global override (operator app → Flags, `PUT /support/operator/flags` → config
+   * `setFlagOverride`; operator with a second factor, reason required, audited), no deploy.
+   * An academy cannot override it (its own switch is `ai_settings.enabled`).
    */
   "ai.engine": {
     label: "Academorix AI (platform)",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: true },
+    default: { development: true, staging: false, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

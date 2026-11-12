@@ -4,7 +4,10 @@
   services call `ai.generate` / `ai.stream`; context building and allow-lists live with them.
 - Never store, log or audit a prompt or an output. `ai_usage` and the audit carry counts only.
 - AI runs only when: `ai.engine` is on AND read from the flag store (`flagOnFromStore`; a
-  catalogue default never switches it back on), the academy's `ai.enabled` is on AND
+  catalogue default never switches it back on). `ai.engine` defaults OFF in staging and
+  production (also `staging-aws`, `prod-aws`, previews: by Encore env type) and on only in
+  development / `encore test`; an operator turns it on with a global override (operator app →
+  Flags). Tests pose as production with `flagEnvForTest` (config/store.ts), the academy's `ai.enabled` is on AND
   `ai.noticeAccepted` equals `AI_NOTICE_VERSION` (`aiRuns`). Both are read through `aiConfig`;
   never read the former `ai_settings` table alone. The operator model check obeys the same switch.
 - A provider failure reaches the caller as a stable code or one fixed sentence, and the log as

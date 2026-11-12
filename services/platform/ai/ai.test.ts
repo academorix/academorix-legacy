@@ -21,7 +21,7 @@ import { AI_MODEL_UNAVAILABLE, AI_REFUSED } from "./provider-status";
 import { AiUsageMonthlyRow, AiUsageRow } from "./entities";
 import { ERASED_USER, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
-import { flagStoreUnreachableForTest } from "../config/store";
+import { flagEnvForTest, flagStoreUnreachableForTest } from "../config/store";
 
 /*
  * The engine (api.ts): off until an admin turns it on, settings need settings.tenant.edit,
@@ -267,6 +267,45 @@ describe("platform kill switch (ai.engine)", () => {
     });
   });
 
+  it("a fresh production environment: off with no stored override, even with the academy on and the notice accepted", async () => {
+    const P = await academy("aiprod");
+    // The academy's own switch on, with the current AI notice accepted (set() sends both).
+    expect((await set(P.owner)).enabled).toBe(true);
+    await flag(null); // no stored override: the catalogue default decides
+    const llm = fakeAi();
+    const usageRows = async () =>
+      withTenant(await getOrm(), { tenantID: P.tenantId }, (em) => em.count(AiUsageRow, {}));
+    flagEnvForTest("production");
+    try {
+      expect(await config.capabilityFlag({ key: "ai.engine" }, { authData: P.coach })).toEqual({
+        on: false,
+        source: "store",
+      });
+      await expect(gen(P.coach)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: AI_PLATFORM_OFF,
+      });
+      expect(await ai.availability({ authData: P.coach })).toEqual({
+        on: false,
+        reason: "platform_off",
+        message: AI_PLATFORM_OFF,
+      });
+      llm.assertNothingSent(); // no provider call
+      expect(await usageRows()).toBe(0); // nothing metered
+      expect((await ai.aiSettings({ authData: P.owner })).usage?.calls ?? 0).toBe(0);
+
+      // Only an explicit operator override turns it on.
+      await flag(true);
+      expect((await gen(P.coach)).aiGenerated).toBe(true);
+      llm.assertSentCount(1);
+      expect(await usageRows()).toBe(1);
+    } finally {
+      flagEnvForTest(null);
+      llm.restore();
+      await flag(null);
+    }
+  });
+
   it("off: every call is refused before the provider and nothing is metered; on again: works", async () => {
     const K = await academy("aiks");
     expect((await set(K.owner)).enabled).toBe(true); // the academy's own switch stays on
@@ -287,7 +326,7 @@ describe("platform kill switch (ai.engine)", () => {
       // No provider call reached metering: no usage row at all.
       expect((await ai.aiSettings({ authData: K.owner })).usage?.calls ?? 0).toBe(0);
     } finally {
-      await flag(null); // back to the default (on), so other tests are unaffected
+      await flag(null); // back to the default (on under encore test), so other tests are unaffected
     }
     expect((await gen(K.coach)).aiGenerated).toBe(true);
     expect(await ai.availability({ authData: K.coach })).toEqual({
@@ -310,7 +349,7 @@ describe("the kill switch fails closed when the flag store can't be read (review
     expect((await set(U.owner)).enabled).toBe(true);
     flagStoreUnreachableForTest(true);
     try {
-      // ai.engine defaults to on in the catalogue; a default is never trusted by the kill switch.
+      // ai.engine defaults to on in development (encore test); a default is never trusted.
       await expect(gen(U.coach)).rejects.toMatchObject({
         code: "failed_precondition",
         message: AI_PLATFORM_OFF,

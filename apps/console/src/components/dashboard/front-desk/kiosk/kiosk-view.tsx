@@ -6,6 +6,7 @@ import { useBlocker, useNavigate } from "react-router";
 
 import { EmptyState, notify } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
+import { identity } from "@/lib/identity";
 import { exitKiosk, setKioskLocked, type NavigateTo } from "@/lib/desktop";
 import { useT } from "@/lib/i18n";
 import { kioskNavigationAllowed } from "@/lib/kiosk-guard";
@@ -102,11 +103,23 @@ export function KioskView() {
   }, []);
   useIdleLock(record?.idleMinutes ?? 0, record !== null && !locked, lock);
 
-  // Signing out clears this device's PIN: the next sign-in sets a new one.
+  // Signing out clears this device's PIN: the next sign-in sets a new one. The server ends the
+  // session FIRST; only once it has answered is the PIN cleared and the station left. If it can't be
+  // reached the session is still live, so the station stays locked and offers a retry (review N2).
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const endSession = useCallback(async () => {
     notify.clearAll();
+    setSignOutFailed(false);
+    try {
+      await identity.signOut();
+    } catch {
+      setSignOutFailed(true);
+      return;
+    }
     if (storage && key) clearPin(storage, key);
+    if (storage) clearStationEntry(storage);
     await setKioskLocked(false).catch(() => undefined);
+    // The session is gone on the server; this ends the console's own copy of it.
     await signOut().catch(() => undefined);
     await exitKiosk(goTo, "/signed-out").catch(() => goTo("/signed-out"));
   }, [storage, key, signOut, goTo]);
@@ -120,13 +133,22 @@ export function KioskView() {
     if (orphaned) void endSession();
   }, [orphaned, endSession]);
 
-  if (orphaned)
+  if (orphaned || signOutFailed)
     return (
       <main className="grid min-h-dvh place-items-center bg-background px-4">
         <EmptyState
+          action={
+            signOutFailed ? (
+              <Button variant="secondary" onPress={() => void endSession()}>
+                {t("console.kiosk.signOutFailed.retry")}
+              </Button>
+            ) : undefined
+          }
           icon={<Lock aria-hidden className="size-6" />}
           title={t("console.kiosk.title")}
-          why={t("console.kiosk.lock.cleared")}
+          why={
+            signOutFailed ? t("console.kiosk.signOutFailed.why") : t("console.kiosk.lock.cleared")
+          }
         />
       </main>
     );

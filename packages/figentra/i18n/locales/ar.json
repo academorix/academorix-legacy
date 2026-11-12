@@ -20732,5 +20732,7 @@
   "console.jobs.paletteKeywords": "مهام خلفية قيد التشغيل تقدم استيراد تصدير تنزيلات",
   "error.code.job_already_running": "هذه العملية قيد التشغيل بالفعل. افتحها في المهام لمتابعتها.",
   "error.code.job_scope_locked": "توجد مهمة أخرى من النوع نفسه قيد التشغيل للمكان نفسه. حاول مرة أخرى بعد انتهائها.",
-  "error.code.notifications_job_not_retryable": "لا يمكن تشغيل هذه المهمة مرة أخرى. ابدأها من جديد من صفحتها."
+  "error.code.notifications_job_not_retryable": "لا يمكن تشغيل هذه المهمة مرة أخرى. ابدأها من جديد من صفحتها.",
+  "console.kiosk.signOutFailed.why": "تعذّر على المحطة تسجيل الخروج، لذلك تبقى مقفلة. تحقق من الاتصال ثم حاول مجددًا.",
+  "console.kiosk.signOutFailed.retry": "حاول مجددًا"
 }

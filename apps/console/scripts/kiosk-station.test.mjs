@@ -210,3 +210,27 @@ test("N1: the desktop window holds the lock whenever a PIN exists, locked or not
   assert.doesNotMatch(view, /holdsLock = record !== null && locked/);
   assert.match(view, /setKioskLocked\(holdsLock\)/);
 });
+
+// --- N2 ------------------------------------------------------------------------------------------
+
+test("N2: the station signs out on the server first, and stays locked with a retry if that fails", () => {
+  const view = source(`${dir}kiosk-view.tsx`);
+  const end =
+    /const endSession = useCallback\(async \(\) => \{([\s\S]*?)\n  \}, \[/.exec(view)?.[1] ?? "";
+  assert.ok(end.length > 100, "found endSession");
+  const at = (needle) => end.indexOf(needle);
+  // Order: server sign-out, then (only on success) clear the PIN and the entry note, then leave.
+  assert.ok(at("identity.signOut()") > -1);
+  assert.ok(at("identity.signOut()") < at("clearPin("));
+  assert.ok(at("clearPin(") < at("clearStationEntry("));
+  assert.ok(at("clearStationEntry(") < at("exitKiosk("));
+  // A failure returns before any of that, and the page says so with a retry.
+  assert.match(end, /catch \{\s*setSignOutFailed\(true\);\s*return;\s*\}/);
+  assert.match(view, /if \(orphaned \|\| signOutFailed\)/);
+  assert.match(view, /onPress=\{\(\) => void endSession\(\)\}/);
+  // The old shape (clear first, swallow the failure) is gone.
+  assert.doesNotMatch(
+    end,
+    /signOut\(\)\.catch\(\(\) => undefined\);\s*await exitKiosk[\s\S]*clearPin/,
+  );
+});

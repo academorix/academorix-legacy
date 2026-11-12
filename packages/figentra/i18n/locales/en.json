@@ -20732,5 +20732,7 @@
   "console.jobs.paletteKeywords": "jobs background running progress imports exports downloads",
   "error.code.job_already_running": "This is already running. Open it in Jobs to follow it.",
   "error.code.job_scope_locked": "Another job of this kind is running for the same place. Try again once it finishes.",
-  "error.code.notifications_job_not_retryable": "This job can't run again. Start it again from its page."
+  "error.code.notifications_job_not_retryable": "This job can't run again. Start it again from its page.",
+  "console.kiosk.signOutFailed.why": "The station couldn't sign out, so it stays locked. Check the connection, then try again.",
+  "console.kiosk.signOutFailed.retry": "Try again"
 }

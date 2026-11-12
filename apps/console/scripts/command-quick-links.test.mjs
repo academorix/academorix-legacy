@@ -7,6 +7,7 @@ import { test } from "node:test";
 import {
   ALWAYS_MATCH,
   IMPORT_LINKS,
+  JOBS_LINK,
   SETTINGS_SUBPAGE_LINKS,
   matchesInput,
 } from "../src/components/platform/command-center/quick-links.ts";
@@ -47,4 +48,13 @@ test("each link has a unique id, a real title and a route that exists", () => {
     const leaf = l.href.split("/").pop();
     assert.ok(router.includes(`path: "${leaf}"`), `${l.href} is not routed`);
   }
+});
+
+test("typing jobs, exports or running finds the jobs centre (V2)", () => {
+  const text = `${en[JOBS_LINK.titleKey]} ${en[JOBS_LINK.hintKey]} ${JOBS_LINK.keywords.join(" ")}`;
+  for (const q of ["jobs", "exports", "running", "imports", "downloads", "background"])
+    assert.equal(matchesInput(text, q), true, q);
+  assert.equal(typeof en[JOBS_LINK.titleKey], "string");
+  assert.equal(typeof en[JOBS_LINK.hintKey], "string");
+  assert.ok(![...IMPORT_LINKS, ...SETTINGS_SUBPAGE_LINKS].some((l) => l.id === JOBS_LINK.id));
 });

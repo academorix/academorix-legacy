@@ -6,6 +6,7 @@ import {
   Gear,
   Keyboard,
   LayoutSideContentLeft,
+  ListCheck,
   Moon,
   Plus,
   Sparkles,
@@ -26,8 +27,8 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useLabel, useT } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 
-import { OPEN_HELP_EVENT } from "../events";
-import { IMPORT_LINKS, SETTINGS_SUBPAGE_LINKS } from "./quick-links";
+import { OPEN_HELP_EVENT, openJobs } from "../events";
+import { IMPORT_LINKS, JOBS_LINK, SETTINGS_SUBPAGE_LINKS } from "./quick-links";
 import type { Command } from "./registry";
 import { SHORTCUTS } from "./shortcuts";
 
@@ -146,6 +147,17 @@ export function useBuiltInCommands({
         run: () => void navigate(l.href),
       });
     }
+
+    // The jobs centre (V2): the person's own running and recent imports / exports.
+    out.push({
+      id: JOBS_LINK.id,
+      title: t(JOBS_LINK.titleKey),
+      description: t(JOBS_LINK.hintKey),
+      group: "action",
+      keywords: [t("console.jobs.paletteKeywords"), ...JOBS_LINK.keywords],
+      icon: <ListCheck aria-hidden className={icon} />,
+      run: () => openJobs(),
+    });
 
     out.push({
       id: "action.assistant",

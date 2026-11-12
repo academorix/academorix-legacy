@@ -126,6 +126,30 @@ export function stableCodeOf(e: unknown): string | null {
   return null;
 }
 
+/** The stable codes of a job refused while another holds its file or scope (V3). */
+export const JOB_CONFLICT_CODES = ["job_already_running", "job_scope_locked"] as const;
+
+/**
+ * A refusal because another background job runs (V3): its code, and the running job's id when it
+ * is the caller's own (the server sends it in `details` as the `jobId` field only then), so the
+ * console can open it in the jobs centre. Null for any other error.
+ */
+export function runningJobOf(
+  e: unknown,
+): { code: (typeof JOB_CONFLICT_CODES)[number]; jobId: string | null } | null {
+  const code = stableCodeOf(e);
+  if (!code || !(JOB_CONFLICT_CODES as readonly string[]).includes(code)) return null;
+  const details = (e as { details?: unknown }).details;
+  const field = Array.isArray(details)
+    ? (details as { field?: unknown; message?: unknown }[]).find((d) => d?.field === "jobId")
+    : undefined;
+  const id = typeof field?.message === "string" ? field.message : "";
+  return {
+    code: code as (typeof JOB_CONFLICT_CODES)[number],
+    jobId: /^bgj_[0-9a-z]+$/.test(id) ? id : null,
+  };
+}
+
 /** Looks a catalogue key up; answers `fallback` when the current language has no entry. */
 export type ErrorTranslate = (key: string, fallback: string) => string;
 

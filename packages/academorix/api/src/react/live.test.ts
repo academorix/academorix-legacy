@@ -78,6 +78,11 @@ describe("LIVE_RESOURCE_KEYS — resource → query key prefixes", () => {
     expect(hits("private_booking", queryKeys.adminStaff)).toBe(false);
   });
 
+  it("a background job's change reaches the member's jobs list, not the whole inbox (V2)", () => {
+    expect(hits("background_job", ["notifications", "jobs"])).toBe(true);
+    expect(hits("background_job", ["notifications", "inbox", {}])).toBe(false);
+  });
+
   it("never names the whole 'admin' or 'audit' roots (too broad for a notice)", () => {
     for (const keys of Object.values(LIVE_RESOURCE_KEYS))
       for (const k of keys) {

@@ -1,7 +1,8 @@
 import { toast } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { classifyError, failureSentence, isSecondFactorRequired } from "./errors";
+import { classifyError, failureSentence, isSecondFactorRequired, runningJobOf } from "./errors";
+import { openJobs } from "./events";
 import { promptSecurityFor } from "./security-prompt";
 
 /*
@@ -70,8 +71,16 @@ export const notify = {
       );
     const category = classifyError(e);
     const message = sentence(e);
+    // V3: the same work (or the scope) is busy with one of the person's own jobs: open it.
+    const running = runningJobOf(e);
     const action =
       o?.action ??
+      (running?.jobId
+        ? {
+            label: translate("console.jobs.openRunning", "Open it"),
+            onPress: () => openJobs(running.jobId),
+          }
+        : undefined) ??
       (category === "conflict"
         ? {
             label: translate("console.error.reload", "Reload"),

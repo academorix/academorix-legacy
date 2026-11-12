@@ -19,3 +19,13 @@ export const OPEN_ACCOUNT_EVENT = "academorix:open-account";
 export const OPEN_PALETTE_EVENT = "academorix:open-palette";
 /** Ask the shell to open the keyboard shortcuts sheet (desktop Help menu). */
 export const OPEN_SHORTCUTS_EVENT = "academorix:open-shortcuts";
+/**
+ * Ask the shell to open the jobs centre (V2): the member's running and recent imports, exports and
+ * bulk work. `detail.jobId` brings that job to the front.
+ */
+export const OPEN_JOBS_EVENT = "academorix:open-jobs";
+
+/** Open the jobs centre, on `jobId` when given (from a toast, a drawer, the bell, ⌘K). */
+export function openJobs(jobId?: string | null): void {
+  window.dispatchEvent(new CustomEvent(OPEN_JOBS_EVENT, { detail: { jobId: jobId ?? null } }));
+}

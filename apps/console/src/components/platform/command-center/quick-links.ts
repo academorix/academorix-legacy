@@ -68,6 +68,36 @@ export const SETTINGS_SUBPAGE_LINKS: readonly QuickLink[] = [
   },
 ];
 
+/**
+ * A drawer the shell opens by event rather than a page (V2): typing "jobs", "exports" or "running"
+ * finds the jobs centre from anywhere. Everyone has one (their own jobs), so it is never gated.
+ */
+export interface ActionLink {
+  id: string;
+  titleKey: "console.jobs.title";
+  /** Catalogue key of the description line. */
+  hintKey: "console.jobs.paletteHint";
+  /** English search words on top of the translated ones. */
+  keywords: readonly string[];
+}
+
+export const JOBS_LINK: ActionLink = {
+  id: "action.jobs",
+  titleKey: "console.jobs.title",
+  hintKey: "console.jobs.paletteHint",
+  keywords: [
+    "jobs",
+    "background",
+    "running",
+    "progress",
+    "imports",
+    "exports",
+    "downloads",
+    "bulk",
+    "queue",
+  ],
+};
+
 /** Entity rows come from the server already matched: the list's own filter must not drop them. */
 export const ALWAYS_MATCH = "\u0001";
 

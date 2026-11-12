@@ -43,7 +43,13 @@ export const gpuCredits = (gpuSeconds: number, costMicros: number): number =>
   gpuSeconds > 0 ? Math.max(1, creditsOf(costMicros)) : 0;
 
 export const meterExternal = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/ai/meter-external" },
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/ai/meter-external",
+    tags: ["writes-as-caller"],
+  },
   async (req: {
     capability: string;
     provider: string;

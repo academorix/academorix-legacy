@@ -31,6 +31,18 @@ export function isApiError(e: unknown, code?: ApiErrorCode): e is ApiError {
   return e instanceof ApiError && (code === undefined || e.code === code);
 }
 
+/**
+ * The stable machine code of a failed request (backlog K1), for `error.code.<code>` copy: the
+ * live client's `HttpApiError.errorCode` (read from the error's details). A 429 that carries none
+ * is the shared rate limit, `rate_limited`. Undefined for anything else (fixture errors have none).
+ */
+export function stableErrorCode(e: unknown): string | undefined {
+  if (!(e instanceof ApiError)) return undefined;
+  const x = e as ApiError & { errorCode?: unknown; status?: unknown };
+  if (typeof x.errorCode === "string" && /^[a-z][a-z0-9_]*$/.test(x.errorCode)) return x.errorCode;
+  return x.status === 429 ? "rate_limited" : undefined;
+}
+
 /** Why a switched-off service is off, in words a member can act on (keyed by Encore service). */
 export const SERVICE_OFF_REASONS: Readonly<Record<string, string>> = {
   "person-registry": "Global ID links are switched off in this region.",

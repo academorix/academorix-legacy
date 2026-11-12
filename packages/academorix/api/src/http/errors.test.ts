@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ApiError, MaintenanceError, NotAvailableError } from "../errors";
+import { ApiError, MaintenanceError, NotAvailableError, stableErrorCode } from "../errors";
 import { APIError as EncoreAPIError, ErrCode } from "../generated/encore-client";
 import { HttpApiError, isReportableError, toApiError } from "./errors";
 
@@ -71,5 +71,35 @@ describe("toApiError with a stable code", () => {
     ) as HttpApiError;
     expect(e.details.map((d) => d.field)).toEqual(["name", "code"]);
     expect(e.errorCode).toBe("invalid_input");
+  });
+});
+
+describe("stableErrorCode (K1)", () => {
+  it("reads the live client's code, and names a bare 429 the rate limit", () => {
+    const coded = toApiError(
+      new EncoreAPIError(403, {
+        code: ErrCode.PermissionDenied,
+        message: "missing permission: athletes.create",
+        details: { fields: [{ field: "code", message: "missing_permission" }] },
+      }),
+    );
+    expect(stableErrorCode(coded)).toBe("missing_permission");
+    const limited = toApiError(
+      new EncoreAPIError(429, {
+        code: ErrCode.ResourceExhausted,
+        message: "too many attempts; try again later",
+      }),
+    );
+    expect(stableErrorCode(limited)).toBe("rate_limited");
+  });
+
+  it("is undefined without a code, for fixture errors and for anything that is not an ApiError", () => {
+    const bare = toApiError(
+      new EncoreAPIError(404, { code: ErrCode.NotFound, message: "athlete not found" }),
+    );
+    expect(stableErrorCode(bare)).toBeUndefined();
+    expect(stableErrorCode(new ApiError("not_found", "x"))).toBeUndefined();
+    expect(stableErrorCode(new Error("x"))).toBeUndefined();
+    expect(stableErrorCode({ errorCode: "missing_permission" })).toBeUndefined();
   });
 });

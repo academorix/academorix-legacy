@@ -318,6 +318,9 @@ function Choice<V extends string>({
   );
 }
 
+const briefLocale = (l: string): "en" | "ar" | "ru" =>
+  l.startsWith("ar") ? "ar" : l.startsWith("ru") ? "ru" : "en";
+
 /** Scheduled briefs: only the workflows the server says are available here (plan §11). */
 function Briefs() {
   const t = useT();
@@ -342,7 +345,7 @@ function Briefs() {
           isSelected={w.optedIn}
           onChange={(optedIn) =>
             set.mutate(
-              { kind: w.kind, optedIn, ...(optedIn ? { locale: locale.slice(0, 2) } : {}) },
+              { kind: w.kind, optedIn, ...(optedIn ? { locale: briefLocale(locale) } : {}) },
               {
                 onSuccess: () => {
                   track("ai_settings_changed", {

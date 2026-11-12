@@ -9,6 +9,7 @@ import {
   pressing,
   turnIsOpen,
   turnsFromThread,
+  uiSettled,
   type AssistantChatFrame,
   type Turn,
 } from "@academorix/api";
@@ -27,6 +28,8 @@ import * as Haptics from "@/lib/haptics";
 import type { AssistantContext } from "@/lib/assistant-context";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
+import { MOBILE_UI_ACTIONS } from "@/lib/ui-tools/runner-model";
+import { useMobileUiRunner } from "@/lib/ui-tools/runner";
 
 import type { AskAnswer } from "./ask-card";
 
@@ -43,7 +46,12 @@ import type { AskAnswer } from "./ask-card";
 /** A running turn's controller (answer, approve / deny, cancel). */
 type LiveTurn = ReturnType<NonNullable<ReturnType<typeof useAssistantChat>>["turn"]>;
 
-export function useChatTurns(context: AssistantContext, enabled: boolean) {
+export function useChatTurns(
+  context: AssistantContext,
+  enabled: boolean,
+  /** ADR 0037: the server's `features.uiTools` (`ai.uiTools`); off = no UI actions offered. */
+  uiTools = false,
+) {
   const { t, locale } = useI18n();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -61,6 +69,9 @@ export function useChatTurns(context: AssistantContext, enabled: boolean) {
   const active = useRef<{ id: number; turn: LiveTurn } | null>(null);
   // The open conversation for socket handlers (set with threadId; never read during render).
   const threadRef = useRef<string | null>(null);
+  const ui = useMobileUiRunner(context.persona);
+  /** What each undo-tier action replaced (Undo in the reply puts it back). */
+  const undos = useRef(new Map<string, "light" | "dark" | "system">());
 
   const busy = turns.some(turnIsOpen) || opening !== null;
 
@@ -117,6 +128,8 @@ export function useChatTurns(context: AssistantContext, enabled: boolean) {
           route: `/${context.screen.key}`,
           kind: context.record?.kind ?? null,
           recordId: context.record?.id ?? null,
+          app: "mobile",
+          ...(uiTools && !web ? { uiActions: MOBILE_UI_ACTIONS } : {}),
         },
         locale: assistantLocale(locale),
         threadId: threadRef.current,
@@ -133,6 +146,15 @@ export function useChatTurns(context: AssistantContext, enabled: boolean) {
         step: onFrame,
         ask: onFrame,
         approval: onFrame,
+        ui: (f) => {
+          onFrame(f);
+          // The app's own check and the person's own session; the server reads a status word.
+          void ui.run(f).then((r) => {
+            if (r.previous) undos.current.set(f.uiId, r.previous);
+            update(id, (x) => uiSettled(x, f.uiId, r.status));
+            turn.uiResult(f.uiId, r.status, MOBILE_UI_ACTIONS);
+          });
+        },
         blocks: (blocks) => onFrame({ t: "blocks", turnId: "", blocks }),
         delta: (text) => onFrame({ t: "delta", text }),
         done: (f) => {
@@ -188,6 +210,16 @@ export function useChatTurns(context: AssistantContext, enabled: boolean) {
     // Only this press, on the server-built card, sends the approval.
     if (which === "approve") live.turn.approve(turn.approval.token);
     else live.turn.deny(turn.approval.token);
+  };
+
+  /** Undo in the reply: the mode goes back to what it was before Academorix AI changed it. */
+  const undo = (turn: Turn, uiId: string) => {
+    const previous = undos.current.get(uiId);
+    if (!previous) return;
+    void Haptics.selectionAsync();
+    ui.undoMode(previous);
+    undos.current.delete(uiId);
+    update(turn.id, (x) => uiSettled(x, uiId, "undone"));
   };
 
   const rate = (turn: Turn, verdict: "useful" | "wrong") => {
@@ -276,6 +308,7 @@ export function useChatTurns(context: AssistantContext, enabled: boolean) {
     answer,
     press,
     rate,
+    undo,
     newChat,
     pickThread,
     rename,

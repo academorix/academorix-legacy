@@ -34,6 +34,23 @@ const TOOL_KEY: Readonly<Record<string, AcademorixMessageKey>> = {
   send_payment_reminder: "assistant.tool.send_payment_reminder",
   team_goals: "assistant.tool.team_goals",
   unusual_invoices: "assistant.tool.unusual_invoices",
+  // ADR 0037 client UI tools (one name for all) and AI guides (plan §15).
+  compose_guide: "assistant.tool.compose_guide",
+  close_drawer: "assistant.tool.ui_action",
+  navigate: "assistant.tool.ui_action",
+  open_create: "assistant.tool.ui_action",
+  open_drawer: "assistant.tool.ui_action",
+  open_record: "assistant.tool.ui_action",
+  set_colour_mode: "assistant.tool.ui_action",
+  set_density: "assistant.tool.ui_action",
+  set_filter: "assistant.tool.ui_action",
+  set_language: "assistant.tool.ui_action",
+  set_search: "assistant.tool.ui_action",
+  set_sidebar: "assistant.tool.ui_action",
+  spotlight: "assistant.tool.ui_action",
+  start_device_sign_in: "assistant.tool.ui_action",
+  switch_academy: "assistant.tool.ui_action",
+  switch_scope: "assistant.tool.ui_action",
 };
 
 export const toolKey = (name: string): AcademorixMessageKey =>

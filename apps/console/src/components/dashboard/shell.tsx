@@ -70,6 +70,8 @@ import { AvatarDefs, RoleAvatar } from "./role-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
 import { Wordmark } from "./wordmark";
 import { AiMark } from "@/components/platform/ai-mark";
+import { GuideAnchor } from "@/components/platform/guide-anchor";
+import { OPEN_ACADEMY_SWITCHER_EVENT } from "@/components/platform/ui-tools/runner-model";
 
 /** Below this width the sidebar folds into the top bar + a nav sheet (brand rule). */
 const WIDE = "(min-width: 900px)";
@@ -81,11 +83,22 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
   const { tenant } = useTenant();
   const t = useT();
   const [open, setOpen] = useState(false);
+  const self = useRef<HTMLButtonElement>(null);
+  // ADR 0037 switch_academy (after the person's yes): open the switcher; the person picks.
+  useEffect(() => {
+    const on = () => {
+      // The visible one of the header / sidebar copies opens.
+      if (self.current?.offsetParent) setOpen(true);
+    };
+    window.addEventListener(OPEN_ACADEMY_SWITCHER_EVENT, on);
+    return () => window.removeEventListener(OPEN_ACADEMY_SWITCHER_EVENT, on);
+  }, []);
   const season = ctx.data?.seasons.find((s) => s.id === ctx.data?.activeSeasonId);
   const academy = tenant ?? ctx.data?.tenant ?? null;
   return (
     <>
       <button
+        ref={self}
         aria-haspopup="dialog"
         aria-label={t("console.shell.switchAcademy", {
           academy: academy?.name ?? t("common.academy"),
@@ -510,31 +523,39 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     {/* Filters every list to a scope inside the caller's grants; hidden with one
                     scope. Phones: at the top of the nav sheet instead. */}
                     {sm ? (
-                      <HeaderScopeCombobox
-                        className={lg ? "me-1 w-60" : "me-1 w-40"}
-                        label={t("console.shell.scope")}
-                      />
+                      <GuideAnchor guideId="header.scopeSwitcher">
+                        <HeaderScopeCombobox
+                          className={lg ? "me-1 w-60" : "me-1 w-40"}
+                          label={t("console.shell.scope")}
+                        />
+                      </GuideAnchor>
                     ) : null}
-                    <Button
-                      aria-label={t("console.shell.jumpLabel")}
-                      className={
-                        lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
-                      }
-                      isIconOnly={!lg}
-                      size="sm"
-                      variant={lg ? "secondary" : "ghost"}
-                      onPress={() => setPaletteOpen(true)}
-                    >
-                      <Magnifier aria-hidden className="size-4" />
-                      {lg ? (
-                        <>
-                          <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
-                          <ShortcutKbd className="ms-auto" shortcut={SHORTCUTS.palette} />
-                        </>
-                      ) : null}
-                    </Button>
-                    <AssistantButton showWord={lg} wide={sm} />
-                    <HelpButton chat={chat} wide={sm} />
+                    <GuideAnchor guideId="header.search">
+                      <Button
+                        aria-label={t("console.shell.jumpLabel")}
+                        className={
+                          lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"
+                        }
+                        isIconOnly={!lg}
+                        size="sm"
+                        variant={lg ? "secondary" : "ghost"}
+                        onPress={() => setPaletteOpen(true)}
+                      >
+                        <Magnifier aria-hidden className="size-4" />
+                        {lg ? (
+                          <>
+                            <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
+                            <ShortcutKbd className="ms-auto" shortcut={SHORTCUTS.palette} />
+                          </>
+                        ) : null}
+                      </Button>
+                    </GuideAnchor>
+                    <GuideAnchor guideId="header.assistant">
+                      <AssistantButton showWord={lg} wide={sm} />
+                    </GuideAnchor>
+                    <GuideAnchor guideId="header.help">
+                      <HelpButton chat={chat} wide={sm} />
+                    </GuideAnchor>
                     <NotificationBell />
                     {layout.asideTitle ? (
                       <AppLayout.AsideTrigger

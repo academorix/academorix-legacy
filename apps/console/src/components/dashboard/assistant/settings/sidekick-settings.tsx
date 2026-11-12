@@ -19,10 +19,12 @@ import {
 import { Gear } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Button, Label, Radio, RadioGroup, Switch, Tabs } from "@heroui/react";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { Link } from "react-router";
 
 import { AiMark } from "@/components/platform/ai-mark";
+import { guideAttrs } from "@/components/platform/guide-anchor";
+import { OPEN_SIDEKICK_SETTINGS_EVENT } from "@/components/platform/ui-tools/registry";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
@@ -53,6 +55,11 @@ import { UsageTab } from "./usage-tab";
 
 export const SIDEKICK_SETTINGS_ID = "sidekick-settings";
 
+/** Tabs that are guide anchors (plan ai-full-scope §15). */
+const TAB_GUIDE: Partial<Record<SidekickTab, { guideId: string }>> = {
+  permissions: { guideId: "sidekick.permissions" },
+};
+
 const TAB_KEY: Record<SidekickTab, AcademorixMessageKey> = {
   me: "console.assistant.settings.tab.me",
   permissions: "console.assistant.settings.tab.permissions",
@@ -71,6 +78,13 @@ export function SidekickSettingsGear({
   const t = useT();
   const stack = useStackedOverlay();
   const open = stack.getIsOpen(SIDEKICK_SETTINGS_ID);
+  // ADR 0037 open_drawer "sidekick_settings": the AI (or a guide) opens this drawer.
+  const setOpen = stack.setIsOpen;
+  useEffect(() => {
+    const on = () => setOpen(SIDEKICK_SETTINGS_ID, true);
+    window.addEventListener(OPEN_SIDEKICK_SETTINGS_EVENT, on);
+    return () => window.removeEventListener(OPEN_SIDEKICK_SETTINGS_EVENT, on);
+  }, [setOpen]);
   return (
     <>
       <Button
@@ -144,7 +158,12 @@ export function SidekickSettingsTabs({
       <Tabs.ListContainer>
         <Tabs.List aria-label={t("console.assistant.settings.tabs")}>
           {tabs.map((tab) => (
-            <Tabs.Tab key={tab} data-testid={`sidekick-tab-${tab}`} id={tab}>
+            <Tabs.Tab
+              key={tab}
+              data-testid={`sidekick-tab-${tab}`}
+              id={tab}
+              {...guideAttrs(TAB_GUIDE[tab]?.guideId)}
+            >
               {t(TAB_KEY[tab])}
               <Tabs.Indicator />
             </Tabs.Tab>

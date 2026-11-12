@@ -14,6 +14,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
 
 import { SummaryTable } from "@/components/platform";
+import { GuideAnchor } from "@/components/platform/guide-anchor";
 import { useOpenRecord } from "@/components/platform/records/use-open-record";
 import { useI18n } from "@/lib/i18n";
 import { saveFile } from "@/lib/save-file";
@@ -179,14 +180,17 @@ function InvoiceDetail({
               </Button>
             ) : null}
             {open && can.manage ? (
-              <Button
-                isPending={remind.isPending}
-                size="sm"
-                variant="secondary"
-                onPress={() => void remind([row])}
-              >
-                {t("console.finance.invoices.sendReminder")}
-              </Button>
+              // A guide step on it waits for the person's own press (the AI never sends it).
+              <GuideAnchor guideId="invoices.sendReminder">
+                <Button
+                  isPending={remind.isPending}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => void remind([row])}
+                >
+                  {t("console.finance.invoices.sendReminder")}
+                </Button>
+              </GuideAnchor>
             ) : null}
             {open && can.manage ? (
               <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
@@ -389,6 +393,7 @@ export function FinanceView() {
             ? {
                 label: t("console.finance.invoices.new"),
                 module: "M6",
+                guideId: "invoices.new",
                 onPress: () => void navigate("new"),
               }
             : undefined
@@ -472,6 +477,8 @@ export function FinanceView() {
 
       <ResourceTable
         ariaLabel={t("console.finance.invoices.title")}
+        filtersGuideId="invoices.statusFilter"
+        rowGuideId="invoices.row"
         bulkActions={
           can.manage
             ? [

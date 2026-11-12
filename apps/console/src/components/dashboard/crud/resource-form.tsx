@@ -11,6 +11,7 @@ import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { EnumCombobox, TeamCombobox } from "../pickers";
 import { ScopeField } from "../tenancy/scope-picker";
 import type { FieldValue, FormField, FormValues } from "./types";
+import { guideAttrs } from "@/components/platform/guide-anchor";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+?[0-9 ()-]{7,}$/;
@@ -214,14 +215,17 @@ export function Field<V extends FormValues>({
   error,
   onChange,
   onBlur,
+  guideId,
 }: {
+  /** The field's guide anchor (plan ai-full-scope §15); wraps it in a box guides can find. */
+  guideId?: string;
   field: FormField<V>;
   value: FieldValue;
   error?: string;
   onChange: (v: FieldValue) => void;
   onBlur: () => void;
 }) {
-  return (
+  const field = (
     <WithFieldHelp help={f.help} label={f.label}>
       <FieldControl
         error={error}
@@ -308,4 +312,5 @@ export function Field<V extends FormValues>({
       />
     </WithFieldHelp>
   );
+  return guideId ? <div {...guideAttrs(guideId)}>{field}</div> : field;
 }

@@ -1,4 +1,4 @@
-import type { AssistantAction } from "@academorix/api";
+import type { AssistantAction, AssistantGuide } from "@academorix/api";
 import { useAssistantAvailability, useAssistantChat, useFlag } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
@@ -36,6 +36,7 @@ import { chatMode } from "./chat/mode";
 import { useChatTurns } from "./chat/use-chat-turns";
 import { WebToggle } from "./chat/web-toggle";
 import { useAiRun } from "./use-ai-run";
+import { assistantGuideSteps, playGuide } from "@/components/guides/guide-host";
 
 /** The agent's sheet scrolls: a conversation outgrows a dynamically sized sheet. */
 const AGENT_SHEET: { snapPoints: string[]; enableDynamicSizing: boolean } = {
@@ -81,7 +82,13 @@ export function AssistantSheet({
   const agentFlag = useFlag("ai.agent");
   const threadsFlag = useFlag("ai.threads");
   const { agent, saved } = chatMode({ agent: agentFlag, threads: threadsFlag }, chat !== null);
-  const turns = useChatTurns(context, isOpen && agent);
+  // ADR 0037: UI actions only while the server's availability says `features.uiTools`.
+  const uiAvailability = useAssistantAvailability(isOpen && agent);
+  const turns = useChatTurns(
+    context,
+    isOpen && agent,
+    uiAvailability.data?.features?.uiTools === true,
+  );
   const [view, setView] = useState<"chat" | "threads">("chat");
   // Item 11: "Search the web" only with the agent on and the server saying the academy allows it.
   const availability = useAssistantAvailability(isOpen && agent);
@@ -133,6 +140,19 @@ export function AssistantSheet({
       subjectKind: context.record?.kind ?? null,
       subjectId: context.record?.id ?? null,
     });
+  };
+
+  /** An AI guide (plan §15): the sheet closes, then the one guide player plays it. */
+  const startGuide = (guide: AssistantGuide) => {
+    onOpenChange(false);
+    playGuide(
+      assistantGuideSteps(
+        guide,
+        context.persona,
+        (k) => t.dynamic(k, ""),
+        (place) => t("mobile.guides.goTo", { place }),
+      ),
+    );
   };
 
   /** An answer block opens an app screen: the sheet closes first so the screen shows. */
@@ -291,6 +311,8 @@ export function AssistantSheet({
                               }}
                               onRerun={() => turns.rerun(turn)}
                               onRate={(verdict) => turns.rate(turn, verdict)}
+                              onUndo={(uiId) => turns.undo(turn, uiId)}
+                              onGuide={startGuide}
                               onOpen={openRoute}
                             />
                           ))

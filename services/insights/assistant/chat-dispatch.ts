@@ -96,12 +96,20 @@ export async function dispatchChat(
 ): Promise<void> {
   let running: Promise<void> | null = null;
   let ctl: AbortController | null = null;
+  /**
+   * A `uiResult` that arrived while its turn was still pausing (an app can answer a UI action
+   * faster than the paused turn is stored): it resumes the turn as soon as that job ends.
+   */
+  let queued: ChatInFrame | null = null;
   const run = (job: (signal: AbortSignal) => Promise<void>) => {
     const c = new AbortController();
     ctl = c;
     running = job(c.signal).finally(() => {
       if (ctl === c) ctl = null;
       running = null;
+      const next = queued;
+      queued = null;
+      if (next) run((signal) => s.resume(next, signal));
     });
   };
   for await (const f of frames) {
@@ -117,11 +125,16 @@ export async function dispatchChat(
       continue;
     }
     if (f.t === "cancel") {
+      queued = null;
       (ctl as AbortController | null)?.abort();
       await s.cancel(f.turnId);
       continue;
     }
     if (running) {
+      if (f.t === "uiResult" && !queued) {
+        queued = f;
+        continue;
+      }
       await send({ t: "error", code: "failed_precondition", message: CHAT_BUSY });
       continue;
     }
@@ -131,5 +144,7 @@ export async function dispatchChat(
   // The client went away mid-step: stop the step (metered `aborted`); a paused turn stays
   // in its 15-minute cache for a reconnecting client.
   (ctl as AbortController | null)?.abort();
+  await (running as Promise<void> | null);
+  // A queued resume started by the job's end runs to its own end too.
   await (running as Promise<void> | null);
 }

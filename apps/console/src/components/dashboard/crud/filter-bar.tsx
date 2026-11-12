@@ -4,6 +4,7 @@ import { Button, Dropdown, Label, Tag, TagGroup } from "@heroui/react";
 import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
+import { guideAttrs } from "@/components/platform/guide-anchor";
 import { useT } from "@/lib/i18n";
 
 import { ALL } from "../filters";
@@ -21,8 +22,11 @@ export function FilterBar<T>({
   onClearAll,
   isOpen,
   onOpenChange,
+  guideId,
 }: {
   filters: readonly ResourceFilter<T>[];
+  /** Guide anchor on the Add filter control (plan ai-full-scope §15). */
+  guideId?: string;
   valueOf: (f: ResourceFilter<T>) => string;
   onChange: (f: ResourceFilter<T>, value: string) => void;
   onClearAll: () => void;
@@ -42,6 +46,7 @@ export function FilterBar<T>({
           aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.addFilter)}
           size="sm"
           variant="secondary"
+          {...guideAttrs(guideId)}
         >
           <Plus aria-hidden className="size-4" />
           {t("console.table.addFilter")}

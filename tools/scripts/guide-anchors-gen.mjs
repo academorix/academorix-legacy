@@ -24,7 +24,7 @@ const SOURCES = {
   mobile: [join(root, "apps/mobile/app"), join(root, "apps/mobile/components")],
 };
 
-const ANCHOR = /guideId(?:=\{?|:\s*)["']([a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9_]+){1,4})["']\}?/g;
+const ANCHOR = /[gG]uideId(?:=\{?|:\s*)["']([a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9_]+){1,4})["']\}?/g;
 const NAV_USE = /navAnchor\(/;
 
 function* files(dir) {

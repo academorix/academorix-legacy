@@ -12,10 +12,7 @@ import type {
 } from "@academorix/domain";
 
 import type { ChildEntitlements } from "./commerce";
-
-interface Idempotent {
-  idempotencyKey: string;
-}
+import type { Idempotent } from "./idempotency";
 
 /*
  * Spec 058 Phase 1c (row 15.18) — the session-units contract the screens use beside the wallet:

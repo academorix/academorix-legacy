@@ -49,8 +49,9 @@ test.describe("safeguarding — the DSL rota only", () => {
       const adam = arrivals.getByRole("listitem").filter({ hasText: "Adam Al Mansoori" });
       // No "Medical alert" here: the flag comes from the safety medical card, which the seed doesn't create.
       await expect(adam).toContainText("Expected");
+      // The strip is a KpiStrip (role group); its second figure is "On site".
       const onSite = page
-        .getByRole("region", { name: "Today at a glance" })
+        .getByRole("group", { name: "Today at a glance" })
         .getByRole("definition")
         .nth(1);
       const before = Number(await onSite.textContent());

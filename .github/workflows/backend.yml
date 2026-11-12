@@ -156,6 +156,12 @@ jobs:
         working-directory: services
         env:
           npm_config_confirm_modules_purge: "false"
+          # The seed's fan-outs (per-service purges, coverage counts, per-team boards) run 2 RPCs
+          # wide to protect a serving instance (services/lib/seed/map-limit.ts). This box serves
+          # nothing: 8 wide. Run 43200484971 took 1158 / 787 / 1201 s for the three tests at 2.
+          DEMO_RPC_LIMIT: "8"
+        # One `encore test` invocation for the file. All three tests stay: the third is the only
+        # reset over a POPULATED world (the first resets an empty one).
         run: |
           sed -i -E 's/"id":[[:space:]]*"[^"]*"/"id": ""/' encore.app
           SEED_COVERAGE=1 encore test lib/seed/coverage.test.ts

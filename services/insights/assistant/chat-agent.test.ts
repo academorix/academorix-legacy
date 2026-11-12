@@ -200,6 +200,33 @@ describe("saved conversations (ai.threads)", () => {
     });
   });
 
+  it("on, with the academy's AI off: the question is refused before anything is stored", async () => {
+    await tenantFlag("ai.threads", true);
+    const off = (enabled: boolean) =>
+      ai.updateAiSettings(
+        {
+          idempotencyKey: idem(),
+          acceptedNotice: AI_NOTICE_VERSION,
+          enabled,
+          provider: "anthropic",
+          monthlyCap: null,
+        },
+        { authData: w.owner },
+      );
+    const before = await threadRows(w.headCoach);
+    await off(false);
+    try {
+      const { s, frames, signal } = socket(w.headCoach);
+      await s.startTurn(ask("Who is missing on Tuesday?"), signal);
+      expect(frames).toHaveLength(1);
+      expect(frames[0]).toMatchObject({ t: "error", code: "failed_precondition" });
+      expect(llm.stepCalls()).toHaveLength(0);
+      expect(await threadRows(w.headCoach)).toBe(before);
+    } finally {
+      await off(true);
+    }
+  });
+
   it("on: one thread per conversation; a follow-up's history comes from the thread, not the client", async () => {
     await tenantFlag("ai.threads", true);
     llm.scriptSteps([

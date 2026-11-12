@@ -553,6 +553,13 @@ export function agentSession(
           const regenerating = f.t === "regenerate" && !!f.threadId;
           // A new conversation's first question may carry the client's history: the same guards
           // as with saved conversations off (a continued one reads its own stored messages).
+          // The kill switch and the academy's switch before anything is stored: with AI off a
+          // question is never written to a saved conversation (the first step would be refused).
+          const on = await ai.availability({ authData: a });
+          if (!on.on)
+            throw APIError.failedPrecondition(
+              on.message ?? "Academorix AI is not available right now",
+            );
           const asked = regenerating ? null : questionOf(f);
           const parsed = asked && {
             question: asked.question,

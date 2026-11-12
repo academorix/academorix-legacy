@@ -328,6 +328,26 @@ export const athleteSummaries = api(
     }),
 );
 
+/**
+ * The caller's own athlete record's age (the server's date of birth), or null when the caller has
+ * no athlete record here. For the assistant's minors rule (DPIA C10); no other field leaves.
+ */
+export const selfAthleteAge = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/people/self-athlete-age" },
+  async (): Promise<{ age: number | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const self = await em.findOne(AthleteRow, { userId: a.userID as never });
+        if (!self) return { age: null };
+        const age = ageOn(String(self.dateOfBirth).slice(0, 10), new Date());
+        // NaN would cross the wire as null ("no athlete record" = adult rules): an unreadable
+        // date answers 0 instead, so the minors rule (DPIA C10) fails closed.
+        return { age: Number.isFinite(age) ? age : 0 };
+      });
+    }),
+);
+
 /** The caller's relationships in the active tenant (for iam conditions elsewhere). */
 export const relationships = api(
   { expose: false, auth: true, method: "GET", path: "/internal/people/relationships" },

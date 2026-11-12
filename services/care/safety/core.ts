@@ -149,6 +149,34 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
   return athleteOr404(em, athleteId);
 }
 
+/**
+ * Who may read and decide one athlete's consents: a guardian always; an adult athlete (18+) for
+ * themself, only for the "ai" decision (C9: adult athletes decide for themselves). Anyone else
+ * gets not_found (another family's child is indistinguishable from none).
+ */
+export const ADULT_DECIDES_AI =
+  "From 18 an athlete decides Academorix AI for themself, in their own Consent Centre";
+
+export async function requireConsentDecider(
+  em: Em,
+  a: Caller,
+  athleteId: string,
+  kind: string | null,
+): Promise<{ athlete: Athlete; asSelf: boolean }> {
+  fromPublicId("athlete", athleteId);
+  if (await isGuardianOf(em, a.userID, athleteId)) {
+    const athlete = await athleteOr404(em, athleteId);
+    // From 18 an athlete decides Academorix AI for themself, not their guardian (owner decision).
+    if (kind === "ai" && ageOf(athlete) >= 18) throw APIError.failedPrecondition(ADULT_DECIDES_AI);
+    return { athlete, asSelf: false };
+  }
+  if ((await selfAthleteOf(em, a.userID)) === athleteId) {
+    const athlete = await athleteOr404(em, athleteId);
+    if (ageOf(athlete) >= 18 && (kind === null || kind === "ai")) return { athlete, asSelf: true };
+  }
+  throw APIError.notFound("athlete not found");
+}
+
 export async function teamsOf(em: Em, athleteId: string) {
   return em.find(AthleteTeamRow, { athleteId: athleteId as never });
 }

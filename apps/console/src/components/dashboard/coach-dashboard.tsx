@@ -17,7 +17,7 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
 import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
-import { SummariseChip, useAssistantContext } from "./assistant";
+import { useAssistantContext } from "./assistant";
 import { EventRow } from "./event-row";
 import { formatShortDate, formatWeekday } from "./format";
 import { moduleOn } from "@/lib/config";
@@ -100,7 +100,6 @@ export function CoachDashboard() {
           <PageHeader
             actions={
               <>
-                <SummariseChip prompt="What needs my attention today?" />
                 {moduleOn("raiseConcern") ? (
                   <Button
                     className="min-h-11 sm:min-h-9"

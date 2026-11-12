@@ -43,6 +43,7 @@ export function copyableKeys(): string[] {
         d.sensitivity === "public" &&
         (d.scopes as readonly string[]).includes("tenant") &&
         !d.operatorOnly &&
+        !d.writtenBy &&
         !d.distinctAcrossNodes &&
         !d.perTenantUser,
     )

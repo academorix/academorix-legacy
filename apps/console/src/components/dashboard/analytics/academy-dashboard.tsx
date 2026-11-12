@@ -15,7 +15,7 @@ import { useI18n } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
 
 import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
-import { SummariseChip, useAssistantContext } from "../assistant";
+import { useAssistantContext } from "../assistant";
 import { EventRow } from "../event-row";
 import { formatDateTime, formatWeekday } from "../format";
 import { useOverview } from "../refine";
@@ -150,7 +150,6 @@ export function AcademyDashboard() {
         <PageHeader
           actions={
             <>
-              <SummariseChip prompt="Summarise this week at the academy" />
               {pathEnabled("/reports") ? (
                 <Link className={link} to="/reports">
                   {t("console.analytics.reportsLink")}

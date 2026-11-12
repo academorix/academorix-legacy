@@ -410,6 +410,93 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Platform-wide kill switch for Academorix AI (docs/AI.md §2.12, AI phase 0): with it off, the
+   * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
+   * every academy, whatever its own Settings → AI switch says. On by default everywhere, so
+   * nothing changes until a Platform Operator flips it globally, without a deploy. An academy
+   * cannot override it (its own switch is `ai_settings.enabled`).
+   */
+  "ai.engine": {
+    label: "Academorix AI (platform)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The model id Academorix AI calls on Amazon Bedrock (the Anthropic Messages API on
+   * `bedrock-runtime`), read per call so a Platform Operator can switch it without a deploy when
+   * an account cannot call the default. Global only. Must be a model that endpoint serves.
+   */
+  "ai.bedrock.model": {
+    label: "Academorix AI: Bedrock model id",
+    kind: "capability",
+    type: "string",
+    default: {
+      development: "eu.anthropic.claude-sonnet-5-5",
+      staging: "eu.anthropic.claude-sonnet-5-5",
+      production: "eu.anthropic.claude-sonnet-5-5",
+    },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Where Claude API inference runs (`inference_geo`). Owner decision 2026-11-11: Academorix is
+   * UAE-based and the US is the accepted location outside the UAE, so "us" (priced at 1.1x the
+   * standard rate). The only other value the API offers is "global" (any geography). Global only.
+   */
+  "ai.anthropic.inferenceGeo": {
+    label: "Academorix AI: Claude API inference location (us | global)",
+    kind: "capability",
+    type: "string",
+    default: { development: "us", staging: "us", production: "us" },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The operator's acknowledgement that the AI assessment (DPIA) was revised for inference in any
+   * geography. `ai.anthropic.inferenceGeo` may be set to "global" only while this is on, and ai
+   * runs "global" only while both say so (DPIA condition 2: a change of location needs the
+   * assessment revised first). Global only; off everywhere.
+   */
+  "ai.anthropic.globalAssessed": {
+    label: "Academorix AI: assessment revised for global inference",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /** The model id on the Claude API (Anthropic): the launch provider (owner decision 2026-11-11). */
+  "ai.anthropic.model": {
+    label: "Academorix AI: Anthropic API model id",
+    kind: "capability",
+    type: "string",
+    default: {
+      development: "claude-sonnet-5-5",
+      staging: "claude-sonnet-5-5",
+      production: "claude-sonnet-5-5",
+    },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Amazon Bedrock as an AI provider. Owner decision 2026-11-11: Academorix AI launches on the
+   * Claude API (Anthropic), because Claude on Bedrock is not available to the owner's AWS
+   * accounts. Off everywhere: Settings → AI lists the Claude API only, saving "bedrock" is
+   * refused, and an academy stored as "bedrock" runs on the Claude API. A Platform Operator turns
+   * it on globally. Academies can't override it.
+   */
+  "ai.provider.bedrock": {
+    label: "Academorix AI: Amazon Bedrock provider",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Per-provider kill switch for identity verification (backlog 17.7, ADR 0012 §10): with it off,
    * no new Didit session starts (results of sessions already started still land through the
    * webhook). Off in production until the pilot launch gate passes; a Platform Operator flips it

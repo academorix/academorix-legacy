@@ -509,7 +509,13 @@ export function AssistantPanel() {
               </PromptInput.ToolbarEnd>
             </PromptInput.Toolbar>
           </PromptInput.Shell>
-          <PromptInput.Footer>{t("console.assistant.footer")}</PromptInput.Footer>
+          <PromptInput.Footer>
+            {/* Free text goes to the model as typed: say what must stay out (DPIA). */}
+            <span className="block font-medium text-foreground">
+              {t("console.assistant.freeTextGuard")}
+            </span>
+            {t("console.assistant.footer")}
+          </PromptInput.Footer>
         </PromptInput>
       </Sheet.Footer>
     </OverlaySheet>
@@ -533,8 +539,11 @@ function Reply({
   const t = useT();
   const [editing, setEditing] = useState(false);
   if (turn.status === "streaming")
+    // The chat sends only a checked answer, whole: "Thinking…" until then, never unchecked text.
     return turn.text ? (
-      <ChatMessage.Content className="whitespace-pre-wrap">{turn.text}</ChatMessage.Content>
+      <ChatMessage.Content className="motion-answer whitespace-pre-wrap">
+        {turn.text}
+      </ChatMessage.Content>
     ) : (
       <div className="flex items-center gap-2 type-small" role="status">
         <TextShimmer className="text-muted">{t("console.assistant.thinking")}</TextShimmer>
@@ -577,7 +586,9 @@ function Reply({
           onChange={(e) => onEdit(e.target.value)}
         />
       ) : (
-        <ChatMessage.Content className="whitespace-pre-wrap">{turn.text}</ChatMessage.Content>
+        <ChatMessage.Content className="motion-answer whitespace-pre-wrap">
+          {turn.text}
+        </ChatMessage.Content>
       )}
       <p className="type-small inline-flex items-center gap-1.5 text-muted">
         <Sparkles aria-hidden className="size-3.5 text-(--mark)" />

@@ -15,18 +15,45 @@ export const capFromSetting = (v: unknown): number | null =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
 export const capToSetting = (cap: number | null): number => (cap === null ? -1 : cap);
 
+/** The endpoint that alone writes the switch and the accepted notice (it checks the notice). */
+const WRITTEN_BY = "PUT /ai/settings";
+
 export default defineSettings("ai", {
   "ai.enabled": {
     type: "boolean",
     default: false,
     scopes: ["tenant"],
     permission: EDIT,
+    // Turning AI on needs the notice accepted, which only PUT /ai/settings checks (DPIA).
+    writtenBy: WRITTEN_BY,
     sensitivity: "public",
     i18n: { label: "setting.ai.enabled", description: "setting.ai.enabled.description" },
     keywords: ["ai", "assistant", "kill switch"],
     page: "ai",
     group: "engine",
     order: 1,
+    ui: { customPage: "ai" },
+    surfaces: ["console"],
+  },
+  /**
+   * The AI notice version an admin accepted when turning AI on (AI_NOTICE_VERSION). AI runs only
+   * while it equals the current version, so a new notice version needs a new acceptance.
+   */
+  "ai.noticeAccepted": {
+    type: "string",
+    default: "",
+    scopes: ["tenant"],
+    permission: EDIT,
+    writtenBy: WRITTEN_BY,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.ai.noticeAccepted",
+      description: "setting.ai.noticeAccepted.description",
+    },
+    keywords: ["ai", "notice"],
+    page: "ai",
+    group: "engine",
+    order: 4,
     ui: { customPage: "ai" },
     surfaces: ["console"],
   },

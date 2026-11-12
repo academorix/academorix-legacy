@@ -166,6 +166,7 @@ export function createFixtureClient(
     assignCases: (...args) => run("assignCases", args),
     assignForm: (...args) => run("assignForm", args),
     assignVisitorEscort: (...args) => run("assignVisitorEscort", args),
+    assistantAvailability: (...args) => run("assistantAvailability", args),
     assistantInterest: (...args) => run("assistantInterest", args),
     assistantRequests: (...args) => run("assistantRequests", args),
     assistantRun: (...args) => run("assistantRun", args),

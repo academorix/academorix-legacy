@@ -10485,6 +10485,10 @@ export namespace safety {
                 granted: number
                 total: number
             }
+            ai: {
+                granted: number
+                total: number
+            }
         }
     }
 
@@ -10494,6 +10498,10 @@ export namespace safety {
         "medical_sharing": ConsentStateWire
         "data_sharing": ConsentStateWire
         marketing: ConsentStateWire
+        /**
+         * C9: may this athlete's data be sent to Academorix AI (opt-in).
+         */
+        ai: ConsentStateWire
     }
 
     export interface ConsentStateWire {
@@ -18739,6 +18747,16 @@ export namespace assistant {
         amountDue: src.Money
     }
 
+    /**
+     * Whether Academorix AI is available to the caller, and why not (DPIA C10): an athlete under 18
+     * never gets it; otherwise the platform kill switch and the academy's switch decide. The apps
+     * hide their AI entry points from this answer; every AI endpoint still checks on its own.
+     */
+    export interface AssistantAvailabilityWire {
+        available: boolean
+        reason: "minor_athlete" | "platform_off" | "academy_off" | null
+    }
+
     export interface AssistantInterestWire {
         id: string
         savedAt: string
@@ -18935,6 +18953,7 @@ export namespace assistant {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.assistantAvailability = this.assistantAvailability.bind(this)
             this.assistantChat = this.assistantChat.bind(this)
             this.assistantDraft = this.assistantDraft.bind(this)
             this.assistantDraftFeedback = this.assistantDraftFeedback.bind(this)
@@ -18943,6 +18962,12 @@ export namespace assistant {
             this.assistantRun = this.assistantRun.bind(this)
             this.assistantWaitlist = this.assistantWaitlist.bind(this)
             this.mcp = this.mcp.bind(this)
+        }
+
+        public async assistantAvailability(): Promise<AssistantAvailabilityWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/availability`)
+            return await resp.json() as AssistantAvailabilityWire
         }
 
         public async assistantChat(): Promise<StreamInOut<ChatInFrame, ChatOutFrame>> {
@@ -26637,6 +26662,16 @@ export namespace ai {
             id: string
             configured: boolean
             secretName: string
+            /**
+             * The model id calls use (operator flag, else the default).
+             */
+            model: string
+
+            /**
+             * From the last real call or the operator's check: "not_callable" when the account can't
+             * use the model (Settings → AI then says so instead of "Ready"). "unknown" before any call.
+             */
+            modelStatus: ModelStatus
         }[]
         usage: {
             since: string
@@ -26653,6 +26688,30 @@ export namespace ai {
         } | null
     }
 
+    export interface ModelCheckWire {
+        results: {
+            provider: string
+            model: string
+            /**
+             * callable · key_rejected (401 authentication_error) · no_credit (402 billing_error) ·
+             * not_callable (403 / 404: the model isn't available to this key) · not_configured (no
+             * secret) · failed (anything else, e.g. rate limit or overload: try again).
+             */
+            status: "callable" | "key_rejected" | "no_credit" | "not_callable" | "not_configured" | "failed"
+
+            httpStatus: number
+            /**
+             * The provider's error type (e.g. "billing_error"), never its message; null when none.
+             */
+            errorType: string | null
+        }[]
+    }
+
+    /**
+     * What Settings → AI shows for a provider whose secret is set.
+     */
+    export type ModelStatus = "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown"
+
     export interface UpdateAiSettingsRequest {
         idempotencyKey: string
         enabled: boolean
@@ -26661,6 +26720,11 @@ export namespace ai {
          * Calls per calendar month; null = no academy cap.
          */
         monthlyCap: number | null
+
+        /**
+         * Turning AI on: the version of the notice the admin accepted (AI_NOTICE_VERSION).
+         */
+        acceptedNotice?: string | null
     }
 
     export class ServiceClient {
@@ -26669,6 +26733,7 @@ export namespace ai {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.aiSettings = this.aiSettings.bind(this)
+            this.checkModels = this.checkModels.bind(this)
             this.updateAiSettings = this.updateAiSettings.bind(this)
         }
 
@@ -26676,6 +26741,20 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ai/settings`)
             return await resp.json() as AiSettingsWire
+        }
+
+        /**
+         * Platform Operators only: make one tiny real call per provider whose secret is set (Bedrock only
+         * while `ai.provider.bedrock` is on; nothing at all while `ai.engine` is off), with the
+         * model id calls use now, and record whether it is callable (Settings → AI reads the result).
+         * The log carries provider / model / status only — never a key or the provider's text. No
+         * academy data is sent (the prompt is a fixed word). Never run in tests: the test environment
+         * refuses it.
+         */
+        public async checkModels(): Promise<ModelCheckWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ai/operator/check-models`)
+            return await resp.json() as ModelCheckWire
         }
 
         public async updateAiSettings(params: UpdateAiSettingsRequest): Promise<AiSettingsWire> {
@@ -26686,9 +26765,10 @@ export namespace ai {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                enabled:    params.enabled,
-                monthlyCap: params.monthlyCap,
-                provider:   params.provider,
+                acceptedNotice: params.acceptedNotice,
+                enabled:        params.enabled,
+                monthlyCap:     params.monthlyCap,
+                provider:       params.provider,
             }
 
             // Now make the actual call to the API

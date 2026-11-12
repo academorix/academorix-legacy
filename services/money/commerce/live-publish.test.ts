@@ -27,6 +27,14 @@ describe("live publish of invoice changes", () => {
     vi.restoreAllMocks();
   });
 
+  const payerUserId = newPublicId("user");
+
+  /** The record-changed notices of one resource (the staff table's, or the payer's own). */
+  const published = (resource: string): RecordChangedV1[] =>
+    publishSpy.mock.calls
+      .map((c) => c[0] as RecordChangedV1)
+      .filter((m) => m.resource === resource);
+
   async function stageInvoice(kind: InvoiceChangedV1["kind"], invoiceId: string): Promise<void> {
     const orm = await getOrm();
     await withTenant(orm, { tenantID: W.tenantId }, (em) =>
@@ -39,7 +47,7 @@ describe("live publish of invoice changes", () => {
           kind,
           invoiceId,
           number: "INV-001",
-          payerUserId: newPublicId("user"),
+          payerUserId,
           athleteId: null,
           scopePath: W.rootPath,
           total: { amountMinor: 10_000, currency: "AED" },
@@ -57,8 +65,8 @@ describe("live publish of invoice changes", () => {
     await stageInvoice("issued", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
-    const call = publishSpy.mock.calls[0]![0];
+    expect(published("invoice")).toHaveLength(1);
+    const call = published("invoice")[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: W.tenantId,
@@ -71,6 +79,17 @@ describe("live publish of invoice changes", () => {
     expect(call).not.toHaveProperty("number");
     expect(call).not.toHaveProperty("total");
     expect(call).not.toHaveProperty("payerUserId");
+    // The payer's own pay screens hear it too: one member-targeted notice, ids only.
+    expect(published("payer_invoice")).toEqual([
+      expect.objectContaining({
+        tenantId: W.tenantId,
+        scopePath: "member",
+        userId: payerUserId,
+        id: invoiceId,
+        op: "create",
+      }),
+    ]);
+    expect(published("payer_invoice")[0]).not.toHaveProperty("number");
   });
 
   it("invoice paid publishes record-changed with op=update", async () => {
@@ -78,8 +97,8 @@ describe("live publish of invoice changes", () => {
     await stageInvoice("paid", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
-    const call = publishSpy.mock.calls[0]![0];
+    expect(published("invoice")).toHaveLength(1);
+    const call = published("invoice")[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: W.tenantId,
@@ -99,8 +118,8 @@ describe("live publish of invoice changes", () => {
     await stageInvoice("voided", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
-    const call = publishSpy.mock.calls[0]![0];
+    expect(published("invoice")).toHaveLength(1);
+    const call = published("invoice")[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: W.tenantId,
@@ -120,8 +139,8 @@ describe("live publish of invoice changes", () => {
     await stageInvoice("payment_failed", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
-    const call = publishSpy.mock.calls[0]![0];
+    expect(published("invoice")).toHaveLength(1);
+    const call = published("invoice")[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: W.tenantId,
@@ -137,8 +156,8 @@ describe("live publish of invoice changes", () => {
     await stageInvoice("reminder", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
-    const call = publishSpy.mock.calls[0]![0];
+    expect(published("invoice")).toHaveLength(1);
+    const call = published("invoice")[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: W.tenantId,
@@ -154,8 +173,8 @@ describe("live publish of invoice changes", () => {
     await stageInvoice("overdue", invoiceId);
     await flushOutbox(W.tenantId);
 
-    expect(publishSpy).toHaveBeenCalledTimes(1);
-    const call = publishSpy.mock.calls[0]![0];
+    expect(published("invoice")).toHaveLength(1);
+    const call = published("invoice")[0]!;
     expect(call).toMatchObject({
       version: 1,
       tenantId: W.tenantId,

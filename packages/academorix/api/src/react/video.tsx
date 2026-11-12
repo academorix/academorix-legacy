@@ -18,6 +18,7 @@ export const videoKeys = {
   identities: (id: string) => ["video", "identities", id] as const,
   summary: (fixtureId: string) => ["video", "summary", fixtureId] as const,
   calibration: (id: string) => ["video", "calibration", id] as const,
+  moment: (id: string, tMs: number) => ["video", "moment", id, tMs] as const,
 };
 
 const refresh = (qc: QueryClient, ...roots: string[]) =>
@@ -75,6 +76,25 @@ export const useMatchCalibration = (id: Id<"videoMatch"> | undefined, enabled = 
   });
 };
 
+/**
+ * Who is where at a moment of the match (screens behind `video.studioMoment`). `tMs` is rounded
+ * to the second so scrubbing does not fetch every frame.
+ */
+export const useMatchMoment = (
+  id: Id<"videoMatch"> | undefined,
+  tMs: number | null,
+  enabled = true,
+) => {
+  const api = useApi();
+  const at = tMs === null ? -1 : Math.max(0, Math.round(tMs / 1000) * 1000);
+  return useQuery({
+    queryKey: videoKeys.moment(id ?? "", at),
+    queryFn: () => api.matchMoment({ id: id!, tMs: at }),
+    enabled: enabled && !!id && at >= 0,
+    placeholderData: (prev) => prev,
+  });
+};
+
 // --- writes (idempotency key added here; reuse `idempotencyKey` to retry one intent) ---
 type Keyed<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 type Input<K extends keyof VideoAnalysisApi> = Parameters<VideoAnalysisApi[K]>[0];
@@ -85,7 +105,8 @@ function useVideoWrite<
     | "setTrackIdentity"
     | "approveMatch"
     | "deleteVideoMatch"
-    | "setMatchCalibration",
+    | "setMatchCalibration"
+    | "openMomentInStudio",
 >(method: K, roots: readonly string[] = []) {
   const api = useApi();
   const qc = useQueryClient();
@@ -106,6 +127,8 @@ export const useApproveMatch = () => useVideoWrite("approveMatch", ["athlete", "
 export const useDeleteVideoMatch = () => useVideoWrite("deleteVideoMatch");
 /** Save the venue's calibration (later analyses at that venue use it). */
 export const useSetMatchCalibration = () => useVideoWrite("setMatchCalibration");
+/** "Open this moment in Coach Studio": a new board for the team (also refreshes Studio's lists). */
+export const useOpenMomentInStudio = () => useVideoWrite("openMomentInStudio", ["studio"]);
 
 /**
  * Upload a recorded match: signed multipart upload (each part PUT straight to its single-use URL,

@@ -256,6 +256,9 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
     "ai.video.summaries": "tenant",
     "video.analysis.calibration": "tenant",
     "video.analysis.playerStats": "tenant",
+    // AI scope wave 2, video core (slice w2-studio-moment-ask).
+    "video.studioMoment": "tenant",
+    "ai.video.ask": "tenant",
   };
   const ENVS = ["development", "staging", "production"] as const;
   const catalogue = FLAG_CATALOGUE as Record<

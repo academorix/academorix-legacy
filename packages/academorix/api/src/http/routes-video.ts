@@ -8,6 +8,8 @@ import type {
   VideoIdentities,
   VideoIdentityView,
   VideoMatchView,
+  VideoMoment,
+  VideoMomentBoard,
   VideoSummary,
   VideoUploadStart,
 } from "../video";
@@ -111,6 +113,24 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
           idempotencyKey: i.idempotencyKey,
           points: i.points.map((p) => ({ landmark: p.landmark, u: p.u, v: p.v })),
           pitch: i.pitch ?? null,
+        }),
+      ),
+  },
+  matchMoment: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/moment",
+    impl: (c) => (i) =>
+      wire<VideoMoment>(c.enc.video_analysis.matchMoment(i.id, { tMs: Math.round(i.tMs) })),
+  },
+  openMomentInStudio: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/moment/board",
+    impl: (c) => (i) =>
+      wire<VideoMomentBoard>(
+        c.enc.video_analysis.openMomentInStudio(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          tMs: Math.round(i.tMs),
+          title: i.title,
         }),
       ),
   },

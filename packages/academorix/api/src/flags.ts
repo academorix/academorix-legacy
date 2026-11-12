@@ -755,6 +755,23 @@ export const CAPABILITY_FLAGS = {
     "Video: player stats (minutes, involvements, heat map)",
     true,
   ),
+  /*
+   * --- AI scope wave 2, video core (slice w2-studio-moment-ask). Both off everywhere.
+   */
+  /**
+   * "Open this moment in Coach Studio": from a paused moment of an analysed match, the team's
+   * coach gets a new Studio board with every tracked player and the ball at their positions. No
+   * model. Off: the worker is not asked for sampled positions, any it sends are dropped at
+   * ingest, and the moment endpoints answer not_found.
+   */
+  "video.studioMoment": offEverywhere("Video: open a match moment in Coach Studio", true),
+  /**
+   * "Ask about this match": a Sidekick read tool over a match's event list and stats (never
+   * frames) that answers with the matching clips' time ranges. US-region academies only, through
+   * the platform/ai gate, per-child AI consent and the minors rule. Off: the tool is not offered
+   * and its read endpoint answers not_found.
+   */
+  "ai.video.ask": offEverywhere("Academorix AI: ask about a match video", true),
   /**
    * Brand import from the academy's public website (docs/plans/ai-assistant-phases-2026-11-11.md
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the

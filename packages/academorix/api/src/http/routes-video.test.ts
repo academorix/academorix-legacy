@@ -25,6 +25,8 @@ function ctx() {
     videoSummary: vi.fn(async () => ({ players: [] })),
     matchCalibration: vi.fn(async () => ({ calibration: null })),
     setMatchCalibration: vi.fn(async () => ({ calibration: null })),
+    matchMoment: vi.fn(async () => ({ placements: [] })),
+    openMomentInStudio: vi.fn(async () => ({ boardId: "brd_1" })),
   };
   return { v: video_analysis, c: { enc: { video_analysis } } as unknown as RouteContext };
 }
@@ -82,9 +84,33 @@ describe("video routes", () => {
     });
   });
 
+  it("Coach Studio moments: the time rounded to a millisecond, the title and the key", async () => {
+    const { v, c } = ctx();
+    await VIDEO_ROUTES.matchMoment!.impl(c)({ id: "vma_1", tMs: 12_000.4 });
+    expect(v.matchMoment).toHaveBeenCalledWith("vma_1", { tMs: 12_000 });
+    await VIDEO_ROUTES.openMomentInStudio!.impl(c)({
+      idempotencyKey: "k7",
+      id: "vma_1",
+      tMs: 754_000,
+      title: "Match moment 12:34",
+    });
+    expect(v.openMomentInStudio).toHaveBeenCalledWith("vma_1", {
+      idempotencyKey: "k7",
+      tMs: 754_000,
+      title: "Match moment 12:34",
+    });
+  });
+
   it("the generated client has every endpoint the routes call", () => {
     const proto = video_analysis.ServiceClient.prototype as unknown as Record<string, unknown>;
-    for (const m of ["matchCalibration", "setMatchCalibration", "matchIdentities", "videoSummary"])
+    for (const m of [
+      "matchCalibration",
+      "setMatchCalibration",
+      "matchIdentities",
+      "videoSummary",
+      "matchMoment",
+      "openMomentInStudio",
+    ])
       expect(typeof proto[m], m).toBe("function");
   });
 

@@ -141,6 +141,42 @@ export interface VideoSummary {
   }[];
 }
 
+/** One token at a match moment: our player, an opponent or the ball (pitch metres). */
+export interface VideoMomentPlacement {
+  kind: "player" | "opponent" | "ball";
+  trackId: string;
+  xM: number;
+  yM: number;
+  number: number | null;
+  /** Only a coach-confirmed, consented athlete of our roster. */
+  athleteId: Id<"athlete"> | null;
+  /** That athlete's short name; empty for everyone else. */
+  label: string;
+}
+
+/** Who is where at a moment (`video.studioMoment`; not_found while it is off). */
+export interface VideoMoment {
+  matchId: Id<"videoMatch">;
+  tMs: number;
+  durationS: number;
+  sportKey: string;
+  pitch: { lengthM: number; widthM: number };
+  /** The Coach Studio surface the board uses; null when the sport has no field board. */
+  surfaceId: string | null;
+  placements: readonly VideoMomentPlacement[];
+  /** Players not seen near that moment (or beyond the board's 60 tokens). */
+  leftOut: number;
+  /** Shots, as quick picks for a moment. */
+  keyMoments: readonly { tMs: number; kind: string }[];
+}
+
+export interface VideoMomentBoard {
+  boardId: Id<"board">;
+  title: string;
+  placed: number;
+  leftOut: number;
+}
+
 export interface VideoAnalysisApi {
   /** The coach of the fixture's team starts the analysis (one per fixture and team). */
   createVideoMatch(input: Idempotent & { fixtureId: Id<"fixture"> }): Promise<VideoMatchView>;
@@ -174,4 +210,10 @@ export interface VideoAnalysisApi {
       pitch?: { lengthM: number; widthM: number } | null;
     },
   ): Promise<VideoCalibration>;
+  /** Who is where at `tMs` of the match (the team's coach; `video.studioMoment`). */
+  matchMoment(input: { id: Id<"videoMatch">; tMs: number }): Promise<VideoMoment>;
+  /** A new Coach Studio board for the team with everyone at that moment (`title`: the app's words). */
+  openMomentInStudio(
+    input: Idempotent & { id: Id<"videoMatch">; tMs: number; title: string },
+  ): Promise<VideoMomentBoard>;
 }

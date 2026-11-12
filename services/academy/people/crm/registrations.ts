@@ -121,16 +121,33 @@ async function checkedAnswers(
   return { key: form.key, version: form.version, answers };
 }
 
+/**
+ * The smallest team the PUBLIC link lists. A team is typed by staff and has no "open to the
+ * public" flag, so a 1:1 or a private group (named after a child) is a team of a handful of
+ * places: those never reach a caller who isn't signed in.
+ */
+export const MIN_PUBLIC_TEAM_CAPACITY = 6;
+
+/** What an unauthenticated caller may learn about a team: age group and level, never the staff-typed name. */
+export const publicTeamLabel = (t: Pick<TeamRef, "ageGroup" | "level">, fallback: string) =>
+  [t.ageGroup, t.level]
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .join(" · ") || fallback;
+
 async function options(
   em: EntityManager,
   academyName: string,
   form: RegistrationFormWire | null,
+  /** The public link (no sign-in): only teams meant for the public, with public labels. */
+  publicView = false,
 ): Promise<RegistrationOptionsWire> {
-  const teams = await em.find(
+  const all = await em.find(
     TeamRefRow,
     { status: "active", seasonStatus: "active" },
     { filters: { scope: false }, orderBy: { name: "asc" } },
   );
+  const teams = publicView ? all.filter((t) => t.capacity >= MIN_PUBLIC_TEAM_CAPACITY) : all;
   const by = new Map<string, TeamRef[]>();
   for (const t of teams) by.set(t.sportKey, [...(by.get(t.sportKey) ?? []), t]);
   const programmes = [];
@@ -140,7 +157,7 @@ async function options(
     for (const t of list)
       rows.push({
         id: t.id as string,
-        name: t.name,
+        name: publicView ? publicTeamLabel(t, sport(key as SportKey).name) : t.name,
         ageGroup: t.ageGroup,
         branchName: t.branchName,
         full: (await placesOf(em, t)).free === 0,
@@ -191,7 +208,7 @@ export const publicRegistrationOptions = api(
       const name = await academyName(tenantId);
       const form = await registrationForm(tenantId);
       const orm = await getOrm();
-      return withTenant(orm, { tenantID: tenantId }, (em) => options(em, name, form));
+      return withTenant(orm, { tenantID: tenantId }, (em) => options(em, name, form, true));
     }),
 );
 
@@ -272,7 +289,9 @@ export async function submit(
       { id: req.preferredTeamId as never },
       { filters: { scope: false } },
     );
-    if (!t) throw coded.notFound("people_team_not_found", "team not found");
+    // The public link only places into teams it lists (a private group answers like an unknown id).
+    if (!t || (channel === "public_link" && t.capacity < MIN_PUBLIC_TEAM_CAPACITY))
+      throw coded.notFound("people_team_not_found", "team not found");
     if (t.sportKey !== req.sportKey)
       throw withCode(
         APIError.invalidArgument("that team isn't in the chosen programme").withDetails({

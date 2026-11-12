@@ -55,6 +55,7 @@ import {
   askMessage,
   beginThreadTurn,
   ThreadInputError,
+  turnAthletes,
   type NewThreadMessage,
   type ThreadStore,
 } from "./thread-turns";
@@ -100,6 +101,8 @@ interface TurnMeta {
   threadId?: string | null;
   /** The question that created that conversation (for a model-written title, item 8). */
   newThreadQuestion?: string | null;
+  /** The stored question's message id: the turn's messages are tagged with its athletes (C9). */
+  questionId?: string | null;
   /** The public help corpus goes with every step of this question (item 7, `ai.helpDocs`). */
   help?: boolean;
 }
@@ -339,7 +342,35 @@ export function agentSession(
     return { d, meta, last: () => last };
   }
 
+  /**
+   * C9: every message this turn kept carries the athletes whose records it read, so a later
+   * withdrawal of a child's AI consent deletes them (threads.ts `forgetWithdrawn`). Best effort,
+   * logged without content.
+   */
+  async function tagTurn(store: ThreadStore | null, meta: TurnMeta, s: TurnState) {
+    const ids = turnAthletes(s.handles);
+    if (!store || !meta.threadId || !meta.questionId || !ids.length) return;
+    await store.tagTurn(meta.threadId, meta.questionId, ids).catch((e: unknown) =>
+      logWarn("assistant conversation athletes not tagged", {
+        error: e instanceof APIError ? e.code : "unknown",
+      }),
+    );
+  }
+
   async function finish(
+    o: TurnOutcome,
+    meta: TurnMeta,
+    last: () => { id: string; model: string },
+    store: ThreadStore | null,
+  ): Promise<void> {
+    try {
+      await settle(o, meta, last, store);
+    } finally {
+      await tagTurn(store, meta, o.state);
+    }
+  }
+
+  async function settle(
     o: TurnOutcome,
     meta: TurnMeta,
     last: () => { id: string; model: string },
@@ -535,6 +566,7 @@ export function agentSession(
         let history: { role: "user" | "assistant"; text: string }[];
         let turnId: string;
         let created = false;
+        let questionId: string | null = null;
         if (!store) {
           // `ai.threads` off: exactly the behaviour before saved conversations, except that the
           // client's history passes the server's guards: a web answer (item 11) never comes back
@@ -591,7 +623,7 @@ export function agentSession(
             });
             return;
           }
-          ({ question, history, created } = t);
+          ({ question, history, created, questionId } = t);
         }
         const kind = f.context?.kind?.trim() || null;
         const recordId = f.context?.recordId?.trim() || null;
@@ -619,6 +651,7 @@ export function agentSession(
           recordId,
           threadId: open?.threadId ?? null,
           newThreadQuestion: open && created ? question : null,
+          questionId: open ? questionId : null,
           ...(help ? { help: true } : {}),
         };
         const x = await deps(s, meta, signal);

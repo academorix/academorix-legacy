@@ -4,7 +4,7 @@ import { error as logError } from "encore.dev/log";
 
 import { AssistantMessageRow, AssistantThreadRow } from "./entities";
 import { getOrm } from "./orm";
-import { NEW_CHAT, threadTitle } from "./title";
+import { refreshQuestionTitle } from "./threads";
 
 /*
  * Saved conversations (`assistant_threads` / `assistant_messages`, threads.ts) are kept 90 days:
@@ -15,13 +15,6 @@ import { NEW_CHAT, threadTitle } from "./title";
  * can name a child; nothing needs it longer.
  */
 export const THREAD_RETENTION_DAYS = 90;
-
-/** The locale a title was written in, by its script (for the neutral title). */
-export function titleLocale(title: string): "en" | "ar" | "ru" {
-  if (/\p{Script=Arabic}/u.test(title)) return "ar";
-  if (/\p{Script=Cyrillic}/u.test(title)) return "ru";
-  return "en";
-}
 
 /**
  * Internal: in every tenant, delete threads whose last message is older than 90 days, and
@@ -62,23 +55,7 @@ export const purgeOldThreads = api(
               createdAt: { $lt: cutoff },
               titleSource: { $in: ["question", "model"] },
             });
-            for (const t of stale) {
-              const q = await em.findOne(
-                AssistantMessageRow,
-                {
-                  threadId: t.id,
-                  role: "user",
-                  kind: "message",
-                  status: "done",
-                  text: { $ne: "" },
-                },
-                { orderBy: { createdAt: "asc" } },
-              );
-              const locale = titleLocale(t.title);
-              const title = q ? threadTitle(q.text, locale) : NEW_CHAT[locale]!;
-              if (title !== t.title || t.titleSource !== "question")
-                em.assign(t, { title, titleSource: "question" });
-            }
+            for (const t of stale) await refreshQuestionTitle(em, t);
             await em.flush();
           }
           return { threads, messages };

@@ -18,6 +18,7 @@ import { onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
 import { beginThreadTurn, answerMessage } from "./thread-turns";
 import { threadStore } from "./threads";
+import { NEW_CHAT } from "./title";
 
 /*
  * Interest capture (api.ts): the denial rule, the caller's own requests only, the launch list,
@@ -436,6 +437,45 @@ describe("saved conversations: isolation, retention, erasure (ai.threads)", () =
     expect(left.texts).toEqual(["Plan Saturday"]);
     // The title drawn from the purged first question goes with it.
     expect(left.thread?.title).toBe("Plan Saturday");
+  });
+
+  it("C9: a turn that read a child without AI consent is deleted before it is re-sent, shown or listed", async () => {
+    const R = await academy("asstc9");
+    await threadsOn(R.tenantId);
+    const store = threadStore(R.owner as Caller);
+    const first = await beginThreadTurn(store, {
+      t: "ask",
+      locale: "en",
+      parsed: { question: "How did Sami do this month?", history: [] },
+      special: () => false,
+    });
+    await store.append(
+      first.threadId,
+      answerMessage({ status: "done", text: "Sami came to 9 of 10 sessions." }),
+    );
+    // The turn read Sami's record; no AI "yes" is recorded for him (no decision = no).
+    await store.tagTurn(first.threadId, first.questionId!, [newPublicId("athlete")]);
+    const next = await beginThreadTurn(store, {
+      t: "ask",
+      threadId: first.threadId,
+      locale: "en",
+      parsed: { question: "What is on Saturday?", history: [] },
+      special: () => false,
+    });
+    // Nothing of Sami's turn goes back to the model.
+    expect(next.history).toEqual([]);
+    await store.append(first.threadId, answerMessage({ status: "done", text: "A friendly." }));
+    const shown = await assistant.assistantThread({ id: first.threadId }, { authData: R.owner });
+    expect(shown.messages.map((m) => m.text)).toEqual(["What is on Saturday?", "A friendly."]);
+    // The title drawn from the deleted question goes with it (no question was left then).
+    expect(shown.thread.title).toBe(NEW_CHAT.en);
+    const listed = await assistant.assistantThreads({}, { authData: R.owner });
+    expect(listed.threads.map((x) => x.title)).toEqual([NEW_CHAT.en]);
+    // Deleted, not hidden.
+    const left = await withTenant(await getOrm(), { tenantID: R.tenantId }, (em) =>
+      em.find(AssistantMessageRow, { threadId: first.threadId }),
+    );
+    expect(left.map((m) => m.text).join(" ")).not.toContain("Sami");
   });
 
   it("a member's account erased: their threads and messages go in every academy; others stay", async () => {

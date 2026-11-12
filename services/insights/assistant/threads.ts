@@ -8,13 +8,14 @@ import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
 import { idempotent } from "../../lib/idempotency";
+import { aiAllowedAthletes } from "./ai-consent";
 import type { AssistantBlockWire } from "./blocks";
 import { idempotencyStore } from "./cache";
 import { specialTerms } from "./checks";
 import { AiFeedbackRow, AssistantMessageRow, AssistantThreadRow } from "./entities";
 import { getOrm } from "./orm";
 import type { NewThreadMessage, ThreadStore } from "./thread-turns";
-import { cleanTitle, THREAD_TITLE_MAX } from "./title";
+import { cleanTitle, NEW_CHAT, THREAD_TITLE_MAX, threadTitle } from "./title";
 
 /*
  * Saved conversations (docs/plans/ai-assistant-phases-2026-11-11.md item 6, §2.7), behind
@@ -28,6 +29,11 @@ import { cleanTitle, THREAD_TITLE_MAX } from "./title";
  *
  * Nothing special-category is stored: the assistant never receives it, a question holding such
  * words is stored as an empty placeholder, and a title with such words is refused.
+ *
+ * Per-child AI consent (C9) holds for what is kept too: every message carries the athletes its
+ * turn read (`athlete_ids`), and before a conversation goes back to the model, is opened or
+ * listed, the children's current consent is read from safety and the messages of a child without
+ * a yes are deleted (`forgetWithdrawn`). If consent can't be read, those messages are left out.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -55,6 +61,79 @@ function nextAt(): Date {
 
 const ownThread = (em: EntityManager, a: Caller, id: string) =>
   tryFromPublicId("aiThread", id) ? em.findOne(AssistantThreadRow, { id, userId: a.userID }) : null;
+
+/** The locale a title was written in, by its script (for the neutral title). */
+export function titleLocale(title: string): "en" | "ar" | "ru" {
+  if (/\p{Script=Arabic}/u.test(title)) return "ar";
+  if (/\p{Script=Cyrillic}/u.test(title)) return "ru";
+  return "en";
+}
+
+/**
+ * After messages were deleted (retention, a withdrawn consent): a title drawn from a question
+ * (never one the owner typed) becomes the oldest question left, or the neutral title. Flushed
+ * by the caller.
+ */
+export async function refreshQuestionTitle(
+  em: EntityManager,
+  t: { id: string; title: string; titleSource: string },
+): Promise<void> {
+  if (t.titleSource !== "question" && t.titleSource !== "model") return;
+  const q = await em.findOne(
+    AssistantMessageRow,
+    { threadId: t.id, role: "user", kind: "message", status: "done", text: { $ne: "" } },
+    { orderBy: { createdAt: "asc" } },
+  );
+  const locale = titleLocale(t.title);
+  const title = q ? threadTitle(q.text, locale) : NEW_CHAT[locale]!;
+  if (title !== t.title || t.titleSource !== "question")
+    em.assign(t as never, { title, titleSource: "question" });
+}
+
+/**
+ * C9 for saved conversations: delete the caller's messages (in one thread, or all of theirs)
+ * that read a child whose AI consent is no longer a yes, and refresh the titles they gave.
+ * Returns how many were deleted; throws when consent can't be read (callers then leave every
+ * tagged message out).
+ */
+export async function forgetWithdrawn(a: Caller, threadId?: string): Promise<number> {
+  const orm = await getOrm();
+  const tagged = await withTenant(orm, a, (em) =>
+    em.find(
+      AssistantMessageRow,
+      { userId: a.userID, ...(threadId ? { threadId } : {}) },
+      { fields: ["id", "threadId", "athleteIds"] },
+    ),
+  ).then((rows) => rows.filter((m) => (m.athleteIds ?? []).length));
+  if (!tagged.length) return 0;
+  const ids = [...new Set(tagged.flatMap((m) => m.athleteIds as string[]))];
+  const allowed = await aiAllowedAthletes(ids, a);
+  const doomed = tagged.filter((m) => (m.athleteIds as string[]).some((x) => !allowed.has(x)));
+  if (!doomed.length) return 0;
+  return withTenant(orm, a, async (em) => {
+    const n = await em.nativeDelete(AssistantMessageRow, {
+      id: { $in: doomed.map((m) => m.id) },
+      userId: a.userID,
+    });
+    const threads = await em.find(AssistantThreadRow, {
+      id: { $in: [...new Set(doomed.map((m) => m.threadId))] },
+      userId: a.userID,
+    });
+    for (const t of threads) await refreshQuestionTitle(em, t);
+    await em.flush();
+    return n;
+  });
+}
+
+/** `forgetWithdrawn`, fail-closed: false when consent couldn't be read (leave tagged ones out). */
+async function consentChecked(a: Caller, threadId?: string): Promise<boolean> {
+  try {
+    await forgetWithdrawn(a, threadId);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** The Postgres ThreadStore for one caller (their own threads in their active academy). */
 export function threadStore(a: Caller): ThreadStore {
@@ -88,8 +167,10 @@ export function threadStore(a: Caller): ThreadStore {
         return t ? { id: t.id, title: t.title } : null;
       }),
 
-    history: (threadId, limit, beforeId) =>
-      tx(async (em) => {
+    history: async (threadId, limit, beforeId) => {
+      // C9: a withdrawn child's messages are deleted before anything goes back to the model.
+      const checked = await consentChecked(a, threadId);
+      return tx(async (em) => {
         let before: Date | null = null;
         if (beforeId) {
           const m = await em.findOne(AssistantMessageRow, { id: beforeId, threadId });
@@ -109,12 +190,13 @@ export function threadStore(a: Caller): ThreadStore {
         );
         return rows
           .reverse()
-          .filter((r) => r.text)
+          .filter((r) => r.text && (checked || !(r.athleteIds ?? []).length))
           .map((r) => ({
             role: r.role === "user" ? ("user" as const) : ("assistant" as const),
             text: r.text,
           }));
-      }),
+      });
+    },
 
     lastQuestion: (threadId) =>
       tx(async (em) => {
@@ -156,10 +238,32 @@ export function threadStore(a: Caller): ThreadStore {
           draftId: m.draftId ?? null,
           callId: m.callId || null,
           createdAt: at,
+          athleteIds: [...new Set(m.athleteIds ?? [])],
         });
         em.assign(t, { lastMessageAt: at, updatedAt: at });
         await em.flush();
         return row.id;
+      }),
+
+    tagTurn: (threadId, questionId, athleteIds) =>
+      tx(async (em) => {
+        if (!athleteIds.length) return;
+        const q = await em.findOne(AssistantMessageRow, {
+          id: questionId,
+          threadId,
+          userId: a.userID,
+        });
+        if (!q) return;
+        const turn = await em.find(AssistantMessageRow, {
+          threadId,
+          userId: a.userID,
+          createdAt: { $gte: q.createdAt },
+        });
+        for (const m of turn) {
+          const next = [...new Set([...((m.athleteIds as string[]) ?? []), ...athleteIds])].sort();
+          if (next.length !== (m.athleteIds ?? []).length) em.assign(m, { athleteIds: next });
+        }
+        await em.flush();
       }),
 
     retitle: (threadId, title) =>
@@ -252,6 +356,7 @@ export const assistantThreads = api(
       const limit = Math.min(Math.max(1, Math.trunc(q.limit ?? LIST_DEFAULT)), LIST_MAX);
       const before = parseThreadCursor(q.before);
       if (!(await threadsFlag())) return { threads: [], nextCursor: null };
+      await consentChecked(a); // C9: titles from a withdrawn child's questions go too
       return withTenant(await getOrm(), a, async (em) => {
         const rows = await em.find(
           AssistantThreadRow,
@@ -306,14 +411,18 @@ export const assistantThread = api(
       const a = tenantCaller() as Caller;
       parseId("aiThread", id);
       if (!(await threadsFlag())) throw APIError.notFound("conversation not found");
+      // C9: a withdrawn child's messages are deleted before the conversation is shown again.
+      const checked = tryFromPublicId("aiThread", id) ? await consentChecked(a, id) : true;
       return withTenant(await getOrm(), a, async (em) => {
         const t = await ownThread(em, a, id);
         if (!t) throw APIError.notFound("conversation not found");
-        const msgs = await em.find(
-          AssistantMessageRow,
-          { threadId: t.id, userId: a.userID },
-          { orderBy: { createdAt: "asc" } },
-        );
+        const msgs = (
+          await em.find(
+            AssistantMessageRow,
+            { threadId: t.id, userId: a.userID },
+            { orderBy: { createdAt: "asc" } },
+          )
+        ).filter((m) => checked || !(m.athleteIds ?? []).length);
         const draftIds = [...new Set(msgs.map((m) => m.draftId).filter((d): d is string => !!d))];
         const verdicts = new Map<string, string>();
         if (draftIds.length)

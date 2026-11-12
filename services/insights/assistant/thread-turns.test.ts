@@ -9,6 +9,7 @@ import {
   NOTHING_TO_REGENERATE,
   THREAD_HISTORY,
   THREAD_NOT_FOUND,
+  turnAthletes,
   type NewThreadMessage,
   type ThreadStore,
 } from "./thread-turns";
@@ -74,6 +75,13 @@ function memoryStore(owner = "me") {
       if (!t || t.owner !== owner) return false;
       t.title = title;
       return true;
+    },
+    async tagTurn(threadId, questionId, athleteIds) {
+      const from = msgs.findIndex((m) => m.id === questionId);
+      if (from < 0) return;
+      for (const m of msgs.slice(from))
+        if (m.threadId === threadId)
+          m.athleteIds = [...new Set([...(m.athleteIds ?? []), ...athleteIds])].sort();
     },
   };
   return { store, threads, msgs };
@@ -311,5 +319,40 @@ describe("thread messages", () => {
     expect(answerToAsk({ mode: "text", options: [] }, { text: "  Saturday  " })?.text).toBe(
       "Saturday",
     );
+  });
+});
+
+describe("per-child AI consent on saved messages (C9)", () => {
+  it("turnAthletes: athlete handles and the athlete behind a booking, each once", () => {
+    expect(
+      turnAthletes([
+        ["r1", { kind: "athlete", id: "ath_b", label: "Sami" }],
+        ["r2", { kind: "session", id: "evt_1", label: "U10" }],
+        ["r3", { kind: "booking", id: "sbk_1", label: "Lena", data: { athleteId: "ath_a" } }],
+        ["r4", { kind: "athlete", id: "ath_a", label: "Lena" }],
+      ]),
+    ).toEqual(["ath_a", "ath_b"]);
+    expect(turnAthletes([["r1", { kind: "team", id: "tem_1", label: "U10" }]])).toEqual([]);
+  });
+
+  it("a turn's question, ask, answer and final answer all carry its athletes", async () => {
+    const m = memoryStore();
+    const t = await beginThreadTurn(m.store, {
+      t: "ask",
+      locale: "en",
+      parsed: parsed("How is my daughter doing?"),
+      special,
+    });
+    expect(t.questionId).toBe(m.msgs[0]!.id);
+    await m.store.append(t.threadId, askMessage("Which child?"));
+    await m.store.append(t.threadId, {
+      ...answerToAsk({ mode: "text", options: [] }, { text: "Lena" })!,
+    });
+    await m.store.append(
+      t.threadId,
+      answerMessage({ status: "done", text: "Lena came to 9 of 10." }),
+    );
+    await m.store.tagTurn(t.threadId, t.questionId!, ["ath_a"]);
+    expect(m.msgs.map((x) => x.athleteIds)).toEqual([["ath_a"], ["ath_a"], ["ath_a"], ["ath_a"]]);
   });
 });

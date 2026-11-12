@@ -123,6 +123,8 @@ export const AssistantMessageRow = defineEntity({
     draftId: publicIdRef("aiDraft").nullable(),
     callId: publicIdRef("aiCall").nullable(),
     createdAt: ts(),
+    /** The athletes (ath_…) whose records this message's turn read (C9: 5_message_athletes). */
+    athleteIds: p.array().columnType("text[]").defaultRaw("'{}'"),
   },
 });
 

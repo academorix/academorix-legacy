@@ -1,5 +1,6 @@
 import { isId } from "@academorix/domain";
 
+import type { HandleRecord } from "./agent/handles";
 import type { AssistantBlockWire } from "./blocks";
 import { NEW_CHAT, threadTitle } from "./title";
 
@@ -17,7 +18,10 @@ import { NEW_CHAT, threadTitle } from "./title";
  * - a question with special-category words is stored as an empty placeholder (status refused,
  *   text '') and never titles a thread (C6); held / failed / cancelled answers keep no text;
  * - the question picker's questions and the person's answers are kept (kind ask / answer), never
- *   an approval token.
+ *   an approval token;
+ * - every message of a turn carries the athletes whose records the turn read (`turnAthletes`,
+ *   `ThreadStore.tagTurn`): a child whose AI consent is withdrawn later has those messages
+ *   deleted before the conversation is re-sent, shown or listed (threads.ts `forgetWithdrawn`).
  *
  * With `ai.threads` off none of this runs: chat-agent.ts does not build a recorder.
  */
@@ -36,6 +40,8 @@ export interface NewThreadMessage {
   toolNames?: string[];
   draftId?: string | null;
   callId?: string | null;
+  /** The athletes (ath_…) whose records this turn read (C9). */
+  athleteIds?: readonly string[];
 }
 
 export interface StoredQuestion {
@@ -66,6 +72,25 @@ export interface ThreadStore {
    * title (a rename by the owner always wins). Returns whether it was kept.
    */
   retitle(threadId: string, title: string): Promise<boolean>;
+  /**
+   * Add these athletes to every message of the turn that `questionId` started (the question, the
+   * picker's asks and answers, the answer): C9, so a later withdrawal finds them.
+   */
+  tagTurn(threadId: string, questionId: string, athleteIds: readonly string[]): Promise<void>;
+}
+
+/**
+ * The athletes whose records a turn read: every athlete handle (a child, a register line, the
+ * record on screen, a question-picker option) and the athlete behind a booking handle. Pure.
+ */
+export function turnAthletes(handles: readonly (readonly [string, HandleRecord])[]): string[] {
+  const out = new Set<string>();
+  for (const [, r] of handles) {
+    if (r.kind === "athlete" && r.id) out.add(r.id);
+    const behind = r.data?.athleteId;
+    if (typeof behind === "string" && behind) out.add(behind);
+  }
+  return [...out].sort();
 }
 
 /** A thread id or message id the client sent that the caller can't use. */
@@ -104,6 +129,8 @@ export interface ThreadTurn {
   refused: boolean;
   /** This question created the thread (its title may become a model-written one, item 8). */
   created: boolean;
+  /** The stored question's message id (the turn's first message, for `tagTurn`). */
+  questionId: string | null;
 }
 
 const cleanId = (v: unknown): string | null =>
@@ -140,6 +167,7 @@ export async function beginThreadTurn(
       history: refused ? [] : await store.history(named, THREAD_HISTORY, q.id),
       refused,
       created: false,
+      questionId: q.id,
     };
   }
 
@@ -166,7 +194,7 @@ export async function beginThreadTurn(
         else if (h.role === "assistant" && history.at(-1)?.role === "user") history.pop();
       }
   }
-  await store.append(thread.id, {
+  const questionId = await store.append(thread.id, {
     role: "user",
     kind: "message",
     text: refused ? "" : question.slice(0, MAX_MESSAGE_TEXT),
@@ -179,6 +207,7 @@ export async function beginThreadTurn(
     history,
     refused,
     created: !named,
+    questionId,
   };
 }
 
